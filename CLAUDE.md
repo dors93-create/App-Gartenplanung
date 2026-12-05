@@ -142,6 +142,18 @@ public/kegelpegel-banner.jpg
                         Wappen des Kegelpegel (Kopf der Seite)
 public/kegelpegel-vorschau.png
                         Vorschaubild für geteilte Links
+public/grundriss-3d.html
+                        Obergeschoss in 3D (Bonus): das Dachgeschoss eines
+                        Zweifamilienhauses nach Bauplan (M 1:100), mit Möbeln
+                        in jedem Raum. Ansichten Offen / Mit Dach / Grundriss,
+                        Raumwahl mit Möbelliste, Rundgang auf Augenhöhe.
+                        Maße aus den Maßketten abgelesen; Dachneigung (aus der
+                        2‑m‑Linie) und Möblierung angenommen. Wände, Räume und
+                        Möbel stehen als Listen oben im Skript
+public/vendor/three-r170.min.js
+                        three.js (3D-Bibliothek, MIT) als eigene Datei, damit
+                        die 3D-Seite ohne fremde Server läuft. Gebündelt mit
+                        esbuild: Kern + OrbitControls + RoundedBoxGeometry
 CLAUDE.md             Diese Übersicht
 KEGELPEGEL.md         Bedienung und Einrichtung des Olympiade-Punktestands
 MEHRSPIELER.md        Zu zweit im Inselspiel: Code vergeben, beitreten,
@@ -167,8 +179,9 @@ Vor jeder Veröffentlichung laufen die automatischen Tests:
 npm test               # Speicher-Baustein (gaerten.js), ohne Browser, Sekunden
 npm run test:browser   # alle Browser-Tests, rund 11 Minuten
 npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
-                                  # (Gartenplaner) oder inselspiel, zuzweit,
-                                  # zuzweit-verbindung (Inselspiel)
+                                  # (Gartenplaner), inselspiel, zuzweit,
+                                  # zuzweit-verbindung (Inselspiel) oder
+                                  # grundriss3d (Obergeschoss in 3D)
 ```
 
 - Die Browser-Tests (`tests/*.test.cjs`) bedienen die App wie ein Mensch – am
@@ -184,6 +197,10 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   scheitern – auch wenn sonst alles stimmt.
 - Der Garten-Test (`tests/gaerten.test.cjs`) besteht aus Teilen mit je einer
   frischen Seite; jede Kataster-Abfrage geht dabei nur einmal hinaus.
+- `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
+  gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, die
+  drei Ansichten, Raumwahl, Antippen eines Möbels, Rundgang. WebGL läuft dabei
+  ohne Grafikkarte (SwiftShader); kein Netz nötig.
 - Das Inselspiel hat drei eigene Browser-Tests im Handy-Format: `inselspiel`
   (kurze Anleitung, Siegziel, Spielstände), `zuzweit` (gemeinsamer Start, Tempo
   und Pause vom Gastgeber, ruhige Fahrt beim Gast, kein Spielstand geht

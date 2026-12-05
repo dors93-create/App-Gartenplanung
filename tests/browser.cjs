@@ -19,10 +19,11 @@ const path = require('path');
 const WURZEL = path.join(__dirname, '..');
 const PORT = 5199;
 const ADRESSE = `http://127.0.0.1:${PORT}/`;
-// Die ersten drei prüfen den Gartenplaner, die übrigen das Inselspiel
+// Die ersten drei prüfen den Gartenplaner, die nächsten drei das Inselspiel
 // (public/inselspiel.html). Die Spiel-Tests brauchen kein Netz: Die
 // Firebase-Datenbank wird nachgebaut (tests/firebase-nachbau.cjs).
-const TESTS = ['ablauf', 'feinheiten', 'gaerten', 'inselspiel', 'zuzweit', 'zuzweit-verbindung'];
+// grundriss3d prüft das Obergeschoss in 3D (public/grundriss-3d.html).
+const TESTS = ['ablauf', 'feinheiten', 'gaerten', 'inselspiel', 'zuzweit', 'zuzweit-verbindung', 'grundriss3d'];
 
 // Antwortet der Server schon?
 const erreichbar = () =>
