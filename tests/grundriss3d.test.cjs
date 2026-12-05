@@ -2,9 +2,10 @@
 // Browser-Test „Obergeschoss in 3D“ (public/grundriss-3d.html)
 // -------------------------------------------------------------------------
 // Prüft am Desktop und im Handy-Format: Die Szene wird gezeichnet, jeder
-// Raum hat Möbel und jedes Möbelstück steht in seinem Raum, die drei
-// Ansichten (Offen / Mit Dach / Grundriss), Raumwahl mit Infokarte,
-// Antippen eines Möbelstücks und der Rundgang auf Augenhöhe.
+// Raum hat Möbel und jedes Möbelstück steht in seinem Raum, nichts ragt
+// durchs Dach, die drei Ansichten (Offen / Mit Dach / Grundriss), die
+// beiden Ebenen (1. OG und DG mit Empore), das Dachfenster im Bad,
+// Raumwahl mit Infokarte, Antippen eines Möbelstücks und der Rundgang.
 // Braucht kein Netz: three.js liegt in public/vendor/.
 // Aufruf: node tests/grundriss3d.test.cjs http://127.0.0.1:5173/   (siehe browser.cjs)
 // =========================================================================
@@ -40,13 +41,34 @@ fs.mkdirSync(AUSGABE, { recursive: true });
   const p = await neueSeite('desktop', { viewport: { width: 1280, height: 800 } });
   let z = await p.evaluate(() => grundriss3d.zustand());
   pruef('Szene wird gezeichnet (viele Dreiecke)', z.dreiecke > 20000, z);
-  pruef('Start in der Ansicht „Offen“ ohne Dach', z.modus === 'offen' && !z.dach, z);
+  pruef('Start in der Ansicht „Offen“ im 1. OG, ohne Dach und ohne Empore', z.modus === 'offen' && z.etage === 'og' && !z.dach && !z.empore, z);
 
-  const raeume = await p.evaluate(() => grundriss3d.RAEUME.map(r => ({ id: r.id, name: r.name, moebel: r.moebel.length })));
-  pruef('neun Räume (inkl. Treppenhaus und Loggia)', raeume.length === 9, raeume);
+  const raeume = await p.evaluate(() => grundriss3d.RAEUME.map(r => ({ id: r.id, name: r.name, ebene: r.ebene, moebel: r.moebel.length })));
+  pruef('zehn Räume: neun im 1. OG (inkl. Treppenhaus und Loggia), die Empore im DG',
+    raeume.length === 10 && raeume.filter(r => r.ebene === 'og').length === 9 && raeume.find(r => r.id === 'empore')?.ebene === 'dg', raeume);
   pruef('jeder Raum hat mindestens ein Möbelstück', raeume.every(r => r.moebel > 0), raeume.filter(r => !r.moebel));
-  pruef('Raumliste unten zeigt alle Räume', (await p.locator('.chip').count()) === 9);
-  pruef('Raumnamen schweben in der Szene', (await p.locator('.schild').count()) === 9 && await sichtbar(p, '#beschriftungen'));
+  pruef('Raumliste unten zeigt die neun Räume des 1. OG', (await p.locator('.chip:not([hidden])').count()) === 9);
+  pruef('Raumnamen schweben in der Szene', (await p.locator('.schild').count()) === 10 && await sichtbar(p, '#beschriftungen'));
+
+  // Fehler, der einmal da war: Der Boden flackerte. Fußböden lagen nur 3 mm über
+  // der Rohdecke und Teppiche steckten halb im Boden; die Grafikkarte konnte die
+  // Flächen nicht sicher trennen (besonders auf dem Handy).
+  pruef('gegen Flackern: genauer Tiefenpuffer und ausreichender Nahbereich', z.logTiefe === true && z.nah >= 0.05, z);
+  const hoehen = await p.evaluate(() => grundriss3d.hoehen());
+  pruef('jeder Fußboden liegt mindestens 8 mm über seiner Rohdecke',
+    hoehen.boeden.every(b => b.y - b.ueber >= 0.008), hoehen.boeden);
+  pruef('jeder Teppich liegt auf dem Fußboden, nicht darin',
+    hoehen.teppiche.length >= 5 && hoehen.teppiche.every(t => t.unten >= hoehen.boeden.find(b => b.id === t.raumId).y + 0.001), hoehen.teppiche);
+
+  // Nichts ragt durchs Dach: jedes Teil jedes Möbelstücks bleibt unter der
+  // Dachschräge (bzw. Gaubendecke) – wichtig vor allem auf der Empore.
+  const durchsDachMoebel = await p.evaluate(() => {
+    const g = grundriss3d;
+    return g.moebelTeile().filter(t => t.raumId !== 'loggia').filter(t =>
+      t.y1 > Math.min(g.raumHoehe(t.x0, t.x1, t.z0), g.raumHoehe(t.x0, t.x1, t.z1)) + 0.01)
+      .map(t => ({ name: t.name, y1: +t.y1.toFixed(3), z0: +t.z0.toFixed(2), z1: +t.z1.toFixed(2) }));
+  });
+  pruef('kein Möbelstück ragt durchs Dach', durchsDachMoebel.length === 0, durchsDachMoebel.slice(0, 6));
 
   // Jedes Möbelstück steht (mit seinem Mittelpunkt) im eigenen Raum
   const falsch = await p.evaluate(() => {
@@ -96,10 +118,23 @@ fs.mkdirSync(AUSGABE, { recursive: true });
     return funde;
   });
   pruef('mit Dach ragt keine Mauer durchs Dach', durchsDach.length === 0, durchsDach.slice(0, 8));
+  // Mit Dach liegt die Empore als Decke über den Räumen im Westteil: Innenwände enden darunter
+  const innenOben = await p.evaluate(() => grundriss3d.innenwandOben());
+  pruef('mit Dach enden die Innenwände an der Decke unter der Empore', z.empore && innenOben <= 2.501, { innenOben, z });
+  // Wunsch: Im Hauptbad fehlte ein Fenster – laut Plan ein Dachflächenfenster über dem WC
+  const badFenster = await p.evaluate(() => {
+    const f = grundriss3d.DACHFENSTER.find(w => w.raum === 'bad');
+    if (!f) return null;
+    const x = (f.x0 + f.x1) / 2, z = (f.z0 + f.z1) / 2;
+    const [bx0, bz0] = grundriss3d.RAEUME.find(r => r.id === 'bad').umriss[0], [bx1, bz1] = grundriss3d.RAEUME.find(r => r.id === 'bad').umriss[2];
+    return { imBad: x > bx0 && x < bx1 && z > bz0 && z < bz1, oben: grundriss3d.senkrecht(x, z)[0] };
+  });
+  pruef('das Bad hat ein Dachfenster, das von oben im Dach sitzt',
+    badFenster && badFenster.imBad && badFenster.oben && badFenster.oben.name === 'Dachfenster-Glas', badFenster);
   await p.click('[data-modus="grundriss"]'); await p.waitForTimeout(500);
   z = await p.evaluate(() => grundriss3d.zustand());
   pruef('„Grundriss“: Dach weg, Wände niedrig neu gebaut', z.modus === 'grundriss' && !z.dach && z.wandTeile > 0 && z.wandTeile !== teileDach, { z, teileDach });
-  pruef('genau ein Ansichtsknopf ist gedrückt', (await p.locator('.segment button[aria-pressed="true"]').count()) === 1);
+  pruef('genau ein Ansichtsknopf ist gedrückt', (await p.locator('[aria-label="Ansicht"] button[aria-pressed="true"]').count()) === 1);
   await p.click('[data-modus="offen"]'); await p.waitForTimeout(300);
 
   // Namen aus- und wieder einschalten
@@ -148,6 +183,39 @@ fs.mkdirSync(AUSGABE, { recursive: true });
   await p.click('#knopf-rundgang-ende'); await p.waitForTimeout(1200);
   z = await p.evaluate(() => grundriss3d.zustand());
   pruef('„Zurück“ beendet den Rundgang und stellt die Ansicht wieder her', !z.rundgang && z.modus === 'offen' && !z.dach && await sichtbar(p, '.werkzeuge'), z);
+
+  // ---------------- DG: Empore ----------------
+  await p.click('[data-etage="dg"]'); await p.waitForTimeout(1200);
+  z = await p.evaluate(() => grundriss3d.zustand());
+  pruef('Knopf „DG“ zeigt die Empore (Ansicht bleibt „Offen“)', z.etage === 'dg' && z.empore && z.modus === 'offen' && !z.dach, z);
+  pruef('im DG zeigt die Raumliste nur die Empore', (await p.locator('.chip:not([hidden])').allTextContents()).join() === 'Empore');
+  pruef('genau ein Ebenenknopf ist gedrückt', (await p.locator('[aria-label="Ebene"] button[aria-pressed="true"]').allTextContents()).join() === 'DG');
+  const empore = await p.evaluate(() => {
+    const g = grundriss3d, r = g.RAEUME.find(x => x.id === 'empore');
+    return {
+      unterDach: r.umriss.every(([, zz]) => g.dachHoehe(zz) >= g.EMPORE_HOEHE - 0.001),
+      boden: r.boden3d.position.y, soll: g.EMPORE_HOEHE + g.BODEN_Y,
+      treppe: g.treppeOben(), emporeHoehe: g.EMPORE_HOEHE,
+      fenster: g.DACHFENSTER.some(f => f.raum === 'empore')
+    };
+  });
+  pruef('Fußboden der Empore liegt überall unter dem Dach', empore.unterDach, empore);
+  pruef('die Treppe endet genau auf der Höhe der Empore', Math.abs(empore.treppe - empore.emporeHoehe) < 0.005 && Math.abs(empore.boden - empore.soll) < 0.001, empore);
+  pruef('über der Empore sitzt ein Dachfenster (laut Plan)', empore.fenster, empore);
+  await p.locator('.chip', { hasText: 'Empore' }).click(); await p.waitForTimeout(1200);
+  const emporeListe = await p.locator('#info-liste li').allTextContents();
+  pruef('Empore-Chip öffnet die Infokarte mit ihren Möbeln', (await p.textContent('#info-titel')) === 'Empore'
+    && emporeListe.includes('Schlafsofa für Gäste') && emporeListe.includes('Schreibtisch unter dem Dachfenster'), emporeListe);
+  await p.screenshot({ path: path.join(AUSGABE, 'grundriss3d-desktop-empore.png') });
+  await p.click('#knopf-hinein'); await p.waitForTimeout(1500);
+  z = await p.evaluate(() => grundriss3d.zustand());
+  const dachUeberAuge = await p.evaluate(a => grundriss3d.dachHoehe(a[2]), z.auge);
+  pruef('Rundgang auf der Empore: Augenhöhe über dem Emporenboden, unter dem Dach',
+    z.rundgang && Math.abs(z.auge[1] - (empore.soll + 1.6)) < 0.01 && z.auge[1] < dachUeberAuge - 0.2, { auge: z.auge, dachUeberAuge });
+  await p.click('#knopf-rundgang-ende'); await p.waitForTimeout(1200);
+  await p.click('[data-etage="og"]'); await p.waitForTimeout(1200);
+  z = await p.evaluate(() => grundriss3d.zustand());
+  pruef('zurück im 1. OG: Empore ausgeblendet, neun Räume in der Liste', z.etage === 'og' && !z.empore && (await p.locator('.chip:not([hidden])').count()) === 9, z);
 
   // ---------------- Handy ----------------
   const m = await neueSeite('handy', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

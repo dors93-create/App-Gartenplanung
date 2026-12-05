@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Obergeschoss in 3D</title>
-<meta name="description" content="Interaktives 3D-Modell eines Obergeschosses (Dachgeschoss) mit Möbeln in jedem Raum.">
+<meta name="description" content="Interaktives 3D-Modell eines Obergeschosses mit Empore im Dachgeschoss – mit Möbeln in jedem Raum.">
 <style>
   /* ---------------------------------------------------------------
      Gestaltung: hell und ruhig, genau EINE Akzentfarbe (Grün),
@@ -153,10 +153,14 @@
 
 <header class="kopf">
   <h1>Obergeschoss in 3D</h1>
-  <p>Zweifamilienhaus · Grundriss DG · eingerichtet</p>
+  <p>Zweifamilienhaus · 1. OG und DG · eingerichtet</p>
 </header>
 
 <div class="werkzeuge">
+  <div class="segment" role="group" aria-label="Ebene">
+    <button type="button" data-etage="og" aria-pressed="true">1. OG</button>
+    <button type="button" data-etage="dg" aria-pressed="false">DG</button>
+  </div>
   <div class="segment" role="group" aria-label="Ansicht">
     <button type="button" data-modus="offen" aria-pressed="true">Offen</button>
     <button type="button" data-modus="dach" aria-pressed="false">Mit Dach</button>
@@ -195,11 +199,12 @@
 /* =====================================================================
    Obergeschoss in 3D
    ---------------------------------------------------------------------
-   Grundlage ist der Bauplan „Grundriss DG“ (M 1:100). Alle Maße sind in
-   Metern aus den Maßketten abgelesen. Das Koordinatensystem:
+   Grundlage sind die Baupläne „Grundriss DG“ (hier: 1. OG, die Wohnung)
+   und „Grundriss DS“ (hier: DG, die Empore im Spitzboden), M 1:100.
+   Alle Maße sind in Metern aus den Maßketten abgelesen. Koordinaten:
      x = von West nach Ost (links → rechts im Plan), 0 = Außenkante West
      z = von Nord nach Süd (oben → unten im Plan),   0 = Außenkante Nord
-     y = Höhe über dem Fußboden des Obergeschosses
+     y = Höhe über dem Rohfußboden des 1. OG
    Nicht im Plan (und deshalb angenommen): Dachneigung, Kniestock,
    Fensterrahmen, Möblierung im Detail. Die Dachneigung ist aus der
    eingezeichneten „2‑m‑Linie“ abgeleitet.
@@ -210,7 +215,13 @@ const AUSSEN_B = 11.46;          // Außenbreite (Ost-West) laut Plan
 const AUSSEN_T = 11.0;           // Außentiefe (Nord-Süd), aus dem Plan gemessen
 const KAPPE_OFFEN = 2.5;         // Wände werden in der Ansicht „Offen“ hier abgeschnitten
 const KAPPE_GRUNDRISS = 1.05;    // … und in der Ansicht „Grundriss“ hier
-const AUGENHOEHE = 1.6;          // Kamerahöhe im Rundgang
+const AUGENHOEHE = 1.6;          // Kamerahöhe im Rundgang (über dem Fußboden)
+const BODEN_Y = 0.01;            // Fußböden liegen 1 cm über der Rohdecke – liegen
+                                 // zwei Flächen fast gleich hoch, flackern sie
+const DECKE_OG = 2.5;            // Decke der Räume unter der Empore (Innenwände enden hier)
+const EMPORE_HOEHE = 14 * 0.199; // Fußboden der Empore: 14 Steigungen à 19,9 cm laut Plan
+const KAPPE_DG_OFFEN = EMPORE_HOEHE + 1.4;         // Schnitthöhe der Außenwände in der Ebene DG
+const KAPPE_DG_GRUNDRISS = EMPORE_HOEHE + 1.05;
 
 // Dach: Satteldach, First in Ost-West-Richtung (im Plan „First“ eingezeichnet)
 const DACH = {
@@ -223,7 +234,7 @@ const DACH = {
   giebelUeberstand: 0.3
 };
 DACH.first = (DACH.innenNord + DACH.innenSued) / 2;          // z des Firsts
-const GAUBE_HOEHE = 2.5;                                    // Deckenhöhe in den Gauben
+const GAUBE_HOEHE = DECKE_OG;                               // Deckenhöhe in den Gauben
 const GAUBE_TIEFE = (GAUBE_HOEHE - DACH.kniestock) / DACH.steigung;
 
 /** Höhe der Dachunterseite über dem Fußboden an der Stelle z. */
@@ -243,6 +254,14 @@ const GAUBEN = [
   { name: "Loggia",             seite: "N", x0: 7.07, x1: 11.06, zAb: 1.44 },
   { name: "Gaube Abstell",      seite: "S", x0: 1.55, x1: 3.26 },
   { name: "Gaube Küche",        seite: "S", x0: 7.97, x1: 9.68 }
+];
+
+/* Dachflächenfenster (im Plan „Grundriss DS“ als Rechtecke in den
+   Dachflächen eingezeichnet). x0..x1 / z0..z1 = Lage im Grundriss.     */
+const DACHFENSTER = [
+  { name: "Dachfenster Bad",         raum: "bad",    seite: "N", x0: 4.45, x1: 5.55, z0: 0.55, z1: 1.55 },
+  { name: "Dachfenster Empore",      raum: "empore", seite: "S", x0: 1.78, x1: 2.95, z0: 6.85, z1: 7.75 },
+  { name: "Dachfenster Treppenhaus", raum: "trh",    seite: "S", x0: 5.15, x1: 6.00, z0: 9.55, z1: 10.40 }
 ];
 
 /** Liegt der Punkt (bzw. der x-Bereich) unter einer Gaube? */
@@ -270,7 +289,7 @@ const RAEUME = [
     stand: [3.0, 4.1], blick: [1.4, 2.2] },
   { id: "bad", name: "Bad-2", flaeche: "9,95 m²", boden: "fliesen",
     umriss: [[3.925, 0.36], [6.685, 0.36], [6.685, 4.47], [3.925, 4.47]], mitte: [5.0, 2.6],
-    stand: [4.45, 4.0], blick: [5.8, 1.6] },
+    stand: [4.45, 4.0], blick: [5.0, 1.0] },
   { id: "wc", name: "WC-2", flaeche: "2,24 m²", boden: "fliesen",
     umriss: [[0.30, 4.585], [2.06, 4.585], [2.06, 5.855], [0.30, 5.855]], mitte: [1.2, 5.22],
     stand: [1.8, 5.4], blick: [0.6, 5.1] },
@@ -293,6 +312,33 @@ const RAEUME = [
   { id: "loggia", name: "Loggia", flaeche: "Dacheinschnitt", boden: "holzdeck",
     umriss: [[7.07, -1.1], [11.5, -1.1], [11.5, 0.0], [11.06, 0.0], [11.06, 1.44], [7.07, 1.44]],
     mitte: [9.0, 0.15], stand: [9.0, 1.2], blick: [9.0, -1.0] }
+];
+for (const raum of RAEUME) { raum.ebene = "og"; raum.y0 = 0; }
+
+/* ---------- DG: Empore im Spitzboden (Plan „Grundriss DS“) ----------
+   Die Empore liegt über dem Westteil der Wohnung (Kinderzimmer, Bad, Flur,
+   Abstellräume). Über dem Wohnraum ist sie offen („Wohnraum im DG nach oben
+   offen“, 4,20 m), dazwischen liegt das Treppenloch (4,75 m vom Westgiebel,
+   1,81 m tief, Treppe 0,80 m + 1,21 m breit). Der Fußboden reicht nur so weit,
+   wie das Dach darüber liegt; die Decke darunter reicht bis zur Dachschräge. */
+const EMPORE_Z = (y) => [DACH.innenNord + (y - DACH.kniestock) / DACH.steigung,
+                         DACH.innenSued - (y - DACH.kniestock) / DACH.steigung];
+/** Grundriss der Empore zwischen zwei z-Grenzen (Nord, Süd). */
+function emporeUmriss([zN, zS]) {
+  return [[0.30, zN], [6.86, zN], [6.86, 4.745], [5.05, 4.745], [5.05, 6.755],
+          [6.55, 6.755], [6.55, zS], [0.30, zS]];
+}
+const EMPORE_BODEN = emporeUmriss(EMPORE_Z(EMPORE_HOEHE));   // wo das Dach über dem Boden liegt
+const EMPORE_DECKE = emporeUmriss(EMPORE_Z(DECKE_OG));       // Decke der Räume darunter
+RAEUME.push({ id: "empore", name: "Empore", flaeche: "18,62 m²", boden: "parkett", ebene: "dg", y0: EMPORE_HOEHE,
+  umriss: EMPORE_BODEN, mitte: [2.6, 5.5], stand: [4.6, 5.6], blick: [0.9, 5.6] });
+// Kante zum Luftraum und ums Treppenloch: hier steht ein Geländer (nicht am Treppenaustritt)
+const EMPORE_GELAENDER = [
+  [[6.86, EMPORE_BODEN[0][1]], [6.86, 4.745]],
+  [[6.86, 4.745], [5.05, 4.745]],
+  [[5.05, 4.745], [5.05, 5.955]],
+  [[5.05, 6.755], [6.55, 6.755]],
+  [[6.55, 6.755], [6.55, EMPORE_BODEN[6][1]]]
 ];
 
 /* ---------- Wände ----------
@@ -342,7 +388,9 @@ const WAENDE = [
    Grundgerüst: Szene, Kamera, Licht
    ===================================================================== */
 const buehne = document.getElementById("buehne");
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+// logarithmischer Tiefenpuffer: rechnet auch auf Handys genau genug, welche von
+// zwei dicht übereinanderliegenden Flächen vorne ist (sonst flackert der Boden)
+const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -356,7 +404,8 @@ const szene = new THREE.Scene();
 szene.background = new THREE.Color("#f4f4f1");
 szene.fog = new THREE.Fog("#f4f4f1", 45, 110);
 
-const kamera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.02, 300);
+const NAH = 0.1, NAH_RUNDGANG = 0.05;   // nächste sichtbare Entfernung (größer = genauerer Tiefenpuffer)
+const kamera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, NAH, 300);
 const steuerung = new THREE.OrbitControls(kamera, renderer.domElement);
 steuerung.enableDamping = true;
 steuerung.dampingFactor = 0.08;
@@ -586,8 +635,9 @@ const MOEBEL = {
   },
   teppich(b, t, farbe, rand = null) {
     const g = new THREE.Group();
-    kiste(g, b, 0.012, t, farbe, 0, 0.002, 0, { rund: 0.004, schatten: false });
-    if (rand) kiste(g, b - 0.2, 0.004, t - 0.2, rand, 0, 0.013, 0, { rund: 0, schatten: false });
+    // liegt ganz auf dem Fußboden (BODEN_Y) – nicht darin, sonst flackert es
+    kiste(g, b, 0.012, t, farbe, 0, BODEN_Y + 0.002, 0, { rund: 0.004, schatten: false });
+    if (rand) kiste(g, b - 0.2, 0.004, t - 0.2, rand, 0, BODEN_Y + 0.014, 0, { rund: 0, schatten: false });
     return g;
   },
   sofa(b = 2.2, t = 0.92, farbe = FARBE.stoffGrau) {
@@ -706,7 +756,7 @@ const MOEBEL = {
   },
   kaminofen() {
     const g = new THREE.Group();
-    kiste(g, 0.95, 0.008, 0.85, "#cfd8dc", 0, 0, 0.12, { rund: 0.004, durchsichtig: 0.55, rau: 0.1 });
+    kiste(g, 0.95, 0.008, 0.85, "#cfd8dc", 0, BODEN_Y + 0.002, 0.12, { rund: 0.004, durchsichtig: 0.55, rau: 0.1 });
     zylinder(g, 0.26, 0.26, 1.05, FARBE.anthrazit, 0, 0.01, 0, { rau: 0.6 });
     kiste(g, 0.28, 0.34, 0.06, "#2a1e17", 0, 0.32, 0.22, { rund: 0.02, leuchten: "#a6461a" });
     zylinder(g, 0.08, 0.08, 1.4, FARBE.anthrazit, 0, 1.06, 0, { rau: 0.5 });
@@ -859,13 +909,14 @@ const MOEBEL = {
     kiste(g, 0.16, 0.08, 0.03, FARBE.schwarz, 0, 0.72, 0, { rund: 0.01 });
     return g;
   },
-  schreibtisch(b = 1.3, t = 0.65) {
+  schreibtisch(b = 1.3, t = 0.65, lampe = true) {
     const g = new THREE.Group();
     kiste(g, b, 0.03, t, FARBE.weiss, 0, 0.72, 0, { rund: 0.008 });
     for (const s of [-1, 1]) kiste(g, 0.04, 0.72, t - 0.1, FARBE.anthrazit, s * (b / 2 - 0.08), 0, 0, { rund: 0.006 });
     kiste(g, 0.34, 0.02, 0.22, "#2d3034", 0.1, 0.75, 0.05, { rund: 0.006, dreh: 0.1 });
     const deckel = kiste(g, 0.34, 0.22, 0.012, "#2d3034", 0.1, 0.76, -0.07, { rund: 0.006 });
     deckel.rotation.x = -0.35; deckel.rotation.y = 0.1;
+    if (!lampe) return g;
     zylinder(g, 0.06, 0.07, 0.02, FARBE.anthrazit, -b / 2 + 0.18, 0.75, -0.18);
     zylinder(g, 0.008, 0.008, 0.38, FARBE.anthrazit, -b / 2 + 0.18, 0.77, -0.18);
     zylinder(g, 0.05, 0.08, 0.1, FARBE.anthrazit, -b / 2 + 0.18, 1.12, -0.12, { offen: true, beidseitig: true });
@@ -937,6 +988,15 @@ const MOEBEL = {
     kugel(0.035, 0, 0.29, 0.095, "#e9d6bb");
     return g;
   },
+  sitzsack(farbe = FARBE.stoffSalbei) {
+    const g = new THREE.Group();
+    const sack = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 16), mat(farbe, { rau: 1 }));
+    sack.scale.set(1, 0.7, 1);
+    sack.position.y = 0.27;
+    sack.castShadow = true;
+    g.add(sack);
+    return g;
+  },
   staubsauger() {
     const g = new THREE.Group();
     zylinder(g, 0.05, 0.05, 1.1, FARBE.grau, 0, 0.05, 0);
@@ -955,7 +1015,13 @@ szene.add(haus);
 const waendeGruppe = new THREE.Group(); // wird beim Umschalten der Ansicht neu gebaut
 const dachGruppe = new THREE.Group();
 const moebelGruppe = new THREE.Group();
-haus.add(waendeGruppe, dachGruppe, moebelGruppe);
+// DG: Empore mit Decke, Fußboden, Geländer und eigenen Möbeln (ein- und ausblendbar)
+const emporeGruppe = new THREE.Group();
+const emporeMoebel = new THREE.Group();
+emporeGruppe.add(emporeMoebel);
+haus.add(waendeGruppe, dachGruppe, moebelGruppe, emporeGruppe);
+/** Alle Möbelstücke beider Ebenen. */
+const alleMoebel = () => [...moebelGruppe.children, ...emporeMoebel.children];
 
 const ausgewaehltMat = new THREE.MeshBasicMaterial({ color: "#16a34a", transparent: true, opacity: 0.13, depthWrite: false });
 
@@ -993,14 +1059,21 @@ function flaeche(punkte, material, y) {
   // Erdgeschoss nur angedeutet (schlichter Block mit dem Treppenschacht)
   const eg = formAus([[0, 0], [AUSSEN_B, 0], [AUSSEN_B, AUSSEN_T], [0, AUSSEN_T]]);
   eg.holes.push(formAus([[4.925, 7.12], [4.925, 10.63], [6.31, 10.63], [6.31, 7.12]]));
-  const egGeo = new THREE.ExtrudeGeometry(eg, { depth: 2.55, bevelEnabled: false });
+  const egGeo = new THREE.ExtrudeGeometry(eg, { depth: 2.53, bevelEnabled: false });   // endet 2 cm unter der Decke
   egGeo.rotateX(-Math.PI / 2);
   const egMesh = new THREE.Mesh(egGeo, mat("#e6e1d8"));
   egMesh.position.y = -2.78;
   egMesh.receiveShadow = egMesh.castShadow = true;
   haus.add(egMesh);
-  // eine feine Fuge zwischen EG und Decke
-  kiste(haus, AUSSEN_B + 0.02, 0.03, AUSSEN_T + 0.02, "#c8c1b4", AUSSEN_B / 2, -0.25, AUSSEN_T / 2, { rund: 0, schatten: false });
+  // eine feine Fuge zwischen EG und Decke – nur als schmaler Ring außen herum,
+  // damit sie nicht im Treppenschacht steht und keine Fläche doppelt liegt
+  const fuge = formAus([[-0.01, -0.01], [AUSSEN_B + 0.01, -0.01], [AUSSEN_B + 0.01, AUSSEN_T + 0.01], [-0.01, AUSSEN_T + 0.01]]);
+  fuge.holes.push(formAus([[0.05, 0.05], [0.05, AUSSEN_T - 0.05], [AUSSEN_B - 0.05, AUSSEN_T - 0.05], [AUSSEN_B - 0.05, 0.05]]));
+  const fugeGeo = new THREE.ExtrudeGeometry(fuge, { depth: 0.024, bevelEnabled: false });
+  fugeGeo.rotateX(-Math.PI / 2);
+  const fugeMesh = new THREE.Mesh(fugeGeo, mat("#c8c1b4"));
+  fugeMesh.position.y = -0.247;   // zwischen EG-Oberkante (−0,23) und Deckenunterseite (−0,22) versteckt
+  haus.add(fugeMesh);
 
   // Boden ringsum (fängt den Schatten auf)
   const boden = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat("#e9ebe4", { rau: 1 }));
@@ -1010,19 +1083,23 @@ function flaeche(punkte, material, y) {
   szene.add(boden);
 })();
 
-/* ---------- Fußböden der Räume ---------- */
-const bodenMeshes = [];
+/* ---------- Fußböden der Räume ----------
+   Jeder Fußboden liegt BODEN_Y (1 cm) über der Rohdecke, Teppiche liegen
+   darauf, die grüne Markierung noch etwas höher. Abstände unter 1 cm
+   flackern beim Drehen (die Grafikkarte kann die Flächen nicht trennen). */
+const bodenMeshesOG = [];
 for (const raum of RAEUME) {
-  const m = flaeche(raum.umriss, BODEN[raum.boden], 0.003);
+  const eltern = raum.ebene === "dg" ? emporeGruppe : haus;
+  const m = flaeche(raum.umriss, BODEN[raum.boden], raum.y0 + BODEN_Y);
   m.userData.raum = raum;
   raum.boden3d = m;
-  haus.add(m);
-  bodenMeshes.push(m);
+  eltern.add(m);
+  if (raum.ebene === "og") bodenMeshesOG.push(m);
   // grüne Markierung, wenn der Raum ausgewählt ist
-  const markierung = flaeche(raum.umriss, ausgewaehltMat, 0.02);
+  const markierung = flaeche(raum.umriss, ausgewaehltMat, raum.y0 + BODEN_Y + 0.03);
   markierung.visible = false;
   raum.markierung = markierung;
-  haus.add(markierung);
+  eltern.add(markierung);
 }
 
 /* ---------- Treppen ---------- */
@@ -1044,28 +1121,33 @@ for (const raum of RAEUME) {
   haus.add(handlauf);
 
   // Offene Holztreppe zur Empore im Spitzboden (14 Steigungen 19,9 / 23,3 laut Plan)
+  // Sie steigt nach Westen und endet genau an der Kante der Empore (x = 5,05).
   const empore = new THREE.Group();
-  empore.userData.moebel = { name: "Treppe zur Empore (Spitzboden)", raum: "Wohnen/Essen/Kochen-2", masse: "14 Stufen · 0,95 m breit" };
-  const anzahl = 14, steig = 0.199, auftritt = 0.233, xStart = 8.08, z0 = 5.8, z1 = 6.75;
+  empore.userData.moebel = { name: "Treppe zur Empore (DG)", raum: "Wohnen/Essen/Kochen-2", raumId: "wohnen", masse: "14 Stufen · 0,80 m breit" };
+  const anzahl = 14, steig = 0.199, auftritt = 0.233, xStart = 8.08, z0 = 5.955, z1 = 6.755;
   for (let i = 0; i < anzahl - 1; i++) {
     kiste(empore, 0.27, 0.05, z1 - z0 - 0.08, FARBE.eiche, xStart - auftritt * (i + 0.5), steig * (i + 1) - 0.05, (z0 + z1) / 2, { rund: 0.006 });
   }
-  const laenge = Math.hypot(auftritt * anzahl, steig * anzahl);
-  const winkel = Math.atan2(steig * anzahl, auftritt * anzahl);
+  // Linie über die Stufenkanten: vom Boden (x = xStart + Auftritt) bis zur Empore
+  const laufE = auftritt * anzahl, hub = steig * anzahl, xFuss = xStart + auftritt;
+  const laenge = Math.hypot(laufE, hub);
+  const winkel = Math.atan2(hub, laufE);
   for (const z of [z0 + 0.02, z1 - 0.02]) {
     const wange = kiste(empore, laenge, 0.22, 0.03, FARBE.anthrazit, 0, 0, z, { rund: 0.005 });
-    wange.position.set(xStart - auftritt * anzahl / 2, steig * anzahl / 2 - 0.05, z);
+    wange.position.set(xFuss - laufE / 2, hub / 2 - 0.05, z);
     wange.rotation.z = -winkel;
   }
-  // Geländer an der offenen Südseite
-  const handlaufE = kiste(empore, laenge, 0.04, 0.04, FARBE.anthrazit, 0, 0, z1 + 0.01, { rund: 0.01 });
-  handlaufE.position.set(xStart - auftritt * anzahl / 2, steig * anzahl / 2 + 0.9, z1 + 0.01);
+  // Geländer an der offenen Südseite (innen an der Wange, damit es nicht in die Emporendecke ragt)
+  const zG = z1 - 0.03;
+  const handlaufE = kiste(empore, laenge, 0.04, 0.04, FARBE.anthrazit, 0, 0, zG, { rund: 0.01 });
+  handlaufE.position.set(xFuss - laufE / 2, hub / 2 + 0.9, zG);
   handlaufE.rotation.z = -winkel;
   for (let i = 0; i <= 4; i++) {
-    const x = xStart - auftritt * anzahl * (i / 4) - 0.05;
-    const yUnten = Math.max(0, (xStart - x) * Math.tan(winkel));
-    kiste(empore, 0.025, 0.95, 0.025, FARBE.anthrazit, x, yUnten, z1 + 0.01, { rund: 0.004 });
+    const x = Math.max(xFuss - laufE + 0.05, xFuss - laufE * (i / 4) - 0.05);
+    const yUnten = (xFuss - x) * Math.tan(winkel);
+    kiste(empore, 0.025, 0.92, 0.025, FARBE.anthrazit, x, yUnten, zG, { rund: 0.004 });
   }
+  empore.userData.oben = hub;   // Höhe der obersten Stufe (für die Prüfung)
   moebelGruppe.add(empore);
 })();
 
@@ -1080,6 +1162,60 @@ for (const raum of RAEUME) {
   }
   // Kante der Balkonplatte
   kiste(haus, 4.43, 0.04, 0.02, FARBE.anthrazit, 9.285, -0.22, -1.11, { rund: 0 });
+})();
+
+/* ---------- DG: Decke der Empore und Geländer ---------- */
+(function emporeBauen() {
+  // Unterseite = weiße Decke der Räume darunter (auf DECKE_OG, nach unten sichtbar)
+  const unten = flaeche(EMPORE_DECKE, mat(FARBE.wandInnen, { rau: 0.95 }), DECKE_OG);
+  unten.material = new THREE.MeshStandardMaterial({ color: FARBE.wandInnen, roughness: 0.95, side: THREE.BackSide });
+  emporeGruppe.add(unten);
+  // Deckenpaket darüber (Schnittfarbe), oben 1 cm unter dem Fußboden der Empore
+  const koerper = new THREE.ExtrudeGeometry(formAus(EMPORE_DECKE), { depth: EMPORE_HOEHE - 0.01 - (DECKE_OG + 0.01), bevelEnabled: false });
+  koerper.rotateX(-Math.PI / 2);
+  const k = new THREE.Mesh(koerper, mat(FARBE.schnitt, { rau: 0.95 }));
+  k.position.y = DECKE_OG + 0.01;
+  k.castShadow = k.receiveShadow = true;
+  emporeGruppe.add(k);
+
+  // Geländer: Glas mit Handlauf, 1,0 m hoch – unter der Dachschräge niedriger
+  const glasMat = mat("#d5e6ea", { durchsichtig: 0.3, rau: 0.05, beidseitig: true });
+  const y0 = EMPORE_HOEHE + BODEN_Y;
+  const hoehe = z => Math.max(0, Math.min(1.0, dachHoehe(z) - y0 - 0.03));
+  for (const [[xa, za], [xb, zb]] of EMPORE_GELAENDER) {
+    const entlangX = za === zb;
+    const a = entlangX ? Math.min(xa, xb) : Math.min(za, zb), b = entlangX ? Math.max(xa, xb) : Math.max(za, zb);
+    // Stützpunkte: Enden, First und wo die Schräge die volle Höhe erreicht
+    const s = new Set([a, b]);
+    if (!entlangX) for (const z of [DACH.first, ...EMPORE_Z(y0 + 1.03)]) if (z > a && z < b) s.add(z);
+    const punkte = [...s].sort((p, q) => p - q).map(v => [v, entlangX ? hoehe(za) : hoehe(v)]);
+    if (punkte.every(([, h]) => h < 0.05)) continue;
+    const form = new THREE.Shape();
+    form.moveTo(a, 0);
+    form.lineTo(b, 0);
+    for (let i = punkte.length - 1; i >= 0; i--) form.lineTo(punkte[i][0], punkte[i][1]);
+    form.closePath();
+    const glas = new THREE.Mesh(new THREE.ExtrudeGeometry(form, { depth: 0.015, bevelEnabled: false }), glasMat);
+    // Handlauf als Kette kurzer Stäbe über der Oberkante
+    const lauf = new THREE.Group();
+    for (let i = 0; i + 1 < punkte.length; i++) {
+      const [s0, h0] = punkte[i], [s1, h1] = punkte[i + 1];
+      const stab = kiste(lauf, Math.hypot(s1 - s0, h1 - h0) + 0.03, 0.04, 0.05, FARBE.anthrazit, 0, 0, 0, { rund: 0.01 });
+      stab.position.set((s0 + s1) / 2, (h0 + h1) / 2 + 0.02, 0.0075);
+      stab.rotation.z = Math.atan2(h1 - h0, s1 - s0);
+    }
+    // in die Welt setzen: Form-x läuft entlang der Kante, 3 cm auf der Empore
+    for (const teil of [glas, lauf]) {
+      if (entlangX) {
+        const zInnen = za + (za > 5.5 ? 0.03 : -0.045);   // Seite der Empore (Süd- bzw. Nordkante des Lochs)
+        teil.position.set(0, y0, zInnen);
+      } else {
+        teil.rotation.y = -Math.PI / 2;
+        teil.position.set(xa - 0.03 + 0.015, y0, 0);
+      }
+      emporeGruppe.add(teil);
+    }
+  }
 })();
 
 /* =====================================================================
@@ -1105,15 +1241,16 @@ function wandOberkante(wand, achse, s, kappe) {
 }
 
 /** Alle Knickstellen der Oberkante im Bereich a..b (dort ändert sich die Höhe). */
-function knickstellen(achse, a, b) {
+function knickstellen(achse, a, b, kappe) {
   const s = new Set([a, b]);
   if (achse === "x") for (const g of GAUBEN) { s.add(g.x0); s.add(g.x1); }
   else {
     s.add(DACH.first);
     s.add(DACH.innenNord + GAUBE_TIEFE); s.add(DACH.innenSued - GAUBE_TIEFE);
     for (const g of GAUBEN) if (g.zAb != null) s.add(g.zAb);
-    // Schnittpunkte der Schräge mit den Kappen
-    for (const k of [KAPPE_OFFEN, KAPPE_GRUNDRISS]) {
+    // Schnittpunkte der Schräge mit der Schnitthöhe und der Decke unter der Empore
+    for (const k of [kappe, DECKE_OG]) {
+      if (!Number.isFinite(k)) continue;
       s.add(DACH.innenNord + (k - DACH.kniestock) / DACH.steigung);
       s.add(DACH.innenSued - (k - DACH.kniestock) / DACH.steigung);
     }
@@ -1124,7 +1261,7 @@ function knickstellen(achse, a, b) {
 /** Obere Umrisslinie (von a nach b) als Liste von [s, y] – mit Sprüngen an Gauben. */
 function oberkantenLinie(wand, achse, a, b, kappe) {
   const punkte = [];
-  const ks = knickstellen(achse, a, b);
+  const ks = knickstellen(achse, a, b, kappe);
   for (const s of ks) {
     const links = wandOberkante(wand, achse, Math.max(a, s - 0.0005), kappe);
     const rechts = wandOberkante(wand, achse, Math.min(b, s + 0.0005), kappe);
@@ -1147,6 +1284,7 @@ function wandStueck(wand, achse, a, b, yUnten, kappe, nurBis = null) {
   const dicke = achse === "x" ? wand.z1 - wand.z0 : wand.x1 - wand.x0;
   const geo = new THREE.ExtrudeGeometry(form, { depth: dicke, bevelEnabled: false });
   const m = new THREE.Mesh(geo, wand.aussen ? wandMatAussen : wandMatInnen);
+  m.userData.innen = !wand.aussen;
   if (achse === "x") {
     m.position.set(0, 0, wand.z0);          // Form liegt in der x-y-Ebene, Dicke nach +z
   } else {
@@ -1194,7 +1332,11 @@ function waendeBauen(kappe) {
     kind.geometry?.dispose();
     waendeGruppe.remove(kind);
   }
+  const kappeAussen = kappe;
   for (const wand of WAENDE) {
+    // Innenwände enden an der Decke unter der Empore (bzw. an der Dachschräge),
+    // Außenwände laufen bis unters Dach
+    kappe = wand.aussen ? kappeAussen : Math.min(kappeAussen, DECKE_OG);
     const achse = (wand.x1 - wand.x0) >= (wand.z1 - wand.z0) ? "x" : "z";
     const a = achse === "x" ? wand.x0 : wand.z0;
     const b = achse === "x" ? wand.x1 : wand.z1;
@@ -1209,6 +1351,7 @@ function waendeBauen(kappe) {
     }
     if (s < b) wandStueck(wand, achse, s, b, 0, kappe);
   }
+  kappe = kappeAussen;
   // Gaubenwangen: senkrechte Dreiecke zwischen Dachschräge und Gaubendecke
   if (kappe > DACH.kniestock + 0.1) {
     const dicke = 0.115;
@@ -1240,6 +1383,23 @@ function waendeBauen(kappe) {
 /* =====================================================================
    Dach (nur in der Ansicht „Mit Dach“)
    ===================================================================== */
+/** Eine Platte auf der Dachschräge: Umriss im Grundriss (mit Löchern), um
+    „versatz“ über der Dachunterseite, „dicke“ senkrecht gemessen. Die Punkte
+    werden auf die Schräge gehoben (Scherung – die Flächen bleiben eben).   */
+function schraegPlatte(umriss, loecher, versatz, dicke, material) {
+  const form = formAus(umriss);
+  for (const l of loecher) form.holes.push(formAus(l));
+  const geo = new THREE.ExtrudeGeometry(form, { depth: dicke, bevelEnabled: false });
+  geo.rotateX(-Math.PI / 2);   // flach hinlegen, Dicke zeigt nach oben
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + dachHoehe(pos.getZ(i)) + versatz);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, material);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+const rechteck = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+
 (function dachBauen() {
   const ue = DACH.ueberstand, gu = DACH.giebelUeberstand;
   const xa = -gu, xb = AUSSEN_B + gu, zN = -ue, zS = AUSSEN_T + ue, f = DACH.first;
@@ -1253,8 +1413,17 @@ function waendeBauen(kappe) {
     const gauben = GAUBEN.filter(g => g.seite === seite).sort((p, q) => p.x0 - q.x0);
     const traufe = seite === "N" ? zN : zS, rueck = seite === "N" ? gN : gS;
     let x = xa;
+    // Ein Streifen von x0..x1 zwischen za und zb; liegt ein Dachfenster darin,
+    // wird er um das Fenster herum in kleinere Rechtecke zerlegt.
     const streifen = (x0, x1, za, zb) => {
-      if (x1 - x0 > 0.001) rechtecke.push([[x0, Math.min(za, zb)], [x1, Math.min(za, zb)], [x1, Math.max(za, zb)], [x0, Math.max(za, zb)]]);
+      const z0 = Math.min(za, zb), z1 = Math.max(za, zb);
+      if (x1 - x0 < 0.001 || z1 - z0 < 0.001) return;
+      const f = DACHFENSTER.find(w => w.seite === seite && w.x0 < x1 && w.x1 > x0 && w.z0 < z1 && w.z1 > z0);
+      if (!f) { rechtecke.push(rechteck(x0, x1, z0, z1)); return; }
+      streifen(x0, f.x0, z0, z1);
+      streifen(f.x1, x1, z0, z1);
+      streifen(Math.max(x0, f.x0), Math.min(x1, f.x1), z0, f.z0);
+      streifen(Math.max(x0, f.x0), Math.min(x1, f.x1), f.z1, z1);
     };
     for (const g of gauben) {
       streifen(x, g.x0, traufe, f);
@@ -1264,15 +1433,7 @@ function waendeBauen(kappe) {
     streifen(x, xb, traufe, f);
   }
   for (const umriss of rechtecke) {
-    const geo = new THREE.ExtrudeGeometry(formAus(umriss), { depth: DACH.dicke, bevelEnabled: false });
-    geo.rotateX(-Math.PI / 2);   // flach hinlegen, Dicke zeigt nach oben
-    // jeden Punkt auf die Schräge heben (Scherung – die Flächen bleiben eben)
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + dachHoehe(pos.getZ(i)) + 0.005);
-    geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, DACHZIEGEL);
-    m.castShadow = m.receiveShadow = true;
-    dachGruppe.add(m);
+    dachGruppe.add(schraegPlatte(umriss, [], 0.005, DACH.dicke, DACHZIEGEL));
     // Unterseite: weiß verputzte Dachschräge (von innen sichtbar)
     const innen = new THREE.ShapeGeometry(formAus(umriss));
     innen.rotateX(-Math.PI / 2);
@@ -1282,6 +1443,22 @@ function waendeBauen(kappe) {
     const putz = new THREE.Mesh(innen, mat(FARBE.wandInnen, { rau: 0.95, beidseitig: true }));
     putz.receiveShadow = true;
     dachGruppe.add(putz);
+  }
+  // Dachflächenfenster: weißer Rahmen durch das ganze Dachpaket, Glas
+  // oben, außen ein anthrazitfarbener Eindeckrahmen auf den Ziegeln
+  for (const f of DACHFENSTER) {
+    const loch = rechteck(f.x0, f.x1, f.z0, f.z1);
+    const r = 0.07;
+    const glasUmriss = rechteck(f.x0 + r, f.x1 - r, f.z0 + r, f.z1 - r);
+    // beidseitig: die Innenseiten des Rahmens (Löcher in der Form) zeigen sonst nach außen und blieben unsichtbar
+    const rahmen = schraegPlatte(loch, [glasUmriss], -0.02, DACH.dicke + 0.05, mat(FARBE.weiss, { rau: 0.6, beidseitig: true }));
+    rahmen.name = "Dachfenster-Rahmen";
+    const glas = schraegPlatte(glasUmriss, [], DACH.dicke - 0.03, 0.01, fensterGlas);
+    glas.name = "Dachfenster-Glas";
+    glas.castShadow = false;
+    const eindeckung = schraegPlatte(rechteck(f.x0 - 0.06, f.x1 + 0.06, f.z0 - 0.06, f.z1 + 0.06), [loch],
+                                     DACH.dicke + 0.005, 0.035, mat(FARBE.anthrazit, { rau: 0.5 }));
+    for (const teil of [rahmen, glas, eindeckung]) { teil.userData.dachfenster = f.name; dachGruppe.add(teil); }
   }
   // Firstziegel
   const firstH = dachHoehe(f) + DACH.dicke;
@@ -1317,10 +1494,11 @@ const raumNamen = Object.fromEntries(RAEUME.map(r => [r.id, r.name]));
 
 /** Stellt ein Möbelstück auf (x, z) mit Blickrichtung und merkt sich Name/Maße. */
 function stelle(raumId, name, masse, gruppe, x, z, drehung = 0, y = 0) {
-  gruppe.position.set(x, y, z);
+  const raum = RAEUME.find(r => r.id === raumId);
+  gruppe.position.set(x, raum.y0 + y, z);   // y = Höhe über dem Fußboden des Raumes
   gruppe.rotation.y = drehung;
   gruppe.userData.moebel = { name, raum: raumNamen[raumId], raumId, masse };
-  moebelGruppe.add(gruppe);
+  (raum.ebene === "dg" ? emporeMoebel : moebelGruppe).add(gruppe);
   return gruppe;
 }
 /** Richtung zu einem Punkt als Drehwinkel (Vorderseite zeigt dorthin). */
@@ -1337,7 +1515,7 @@ stelle("kind", "Schreibtischstuhl", "", MOEBEL.buerostuhl(), 2.5, 1.35, NACH_N);
 stelle("kind", "Spielzeugregal", "1,00 × 0,35 m", MOEBEL.regal(1.0, 0.75, 0.35, 23), 0.48, 1.75, NACH_O);
 stelle("kind", "Spielkiste", "62 × 40 cm", MOEBEL.spielkiste(), 0.75, 0.75, NACH_S);
 stelle("kind", "Spielteppich", "1,60 × 1,60 m", MOEBEL.teppich(1.6, 1.6, "#9fc3d6", "#bcd8e4"), 1.75, 2.15, NACH_S);
-stelle("kind", "Bauklötze", "", MOEBEL.bauklötze(), 1.8, 2.1);
+stelle("kind", "Bauklötze", "", MOEBEL.bauklötze(), 1.8, 2.1, 0, BODEN_Y + 0.014);   // auf dem Spielteppich
 
 // --- Bad-2 ---
 stelle("bad", "Badewanne", "1,70 × 0,75 m", MOEBEL.badewanne(0.75, 1.7), 6.31, 1.21);
@@ -1408,12 +1586,27 @@ stelle("loggia", "Bistrostuhl", "", MOEBEL.bistrostuhl(), 9.0, 0.6, richtung(9.0
 stelle("loggia", "Pflanzkübel", "0,80 m", MOEBEL.pflanzkuebel(0.8, 91), 10.6, -0.85, NACH_N);
 stelle("loggia", "Pflanzkübel", "0,80 m", MOEBEL.pflanzkuebel(0.8, 92), 7.6, -0.85, NACH_N);
 
+// --- DG: Empore ---
+// Unter dem First ist es am höchsten (gut 2,2 m); zu den Traufen hin wird es
+// niedrig. Deshalb stehen hohe Möbel in der Mitte, niedrige unter der Schräge.
+stelle("empore", "Schlafsofa für Gäste", "2,00 × 0,92 m", MOEBEL.sofa(2.0, 0.92, FARBE.stoffBlau), 2.6, 4.46, NACH_S);
+stelle("empore", "Teppich", "2,00 × 1,20 m", MOEBEL.teppich(2.0, 1.2, "#e2dccf", "#ebe6db"), 2.6, 5.45, NACH_S);
+stelle("empore", "Bücherregal am Giebel", "1,60 × 0,35 m, 1,5 m hoch", MOEBEL.regal(1.6, 1.5, 0.35, 101), 0.475, 5.5, NACH_O);
+stelle("empore", "Leselampe", "", MOEBEL.stehlampe(), 0.95, 5.1);
+stelle("empore", "Lesesessel", "", MOEBEL.sessel(FARBE.stoffSand), 1.1, 6.5, richtung(1.1, 6.5, 2.6, 5.4));
+stelle("empore", "Schreibtisch unter dem Dachfenster", "1,40 × 0,60 m", MOEBEL.schreibtisch(1.4, 0.6, false), 2.36, 6.85, NACH_N);
+stelle("empore", "Schreibtischstuhl", "", MOEBEL.buerostuhl(), 2.36, 6.25, NACH_S);
+stelle("empore", "Sitzsack", "Ø 76 cm", MOEBEL.sitzsack(), 5.7, 4.1);
+stelle("empore", "Zimmerpflanze", "", MOEBEL.pflanze(0.9, 111), 6.45, 4.35);
+stelle("empore", "Truhe", "64 × 42 cm", MOEBEL.spielkiste(), 6.05, 7.25, NACH_N);
+stelle("empore", "Koffer", "", MOEBEL.koffer(), 5.45, 7.1, NACH_N);
+
 // Schattenwurf für alle Möbelteile einschalten
-moebelGruppe.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow !== false; o.receiveShadow = true; } });
+for (const g of [moebelGruppe, emporeMoebel]) g.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow !== false; o.receiveShadow = true; } });
 
 // Möbel-Listen je Raum (für die Infokarte)
 for (const raum of RAEUME) raum.moebel = [];
-for (const g of moebelGruppe.children) {
+for (const g of alleMoebel()) {
   const info = g.userData.moebel;
   const raum = RAEUME.find(r => r.name === info.raum);
   if (raum && !raum.moebel.some(m => m.userData.moebel.name === info.name)) raum.moebel.push(g);
@@ -1423,12 +1616,17 @@ for (const g of moebelGruppe.children) {
    Ansichten: Offen / Mit Dach / Grundriss
    ===================================================================== */
 let modus = "offen";
+let etage = "og";   // "og" = 1. OG (Wohnung), "dg" = Empore darüber
 function setzeModus(neu) {
   modus = neu;
-  const kappe = neu === "dach" ? Infinity : (neu === "grundriss" ? KAPPE_GRUNDRISS : KAPPE_OFFEN);
+  const kappen = etage === "dg" ? [KAPPE_DG_GRUNDRISS, KAPPE_DG_OFFEN] : [KAPPE_GRUNDRISS, KAPPE_OFFEN];
+  const kappe = neu === "dach" ? Infinity : (neu === "grundriss" ? kappen[0] : kappen[1]);
   waendeBauen(kappe);
   dachGruppe.visible = neu === "dach";
-  document.querySelectorAll(".segment button").forEach(k => k.setAttribute("aria-pressed", String(k.dataset.modus === neu)));
+  // Die Empore ist in der Ebene DG zu sehen – und mit Dach (dann ist sie die
+  // Decke der Räume darunter und von unten im Rundgang sichtbar)
+  emporeGruppe.visible = etage === "dg" || neu === "dach";
+  document.querySelectorAll("[data-modus]").forEach(k => k.setAttribute("aria-pressed", String(k.dataset.modus === neu)));
 }
 setzeModus("offen");
 
@@ -1454,7 +1652,8 @@ function schilderAktualisieren() {
   if (!sichtbar) return;
   const b = window.innerWidth, h = window.innerHeight;
   for (const raum of RAEUME) {
-    hilfsVektor.set(raum.mitte[0], 0.25, raum.mitte[1]);
+    if (raum.ebene !== etage) { raum.schild.style.display = "none"; continue; }
+    hilfsVektor.set(raum.mitte[0], raum.y0 + 0.25, raum.mitte[1]);
     hilfsVektor.project(kamera);
     const vorne = hilfsVektor.z < 1;
     raum.schild.style.display = vorne ? "" : "none";
@@ -1490,8 +1689,10 @@ function abstandFuer(radius) {
   return radius / Math.sin(Math.min(senkrecht, waagrecht) / 2);
 }
 
+const zielHoehe = () => (etage === "dg" ? EMPORE_HOEHE : 0);
+
 function uebersicht(sofort = false) {
-  const ziel = new THREE.Vector3(MITTE.x, -0.2, MITTE.z);
+  const ziel = new THREE.Vector3(MITTE.x, zielHoehe() - 0.2, MITTE.z);
   const d = abstandFuer(kamera.aspect < 1 ? 7.9 : 6.8);
   const pos = ziel.clone().add(new THREE.Vector3(0.42, 0.72, 0.56).normalize().multiplyScalar(d));
   if (sofort) { kamera.position.copy(pos); steuerung.target.copy(ziel); }
@@ -1499,7 +1700,7 @@ function uebersicht(sofort = false) {
 }
 
 function draufsicht() {
-  const ziel = new THREE.Vector3(MITTE.x, 0, MITTE.z);
+  const ziel = new THREE.Vector3(MITTE.x, zielHoehe(), MITTE.z);
   const pos = ziel.clone().add(new THREE.Vector3(0, abstandFuer(kamera.aspect < 1 ? 5.6 : 6.3), 0.01));
   fahreZu(pos, ziel);
 }
@@ -1558,7 +1759,7 @@ function waehleRaum(raum, mitFahrt = true) {
   info.hidden = false;
   raum.chip.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
   if (mitFahrt && !rundgang.aktiv) {
-    const ziel = new THREE.Vector3((g.x0 + g.x1) / 2, 0.3, (g.z0 + g.z1) / 2);
+    const ziel = new THREE.Vector3((g.x0 + g.x1) / 2, raum.y0 + 0.3, (g.z0 + g.z1) / 2);
     const radius = Math.max(1.8, Math.hypot(g.x1 - g.x0, g.z1 - g.z0) / 2);
     const d = abstandFuer(radius * 0.9) + 1;
     fahreZu(ziel.clone().add(new THREE.Vector3(0.35, 0.85, 0.6).normalize().multiplyScalar(d)), ziel);
@@ -1593,7 +1794,9 @@ renderer.domElement.addEventListener("pointerup", e => {
   zeiger.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
   strahl.setFromCamera(zeiger, kamera);
   // Wände und Dach halten den Strahl auf: man tippt nicht „durch die Wand“
-  const ziele = [moebelGruppe, ...bodenMeshes, waendeGruppe];
+  // (unsichtbare Gruppen nicht mitnehmen – der Strahl prüft die Sichtbarkeit nicht)
+  const ziele = [moebelGruppe, ...bodenMeshesOG, waendeGruppe];
+  if (emporeGruppe.visible) ziele.push(emporeGruppe);
   if (dachGruppe.visible) ziele.push(dachGruppe);
   const treffer = strahl.intersectObjects(ziele, true)[0];
   if (!treffer) return;
@@ -1623,21 +1826,36 @@ function rundgangStart(raum) {
   for (const r of RAEUME) r.markierung.visible = false;
   markiereMoebel(null);
   setzeModus("dach");
-  kamera.fov = 68; kamera.updateProjectionMatrix();
+  kamera.fov = 68; kamera.near = NAH_RUNDGANG; kamera.updateProjectionMatrix();
   steuerung.enableZoom = false;
   steuerung.enablePan = false;
   steuerung.rotateSpeed = -0.35;
   steuerung.minDistance = 0; steuerung.maxDistance = 1;
   steuerung.minPolarAngle = 0.25; steuerung.maxPolarAngle = Math.PI - 0.25;
-  const auge = new THREE.Vector3(raum.stand[0], AUGENHOEHE, raum.stand[1]);
-  const blick = new THREE.Vector3(raum.blick[0], 1.25, raum.blick[1]).sub(auge).normalize();
+  const auge = augeBei(raum.stand[0], raum.y0 + BODEN_Y, raum.stand[1]);
+  const blick = new THREE.Vector3(raum.blick[0], raum.y0 + 1.25, raum.blick[1]).sub(auge).normalize();
   fahreZu(auge, auge.clone().add(blick.multiplyScalar(0.05)), 1100);
   document.getElementById("rundgang-text").textContent = `${raum.name} · Ziehen zum Umschauen · Boden antippen zum Gehen`;
 }
 
+/** Augenpunkt über einem Fußboden – aber immer unter der Decke bzw. Schräge. */
+function augeBei(x, bodenY, z) {
+  const decke = bodenY < DECKE_OG && emporeGruppe.visible && innen(x, z, EMPORE_DECKE) ? DECKE_OG : raumHoehe(x, x, z);
+  return new THREE.Vector3(x, Math.min(bodenY + AUGENHOEHE, decke - 0.25), z);
+}
+/** Liegt der Punkt (x, z) im Vieleck? (Strahlverfahren) */
+function innen(x, z, vieleck) {
+  let drin = false;
+  for (let i = 0, j = vieleck.length - 1; i < vieleck.length; j = i++) {
+    const [xi, zi] = vieleck[i], [xj, zj] = vieleck[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) drin = !drin;
+  }
+  return drin;
+}
+
 function geheZu(punkt) {
   const blick = steuerung.target.clone().sub(kamera.position);
-  const auge = new THREE.Vector3(punkt.x, AUGENHOEHE, punkt.z);
+  const auge = augeBei(punkt.x, punkt.y, punkt.z);
   fahreZu(auge, auge.clone().add(blick), 700);
 }
 
@@ -1645,7 +1863,7 @@ function rundgangEnde() {
   rundgang.aktiv = false;
   document.body.classList.remove("im-rundgang");
   rundgangLeiste.hidden = true;
-  kamera.fov = 42; kamera.updateProjectionMatrix();
+  kamera.fov = 42; kamera.near = NAH; kamera.updateProjectionMatrix();
   steuerung.enableZoom = true;
   steuerung.enablePan = true;
   steuerung.rotateSpeed = 1;
@@ -1672,10 +1890,22 @@ for (const raum of RAEUME) {
     const zeigtDiesenRaum = gewaehlterRaum === raum && !info.hidden && infoTitel.textContent === raum.name;
     waehleRaum(zeigtDiesenRaum ? null : raum);
   });
+  chip.hidden = raum.ebene !== etage;
   raumLeiste.appendChild(chip);
   raum.chip = chip;
 }
-document.querySelectorAll(".segment button").forEach(k => k.addEventListener("click", () => setzeModus(k.dataset.modus)));
+
+/** Ebene wechseln: 1. OG oder DG (Empore). */
+function setzeEtage(neu, mitFahrt = true) {
+  etage = neu;
+  waehleRaum(null);
+  for (const raum of RAEUME) raum.chip.hidden = raum.ebene !== neu;
+  document.querySelectorAll("[data-etage]").forEach(k => k.setAttribute("aria-pressed", String(k.dataset.etage === neu)));
+  setzeModus(modus);
+  if (mitFahrt) uebersicht();
+}
+document.querySelectorAll("[data-modus]").forEach(k => k.addEventListener("click", () => setzeModus(k.dataset.modus)));
+document.querySelectorAll("[data-etage]").forEach(k => k.addEventListener("click", () => setzeEtage(k.dataset.etage)));
 document.getElementById("knopf-schilder").addEventListener("click", e => {
   schilderAn = !schilderAn;
   e.currentTarget.setAttribute("aria-pressed", String(schilderAn));
@@ -1706,14 +1936,19 @@ renderer.setAnimationLoop(jetzt => {
 });
 // Für automatische Tests: Ansicht und Auswahl von außen steuerbar
 window.grundriss3d = {
-  setzeModus, RAEUME, WAENDE, uebersicht,
+  setzeModus, setzeEtage, RAEUME, WAENDE, DACHFENSTER, uebersicht,
+  EMPORE_HOEHE, DECKE_OG, BODEN_Y, dachHoehe, raumHoehe,
   // Was liegt senkrecht unter einem Punkt? (zur Fehlersuche: Gruppe, Höhe, Ausdehnung)
   senkrecht: (x, z) => {
     const r = new THREE.Raycaster(new THREE.Vector3(x, 20, z), new THREE.Vector3(0, -1, 0));
-    return r.intersectObjects([waendeGruppe, dachGruppe, moebelGruppe], true).slice(0, 4).map(t => {
+    const gruppen = [waendeGruppe, moebelGruppe];
+    if (emporeGruppe.visible) gruppen.push(emporeGruppe);
+    if (dachGruppe.visible) gruppen.push(dachGruppe);
+    return r.intersectObjects(gruppen, true).slice(0, 4).map(t => {
       const b = new THREE.Box3().setFromObject(t.object);
-      const gruppe = [waendeGruppe, dachGruppe, moebelGruppe].find(g => { let o = t.object; while (o) { if (o === g) return true; o = o.parent; } return false; });
-      return { gruppe: gruppe === waendeGruppe ? "wand" : gruppe === dachGruppe ? "dach" : "moebel", y: +t.point.y.toFixed(3),
+      const gruppe = gruppen.find(g => { let o = t.object; while (o) { if (o === g) return true; o = o.parent; } return false; });
+      return { gruppe: gruppe === waendeGruppe ? "wand" : gruppe === dachGruppe ? "dach" : gruppe === emporeGruppe ? "empore" : "moebel",
+               name: t.object.name, y: +t.point.y.toFixed(3),
                box: [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map(v => +v.toFixed(2)) };
     });
   },
@@ -1726,15 +1961,35 @@ window.grundriss3d = {
   }, draufsicht, rundgangEnde,
   waehleRaum: id => waehleRaum(RAEUME.find(r => r.id === id)),
   rundgangStart: id => rundgangStart(RAEUME.find(r => r.id === id)),
-  zustand: () => ({ modus, dach: dachGruppe.visible, rundgang: rundgang.aktiv, wandTeile: waendeGruppe.children.length,
-                    dreiecke: renderer.info.render.triangles }),
+  zustand: () => ({ modus, etage, dach: dachGruppe.visible, empore: emporeGruppe.visible, rundgang: rundgang.aktiv,
+                    wandTeile: waendeGruppe.children.length, dreiecke: renderer.info.render.triangles,
+                    logTiefe: renderer.capabilities.logarithmicDepthBuffer, nah: kamera.near,
+                    auge: kamera.position.toArray().map(v => +v.toFixed(3)) }),
+  // Höchster Punkt aller Innenwände (müssen unter der Empore enden)
+  innenwandOben: () => Math.max(...waendeGruppe.children.filter(m => m.userData.innen)
+                                 .map(m => new THREE.Box3().setFromObject(m).max.y)),
+  // Höhe der obersten Stufe der Treppe zur Empore
+  treppeOben: () => moebelGruppe.children.find(g => g.userData.oben).userData.oben,
+  // Jedes Teil jedes Möbelstücks als Kasten (für „ragt nichts durchs Dach“)
+  moebelTeile: () => alleMoebel().flatMap(g => {
+    const teile = [];
+    g.traverse(o => { if (o.isMesh) { const b = new THREE.Box3().setFromObject(o); teile.push({ name: g.userData.moebel.name, raumId: g.userData.moebel.raumId,
+      x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y1: b.max.y }); } });
+    return teile;
+  }),
+  // Lage der Fußböden und Teppiche (gegen Flackern: nichts liegt in einer anderen Fläche)
+  hoehen: () => ({
+    boeden: RAEUME.map(r => ({ id: r.id, y: r.boden3d.position.y, ueber: r.y0 })),
+    teppiche: alleMoebel().filter(g => /teppich|matte|läufer/i.test(g.userData.moebel.name))
+      .map(g => ({ name: g.userData.moebel.name, unten: new THREE.Box3().setFromObject(g).min.y, raumId: g.userData.moebel.raumId }))
+  }),
   // Bildschirmposition eines Punktes im Modell (für Tests, die in die Szene tippen)
   aufBildschirm: (x, y, z) => {
     const v = new THREE.Vector3(x, y, z).project(kamera);
     return { x: (v.x + 1) / 2 * window.innerWidth, y: (1 - v.y) / 2 * window.innerHeight };
   },
   // Wo steht jedes Möbelstück? (Mittelpunkt im Grundriss, für die Prüfung „liegt im richtigen Raum“)
-  moebelLagen: () => moebelGruppe.children.map(g => {
+  moebelLagen: () => alleMoebel().map(g => {
     const mitte = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
     return { name: g.userData.moebel.name, raum: g.userData.moebel.raum, x: mitte.x, z: mitte.z };
   })

@@ -143,14 +143,18 @@ public/kegelpegel-banner.jpg
 public/kegelpegel-vorschau.png
                         Vorschaubild für geteilte Links
 public/grundriss-3d.html
-                        Obergeschoss in 3D (Bonus): das Dachgeschoss eines
-                        Zweifamilienhauses nach Bauplan (M 1:100), mit Möbeln
-                        in jedem Raum („Schlafen-2“ ist als Kinderzimmer
-                        eingerichtet). Ansichten Offen / Mit Dach / Grundriss,
-                        Raumwahl mit Möbelliste, Rundgang auf Augenhöhe.
-                        Maße aus den Maßketten abgelesen; Dachneigung (aus der
-                        2‑m‑Linie) und Möblierung angenommen. Wände, Räume und
-                        Möbel stehen als Listen oben im Skript
+                        Obergeschoss in 3D (Bonus): die Wohnung im oberen
+                        Stock eines Zweifamilienhauses nach Bauplan (M 1:100),
+                        mit Möbeln in jedem Raum. Zwei Ebenen: „1. OG“ (Plan
+                        „Grundriss DG“; „Schlafen-2“ ist als Kinderzimmer
+                        eingerichtet) und „DG“ (Plan „Grundriss DS“: Empore
+                        über dem Westteil, Wohnraum nach oben offen, Treppe mit
+                        14 Stufen). Dachflächenfenster laut Plan (u. a. im Bad).
+                        Ansichten Offen / Mit Dach / Grundriss, Raumwahl mit
+                        Möbelliste, Rundgang auf Augenhöhe. Maße aus den
+                        Maßketten abgelesen; Dachneigung (aus der 2‑m‑Linie)
+                        und Möblierung angenommen. Wände, Räume, Dachfenster
+                        und Möbel stehen als Listen oben im Skript
 public/vendor/three-r170.min.js
                         three.js (3D-Bibliothek, MIT) als eigene Datei, damit
                         die 3D-Seite ohne fremde Server läuft. Gebündelt mit
@@ -199,9 +203,11 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
 - Der Garten-Test (`tests/gaerten.test.cjs`) besteht aus Teilen mit je einer
   frischen Seite; jede Kataster-Abfrage geht dabei nur einmal hinaus.
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
-  gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, keine
-  Mauer ragt durchs Dach, die drei Ansichten, Raumwahl, Antippen eines Möbels, Rundgang. WebGL läuft dabei
-  ohne Grafikkarte (SwiftShader); kein Netz nötig.
+  gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, weder
+  Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche
+  mit Abstand, genauer Tiefenpuffer), Dachfenster im Bad, die drei Ansichten,
+  beide Ebenen (1. OG und DG mit Empore), Raumwahl, Antippen eines Möbels,
+  Rundgang. WebGL läuft dabei ohne Grafikkarte (SwiftShader); kein Netz nötig.
 - Das Inselspiel hat drei eigene Browser-Tests im Handy-Format: `inselspiel`
   (kurze Anleitung, Siegziel, Spielstände), `zuzweit` (gemeinsamer Start, Tempo
   und Pause vom Gastgeber, ruhige Fahrt beim Gast, kein Spielstand geht
