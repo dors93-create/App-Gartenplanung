@@ -145,7 +145,8 @@ public/kegelpegel-vorschau.png
 public/grundriss-3d.html
                         Obergeschoss in 3D (Bonus): das Dachgeschoss eines
                         Zweifamilienhauses nach Bauplan (M 1:100), mit Möbeln
-                        in jedem Raum. Ansichten Offen / Mit Dach / Grundriss,
+                        in jedem Raum („Schlafen-2“ ist als Kinderzimmer
+                        eingerichtet). Ansichten Offen / Mit Dach / Grundriss,
                         Raumwahl mit Möbelliste, Rundgang auf Augenhöhe.
                         Maße aus den Maßketten abgelesen; Dachneigung (aus der
                         2‑m‑Linie) und Möblierung angenommen. Wände, Räume und
@@ -198,8 +199,8 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
 - Der Garten-Test (`tests/gaerten.test.cjs`) besteht aus Teilen mit je einer
   frischen Seite; jede Kataster-Abfrage geht dabei nur einmal hinaus.
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
-  gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, die
-  drei Ansichten, Raumwahl, Antippen eines Möbels, Rundgang. WebGL läuft dabei
+  gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, keine
+  Mauer ragt durchs Dach, die drei Ansichten, Raumwahl, Antippen eines Möbels, Rundgang. WebGL läuft dabei
   ohne Grafikkarte (SwiftShader); kein Netz nötig.
 - Das Inselspiel hat drei eigene Browser-Tests im Handy-Format: `inselspiel`
   (kurze Anleitung, Siegziel, Spielstände), `zuzweit` (gemeinsamer Start, Tempo

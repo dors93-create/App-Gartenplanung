@@ -83,6 +83,19 @@ fs.mkdirSync(AUSGABE, { recursive: true });
   pruef('„Mit Dach“ blendet das Dach ein', z.modus === 'dach' && z.dach, z);
   pruef('mit Dach keine Raumnamen', !(await sichtbar(p, '#beschriftungen')));
   const teileDach = z.wandTeile;
+  // Fehler, der einmal da war: Neben jeder Gaube fiel die Mauer schräg ab und
+  // ragte durchs Dach. Von oben gesehen muss überall zuerst das Dach kommen –
+  // außer über der offenen Loggia (Dacheinschnitt) und dem Balkon.
+  const durchsDach = await p.evaluate(() => {
+    const funde = [];
+    for (let x = 0.05; x < 11.46; x += 0.2) for (let z = 0.05; z < 11.0; z += 0.2) {
+      if (x > 7.07 && x < 11.06 && z < 1.44) continue;
+      const t = grundriss3d.senkrecht(x, z)[0];
+      if (!t || t.gruppe !== 'dach') funde.push({ x: +x.toFixed(2), z: +z.toFixed(2), trifft: t && t.gruppe });
+    }
+    return funde;
+  });
+  pruef('mit Dach ragt keine Mauer durchs Dach', durchsDach.length === 0, durchsDach.slice(0, 8));
   await p.click('[data-modus="grundriss"]'); await p.waitForTimeout(500);
   z = await p.evaluate(() => grundriss3d.zustand());
   pruef('„Grundriss“: Dach weg, Wände niedrig neu gebaut', z.modus === 'grundriss' && !z.dach && z.wandTeile > 0 && z.wandTeile !== teileDach, { z, teileDach });
@@ -144,7 +157,7 @@ fs.mkdirSync(AUSGABE, { recursive: true });
   });
   pruef('Handy: Kopf, Werkzeuge und Raumliste überlappen nicht',
     lage.kopf.bottom <= lage.werkzeuge.top && lage.werkzeuge.bottom < lage.raeume.top && lage.werkzeuge.right <= 390, lage);
-  await m.locator('.chip', { hasText: 'Schlafen-2' }).tap(); await m.waitForTimeout(1200);
+  await m.locator('.chip', { hasText: 'Kinderzimmer' }).tap(); await m.waitForTimeout(1200);
   const karte = await m.evaluate(() => document.getElementById('info').getBoundingClientRect());
   pruef('Handy: Infokarte passt auf den Bildschirm', karte.left >= 0 && karte.right <= 390 && karte.top > 0, karte);
   await m.screenshot({ path: path.join(AUSGABE, 'grundriss3d-handy.png') });
