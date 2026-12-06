@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planungsmappe Hauswirtschaftsraum (Abst. 2/1)</title>
+<meta name="robots" content="noindex">
+<style>
+  /* =====================================================================
+     Planungsmappe wie vom Küchenstudio: Übersicht, Grundriss,
+     Wandansichten mit Maßketten, Positionsliste, Hinweise.
+     Alle Zeichnungen werden unten im Skript aus EINER Liste (POS) erzeugt.
+     ===================================================================== */
+  :root {
+    --accent: #16a34a; --text: #1d1f22; --grau: #6b7076; --linie: #2a2d31;
+    --papier: #ffffff; --grund: #eef0ee; --schatten: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.06);
+    --radius: 14px;
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--grund); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header.kopf { padding: 28px 20px 8px; max-width: 1040px; margin: 0 auto; }
+  header.kopf .marke { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  header.kopf h1 { margin: 4px 0 2px; font-size: 26px; line-height: 1.2; }
+  header.kopf p { margin: 0; color: var(--grau); }
+  nav.reiter { position: sticky; top: 0; z-index: 5; background: rgba(238,240,238,.92); backdrop-filter: blur(6px); }
+  nav.reiter div { max-width: 1040px; margin: 0 auto; padding: 10px 20px; display: flex; gap: 8px; overflow-x: auto; }
+  nav.reiter a { flex: none; text-decoration: none; color: var(--text); background: #fff; border-radius: 999px;
+                 padding: 6px 14px; font-size: 14px; box-shadow: var(--schatten); }
+  nav.reiter a.aktiv { color: #fff; background: var(--accent); }
+  main { max-width: 1040px; margin: 0 auto; padding: 8px 20px 60px; }
+  section.blatt { background: var(--papier); border-radius: var(--radius); box-shadow: var(--schatten);
+                  margin: 18px 0; padding: 22px 22px 14px; scroll-margin-top: 64px; }
+  .blatt h2 { margin: 0 0 4px; font-size: 19px; }
+  .blatt .unter { margin: 0 0 14px; color: var(--grau); font-size: 14px; }
+  svg.zeichnung { width: 100%; height: auto; display: block; }
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .bilder { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .bilder figure { margin: 0; }
+  .bilder img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; background: #f3f3f1; }
+  .bilder figcaption { font-size: 13px; color: var(--grau); margin-top: 6px; }
+  .eckdaten { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0 6px; }
+  .eckdaten div { background: #f6f7f6; border-radius: 10px; padding: 10px 12px; }
+  .eckdaten b { display: block; font-size: 20px; }
+  .eckdaten span { font-size: 13px; color: var(--grau); }
+  .knopf { display: inline-block; margin-top: 10px; color: #fff; background: var(--accent); text-decoration: none;
+           padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 14px; }
+  table.liste { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.liste th { text-align: left; font-weight: 600; color: var(--grau); font-size: 12px; text-transform: uppercase;
+                   letter-spacing: .05em; padding: 6px 8px; border-bottom: 1px solid #dfe2df; }
+  table.liste td { padding: 9px 8px; border-bottom: 1px solid #eef0ee; vertical-align: top; }
+  table.liste td.nr { font-weight: 700; white-space: nowrap; }
+  table.liste td.masse { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table.liste tr.bestand td { color: var(--grau); }
+  table.liste .hinweis { color: var(--grau); font-size: 13px; }
+  .zweispaltig { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  ul.punkte { margin: 0; padding-left: 20px; }
+  ul.punkte li { margin: 0 0 8px; }
+  .plankopf { display: flex; flex-wrap: wrap; gap: 4px 18px; border-top: 1px solid #e3e5e3; margin-top: 12px; padding-top: 8px;
+              font-size: 12px; color: var(--grau); }
+  .plankopf b { color: var(--text); font-weight: 600; }
+  .legende { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--grau); margin-top: 8px; }
+  .legende i { display: inline-block; width: 22px; height: 0; border-top: 1.6px solid var(--linie); vertical-align: middle; margin-right: 5px; }
+  .legende i.gestrichelt { border-top-style: dashed; }
+  .legende i.gepunktet { border-top-style: dotted; border-top-width: 2px; }
+  .legende i.bestand { height: 10px; border: 1px solid #8a8f94; background: repeating-linear-gradient(45deg,#fff 0 3px,#c9ccd0 3px 4px); }
+  @media (max-width: 720px) {
+    .bilder { grid-template-columns: 1fr 1fr; }
+    .eckdaten { grid-template-columns: 1fr 1fr; }
+    .zweispaltig { grid-template-columns: 1fr; }
+    section.blatt { padding: 16px 12px 10px; }
+    table.liste .weg { display: none; }
+    table.liste td.masse { white-space: normal; min-width: 64px; }
+    table.liste td { padding: 8px 5px; overflow-wrap: anywhere; }
+  }
+  @media print {
+    body { background: #fff; }
+    nav.reiter, .knopf { display: none; }
+    section.blatt { box-shadow: none; break-after: page; margin: 0; }
+    @page { size: A4 landscape; margin: 12mm; }
+  }
+</style>
+</head>
+<body>
+<header class="kopf">
+  <div class="marke">Planungsvorschlag</div>
+  <h1>Hauswirtschaftsraum im Abstellraum</h1>
+  <p>Abst. 2/1 · Obergeschoss · Stand 06.12.2026 · alle Maße in cm</p>
+</header>
+<nav class="reiter" aria-label="Blätter"><div>
+  <a href="#uebersicht">Übersicht</a>
+  <a href="#grundriss">Grundriss</a>
+  <a href="#ansicht-a">Ansicht A · Schrankzeile</a>
+  <a href="#ansicht-c">Ansicht C · Flurwand</a>
+  <a href="#ansicht-bd">Ansichten B / D</a>
+  <a href="#positionen">Positionsliste</a>
+  <a href="#hinweise">Hinweise</a>
+</div></nav>
+
+<main>
+  <section class="blatt" id="uebersicht">
+    <h2>Übersicht</h2>
+    <p class="unter">Die Westwand bekommt eine durchgehende Schrankzeile (60 cm tief), die Flurwand flache Schränke
+      (22 cm tief) erst oberhalb des Heizkreisverteilers. In der Mitte bleibt ein freier Gang.</p>
+    <div class="bilder">
+      <figure><img src="abstellraum-ansicht-1.jpg" alt="Ansicht der Schrankzeile an der Westwand" loading="lazy">
+        <figcaption>Schrankzeile (Westwand), Auszüge teils offen, Türen ausgeblendet</figcaption></figure>
+      <figure><img src="abstellraum-ansicht-2.jpg" alt="Ansicht der Flurwand mit Tür und flachen Schränken" loading="lazy">
+        <figcaption>Flurwand: Tür, schmaler Hochschrank, Hängeschrank über dem Verteiler</figcaption></figure>
+      <figure><img src="abstellraum-ansicht-3.jpg" alt="Blick von oben in den Raum" loading="lazy">
+        <figcaption>Von oben: freier Gang, Deckenwäschetrockner</figcaption></figure>
+    </div>
+    <div class="eckdaten" id="eckdaten"></div>
+    <a class="knopf" href="grundriss-3d.html">Im 3D-Modell ansehen</a>
+    <div class="plankopf" data-blatt="1"></div>
+  </section>
+
+  <section class="blatt" id="grundriss">
+    <h2>Grundriss</h2>
+    <p class="unter">Draufsicht. Hochschränke durchgezogen, Hängeschrank und Aufsatz gestrichelt, Auszüge offen gepunktet.</p>
+    <svg class="zeichnung" id="svg-grundriss" role="img" aria-label="Grundriss des Hauswirtschaftsraums mit Maßketten"></svg>
+    <div class="legende">
+      <span><i></i>Hoch- und Unterschrank</span>
+      <span><i class="gestrichelt"></i>Hängeschrank, Aufsatz, Decke</span>
+      <span><i class="gepunktet"></i>Auszug geöffnet</span>
+      <span><i class="bestand"></i>Bestand (nicht verbauen)</span>
+    </div>
+    <div class="plankopf" data-blatt="2"></div>
+  </section>
+
+  <section class="blatt" id="ansicht-a">
+    <h2>Ansicht A · Westwand (Schrankzeile)</h2>
+    <p class="unter">Blick von der Tür auf die Außenwand. Links die Wand zum Abst. 2/2, rechts die Wand zum WC.</p>
+    <svg class="zeichnung" id="svg-ansicht-A" role="img" aria-label="Wandansicht Westwand mit Maßketten"></svg>
+    <div class="plankopf" data-blatt="3"></div>
+  </section>
+
+  <section class="blatt" id="ansicht-c">
+    <h2>Ansicht C · Ostwand (Flurwand)</h2>
+    <p class="unter">Blick auf die Flurwand. Links die Tür (schlägt nach außen auf), rechts Verteiler und Stromkasten.</p>
+    <svg class="zeichnung" id="svg-ansicht-C" role="img" aria-label="Wandansicht Flurwand mit Maßketten"></svg>
+    <div class="plankopf" data-blatt="4"></div>
+  </section>
+
+  <section class="blatt" id="ansicht-bd">
+    <h2>Ansichten B und D · Nord- und Südwand</h2>
+    <p class="unter">B: Wand zum WC (Akkusauger, Gerätehalter). D: Wand zum Abst. 2/2 (Luftentfeuchter).
+      Angeschnittene Schränke sind grau.</p>
+    <div class="zweispaltig">
+      <svg class="zeichnung" id="svg-ansicht-B" role="img" aria-label="Wandansicht Nordwand"></svg>
+      <svg class="zeichnung" id="svg-ansicht-D" role="img" aria-label="Wandansicht Südwand"></svg>
+    </div>
+    <div class="plankopf" data-blatt="5"></div>
+  </section>
+
+  <section class="blatt" id="positionen">
+    <h2>Positionsliste</h2>
+    <p class="unter">Maße B × H × T in cm. Korpus und Fronten weiß matt, Griffe als schmale Stangen.</p>
+    <table class="liste">
+      <thead><tr><th>Pos.</th><th>Bezeichnung</th><th>Maße</th><th class="weg">Ausstattung / Hinweis</th></tr></thead>
+      <tbody id="liste"></tbody>
+    </table>
+    <div class="plankopf" data-blatt="6"></div>
+  </section>
+
+  <section class="blatt" id="hinweise">
+    <h2>Hinweise und offene Punkte</h2>
+    <div class="zweispaltig">
+      <div>
+        <h3>Planung</h3>
+        <ul class="punkte">
+          <li><b>Freier Gang:</b> 92 cm vor der Schrankzeile; ab 1,30 m Höhe (Hängeschrank) noch 90 cm.</li>
+          <li><b>Verteiler und Router</b> bleiben frei zugänglich. Der Router wird nicht eingebaut (WLAN).</li>
+          <li><b>Stromkasten</b> sitzt hinter der rechten Tür von Pos. 7: dort keine Rückwand, keine Böden,
+            kein Schloss. Ausschnitt im Boden für den Kabelkanal.</li>
+          <li><b>Trockner:</b> Wärmepumpen- oder Kondenstrockner (kein Abluftschlauch möglich), mit
+            Zwischenbaurahmen des Herstellers auf die Waschmaschine.</li>
+          <li><b>Lüftung:</b> Der Raum hat kein Fenster. Luftentfeuchter oder Lüftungsgitter in der Tür.</li>
+          <li><b>Türen der Hochschränke</b> sind im 3D-Modell ausgeblendet, damit man das Innenleben sieht.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Vor der Bestellung klären</h3>
+        <ul class="punkte">
+          <li><b>Aufmaß vor Ort:</b> Raumbreite und -tiefe an mehreren Höhen. Laut Plan 3,94 m² –
+            das spricht eher für ca. 167 cm Breite statt 176 cm. Dann wird der Gang ca. 9 cm schmaler.</li>
+          <li><b>Tür:</b> lichte Breite, Lage (hier 10 cm von der WC-Wand) und Anschlagseite.</li>
+          <li><b>Getränkekisten:</b> Maße der eigenen Kisten (hier 30 × 40 × 31 cm angenommen).</li>
+          <li><b>Abkastung</b> oben in der Ecke an der WC-Wand: ggf. Aufsatz dort kürzen.</li>
+          <li><b>Wäscheständer zum Ausfahren:</b> Idee folgt per Foto – Platz dafür wird dann eingeplant.</li>
+          <li><b>Vorhandenes</b> Schuhregal und Hochschrank: ggf. weiterverwenden.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="plankopf" data-blatt="7"></div>
+  </section>
+</main>
+
+<script>
+/* =========================================================================
+   Datenmodell (in cm)
+   Ursprung: Nordwest-Innenecke des Raums. x läuft nach Osten (von der
+   Außenwand zur Flurwand), y nach Süden (von der WC-Wand zum Abst. 2/2).
+   Die Zahlen stimmen mit dem 3D-Modell überein (grundriss-3d.html, dort in
+   Metern mit Versatz 0,30 / 5,97) – ein Test prüft das.
+   ========================================================================= */
+const RAUM = { b: 176, t: 236, h: 250 };
+const TUER = { y0: 10, y1: 86, h: 213.5 };          // in der Flurwand, schlägt nach außen auf
+
+// art der Fronten: sockel, tuer (anschlag L/R in der Ansicht), auszug, schublade,
+// klappe, geraet, rahmen, offen. von/bis = Höhe in cm.
+const POS = [
+  { nr: "1", titel: "Wasch-Trocken-Säule (Geräteumbau)", modell: "Pos. 1 ·", wand: "W",
+    x0: 0, x1: 64, y0: 3, y1: 68, unten: 0, oben: 208, auszugBis: 98, wangen: true,
+    masse: "65 × 208 × 64",
+    text: "Seitenwangen bis 208 cm, Podest 35 cm mit Auszug und Brett zum Abstellen des Wäschekorbs, "
+        + "Waschmaschine und Trockner übereinander (Zwischenbaurahmen). Innenbreite 61 cm.",
+    fronten: [{ art: "sockel", von: 0, bis: 10 }, { art: "auszug", von: 10, bis: 35, text: "Brett" },
+              { art: "geraet", von: 35, bis: 120, text: "Waschmaschine" }, { art: "rahmen", von: 120, bis: 122 },
+              { art: "geraet", von: 122, bis: 207, text: "Trockner" }] },
+  { nr: "2", titel: "Apothekerauszug für Waschmittel", modell: "Pos. 2 ·", wand: "W",
+    x0: 0, x1: 61.9, y0: 68, y1: 98, unten: 0, oben: 208, auszugBis: 94, masse: "30 × 208 × 60",
+    text: "Vollauszug mit 5 Körben/Böden mit Reling: Waschmittel, Weichspüler, Putzmittel.",
+    fronten: [{ art: "sockel", von: 0, bis: 10 }, { art: "auszug", von: 10, bis: 208, text: "Auszug", senkrecht: true }] },
+  { nr: "3", titel: "Korbschrank mit Bügelbrett", modell: "Pos. 3 ·", wand: "W",
+    x0: 0, x1: 61.9, y0: 98, y1: 158, unten: 0, oben: 208, auszugBis: 89, masse: "60 × 208 × 60",
+    text: "2 Wäschekorb-Auszüge (je 1 Korb ca. 50 × 44 cm), Schublade mit ausklappbarem Bügelbrett, "
+        + "darüber Fachböden für Toilettenpapier, Küchenrolle und Kleinigkeiten.",
+    fronten: [{ art: "sockel", von: 0, bis: 10 }, { art: "auszug", von: 10, bis: 48, text: "Wäschekorb" },
+              { art: "auszug", von: 48, bis: 86, text: "Wäschekorb" }, { art: "schublade", von: 86, bis: 98, text: "Bügelbrett" },
+              { art: "tuer", von: 98, bis: 208, text: "Vorrat", anschlag: "L" }] },
+  { nr: "3a", titel: "Bügelbrett, ausklappbar (in Pos. 3)", modell: "Pos. 3a ·", wand: "M",
+    x0: 62, x1: 148, y0: 111, y1: 145, unten: 88, oben: 92, masse: "86 × 33",
+    text: "Zieht aus der Schublade heraus und klappt auf, Arbeitshöhe ca. 90 cm. Im Grundriss ausgezogen gezeigt." },
+  { nr: "4", titel: "Schuh- und Getränkeschrank", modell: "Pos. 4 ·", wand: "W",
+    x0: 0, x1: 61.9, y0: 158, y1: 228, unten: 0, oben: 208, auszugBis: 99, masse: "70 × 208 × 60",
+    text: "Unten ein Auszug für 2 Getränkekisten nebeneinander (Innenbreite 66 cm), darüber 8 Böden für "
+        + "ca. 24 Paar Schuhe (Tür mit Lüftungsschlitzen empfohlen).",
+    fronten: [{ art: "sockel", von: 0, bis: 10 }, { art: "auszug", von: 10, bis: 50, text: "2 Getränkekisten" },
+              { art: "tuer", von: 50, bis: 208, text: "Schuhe", anschlag: "R" }] },
+  { nr: "5", titel: "Aufsatzschrank für Koffer", modell: "Pos. 5 ·", wand: "W", oberteil: true,
+    x0: 0, x1: 61.9, y0: 3, y1: 228, unten: 209, oben: 245, masse: "225 × 36 × 60",
+    text: "Über der ganzen Zeile, 3 Fächer (95 | 60 | 70 cm) mit Klappen: großer Koffer, Handgepäck, Kartons.",
+    fachgrenzen: [3, 98, 158, 228],
+    fronten: [{ art: "klappe", von: 209, bis: 245 }] },
+  { nr: "6", titel: "Schmaler Hochschrank (Flurwand)", modell: "Pos. 6 ·", wand: "O",
+    x0: 154, x1: 176, y0: 89, y1: 115, unten: 0, oben: 245, masse: "26 × 245 × 22",
+    text: "Neben der Tür, 22 cm tief: Glühbirnen, Batterien, Werkzeug, Putzmittel-Vorrat.",
+    fronten: [{ art: "sockel", von: 0, bis: 10 }, { art: "tuer", von: 10, bis: 245, text: "Kleinkram", anschlag: "R" }] },
+  { nr: "7", titel: "Hängeschrank über dem Verteiler", modell: "Pos. 7 ·", wand: "O", oberteil: true,
+    x0: 154, x1: 176, y0: 116, y1: 236, unten: 130, oben: 245, masse: "120 × 115 × 22",
+    text: "Unterkante 130 cm (Verteiler und Router bleiben frei). Links Fachböden, rechts ohne Rückwand: "
+        + "dahinter der Stromkasten.",
+    fronten: [{ art: "tuer", von: 130, bis: 245, text: "Fachböden", anschlag: "L", teil: [0, 0.5] },
+              { art: "tuer", von: 130, bis: 245, text: "Stromkasten", anschlag: "R", teil: [0.5, 1] }] },
+  { nr: "8", titel: "Pass-, Sockel- und Deckenblenden", modell: "Pos. 8 ·", wand: "-", masse: "",
+    text: "Passblenden 3 cm (WC-Wand) und 8 cm (Wand zum Abst. 2/2), Sockelblende 10 cm, Deckenblenden bis unter die Decke." },
+  { nr: "9", titel: "Deckenwäschetrockner mit Seilzug", modell: "Pos. 9 ·", wand: "D",
+    x0: 76, x1: 134, y0: 68, y1: 228, unten: 185, oben: 249, masse: "58 × 160",
+    text: "6 Stangen à 160 cm, an der Decke befestigt; zum Aufhängen herunterlassen, dann hochziehen." },
+  { nr: "10", titel: "Akkusauger-Halterung und Gerätehalter", modell: "Pos. 10 ·", wand: "N",
+    x0: 120, x1: 176, y0: 0, y1: 19, unten: 3, oben: 149, masse: "",
+    text: "An der WC-Wand rechts neben der Säule: Akkusauger mit Ladestation, Besen, Wischmopp, Handfeger. "
+        + "Vor der Waschmaschinentür bleibt es frei." },
+  { nr: "11", titel: "Luftentfeuchter", modell: "Pos. 11 ·", wand: "S",
+    x0: 98, x1: 128, y0: 215, y1: 235, unten: 2, oben: 53, masse: "30 × 51 × 20",
+    text: "Steht vor der Wand zum Abst. 2/2; Steckdose dort vorsehen." },
+  { nr: "B1", titel: "Heizkreisverteiler mit Ablage (Bestand)", modell: "Heizkreisverteiler", wand: "O", bestand: true,
+    x0: 159, x1: 176, y0: 116, y1: 195, unten: 10, oben: 91, masse: "ca. 75 × 78",
+    text: "Frei zugänglich lassen. Auf der Ablage: Router und Netzwerkdosen." },
+  { nr: "B2", titel: "Router auf der Ablage (Bestand)", modell: "Router", wand: "O", bestand: true,
+    x0: 160, x1: 176, y0: 167, y1: 189, unten: 91, oben: 96, masse: "", text: "" },
+  { nr: "B3", titel: "Stromkasten (Bestand)", modell: "Stromkasten", wand: "O", bestand: true, verdeckt: true,
+    x0: 162, x1: 176, y0: 191, y1: 226, unten: 155, oben: 220, masse: "ca. 35 × 65",
+    text: "Hinter der rechten Tür von Pos. 7, jederzeit erreichbar." }
+];
+
+/* =========================================================================
+   Kleine SVG-Helfer
+   ========================================================================= */
+const NS = "http://www.w3.org/2000/svg";
+function el(name, attr = {}, eltern) {
+  const e = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attr)) e.setAttribute(k, v);
+  if (eltern) eltern.appendChild(e);
+  return e;
+}
+let SCHRIFT = 1;   // Vergrößerung der Schrift für kleine Zeichnungen
+function text(eltern, x, y, inhalt, attr = {}) {
+  const groesse = (attr["font-size"] ?? 5.2) * SCHRIFT;
+  const t = el("text", { x, y, fill: "#2a2d31", "text-anchor": "middle", "dominant-baseline": "middle", ...attr, "font-size": groesse }, eltern);
+  t.textContent = inhalt;
+  return t;
+}
+const LINIE = "#2a2d31";
+const zahl = v => String(Math.round(v * 10) / 10).replace(".", ",");
+
+/** Schraffur-Muster für Bestand und Wände (einmal je Zeichnung). */
+function muster(svg) {
+  const defs = el("defs", {}, svg);
+  const p = el("pattern", { id: svg.id + "-bestand", width: 4, height: 4, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+  el("rect", { width: 4, height: 4, fill: "#fff" }, p);
+  el("line", { x1: 0, y1: 0, x2: 0, y2: 4, stroke: "#b9bdc1", "stroke-width": 1.2 }, p);
+  const w = el("pattern", { id: svg.id + "-wand", width: 3, height: 3, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+  el("rect", { width: 3, height: 3, fill: "#d9d6cf" }, w);
+  el("line", { x1: 0, y1: 0, x2: 0, y2: 3, stroke: "#a9a49a", "stroke-width": 0.7 }, w);
+}
+
+/** Maßkette: Punkte entlang einer Linie mit Teilmaßen. richtung "h" (waagerecht) oder "v". */
+function masskette(g, werte, lage, richtung, versatzText = -3.2) {
+  const w = [...new Set(werte.map(v => Math.round(v * 10) / 10))].sort((a, b) => a - b);
+  const linie = richtung === "h"
+    ? { x1: w[0], y1: lage, x2: w[w.length - 1], y2: lage }
+    : { x1: lage, y1: w[0], x2: lage, y2: w[w.length - 1] };
+  el("line", { ...linie, stroke: LINIE, "stroke-width": 0.35 }, g);
+  for (const v of w) {
+    const [x, y] = richtung === "h" ? [v, lage] : [lage, v];
+    el("line", { x1: x - 1.6, y1: y + 1.6, x2: x + 1.6, y2: y - 1.6, stroke: LINIE, "stroke-width": 0.6 }, g);   // Schrägstrich
+    const strich = richtung === "h" ? { x1: x, y1: y - 2.5, x2: x, y2: y + 2.5 } : { x1: x - 2.5, y1: y, x2: x + 2.5, y2: y };
+    el("line", { ...strich, stroke: LINIE, "stroke-width": 0.25 }, g);
+  }
+  for (let i = 0; i < w.length - 1; i++) {
+    const m = (w[i] + w[i + 1]) / 2, d = w[i + 1] - w[i];
+    if (d < 2) continue;
+    const klein = d < 9;
+    if (richtung === "h") text(g, m, lage + versatzText, zahl(d), { "font-size": klein ? 3.6 : 4.6 });   // (Größe × SCHRIFT)
+    else text(g, lage + versatzText, m, zahl(d), { "font-size": klein ? 3.6 : 4.6, transform: `rotate(-90 ${lage + versatzText} ${m})` });
+  }
+}
+
+/** Positionsnummer im Kreis. */
+function nummer(g, x, y, nr, bestand = false) {
+  el("circle", { cx: x, cy: y, r: 4.6 * SCHRIFT, fill: bestand ? "#fff" : "#16a34a", stroke: bestand ? "#8a8f94" : "none", "stroke-width": 0.5 }, g);
+  text(g, x, y + 0.2, nr, { "font-size": nr.length > 2 ? 3.4 : 4.2, fill: bestand ? "#55595e" : "#fff", "font-weight": 700 });
+}
+
+/* =========================================================================
+   Grundriss
+   ========================================================================= */
+function zeichneGrundriss() {
+  const svg = document.getElementById("svg-grundriss");
+  const rand = { l: 62, r: 60, o: 54, u: 30 };
+  svg.setAttribute("viewBox", `${-rand.l} ${-rand.o} ${RAUM.b + rand.l + rand.r} ${RAUM.t + rand.o + rand.u}`);
+  muster(svg);
+  const g = el("g", {}, svg);
+  // Wände: Außenwand 30, Innenwände 11,5
+  const wand = (x, y, b, h) => el("rect", { x, y, width: b, height: h, fill: `url(#${svg.id}-wand)`, stroke: LINIE, "stroke-width": 0.6 }, g);
+  wand(-30, -11.5, 30, RAUM.t + 23);                       // West (Außenwand)
+  wand(0, -11.5, RAUM.b + 11.5, 11.5);                     // Nord (zum WC)
+  wand(0, RAUM.t, RAUM.b + 11.5, 11.5);                    // Süd (zum Abst. 2/2)
+  wand(RAUM.b, 0, 11.5, TUER.y0);                          // Ost (Flur) – nördlich der Tür
+  wand(RAUM.b, TUER.y1, 11.5, RAUM.t - TUER.y1);           // Ost – südlich der Tür
+  el("rect", { x: 0, y: 0, width: RAUM.b, height: RAUM.t, fill: "#fbfbfa", stroke: LINIE, "stroke-width": 0.5 }, g);
+  // Tür: schlägt nach außen in den Flur auf (Anschlag angenommen an der WC-Seite)
+  const tx = RAUM.b + 11.5;
+  el("line", { x1: tx, y1: TUER.y0, x2: tx + (TUER.y1 - TUER.y0), y2: TUER.y0, stroke: LINIE, "stroke-width": 0.9 }, g);
+  el("path", { d: `M ${tx + (TUER.y1 - TUER.y0)} ${TUER.y0} A ${TUER.y1 - TUER.y0} ${TUER.y1 - TUER.y0} 0 0 1 ${tx} ${TUER.y1}`,
+               fill: "none", stroke: LINIE, "stroke-width": 0.35, "stroke-dasharray": "2 1.5" }, g);
+  text(g, tx + 24, TUER.y1 - 10, "Flur", { "font-size": 5, fill: "#6b7076" });
+  text(g, RAUM.b / 2, -24, "WC", { "font-size": 5, fill: "#6b7076" });
+  text(g, RAUM.b / 2, RAUM.t + 21, "Abst. 2/2", { "font-size": 5, fill: "#6b7076" });
+  // Möbel
+  for (const p of POS) {
+    if (p.x0 == null) continue;
+    const art = p.bestand ? "bestand" : (p.oberteil || p.wand === "D") ? "oben" : "unten";
+    if (p.nr === "5" || p.nr === "B2") continue;           // Aufsatz liegt deckungsgleich über der Zeile
+    const attr = { x: p.x0, y: p.y0, width: p.x1 - p.x0, height: p.y1 - p.y0, "stroke-width": 0.55, stroke: LINIE,
+                   fill: art === "bestand" ? `url(#${svg.id}-bestand)` : art === "oben" ? "none" : "#ffffff" };
+    if (art === "oben") attr["stroke-dasharray"] = p.wand === "D" ? "5 1.6 1 1.6" : "3 1.6";
+    if (p.nr === "3a") Object.assign(attr, { rx: 16, fill: "#eef3f7" });
+    if (p.nr === "11" || p.nr === "10") attr.fill = "#f3f4f3";
+    el("rect", attr, g);
+    if (p.auszugBis) el("rect", { x: p.x1, y: p.y0 + 1.5, width: p.auszugBis - p.x1, height: p.y1 - p.y0 - 3, fill: "none",
+                                   stroke: "#55595e", "stroke-width": 0.5, "stroke-dasharray": "0.8 1.2" }, g);
+    // Nummer
+    const nx = p.nr === "9" ? (p.x0 + p.x1) / 2 : p.nr === "3a" ? p.x0 + 50 : (p.x0 + Math.min(p.x1, p.x0 + 62)) / 2;
+    const ny = p.nr === "9" ? p.y0 + 12 : (p.y0 + p.y1) / 2;
+    if (p.nr === "B1") nummer(g, p.x0 - 8, ny, p.nr, true);
+    else if (p.nr === "B3") nummer(g, p.x0 - 8, ny + 6, p.nr, true);
+    else if (p.nr === "7") nummer(g, p.x0 - 8, p.y0 + 76, p.nr);
+    else if (p.nr === "6") nummer(g, p.x0 - 8, ny, p.nr);
+    else if (p.nr === "10") nummer(g, p.x0 + 8, p.y1 + 7, p.nr);
+    else nummer(g, nx, ny, p.nr, p.bestand);
+  }
+  // Aufsatz-Hinweis und Wasch-Symbol
+  text(g, 31, 22, "WM/TR", { "font-size": 4, fill: "#6b7076" });
+  text(g, 31, 6.5, "Aufsatz Pos. 5 darüber", { "font-size": 3, fill: "#8a8f94" });
+  // freier Gang
+  const gx0 = 61.9, gx1 = 154;
+  el("line", { x1: gx0, y1: 178, x2: gx1, y2: 178, stroke: "#16a34a", "stroke-width": 0.5, "stroke-dasharray": "1.5 1" }, g);
+  text(g, (gx0 + gx1) / 2, 173.5, "frei " + zahl(gx1 - gx0) + " (ab 130 cm Höhe)", { "font-size": 3.8, fill: "#16a34a" });
+  text(g, (gx0 + 159) / 2, 183, "frei " + zahl(159 - gx0) + " am Boden", { "font-size": 3.8, fill: "#16a34a" });
+  // Maßketten
+  masskette(g, [0, 61.9, 154, RAUM.b], -36, "h");
+  masskette(g, [0, RAUM.b], -44, "h");
+  masskette(g, [0, 3, 68, 98, 158, 228, RAUM.t], -40, "v");
+  masskette(g, [0, RAUM.t], -52, "v");
+  masskette(g, [0, TUER.y0, TUER.y1, 89, 115, 116, RAUM.t], RAUM.b + 26, "v", 3.6);
+}
+
+/* =========================================================================
+   Wandansichten
+   A = Westwand (Blick nach Westen, links Süden), B = Nordwand (links Westen),
+   C = Ostwand (links Norden), D = Südwand (links Osten)
+   ========================================================================= */
+const WANDLAENGE = { A: RAUM.t, B: RAUM.b, C: RAUM.t, D: RAUM.b };
+const WANDKUERZEL = { A: "W", B: "N", C: "O", D: "S" };
+/** Lage eines Teils entlang der Wand (u0 < u1) in der jeweiligen Ansicht. */
+function entlang(ansicht, p) {
+  if (ansicht === "A") return [RAUM.t - p.y1, RAUM.t - p.y0];
+  if (ansicht === "C") return [p.y0, p.y1];
+  if (ansicht === "B") return [p.x0, p.x1];
+  return [RAUM.b - p.x1, RAUM.b - p.x0];
+}
+
+function front(g, f, u0, u1, H, svgId) {
+  const y0 = H - f.bis, y1 = H - f.von, b = u1 - u0, h = y1 - y0, mx = (u0 + u1) / 2;
+  const box = (fill = "#ffffff", attr = {}) => el("rect", { x: u0 + 0.25, y: y0 + 0.25, width: b - 0.5, height: h - 0.5, fill, stroke: LINIE, "stroke-width": 0.45, ...attr }, g);
+  if (f.art === "sockel") { box("#e6e7e6"); return; }
+  if (f.art === "rahmen") { box("#c9cdd1"); return; }
+  if (f.art === "geraet") {
+    box("#f4f5f5", { rx: 1.5 });
+    el("rect", { x: u0 + 2, y: y0 + 2, width: b - 4, height: 9, fill: "none", stroke: LINIE, "stroke-width": 0.3 }, g);
+    el("circle", { cx: mx, cy: y0 + h * 0.55, r: Math.min(b, h) * 0.27, fill: "#fff", stroke: LINIE, "stroke-width": 0.5 }, g);
+    el("circle", { cx: mx, cy: y0 + h * 0.55, r: Math.min(b, h) * 0.2, fill: "#e3e7ea", stroke: LINIE, "stroke-width": 0.3 }, g);
+    text(g, mx, y0 + h * 0.55, f.text, { "font-size": 3.6, fill: "#55595e" });
+    return;
+  }
+  box();
+  if (f.art === "tuer" || f.art === "klappe") {
+    // Öffnungsdreieck: Spitze zeigt zur Bandseite
+    let d;
+    if (f.art === "klappe") d = `M ${u0 + 1} ${y1 - 1} L ${mx} ${y0 + 1} L ${u1 - 1} ${y1 - 1}`;
+    else if (f.anschlag === "L") d = `M ${u1 - 1} ${y0 + 1} L ${u0 + 1} ${(y0 + y1) / 2} L ${u1 - 1} ${y1 - 1}`;
+    else d = `M ${u0 + 1} ${y0 + 1} L ${u1 - 1} ${(y0 + y1) / 2} L ${u0 + 1} ${y1 - 1}`;
+    el("path", { d, fill: "none", stroke: "#8a8f94", "stroke-width": 0.3, "stroke-dasharray": "2 1.4" }, g);
+    if (f.art === "tuer") {
+      const gx = f.anschlag === "L" ? u1 - 3.5 : u0 + 3.5;
+      const gy = Math.min(y1 - 12, Math.max(y0 + 10, H - 110));
+      el("line", { x1: gx, y1: gy - 9, x2: gx, y2: gy + 9, stroke: LINIE, "stroke-width": 1.1, "stroke-linecap": "round" }, g);
+    }
+  } else if (f.art === "auszug" || f.art === "schublade") {
+    if (f.senkrecht) el("line", { x1: mx, y1: H - 140, x2: mx, y2: H - 100, stroke: LINIE, "stroke-width": 1.1, "stroke-linecap": "round" }, g);
+    else el("line", { x1: mx - Math.min(10, b * 0.3), y1: y0 + Math.min(5, h * 0.35), x2: mx + Math.min(10, b * 0.3), y2: y0 + Math.min(5, h * 0.35),
+                      stroke: LINIE, "stroke-width": 1.1, "stroke-linecap": "round" }, g);
+  }
+  if (f.text && h > 9) text(g, mx, f.senkrecht ? y0 + h * 0.78 : y0 + h / 2 + (f.art === "tuer" ? 0 : 1.5), f.text, { "font-size": Math.min(4.2, b / 6), fill: "#55595e" });
+}
+
+function zeichneAnsicht(ansicht) {
+  const svg = document.getElementById("svg-ansicht-" + ansicht);
+  const L = WANDLAENGE[ansicht], H = RAUM.h;
+  const klein = ansicht === "B" || ansicht === "D";
+  SCHRIFT = klein ? 1.6 : 1;
+  const rand = klein ? { l: 10, r: 46, o: 16, u: 48 } : { l: 14, r: 34, o: 14, u: 34 };
+  svg.setAttribute("viewBox", `${-rand.l} ${-rand.o} ${L + rand.l + rand.r} ${H + rand.o + rand.u}`);
+  muster(svg);
+  const g = el("g", {}, svg);
+  // Wandfläche, Boden, Decke
+  el("rect", { x: 0, y: 0, width: L, height: H, fill: "#f7f6f3", stroke: "none" }, g);
+  el("line", { x1: -8, y1: H, x2: L + 8, y2: H, stroke: LINIE, "stroke-width": 1.2 }, g);
+  el("line", { x1: -8, y1: 0, x2: L + 8, y2: 0, stroke: LINIE, "stroke-width": 0.8 }, g);
+  for (const x of [0, L]) el("line", { x1: x, y1: 0, x2: x, y2: H, stroke: LINIE, "stroke-width": 0.8 }, g);
+  const hoehen = new Set([0, H]);
+  const teile = [];
+  // Tür in der Flurwand
+  if (ansicht === "C") {
+    el("rect", { x: TUER.y0, y: H - TUER.h, width: TUER.y1 - TUER.y0, height: TUER.h, fill: "#ffffff", stroke: LINIE, "stroke-width": 0.7 }, g);
+    el("rect", { x: TUER.y0 + 3, y: H - TUER.h + 3, width: TUER.y1 - TUER.y0 - 6, height: TUER.h - 3, fill: "none", stroke: "#8a8f94", "stroke-width": 0.3 }, g);
+    text(g, (TUER.y0 + TUER.y1) / 2, H - TUER.h / 2 - 6, "Tür", { "font-size": 4.6, fill: "#55595e" });
+    text(g, (TUER.y0 + TUER.y1) / 2, H - TUER.h / 2 + 1, "schlägt nach", { "font-size": 3.4, fill: "#8a8f94" });
+    text(g, (TUER.y0 + TUER.y1) / 2, H - TUER.h / 2 + 5.5, "außen auf", { "font-size": 3.4, fill: "#8a8f94" });
+    hoehen.add(TUER.h);
+    teile.push(TUER.y0, TUER.y1);
+  }
+  // angeschnittene Schränke (Seitenansicht) in B und D
+  if (klein) {
+    for (const p of POS) {
+      if (p.x0 == null || p.bestand || !["W", "O"].includes(p.wand)) continue;
+      const anDerWand = ansicht === "B" ? p.y0 <= 10 : p.y1 >= RAUM.t - 10;
+      if (!anDerWand) continue;
+      const [u0, u1] = entlang(ansicht, p);
+      el("rect", { x: u0, y: H - p.oben, width: u1 - u0, height: p.oben - p.unten, fill: "#e9eae9", stroke: "#8a8f94", "stroke-width": 0.45 }, g);
+      text(g, (u0 + u1) / 2, H - (p.unten + p.oben) / 2, "Pos. " + p.nr, { "font-size": 3.6, fill: "#6b7076" });
+    }
+  }
+  // Teile dieser Wand
+  const kuerzel = WANDKUERZEL[ansicht];
+  for (const p of POS) {
+    if (p.x0 == null || p.wand !== kuerzel) continue;
+    const [u0, u1] = entlang(ansicht, p);
+    if (p.nr !== "B2" && p.nr !== "B3") teile.push(u0, u1);
+    if (p.nr !== "B2") { hoehen.add(p.unten); hoehen.add(p.oben); }
+    if (p.bestand) {
+      el("rect", { x: u0, y: H - p.oben, width: u1 - u0, height: p.oben - p.unten, fill: `url(#${svg.id}-bestand)`, stroke: "#8a8f94",
+                   "stroke-width": 0.5, "stroke-dasharray": p.verdeckt ? "2 1.2" : "none", "fill-opacity": p.verdeckt ? 0.55 : 1 }, g);
+      if (p.nr === "B3") el("rect", { x: u0 + 15, y: H - p.unten, width: 6, height: p.unten - 95, fill: `url(#${svg.id}-bestand)`, stroke: "#8a8f94", "stroke-width": 0.4 }, g);
+      continue;
+    }
+    if (p.wangen) {
+      for (const [a, b] of [[u0, u0 + 1.9], [u1 - 1.9, u1]]) el("rect", { x: a, y: H - p.oben, width: b - a, height: p.oben - HWR_SOCKEL, fill: "#fff", stroke: LINIE, "stroke-width": 0.45 }, g);
+      el("rect", { x: u0, y: H - p.oben, width: u1 - u0, height: 1.9, fill: "#fff", stroke: LINIE, "stroke-width": 0.45 }, g);
+    }
+    if (p.fachgrenzen) {
+      // Aufsatz: je Fach eine Klappe
+      const grenzen = p.fachgrenzen.map(y => entlang(ansicht, { ...p, y0: y, y1: y })[0]).sort((a, b) => a - b);
+      for (let i = 0; i < grenzen.length - 1; i++) front(g, p.fronten[0], grenzen[i], grenzen[i + 1], H, svg.id);
+      for (const v of grenzen) teile.push(v);
+    } else for (const f of p.fronten || []) {
+      const [a, b] = f.teil ? [u0 + (u1 - u0) * f.teil[0], u0 + (u1 - u0) * f.teil[1]] : [u0, u1];
+      const innen = p.wangen && f.art !== "sockel" ? 1.9 : 0;
+      front(g, f, a + innen, b - innen, H, svg.id);
+    }
+    if (!p.fronten && !p.fachgrenzen) {
+      el("rect", { x: u0, y: H - p.oben, width: u1 - u0, height: p.oben - p.unten, fill: "#f3f4f3", stroke: LINIE, "stroke-width": 0.45, rx: 1 }, g);
+      const kurz = { "10": ["Akkusauger", "Besen · Mopp"], "11": ["Luft-", "entfeuchter"] }[p.nr] || [];
+      kurz.forEach((z, i) => text(g, (u0 + u1) / 2, H - (p.unten + p.oben) / 2 + i * 7, z, { "font-size": 3.4, fill: "#55595e" }));
+    }
+  }
+  // Passblenden an der Schrankzeile und Deckenblenden
+  if (ansicht === "A") {
+    for (const [y0, y1] of [[0, 3], [228, RAUM.t]]) {
+      const [u0, u1] = entlang("A", { y0, y1 });
+      el("rect", { x: u0, y: 0, width: u1 - u0, height: H - HWR_SOCKEL, fill: "#fff", stroke: LINIE, "stroke-width": 0.45 }, g);
+      teile.push(u0, u1);
+    }
+    el("rect", { x: 0, y: 0, width: L, height: H - 245, fill: "#fff", stroke: LINIE, "stroke-width": 0.45 }, g);
+    hoehen.add(245);
+  }
+  if (ansicht === "C") el("rect", { x: 89, y: 0, width: RAUM.t - 89, height: H - 245, fill: "#fff", stroke: LINIE, "stroke-width": 0.45 }, g);
+  // Positionsnummern
+  for (const p of POS) {
+    if (p.x0 == null || p.wand !== kuerzel || p.nr === "B2") continue;
+    const [u0, u1] = entlang(ansicht, p);
+    const y = p.nr === "5" ? H - 238 : p.nr === "7" ? H - 238 : p.bestand ? H - p.oben + 6 : H - p.oben + 8;
+    const x = p.nr === "B3" ? u0 - 6 : p.nr === "B1" ? u0 + 8 : (u0 + u1) / 2;
+    nummer(g, x, Math.max(6, y), p.nr, p.bestand);
+  }
+  // Maßketten: unten entlang der Wand, rechts die Höhen
+  teile.push(0, L);
+  const a1 = klein ? 18 : 14, a2 = klein ? 36 : 25, tv = klein ? 5 : 3.6;
+  masskette(g, teile, H + a1, "h", -tv);
+  masskette(g, [0, L], H + a2, "h", -tv);
+  const hListe = [...hoehen].filter(v => v >= 0 && v <= H).map(v => H - v);
+  masskette(g, hListe, L + a1, "v", tv);
+  masskette(g, [0, H], L + a2, "v", tv);
+  SCHRIFT = 1;
+  if (klein) {
+    text(g, 4, -6, ansicht === "B" ? "← Außenwand" : "← Flurwand", { "font-size": 3.4, fill: "#8a8f94", "text-anchor": "start" });
+    text(g, L - 4, -6, ansicht === "B" ? "Flurwand →" : "Außenwand →", { "font-size": 3.4, fill: "#8a8f94", "text-anchor": "end" });
+  }
+}
+const HWR_SOCKEL = 10;
+
+/* =========================================================================
+   Positionsliste, Eckdaten, Plankopf
+   ========================================================================= */
+function fuelleListe() {
+  const tbody = document.getElementById("liste");
+  // eine Zeile je Position
+  tbody.innerHTML = POS.map(p => `<tr class="${p.bestand ? "bestand" : ""}"><td class="nr">${p.bestand ? p.nr : "Pos. " + p.nr}</td>`
+    + `<td><b>${p.titel}</b><div class="hinweis">${p.text || ""}</div></td><td class="masse">${p.masse || "–"}</td>`
+    + `<td class="weg hinweis">${p.bestand ? "Bestand" : { W: "Westwand", O: "Flurwand", N: "WC-Wand", S: "Wand Abst. 2/2", D: "Decke", M: "in Pos. 3" }[p.wand] || "rundum"}</td></tr>`).join("");
+  document.getElementById("eckdaten").innerHTML = [
+    ["176 × 236", "Raum innen (cm), aufmessen!"],
+    ["225 cm", "Schrankzeile, 60 cm tief"],
+    ["92 cm", "freier Gang am Boden"],
+    ["24 Paar", "Schuhe · 2 Getränkekisten"]
+  ].map(([w, t]) => `<div><b>${w}</b><span>${t}</span></div>`).join("");
+  const titel = ["Übersicht", "Grundriss", "Ansicht A", "Ansicht C", "Ansichten B/D", "Positionsliste", "Hinweise"];
+  for (const k of document.querySelectorAll(".plankopf")) {
+    const n = +k.dataset.blatt;
+    k.innerHTML = `<span><b>Projekt</b> Hauswirtschaftsraum Abst. 2/1</span><span><b>Blatt</b> ${n}/7 · ${titel[n - 1]}</span>`
+      + `<span><b>Maße</b> cm, ohne Maßstab</span><span><b>Stand</b> 06.12.2026</span><span>Vor Bestellung Aufmaß vor Ort</span>`;
+  }
+}
+
+/* Reiter: den Abschnitt markieren, der gerade zu sehen ist */
+function reiterBeobachten() {
+  const links = [...document.querySelectorAll("nav.reiter a")];
+  const beob = new IntersectionObserver(eintraege => {
+    for (const e of eintraege) if (e.isIntersecting) {
+      for (const a of links) a.classList.toggle("aktiv", a.getAttribute("href") === "#" + e.target.id);
+    }
+  }, { rootMargin: "-40% 0px -55% 0px" });
+  document.querySelectorAll("section.blatt").forEach(s => beob.observe(s));
+}
+
+zeichneGrundriss();
+for (const a of ["A", "B", "C", "D"]) zeichneAnsicht(a);
+fuelleListe();
+reiterBeobachten();
+// für Tests
+window.planung = { RAUM, TUER, POS };
+</script>
+</body>
+</html>

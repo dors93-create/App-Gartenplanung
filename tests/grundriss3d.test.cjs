@@ -5,7 +5,8 @@
 // Raum hat Möbel und jedes Möbelstück steht in seinem Raum, nichts ragt
 // durchs Dach, die drei Ansichten (Offen / Mit Dach / Grundriss), die
 // beiden Ebenen (1. OG und DG mit Empore), das Dachfenster im Bad, der
-// Abstellraum (Tür an der gebauten Stelle, alles Gewünschte untergebracht),
+// Abstellraum (Tür an der gebauten Stelle, alles Gewünschte untergebracht)
+// samt Planungsmappe (abstellraum-planung.html, gleiche Maße wie im Modell),
 // Raumwahl mit Infokarte, Antippen eines Möbelstücks und der Rundgang.
 // Braucht kein Netz: three.js liegt in public/vendor/.
 // Aufruf: node tests/grundriss3d.test.cjs http://127.0.0.1:5173/   (siehe browser.cjs)
@@ -35,6 +36,14 @@ fs.mkdirSync(AUSGABE, { recursive: true });
     await p.waitForFunction(() => window.grundriss3d && !document.getElementById('laden'), null, { timeout: 30000 });
     await p.waitForTimeout(1200);
     return p;
+  };
+  const neueSeiteMappe = async () => {
+    const m = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+    m.on('pageerror', e => fehler.push('mappe PAGEERROR: ' + e.message));
+    m.on('console', x => { if (x.type() === 'error') fehler.push('mappe CONSOLE: ' + x.text()); });
+    await m.goto(URL_SEITE.replace('grundriss-3d.html', 'abstellraum-planung.html'));
+    await m.waitForFunction(() => window.planung);
+    return m;
   };
   const sichtbar = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); return !!e && !e.closest('[hidden]') && getComputedStyle(e).display !== 'none'; }, sel);
 
@@ -111,8 +120,9 @@ fs.mkdirSync(AUSGABE, { recursive: true });
     const imFlurVorDerTuer = teile.filter(t => t.raumId === 'flur' && t.x0 < 2.95 && t.z0 < 6.83 && t.z1 > 6.07).map(t => t.name);
     const namen = [...new Set(teile.filter(t => t.raumId === 'abst1').map(t => t.name))];
     // vor Verteiler und Stromkasten (Ostwand, Südteil) bleibt der Boden frei
-    const vorDenKaesten = [...new Set(teile.filter(t => t.raumId === 'abst1' && !/Bestand|Bügelbrett|Deckenwäschetrockner/.test(t.name)
-      && t.x1 > 1.6 && t.z1 > 7.1).map(t => t.name))];
+    // (Hängeschrank darüber erst ab 1,30 m; der schmale Hochschrank endet vor dem Verteiler)
+    const vorDenKaesten = [...new Set(teile.filter(t => t.raumId === 'abst1' && !/Bestand|Bügelbrett/.test(t.name)
+      && t.x1 > 1.6 && t.z1 > 7.135 && t.y0 < 1.25).map(t => t.name))];
     // unter der Empore ist die Decke 2,50 m hoch: nichts darf hineinragen
     const durchDecke = teile.filter(t => t.y1 > g.DECKE_OG + 0.001 && t.y0 < g.DECKE_OG
       && g.innen((t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2, g.EMPORE_DECKE)).map(t => t.name);
@@ -128,6 +138,43 @@ fs.mkdirSync(AUSGABE, { recursive: true });
     { fehlt: gewuenscht.filter(m => !abst.namen.some(n => m.test(n))).map(String), namen: abst.namen });
   pruef('Abstellraum: vor Heizkreisverteiler und Stromkasten bleibt der Platz frei', abst.vorDenKaesten.length === 0, abst.vorDenKaesten);
   pruef('kein Möbelstück ragt in die Decke unter der Empore', abst.durchDecke.length === 0, abst.durchDecke);
+
+  // Planungsmappe des Abstellraums (wie vom Küchenstudio): gleiche Maße wie im 3D-Modell
+  const teileAbst = await p.evaluate(() => grundriss3d.moebelTeile().filter(t => t.raumId === 'abst1'));
+  const mappe = await neueSeiteMappe();
+  const planung = await mappe.evaluate(() => ({
+    POS: window.planung.POS,
+    zeilen: document.querySelectorAll('#liste tr').length,
+    zeichnungen: [...document.querySelectorAll('svg.zeichnung')].map(s => ({ id: s.id, teile: s.querySelectorAll('rect,line,path,circle').length })),
+    bilder: [...document.querySelectorAll('.bilder img')].map(i => i.getAttribute('src'))
+  }));
+  pruef('Planungsmappe: Positionsliste vollständig', planung.zeilen === planung.POS.length && planung.POS.length >= 14, planung.zeilen);
+  pruef('Planungsmappe: Grundriss und vier Wandansichten sind gezeichnet',
+    planung.zeichnungen.length === 5 && planung.zeichnungen.every(z => z.teile > 20), planung.zeichnungen);
+  const bilderDa = await mappe.evaluate(async srcs => (await Promise.all(srcs.map(s => fetch(s).then(r => r.ok && r.headers.get('content-type').includes('image'))))).every(Boolean), planung.bilder);
+  pruef('Planungsmappe: die drei Ansichten (Bilder) sind vorhanden', planung.bilder.length === 3 && bilderDa, planung.bilder);
+  const abweichung = [];
+  for (const pos of planung.POS.filter(q => q.x0 != null && q.modell)) {
+    const ts = teileAbst.filter(t => t.name.startsWith(pos.modell));
+    if (!ts.length) { abweichung.push({ pos: pos.nr, fehlt: true }); continue; }
+    const cm = v => Math.round(v * 1000) / 10;
+    const ist = { y0: cm(Math.min(...ts.map(t => t.z0)) - 5.97), y1: cm(Math.max(...ts.map(t => t.z1)) - 5.97),
+                  x0: cm(Math.min(...ts.map(t => t.x0)) - 0.30), x1: cm(Math.max(...ts.map(t => t.x1)) - 0.30),
+                  oben: cm(Math.max(...ts.map(t => t.y1))) };
+    // an den Wänden zählt die Lage entlang der Wand (Auszüge und Griffe stehen vor), sonst auch quer dazu
+    const pruefe = ['y0', 'y1', 'oben', ...(['W', 'O'].includes(pos.wand) ? [] : ['x0', 'x1'])];
+    const falsch = pruefe.filter(k => Math.abs(ist[k] - pos[k]) > 2);
+    if (falsch.length) abweichung.push({ pos: pos.nr, falsch, ist, plan: Object.fromEntries(pruefe.map(k => [k, pos[k]])) });
+  }
+  pruef('Planungsmappe und 3D-Modell haben dieselben Maße (auf 2 cm)', abweichung.length === 0, abweichung);
+  await mappe.close();
+  const mappeHandy = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  mappeHandy.on('pageerror', e => fehler.push('mappe-handy PAGEERROR: ' + e.message));
+  await mappeHandy.goto(URL_SEITE.replace('grundriss-3d.html', 'abstellraum-planung.html'));
+  await mappeHandy.waitForFunction(() => window.planung);
+  const breite = await mappeHandy.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+  pruef('Planungsmappe im Handy-Format: nichts ragt seitlich heraus', breite[0] <= breite[1], breite);
+  await mappeHandy.close();
 
   // Ansichten umschalten
   await p.click('[data-modus="dach"]'); await p.waitForTimeout(500);

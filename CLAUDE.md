@@ -151,16 +151,32 @@ public/grundriss-3d.html
                         über dem Westteil, Wohnraum nach oben offen, Treppe mit
                         14 Stufen). Dachflächenfenster laut Plan (u. a. im Bad).
                         Abstellraum „Abst. 2/1“ als Hauswirtschaftsraum nach
-                        Fotos: Tür so wie gebaut (Nordteil, neben der
-                        Wohnungstür), Wasch-Trocken-Säule mit Ausziehbrett,
+                        Fotos, geplant wie vom Küchenstudio (Raster `HWR`:
+                        Sockel 10 cm, Hochschränke bis 2,08 m, Aufsatz bis
+                        2,45 m, Blenden): Tür so wie gebaut (Nordteil, neben
+                        der Wohnungstür), Wasch-Trocken-Säule mit Ausziehbrett,
                         Waschmittel-Auszug, Korbschrank mit Bügelbrett,
-                        Schuhschrank mit Getränkekisten-Auszug, Koffer oben,
-                        Deckenwäschetrockner; Verteiler und Stromkasten frei.
+                        Schuhschrank mit Getränkekisten-Auszug, Koffer oben;
+                        an der Flurwand flache Schränke (22 cm) erst über dem
+                        Verteiler, Stromkasten hinter einer Tür; Deckentrockner.
+                        Möbelnamen tragen die Positionsnummern der Mappe
                         Ansichten Offen / Mit Dach / Grundriss, Raumwahl mit
                         Möbelliste, Rundgang auf Augenhöhe. Maße aus den
                         Maßketten abgelesen; Dachneigung (aus der 2‑m‑Linie)
                         und Möblierung angenommen. Wände, Räume, Dachfenster
                         und Möbel stehen als Listen oben im Skript
+public/abstellraum-planung.html
+                        Planungsmappe für den Abstellraum wie vom Küchenstudio:
+                        Übersicht mit Ansichten, Grundriss und vier Wand-
+                        ansichten mit Maßketten (als SVG aus der Liste `POS`
+                        erzeugt, Maße in cm), Positionsliste, Hinweise und
+                        offene Punkte; druckbar (A4 quer)
+public/abstellraum-ansicht-1.jpg · -2.jpg · -3.jpg
+                        Ansichten aus dem 3D-Modell für die Mappe; neu erzeugen
+                        mit `node werkzeuge/abstellraum-bilder.cjs <Adresse>`
+werkzeuge/abstellraum-bilder.cjs
+                        Macht diese Bilder (Kamera hinter der Wand, die Wand
+                        wird mit der vorderen Schnittebene weggeschnitten)
 public/vendor/three-r170.min.js
                         three.js (3D-Bibliothek, MIT) als eigene Datei, damit
                         die 3D-Seite ohne fremde Server läuft. Gebündelt mit
@@ -213,7 +229,8 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche
   mit Abstand, genauer Tiefenpuffer), Dachfenster im Bad, Abstellraum (Tür an
   der gebauten Stelle, alles Gewünschte da, Verteiler und Stromkasten frei,
-  nichts ragt in die Decke unter der Empore), die drei Ansichten,
+  nichts ragt in die Decke unter der Empore; die Planungsmappe hat dieselben
+  Maße wie das Modell und passt aufs Handy), die drei Ansichten,
   beide Ebenen (1. OG und DG mit Empore), Raumwahl, Antippen eines Möbels,
   Rundgang. WebGL läuft dabei ohne Grafikkarte (SwiftShader); kein Netz nötig.
 - Das Inselspiel hat drei eigene Browser-Tests im Handy-Format: `inselspiel`
