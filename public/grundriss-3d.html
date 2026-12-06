@@ -295,7 +295,7 @@ const RAEUME = [
     stand: [1.8, 5.4], blick: [0.6, 5.1] },
   { id: "abst1", name: "Abst. 2/1", flaeche: "3,94 m²", boden: "vinyl",
     umriss: [[0.30, 5.97], [2.06, 5.97], [2.06, 8.33], [0.30, 8.33]], mitte: [1.25, 7.3],
-    stand: [1.8, 7.9], blick: [0.6, 6.5] },
+    stand: [1.85, 6.45], blick: [0.6, 7.6] },
   { id: "abst2", name: "Abst. 2/2", flaeche: "7,82 m²", boden: "vinyl",
     umriss: [[0.30, 8.445], [4.685, 8.445], [4.685, 10.63], [0.30, 10.63]], mitte: [2.5, 9.5],
     stand: [3.1, 8.75], blick: [2.2, 10.2] },
@@ -371,7 +371,7 @@ const WAENDE = [
            { von: 4.00, bis: 4.885, br: 0, h: 2.135, art: "tuer" }] },
   { x0: 2.06, x1: 2.175, z0: 4.585, z1: 8.33,                      // WC/Abst. | Flur
     oeff: [{ von: 5.00, bis: 5.76, br: 0, h: 2.135, art: "tuer" },
-           { von: 7.20, bis: 8.085, br: 0, h: 2.135, art: "tuer" }] },
+           { von: 6.07, bis: 6.83, br: 0, h: 2.135, art: "tuer" }] },  // Abst. 2/1: Tür im Nordteil (so gebaut, im Plan weiter südlich)
   { x0: 0.30, x1: 2.06, z0: 5.855, z1: 5.97, oeff: [] },           // WC | Abst. 2/1
   { x0: 0.30, x1: 4.925, z0: 8.33, z1: 8.445,                      // Abst./Flur | Abst. 2/2
     oeff: [{ von: 2.60, bis: 3.485, br: 0, h: 2.135, art: "tuer" }] },
@@ -1003,6 +1003,241 @@ const MOEBEL = {
     kiste(g, 0.25, 0.05, 0.08, FARBE.anthrazit, 0, 0, 0.03, { rund: 0.02 });
     kiste(g, 0.12, 0.3, 0.12, "#7a9a8a", 0, 0.55, 0.05, { rund: 0.04 });
     return g;
+  },
+
+  /* ---------- Abstellraum (Abst. 2/1): Hauswirtschaft auf 1,76 × 2,36 m ---------- */
+
+  /** Wasch-Trocken-Säule: Sockel (35 cm) mit Ausziehbrett für den Wäschekorb,
+   *  darauf Waschmaschine, Zwischenbaurahmen und Trockner. Oberkante 2,07 m. */
+  waschsaeule() {
+    const g = new THREE.Group();
+    const b = 0.64, t = 0.64, sockel = 0.35;
+    // Sockel: zwei Seitenwangen, Deckplatte, Rückwand
+    for (const s of [-1, 1]) kiste(g, 0.02, sockel, t, FARBE.weiss, s * (b / 2 - 0.01), 0, 0, { rund: 0.003 });
+    kiste(g, b, 0.025, t, FARBE.weiss, 0, sockel - 0.025, 0, { rund: 0.003 });
+    kiste(g, b - 0.04, sockel - 0.025, 0.015, FARBE.weiss, 0, 0, -t / 2 + 0.008, { rund: 0 });
+    // Ausziehbrett: halb herausgezogen gezeigt (30 cm), darauf passt ein Wäschekorb
+    const aus = 0.3, brettT = 0.55, brettZ = t / 2 - brettT / 2 - 0.01 + aus;
+    kiste(g, b - 0.06, 0.022, brettT, FARBE.eicheHell, 0, 0.22, brettZ, { rund: 0.004 });
+    kiste(g, b - 0.05, 0.07, 0.02, FARBE.weiss, 0, 0.18, brettZ + brettT / 2 + 0.01, { rund: 0.004 });   // Blende
+    kiste(g, 0.14, 0.015, 0.02, FARBE.stahl, 0, 0.215, brettZ + brettT / 2 + 0.025, { rund: 0.004 });  // Griff
+    // Waschmaschine auf dem Sockel, darüber der Trockner (Zwischenbaurahmen dazwischen)
+    const wm = MOEBEL.waschmaschine();
+    wm.position.y = sockel;
+    g.add(wm);
+    kiste(g, 0.6, 0.02, 0.6, FARBE.stahl, 0, sockel + 0.85, 0, { rund: 0, metall: 0.4, rau: 0.4 });
+    const tr = MOEBEL.waschmaschine("#8a9399");
+    tr.position.y = sockel + 0.87;
+    g.add(tr);
+    return g;
+  },
+
+  /** Schmaler Apothekerauszug (Hochschrank) für Waschmittel und Putzmittel.
+   *  Gezeigt ist der Auszug 30 cm herausgezogen. */
+  apothekerauszug(b = 0.3, h = 2.05, t = 0.6, aus = 0.3) {
+    const g = new THREE.Group();
+    for (const s of [-1, 1]) kiste(g, 0.02, h, t, FARBE.weiss, s * (b / 2 - 0.01), 0, 0, { rund: 0.003 });
+    kiste(g, b, 0.02, t, FARBE.weiss, 0, h - 0.02, 0, { rund: 0.003 });
+    kiste(g, b - 0.04, 0.02, t, FARBE.weiss, 0, 0, 0, { rund: 0.003 });
+    // Der Auszug: Front, Rückwand und fünf Böden mit Reling
+    kiste(g, b - 0.006, h - 0.06, 0.02, FARBE.weiss, 0, 0.03, t / 2 - 0.01 + aus, { rund: 0.004 });
+    kiste(g, 0.02, 0.3, 0.02, FARBE.stahl, 0, h / 2, t / 2 + aus + 0.01, { rund: 0.004 });          // Griff
+    kiste(g, b - 0.07, h - 0.1, 0.012, FARBE.stahl, 0, 0.05, -t / 2 + 0.04 + aus, { rund: 0, metall: 0.4 });
+    const r = zufall(7);
+    const farben = ["#2f6fb3", "#e27a2b", "#4aa36c", "#f2f2f2", "#c2304b", "#7a5bb5", "#e6c83a"];
+    for (let i = 0; i < 5; i++) {
+      const y = 0.12 + i * 0.38;
+      kiste(g, b - 0.07, 0.015, t - 0.08, FARBE.stahl, 0, y, aus, { rund: 0, metall: 0.4 });
+      kiste(g, b - 0.07, 0.008, 0.008, FARBE.stahl, 0, y + 0.07, aus + t / 2 - 0.05, { rund: 0, metall: 0.4 });
+      // je Boden eine Flasche und eine Packung (Waschmittel, Weichspüler, Pulver …)
+      for (const [k, dz] of [[0, -0.13], [1, 0.11]]) {
+        const f = farben[Math.floor(r() * farben.length)];
+        if ((i + k) % 2) zylinder(g, 0.05, 0.055, 0.2 + r() * 0.08, f, 0, y + 0.015, aus + dz, { segmente: 16, rau: 0.4 });
+        else kiste(g, 0.2, 0.2 + r() * 0.08, 0.13, f, 0, y + 0.015, aus + dz, { rund: 0.01 });
+      }
+    }
+    return g;
+  },
+
+  /** Korbschrank: unten zwei Auszüge mit je einem Wäschekorb, darüber die Schublade
+   *  mit dem ausklappbaren Bügelbrett und oben offene Vorratsfächer
+   *  (Toilettenpapier, Küchenrolle, Kleinigkeiten). */
+  korbschrank(b = 0.65, h = 2.05, t = 0.6) {
+    const g = new THREE.Group();
+    for (const s of [-1, 1]) kiste(g, 0.02, h, t, FARBE.weiss, s * (b / 2 - 0.01), 0, 0, { rund: 0.003 });
+    kiste(g, b, 0.02, t, FARBE.weiss, 0, h - 0.02, 0, { rund: 0.003 });
+    kiste(g, b - 0.04, 0.02, t, FARBE.weiss, 0, 0, 0, { rund: 0.003 });
+    kiste(g, b - 0.04, h - 0.04, 0.012, FARBE.weiss, 0, 0.02, -t / 2 + 0.006, { rund: 0 });
+    // Zwei Wäschekörbe auf Auszügen (der untere ist herausgezogen)
+    const koerbe = [{ y: 0.04, aus: 0.25, farbe: "#c9ccd0", waesche: "#e9e4da" },
+                    { y: 0.43, aus: 0, farbe: "#b49a6a", waesche: "#5f6f83" }];
+    for (const k of koerbe) {
+      kiste(g, b - 0.06, 0.015, t - 0.04, FARBE.stahl, 0, k.y, k.aus, { rund: 0, metall: 0.4 });
+      kiste(g, b - 0.12, 0.32, t - 0.12, k.farbe, 0, k.y + 0.015, k.aus, { rund: 0.02 });
+      kiste(g, b - 0.18, 0.02, t - 0.18, k.waesche, 0, k.y + 0.32, k.aus, { rund: 0.008 });
+    }
+    // Schublade für das Bügelbrett (offen, das Brett ist eigens aufgestellt)
+    kiste(g, b - 0.01, 0.05, 0.02, FARBE.weiss, 0, 0.84, t / 2 + 0.03, { rund: 0.004 });
+    kiste(g, b - 0.04, 0.02, t - 0.02, FARBE.weiss, 0, 0.975, 0, { rund: 0.003 });
+    // Offene Vorratsfächer
+    for (const y of [1.33, 1.69]) kiste(g, b - 0.04, 0.02, t - 0.02, FARBE.weiss, 0, y, 0, { rund: 0.003 });
+    // Fach 1: Toilettenpapier (zwei Lagen à 3 × 2 Rollen)
+    for (let lage = 0; lage < 2; lage++) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
+      zylinder(g, 0.05, 0.05, 0.1, "#fbfbf8", -0.18 + i * 0.12, 0.995 + lage * 0.105, -0.1 + j * 0.12, { segmente: 16, rau: 0.95 });
+    }
+    kiste(g, 0.2, 0.22, 0.25, "#d9e4ef", 0.18, 0.995, 0, { rund: 0.02 });   // noch eingepackt
+    // Fach 2: Küchenrolle
+    for (let i = 0; i < 4; i++) zylinder(g, 0.06, 0.06, 0.24, "#fbfbf8", -0.21 + i * 0.14, 1.35, 0.02, { segmente: 16, rau: 0.95 });
+    // Fach 3: Kleinigkeiten in Kisten
+    kiste(g, 0.28, 0.2, 0.4, "#9fb7c9", -0.14, 1.71, 0, { rund: 0.02 });
+    kiste(g, 0.26, 0.15, 0.36, FARBE.karton, 0.15, 1.71, 0, { rund: 0.01 });
+    return g;
+  },
+
+  /** Ausklappbares Bügelbrett, ausgezogen gezeigt. Länge entlang der Vorderseite (+z). */
+  buegelbrett(l = 0.9, b = 0.33) {
+    const g = new THREE.Group();
+    kiste(g, b, 0.022, l - b / 2, "#a9bfd0", 0, 0, -b / 4, { rund: 0.008 });
+    zylinder(g, b / 2, b / 2, 0.022, "#a9bfd0", 0, 0, l / 2 - b / 2, { segmente: 32 });
+    kiste(g, 0.04, 0.02, l - 0.15, FARBE.stahl, 0, -0.02, -0.07, { rund: 0, metall: 0.5 });   // Tragschiene
+    const stuetze = kiste(g, 0.03, 0.02, 0.32, FARBE.stahl, 0, -0.12, -l / 2 + 0.15, { rund: 0, metall: 0.5 });
+    stuetze.rotation.x = -0.6;
+    return g;
+  },
+
+  /** Schuhschrank: unten ein Auszug mit zwei Getränkekisten (gezeigt herausgezogen),
+   *  darüber 8 Böden mit je 3 Paar Schuhen (24 Paar). */
+  schuhschrank(b = 0.71, h = 2.05, t = 0.6, aus = 0.35) {
+    const g = new THREE.Group();
+    for (const s of [-1, 1]) kiste(g, 0.02, h, t, FARBE.weiss, s * (b / 2 - 0.01), 0, 0, { rund: 0.003 });
+    kiste(g, b, 0.02, t, FARBE.weiss, 0, h - 0.02, 0, { rund: 0.003 });
+    kiste(g, b - 0.04, h - 0.04, 0.012, FARBE.weiss, 0, 0.02, -t / 2 + 0.006, { rund: 0 });
+    // Getränkeauszug: Boden, Front, zwei Kisten (je 30 × 40 cm, 12 Flaschen)
+    kiste(g, b - 0.05, 0.025, t - 0.03, FARBE.weiss, 0, 0.03, aus, { rund: 0.003 });
+    kiste(g, b - 0.01, 0.37, 0.02, FARBE.weiss, 0, 0.02, t / 2 - 0.01 + aus, { rund: 0.004 });
+    kiste(g, 0.25, 0.02, 0.02, FARBE.stahl, 0, 0.33, t / 2 + aus + 0.01, { rund: 0.004 });
+    for (const [s, farbe] of [[-1, "#2f7a45"], [1, "#6b4a2b"]]) {
+      const kx = s * 0.162;
+      kiste(g, 0.3, 0.29, 0.4, farbe, kx, 0.055, aus, { rund: 0.01 });
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) {
+        zylinder(g, 0.013, 0.028, 0.07, s < 0 ? "#cfe3d4" : "#4a3420", kx - 0.09 + i * 0.09, 0.335, aus - 0.14 + j * 0.093, { segmente: 10, rau: 0.2 });
+      }
+    }
+    // Schuhböden
+    const r = zufall(19);
+    const farben = ["#2e2e2e", "#f2f0ea", "#7a5236", "#3f4a55", "#a35d4a", "#c9c3b6", "#6f8299", "#b8673f"];
+    for (let ebene = 0; ebene < 8; ebene++) {
+      const y = 0.43 + ebene * 0.2;
+      kiste(g, b - 0.04, 0.018, t - 0.03, FARBE.weiss, 0, y, 0.0, { rund: 0.003 });
+      for (let p = 0; p < 3; p++) {
+        const x = -b / 2 + 0.02 + (p + 0.5) * (b - 0.04) / 3;
+        const f = farben[Math.floor(r() * farben.length)], hoch = 0.08 + r() * 0.06;
+        for (const s of [-1, 1]) kiste(g, 0.085, hoch, 0.27, f, x + s * 0.047, y + 0.018, 0.05, { rund: 0.03 });
+      }
+    }
+    return g;
+  },
+
+  /** Aufsatzschrank bis unter die Decke, offen gezeigt: Koffer und Kisten. */
+  aufsatzschrank(b = 2.3, h = 0.4, t = 0.6) {
+    const g = new THREE.Group();
+    kiste(g, b, 0.02, t, FARBE.weiss, 0, 0, 0, { rund: 0.003 });
+    kiste(g, b, 0.02, t, FARBE.weiss, 0, h - 0.02, 0, { rund: 0.003 });
+    kiste(g, b - 0.04, h - 0.04, 0.012, FARBE.weiss, 0, 0.02, -t / 2 + 0.006, { rund: 0 });
+    for (const x of [-b / 2 + 0.01, -0.45, 0.4, b / 2 - 0.01]) kiste(g, 0.02, h - 0.04, t, FARBE.weiss, x, 0.02, 0, { rund: 0.003 });
+    // Großer Koffer (über der Wasch-Trocken-Säule), Handgepäck in der Mitte, Kisten am Südende
+    kiste(g, 0.68, 0.3, 0.5, "#2f4f6f", 0.77, 0.02, 0, { rund: 0.04 });
+    kiste(g, 0.18, 0.025, 0.03, FARBE.schwarz, 0.77, 0.17, 0.26, { rund: 0.01 });
+    kiste(g, 0.55, 0.23, 0.4, "#a33b3b", -0.02, 0.02, 0, { rund: 0.04 });
+    kiste(g, 0.16, 0.025, 0.03, FARBE.schwarz, -0.02, 0.13, 0.21, { rund: 0.01 });
+    kiste(g, 0.6, 0.25, 0.45, FARBE.karton, -0.8, 0.02, 0, { rund: 0.01 });
+    return g;
+  },
+
+  /** Akku-Staubsauger in der Wandhalterung (mit Ladestation). */
+  akkusauger() {
+    const g = new THREE.Group();
+    kiste(g, 0.2, 0.34, 0.02, FARBE.weiss, 0, 0.9, -0.1, { rund: 0.006 });        // Halterung an der Wand
+    zylinder(g, 0.018, 0.018, 0.9, FARBE.grau, 0, 0.1, 0.0, { segmente: 12 });       // Rohr
+    kiste(g, 0.1, 0.24, 0.16, "#8a6fb0", 0, 1.0, 0.0, { rund: 0.03 });              // Motor mit Behälter
+    kiste(g, 0.03, 0.12, 0.05, FARBE.anthrazit, 0, 1.24, -0.04, { rund: 0.01 });    // Griff
+    kiste(g, 0.25, 0.05, 0.1, FARBE.anthrazit, 0, 0.05, 0.03, { rund: 0.02 });      // Bodendüse
+    kiste(g, 0.05, 0.12, 0.05, FARBE.anthrazit, 0.08, 0.95, -0.06, { rund: 0.01 }); // Zubehör
+    return g;
+  },
+
+  /** Gerätehalter an der Wand: Besen, Wischmopp, Handfeger. */
+  putzleiste() {
+    const g = new THREE.Group();
+    kiste(g, 0.26, 0.04, 0.025, FARBE.stahl, 0, 1.45, -0.025, { rund: 0.004, metall: 0.4 });
+    // Besen (Stiel in der Klemme, Kopf unten)
+    zylinder(g, 0.012, 0.012, 1.25, FARBE.eicheHell, -0.07, 0.23, 0.0, { segmente: 10 });
+    kiste(g, 0.24, 0.06, 0.05, "#3a3e43", -0.07, 0.17, 0.0, { rund: 0.01 });
+    kiste(g, 0.22, 0.07, 0.04, "#b9a27a", -0.07, 0.1, 0.0, { rund: 0.005 });
+    // Wischmopp
+    zylinder(g, 0.011, 0.011, 1.38, FARBE.stahl, 0.07, 0.07, 0.01, { segmente: 10 });
+    kiste(g, 0.2, 0.04, 0.07, "#6f8299", 0.07, 0.03, 0.01, { rund: 0.01 });
+    // Handfeger und Kehrschaufel
+    kiste(g, 0.06, 0.25, 0.03, "#c2304b", 0.0, 1.12, 0.0, { rund: 0.01 });
+    return g;
+  },
+
+  /** Heizkreisverteiler der Fußbodenheizung im Wandkasten, oben eine Ablage. */
+  verteilerkasten() {
+    const g = new THREE.Group();
+    kiste(g, 0.75, 0.78, 0.12, "#f2f1ec", 0, 0.1, 0, { rund: 0.006 });
+    kiste(g, 0.004, 0.7, 0.003, "#c9c7c0", 0, 0.14, 0.061, { rund: 0 });           // Türfuge
+    kiste(g, 0.04, 0.02, 0.01, FARBE.grau, 0.06, 0.5, 0.065, { rund: 0 });          // Verschluss
+    kiste(g, 0.79, 0.03, 0.17, "#e8e6e1", 0, 0.88, 0.025, { rund: 0.004 });         // Ablage
+    return g;
+  },
+
+  /** Router mit Netzwerkdosen (liegt auf der Ablage des Verteilers). */
+  router() {
+    const g = new THREE.Group();
+    kiste(g, 0.22, 0.045, 0.15, "#e9e9e6", 0, 0, 0.0, { rund: 0.015 });
+    for (const x of [-0.06, 0.06]) kiste(g, 0.008, 0.004, 0.008, "#4aa36c", x, 0.045, 0.07, { rund: 0, leuchten: "#2f8f4a" });
+    return g;
+  },
+
+  /** Kleiner Stromkasten (Unterverteilung) mit Kabelkanal nach unten. */
+  stromkasten() {
+    const g = new THREE.Group();
+    kiste(g, 0.35, 0.65, 0.14, "#efeeea", 0, 0, 0, { rund: 0.008 });
+    kiste(g, 0.31, 0.003, 0.003, "#c9c7c0", 0, 0.33, 0.071, { rund: 0 });
+    kiste(g, 0.06, 0.6, 0.04, "#efeeea", 0.1, -0.6, -0.05, { rund: 0.004 });          // Kabelkanal
+    return g;
+  },
+
+  /** Deckenwäschetrockner mit Seilzug: 8 Stangen à 1,60 m, hochgezogen gezeigt. */
+  deckentrockner() {
+    const g = new THREE.Group();
+    for (let i = 0; i < 8; i++) {
+      const stange = zylinder(g, 0.008, 0.008, 1.6, FARBE.stahl, -0.35 + i * 0.1, 0, 0, { segmente: 8, metall: 0.5 });
+      stange.rotation.x = Math.PI / 2;
+      stange.position.y = 0;
+    }
+    for (const z of [-0.78, 0.78]) {
+      kiste(g, 0.78, 0.03, 0.03, "#e8e6e1", 0, -0.015, z, { rund: 0.006 });
+      for (const x of [-0.3, 0.3]) {
+        zylinder(g, 0.003, 0.003, 0.16, "#d8d4c8", x, 0.015, z, { segmente: 6 });   // Seil
+        kiste(g, 0.04, 0.02, 0.04, FARBE.weiss, x, 0.17, z, { rund: 0.004 });        // Rolle an der Decke
+      }
+    }
+    // ein paar Handtücher auf den Stangen
+    for (const [i, z, farbe] of [[1, -0.35, "#8fa58b"], [3, 0.3, "#d8cbb4"], [6, -0.1, "#9fb7c9"]]) {
+      kiste(g, 0.012, 0.45, 0.45, farbe, -0.35 + i * 0.1, -0.45, z, { rund: 0.004 });
+    }
+    return g;
+  },
+
+  /** Luftentfeuchter (der Raum hat kein Fenster). */
+  luftentfeuchter() {
+    const g = new THREE.Group();
+    kiste(g, 0.3, 0.5, 0.2, FARBE.weiss, 0, 0.02, 0, { rund: 0.03 });
+    kiste(g, 0.24, 0.01, 0.12, FARBE.grau, 0, 0.52, 0, { rund: 0 });
+    kiste(g, 0.08, 0.03, 0.005, "#3a6f9e", 0, 0.42, 0.1, { rund: 0, leuchten: "#2a5c8a" });
+    return g;
   }
 };
 
@@ -1531,10 +1766,30 @@ stelle("wc", "WC (wandhängend)", "Vorwand 0,80 m", MOEBEL.vorwandWc(0.8, 1.1), 
 stelle("wc", "Handwaschbecken", "45 × 30 cm", MOEBEL.handwaschbecken(), 1.45, 4.74, NACH_S);
 
 // --- Abstellraum 2/1 (Hauswirtschaft) ---
-stelle("abst1", "Waschmaschine", "60 × 60 cm", MOEBEL.waschmaschine(), 0.61, 6.3, NACH_O);
-stelle("abst1", "Trockner", "60 × 60 cm", MOEBEL.waschmaschine("#8a9399"), 0.61, 6.92, NACH_O);
-stelle("abst1", "Vorratsregal", "0,90 × 0,40 m", MOEBEL.regal(0.9, 1.85, 0.4, 31), 0.51, 7.8, NACH_O);
-stelle("abst1", "Wäschekorb", "", MOEBEL.waeschekorb(), 1.6, 6.3);
+// Westwand (von Nord nach Süd, 2,30 m Schrankzeile, 60–64 cm tief): Wasch-Trocken-Säule
+// am Wasseranschluss (Ecke zum WC), Waschmittel-Auszug, Korbschrank, Schuhschrank;
+// darüber ein Aufsatzschrank für Koffer. Die Ostwand bleibt frei – dort sitzen
+// Heizkreisverteiler (mit Router) und Stromkasten, die erreichbar bleiben müssen.
+// Die Tür (Nordteil der Ostwand) schlägt nach außen auf, also bleibt der Raum frei.
+stelle("abst1", "Wasch-Trocken-Säule mit Ausziehbrett", "0,64 × 0,64 m, 2,07 m hoch (Brett im Sockel für den Wäschekorb)",
+       MOEBEL.waschsaeule(), 0.62, 6.29, NACH_O);
+stelle("abst1", "Apothekerauszug für Waschmittel", "0,30 × 0,60 m, 2,05 m hoch", MOEBEL.apothekerauszug(), 0.60, 6.76, NACH_O);
+stelle("abst1", "Korbschrank: 2 Wäschekörbe, Klopapier, Küchenrolle", "0,65 × 0,60 m, 2,05 m hoch",
+       MOEBEL.korbschrank(), 0.60, 7.235, NACH_O);
+stelle("abst1", "Bügelbrett (aus der Schublade klappbar)", "0,90 × 0,33 m", MOEBEL.buegelbrett(), 1.35, 7.235, NACH_O, 0.9);
+stelle("abst1", "Schuhschrank (24 Paar) mit 2 Getränkekisten im Auszug", "0,71 × 0,60 m, 2,05 m hoch",
+       MOEBEL.schuhschrank(), 0.60, 7.915, NACH_O);
+stelle("abst1", "Aufsatzschrank für Koffer", "2,30 × 0,60 m, 0,40 m hoch", MOEBEL.aufsatzschrank(), 0.60, 7.12, NACH_O, 2.08);
+// Nordwand (rechts neben der Säule; der Bereich vor der Maschinentür bleibt frei)
+stelle("abst1", "Akkusauger mit Wandhalterung", "", MOEBEL.akkusauger(), 1.62, 6.08, NACH_S);
+stelle("abst1", "Gerätehalter: Besen, Wischmopp, Handfeger", "", MOEBEL.putzleiste(), 1.89, 6.01, NACH_S);
+// Ostwand: Bestand, nicht verbauen
+stelle("abst1", "Heizkreisverteiler (Bestand)", "ca. 0,75 m breit", MOEBEL.verteilerkasten(), 2.0, 7.525, NACH_W);
+stelle("abst1", "Router auf der Ablage (Bestand)", "", MOEBEL.router(), 1.98, 7.75, NACH_W, 0.91);
+stelle("abst1", "Stromkasten (Bestand)", "ca. 0,35 × 0,65 m", MOEBEL.stromkasten(), 1.99, 8.055, NACH_W, 1.55);
+// Decke und Boden in der Mitte
+stelle("abst1", "Deckenwäschetrockner (Seilzug)", "8 Stangen à 1,60 m, hochgezogen", MOEBEL.deckentrockner(), 1.55, 7.45, NACH_S, 2.3);
+stelle("abst1", "Luftentfeuchter", "", MOEBEL.luftentfeuchter(), 1.43, 8.22, NACH_N);
 
 // --- Abstellraum 2/2 ---
 stelle("abst2", "Regal", "2,00 × 0,45 m", MOEBEL.regal(2.0, 1.85, 0.45, 41), 1.35, 8.68, NACH_S);
@@ -1546,7 +1801,7 @@ stelle("abst2", "Koffer", "", MOEBEL.koffer(), 0.62, 9.45, NACH_O);
 stelle("abst2", "Staubsauger", "", MOEBEL.staubsauger(), 4.45, 8.75, NACH_W);
 
 // --- Flur-2 ---
-stelle("flur", "Garderobe mit Bank", "1,10 m breit", MOEBEL.garderobe(1.1), 2.37, 6.5, NACH_O);
+stelle("flur", "Garderobe mit Bank", "1,10 m breit", MOEBEL.garderobe(1.1), 2.37, 7.6, NACH_O);
 stelle("flur", "Schuhschrank mit Spiegel", "1,00 × 0,35 m", MOEBEL.sideboard(1.0, 0.85, 0.35), 4.76, 6.35, NACH_W);
 stelle("flur", "Läufer", "0,90 × 2,60 m", MOEBEL.teppich(0.9, 2.6, "#b9c2bb", "#c9d1ca"), 3.55, 6.2, NACH_S);
 stelle("flur", "Zimmerpflanze", "", MOEBEL.pflanze(0.9, 33), 3.74, 4.8);
@@ -1937,7 +2192,7 @@ renderer.setAnimationLoop(jetzt => {
 // Für automatische Tests: Ansicht und Auswahl von außen steuerbar
 window.grundriss3d = {
   setzeModus, setzeEtage, RAEUME, WAENDE, DACHFENSTER, uebersicht,
-  EMPORE_HOEHE, DECKE_OG, BODEN_Y, dachHoehe, raumHoehe,
+  EMPORE_HOEHE, DECKE_OG, BODEN_Y, dachHoehe, raumHoehe, EMPORE_DECKE, innen,
   // Was liegt senkrecht unter einem Punkt? (zur Fehlersuche: Gruppe, Höhe, Ausdehnung)
   senkrecht: (x, z) => {
     const r = new THREE.Raycaster(new THREE.Vector3(x, 20, z), new THREE.Vector3(0, -1, 0));
@@ -1974,7 +2229,7 @@ window.grundriss3d = {
   moebelTeile: () => alleMoebel().flatMap(g => {
     const teile = [];
     g.traverse(o => { if (o.isMesh) { const b = new THREE.Box3().setFromObject(o); teile.push({ name: g.userData.moebel.name, raumId: g.userData.moebel.raumId,
-      x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y1: b.max.y }); } });
+      x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y0: b.min.y, y1: b.max.y }); } });
     return teile;
   }),
   // Lage der Fußböden und Teppiche (gegen Flackern: nichts liegt in einer anderen Fläche)

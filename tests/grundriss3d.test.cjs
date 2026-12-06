@@ -4,7 +4,8 @@
 // Prüft am Desktop und im Handy-Format: Die Szene wird gezeichnet, jeder
 // Raum hat Möbel und jedes Möbelstück steht in seinem Raum, nichts ragt
 // durchs Dach, die drei Ansichten (Offen / Mit Dach / Grundriss), die
-// beiden Ebenen (1. OG und DG mit Empore), das Dachfenster im Bad,
+// beiden Ebenen (1. OG und DG mit Empore), das Dachfenster im Bad, der
+// Abstellraum (Tür an der gebauten Stelle, alles Gewünschte untergebracht),
 // Raumwahl mit Infokarte, Antippen eines Möbelstücks und der Rundgang.
 // Braucht kein Netz: three.js liegt in public/vendor/.
 // Aufruf: node tests/grundriss3d.test.cjs http://127.0.0.1:5173/   (siehe browser.cjs)
@@ -98,6 +99,35 @@ fs.mkdirSync(AUSGABE, { recursive: true });
     return paare;
   });
   pruef('keine zwei Wände überlappen sich (sonst flimmert es)', ueberlapp.length === 0, ueberlapp);
+
+  // Abstellraum (Abst. 2/1): Fehler, der einmal da war – die Tür lag laut Plan
+  // gegenüber der Wohnungstür. Gebaut ist sie daneben, im Nordteil der Wand;
+  // wo sie im Plan steht, sitzt der Heizkreisverteiler.
+  const abst = await p.evaluate(() => {
+    const g = grundriss3d;
+    const wand = g.WAENDE.find(w => w.x0 === 2.06 && w.z0 === 4.585);
+    const tueren = wand.oeff.filter(o => o.art === 'tuer' && o.von > 5.9);
+    const teile = g.moebelTeile();
+    const imFlurVorDerTuer = teile.filter(t => t.raumId === 'flur' && t.x0 < 2.95 && t.z0 < 6.83 && t.z1 > 6.07).map(t => t.name);
+    const namen = [...new Set(teile.filter(t => t.raumId === 'abst1').map(t => t.name))];
+    // vor Verteiler und Stromkasten (Ostwand, Südteil) bleibt der Boden frei
+    const vorDenKaesten = [...new Set(teile.filter(t => t.raumId === 'abst1' && !/Bestand|Bügelbrett|Deckenwäschetrockner/.test(t.name)
+      && t.x1 > 1.6 && t.z1 > 7.1).map(t => t.name))];
+    // unter der Empore ist die Decke 2,50 m hoch: nichts darf hineinragen
+    const durchDecke = teile.filter(t => t.y1 > g.DECKE_OG + 0.001 && t.y0 < g.DECKE_OG
+      && g.innen((t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2, g.EMPORE_DECKE)).map(t => t.name);
+    return { tueren, imFlurVorDerTuer, namen, vorDenKaesten, durchDecke: [...new Set(durchDecke)] };
+  });
+  pruef('Abstellraum: genau eine Tür, im Nordteil neben (nicht gegenüber) der Wohnungstür',
+    abst.tueren.length === 1 && abst.tueren[0].von >= 5.97 && abst.tueren[0].bis <= 7.0, abst.tueren);
+  pruef('Abstellraum: im Flur steht nichts vor der Tür (sie schlägt nach außen auf)', abst.imFlurVorDerTuer.length === 0, abst.imFlurVorDerTuer);
+  const gewuenscht = [/Wasch-Trocken-Säule/, /Ausziehbrett/, /Waschmittel/, /2 Wäschekörbe/, /Bügelbrett/, /Getränkekisten/,
+                      /Schuh/, /Deckenwäschetrockner/, /Akkusauger/, /Koffer/, /Klopapier/, /Küchenrolle/, /Besen/,
+                      /Heizkreisverteiler/, /Stromkasten/];
+  pruef('Abstellraum: alles Gewünschte ist untergebracht', gewuenscht.every(m => abst.namen.some(n => m.test(n))),
+    { fehlt: gewuenscht.filter(m => !abst.namen.some(n => m.test(n))).map(String), namen: abst.namen });
+  pruef('Abstellraum: vor Heizkreisverteiler und Stromkasten bleibt der Platz frei', abst.vorDenKaesten.length === 0, abst.vorDenKaesten);
+  pruef('kein Möbelstück ragt in die Decke unter der Empore', abst.durchDecke.length === 0, abst.durchDecke);
 
   // Ansichten umschalten
   await p.click('[data-modus="dach"]'); await p.waitForTimeout(500);

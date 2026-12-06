@@ -150,6 +150,12 @@ public/grundriss-3d.html
                         eingerichtet) und „DG“ (Plan „Grundriss DS“: Empore
                         über dem Westteil, Wohnraum nach oben offen, Treppe mit
                         14 Stufen). Dachflächenfenster laut Plan (u. a. im Bad).
+                        Abstellraum „Abst. 2/1“ als Hauswirtschaftsraum nach
+                        Fotos: Tür so wie gebaut (Nordteil, neben der
+                        Wohnungstür), Wasch-Trocken-Säule mit Ausziehbrett,
+                        Waschmittel-Auszug, Korbschrank mit Bügelbrett,
+                        Schuhschrank mit Getränkekisten-Auszug, Koffer oben,
+                        Deckenwäschetrockner; Verteiler und Stromkasten frei.
                         Ansichten Offen / Mit Dach / Grundriss, Raumwahl mit
                         Möbelliste, Rundgang auf Augenhöhe. Maße aus den
                         Maßketten abgelesen; Dachneigung (aus der 2‑m‑Linie)
@@ -205,7 +211,9 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
   gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, weder
   Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche
-  mit Abstand, genauer Tiefenpuffer), Dachfenster im Bad, die drei Ansichten,
+  mit Abstand, genauer Tiefenpuffer), Dachfenster im Bad, Abstellraum (Tür an
+  der gebauten Stelle, alles Gewünschte da, Verteiler und Stromkasten frei,
+  nichts ragt in die Decke unter der Empore), die drei Ansichten,
   beide Ebenen (1. OG und DG mit Empore), Raumwahl, Antippen eines Möbels,
   Rundgang. WebGL läuft dabei ohne Grafikkarte (SwiftShader); kein Netz nötig.
 - Das Inselspiel hat drei eigene Browser-Tests im Handy-Format: `inselspiel`
