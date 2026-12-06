@@ -4,7 +4,7 @@
 // Aufruf (Server muss laufen, z. B. „npm run dev“ oder python3 -m http.server
 // im Ordner public/):
 //   node werkzeuge/abstellraum-bilder.cjs http://localhost:5173/
-// Ergebnis: public/abstellraum-ansicht-1.jpg bis -3.jpg
+// Ergebnis: public/abstellraum-ansicht-1.jpg bis -4.jpg
 // =========================================================================
 const { chromium } = require('playwright');
 const path = require('path');
@@ -15,15 +15,21 @@ const ZIEL = path.join(__dirname, '..', 'public');
 // „schneidet“ sie mit der vorderen Schnittebene (nah) weg – man sieht die
 // gegenüberliegende Wand frontal. Auge/Ziel in Metern, Bildwinkel in Grad,
 // nah = Abstand der Schnittebene vor der Kamera.
+// zustand: "zu" (Alltag), "auf" (Innenleben) oder "trocknen" (Wäscheständer abgeklappt);
+// nurOffen: Liste von Möbeln, die zusätzlich offen gezeigt werden.
+// Möbel anderer Räume werden immer ausgeblendet, dazu die unter „ausblenden“.
 const ANSICHTEN = [
-  // Schrankzeile an der Westwand, gesehen von der Flurwand aus
-  { datei: 'abstellraum-ansicht-1.jpg', auge: [5.4, 1.35, 7.15], ziel: [0.3, 1.25, 7.15], winkel: 34, nah: 3.65,
-    ausblenden: ['Deckenwäschetrockner'] },
-  // Flurwand mit Tür, Hochschrank, Hängeschrank, Verteiler – gesehen von der Westwand aus
-  { datei: 'abstellraum-ansicht-2.jpg', auge: [-3.0, 1.35, 7.15], ziel: [2.06, 1.25, 7.15], winkel: 34, nah: 4.32,
-    ausblenden: ['Bügelbrett', 'Deckenwäschetrockner', 'Luftentfeuchter'] },
-  // fast senkrecht von oben in den Raum (Decke weggeschnitten)
-  { datei: 'abstellraum-ansicht-3.jpg', auge: [1.18, 6.6, 7.75], ziel: [1.18, 0, 7.15], winkel: 31, nah: 4.05 }
+  // 1: Schrankzeile an der Westwand im Alltag (alles zu), gesehen von der Flurwand aus
+  { datei: 'abstellraum-ansicht-1.jpg', auge: [5.4, 1.35, 7.15], ziel: [0.3, 1.25, 7.15], winkel: 34, nah: 3.65, zustand: 'zu' },
+  // 2: Innenleben der Schrankzeile, schräg aus der Ecke am Abst. 2/2
+  { datei: 'abstellraum-ansicht-2.jpg', auge: [3.0, 1.7, 9.6], ziel: [0.8, 1.1, 7.0], winkel: 44, nah: 2.0, zustand: 'auf',
+    ausblenden: ['Pos. 7', 'Pos. 8', 'Pos. 9', 'Bestand'] },
+  // 3: Schuh-Doppelauszug von der Seite (nur er ist offen)
+  { datei: 'abstellraum-ansicht-3.jpg', auge: [2.0, 1.9, 6.35], ziel: [1.1, 1.0, 7.45], winkel: 50, nah: 0.05, zustand: 'zu', nurOffen: ['Pos. 3'],
+    ausblenden: ['Pos. 9', 'Pos. 7', 'Pos. 8', 'Bestand', 'Pos. 11'] },
+  // 4: Wäscheständer im Hängeschrank abgeklappt, von der Außenwand aus (Schrankzeile weggelassen)
+  { datei: 'abstellraum-ansicht-4.jpg', auge: [-0.6, 1.9, 7.5], ziel: [1.6, 1.25, 7.5], winkel: 48, nah: 1.25, zustand: 'trocknen',
+    ausblenden: ['Pos. 1', 'Pos. 2', 'Pos. 3', 'Pos. 4', 'Pos. 5', 'Pos. 6'] }
 ];
 
 (async () => {
@@ -37,10 +43,15 @@ const ANSICHTEN = [
   for (const a of ANSICHTEN) {
     await page.evaluate(a => {
       grundriss3d.setzeModus('offen');
-      // Teile, die mitten im Schnitt stehen würden, für diese Ansicht ausblenden
+      grundriss3d.zeigeInnenleben(a.zustand);
+      // nur der Abstellraum; Teile, die mitten im Schnitt stehen würden, ausblenden
       for (const g of moebelGruppe.children) {
-        const name = g.userData.moebel?.name || '';
-        g.visible = !(a.ausblenden || []).some(t => name.includes(t));
+        const m = g.userData.moebel || {}, name = m.name || '';
+        g.visible = m.raumId === 'abst1' && !(a.ausblenden || []).some(t => name.includes(t));
+        // einzelne Möbel öffnen
+        if ((a.nurOffen || []).some(t => name.includes(t))) {
+          g.traverse(o => { if (o.userData.hwr) o.visible = o.userData.hwr.split(' ').includes('auf'); });
+        }
       }
       kamera.fov = a.winkel; kamera.near = a.nah; kamera.updateProjectionMatrix();
       // die Kamera darf nah heran und waagerecht schauen (sonst hält die Steuerung Abstand)

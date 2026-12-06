@@ -5,7 +5,9 @@
 // Raum hat Möbel und jedes Möbelstück steht in seinem Raum, nichts ragt
 // durchs Dach, die drei Ansichten (Offen / Mit Dach / Grundriss), die
 // beiden Ebenen (1. OG und DG mit Empore), das Dachfenster im Bad, der
-// Abstellraum (Tür an der gebauten Stelle, alles Gewünschte untergebracht)
+// Abstellraum (Tür an der gebauten Stelle, alles Gewünschte untergebracht,
+// im Alltag geschlossen, Innenleben und Wäscheständer per Umschalter, beim
+// Öffnen stößt nichts an)
 // samt Planungsmappe (abstellraum-planung.html, gleiche Maße wie im Modell),
 // Raumwahl mit Infokarte, Antippen eines Möbelstücks und der Rundgang.
 // Braucht kein Netz: three.js liegt in public/vendor/.
@@ -138,7 +140,7 @@ fs.mkdirSync(AUSGABE, { recursive: true });
     abst.tueren.length === 1 && abst.tueren[0].von >= 5.97 && abst.tueren[0].bis <= 7.0, abst.tueren);
   pruef('Abstellraum: im Flur steht nichts vor der Tür (sie schlägt nach außen auf)', abst.imFlurVorDerTuer.length === 0, abst.imFlurVorDerTuer);
   const gewuenscht = [/Wasch-Trocken-Säule/, /Ausziehbrett/, /Waschmittel/, /2 Wäschekörbe/, /Bügelbrett/, /Getränkekisten/,
-                      /Schuh/, /Deckenwäschetrockner/, /Akkusauger/, /Koffer/, /Klopapier/, /Küchenrolle/, /Besen/,
+                      /Schuh/, /Wäscheständer/, /Akkusauger/, /Koffer/, /Klopapier/, /Küchenrolle/, /Besen/,
                       /Heizkreisverteiler/, /Stromkasten/];
   pruef('Abstellraum: alles Gewünschte ist untergebracht', gewuenscht.every(m => abst.namen.some(n => m.test(n))),
     { fehlt: gewuenscht.filter(m => !abst.namen.some(n => m.test(n))).map(String), namen: abst.namen });
@@ -146,6 +148,62 @@ fs.mkdirSync(AUSGABE, { recursive: true });
   pruef('Abstellraum: offene Nische für den Router bleibt frei', abst.inDerNische.length === 0, abst.inDerNische);
   pruef('Abstellraum: der Gang vor den Schränken der Flurwand bleibt frei', abst.imGang.length === 0, abst.imGang);
   pruef('kein Möbelstück ragt in die Decke unter der Empore', abst.durchDecke.length === 0, abst.durchDecke);
+
+  // Wunsch: geschlossener Look. Im Alltag sind alle Fronten zu; Innenleben und
+  // Wäscheständer zeigt der Umschalter in der Infokarte.
+  const hwr = await p.evaluate(() => {
+    const g = grundriss3d;
+    const teile = () => g.moebelTeile().filter(t => t.raumId === 'abst1');
+    const da = (t, z) => t.zustand === null || t.zustand.split(' ').includes(z);
+    const start = { zustand: g.zustand().innenleben,
+                    falsch: teile().filter(t => t.sichtbar !== da(t, 'zu')).map(t => t.name + ' ' + t.zustand) };
+    // freier Gang zwischen den geschlossenen Schränken (der Luftentfeuchter steht am Ende des Gangs)
+    const fest = teile().filter(t => t.sichtbar && !/Bestand|Luftentfeuchter/.test(t.name));
+    const west = Math.max(...fest.filter(t => t.x0 < 1.2).map(t => t.x1));
+    const ost = Math.min(...fest.filter(t => t.x1 > 1.2).map(t => t.x0));
+    // In jedem Zustand darf nichts aneinanderstoßen: Auszüge, Türen, Bügelbrett und
+    // Wäscheständer gegen alles, was dann sonst im Raum steht (das Bügelbrett liegt
+    // auf seiner Schublade in Pos. 2 – dieses Paar gehört zusammen).
+    const stoesse = {};
+    for (const z of ['zu', 'auf', 'trocknen']) {
+      const ts = teile().filter(t => da(t, z));
+      const beweglich = ts.filter(t => t.zustand !== null);
+      const liste = new Set();
+      for (const a of beweglich) for (const b of ts) {
+        if (a.name === b.name || (/^Pos\. 2a? /.test(a.name) && /^Pos\. 2a? /.test(b.name))) continue;
+        const ueber = k => Math.min(a[k + '1'], b[k + '1']) - Math.max(a[k + '0'], b[k + '0']);
+        if (ueber('x') > 0.002 && ueber('y') > 0.002 && ueber('z') > 0.002) liste.add(a.name.slice(0, 8) + ' ↔ ' + b.name.slice(0, 8));
+      }
+      stoesse[z] = [...liste];
+    }
+    return { start, gang: +(ost - west).toFixed(3), stoesse };
+  });
+  pruef('Abstellraum: im Alltag sind alle Fronten zu (geschlossener Look)', hwr.start.zustand === 'zu' && hwr.start.falsch.length === 0, hwr.start);
+  pruef('Abstellraum: zwischen den geschlossenen Schränken bleiben mindestens 80 cm Gang (auch an den Griffen)', hwr.gang >= 0.80, hwr.gang);
+  pruef('Abstellraum: beim Öffnen stößt nichts an (Fronten zu, Innenleben, Wäscheständer)',
+    Object.values(hwr.stoesse).every(l => l.length === 0), hwr.stoesse);
+  // Umschalter in der Infokarte: nur im Abstellraum, drei Zustände
+  await p.evaluate(() => grundriss3d.waehleRaum('abst1'));
+  await p.waitForTimeout(300);
+  const umschalterDa = await sichtbar(p, '#schraenke');
+  await p.click('#schraenke [data-hwr="auf"]');
+  const nachAuf = await p.evaluate(() => ({ z: grundriss3d.zustand().innenleben,
+    sichtbarAuf: grundriss3d.moebelTeile().filter(t => t.raumId === 'abst1' && t.zustand === 'auf' && t.sichtbar).length,
+    gedrueckt: document.querySelector('#schraenke [aria-pressed="true"]').dataset.hwr }));
+  await p.click('#schraenke [data-hwr="trocknen"]');
+  const nachTrocknen = await p.evaluate(() => ({ z: grundriss3d.zustand().innenleben,
+    staender: grundriss3d.moebelTeile().filter(t => t.zustand === 'trocknen' && t.sichtbar).length,
+    offen: grundriss3d.moebelTeile().filter(t => t.zustand === 'auf' && t.sichtbar).length }));
+  await p.click('#schraenke [data-hwr="zu"]');
+  const nachZu = await p.evaluate(() => grundriss3d.zustand().innenleben);
+  await p.evaluate(() => grundriss3d.waehleRaum('bad'));
+  await p.waitForTimeout(300);
+  const umschalterImBad = await sichtbar(p, '#schraenke');
+  await p.evaluate(() => grundriss3d.waehleRaum(null));
+  pruef('Abstellraum: Umschalter „Fronten zu / Innenleben / Wäscheständer“ wirkt (und nur dort)',
+    umschalterDa && !umschalterImBad && nachAuf.z === 'auf' && nachAuf.sichtbarAuf > 50 && nachAuf.gedrueckt === 'auf'
+    && nachTrocknen.z === 'trocknen' && nachTrocknen.staender > 5 && nachTrocknen.offen === 0 && nachZu === 'zu',
+    { umschalterDa, umschalterImBad, nachAuf, nachTrocknen, nachZu });
 
   // Planungsmappe des Abstellraums (wie vom Küchenstudio): gleiche Maße wie im 3D-Modell
   const teileAbst = await p.evaluate(() => grundriss3d.moebelTeile().filter(t => t.raumId === 'abst1'));
@@ -160,7 +218,7 @@ fs.mkdirSync(AUSGABE, { recursive: true });
   pruef('Planungsmappe: Grundriss und vier Wandansichten sind gezeichnet',
     planung.zeichnungen.length === 5 && planung.zeichnungen.every(z => z.teile > 20), planung.zeichnungen);
   const bilderDa = await mappe.evaluate(async srcs => (await Promise.all(srcs.map(s => fetch(s).then(r => r.ok && r.headers.get('content-type').includes('image'))))).every(Boolean), planung.bilder);
-  pruef('Planungsmappe: die drei Ansichten (Bilder) sind vorhanden', planung.bilder.length === 3 && bilderDa, planung.bilder);
+  pruef('Planungsmappe: die vier Ansichten (Bilder) sind vorhanden', planung.bilder.length === 4 && bilderDa, planung.bilder);
   const abweichung = [];
   for (const pos of planung.POS.filter(q => q.x0 != null && q.modell)) {
     const ts = teileAbst.filter(t => t.name.startsWith(pos.modell));

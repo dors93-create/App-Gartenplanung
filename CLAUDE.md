@@ -152,13 +152,19 @@ public/grundriss-3d.html
                         14 Stufen). Dachflächenfenster laut Plan (u. a. im Bad).
                         Abstellraum „Abst. 2/1“ als Hauswirtschaftsraum nach
                         Fotos, geplant wie vom Küchenstudio (Raster `HWR`:
-                        Sockel 10 cm, Hochschränke bis 2,08 m, Aufsatz bis
-                        2,45 m, Blenden): Tür so wie gebaut (Nordteil, neben
-                        der Wohnungstür), Wasch-Trocken-Säule mit Ausziehbrett,
-                        Waschmittel-Auszug, Korbschrank mit Bügelbrett,
-                        Schuhschrank mit Getränkekisten-Auszug, Koffer oben;
-                        an der Flurwand flache Schränke (22 cm) erst über dem
-                        Verteiler, Stromkasten hinter einer Tür; Deckentrockner.
+                        Sockel 10 cm, Hochschränke bis 2,12 m, Aufsatz bis
+                        2,47 m, Blenden): Tür so wie gebaut (Nordteil, neben
+                        der Wohnungstür). Westwand in der Reihenfolge des
+                        Waschtags: Wasch-Trocken-Säule (Podest = Auszug für
+                        2 Getränkekisten, darüber Ausziehbrett), Wäscheschrank
+                        (2 Körbe, Bügelbrett-Auszug, Waschmittel), Schuh-
+                        Doppelauszug (Schuhe schräg, beidseitig, 26 Paar),
+                        Vorratsauszug, Putzschrank mit Akkusauger, Koffer
+                        oben. Flurwand flach (22 cm): Verteiler und
+                        Stromkasten hinter Revisionstüren, Wäscheständer zum
+                        Abklappen im Hängeschrank. Drei Zustände über den
+                        Umschalter in der Infokarte: „Fronten zu“ (Alltag),
+                        „Innenleben“, „Wäscheständer“ (`userData.hwr`).
                         Möbelnamen tragen die Positionsnummern der Mappe
                         Ansichten Offen / Mit Dach / Grundriss, Raumwahl mit
                         Möbelliste, Rundgang auf Augenhöhe. Maße aus den
@@ -171,12 +177,14 @@ public/abstellraum-planung.html
                         ansichten mit Maßketten (als SVG aus der Liste `POS`
                         erzeugt, Maße in cm), Positionsliste, Hinweise und
                         offene Punkte; druckbar (A4 quer)
-public/abstellraum-ansicht-1.jpg · -2.jpg · -3.jpg
-                        Ansichten aus dem 3D-Modell für die Mappe; neu erzeugen
+public/abstellraum-ansicht-1.jpg … -4.jpg
+                        Ansichten aus dem 3D-Modell für die Mappe (geschlossen,
+                        Innenleben, Schuhauszug, Wäscheständer); neu erzeugen
                         mit `node werkzeuge/abstellraum-bilder.cjs <Adresse>`
 werkzeuge/abstellraum-bilder.cjs
                         Macht diese Bilder (Kamera hinter der Wand, die Wand
-                        wird mit der vorderen Schnittebene weggeschnitten)
+                        wird mit der vorderen Schnittebene weggeschnitten;
+                        je Bild ein Zustand der Schränke)
 public/vendor/three-r170.min.js
                         three.js (3D-Bibliothek, MIT) als eigene Datei, damit
                         die 3D-Seite ohne fremde Server läuft. Gebündelt mit
@@ -229,7 +237,9 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche
   mit Abstand, genauer Tiefenpuffer), Dachfenster im Bad, Abstellraum (Tür an
   der gebauten Stelle, alles Gewünschte da, Verteiler und Stromkasten frei,
-  nichts ragt in die Decke unter der Empore; die Planungsmappe hat dieselben
+  nichts ragt in die Decke unter der Empore, im Alltag alle Fronten zu und
+  mindestens 80 cm Gang, der Umschalter Fronten zu / Innenleben /
+  Wäscheständer wirkt, beim Öffnen stößt nichts an; die Planungsmappe hat dieselben
   Maße wie das Modell und passt aufs Handy), die drei Ansichten,
   beide Ebenen (1. OG und DG mit Empore), Raumwahl, Antippen eines Möbels,
   Rundgang. WebGL läuft dabei ohne Grafikkarte (SwiftShader); kein Netz nötig.
