@@ -155,14 +155,18 @@ public/grundriss-3d.html
                         Sockel 10 cm, Hochschränke bis 2,12 m, Aufsatz bis
                         2,47 m, Blenden): Tür so wie gebaut (Nordteil, neben
                         der Wohnungstür). Westwand in der Reihenfolge des
-                        Waschtags: Wasch-Trocken-Säule (Podest = Auszug für
-                        2 Getränkekisten, darüber Ausziehbrett), Wäscheschrank
-                        (2 Körbe, Bügelbrett-Auszug, Waschmittel), Schuh-
-                        Doppelauszug (Schuhe schräg, beidseitig, 26 Paar),
-                        Vorratsauszug, Putzschrank mit Akkusauger, Koffer
+                        Waschtags, nach Vorbild-Fotos: Wasch-Trocken-Säule
+                        (Podest = Auszug für 2 Getränkekisten, darüber
+                        Ausziehbrett für den Korb), Wäscheschrank (2 Wäsche-
+                        kippen, dazwischen Klappbügelbrett aus der Schublade,
+                        Waschmittel), Wäscheständer-Auszug (Flügel klappen
+                        ausgezogen herunter, Seile halten sie), Schuh-
+                        Hochauszug (Schuhe quer, 3 Paar hintereinander,
+                        26 Paar), Putzschrank mit Saugroboter-Parkplatz
+                        (Nische, Klappe nach oben) und Akkusauger, Koffer
                         oben. Flurwand flach (22 cm): Verteiler und
-                        Stromkasten hinter Revisionstüren, Wäscheständer zum
-                        Abklappen im Hängeschrank. Drei Zustände über den
+                        Stromkasten hinter Revisionstüren, Luftentfeuchter in
+                        der offenen Nische. Drei Zustände über den
                         Umschalter in der Infokarte: „Fronten zu“ (Alltag),
                         „Innenleben“, „Wäscheständer“ (`userData.hwr`).
                         Möbelnamen tragen die Positionsnummern der Mappe
@@ -177,9 +181,10 @@ public/abstellraum-planung.html
                         ansichten mit Maßketten (als SVG aus der Liste `POS`
                         erzeugt, Maße in cm), Positionsliste, Hinweise und
                         offene Punkte; druckbar (A4 quer)
-public/abstellraum-ansicht-1.jpg … -4.jpg
+public/abstellraum-ansicht-1.jpg … -6.jpg
                         Ansichten aus dem 3D-Modell für die Mappe (geschlossen,
-                        Innenleben, Schuhauszug, Wäscheständer); neu erzeugen
+                        Innenleben, Schuhauszug, Wäscheständer, Bügelbrett mit
+                        Wäschekippen, Saugroboter-Parkplatz); neu erzeugen
                         mit `node werkzeuge/abstellraum-bilder.cjs <Adresse>`
 werkzeuge/abstellraum-bilder.cjs
                         Macht diese Bilder (Kamera hinter der Wand, die Wand
@@ -239,7 +244,9 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   der gebauten Stelle, alles Gewünschte da, Verteiler und Stromkasten frei,
   nichts ragt in die Decke unter der Empore, im Alltag alle Fronten zu und
   mindestens 80 cm Gang, der Umschalter Fronten zu / Innenleben /
-  Wäscheständer wirkt, beim Öffnen stößt nichts an; die Planungsmappe hat dieselben
+  Wäscheständer wirkt, beim Öffnen stößt nichts an, Bügelbrett auf Arbeitshöhe,
+  Flügel des Wäscheständers waagerecht, vor der Roboter-Nische ist der Boden
+  frei, Luftentfeuchter nicht vor Router und Kabelkanal; die Planungsmappe hat dieselben
   Maße wie das Modell und passt aufs Handy), die drei Ansichten,
   beide Ebenen (1. OG und DG mit Empore), Raumwahl, Antippen eines Möbels,
   Rundgang. WebGL läuft dabei ohne Grafikkarte (SwiftShader); kein Netz nötig.

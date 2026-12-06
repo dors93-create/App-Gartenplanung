@@ -124,28 +124,37 @@ fs.mkdirSync(AUSGABE, { recursive: true });
     // Verteiler und Stromkasten: man muss selten hin, im Notfall aber schnell. Davor
     // stehen nur Schränke mit Revisionstüren (Pos. 12 unten, Pos. 7 oben), sonst nichts.
     const imAbst = t => t.raumId === 'abst1' && !/Bestand|Bügelbrett/.test(t.name);
+    // (der kompakte Luftentfeuchter steht in der offenen Nische, aber nicht vor den Kästen)
     const vorDenKaesten = [...new Set(teile.filter(t => imAbst(t) && t.x1 > 1.6 && t.z1 > 7.135 && t.y0 < 1.25
-      && !/Revisionstüren/.test(t.name)).map(t => t.name))];
+      && !/Revisionstüren|Luftentfeuchter/.test(t.name)).map(t => t.name))];
     // offene Nische für den Router zwischen Unterschrank und Hängeschrank (WLAN)
     const inDerNische = [...new Set(teile.filter(t => imAbst(t) && t.x1 > 1.84 && t.z1 > 7.135
-      && t.y1 > 0.92 && t.y0 < 1.28).map(t => t.name))];
+      && t.y1 > 0.92 && t.y0 < 1.28 && !/Luftentfeuchter/.test(t.name)).map(t => t.name))];
+    // der Luftentfeuchter steht in der Nische auf dem Unterschrank: nicht vor dem Router,
+    // nicht vor dem Kabelkanal des Stromkastens, nicht auf dem Boden (dort fährt der Saugroboter)
+    const lf = teile.filter(t => /Luftentfeuchter/.test(t.name));
+    const luftentfeuchter = { x0: Math.min(...lf.map(t => t.x0)), z0: Math.min(...lf.map(t => t.z0)),
+      z1: Math.max(...lf.map(t => t.z1)), y0: Math.min(...lf.map(t => t.y0)), y1: Math.max(...lf.map(t => t.y1)) };
     // der Gang vor den Schränken der Flurwand bleibt frei
     const imGang = [...new Set(teile.filter(t => imAbst(t) && t.x1 > 1.6 && t.x0 < 1.79 && t.z1 > 7.135 && t.y0 < 1.25).map(t => t.name))];
     // unter der Empore ist die Decke 2,50 m hoch: nichts darf hineinragen
     const durchDecke = teile.filter(t => t.y1 > g.DECKE_OG + 0.001 && t.y0 < g.DECKE_OG
       && g.innen((t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2, g.EMPORE_DECKE)).map(t => t.name);
-    return { tueren, imFlurVorDerTuer, namen, vorDenKaesten, inDerNische, imGang, durchDecke: [...new Set(durchDecke)] };
+    return { tueren, imFlurVorDerTuer, namen, vorDenKaesten, inDerNische, imGang, luftentfeuchter, durchDecke: [...new Set(durchDecke)] };
   });
   pruef('Abstellraum: genau eine Tür, im Nordteil neben (nicht gegenüber) der Wohnungstür',
     abst.tueren.length === 1 && abst.tueren[0].von >= 5.97 && abst.tueren[0].bis <= 7.0, abst.tueren);
   pruef('Abstellraum: im Flur steht nichts vor der Tür (sie schlägt nach außen auf)', abst.imFlurVorDerTuer.length === 0, abst.imFlurVorDerTuer);
   const gewuenscht = [/Wasch-Trocken-Säule/, /Ausziehbrett/, /Waschmittel/, /2 Wäschekörbe/, /Bügelbrett/, /Getränkekisten/,
                       /Schuh/, /Wäscheständer/, /Akkusauger/, /Koffer/, /Klopapier/, /Küchenrolle/, /Besen/,
-                      /Heizkreisverteiler/, /Stromkasten/];
+                      /Heizkreisverteiler/, /Stromkasten/, /Saugroboter/];
   pruef('Abstellraum: alles Gewünschte ist untergebracht', gewuenscht.every(m => abst.namen.some(n => m.test(n))),
     { fehlt: gewuenscht.filter(m => !abst.namen.some(n => m.test(n))).map(String), namen: abst.namen });
   pruef('Abstellraum: vor Verteiler und Stromkasten nur Schränke mit Revisionstüren', abst.vorDenKaesten.length === 0, abst.vorDenKaesten);
   pruef('Abstellraum: offene Nische für den Router bleibt frei', abst.inDerNische.length === 0, abst.inDerNische);
+  const lf = abst.luftentfeuchter;
+  pruef('Abstellraum: Luftentfeuchter in der Nische neben (nicht vor) Router und Kabelkanal',
+    lf.x0 > 1.84 && lf.y0 >= 0.9 && lf.y1 < 1.30 && lf.z0 > 7.135 && lf.z1 < 7.62, lf);
   pruef('Abstellraum: der Gang vor den Schränken der Flurwand bleibt frei', abst.imGang.length === 0, abst.imGang);
   pruef('kein Möbelstück ragt in die Decke unter der Empore', abst.durchDecke.length === 0, abst.durchDecke);
 
@@ -182,6 +191,27 @@ fs.mkdirSync(AUSGABE, { recursive: true });
   pruef('Abstellraum: zwischen den geschlossenen Schränken bleiben mindestens 80 cm Gang (auch an den Griffen)', hwr.gang >= 0.80, hwr.gang);
   pruef('Abstellraum: beim Öffnen stößt nichts an (Fronten zu, Innenleben, Wäscheständer)',
     Object.values(hwr.stoesse).every(l => l.length === 0), hwr.stoesse);
+  // Vorbilder: Bügelbrett aus der Schublade, Wäscheständer zum Ausziehen und Kippen, Roboter-Parkplatz
+  const vorbild = await p.evaluate(() => {
+    const teile = grundriss3d.moebelTeile().filter(t => t.raumId === 'abst1');
+    const von = (name, z) => teile.filter(t => t.name.startsWith(name) && t.zustand === z);
+    const huelle = ts => ({ x0: Math.min(...ts.map(t => t.x0)), x1: Math.max(...ts.map(t => t.x1)), y0: Math.min(...ts.map(t => t.y0)),
+                            y1: Math.max(...ts.map(t => t.y1)), z0: Math.min(...ts.map(t => t.z0)), z1: Math.max(...ts.map(t => t.z1)) });
+    // das Bügelbrett ist der höchste Teil, der aus Pos. 2 weit herausragt
+    const brett = huelle(von('Pos. 2 ', 'auf').filter(t => t.x1 > 1.3 && t.y1 < 1.2));
+    const fluegel = huelle(von('Pos. 3 ', 'trocknen').filter(t => t.y1 - t.y0 < 0.03));
+    const waesche = huelle(von('Pos. 3 ', 'trocknen'));
+    // vor der Roboter-Nische (Pos. 5, bis 50 cm hoch) muss der Boden frei sein – in jedem Zustand
+    const nische = huelle(teile.filter(t => t.name.startsWith('Pos. 5 ') && t.zustand === null && t.y1 < 0.2));
+    const imWeg = [...new Set(teile.filter(t => !t.name.startsWith('Pos. 5 ') && t.y0 < 0.15 && t.x1 > 0.92
+      && t.x0 < 1.8 && t.z1 > 7.82 && t.z0 < 8.28).map(t => t.name))];
+    return { brett, fluegel, waesche, nische, imWeg };
+  });
+  pruef('Bügelbrett aus der Schublade: Arbeitshöhe 88–95 cm, ragt in den Gang, ohne die Flurwand-Schränke zu berühren',
+    vorbild.brett.y1 >= 0.88 && vorbild.brett.y1 <= 0.95 && vorbild.brett.x1 > 1.5 && vorbild.brett.x1 < 1.80, vorbild.brett);
+  pruef('Wäscheständer: Flügel waagerecht auf ca. 95 cm, beidseitig, Wäsche hängt frei über dem Boden',
+    Math.abs(vorbild.fluegel.y0 - 0.95) < 0.03 && vorbild.fluegel.z1 - vorbild.fluegel.z0 > 1.0 && vorbild.waesche.y0 > 0.4, vorbild);
+  pruef('Saugroboter: Station in der Nische, davor bleibt der Boden frei', vorbild.nische.z0 > 7.8 && vorbild.imWeg.length === 0, vorbild);
   // Umschalter in der Infokarte: nur im Abstellraum, drei Zustände
   await p.evaluate(() => grundriss3d.waehleRaum('abst1'));
   await p.waitForTimeout(300);
@@ -218,10 +248,11 @@ fs.mkdirSync(AUSGABE, { recursive: true });
   pruef('Planungsmappe: Grundriss und vier Wandansichten sind gezeichnet',
     planung.zeichnungen.length === 5 && planung.zeichnungen.every(z => z.teile > 20), planung.zeichnungen);
   const bilderDa = await mappe.evaluate(async srcs => (await Promise.all(srcs.map(s => fetch(s).then(r => r.ok && r.headers.get('content-type').includes('image'))))).every(Boolean), planung.bilder);
-  pruef('Planungsmappe: die vier Ansichten (Bilder) sind vorhanden', planung.bilder.length === 4 && bilderDa, planung.bilder);
+  pruef('Planungsmappe: die sechs Ansichten (Bilder) sind vorhanden', planung.bilder.length === 6 && bilderDa, planung.bilder);
   const abweichung = [];
   for (const pos of planung.POS.filter(q => q.x0 != null && q.modell)) {
-    const ts = teileAbst.filter(t => t.name.startsWith(pos.modell));
+    // die Mappe bemaßt die geschlossenen Schränke (Auszüge, Brett und Flügel stehen nur offen vor)
+    const ts = teileAbst.filter(t => t.name.startsWith(pos.modell) && (t.zustand === null || t.zustand.split(' ').includes('zu')));
     if (!ts.length) { abweichung.push({ pos: pos.nr, fehlt: true }); continue; }
     const cm = v => Math.round(v * 1000) / 10;
     const ist = { y0: cm(Math.min(...ts.map(t => t.z0)) - 5.97), y1: cm(Math.max(...ts.map(t => t.z1)) - 5.97),

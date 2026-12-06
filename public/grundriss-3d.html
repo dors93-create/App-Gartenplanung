@@ -580,6 +580,17 @@ function zylinder(gruppe, rOben, rUnten, h, farbe, x, y, z, optionen = {}) {
   return m;
 }
 
+/** Dünner Stab (Seil, Strebe) von Punkt a nach Punkt b (je [x, y, z]), Querschnitt dicke². */
+function stab(gruppe, a, b, dicke, farbe, optionen = {}) {
+  const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(dicke, dicke, va.distanceTo(vb)), mat(farbe, optionen));
+  m.position.copy(va).add(vb).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), vb.clone().sub(va).normalize());
+  m.castShadow = true;
+  gruppe.add(m);
+  return m;
+}
+
 /** Vier Beine unter einer Platte (b × t), Höhe h. */
 function beine(gruppe, b, t, h, farbe, dicke = 0.04, einzug = 0.04) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -1067,6 +1078,27 @@ const MOEBEL = {
     return m;
   },
 
+  /** Offener, geflochtener Wäschekorb (dunkel, wie auf dem Vorbild-Foto)
+   *  mit Wäsche darin und einem Handtuch über dem Rand. Steht mit der
+   *  Unterseite auf Höhe y, Mitte bei (x, z). */
+  korbGeflochten(g, x, y, z, b = 0.46, t = 0.34, h = 0.30) {
+    const farbe = "#3a3431", w = 0.008;
+    kiste(g, b, w, t, farbe, x, y, z, { rund: 0.004 });                                  // Boden
+    for (const s of [-1, 1]) {
+      kiste(g, b, h, w, farbe, x, y, z + s * (t / 2 - w / 2), { rund: 0.003 });          // vorn/hinten
+      kiste(g, w, h, t, farbe, x + s * (b / 2 - w / 2), y, z, { rund: 0.003 });          // Seiten
+      kiste(g, 0.09, 0.025, 0.012, "#1f1b19", x + s * (b / 2 - 0.004), y + h - 0.06, z, { rund: 0.006 }); // Griffloch-Andeutung
+    }
+    // Flechtmuster: waagerechte Rillen außen
+    for (let i = 1; i < 6; i++) {
+      for (const s of [-1, 1]) kiste(g, b + 0.002, 0.004, 0.004, "#2a2523", x, y + i * h / 6, z + s * (t / 2), { rund: 0 });
+    }
+    kiste(g, b - 0.03, 0.12, t - 0.03, "#e9e4da", x, y + h - 0.14, z, { rund: 0.04 });   // Wäsche darin
+    // Handtuch hängt vorn über den Rand
+    kiste(g, 0.18, 0.012, 0.08, "#ddd5c6", x + 0.08, y + h, z + t / 2 - 0.03, { rund: 0.004 });
+    kiste(g, 0.18, 0.22, 0.01, "#ddd5c6", x + 0.08, y + h - 0.21, z + t / 2 + 0.012, { rund: 0.004 });
+  },
+
   /** Pos. 1 – Wasch-Trocken-Säule (70 cm breit, 64 cm tief). Seitenwangen bis 2,12 m.
    *  Podest 40 cm: unten ein Auszug für 2 Getränkekisten nebeneinander (darum 70 statt
    *  65 cm: innen 66 cm), direkt darüber ein flaches Ausziehbrett zum Abstellen des
@@ -1097,12 +1129,16 @@ const MOEBEL = {
         zylinder(auf, 0.013, 0.028, 0.035, flasche, kx - 0.09 + i * 0.09, 0.305, kz - 0.14 + j * 0.093, { segmente: 10, rau: 0.2 });
       }
     }
-    // … und das Ausziehbrett direkt unter der Maschine, mit Wäschekorb
-    const bv = vorne + 0.36;
+    // … und das Ausziehbrett direkt unter der Maschine (wie eine flache
+    // Schublade mit schmaler Blende): Es fährt weiter heraus als der
+    // Kistenauszug, damit der Korb frei davor steht – Bullauge darüber,
+    // Wäsche fällt direkt hinein.
+    const bv = vorne + 0.50;
     MOEBEL.hwrFront(auf, b - 0.004, 0.35, 0.395, 0, bv);
-    kiste(auf, innen - 0.02, 0.018, 0.48, FARBE.eicheHell, 0, 0.355, bv - 0.24, { rund: 0.004 });
-    kiste(auf, 0.5, 0.22, 0.34, "#c9ccd0", 0, 0.373, bv - 0.17, { rund: 0.02 });
-    kiste(auf, 0.44, 0.02, 0.28, "#e9e4da", 0, 0.575, bv - 0.17, { rund: 0.008 });
+    MOEBEL.hwrGriff(auf, 0, 0.366, bv + 0.019, 0.12);
+    kiste(auf, innen - 0.02, 0.018, 0.56, HWR.front, 0, 0.358, bv - 0.28, { rund: 0.004 });
+    for (const x of [-1, 1]) kiste(auf, 0.012, 0.03, 0.56, FARBE.stahl, x * (innen / 2 - 0.016), 0.36, bv - 0.28, { rund: 0, metall: 0.4 });
+    MOEBEL.korbGeflochten(auf, 0, 0.376, bv - 0.2);
     // Waschmaschine auf dem Podest, darüber Zwischenbaurahmen und Trockner
     const wm = MOEBEL.waschmaschine();
     wm.position.y = podest;
@@ -1114,178 +1150,243 @@ const MOEBEL = {
     return g;
   },
 
-  /** Pos. 2 – Wäscheschrank (45 cm): unten ein Doppel-Auszug mit 2 Wäschekörben
-   *  hintereinander (hell / dunkel), darüber die Schublade mit dem Bügelbrett,
-   *  oben hinter der Tür Waschmittel, Fleckenmittel, Klammern und Bügeleisen –
-   *  alles direkt neben der Maschine. */
+  /** Wäschekippe (wie im Küchenstudio): Front oben antippen, sie kippt gut 18° nach
+   *  vorn, dahinter hängt ein herausnehmbarer Stoffsack. zu/auf = Gruppen für
+   *  geschlossen/offen, Front von y0 bis y1, Vorderkante des Korpus bei z = vorne. */
+  hwrKippe(zu, auf, b, y0, y1, vorne, sack, waesche) {
+    const h = y1 - y0, bf = b - 0.004;
+    MOEBEL.hwrFront(zu, bf, y0, y1, 0, vorne);
+    MOEBEL.hwrGriff(zu, 0, y1 - 0.05, vorne + 0.019, 0.16);
+    // offen: alles dreht sich um die Unterkante der Front (vorn)
+    const dreh = new THREE.Group();
+    dreh.position.set(0, y0, vorne + 0.019);
+    dreh.rotation.x = 0.31;
+    auf.add(dreh);
+    kiste(dreh, bf, h, 0.019, HWR.front, 0, 0, -0.0095, { rund: 0.002 });
+    MOEBEL.hwrGriff(dreh, 0, h - 0.05, 0, 0.16);
+    const tiefe = 0.25, hs = h - 0.10, bs = b - 0.08, mz = -0.019 - tiefe / 2;
+    for (const x of [-1, 1]) kiste(dreh, 0.01, hs, tiefe, FARBE.stahl, x * (bs / 2 + 0.008), 0.01, mz, { rund: 0, metall: 0.4 });  // Seitenbügel
+    kiste(dreh, bs, hs - 0.03, tiefe - 0.02, sack, 0, 0.01, mz, { rund: 0.025 });                                   // Stoffsack
+    kiste(dreh, bs - 0.05, 0.03, tiefe - 0.07, waesche, 0, hs - 0.03, mz, { rund: 0.012 });                          // Wäsche darin
+  },
+
+  /** Pos. 2 – Wäscheschrank (45 cm), alles direkt neben der Maschine:
+   *  unten und oben je eine Wäschekippe (hell / dunkel, je ca. 40 l), dazwischen auf
+   *  Arbeitshöhe die Schublade mit dem Klappbügelbrett: Schublade auf, Brett
+   *  aufklappen und herausziehen – es ragt 80 cm in den Gang (Bügeln auf 92 cm,
+   *  man steht seitlich davor). Zwischen Schublade und oberer Kippe bleibt eine
+   *  schmale Fuge, durch die das Brett fährt. Oben hinter der Tür Waschmittel,
+   *  Klammern, Fleckenmittel und Bügeleisen. */
   waescheschrank(b = 0.45, t = 0.60) {
     const g = new THREE.Group();
     const [zu, auf] = MOEBEL.hwrZustaende(g);
     MOEBEL.hwrKorpus(g, b, t);
     const s = HWR.sockel, oben = HWR.korpusOben, vorne = t / 2, bf = b - 0.004;
-    const korbOben = 0.757, buegelOben = 0.90;
-    // feste Böden: über der Bügelschublade und zwei im Türbereich
-    for (const y of [buegelOben + 0.005, 1.27, 1.66]) kiste(g, b - 0.04, 0.019, t - 0.03, HWR.korpus, 0, y, -0.005, { rund: 0.002 });
+    const kippeUnten = [s + 0.003, 0.755], buegel = [0.758, 0.90], kippeOben = [0.926, 1.52], tuer = [1.523, oben - 0.003];
+    // feste Böden: unter der Bügelschublade, über der oberen Kippe, einer hinter der Tür
+    for (const y of [0.738, 1.505, 1.82]) kiste(g, b - 0.04, 0.019, t - 0.03, HWR.korpus, 0, y, -0.005, { rund: 0.002 });
     // Inhalt hinter der Tür
     const r = zufall(23);
     const farben = ["#2f6fb3", "#e27a2b", "#4aa36c", "#f2f2f2", "#c2304b", "#7a5bb5"];
     for (let i = 0; i < 3; i++) {
       const f = farben[Math.floor(r() * farben.length)];
-      kiste(g, 0.11, 0.24 + r() * 0.06, 0.16, f, -0.13 + i * 0.13, 0.924, 0.02, { rund: 0.015 });   // Waschmittel
+      kiste(g, 0.11, 0.2 + r() * 0.06, 0.16, f, -0.13 + i * 0.13, 1.524, 0.02, { rund: 0.015 });     // Waschmittel
     }
-    kiste(g, 0.3, 0.16, 0.2, "#d9e4ef", 0, 1.289, 0.0, { rund: 0.02 });                             // Klammerkorb
-    zylinder(g, 0.035, 0.035, 0.2, "#e27a2b", 0.16, 1.289, 0.1, { segmente: 14 });                    // Fleckenmittel
-    kiste(g, 0.13, 0.14, 0.26, "#7f8c99", -0.1, 1.679, 0.02, { rund: 0.03 });                       // Bügeleisen
-    kiste(g, 0.18, 0.2, 0.32, FARBE.karton, 0.1, 1.679, 0.0, { rund: 0.01 });                       // Vorrat Waschmittel
-    // geschlossen: Korbauszug, Bügelschublade, Tür (Band links/Süden, Griff rechts)
-    MOEBEL.hwrFront(zu, bf, s + 0.003, korbOben, 0, vorne);
-    MOEBEL.hwrGriff(zu, 0, korbOben - 0.07, vorne + 0.019, 0.16);
-    MOEBEL.hwrFront(zu, bf, korbOben + 0.003, buegelOben, 0, vorne);
-    MOEBEL.hwrGriff(zu, 0, buegelOben - 0.045, vorne + 0.019, 0.16);
-    MOEBEL.hwrFront(zu, bf, buegelOben + 0.003, oben - 0.003, 0, vorne);
-    MOEBEL.hwrGriff(zu, b / 2 - 0.04, buegelOben + 0.25, vorne + 0.019, 0.25, true);
-    // offen: Korbauszug 45 cm heraus, zwei Körbe hintereinander
-    const ka = vorne + 0.45;
-    MOEBEL.hwrFront(auf, bf, s + 0.003, korbOben, 0, ka);
-    MOEBEL.hwrGriff(auf, 0, korbOben - 0.07, ka + 0.019, 0.16);
-    kiste(auf, b - 0.07, 0.015, t - 0.06, FARBE.stahl, 0, s + 0.03, ka - (t - 0.06) / 2 - 0.005, { rund: 0, metall: 0.4 });
-    for (const [k, korb, waesche] of [[0, "#c9ccd0", "#e9e4da"], [1, "#b49a6a", "#5f6f83"]]) {
-      const kz = ka - 0.15 - k * 0.27;
-      kiste(auf, 0.36, 0.5, 0.25, korb, 0, s + 0.045, kz, { rund: 0.02 });
-      kiste(auf, 0.32, 0.02, 0.21, waesche, 0, s + 0.53, kz, { rund: 0.008 });
-    }
-    // Bügelschublade 30 cm heraus (das Brett selbst ist Pos. 2a)
-    MOEBEL.hwrFront(auf, bf, korbOben + 0.003, buegelOben, 0, vorne + 0.3);
-    // Tür offen (Band links)
-    MOEBEL.hwrTuerOffen(auf, bf, buegelOben + 0.003, oben - 0.003, -b / 2, vorne, -1);
+    kiste(g, 0.2, 0.12, 0.2, "#d9e4ef", -0.09, 1.839, 0.0, { rund: 0.02 });                           // Klammerkorb
+    zylinder(g, 0.035, 0.035, 0.2, "#e27a2b", 0.16, 1.839, 0.1, { segmente: 14 });                    // Fleckenmittel
+    kiste(g, 0.13, 0.14, 0.24, "#7f8c99", 0.08, 1.839, -0.06, { rund: 0.03 });                       // Bügeleisen
+    // zwei Wäschekippen: unten hell, oben dunkel
+    MOEBEL.hwrKippe(zu, auf, b, kippeUnten[0], kippeUnten[1], vorne, "#e6e0d4", "#fbfaf6");
+    MOEBEL.hwrKippe(zu, auf, b, kippeOben[0], kippeOben[1], vorne, "#5f6f83", "#3f4a55");
+    // Bügelschublade: zu …
+    MOEBEL.hwrFront(zu, bf, buegel[0], buegel[1], 0, vorne);
+    MOEBEL.hwrGriff(zu, 0, buegel[1] - 0.045, vorne + 0.019, 0.16);
+    // … und offen: Schublade 30 cm heraus, das Brett liegt aufgeklappt darüber
+    const sv = vorne + 0.30;
+    MOEBEL.hwrFront(auf, bf, buegel[0], buegel[1], 0, sv);
+    MOEBEL.hwrGriff(auf, 0, buegel[1] - 0.045, sv + 0.019, 0.16);
+    for (const x of [-1, 1]) kiste(auf, 0.012, 0.11, 0.5, FARBE.stahl, x * (b / 2 - 0.035), buegel[0] + 0.02, sv - 0.25, { rund: 0, metall: 0.4 });
+    MOEBEL.buegelbrett(auf, 0, 0.905, vorne - 0.455, vorne + 0.80);
+    // Tür (Band links/Süden, Griff rechts)
+    MOEBEL.hwrFront(zu, bf, tuer[0], tuer[1], 0, vorne);
+    MOEBEL.hwrGriff(zu, b / 2 - 0.04, tuer[0] + 0.08, vorne + 0.019, 0.25, true);
+    MOEBEL.hwrTuerOffen(auf, bf, tuer[0], tuer[1], -b / 2, vorne, -1);
     return g;
   },
 
-  /** Pos. 2a – Bügelbrett aus der Schublade: herausziehen und um 90° schwenken,
-   *  dann liegt es längs vor der Schrankzeile (Arbeitshöhe ca. 90 cm) und
-   *  versperrt den schmalen Gang nicht. Nur bei offenen Fronten zu sehen. */
-  buegelbrett(l = 0.95, b = 0.32, gelenkZ = 0) {
-    const g = new THREE.Group();
-    const [, auf] = MOEBEL.hwrZustaende(g);
-    kiste(auf, b, 0.022, l - b / 2, "#a9bfd0", 0, 0, -b / 4, { rund: 0.008 });
-    zylinder(auf, b / 2, b / 2, 0.022, "#a9bfd0", 0, 0, l / 2 - b / 2, { segmente: 32 });
-    kiste(auf, 0.04, 0.02, l - 0.15, FARBE.stahl, 0, -0.02, -0.07, { rund: 0, metall: 0.5 });
-    zylinder(auf, 0.02, 0.02, 0.08, FARBE.stahl, 0, -0.1, gelenkZ, { segmente: 12, metall: 0.5 });    // Drehgelenk
-    return g;
+  /** Klappbügelbrett aus dem Schubkasten (125,5 cm lang, 30 cm breit), aufgeklappt:
+   *  liegt mit der Unterseite auf Höhe y, von z0 (hinten, im Schrank) bis z1 (Spitze). */
+  buegelbrett(g, x, y, z0, z1, b = 0.30) {
+    const farbe = "#8f979e", nase = 0.26;
+    kiste(g, b, 0.02, z1 - nase - z0, farbe, x, y, (z0 + z1 - nase) / 2, { rund: 0.006 });
+    const spitze = zylinder(g, b / 2, b / 2, 0.02, farbe, x, y, z1 - nase, { segmente: 32 });
+    spitze.scale.z = nase / (b / 2);                                                   // spitz zulaufend
+    kiste(g, b + 0.004, 0.021, 0.006, "#6f777e", x, y, (z0 + z1) / 2 + 0.05, { rund: 0 }); // Klappgelenk
+    kiste(g, 0.2, 0.015, 0.55, FARBE.stahl, x, y - 0.016, z0 + 0.5, { rund: 0, metall: 0.5 }); // Teleskopschiene
   },
 
-  /** Pos. 3 – Schuh-Doppelauszug (50 cm): ein Hochauszug, der sich ganz herausziehen
-   *  lässt und von beiden Seiten zugänglich ist. In der Mitte eine Trennwand, links
-   *  und rechts schräge Schuhroste: Die Schuhe liegen mit der Spitze nach unten und
-   *  der Ferse eingehängt – so passen zwei Paar hintereinander in die volle Tiefe
-   *  (auch Größe 46). 6 Ebenen × 2 Seiten × 2 Paar = 24 Paar, unten 2 Paar Stiefel.
-   *  Ein Regal mit Böden fasst auf derselben Breite nur ca. 16 Paar – die hintere
-   *  Hälfte bliebe leer, weil man nicht herankommt. */
-  schuhauszug(b = 0.50, t = 0.60, aus = 0.50) {
+  /** Pos. 3 – Wäscheständer-Auszug (25 cm): ein Hochauszug, ganz herausziehbar.
+   *  Oben ein Leitergestell für Bügel und Handtücher; darunter links und rechts je
+   *  ein Flügel (48 × 49 cm), der im Schrank hochgeklappt steht. Ausgezogen klappt
+   *  man die Flügel herunter, Seile halten sie waagerecht auf 95 cm – zusammen gut
+   *  7 m Leine, und alles hängt im Gang. Zustände: zu, Innenleben (ausgezogen,
+   *  Flügel hoch), Trocknen (Flügel herunter, Wäsche darauf). */
+  waeschestaender(b = 0.25, t = 0.60, aus = 0.58) {
     const g = new THREE.Group();
-    const [zu, auf] = MOEBEL.hwrZustaende(g);
+    const gruppe = sichtbar => { const x = new THREE.Group(); x.userData.hwr = sichtbar; g.add(x); return x; };
+    const zu = gruppe("zu"), raus = gruppe("auf trocknen"), hoch = gruppe("auf"), runter = gruppe("trocknen");
     MOEBEL.hwrKorpus(g, b, t);
-    const s = HWR.sockel, oben = HWR.korpusOben, vorne = t / 2;
-    // geschlossen: eine hohe Front mit langem Griff
-    MOEBEL.hwrFront(zu, b - 0.004, s + 0.003, oben - 0.003, 0, vorne);
+    const s = HWR.sockel, oben = HWR.korpusOben, vorne = t / 2, bf = b - 0.004;
+    MOEBEL.hwrFront(zu, bf, s + 0.003, oben - 0.003, 0, vorne);
     MOEBEL.hwrGriff(zu, 0, 0.95, vorne + 0.019, 0.4, true);
-    // offen: der ganze Auszug steht 50 cm vor
-    const fv = vorne + aus, tiefe = 0.53, mz = fv - tiefe / 2;
-    MOEBEL.hwrFront(auf, b - 0.004, s + 0.003, oben - 0.003, 0, fv);
-    MOEBEL.hwrGriff(auf, 0, 0.95, fv + 0.019, 0.4, true);
-    kiste(auf, 0.016, oben - s - 0.06, tiefe, HWR.korpus, 0, s + 0.03, mz, { rund: 0.002 });         // Mittelwand
-    for (const y of [s + 0.025, oben - 0.04]) kiste(auf, b - 0.06, 0.016, tiefe, HWR.korpus, 0, y, mz, { rund: 0.002 });
-    const r = zufall(19);
-    const farben = ["#2e2e2e", "#f2f0ea", "#7a5236", "#3f4a55", "#a35d4a", "#c9c3b6", "#6f8299", "#b8673f"];
-    const neigung = 0.6;   // gut 34° schräg
-    // Schuh auf dem schrägen Rost: Mitte um die halbe Schuhhöhe senkrecht zum Rost versetzt
-    const nY = Math.cos(neigung), nZ = Math.sin(neigung);
-    for (const seite of [-1, 1]) {
-      // unten: ein Paar Stiefel je Seite (stehend)
-      const fb = farben[Math.floor(r() * farben.length)];
-      for (const xs of [0.06, 0.155]) {
-        kiste(auf, 0.085, 0.36, 0.12, fb, seite * xs, s + 0.045, mz - 0.08, { rund: 0.03 });
-        kiste(auf, 0.085, 0.1, 0.27, fb, seite * xs, s + 0.045, mz - 0.005, { rund: 0.03 });
-      }
-      // darüber 6 Ebenen mit schrägen Rosten, je 2 Paar hintereinander
-      for (let ebene = 0; ebene < 6; ebene++) {
-        const y = 0.58 + ebene * 0.25;
-        for (const dz of [-0.145, 0.085]) {      // hinteres und vorderes Paar (nichts ragt durch die Front)
-          MOEBEL.hwrSchraeg(auf, 0.19, 0.008, 0.24, FARBE.stahl, seite * 0.11, y, mz + dz, neigung, { rund: 0, metall: 0.5 });
-          kiste(auf, 0.19, 0.012, 0.012, FARBE.stahl, seite * 0.11, y + 0.07, mz + dz - 0.1, { rund: 0, metall: 0.5 }); // Fersenstange
-          const f = farben[Math.floor(r() * farben.length)], hoch = 0.08 + r() * 0.04;
-          const ab = hoch / 2 + 0.006, my = y + 0.004 + nY * ab, mzS = mz + dz + nZ * ab;
-          for (const xs of [0.06, 0.155]) MOEBEL.hwrSchraeg(auf, 0.085, hoch, 0.27, f, seite * xs, my - hoch / 2, mzS, neigung, { rund: 0.03 });
-        }
+    // ausgezogen: Front, hinterer Pfosten, Platten oben und unten
+    const fv = vorne + aus, tiefe = 0.53, z0 = fv - tiefe, mz = fv - tiefe / 2;
+    const weiss = "#e8e6e1", gb = 0.12;
+    MOEBEL.hwrFront(raus, bf, s + 0.003, oben - 0.003, 0, fv);
+    MOEBEL.hwrGriff(raus, 0, 0.95, fv + 0.019, 0.4, true);
+    kiste(raus, gb, oben - s - 0.04, 0.025, weiss, 0, s + 0.02, z0 + 0.0125, { rund: 0.004 });
+    for (const y of [s + 0.02, oben - 0.045]) kiste(raus, gb, 0.02, tiefe, weiss, 0, y, mz, { rund: 0.004 });
+    // Stange entlang der Auszugstiefe
+    const stange = (grp, x, y, za, zb, r = 0.006) => {
+      const st = zylinder(grp, r, r, zb - za, FARBE.stahl, 0, 0, 0, { segmente: 8, metall: 0.5 });
+      st.rotation.x = Math.PI / 2;
+      st.position.set(x, y, (za + zb) / 2);
+      return st;
+    };
+    // Leitergestell oben (beide Seiten)
+    for (const x of [-gb / 2, gb / 2]) for (let i = 0; i < 5; i++) stange(raus, x, 1.52 + i * 0.1, z0 + 0.03, fv - 0.01);
+    // Flügel: Gelenk auf 95 cm neben dem Gestell
+    const hy = 0.95, hx = gb / 2 + 0.01, fl = 0.48, za = z0 + 0.02, zb = fv - 0.02, zm = (za + zb) / 2;
+    const waesche = ["#8fa58b", "#d8cbb4", "#9fb7c9", "#e9e4da", "#c98f7a", "#f2f0ea"];
+    for (const sx of [-1, 1]) {
+      // hochgeklappt (im Schrank und beim Blick ins Innenleben): senkrecht neben dem Gestell
+      const xh = sx * (hx + 0.009);
+      for (const zz of [za, zb]) kiste(hoch, 0.018, fl, 0.018, weiss, xh, hy, zz, { rund: 0.003 });
+      for (const y of [hy, hy + fl - 0.018]) kiste(hoch, 0.018, 0.018, zb - za, weiss, xh, y, zm, { rund: 0.003 });
+      for (let i = 1; i < 7; i++) stange(hoch, xh, hy + i * fl / 7, za, zb, 0.005);
+      // heruntergeklappt: waagerecht, außen von zwei Seilen gehalten
+      for (const zz of [za, zb]) kiste(runter, fl, 0.018, 0.018, weiss, sx * (hx + fl / 2), hy, zz, { rund: 0.003 });
+      for (const xx of [hx + 0.009, hx + fl - 0.009]) kiste(runter, 0.018, 0.018, zb - za, weiss, sx * xx, hy, zm, { rund: 0.003 });
+      for (let i = 1; i < 7; i++) stange(runter, sx * (hx + i * fl / 7), hy + 0.012, za, zb, 0.005);
+      for (const zz of [za + 0.01, zb - 0.01]) stab(runter, [sx * gb / 2, oben - 0.07, zz], [sx * (hx + fl - 0.012), hy + 0.022, zz], 0.006, "#3a3e43");
+      // Wäsche auf den Flügeln
+      for (const i of [1, 3, 5, 6]) {
+        const f = waesche[(i + (sx > 0 ? 2 : 0)) % waesche.length];
+        kiste(runter, 0.008, 0.36, 0.4, f, sx * (hx + i * fl / 7), hy + 0.012 - 0.36, zm, { rund: 0.003 });
       }
     }
+    // zwei Handtücher an der Leiter
+    for (const sx of [-1, 1]) kiste(runter, 0.008, 0.32, 0.3, waesche[sx > 0 ? 4 : 1], sx * (gb / 2 + 0.008), 1.62 - 0.32, mz, { rund: 0.003 });
     return g;
   },
 
-  /** Pos. 4 – Vorratsauszug (25 cm): Apothekerauszug mit 5 Körben für Toilettenpapier,
-   *  Küchenrolle, Taschentücher und Müllbeutel – schmal, aber volle Tiefe. */
-  vorratsauszug(b = 0.25, t = 0.60, aus = 0.45) {
-    const g = new THREE.Group();
-    const [zu, auf] = MOEBEL.hwrZustaende(g);
-    MOEBEL.hwrKorpus(g, b, t);
-    const s = HWR.sockel, oben = HWR.korpusOben, vorne = t / 2;
-    MOEBEL.hwrFront(zu, b - 0.004, s + 0.003, oben - 0.003, 0, vorne);
-    MOEBEL.hwrGriff(zu, 0, 0.95, vorne + 0.019, 0.4, true);
-    const fv = vorne + aus, tiefe = 0.53, mz = fv - tiefe / 2;
-    MOEBEL.hwrFront(auf, b - 0.004, s + 0.003, oben - 0.003, 0, fv);
-    MOEBEL.hwrGriff(auf, 0, 0.95, fv + 0.019, 0.4, true);
-    kiste(auf, 0.012, oben - s - 0.08, 0.02, FARBE.stahl, 0, s + 0.04, mz - tiefe / 2 + 0.02, { rund: 0, metall: 0.4 });
-    const ebenen = [s + 0.05, 0.52, 0.92, 1.32, 1.7];
-    ebenen.forEach((y, i) => {
-      kiste(auf, b - 0.06, 0.012, tiefe - 0.04, FARBE.stahl, 0, y, mz, { rund: 0, metall: 0.4 });
-      kiste(auf, b - 0.06, 0.006, 0.006, FARBE.stahl, 0, y + 0.07, mz + tiefe / 2 - 0.03, { rund: 0, metall: 0.4 });
-      if (i < 2) {        // Toilettenpapier, zwei Lagen
-        for (let lage = 0; lage < 2; lage++) for (let j = 0; j < 4; j++)
-          zylinder(auf, 0.05, 0.05, 0.1, "#fbfbf8", 0, y + 0.012 + lage * 0.105, mz - 0.18 + j * 0.115, { segmente: 16, rau: 0.95 });
-      } else if (i < 4) { // Küchenrolle stehend
-        for (let j = 0; j < 4; j++) zylinder(auf, 0.055, 0.055, 0.24, "#fbfbf8", 0, y + 0.012, mz - 0.18 + j * 0.12, { segmente: 16, rau: 0.95 });
-      } else {            // Taschentücher und Müllbeutel
-        kiste(auf, 0.17, 0.12, 0.24, "#9fb7c9", 0, y + 0.012, mz - 0.1, { rund: 0.01 });
-        zylinder(auf, 0.05, 0.05, 0.13, "#4a5560", 0, y + 0.012, mz + 0.14, { segmente: 14 });
-      }
-    });
-    return g;
-  },
-
-  /** Pos. 5 – Putzschrank (40 cm, Tür mit Band rechts/Norden): Akkusauger in der
-   *  Halterung mit Ladestation (Steckdose im Schrank), Besen, Wischmopp, Handfeger
-   *  an der Seitenwand, Eimer unten, oben ein Boden für Putzmittel, Türablagen. */
-  putzschrank(b = 0.40, t = 0.60) {
+  /** Pos. 4 – Schuh-Hochauszug (40 cm): ganz herausziehbar, zur Nordseite offen,
+   *  hinten eine gelochte Rückwand, oben ein Lichtband. Die Schuhe stehen quer zur
+   *  Auszugsrichtung – so nutzen 3 Paar hintereinander die volle Tiefe. 8 Böden ×
+   *  3 Paar = 24 Paar, unten 2 Paar Stiefel. Ein Regal mit Böden fasst auf
+   *  derselben Breite nur etwa 12 Paar: die hintere Hälfte bliebe leer. */
+  schuhauszug(b = 0.40, t = 0.60, aus = 0.52) {
     const g = new THREE.Group();
     const [zu, auf] = MOEBEL.hwrZustaende(g);
     MOEBEL.hwrKorpus(g, b, t);
     const s = HWR.sockel, oben = HWR.korpusOben, vorne = t / 2, bf = b - 0.004;
-    kiste(g, b - 0.04, 0.019, t - 0.03, HWR.korpus, 0, 1.72, -0.005, { rund: 0.002 });               // Boden oben
-    kiste(g, 0.07, 0.11, 0.02, FARBE.weiss, -0.08, 1.52, -t / 2 + 0.018, { rund: 0.004 });           // Steckdose
+    MOEBEL.hwrFront(zu, bf, s + 0.003, oben - 0.003, 0, vorne);
+    MOEBEL.hwrGriff(zu, -b / 2 + 0.05, 0.95, vorne + 0.019, 0.4, true);
+    const fv = vorne + aus, tiefe = 0.53, z0 = fv - tiefe, mz = fv - tiefe / 2;
+    MOEBEL.hwrFront(auf, bf, s + 0.003, oben - 0.003, 0, fv);
+    MOEBEL.hwrGriff(auf, -b / 2 + 0.05, 0.95, fv + 0.019, 0.4, true);
+    kiste(auf, 0.012, oben - s - 0.06, tiefe, "#5c6166", -b / 2 + 0.035, s + 0.03, mz, { rund: 0, metall: 0.3 });  // gelochte Rückwand (Süd)
+    for (const y of [s + 0.025, oben - 0.045]) kiste(auf, b - 0.06, 0.016, tiefe, HWR.korpus, 0, y, mz, { rund: 0.002 });
+    kiste(auf, b - 0.1, 0.008, tiefe - 0.06, "#fff4d6", 0, oben - 0.054, mz, { rund: 0, leuchten: "#ffe2a0" });     // Lichtband
+    const r = zufall(19);
+    const farben = ["#2e2e2e", "#f2f0ea", "#7a5236", "#3f4a55", "#a35d4a", "#c9c3b6", "#6f8299", "#b8673f"];
+    const x0 = -b / 2 + 0.05, lang = 0.29;          // Spitze an der Rückwand, Ferse zur offenen Seite
+    const schuh = (y, z, f, hoch) => {
+      kiste(auf, lang, 0.035, 0.072, f, x0 + lang / 2, y, z, { rund: 0.015 });
+      kiste(auf, 0.13, hoch, 0.072, f, x0 + lang - 0.065, y, z, { rund: 0.02 });
+    };
+    // unten 2 Paar Stiefel
+    for (let k = 0; k < 4; k++) {
+      const f = farben[(k >> 1) * 3 % farben.length], z = z0 + 0.07 + k * 0.125;
+      kiste(auf, lang, 0.09, 0.08, f, x0 + lang / 2, s + 0.041, z, { rund: 0.02 });
+      kiste(auf, 0.11, 0.38, 0.08, f, x0 + lang - 0.055, s + 0.041, z, { rund: 0.025 });
+    }
+    // 8 Böden mit je 3 Paar hintereinander, vorn eine Fersenleiste
+    for (let ebene = 0; ebene < 8; ebene++) {
+      const y = 0.56 + ebene * 0.18;
+      kiste(auf, b - 0.07, 0.008, tiefe - 0.02, FARBE.stahl, 0.005, y, mz, { rund: 0, metall: 0.5 });
+      kiste(auf, 0.012, 0.025, tiefe - 0.02, FARBE.stahl, b / 2 - 0.04, y + 0.008, mz, { rund: 0, metall: 0.5 });
+      for (let paar = 0; paar < 3; paar++) {
+        const f = farben[Math.floor(r() * farben.length)], hoch = 0.08 + r() * 0.05;
+        const zp = z0 + 0.03 + (paar + 0.5) * (tiefe - 0.06) / 3;
+        for (const dz of [-0.039, 0.039]) schuh(y + 0.008, zp + dz, f, hoch);
+      }
+    }
+    return g;
+  },
+
+  /** Pos. 5 – Putzschrank (50 cm) mit Parkplatz für den Saugroboter: unten eine
+   *  Nische ohne Sockel (innen 46 × 48 cm, Steckdose für die Station). Die Klappe
+   *  davor schwenkt nach oben und bleibt waagerecht stehen (Klappenhalter), der
+   *  Roboter fährt darunter heraus. Darüber hinter der Tür (Band rechts/Norden):
+   *  Akkusauger in der Ladehalterung (Steckdose), Besen, Wischmopp, Eimer; oben
+   *  der Vorrat Klopapier; in der Tür Ablagen für Putzmittel, Klopapier und
+   *  Küchenrolle. */
+  putzschrank(b = 0.50, t = 0.60) {
+    const g = new THREE.Group();
+    const [zu, auf] = MOEBEL.hwrZustaende(g);
+    const d = 0.019, oben = HWR.korpusOben, vorne = t / 2, bf = b - 0.004, nische = 0.50;
+    for (const x of [-1, 1]) kiste(g, d, oben, t, HWR.korpus, x * (b / 2 - d / 2), 0, 0, { rund: 0.002 });
+    kiste(g, b - 2 * d, d, t, HWR.korpus, 0, nische - d, 0, { rund: 0.002 });              // Boden über der Nische
+    kiste(g, b - 2 * d, d, t, HWR.korpus, 0, oben - d, 0, { rund: 0.002 });                // Deckel
+    kiste(g, b - 2 * d, oben - 0.01, 0.008, HWR.korpus, 0, 0.005, -t / 2 + 0.004, { rund: 0 });
+    // Saugroboter mit Absaugstation
+    kiste(g, 0.34, 0.42, 0.14, "#ecebe7", 0, 0.004, -t / 2 + 0.085, { rund: 0.02 });
+    kiste(g, 0.2, 0.06, 0.005, "#2a2d31", 0, 0.3, -t / 2 + 0.157, { rund: 0 });
+    zylinder(g, 0.17, 0.17, 0.085, "#f2f2f0", 0, 0.008, 0.03, { segmente: 32 });
+    zylinder(g, 0.13, 0.13, 0.004, "#2a2d31", 0, 0.093, 0.03, { segmente: 32 });
+    zylinder(g, 0.035, 0.035, 0.02, "#3a3e43", 0, 0.097, -0.03, { segmente: 16 });
+    kiste(g, 0.07, 0.07, 0.02, FARBE.weiss, 0.17, 0.3, -t / 2 + 0.018, { rund: 0.004 });   // Steckdose (Station)
+    // Klappe vor der Nische: zu …
+    const k0 = 0.012, k1 = nische - 0.003, kl = k1 - k0;
+    MOEBEL.hwrFront(zu, bf, k0, k1, 0, vorne);
+    MOEBEL.hwrGriff(zu, 0, k1 - 0.06, vorne + 0.019, 0.16);
+    // … und hochgeschwenkt: waagerecht, mit zwei Klappenhaltern
+    kiste(auf, bf, 0.019, kl, HWR.front, 0, k1 - 0.019, vorne + kl / 2, { rund: 0.002 });
+    for (const x of [-1, 1]) stab(auf, [x * (b / 2 - 0.03), nische - 0.17, vorne - 0.03], [x * (b / 2 - 0.03), k1 - 0.028, vorne + 0.17], 0.012, FARBE.stahl, { metall: 0.5 });
+    // oberer Teil
+    kiste(g, 0.24, d, t - 0.04, HWR.korpus, -b / 2 + d + 0.12, 1.88, -0.01, { rund: 0.002 });        // Boden über dem Sauger
+    kiste(g, 0.22, 0.19, 0.3, "#f7f7f2", -b / 2 + d + 0.12, 1.899, -0.08, { rund: 0.02 });           // Vorrat Klopapier
+    kiste(g, 0.07, 0.11, 0.02, FARBE.weiss, -0.12, 1.52, -t / 2 + 0.018, { rund: 0.004 });           // Steckdose (Akkusauger)
     const sauger = MOEBEL.akkusauger();
-    sauger.position.set(-0.05, s + 0.02, -0.17);
+    sauger.position.set(-0.10, nische, -0.17);
     g.add(sauger);
     const geraete = MOEBEL.putzleiste();
-    geraete.position.set(b / 2 - 0.06, s + 0.02, -0.02);
+    geraete.position.set(b / 2 - 0.07, nische, -0.02);
     geraete.rotation.y = -Math.PI / 2;
     g.add(geraete);
-    zylinder(g, 0.12, 0.1, 0.26, "#4f8fb8", -0.05, s + 0.02, 0.15, { segmente: 20 });              // Eimer
-    for (let i = 0; i < 4; i++) zylinder(g, 0.035, 0.04, 0.22, ["#2f6fb3", "#4aa36c", "#e6c83a", "#c2304b"][i], -0.12 + i * 0.08, 1.739, -0.05, { segmente: 12 });
-    // geschlossen: Tür, Griff links (Süden)
-    MOEBEL.hwrFront(zu, bf, s + 0.003, oben - 0.003, 0, vorne);
+    zylinder(g, 0.11, 0.09, 0.24, "#4f8fb8", 0.03, nische, 0.05, { segmente: 20 });               // Eimer
+    MOEBEL.hwrFront(zu, bf, nische + 0.003, oben - 0.003, 0, vorne);
     MOEBEL.hwrGriff(zu, -b / 2 + 0.04, 1.0, vorne + 0.019, 0.25, true);
-    // offen: Tür um 90° auf, an der Innenseite zwei Ablagen mit Flaschen
-    const innenX = MOEBEL.hwrTuerOffen(auf, bf, s + 0.003, oben - 0.003, b / 2, vorne, 1);
-    for (const y of [0.9, 1.35]) {
-      kiste(auf, 0.07, 0.06, bf - 0.08, FARBE.stahl, innenX - 0.035, y, vorne + bf / 2, { rund: 0, metall: 0.4 });
-      for (let j = 0; j < 3; j++) zylinder(auf, 0.025, 0.028, 0.2, ["#7a5bb5", "#4aa36c", "#2f6fb3"][j], innenX - 0.035, y + 0.01, vorne + 0.08 + j * 0.11, { segmente: 12 });
+    // offen: Tür um 90° auf, innen vier Ablagen
+    const innenX = MOEBEL.hwrTuerOffen(auf, bf, nische + 0.003, oben - 0.003, b / 2, vorne, 1);
+    const ablage = y => kiste(auf, 0.11, 0.05, bf - 0.08, FARBE.stahl, innenX - 0.055, y, vorne + bf / 2, { rund: 0, metall: 0.4 });
+    for (const y of [0.78, 1.04]) {
+      ablage(y);
+      for (let j = 0; j < 4; j++) zylinder(auf, 0.028, 0.032, 0.21, ["#7a5bb5", "#4aa36c", "#2f6fb3", "#e6c83a"][j], innenX - 0.055, y + 0.01, vorne + 0.08 + j * 0.11, { segmente: 12 });
     }
+    for (const y of [1.30, 1.48]) {         // Klopapier
+      ablage(y);
+      for (let j = 0; j < 4; j++) zylinder(auf, 0.05, 0.05, 0.105, "#fbfbf8", innenX - 0.055, y + 0.01, vorne + 0.07 + j * 0.115, { segmente: 16, rau: 0.95 });
+    }
+    ablage(1.72);                           // Küchenrolle
+    for (let j = 0; j < 3; j++) zylinder(auf, 0.054, 0.054, 0.24, "#fbfbf8", innenX - 0.055, 1.73, vorne + 0.09 + j * 0.15, { segmente: 16, rau: 0.95 });
     return g;
   },
 
   /** Pos. 6 – Aufsatzschrank über der ganzen Zeile (2,30 m, 34 cm hoch, innen 30 cm):
    *  großer Koffer (bis 30 cm dick) und Reisetasche, Handgepäck, Kartons/Saisonales.
-   *  Klappen in den Breiten der Schränke darunter (70 | 45 | 50 | 65). */
+   *  Klappen in den Breiten der Schränke darunter (70 | 45 | 65 | 50). */
   aufsatzschrank(b = 2.30, h = 0.34, t = 0.60) {
     const g = new THREE.Group();
     const [zu] = MOEBEL.hwrZustaende(g);
@@ -1293,16 +1394,16 @@ const MOEBEL = {
     kiste(g, b, d, t, HWR.korpus, 0, 0, 0, { rund: 0.002 });
     kiste(g, b, d, t, HWR.korpus, 0, h - d, 0, { rund: 0.002 });
     kiste(g, b - 2 * d, h - 2 * d, 0.008, HWR.korpus, 0, d, -t / 2 + 0.004, { rund: 0 });
-    // Fächer von Nord (lokal +x) nach Süd: 115 | 50 | 65 cm
-    for (const x of [b / 2 - d / 2, 0, -0.5, -b / 2 + d / 2]) kiste(g, d, h - 2 * d, t, HWR.korpus, x, d, 0, { rund: 0.002 });
+    // Fächer von Nord (lokal +x) nach Süd: 115 | 65 | 50 cm
+    for (const x of [b / 2 - d / 2, 0, -0.65, -b / 2 + d / 2]) kiste(g, d, h - 2 * d, t, HWR.korpus, x, d, 0, { rund: 0.002 });
     kiste(g, 0.75, 0.29, 0.5, "#2f4f6f", 0.76, d, 0, { rund: 0.04 });                    // großer Koffer
     kiste(g, 0.18, 0.025, 0.03, FARBE.schwarz, 0.76, d + 0.14, 0.26, { rund: 0.01 });
     kiste(g, 0.3, 0.22, 0.45, "#8a6f4e", 0.19, d, 0, { rund: 0.05 });                   // Reisetasche
     kiste(g, 0.4, 0.22, 0.55, "#a33b3b", -0.25, d, 0, { rund: 0.04 });                   // Handgepäck
-    kiste(g, 0.55, 0.25, 0.45, FARBE.karton, -0.83, d, 0, { rund: 0.01 });               // Kartons
+    kiste(g, 0.44, 0.25, 0.45, FARBE.karton, -0.90, d, 0, { rund: 0.01 });               // Kartons
     // Klappen
     let x = b / 2;
-    for (const w of [0.70, 0.45, 0.50, 0.65]) {
+    for (const w of [0.70, 0.45, 0.65, 0.50]) {
       const bx = x - w / 2;
       MOEBEL.hwrFront(zu, w - 0.004, 0.002, h - 0.002, bx, t / 2);
       MOEBEL.hwrGriff(zu, bx, 0.04, t / 2 + 0.019, Math.min(0.2, w * 0.4));
@@ -1331,67 +1432,37 @@ const MOEBEL = {
   },
 
   /** Pos. 9 – Hängeschrank an der Flurwand über dem Heizkreisverteiler (120 cm breit,
-   *  117 cm hoch, 22 cm tief, unten auf 1,30 m). Links (72 cm, zwei Türen) steckt ein
-   *  Wäscheständer: Türen auf, Gestell nach vorn ziehen und abkippen – dann liegt es
-   *  waagerecht auf 1,30 m und ragt 72 cm in den Raum (8 Stangen à 72 cm). Darüber ein
-   *  Fach. Rechts (48 cm) hinter der Tür der Stromkasten: ohne Rückwand und Böden. */
-  haengeschrankTrockner(b = 1.2, h = 1.17, t = 0.22) {
+   *  117 cm hoch, 22 cm tief, unten auf 1,30 m). Links (72 cm, zwei Türen) zwei
+   *  Böden für Vorräte und Kleinkram (Wasch- und Putzmittel, Glühbirnen, Batterien).
+   *  Rechts (48 cm) hinter der Tür der Stromkasten: ohne Rückwand und Böden. */
+  haengeschrank(b = 1.2, h = 1.17, t = 0.22) {
     const g = new THREE.Group();
-    const gruppe = sichtbar => { const x = new THREE.Group(); x.userData.hwr = sichtbar; g.add(x); return x; };
-    const linksZu = gruppe("zu"), linksAuf = gruppe("auf trocknen");       // Türen vor dem Wäscheständer
-    const rechtsZu = gruppe("zu trocknen"), rechtsAuf = gruppe("auf");     // Tür vor dem Stromkasten
-    const eingeklappt = gruppe("zu auf"), abgeklappt = gruppe("trocknen");
+    const [zu, auf] = MOEBEL.hwrZustaende(g);
     const d = 0.019, teilung = 0.12, vorne = t / 2;          // lokal +x = Süden
     for (const x of [-b / 2 + d / 2, teilung, b / 2 - d / 2]) kiste(g, d, h, t, HWR.korpus, x, 0, 0, { rund: 0.002 });
     kiste(g, b - 2 * d, d, t, HWR.korpus, 0, 0, 0, { rund: 0.002 });
     kiste(g, b - 2 * d, d, t, HWR.korpus, 0, h - d, 0, { rund: 0.002 });
     const l0 = -b / 2 + d, l1 = teilung - d / 2, lb = l1 - l0, lm = (l0 + l1) / 2;
     kiste(g, lb, h - 2 * d, 0.008, HWR.korpus, lm, d, -t / 2 + 0.004, { rund: 0 });          // Rückwand nur links
-    kiste(g, lb, 0.016, t - 0.03, HWR.korpus, lm, 0.78, -0.005, { rund: 0.002 });            // Fach über dem Gestell
-    kiste(g, 0.22, 0.12, 0.15, "#9fb7c9", lm - 0.15, 0.796, 0, { rund: 0.01 });
-    kiste(g, 0.18, 0.1, 0.15, FARBE.karton, lm + 0.15, 0.796, 0, { rund: 0.01 });
-    // Wäscheständer-Gestell: Rahmen 70 × 72 cm, 8 Stangen
-    const rahmen = (grp, waagerecht) => {
-      const tiefe = 0.72, x0 = l0 + 0.02, x1 = l1 - 0.025;
-      if (waagerecht) {
-        const z0 = vorne + 0.005, y = 0.012;
-        for (const x of [x0, x1]) kiste(grp, 0.02, 0.025, tiefe, "#e8e6e1", x, y, z0 + tiefe / 2, { rund: 0.004 });
-        kiste(grp, x1 - x0 + 0.02, 0.025, 0.02, "#e8e6e1", (x0 + x1) / 2, y, z0 + tiefe, { rund: 0.004 });
-        for (let i = 0; i < 8; i++) {
-          const st = zylinder(grp, 0.006, 0.006, tiefe - 0.02, FARBE.stahl, x0 + 0.04 + i * (x1 - x0 - 0.08) / 7, 0, 0, { segmente: 8, metall: 0.5 });
-          st.rotation.x = Math.PI / 2;
-          st.position.set(st.position.x, y + 0.02, z0 + tiefe / 2);
-        }
-        // seitliche Haltestreben vom Schrank zum Gestell (wie bei einer Klappe)
-        const dy = 0.36, dz = 0.46, lang = Math.hypot(dy, dz);
-        for (const x of [x0 - 0.012, x1 + 0.008]) {
-          MOEBEL.hwrSchraeg(grp, 0.01, lang, 0.01, FARBE.stahl, x, y + 0.03 + dy / 2 - lang / 2, z0 + dz / 2, -Math.atan2(dz, dy), { rund: 0, metall: 0.5 });
-        }
-        // ein paar Handtücher (nur im westlichen Teil, der Gang zur Flurwand bleibt frei)
-        for (const [i, farbe] of [[1, "#8fa58b"], [3, "#d8cbb4"], [5, "#9fb7c9"], [6, "#e9e4da"]]) {
-          kiste(grp, 0.008, 0.38, 0.3, farbe, x0 + 0.04 + i * (x1 - x0 - 0.08) / 7, y + 0.02 - 0.38, z0 + 0.52, { rund: 0.003 });
-        }
-      } else {
-        // eingeklappt: senkrecht im Schrank
-        const z = -t / 2 + 0.04;
-        kiste(grp, x1 - x0, 0.72, 0.03, "#e8e6e1", (x0 + x1) / 2, 0.02, z, { rund: 0.004 });
+    const r = zufall(57);
+    const farben = ["#9fb7c9", "#c7a477", "#d9e4ef", "#e27a2b", "#4aa36c", FARBE.karton];
+    for (const y of [d, 0.39, 0.78]) {
+      if (y > d) kiste(g, lb, 0.016, t - 0.03, HWR.korpus, lm, y, -0.005, { rund: 0.002 });
+      for (const dx of [-0.2, 0.02, 0.22]) {
+        kiste(g, 0.17, 0.12 + r() * 0.1, 0.16, farben[Math.floor(r() * farben.length)], lm + dx, y + 0.016, 0, { rund: 0.012 });
       }
-    };
-    rahmen(eingeklappt, false);
-    rahmen(abgeklappt, true);
-    // geschlossen: zwei Türen links (Griffe in der Mitte), eine rechts vor dem Stromkasten
-    const tb = (teilung + b / 2) / 2;
-    for (const [x, gx] of [[-b / 2 + tb / 2, -b / 2 + tb - 0.04], [teilung - tb / 2, teilung - tb + 0.04]]) {
-      MOEBEL.hwrFront(linksZu, tb - 0.004, 0.002, h - 0.002, x, vorne);
-      MOEBEL.hwrGriff(linksZu, gx, 0.12, vorne + 0.019, 0.2, true);
     }
-    const rb = b / 2 - teilung;
-    MOEBEL.hwrFront(rechtsZu, rb - 0.004, 0.002, h - 0.002, teilung + rb / 2, vorne);
-    MOEBEL.hwrGriff(rechtsZu, teilung + 0.04, 0.12, vorne + 0.019, 0.2, true);
-    // offen: die Türen um 90° auf (die rechte nur beim Blick ins Innenleben)
-    MOEBEL.hwrTuerOffen(linksAuf, tb - 0.004, 0.002, h - 0.002, -b / 2, vorne, -1);
-    MOEBEL.hwrTuerOffen(linksAuf, tb - 0.004, 0.002, h - 0.002, teilung, vorne, 1);
-    MOEBEL.hwrTuerOffen(rechtsAuf, rb - 0.004, 0.002, h - 0.002, b / 2, vorne, 1);
+    // Türen: zwei links (Griffe in der Mitte), eine rechts vor dem Stromkasten
+    const tb = (teilung + b / 2) / 2, rb = b / 2 - teilung;
+    for (const [x, gx] of [[-b / 2 + tb / 2, -b / 2 + tb - 0.04], [teilung - tb / 2, teilung - tb + 0.04]]) {
+      MOEBEL.hwrFront(zu, tb - 0.004, 0.002, h - 0.002, x, vorne);
+      MOEBEL.hwrGriff(zu, gx, 0.12, vorne + 0.019, 0.2, true);
+    }
+    MOEBEL.hwrFront(zu, rb - 0.004, 0.002, h - 0.002, teilung + rb / 2, vorne);
+    MOEBEL.hwrGriff(zu, teilung + 0.04, 0.12, vorne + 0.019, 0.2, true);
+    MOEBEL.hwrTuerOffen(auf, tb - 0.004, 0.002, h - 0.002, -b / 2, vorne, -1);
+    MOEBEL.hwrTuerOffen(auf, tb - 0.004, 0.002, h - 0.002, teilung, vorne, 1);
+    MOEBEL.hwrTuerOffen(auf, rb - 0.004, 0.002, h - 0.002, b / 2, vorne, 1);
     return g;
   },
 
@@ -1431,7 +1502,7 @@ const MOEBEL = {
     // an der Wand zum WC: neben der Säule (4 cm tiefer) bis unten, darüber in der Flucht des Aufsatzes
     blende(5.97, 6.0, 0.30 + 0.64, 0.012, HWR.korpusOben);
     blende(5.97, 6.0, vorne, HWR.korpusOben, HWR.decke - 0.003);
-    blende(8.30, 8.33, vorne, HWR.sockel, HWR.decke - 0.003);   // an der Wand zum Abst. 2/2
+    blende(8.30, 8.33, vorne, 0.012, HWR.decke - 0.003);   // an der Wand zum Abst. 2/2
     // Deckenblende über der Schrankzeile (Westwand)
     let [x, z] = w(vorne + 0.0095, 7.15);
     kiste(g, 0.019, HWR.decke - HWR.aufsatzOben - 0.003, 2.30, HWR.front, x, HWR.aufsatzOben, z, { rund: 0 });
@@ -1496,12 +1567,12 @@ const MOEBEL = {
     return g;
   },
 
-  /** Luftentfeuchter (der Raum hat kein Fenster). */
-  luftentfeuchter() {
+  /** Luftentfeuchter (der Raum hat kein Fenster), b × h × t. */
+  luftentfeuchter(b = 0.3, h = 0.5, t = 0.2) {
     const g = new THREE.Group();
-    kiste(g, 0.3, 0.5, 0.2, FARBE.weiss, 0, 0.02, 0, { rund: 0.03 });
-    kiste(g, 0.24, 0.01, 0.12, FARBE.grau, 0, 0.52, 0, { rund: 0 });
-    kiste(g, 0.08, 0.03, 0.005, "#3a6f9e", 0, 0.42, 0.1, { rund: 0, leuchten: "#2a5c8a" });
+    kiste(g, b, h, t, FARBE.weiss, 0, 0.02, 0, { rund: 0.03 });
+    kiste(g, b - 0.06, 0.01, t - 0.08, FARBE.grau, 0, h + 0.02, 0, { rund: 0 });
+    kiste(g, 0.08, 0.03, 0.005, "#3a6f9e", 0, h - 0.08, t / 2, { rund: 0, leuchten: "#2a5c8a" });
     return g;
   }
 };
@@ -2034,25 +2105,22 @@ stelle("wc", "Handwaschbecken", "45 × 30 cm", MOEBEL.handwaschbecken(), 1.45, 4
 // Geplant wie vom Küchenstudio (siehe abstellraum-planung.html, gleiche Positionsnummern).
 // Westwand, von Nord nach Süd (Arbeitsablauf: Korb → Waschen → Trocknen → Bügeln):
 // Passblende 3 · Pos. 1 Wasch-Trocken-Säule 70 (darunter Getränkekisten) · Pos. 2 Wäsche-
-// schrank 45 · Pos. 3 Schuh-Doppelauszug 50 · Pos. 4 Vorratsauszug 25 · Pos. 5 Putzschrank 40 ·
-// Passblende 3; darüber Pos. 6 Aufsatz und die Deckenblende.
+// schrank 45 · Pos. 3 Wäscheständer-Auszug 25 · Pos. 4 Schuh-Hochauszug 40 · Pos. 5 Putz-
+// schrank 50 mit Saugroboter-Parkplatz · Passblende 3; darüber Pos. 6 Aufsatz und die Deckenblende.
 // Flurwand (Ost), 22 cm tief: Tür (nach außen aufschlagend) · Pos. 7 schmaler Hochschrank ·
-// Pos. 8 Unterschrank vor dem Heizkreisverteiler (Revisionstüren) · offene Nische für den
-// Router · Pos. 9 Hängeschrank mit Wäscheständer, rechts dahinter der Stromkasten.
+// Pos. 8 Unterschrank vor dem Heizkreisverteiler (Revisionstüren) · offene Nische für Router
+// und Luftentfeuchter · Pos. 9 Hängeschrank, rechts dahinter der Stromkasten.
 // Die Nordwand bleibt frei (Bullaugen der Maschinen öffnen dorthin, Platz zum Hinstellen).
 stelle("abst1", "Pos. 1 · Wasch-Trocken-Säule mit Ausziehbrett, darunter 2 Getränkekisten", "70 × 212 × 64 cm · Podest 40 cm (Kistenauszug + Brett für den Wäschekorb)",
        MOEBEL.waschsaeule(), 0.62, 6.35, NACH_O);
-stelle("abst1", "Pos. 2 · Wäscheschrank: 2 Wäschekörbe, Bügelbrett-Auszug, Waschmittel", "45 × 212 × 60 cm",
+stelle("abst1", "Pos. 2 · Wäscheschrank: 2 Wäschekörbe zum Kippen, Bügelbrett-Auszug, Waschmittel", "45 × 212 × 60 cm · Bügelbrett ragt 80 cm in den Gang, Arbeitshöhe 92 cm",
        MOEBEL.waescheschrank(), 0.60, 6.925, NACH_O);
-// Das Brett dreht sich um ein Gelenk vorn an der Schublade (bei z = 6,925) und liegt dann
-// längs vor Säule und Wäscheschrank – vor dem Schuhauszug bleibt es frei.
-stelle("abst1", "Pos. 2a · Bügelbrett (ausgezogen und gedreht)", "95 × 32 cm, Arbeitshöhe ca. 90 cm",
-       MOEBEL.buegelbrett(0.95, 0.32, 6.925 - 6.67), 1.22, 6.67, NACH_S, 0.873);
-stelle("abst1", "Pos. 3 · Schuh-Doppelauszug für 26 Paar Schuhe", "50 × 212 × 60 cm · 6 Ebenen × 2 Seiten × 2 Paar + 2 Paar Stiefel",
-       MOEBEL.schuhauszug(), 0.60, 7.40, NACH_O);
-stelle("abst1", "Pos. 4 · Vorratsauszug: Klopapier, Küchenrolle", "25 × 212 × 60 cm", MOEBEL.vorratsauszug(), 0.60, 7.775, NACH_O);
-stelle("abst1", "Pos. 5 · Putzschrank: Akkusauger (mit Steckdose), Besen, Wischmopp", "40 × 212 × 60 cm",
-       MOEBEL.putzschrank(), 0.60, 8.10, NACH_O);
+stelle("abst1", "Pos. 3 · Wäscheständer-Auszug mit Klappflügeln", "25 × 212 × 60 cm · 2 Flügel 48 × 49 cm auf 95 cm Höhe",
+       MOEBEL.waeschestaender(), 0.60, 7.275, NACH_O);
+stelle("abst1", "Pos. 4 · Schuh-Hochauszug für 26 Paar Schuhe", "40 × 212 × 60 cm · 8 Böden × 3 Paar + 2 Paar Stiefel",
+       MOEBEL.schuhauszug(), 0.60, 7.60, NACH_O);
+stelle("abst1", "Pos. 5 · Putzschrank: Saugroboter-Parkplatz, Akkusauger, Besen, Klopapier, Küchenrolle", "50 × 212 × 60 cm · Nische unten 46 × 48 cm",
+       MOEBEL.putzschrank(), 0.60, 8.05, NACH_O);
 stelle("abst1", "Pos. 6 · Aufsatzschrank für Koffer", "230 × 34 × 60 cm (innen 30 cm hoch)", MOEBEL.aufsatzschrank(), 0.60, 7.15, NACH_O, 2.13);
 stelle("abst1", "Pos. 7 · Schmaler Hochschrank für Kleinkram", "26 × 247 × 22 cm", MOEBEL.hochschrankSchmal(), 1.95, 6.99, NACH_W);
 // Bestand an der Flurwand: nicht verbauen
@@ -2061,10 +2129,12 @@ stelle("abst1", "Router in der offenen Nische (Bestand)", "", MOEBEL.router(), 1
 stelle("abst1", "Stromkasten (Bestand)", "ca. 35 × 65 cm", MOEBEL.stromkasten(), 1.99, 8.055, NACH_W, 1.55);
 stelle("abst1", "Pos. 8 · Unterschrank vor dem Verteiler (Revisionstüren, ohne Rückwand)", "120 × 90 × 22 cm, darüber offene Nische bis 1,30 m",
        MOEBEL.unterschrankVerteiler(), 1.95, 7.73, NACH_W);
-stelle("abst1", "Pos. 9 · Hängeschrank mit Wäscheständer zum Abklappen (rechts: Stromkasten)", "120 × 117 × 22 cm, unten auf 1,30 m · Wäscheständer 70 × 72 cm, 8 Stangen",
-       MOEBEL.haengeschrankTrockner(), 1.95, 7.73, NACH_W, 1.30);
+stelle("abst1", "Pos. 9 · Hängeschrank für Vorräte (rechts: Stromkasten)", "120 × 117 × 22 cm, unten auf 1,30 m",
+       MOEBEL.haengeschrank(), 1.95, 7.73, NACH_W, 1.30);
 stelle("abst1", "Pos. 10 · Pass- und Deckenblenden", "", MOEBEL.hwrBlenden(1.18, 7.15), 1.18, 7.15);
-stelle("abst1", "Pos. 11 · Luftentfeuchter", "", MOEBEL.luftentfeuchter(), 1.43, 8.22, NACH_N);
+// Luftentfeuchter in der offenen Nische (der Boden vor dem Putzschrank bleibt für den Saugroboter frei)
+stelle("abst1", "Pos. 11 · Luftentfeuchter (kompakt, in der offenen Nische)", "30 × 33 × 18 cm",
+       MOEBEL.luftentfeuchter(0.3, 0.32, 0.18), 1.95, 7.35, NACH_W, 0.9);
 
 // --- Abstellraum 2/2 ---
 stelle("abst2", "Regal", "2,00 × 0,45 m", MOEBEL.regal(2.0, 1.85, 0.45, 41), 1.35, 8.68, NACH_S);
