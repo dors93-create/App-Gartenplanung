@@ -164,7 +164,7 @@ public/grundriss-3d.html
                         Hochauszug (Schuhe quer, 3 Paar hintereinander,
                         26 Paar), Putzschrank mit Saugroboter-Parkplatz
                         (Nische, Klappe nach oben) und Akkusauger, Koffer
-                        oben. Flurwand flach (22 cm): Verteiler und
+                        oben (nicht über der Säule: dort ist die Lüftung). Flurwand flach (22 cm): Verteiler und
                         Stromkasten hinter Revisionstüren, Luftentfeuchter in
                         der offenen Nische. Drei Zustände über den
                         Umschalter in der Infokarte: „Fronten zu“ (Alltag),
