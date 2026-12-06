@@ -1201,6 +1201,28 @@ const MOEBEL = {
     return g;
   },
 
+  /** Pos. 12 – Unterschrank vor dem Heizkreisverteiler (120 cm breit, bis 0,90 m, 22 cm tief).
+   *  An Verteiler und Stromkasten muss man nur selten – im Notfall aber schnell.
+   *  Darum: zwei Revisionstüren ohne Schloss, links ohne Rückwand, Boden und
+   *  Fachboden (dort steht der Verteiler im Schrank), rechts ein Fach mit Boden.
+   *  Die Oberseite ist die neue Ablage; darüber bleibt bis 1,30 m eine offene
+   *  Nische für den Router (WLAN). Türen geschlossen gezeigt. */
+  unterschrankVerteiler(b = 1.2, t = 0.22, trennung = 0.215) {
+    const g = new THREE.Group();
+    const d = 0.019, s = HWR.sockel, oben = 0.9;
+    kiste(g, b - 0.02, s, d, HWR.front, 0, 0, t / 2 - 0.05, { rund: 0 });                    // Sockelblende
+    for (const x of [-b / 2 + d / 2, trennung, b / 2 - d / 2]) kiste(g, d, oben - s - d, t, HWR.korpus, x, s, 0, { rund: 0.002 });
+    kiste(g, b, d, t, HWR.korpus, 0, oben - d, 0, { rund: 0.002 });                           // Oberseite = Ablage
+    const rechts0 = trennung + d / 2, rechts1 = b / 2 - d;
+    kiste(g, rechts1 - rechts0, d, t, HWR.korpus, (rechts0 + rechts1) / 2, s, 0, { rund: 0.002 });
+    kiste(g, rechts1 - rechts0, d, t - 0.02, HWR.korpus, (rechts0 + rechts1) / 2, 0.49, -0.01, { rund: 0.002 });
+    for (const x of [-1, 1]) {
+      kiste(g, b / 2 - 0.004, oben - s - 0.006, d, HWR.front, x * b / 4, s + 0.003, t / 2 + d / 2, { rund: 0.002 });
+      MOEBEL.hwrGriff(g, x * 0.04, oben - 0.22, t / 2 + d, 0.16, true);
+    }
+    return g;
+  },
+
   /** Pos. 8 – Passblenden an den Wänden und Deckenblende bis unter die Decke.
    *  Wird in Weltkoordinaten relativ zur Raummitte gebaut (keine Drehung). */
   hwrBlenden(mx, mz) {
@@ -1251,12 +1273,12 @@ const MOEBEL = {
   },
 
   /** Heizkreisverteiler der Fußbodenheizung im Wandkasten, oben eine Ablage. */
-  verteilerkasten() {
+  verteilerkasten(ablage = false) {
     const g = new THREE.Group();
     kiste(g, 0.75, 0.78, 0.12, "#f2f1ec", 0, 0.1, 0, { rund: 0.006 });
     kiste(g, 0.004, 0.7, 0.003, "#c9c7c0", 0, 0.14, 0.061, { rund: 0 });           // Türfuge
     kiste(g, 0.04, 0.02, 0.01, FARBE.grau, 0.06, 0.5, 0.065, { rund: 0 });          // Verschluss
-    kiste(g, 0.79, 0.03, 0.17, "#e8e6e1", 0, 0.88, 0.025, { rund: 0.004 });         // Ablage
+    if (ablage) kiste(g, 0.79, 0.03, 0.17, "#e8e6e1", 0, 0.88, 0.025, { rund: 0.004 }); // alte Ablage
     return g;
   },
 
@@ -1840,8 +1862,9 @@ stelle("wc", "Handwaschbecken", "45 × 30 cm", MOEBEL.handwaschbecken(), 1.45, 4
 // Pos. 2 Apothekerauszug 30 · Pos. 3 Korbschrank 60 · Pos. 4 Schuh-/Getränkeschrank 70 ·
 // Passblende 8 cm; darüber Pos. 5 Aufsatz und die Deckenblende.
 // Flurwand (Ost): Tür (nach außen aufschlagend) · Pos. 6 schmaler Hochschrank ·
-// Pos. 7 flacher Hängeschrank ab 1,30 m. Darunter bleiben Heizkreisverteiler und
-// Router frei; der Stromkasten sitzt hinter der rechten Tür von Pos. 7.
+// Pos. 7 flacher Hängeschrank ab 1,30 m, Pos. 12 Unterschrank vor dem Heizkreisverteiler
+// (Revisionstüren), dazwischen eine offene Nische für den Router. Stromkasten hinter
+// der rechten Tür von Pos. 7 – beides im Notfall mit einem Griff erreichbar.
 stelle("abst1", "Pos. 1 · Wasch-Trocken-Säule mit Ausziehbrett", "65 × 208 × 64 cm (Podest 35 cm mit Brett für den Wäschekorb)",
        MOEBEL.waschsaeule(), 0.62, 6.325, NACH_O);
 stelle("abst1", "Pos. 2 · Apothekerauszug für Waschmittel", "30 × 208 × 60 cm", MOEBEL.apothekerauszug(), 0.60, 6.80, NACH_O);
@@ -1859,8 +1882,10 @@ stelle("abst1", "Pos. 8 · Pass- und Deckenblenden", "", MOEBEL.hwrBlenden(1.18,
 stelle("abst1", "Pos. 10 · Akkusauger mit Wandhalterung", "", MOEBEL.akkusauger(), 1.62, 6.08, NACH_S);
 stelle("abst1", "Pos. 10 · Gerätehalter: Besen, Wischmopp, Handfeger", "", MOEBEL.putzleiste(), 1.89, 6.01, NACH_S);
 // Bestand an der Flurwand: nicht verbauen
-stelle("abst1", "Heizkreisverteiler (Bestand)", "ca. 75 cm breit", MOEBEL.verteilerkasten(), 2.0, 7.525, NACH_W);
-stelle("abst1", "Router auf der Ablage (Bestand)", "", MOEBEL.router(), 1.98, 7.75, NACH_W, 0.91);
+stelle("abst1", "Heizkreisverteiler (Bestand)", "ca. 75 cm breit", MOEBEL.verteilerkasten(), 2.0, 7.55, NACH_W);
+stelle("abst1", "Router in der offenen Nische (Bestand)", "", MOEBEL.router(), 1.98, 7.75, NACH_W, 0.9);
+stelle("abst1", "Pos. 12 · Unterschrank vor dem Verteiler (Revisionstüren, ohne Rückwand)", "120 × 90 × 22 cm, darüber offene Nische bis 1,30 m",
+       MOEBEL.unterschrankVerteiler(), 1.95, 7.73, NACH_W);
 stelle("abst1", "Stromkasten (Bestand)", "ca. 35 × 65 cm", MOEBEL.stromkasten(), 1.99, 8.055, NACH_W, 1.55);
 // Decke und Boden in der Mitte
 stelle("abst1", "Pos. 9 · Deckenwäschetrockner (Seilzug)", "6 Stangen à 1,60 m, hochgezogen", MOEBEL.deckentrockner(6), 1.35, 7.45, NACH_S, 2.3);

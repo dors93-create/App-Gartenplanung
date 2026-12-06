@@ -119,14 +119,20 @@ fs.mkdirSync(AUSGABE, { recursive: true });
     const teile = g.moebelTeile();
     const imFlurVorDerTuer = teile.filter(t => t.raumId === 'flur' && t.x0 < 2.95 && t.z0 < 6.83 && t.z1 > 6.07).map(t => t.name);
     const namen = [...new Set(teile.filter(t => t.raumId === 'abst1').map(t => t.name))];
-    // vor Verteiler und Stromkasten (Ostwand, Südteil) bleibt der Boden frei
-    // (Hängeschrank darüber erst ab 1,30 m; der schmale Hochschrank endet vor dem Verteiler)
-    const vorDenKaesten = [...new Set(teile.filter(t => t.raumId === 'abst1' && !/Bestand|Bügelbrett/.test(t.name)
-      && t.x1 > 1.6 && t.z1 > 7.135 && t.y0 < 1.25).map(t => t.name))];
+    // Verteiler und Stromkasten: man muss selten hin, im Notfall aber schnell. Davor
+    // stehen nur Schränke mit Revisionstüren (Pos. 12 unten, Pos. 7 oben), sonst nichts.
+    const imAbst = t => t.raumId === 'abst1' && !/Bestand|Bügelbrett/.test(t.name);
+    const vorDenKaesten = [...new Set(teile.filter(t => imAbst(t) && t.x1 > 1.6 && t.z1 > 7.135 && t.y0 < 1.25
+      && !/Revisionstüren/.test(t.name)).map(t => t.name))];
+    // offene Nische für den Router zwischen Unterschrank und Hängeschrank (WLAN)
+    const inDerNische = [...new Set(teile.filter(t => imAbst(t) && t.x1 > 1.84 && t.z1 > 7.135
+      && t.y1 > 0.92 && t.y0 < 1.28).map(t => t.name))];
+    // der Gang vor den Schränken der Flurwand bleibt frei
+    const imGang = [...new Set(teile.filter(t => imAbst(t) && t.x1 > 1.6 && t.x0 < 1.79 && t.z1 > 7.135 && t.y0 < 1.25).map(t => t.name))];
     // unter der Empore ist die Decke 2,50 m hoch: nichts darf hineinragen
     const durchDecke = teile.filter(t => t.y1 > g.DECKE_OG + 0.001 && t.y0 < g.DECKE_OG
       && g.innen((t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2, g.EMPORE_DECKE)).map(t => t.name);
-    return { tueren, imFlurVorDerTuer, namen, vorDenKaesten, durchDecke: [...new Set(durchDecke)] };
+    return { tueren, imFlurVorDerTuer, namen, vorDenKaesten, inDerNische, imGang, durchDecke: [...new Set(durchDecke)] };
   });
   pruef('Abstellraum: genau eine Tür, im Nordteil neben (nicht gegenüber) der Wohnungstür',
     abst.tueren.length === 1 && abst.tueren[0].von >= 5.97 && abst.tueren[0].bis <= 7.0, abst.tueren);
@@ -136,7 +142,9 @@ fs.mkdirSync(AUSGABE, { recursive: true });
                       /Heizkreisverteiler/, /Stromkasten/];
   pruef('Abstellraum: alles Gewünschte ist untergebracht', gewuenscht.every(m => abst.namen.some(n => m.test(n))),
     { fehlt: gewuenscht.filter(m => !abst.namen.some(n => m.test(n))).map(String), namen: abst.namen });
-  pruef('Abstellraum: vor Heizkreisverteiler und Stromkasten bleibt der Platz frei', abst.vorDenKaesten.length === 0, abst.vorDenKaesten);
+  pruef('Abstellraum: vor Verteiler und Stromkasten nur Schränke mit Revisionstüren', abst.vorDenKaesten.length === 0, abst.vorDenKaesten);
+  pruef('Abstellraum: offene Nische für den Router bleibt frei', abst.inDerNische.length === 0, abst.inDerNische);
+  pruef('Abstellraum: der Gang vor den Schränken der Flurwand bleibt frei', abst.imGang.length === 0, abst.imGang);
   pruef('kein Möbelstück ragt in die Decke unter der Empore', abst.durchDecke.length === 0, abst.durchDecke);
 
   // Planungsmappe des Abstellraums (wie vom Küchenstudio): gleiche Maße wie im 3D-Modell

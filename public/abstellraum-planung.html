@@ -102,12 +102,13 @@
   <section class="blatt" id="uebersicht">
     <h2>Übersicht</h2>
     <p class="unter">Die Westwand bekommt eine durchgehende Schrankzeile (60 cm tief), die Flurwand flache Schränke
-      (22 cm tief) erst oberhalb des Heizkreisverteilers. In der Mitte bleibt ein freier Gang.</p>
+      (22 cm tief). Heizkreisverteiler und Stromkasten liegen hinter Revisionstüren – im Notfall mit einem Griff
+      erreichbar. In der Mitte bleibt ein freier Gang von 92 cm.</p>
     <div class="bilder">
       <figure><img src="abstellraum-ansicht-1.jpg" alt="Ansicht der Schrankzeile an der Westwand" loading="lazy">
         <figcaption>Schrankzeile (Westwand), Auszüge teils offen, Türen ausgeblendet</figcaption></figure>
       <figure><img src="abstellraum-ansicht-2.jpg" alt="Ansicht der Flurwand mit Tür und flachen Schränken" loading="lazy">
-        <figcaption>Flurwand: Tür, schmaler Hochschrank, Hängeschrank über dem Verteiler</figcaption></figure>
+        <figcaption>Flurwand: Tür, schmaler Hochschrank, Unterschrank vor dem Verteiler, Nische, Hängeschrank</figcaption></figure>
       <figure><img src="abstellraum-ansicht-3.jpg" alt="Blick von oben in den Raum" loading="lazy">
         <figcaption>Von oben: freier Gang, Deckenwäschetrockner</figcaption></figure>
     </div>
@@ -138,7 +139,7 @@
 
   <section class="blatt" id="ansicht-c">
     <h2>Ansicht C · Ostwand (Flurwand)</h2>
-    <p class="unter">Blick auf die Flurwand. Links die Tür (schlägt nach außen auf), rechts Verteiler und Stromkasten.</p>
+    <p class="unter">Blick auf die Flurwand. Links die Tür (schlägt nach außen auf). Verteiler und Stromkasten (gestrichelt) liegen hinter Türen.</p>
     <svg class="zeichnung" id="svg-ansicht-C" role="img" aria-label="Wandansicht Flurwand mit Maßketten"></svg>
     <div class="plankopf" data-blatt="4"></div>
   </section>
@@ -170,10 +171,11 @@
       <div>
         <h3>Planung</h3>
         <ul class="punkte">
-          <li><b>Freier Gang:</b> 92 cm vor der Schrankzeile; ab 1,30 m Höhe (Hängeschrank) noch 90 cm.</li>
-          <li><b>Verteiler und Router</b> bleiben frei zugänglich. Der Router wird nicht eingebaut (WLAN).</li>
-          <li><b>Stromkasten</b> sitzt hinter der rechten Tür von Pos. 7: dort keine Rückwand, keine Böden,
-            kein Schloss. Ausschnitt im Boden für den Kabelkanal.</li>
+          <li><b>Freier Gang:</b> 92 cm zwischen den Schrankfronten.</li>
+          <li><b>Verteiler und Stromkasten</b> braucht man selten, im Notfall aber schnell: Sie liegen hinter
+            Revisionstüren (Pos. 12 links, Pos. 7 rechts) – ohne Rückwand, ohne Böden davor, ohne Schloss.
+            Nichts davor abstellen, was man erst wegräumen müsste. Ausschnitt für den Kabelkanal.</li>
+          <li><b>Router</b> bleibt in der offenen Nische zwischen Unter- und Hängeschrank (WLAN, Wärme).</li>
           <li><b>Trockner:</b> Wärmepumpen- oder Kondenstrockner (kein Abluftschlauch möglich), mit
             Zwischenbaurahmen des Herstellers auf die Waschmaschine.</li>
           <li><b>Lüftung:</b> Der Raum hat kein Fenster. Luftentfeuchter oder Lüftungsgitter in der Tür.</li>
@@ -254,6 +256,12 @@ const POS = [
         + "dahinter der Stromkasten.",
     fronten: [{ art: "tuer", von: 130, bis: 245, text: "Fachböden", anschlag: "L", teil: [0, 0.5] },
               { art: "tuer", von: 130, bis: 245, text: "Stromkasten", anschlag: "R", teil: [0.5, 1] }] },
+  { nr: "12", titel: "Unterschrank vor dem Verteiler (Revisionstüren)", modell: "Pos. 12 ·", wand: "O",
+    x0: 154, x1: 176, y0: 116, y1: 236, unten: 0, oben: 90, masse: "120 × 90 × 22",
+    text: "Zwei Türen ohne Schloss. Links ohne Rückwand, Boden und Fachboden – dort steht der Verteiler im "
+        + "Schrank; rechts ein Fach mit Boden. Die Oberseite ist die Ablage; darüber bis 130 cm eine offene Nische für den Router.",
+    fronten: [{ art: "sockel", von: 0, bis: 10 }, { art: "tuer", von: 10, bis: 90, text: "Verteiler", anschlag: "L", teil: [0, 0.5] },
+              { art: "tuer", von: 10, bis: 90, text: "Fach", anschlag: "R", teil: [0.5, 1] }] },
   { nr: "8", titel: "Pass-, Sockel- und Deckenblenden", modell: "Pos. 8 ·", wand: "-", masse: "",
     text: "Passblenden 3 cm (WC-Wand) und 8 cm (Wand zum Abst. 2/2), Sockelblende 10 cm, Deckenblenden bis unter die Decke." },
   { nr: "9", titel: "Deckenwäschetrockner mit Seilzug", modell: "Pos. 9 ·", wand: "D",
@@ -266,11 +274,11 @@ const POS = [
   { nr: "11", titel: "Luftentfeuchter", modell: "Pos. 11 ·", wand: "S",
     x0: 98, x1: 128, y0: 215, y1: 235, unten: 2, oben: 53, masse: "30 × 51 × 20",
     text: "Steht vor der Wand zum Abst. 2/2; Steckdose dort vorsehen." },
-  { nr: "B1", titel: "Heizkreisverteiler mit Ablage (Bestand)", modell: "Heizkreisverteiler", wand: "O", bestand: true,
-    x0: 159, x1: 176, y0: 116, y1: 195, unten: 10, oben: 91, masse: "ca. 75 × 78",
-    text: "Frei zugänglich lassen. Auf der Ablage: Router und Netzwerkdosen." },
-  { nr: "B2", titel: "Router auf der Ablage (Bestand)", modell: "Router", wand: "O", bestand: true,
-    x0: 160, x1: 176, y0: 167, y1: 189, unten: 91, oben: 96, masse: "", text: "" },
+  { nr: "B1", titel: "Heizkreisverteiler (Bestand)", modell: "Heizkreisverteiler", wand: "O", bestand: true, verdeckt: true,
+    x0: 164, x1: 176, y0: 120, y1: 195, unten: 10, oben: 88, masse: "ca. 75 × 78",
+    text: "Hinter der linken Tür von Pos. 12. Die alte Ablage entfällt (die Schrankoberseite übernimmt)." },
+  { nr: "B2", titel: "Router in der offenen Nische (Bestand)", modell: "Router", wand: "O", bestand: true,
+    x0: 160, x1: 176, y0: 167, y1: 189, unten: 90, oben: 95, masse: "", text: "Bleibt offen (WLAN, Wärme), Netzwerkdosen dahinter." },
   { nr: "B3", titel: "Stromkasten (Bestand)", modell: "Stromkasten", wand: "O", bestand: true, verdeckt: true,
     x0: 162, x1: 176, y0: 191, y1: 226, unten: 155, oben: 220, masse: "ca. 35 × 65",
     text: "Hinter der rechten Tür von Pos. 7, jederzeit erreichbar." }
@@ -379,6 +387,7 @@ function zeichneGrundriss() {
     if (p.nr === "B1") nummer(g, p.x0 - 8, ny, p.nr, true);
     else if (p.nr === "B3") nummer(g, p.x0 - 8, ny + 6, p.nr, true);
     else if (p.nr === "7") nummer(g, p.x0 - 8, p.y0 + 76, p.nr);
+    else if (p.nr === "12") nummer(g, p.x0 - 8, p.y0 + 110, p.nr);
     else if (p.nr === "6") nummer(g, p.x0 - 8, ny, p.nr);
     else if (p.nr === "10") nummer(g, p.x0 + 8, p.y1 + 7, p.nr);
     else nummer(g, nx, ny, p.nr, p.bestand);
@@ -389,8 +398,7 @@ function zeichneGrundriss() {
   // freier Gang
   const gx0 = 61.9, gx1 = 154;
   el("line", { x1: gx0, y1: 178, x2: gx1, y2: 178, stroke: "#16a34a", "stroke-width": 0.5, "stroke-dasharray": "1.5 1" }, g);
-  text(g, (gx0 + gx1) / 2, 173.5, "frei " + zahl(gx1 - gx0) + " (ab 130 cm Höhe)", { "font-size": 3.8, fill: "#16a34a" });
-  text(g, (gx0 + 159) / 2, 183, "frei " + zahl(159 - gx0) + " am Boden", { "font-size": 3.8, fill: "#16a34a" });
+  text(g, (gx0 + gx1) / 2, 173.5, "freier Gang " + zahl(gx1 - gx0), { "font-size": 3.8, fill: "#16a34a" });
   // Maßketten
   masskette(g, [0, 61.9, 154, RAUM.b], -36, "h");
   masskette(g, [0, RAUM.b], -44, "h");
@@ -528,12 +536,16 @@ function zeichneAnsicht(ansicht) {
     el("rect", { x: 0, y: 0, width: L, height: H - 245, fill: "#fff", stroke: LINIE, "stroke-width": 0.45 }, g);
     hoehen.add(245);
   }
-  if (ansicht === "C") el("rect", { x: 89, y: 0, width: RAUM.t - 89, height: H - 245, fill: "#fff", stroke: LINIE, "stroke-width": 0.45 }, g);
+  if (ansicht === "C") {
+    el("rect", { x: 89, y: 0, width: RAUM.t - 89, height: H - 245, fill: "#fff", stroke: LINIE, "stroke-width": 0.45 }, g);
+    text(g, 140, H - 112, "offene Nische", { "font-size": 3.8, fill: "#6b7076" });
+    text(g, 140, H - 106, "(Router, WLAN)", { "font-size": 3.2, fill: "#8a8f94" });
+  }
   // Positionsnummern
   for (const p of POS) {
     if (p.x0 == null || p.wand !== kuerzel || p.nr === "B2") continue;
     const [u0, u1] = entlang(ansicht, p);
-    const y = p.nr === "5" ? H - 238 : p.nr === "7" ? H - 238 : p.bestand ? H - p.oben + 6 : H - p.oben + 8;
+    const y = p.nr === "5" ? H - 238 : p.nr === "7" ? H - 238 : p.nr === "12" ? H - 22 : p.bestand ? H - p.oben + 6 : H - p.oben + 8;
     const x = p.nr === "B3" ? u0 - 6 : p.nr === "B1" ? u0 + 8 : (u0 + u1) / 2;
     nummer(g, x, Math.max(6, y), p.nr, p.bestand);
   }
