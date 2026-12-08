@@ -1,0 +1,294 @@
+// =========================================================================
+// Test des Rechen-Bausteins src/bilanz.js (mit src/typen.js) – ohne Browser
+// -------------------------------------------------------------------------
+// Geprüft: die Flächenbilanz (Gruppen, Überlappungen nach Stapelfolge,
+// Beschneiden auf das Grundstück, mehrere Flurstücke, Zahlen, die genau
+// aufgehen, Bäume, unbekannte Typen), der Rest-Rasen (freie Fläche,
+// Nachführen, nichts mehr frei, gescheiterte Verschneidung), das Umstellen
+// älterer Gärten und die amtliche Fläche.
+// Aufruf: npm test
+// =========================================================================
+import { isDeepStrictEqual as gleich } from "node:util";
+
+// Der Baustein meldet eine gescheiterte Verschneidung mit console.warn. Hier
+// ist das Scheitern Absicht – die Meldungen würden die Ausgabe nur unlesbar
+// machen.
+console.warn = () => {};
+const b = await import(new URL("../src/bilanz.js", import.meta.url).href);
+const t = await import(new URL("../src/typen.js", import.meta.url).href);
+let ok = 0, bad = 0;
+const pruefe = (name, bedingung, detail = "") => { bedingung ? ok++ : bad++; console.log((bedingung ? "OK    " : "FEHLER") + " " + name + (detail ? "  -> " + detail : "")); };
+
+// -------------------------------------------------------------------------
+// Bausteine für die Prüfungen
+// -------------------------------------------------------------------------
+// Alle Flächen werden hier in Metern beschrieben (von der linken unteren Ecke
+// des Grundstücks aus) und für den Baustein in Grad umgerechnet – so, wie er
+// selbst zurückrechnet (Rheda-Wiedenbrück).
+const LNG0 = 8.28, LAT0 = 51.84;
+const METER_X = 111320 * Math.cos((LAT0 * Math.PI) / 180), METER_Y = 111320;
+const punkt = (x, y) => [LNG0 + x / METER_X, LAT0 + y / METER_Y];
+// Rechteck als geschlossener Ring: linke untere Ecke (x, y), Breite, Höhe.
+const rechteck = (x, y, breite, hoehe) => [punkt(x, y), punkt(x + breite, y), punkt(x + breite, y + hoehe), punkt(x, y + hoehe), punkt(x, y)];
+// Objekte, wie der Editor sie anlegt.
+let nr = 0;
+const flaeche = (typ, ring, mehr = {}) => ({ id: "o" + ++nr, typ, art: "flaeche", coords: ring, ...mehr });
+const baum = (x, y, mehr = {}) => ({ id: "o" + ++nr, typ: "baum", art: "kreis", center: punkt(x, y), radius: 3, ...mehr });
+const restRasen = (form, mehr = {}) => ({ id: "o" + ++nr, typ: "rasen", art: "flaeche", rest: true, multi: form, ...mehr });
+// Das Grundstück: 50 m × 20 m = 1.000 m² (als Form: ein Vieleck mit einem Ring).
+const GRUNDSTUECK = [[rechteck(0, 0, 50, 20)]];
+// Kleine Helfer zum Ablesen der Bilanz.
+const teil = (bilanz, id) => bilanz.teile.find((x) => x.id === id) || { qm: 0, prozent: 0, anteil: 0 };
+const kurz = (bilanz) => bilanz.teile.map((x) => `${x.id} ${x.qm} m² ${x.prozent} %`).join(" | ") + ` | ${bilanz.baeume} Bäume | gesamt ${bilanz.gesamt}`;
+const summe = (liste) => liste.reduce((s, x) => s + x, 0);
+const etwa = (a, soll, spiel = 0.01) => Math.abs(a - soll) <= spiel;
+const kopie = (x) => JSON.parse(JSON.stringify(x));
+// Eine Verschneidung, die immer scheitert.
+const KAPUTT = { difference: () => { throw new Error("kaputt"); }, intersection: () => { throw new Error("kaputt"); } };
+
+// -------------------------------------------------------------------------
+// Typen und Gruppen
+// -------------------------------------------------------------------------
+pruefe("Gruppen in fester Reihenfolge: Bebaut – Befestigt – Wasser – Grün – Noch offen", t.GRUPPEN.map((g) => g.id + ":" + g.name).join(" ") === "bebaut:Bebaut befestigt:Befestigt wasser:Wasser gruen:Grün offen:Noch offen");
+const zuordnung = { haus: "bebaut", gartenhaus: "bebaut", gewaechshaus: "bebaut", carport: "bebaut", terrasse: "befestigt", weg: "befestigt", stellplatz: "befestigt", pool: "wasser", rasen: "gruen", beet: "gruen" };
+pruefe("jeder Flächen-Typ gehört zur vereinbarten Gruppe", Object.entries(zuordnung).every(([typ, gruppe]) => t.gruppeVon({ typ }) === gruppe), Object.keys(zuordnung).filter((typ) => t.gruppeVon({ typ }) !== zuordnung[typ]).join(", "));
+pruefe("jeder Typ nennt eine Gruppe, die es gibt", Object.values(t.TYPEN).every((typ) => t.GRUPPEN.some((g) => g.id === typ.gruppe)));
+pruefe("unbekannter Typ (auch ein Name wie „toString“): Gruppe „Befestigt“, Rang in der Mitte", t.gruppeVon({ typ: "sandkasten" }) === "befestigt" && t.gruppeVon({ typ: "toString" }) === "befestigt" && t.rangVon({ typ: "sandkasten" }) === 2 && t.rangVon({ typ: "toString" }) === 2);
+pruefe("Stapelfolge wie bisher: Rasen < Beet < Terrasse < Pool < Haus < Baum", ["rasen", "beet", "terrasse", "pool", "haus", "baum"].map((typ) => t.rangVon({ typ })).join() === "0,1,2,3,4,5");
+
+// -------------------------------------------------------------------------
+// Ganze Zahlen, die genau aufgehen (Verfahren der größten Reste)
+// -------------------------------------------------------------------------
+pruefe("drei gleiche Teile von 100: 34 + 33 + 33 (einfaches Runden ergäbe 99)", gleich(b.verteileGanzzahlig([1 / 3, 1 / 3, 1 / 3], 100), [34, 33, 33]), b.verteileGanzzahlig([1 / 3, 1 / 3, 1 / 3], 100).join("+"));
+pruefe("… und von 2.146 m²: 716 + 715 + 715 (einfaches Runden ergäbe 2.145)", gleich(b.verteileGanzzahlig([1 / 3, 1 / 3, 1 / 3], 2146), [716, 715, 715]));
+pruefe("der größte Nachkommarest bekommt den fehlenden Zähler: 20 % und 80 % von 2.146 = 429 + 1.717", gleich(b.verteileGanzzahlig([0.2, 0.8], 2146), [429, 1717]));
+pruefe("einfaches Runden ergäbe hier 101: 33,5 + 33,5 + 33 wird 34 + 33 + 33", gleich(b.verteileGanzzahlig([0.335, 0.335, 0.33], 100), [34, 33, 33]) && Math.round(33.5) + Math.round(33.5) + 33 === 101, b.verteileGanzzahlig([0.335, 0.335, 0.33], 100).join("+"));
+pruefe("ein Teil ohne Anteil bekommt nie etwas ab", gleich(b.verteileGanzzahlig([0.5, 0, 0.5], 101), [51, 0, 50]));
+pruefe("ein sehr kleiner Teil kann 0 bekommen – die Summe stimmt trotzdem", gleich(b.verteileGanzzahlig([0.999, 0.001], 100), [100, 0]));
+// Viele zufällige Aufteilungen (feste Zufallsfolge, damit der Test wiederholbar ist).
+let saat = 42;
+const zufall = () => (saat = (saat * 1103515245 + 12345) % 2147483648) / 2147483648;
+let aufgegangen = true, nahDran = true;
+for (let lauf = 0; lauf < 500; lauf++) {
+  const roh = Array.from({ length: 2 + Math.floor(zufall() * 4) }, () => (zufall() < 0.2 ? 0 : zufall()));
+  if (summe(roh) === 0) continue;
+  const anteile = roh.map((x) => x / summe(roh));
+  for (const gesamt of [100, 2146, 7]) {
+    const ganze = b.verteileGanzzahlig(anteile, gesamt);
+    if (summe(ganze) !== gesamt || ganze.some((x) => !Number.isInteger(x) || x < 0)) aufgegangen = false;
+    if (ganze.some((x, i) => Math.abs(x - anteile[i] * gesamt) >= 1 || (anteile[i] === 0 && x !== 0))) nahDran = false;
+  }
+}
+pruefe("500 zufällige Aufteilungen: Die ganzen Zahlen ergeben immer genau die Summe", aufgegangen);
+pruefe("… und jede liegt weniger als 1 neben dem genauen Wert", nahDran);
+
+// -------------------------------------------------------------------------
+// Flächenbilanz
+// -------------------------------------------------------------------------
+let bilanz = b.berechneBilanz(GRUNDSTUECK, [], 1000);
+pruefe("leerer Garten: alles „Noch offen“ (1.000 m², 100 %), sonst keine Gruppe", gleich(bilanz.teile.map((x) => [x.id, x.name, x.qm, x.prozent]), [["offen", "Noch offen", 1000, 100]]) && bilanz.gesamt === 1000 && bilanz.baeume === 0, kurz(bilanz));
+
+// Haus 10 × 10 m, dazu der Rest-Rasen
+const haus = flaeche("haus", rechteck(5, 5, 10, 10));
+let rasen = restRasen(b.freieFlaeche(GRUNDSTUECK, [haus]));
+bilanz = b.berechneBilanz(GRUNDSTUECK, [haus, rasen], 1000);
+pruefe("Haus + Rest-Rasen: Bebaut 100 m² (10 %), Grün 900 m² (90 %) – „Noch offen“ fehlt (kein Rechenrest)", gleich(bilanz.teile.map((x) => [x.id, x.qm, x.prozent]), [["bebaut", 100, 10], ["gruen", 900, 90]]), kurz(bilanz));
+pruefe("Gruppen ohne Anteil werden ausgelassen", bilanz.teile.every((x) => x.anteil > 0) && !bilanz.teile.some((x) => ["befestigt", "wasser", "offen"].includes(x.id)));
+pruefe("die Anteile ergeben zusammen 1", etwa(summe(bilanz.teile.map((x) => x.anteil)), 1, 1e-9));
+
+// Die m² beziehen sich auf die Grundstücksfläche der App, nicht auf das Maß der Karte
+bilanz = b.berechneBilanz(GRUNDSTUECK, [haus, rasen], 2146.3);
+pruefe("m² beziehen sich auf die angegebene Grundstücksfläche: 10 % von 2.146 = 215, Rest 1.931 – zusammen genau 2.146", bilanz.gesamt === 2146 && teil(bilanz, "bebaut").qm === 215 && teil(bilanz, "gruen").qm === 1931 && summe(bilanz.teile.map((x) => x.qm)) === 2146 && summe(bilanz.teile.map((x) => x.prozent)) === 100, kurz(bilanz));
+bilanz = b.berechneBilanz(GRUNDSTUECK, [haus], null);
+pruefe("fehlt die Grundstücksfläche, gilt die Fläche auf der Karte (1.000 m²)", bilanz.gesamt === 1000 && teil(bilanz, "bebaut").qm === 100 && teil(bilanz, "offen").qm === 900, kurz(bilanz));
+
+// Überlappungen: Es zählt, was auf der Karte oben liegt
+const terrasse = flaeche("terrasse", rechteck(0, 0, 10, 10));
+const pool = flaeche("pool", rechteck(5, 0, 10, 10)); // zur Hälfte auf der Terrasse
+const haus2 = flaeche("haus", rechteck(10, 0, 10, 10)); // zur Hälfte auf dem Pool
+const beet = flaeche("beet", rechteck(15, 0, 10, 10)); // zur Hälfte unter dem Haus
+const rasenGanz = flaeche("rasen", rechteck(0, 0, 50, 20)); // von Hand über alles gezogen
+const stapel = [rasenGanz, terrasse, pool, haus2, beet];
+bilanz = b.berechneBilanz(GRUNDSTUECK, stapel, 1000);
+pruefe("Überlappung: Haus vor Pool vor Terrasse vor Beet vor Rasen – Bebaut 100, Befestigt 50, Wasser 50, Grün 800", gleich(bilanz.teile.map((x) => [x.id, x.qm, x.prozent]), [["bebaut", 100, 10], ["befestigt", 50, 5], ["wasser", 50, 5], ["gruen", 800, 80]]), kurz(bilanz));
+pruefe("… unabhängig von der Reihenfolge, in der die Objekte angelegt wurden", gleich(b.berechneBilanz(GRUNDSTUECK, [...stapel].reverse(), 1000), bilanz) && gleich(b.berechneBilanz(GRUNDSTUECK, [pool, beet, rasenGanz, haus2, terrasse], 1000), bilanz));
+pruefe("die Objektliste wird beim Rechnen nicht verändert", gleich(stapel.map((o) => o.typ), ["rasen", "terrasse", "pool", "haus", "beet"]));
+bilanz = b.berechneBilanz(GRUNDSTUECK, [flaeche("beet", rechteck(0, 0, 10, 10)), flaeche("rasen", rechteck(5, 0, 10, 10))], 1000);
+pruefe("Beet und Rasen überlappen: zusammen 150 m² Grün (nichts doppelt gezählt), 850 m² offen", teil(bilanz, "gruen").qm === 150 && teil(bilanz, "offen").qm === 850, kurz(bilanz));
+
+// Beschneiden auf das Grundstück
+bilanz = b.berechneBilanz(GRUNDSTUECK, [flaeche("terrasse", rechteck(-10, 5, 20, 10)), flaeche("haus", rechteck(60, 0, 10, 10))], 1000);
+pruefe("was außerhalb des Grundstücks liegt, zählt nicht: halbe Terrasse = 100 m², Haus ganz draußen = keine Gruppe „Bebaut“", gleich(bilanz.teile.map((x) => [x.id, x.qm]), [["befestigt", 100], ["offen", 900]]), kurz(bilanz));
+bilanz = b.berechneBilanz(GRUNDSTUECK, [flaeche("stellplatz", rechteck(-5, -5, 60, 30))], 1000);
+pruefe("eine Fläche über das ganze Grundstück hinaus: 100 % Befestigt, nichts offen", gleich(bilanz.teile.map((x) => [x.id, x.qm, x.prozent]), [["befestigt", 1000, 100]]), kurz(bilanz));
+
+// Mehrere Flurstücke (hier mit einer Lücke dazwischen, z. B. einem Weg)
+const ZWEI = [[rechteck(0, 0, 20, 25)], [rechteck(30, 0, 20, 25)]];
+const ueberBeide = flaeche("haus", rechteck(15, 0, 20, 10)); // 5 m links, 10 m Lücke, 5 m rechts
+bilanz = b.berechneBilanz(ZWEI, [ueberBeide], 1000);
+pruefe("zwei Flurstücke: Ein Haus über beide zählt nur mit den Teilen auf den Flurstücken (100 von 1.000 m²)", gleich(bilanz.teile.map((x) => [x.id, x.qm, x.prozent]), [["bebaut", 100, 10], ["offen", 900, 90]]), kurz(bilanz));
+rasen = restRasen(b.freieFlaeche(ZWEI, [ueberBeide]));
+pruefe("zwei Flurstücke: Der Rest-Rasen liegt auf beiden (900 m² in 2 Stücken)", rasen.multi.length === 2 && etwa(b.formFlaeche(rasen.multi), 900), `${rasen.multi.length} Stücke, ${b.formFlaeche(rasen.multi).toFixed(2)} m²`);
+
+// Zahlen, die genau aufgehen
+const drittel = [flaeche("haus", rechteck(0, 0, 10, 10)), flaeche("terrasse", rechteck(10, 0, 10, 10)), flaeche("rasen", rechteck(20, 0, 10, 10))];
+bilanz = b.berechneBilanz([[rechteck(0, 0, 30, 10)]], drittel, 2146);
+pruefe("drei gleiche Teile: Die Prozente ergeben genau 100 (je 33 oder 34 – einfaches Runden ergäbe 99)", summe(bilanz.teile.map((x) => x.prozent)) === 100 && bilanz.teile.length === 3 && bilanz.teile.every((x) => x.prozent === 33 || x.prozent === 34), kurz(bilanz));
+pruefe("… und die m² genau die Grundstücksfläche (je 715 oder 716 – einfaches Runden ergäbe 2.145)", summe(bilanz.teile.map((x) => x.qm)) === 2146 && bilanz.teile.every((x) => x.qm === 715 || x.qm === 716), kurz(bilanz));
+let immerGenau = true;
+for (const gesamt of [1, 7, 99, 100, 101, 999, 2146, 2149]) {
+  const x = b.berechneBilanz(GRUNDSTUECK, [haus, terrasse, pool, flaeche("beet", rechteck(30, 3, 7, 3)), flaeche("rasen", rechteck(20, 10, 13, 7))], gesamt);
+  if (summe(x.teile.map((y) => y.qm)) !== gesamt || summe(x.teile.map((y) => y.prozent)) !== 100 || x.gesamt !== gesamt) immerGenau = false;
+}
+pruefe("gemischter Garten, verschiedene Grundstücksflächen: m² ergeben immer genau die Fläche, Prozente genau 100", immerGenau);
+
+// Bäume: gezählt, nicht gemessen
+const mitBaeumen = [haus, baum(30, 10), baum(40, 10), baum(45, 15)];
+bilanz = b.berechneBilanz(GRUNDSTUECK, mitBaeumen, 1000);
+pruefe("Bäume werden gezählt (3), haben aber keine Fläche: Bebaut 100, offen 900", bilanz.baeume === 3 && gleich(bilanz.teile.map((x) => [x.id, x.qm]), [["bebaut", 100], ["offen", 900]]), kurz(bilanz));
+pruefe("ein Baum auf dem Haus nimmt dem Haus nichts weg", teil(b.berechneBilanz(GRUNDSTUECK, [haus, baum(10, 10)], 1000), "bebaut").qm === 100);
+
+// Unbekannte Typen
+bilanz = b.berechneBilanz(GRUNDSTUECK, [flaeche("sandkasten", rechteck(0, 0, 10, 10)), flaeche("pool", rechteck(5, 0, 10, 10)), flaeche("rasen", rechteck(0, 0, 20, 20))], 1000);
+pruefe("unbekannter Typ zählt als „Befestigt“ – über dem Rasen, unter dem Pool: Befestigt 50, Wasser 100, Grün 250", gleich(bilanz.teile.map((x) => [x.id, x.qm]), [["befestigt", 50], ["wasser", 100], ["gruen", 250], ["offen", 600]]), kurz(bilanz));
+
+// Der Rest-Rasen in der Bilanz, schräge Flächen, gemeinsame Kanten
+const schraeg = flaeche("haus", [punkt(-3, 4), punkt(12.345, -2.5), punkt(17.89, 9.1), punkt(4.2, 13.7), punkt(-3, 4)]); // ragt über zwei Grundstückskanten
+rasen = restRasen(b.freieFlaeche(GRUNDSTUECK, [schraeg, terrasse]));
+bilanz = b.berechneBilanz(GRUNDSTUECK, [schraeg, terrasse, rasen], 2146);
+pruefe("schräges Haus über die Grundstücksgrenze + Terrasse + Rest-Rasen: alles vergeben, „Noch offen“ erscheint nicht", gleich(bilanz.teile.map((x) => x.id), ["bebaut", "befestigt", "gruen"]) && summe(bilanz.teile.map((x) => x.qm)) === 2146, kurz(bilanz));
+// (Anteil einer Form am Grundstück, beide mit demselben Bezugs-Breitengrad gemessen.)
+const anteilVon = (form, grundstueck = GRUNDSTUECK) => b.formFlaeche(form, LAT0) / b.formFlaeche(grundstueck, LAT0);
+pruefe("… die Fläche des Rest-Rasens passt zu seinem Anteil in der Bilanz", etwa(anteilVon(rasen.multi), teil(bilanz, "gruen").anteil, 1e-9), `${anteilVon(rasen.multi)} gegen ${teil(bilanz, "gruen").anteil}`);
+// Wie im Kataster: Gebäude an der Grundstücksgrenze, Wand an Wand, dazu eine deckungsgleiche Fläche
+const anDerGrenze = flaeche("haus", [punkt(0, 0), punkt(30, 0), punkt(27, 8), punkt(4, 6), punkt(0, 0)]);
+const wandAnWand = flaeche("carport", [punkt(27, 8), punkt(4, 6), punkt(5, 15), punkt(26, 16), punkt(27, 8)]);
+const deckungsgleich = flaeche("terrasse", kopie(wandAnWand.coords));
+const quer = flaeche("weg", [punkt(-5, 12), punkt(55, 3), punkt(55, 5), punkt(-5, 14), punkt(-5, 12)]); // schräg über alles
+const kanten = [anDerGrenze, wandAnWand, deckungsgleich, quer];
+rasen = restRasen(b.freieFlaeche(GRUNDSTUECK, kanten));
+bilanz = b.berechneBilanz(GRUNDSTUECK, [...kanten, rasen], 1000);
+pruefe("Gebäude an der Grenze, Wand an Wand, deckungsgleiche Terrasse, schräger Weg + Rest-Rasen: berechenbar, nichts offen, Summen stimmen", gleich(bilanz.teile.map((x) => x.id), ["bebaut", "befestigt", "gruen"]) && summe(bilanz.teile.map((x) => x.qm)) === 1000 && summe(bilanz.teile.map((x) => x.prozent)) === 100 && etwa(anteilVon(rasen.multi), teil(bilanz, "gruen").anteil, 1e-9), kurz(bilanz));
+bilanz = b.berechneBilanz(GRUNDSTUECK, kanten, 1000);
+pruefe("… ohne Rest-Rasen ist dieselbe Fläche „Noch offen“", gleich(bilanz.teile.map((x) => x.id), ["bebaut", "befestigt", "offen"]) && etwa(anteilVon(rasen.multi), teil(bilanz, "offen").anteil, 1e-9), kurz(bilanz));
+
+// Rechenreste: Was ganz verdeckt ist, hat keinen Anteil – auch keinen winzigen
+bilanz = b.berechneBilanz(GRUNDSTUECK, [haus, flaeche("terrasse", rechteck(7, 7, 3, 3)), flaeche("pool", kopie(haus.coords))], 1000);
+pruefe("Terrasse ganz unter dem Haus, Pool deckungsgleich darunter: weder „Befestigt“ noch „Wasser“ (kein Rechenrest)", gleich(bilanz.teile.map((x) => [x.id, x.qm]), [["bebaut", 100], ["offen", 900]]), kurz(bilanz));
+bilanz = b.berechneBilanz(GRUNDSTUECK, [schraeg, flaeche("terrasse", [punkt(2, 4), punkt(10, 1), punkt(13, 8), punkt(5, 11), punkt(2, 4)]), flaeche("beet", [punkt(3, 5), punkt(9, 3), punkt(11, 7), punkt(3, 5)])], 1000);
+pruefe("… dasselbe mit schrägen Flächen: Terrasse und Beet liegen ganz unter dem Haus", gleich(bilanz.teile.map((x) => x.id), ["bebaut", "offen"]), kurz(bilanz));
+// Ein Fall, in dem wirklich ein Rechenrest entsteht (ohne die Grenze im Baustein erschiene „Wasser“
+// mit 0,0000000000002 m²): schiefes Grundstück, der Pool liegt ganz daneben.
+const SCHIEF = [[[punkt(0, 0), punkt(37.3, 4.1), punkt(46.2, 28.7), punkt(21.4, 47.9), punkt(-6.3, 22.2), punkt(0, 0)]]];
+const daneben = flaeche("pool", [punkt(-2.6, 34), punkt(-0.2, 53.1), punkt(-7.6, 54), punkt(-9.9, 34.9), punkt(-2.6, 34)]);
+bilanz = b.berechneBilanz(SCHIEF, [daneben], 2146);
+pruefe("schiefes Grundstück, Pool ganz daneben: kein „Wasser“ – ein Rechenrest zählt nicht als Anteil", gleich(bilanz.teile.map((x) => [x.id, x.qm, x.prozent]), [["offen", 2146, 100]]), kurz(bilanz));
+bilanz = b.berechneBilanz(GRUNDSTUECK, [flaeche("beet", rechteck(1, 1, 0.5, 0.5))], 1000);
+pruefe("ein kleines Beet (0,25 m²) ist kein Rechenrest: „Grün“ erscheint (0 m², 0 %), die Summen stimmen", bilanz.teile.some((x) => x.id === "gruen") && summe(bilanz.teile.map((x) => x.qm)) === 1000 && summe(bilanz.teile.map((x) => x.prozent)) === 100, kurz(bilanz));
+
+// Störungen
+let abgestuerzt = "";
+try { bilanz = b.berechneBilanz(GRUNDSTUECK, [haus, terrasse, baum(1, 1)], 1000, KAPUTT); } catch (fehler) { abgestuerzt = String(fehler); }
+pruefe("scheitert die Verschneidung, stürzt die Bilanz nicht ab: keine Teile (statt falscher Zahlen), Gesamtfläche und Bäume bleiben", abgestuerzt === "" && bilanz.teile.length === 0 && bilanz.gesamt === 1000 && bilanz.baeume === 1, abgestuerzt || kurz(bilanz));
+bilanz = b.berechneBilanz(null, [haus, baum(1, 1)], 1000);
+pruefe("ohne Grundstücksfläche: keine Teile, aber Gesamtfläche und Bäume", bilanz.teile.length === 0 && bilanz.gesamt === 1000 && bilanz.baeume === 1, kurz(bilanz));
+
+// -------------------------------------------------------------------------
+// Rest-Rasen
+// -------------------------------------------------------------------------
+pruefe("istRestRasen: nur ein Rasen mit „rest: true“", b.istRestRasen(restRasen(GRUNDSTUECK)) && !b.istRestRasen(flaeche("rasen", rechteck(0, 0, 5, 5))) && !b.istRestRasen(flaeche("rasen", rechteck(0, 0, 5, 5), { rest: "ja" })) && !b.istRestRasen(flaeche("haus", rechteck(0, 0, 5, 5), { rest: true })) && !b.istRestRasen(baum(1, 1, { rest: true })));
+
+let frei = b.freieFlaeche(GRUNDSTUECK, [haus, baum(30, 10)]);
+pruefe("freie Fläche = Grundstück minus Flächen; Bäume zählen nicht (900 m², das Haus als Loch)", etwa(b.formFlaeche(frei), 900) && frei.length === 1 && frei[0].length === 2, `${b.formFlaeche(frei).toFixed(3)} m²`);
+pruefe("ohne Objekte ist das ganze Grundstück frei", etwa(b.formFlaeche(b.freieFlaeche(GRUNDSTUECK, [])), 1000));
+pruefe("nichts mehr frei: leere Form", gleich(b.freieFlaeche(GRUNDSTUECK, [flaeche("terrasse", rechteck(-1, -1, 52, 22))]), []));
+// Fast alles belegt: Nur eine Ecke von 2 cm × 2 cm (4 cm²) bzw. 10 cm × 10 cm (100 cm²) bleibt frei.
+const bisAuf = (ecke) => flaeche("stellplatz", [punkt(-1, -1), punkt(51, -1), punkt(51, 21), punkt(ecke, 21), punkt(ecke, 20 - ecke), punkt(-1, 20 - ecke), punkt(-1, -1)]);
+pruefe("ein hauchdünner Rest (4 cm²) gilt als „nichts frei“; ein kleines Stück (100 cm²) bleibt frei", gleich(b.freieFlaeche(GRUNDSTUECK, [bisAuf(0.02)]), []) && etwa(b.formFlaeche(b.freieFlaeche(GRUNDSTUECK, [bisAuf(0.1)])), 0.01, 1e-6));
+pruefe("nicht berechenbar (kein Grundstück, gescheiterte Verschneidung): null – nicht „nichts frei“", b.freieFlaeche(null, [haus]) === null && b.freieFlaeche([], [haus]) === null && b.freieFlaeche(GRUNDSTUECK, [haus], KAPUTT) === null);
+
+// Nachführen
+rasen = restRasen(b.freieFlaeche(GRUNDSTUECK, [haus]), { id: "rest" });
+const neueTerrasse = flaeche("terrasse", rechteck(20, 5, 10, 5)); // 50 m² mitten im Rasen
+const vonHand = flaeche("rasen", rechteck(40, 0, 10, 10)); // von Hand gezeichneter Rasen, 100 m²
+let liste = [haus, rasen, baum(35, 15), neueTerrasse, vonHand];
+const listeVorher = kopie(liste);
+let danach = b.mitAktuellemRestRasen(liste, GRUNDSTUECK);
+let neuerRasen = danach.find(b.istRestRasen);
+pruefe("neue Terrasse und von Hand gezeichneter Rasen: Der Rest-Rasen schrumpft um beide (900 -> 750 m²), der Baum ändert nichts", etwa(b.formFlaeche(neuerRasen.multi), 750), `${b.formFlaeche(neuerRasen.multi).toFixed(3)} m²`);
+pruefe("… er bleibt dasselbe Objekt (Kennung, Typ, Kennzeichnung) an derselben Stelle der Liste", neuerRasen.id === "rest" && neuerRasen.typ === "rasen" && neuerRasen.art === "flaeche" && neuerRasen.rest === true && danach.indexOf(neuerRasen) === 1 && danach.length === 5);
+pruefe("… alle anderen Objekte bleiben unberührt, der von Hand gezeichnete Rasen bleibt ein gewöhnliches Objekt", danach.filter((o) => o !== neuerRasen).every((o) => liste.includes(o)) && danach[4] === vonHand && !("rest" in vonHand) && !("multi" in vonHand));
+pruefe("… die übergebene Liste und ihre Objekte werden nicht verändert", gleich(liste, listeVorher));
+bilanz = b.berechneBilanz(GRUNDSTUECK, danach, 1000);
+pruefe("… die Bilanz dazu: Bebaut 100, Befestigt 50, Grün 850, nichts offen", gleich(bilanz.teile.map((x) => [x.id, x.qm]), [["bebaut", 100], ["befestigt", 50], ["gruen", 850]]) && bilanz.baeume === 1, kurz(bilanz));
+// Terrasse wieder weg: Der Rasen wächst zurück
+const ohneTerrasse = b.mitAktuellemRestRasen(danach.filter((o) => o !== neueTerrasse), GRUNDSTUECK);
+pruefe("Terrasse gelöscht: Der Rest-Rasen wächst zurück (800 m²)", etwa(b.formFlaeche(ohneTerrasse.find(b.istRestRasen).multi), 800));
+pruefe("gleicher Stand, noch einmal gerechnet: dieselbe Form", gleich(b.mitAktuellemRestRasen(ohneTerrasse, GRUNDSTUECK), ohneTerrasse));
+
+// Nichts mehr frei
+const allesBelegt = [haus, rasen, flaeche("stellplatz", rechteck(-1, -1, 52, 22))];
+danach = b.mitAktuellemRestRasen(allesBelegt, GRUNDSTUECK);
+pruefe("bleibt nichts frei, fällt der Rest-Rasen weg – die anderen Objekte bleiben", danach.length === 2 && !danach.some(b.istRestRasen) && danach[0] === haus && allesBelegt.length === 3);
+
+// Ohne Rest-Rasen entsteht keiner von selbst
+liste = [haus, vonHand, baum(1, 1)];
+pruefe("ohne Rest-Rasen bleibt die Liste, wie sie ist (es entsteht keiner von selbst)", b.mitAktuellemRestRasen(liste, GRUNDSTUECK) === liste);
+
+// Gescheiterte Verschneidung: nichts geht verloren
+liste = [haus, rasen, neueTerrasse];
+danach = b.mitAktuellemRestRasen(liste, GRUNDSTUECK, KAPUTT);
+pruefe("scheitert die Verschneidung, bleibt der Rest-Rasen in seiner bisherigen Form – nichts geht verloren", danach === liste && danach[1] === rasen && etwa(b.formFlaeche(danach[1].multi), 900));
+pruefe("… dasselbe ohne bekannte Grundstücksfläche", b.mitAktuellemRestRasen(liste, null) === liste);
+
+// Rest-Rasen aus einer fremden Datei: mit einfachem Umriss statt „multi“
+const fremd = flaeche("rasen", rechteck(0, 0, 5, 5), { rest: true, id: "fremd" });
+danach = b.mitAktuellemRestRasen([haus, fremd], GRUNDSTUECK);
+pruefe("Rest-Rasen mit einfachem Umriss (fremde Datei): bekommt seine richtige Form als zusammengesetzte Fläche", danach[1].id === "fremd" && !("coords" in danach[1]) && etwa(b.formFlaeche(danach[1].multi), 900) && "coords" in fremd);
+
+// -------------------------------------------------------------------------
+// Ältere Gärten umstellen (beim Öffnen)
+// -------------------------------------------------------------------------
+const alterRasenA = { id: "a", typ: "rasen", art: "flaeche", multi: b.freieFlaeche(GRUNDSTUECK, [haus]) };
+const alterRasenB = { id: "b", typ: "rasen", art: "flaeche", multi: [[rechteck(30, 0, 5, 5)]] };
+const einBaum = baum(20, 10);
+let alt = [haus, alterRasenA, einBaum, alterRasenB, vonHand];
+const altVorher = kopie(alt);
+let umgestellt = b.mitEinemRestRasen(alt);
+pruefe("älterer Garten: Der erste Rasen mit zusammengesetzter Fläche wird der Rest-Rasen", umgestellt.filter(b.istRestRasen).length === 1 && umgestellt.find(b.istRestRasen).id === "a" && gleich(umgestellt.find(b.istRestRasen).multi, alterRasenA.multi));
+pruefe("… weitere solche Rasen fallen weg; Haus, Baum und der von Hand gezeichnete Rasen bleiben", gleich(umgestellt.map((o) => o.id), [haus.id, "a", einBaum.id, vonHand.id]) && umgestellt[0] === haus && umgestellt[2] === einBaum && umgestellt[3] === vonHand && !("rest" in umgestellt[3]));
+pruefe("… die übergebene Liste wird nicht verändert (Öffnen allein schreibt nichts)", gleich(alt, altVorher) && !("rest" in alterRasenA));
+pruefe("… ein zweites Umstellen ändert nichts mehr", gleich(b.mitEinemRestRasen(umgestellt), umgestellt));
+// Danach gilt das Nachführen: Ein alter Rasen lag noch unter einer später gezeichneten Terrasse
+alt = [haus, alterRasenA, neueTerrasse];
+danach = b.mitAktuellemRestRasen(b.mitEinemRestRasen(alt), GRUNDSTUECK);
+pruefe("… und danach passt er sich an: Der alte Rasen (900 m²) lag unter einer später gezeichneten Terrasse – jetzt 850 m²", etwa(b.formFlaeche(danach.find(b.istRestRasen).multi), 850), `${b.formFlaeche(danach.find(b.istRestRasen).multi).toFixed(3)} m²`);
+
+const restEins = restRasen([[rechteck(0, 0, 5, 5)]], { id: "eins" });
+const restZwei = restRasen([[rechteck(10, 0, 5, 5)]], { id: "zwei" });
+umgestellt = b.mitEinemRestRasen([haus, restEins, alterRasenB, restZwei]);
+pruefe("mehrere gekennzeichnete Rest-Rasen (Datei von anderswo): Der erste bleibt, die anderen fallen weg", gleich(umgestellt.map((o) => o.id), [haus.id, "eins", "b"]) && umgestellt[1] === restEins);
+pruefe("… ein Rasen ohne Kennzeichnung bleibt dabei ein gewöhnliches Objekt", umgestellt[2] === alterRasenB && !("rest" in umgestellt[2]));
+const hausMitKennzeichen = flaeche("haus", rechteck(0, 0, 5, 5), { rest: true, id: "h" });
+const baumMitKennzeichen = baum(3, 3, { rest: true, id: "k" });
+umgestellt = b.mitEinemRestRasen([hausMitKennzeichen, baumMitKennzeichen, alterRasenA]);
+pruefe("Kennzeichnung an einem Haus oder Baum: Sie wird entfernt, das Objekt bleibt – der Rest-Rasen ist der Rasen", gleich(umgestellt.map((o) => [o.id, o.typ, o.rest]), [["h", "haus", undefined], ["k", "baum", undefined], ["a", "rasen", true]]) && !("rest" in umgestellt[0]) && gleich(umgestellt[0].coords, hausMitKennzeichen.coords) && hausMitKennzeichen.rest === true);
+liste = [haus, vonHand, einBaum];
+pruefe("Garten ohne zusammengesetzten Rasen: Es entsteht kein Rest-Rasen, nichts fällt weg", gleich(b.mitEinemRestRasen(liste), liste) && gleich(b.mitEinemRestRasen([]), []));
+
+// -------------------------------------------------------------------------
+// Amtliche Fläche
+// -------------------------------------------------------------------------
+pruefe("amtliche Fläche: Summe über alle Flurstücke", b.amtlicheFlaecheVon([{ amtlicheFlaeche: 2149 }]) === 2149 && b.amtlicheFlaecheVon([{ amtlicheFlaeche: 2149 }, { amtlicheFlaeche: 351.5 }]) === 2500.5);
+pruefe("… ist sie für ein Flurstück unbekannt, gibt es keine (null)", b.amtlicheFlaecheVon([{ amtlicheFlaeche: 2149 }, { amtlicheFlaeche: null }]) === null && b.amtlicheFlaecheVon([{}]) === null && b.amtlicheFlaecheVon([{ amtlicheFlaeche: "2149" }]) === null && b.amtlicheFlaecheVon([{ amtlicheFlaeche: 0 }]) === null && b.amtlicheFlaecheVon([]) === null && b.amtlicheFlaecheVon(null) === null);
+pruefe("genannt wird sie nur, wenn sie gerundet von der gerechneten Fläche abweicht (2.146 gegen 2.149)", b.abweichendeAmtlicheFlaeche([{ amtlicheFlaeche: 2149 }], 2146.3) === 2149 && b.abweichendeAmtlicheFlaeche([{ amtlicheFlaeche: 2149 }], 2146) === 2149);
+pruefe("… nicht bei gleicher Zahl (2.149 gegen 2.149,4 bzw. 2.148,6) und nicht, wenn sie unbekannt ist", b.abweichendeAmtlicheFlaeche([{ amtlicheFlaeche: 2149 }], 2149.4) === null && b.abweichendeAmtlicheFlaeche([{ amtlicheFlaeche: 2149 }], 2148.6) === null && b.abweichendeAmtlicheFlaeche([{ amtlicheFlaeche: null }], 2146) === null);
+
+// -------------------------------------------------------------------------
+// Was die Bausteine nach außen anbieten
+// -------------------------------------------------------------------------
+const erwartet = ["abweichendeAmtlicheFlaeche", "amtlicheFlaecheVon", "berechneBilanz", "formFlaeche", "freieFlaeche", "istRestRasen", "mitAktuellemRestRasen", "mitEinemRestRasen", "verteileGanzzahlig"];
+pruefe("alle Funktionen, die Editor und Oberfläche brauchen, sind vorhanden", erwartet.every((name) => typeof b[name] === "function") && typeof t.rangVon === "function" && typeof t.gruppeVon === "function" && typeof t.TYPEN === "object", erwartet.filter((name) => typeof b[name] !== "function").join(", "));
+
+console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);
+process.exit(bad ? 1 : 0);

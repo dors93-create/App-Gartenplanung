@@ -13,6 +13,15 @@
 //       ganzes Objekt am gefüllten Griff verschieben.
 //     - "Löschen" (rot) entfernt das Objekt.
 //
+//   Rest-Rasen: „Restfläche als Rasen“ (und „Automatisch erfassen“) legt
+//   einen Rasen an, der den freien Teil des Grundstücks füllt und sich nach
+//   jeder Änderung selbst anpasst. Er hat deshalb keine Griffe.
+//
+//   Flächenbilanz: Oben zeigt eine Karte, wie sich das Grundstück aufteilt
+//   (bebaut, befestigt, Wasser, Grün, noch offen) – immer auf aktuellem Stand.
+//   Gerechnet wird beides in bilanz.js, angezeigt wird die Bilanz von
+//   bilanzkarte.js.
+//
 // Die Griffe sind native, ziehbare MapLibre-Marker – das funktioniert
 // zuverlässig auf Touch (Handy) und Maus.
 //
@@ -25,31 +34,17 @@ import maplibregl from "maplibre-gl";
 import polygonClipping from "polygon-clipping";
 import { erfasseGebaeude } from "./bestand.js";
 import { speichereGarten } from "./gaerten.js";
-
-// -------------------------------------------------------------------------
-// Objekt-Typen: Name, Art (Fläche oder Kreis), Farben und Rang.
-// Der „rang“ legt die Stapelfolge auf der Karte fest: kleine Werte liegen
-// unten, große oben (Rasen ganz unten, Bäume ganz oben). So verdeckt ein
-// später angelegter Rasen weder Beete noch Terrassen oder Bäume.
-// -------------------------------------------------------------------------
-const TYPEN = {
-  haus: { name: "Haus", art: "flaeche", rang: 4, farbe: "#9aa0a6", rand: "#6b7280" },
-  gartenhaus: { name: "Gartenhaus", art: "flaeche", rang: 4, farbe: "#b08968", rand: "#8a6a4f" },
-  gewaechshaus: { name: "Gewächshaus", art: "flaeche", rang: 4, farbe: "#a9d6cf", rand: "#79b3aa" },
-  carport: { name: "Carport", art: "flaeche", rang: 4, farbe: "#aab2bd", rand: "#828c99" },
-  stellplatz: { name: "Stellplatz", art: "flaeche", rang: 2, farbe: "#bfc3c7", rand: "#9298a0" },
-  terrasse: { name: "Terrasse", art: "flaeche", rang: 2, farbe: "#caa472", rand: "#a07d4e" },
-  weg: { name: "Weg", art: "flaeche", rang: 2, farbe: "#cdbb98", rand: "#a3916f" },
-  pool: { name: "Pool", art: "flaeche", rang: 3, farbe: "#5bb0d8", rand: "#2f8fbf" },
-  beet: { name: "Beet", art: "flaeche", rang: 1, farbe: "#caa6d6", rand: "#9a6fb0" },
-  rasen: { name: "Rasen", art: "flaeche", rang: 0, farbe: "#8cc06a", rand: "#5fa03f" },
-  baum: { name: "Baum", art: "kreis", rang: 5, farbe: "#3f9b46", rand: "#2f7a34" },
-};
-
-// Rang eines Objekts (unbekannte Typen – etwa aus einer fremden Datei –
-// landen in der Mitte).
-const rangVon = (o) =>
-  Object.prototype.hasOwnProperty.call(TYPEN, o.typ) ? TYPEN[o.typ].rang : 2;
+// Objekt-Typen (Name, Art, Farben) und ihre Stapelfolge („rang“).
+import { TYPEN, rangVon } from "./typen.js";
+// Rest-Rasen: freie Fläche berechnen, nachführen, ältere Gärten umstellen.
+import {
+  freieFlaeche,
+  istRestRasen,
+  mitAktuellemRestRasen,
+  mitEinemRestRasen,
+} from "./bilanz.js";
+// Die Karte mit der Flächenbilanz (oben, solange der Editor offen ist).
+import { initBilanzKarte } from "./bilanzkarte.js";
 
 const BAUM_RADIUS = 3; // Standard-Radius eines neuen Baums in Metern
 
@@ -174,6 +169,10 @@ export function initEditor(map, optionen = {}) {
   const suchleiste = document.querySelector(".search");
   const gpPanel = document.getElementById("gp-panel");
 
+  // Die Karte mit der Flächenbilanz (oben; nur zu sehen, solange der Editor
+  // offen ist).
+  const bilanzKarte = initBilanzKarte();
+
   // Zustand
   let aktiv = false; // Editor offen?
   let modus = "neutral"; // "neutral"|"frei"|"rechteck"|"baum"|"bearbeiten"
@@ -189,7 +188,7 @@ export function initEditor(map, optionen = {}) {
   let sperreTimer = null; // schaltet danach den Doppelklick-Zoom wieder ein
   let sperreNr = 0; // laufende Nummer der Start-Sperre (ältere gelten nicht mehr)
   let chipEls = [];
-  let parcelGeom = null; // Grundstücksfläche (für „Restfläche als Rasen“)
+  let parcelGeom = null; // Grundstücksfläche (für Rest-Rasen und Flächenbilanz)
   let parcelsData = []; // die gewählten Flurstücke (für die Auto-Erfassung)
   let massMarker = []; // Beschriftungen (Seitenlängen, Flächen)
 
@@ -380,15 +379,43 @@ export function initEditor(map, optionen = {}) {
   // Speichern / Laden
   // -----------------------------------------------------------------------
   // Die Objekte gehören zum geöffneten Garten und werden mit ihm gespeichert.
+  //
+  // fuehreNach() ist DIE zentrale Stelle für alles, was nach einer Änderung
+  // am Plan mitziehen muss. Jede Änderung endet hier (über speichere()), und
+  // einmal läuft sie beim Öffnen des Editors – dann ohne zu speichern: Das
+  // bloße Öffnen eines Gartens schreibt nichts.
+  //   1. Der Rest-Rasen bekommt seine neue Form (Grundstück minus alle
+  //      anderen Flächen). Ist nichts mehr frei, fällt er weg; scheitert das
+  //      Rechnen, bleibt er, wie er war (siehe bilanz.js).
+  //   2. Der Plan wird gespeichert.
+  //   3. Die Flächenbilanz oben wird neu gerechnet und angezeigt.
+  function fuehreNach(mitSpeichern) {
+    objekte = mitAktuellemRestRasen(objekte, parcelGeom);
+    if (garten) {
+      garten.objekte = objekte;
+      if (mitSpeichern) {
+        // Klappt das Speichern nicht (Speicher des Browsers voll oder
+        // gesperrt), muss man das sehen – sonst wäre die Arbeit beim nächsten
+        // Öffnen unbemerkt verloren. Die Warnung bleibt, bis es wieder klappt
+        // – auch wenn der Editor zwischendurch geschlossen und wieder
+        // geöffnet wird.
+        speicherFehler = !speichereGarten(garten);
+        warnung.hidden = !speicherFehler;
+      }
+    }
+    // (Erst nach dem Speichern: Beim allerersten Speichern kann der Garten
+    // noch einen anderen Namen bekommen, falls seiner inzwischen vergeben ist.)
+    bilanzKarte.fuelle({
+      name: garten ? garten.name : "",
+      flurstuecke: parcelsData,
+      grundstueck: parcelGeom,
+      objekte,
+    });
+  }
+
+  // Nach jeder Änderung am Plan aufzurufen.
   function speichere() {
-    if (!garten) return;
-    garten.objekte = objekte;
-    // Klappt das Speichern nicht (Speicher des Browsers voll oder gesperrt),
-    // muss man das sehen – sonst wäre die Arbeit beim nächsten Öffnen
-    // unbemerkt verloren. Die Warnung bleibt, bis es wieder klappt – auch
-    // wenn der Editor zwischendurch geschlossen und wieder geöffnet wird.
-    speicherFehler = !speichereGarten(garten);
-    warnung.hidden = !speicherFehler;
+    fuehreNach(true);
   }
   // (Geprüft und bereinigt wurden die Objekte schon beim Lesen des Gartens.)
   function lade() {
@@ -412,9 +439,11 @@ export function initEditor(map, optionen = {}) {
     return getippt < sperreBis;
   }
 
-  // Nach dem Ziehen: speichern UND Bemaßung neu setzen.
+  // Nach dem Ziehen: speichern, neu zeichnen (der Rest-Rasen hat sich dabei
+  // angepasst) UND Bemaßung neu setzen.
   function gespeichertMass() {
     speichere();
+    zeichneObjekte();
     aktualisiereMasse();
   }
 
@@ -517,9 +546,10 @@ export function initEditor(map, optionen = {}) {
       return;
     }
 
-    // Zusammengesetzte Fläche (Restfläche): nicht per Ecke editierbar,
-    // nur auswähl- und löschbar.
-    if (obj.multi) return;
+    // Der Rest-Rasen formt sich selbst (siehe fuehreNach) – von Hand lässt er
+    // sich nicht verändern, nur auswählen und löschen. Dasselbe gilt für jede
+    // andere zusammengesetzte Fläche.
+    if (istRestRasen(obj) || obj.multi) return;
 
     // Fläche: ein Griff je Eckpunkt + ein Verschiebe-Griff in der Mitte.
     const ring = obj.coords;
@@ -617,7 +647,9 @@ export function initEditor(map, optionen = {}) {
     btnCancel.hidden = !(modus === "frei" || modus === "rechteck" || modus === "baum");
     btnConfirm.hidden = modus !== "bearbeiten";
     btnDelete.hidden = modus !== "bearbeiten";
-    btnRest.hidden = aktiverTyp !== "rasen"; // „Restfläche“ nur bei Rasen
+    // „Restfläche als Rasen“ nur bei Rasen – und nur, solange der Garten
+    // noch keinen Rest-Rasen hat (es gibt höchstens einen).
+    btnRest.hidden = !(aktiverTyp === "rasen" && !objekte.some(istRestRasen));
     // „Automatisch erfassen“ nur am Anfang (leerer Plan, kein Werkzeug aktiv).
     btnAuto.hidden = !(modus === "neutral" && objekte.length === 0);
     formBox.hidden = !istFlaeche;
@@ -641,7 +673,11 @@ export function initEditor(map, optionen = {}) {
     } else if (modus === "baum") {
       hint.textContent = "Tippe auf die Karte, um einen Baum zu setzen.";
     } else if (modus === "bearbeiten") {
-      hint.textContent = "Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab.";
+      const gewaehlt = objekte.find((o) => o.id === selektiertId);
+      hint.textContent =
+        gewaehlt && istRestRasen(gewaehlt)
+          ? "Dieser Rasen füllt die freie Fläche von selbst – er passt sich an, sobald du etwas einzeichnest oder änderst."
+          : "Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab.";
     }
   }
 
@@ -656,22 +692,11 @@ export function initEditor(map, optionen = {}) {
     selektiere(obj.id); // direkt anpassbar
   }
 
-  // Restfläche berechnen: Grundstück minus alle vorhandenen Flächen
-  // (Bäume bleiben außen vor – Rasen darf unter ihnen liegen).
-  // Rückgabe: MultiPolygon-Koordinaten oder null.
-  function restRasenGeom() {
-    if (!parcelGeom) return null;
-    let rest = parcelGeom;
-    objekte.forEach((o) => {
-      if (o.art !== "flaeche") return;
-      const clip = o.multi ? o.multi : [o.coords];
-      try {
-        rest = polygonClipping.difference(rest, clip);
-      } catch (e) {
-        console.warn("Verschneidung übersprungen:", e);
-      }
-    });
-    return rest && rest.length ? rest : null;
+  // Ein neuer Rest-Rasen mit dieser Form (zusammengesetzte Fläche). Die
+  // Kennzeichnung „rest“ sorgt dafür, dass er sich nach jeder Änderung selbst
+  // anpasst (siehe fuehreNach).
+  function neuerRestRasen(form) {
+    return { id: neueId(), typ: "rasen", art: "flaeche", rest: true, multi: form };
   }
 
   // -----------------------------------------------------------------------
@@ -800,14 +825,20 @@ export function initEditor(map, optionen = {}) {
     aktualisiere();
   });
 
-  // „Restfläche als Rasen“: Grundstücksfläche minus alle anderen Flächen.
+  // „Restfläche als Rasen“: legt den Rest-Rasen an – Grundstücksfläche minus
+  // alle anderen Flächen (Bäume bleiben außen vor: Rasen darf unter ihnen
+  // liegen). Von da an passt er sich selbst an.
   btnRest.addEventListener("click", () => {
-    const rest = restRasenGeom();
-    if (!rest) {
+    const frei = freieFlaeche(parcelGeom, objekte);
+    if (frei === null) {
+      hint.textContent = "Die freie Fläche lässt sich gerade nicht berechnen.";
+      return;
+    }
+    if (frei.length === 0) {
       hint.textContent = "Es ist keine freie Fläche mehr übrig.";
       return;
     }
-    neuesObjekt({ id: neueId(), typ: "rasen", art: "flaeche", multi: rest });
+    neuesObjekt(neuerRestRasen(frei));
   });
 
   // „Automatisch erfassen“: amtliche Gebäude als Haus eintragen und den Rest
@@ -829,8 +860,9 @@ export function initEditor(map, optionen = {}) {
         if (a[0] !== z[0] || a[1] !== z[1]) r.push(a); // Ring schließen
         objekte.push({ id: neueId(), typ: "haus", art: "flaeche", coords: r });
       });
-      const rest = restRasenGeom(); // nach den Gebäuden -> Rasen drumherum
-      if (rest) objekte.push({ id: neueId(), typ: "rasen", art: "flaeche", multi: rest });
+      // Nach den Gebäuden: der Rest-Rasen drumherum (wenn etwas frei bleibt).
+      const frei = freieFlaeche(parcelGeom, objekte);
+      if (frei && frei.length) objekte.push(neuerRestRasen(frei));
 
       speichere();
       selektiere(null); // neu zeichnen + Bemaßung
@@ -888,6 +920,7 @@ export function initEditor(map, optionen = {}) {
     aktualisiereMasse(); // Flächen-Etiketten bleiben sichtbar
     chipEls.forEach((c) => c.classList.remove("is-active"));
     toolbar.hidden = true;
+    bilanzKarte.verberge(); // die Flächenbilanz gehört zum offenen Editor
     if (suchleiste) suchleiste.hidden = false;
     if (gpPanel) gpPanel.hidden = false;
     if (optionen.beimSchliessen) optionen.beimSchliessen();
@@ -909,7 +942,7 @@ export function initEditor(map, optionen = {}) {
       parcelsData = parcels || []; // für die automatische Gebäude-Erfassung
 
       // Grundstücksfläche (Vereinigung aller gewählten Flurstücke) merken –
-      // Grundlage für „Restfläche als Rasen“.
+      // Grundlage für den Rest-Rasen und die Flächenbilanz.
       try {
         const polys = (parcels || [])
           .filter((p) => p.ringLngLat)
@@ -920,6 +953,14 @@ export function initEditor(map, optionen = {}) {
       }
 
       lade();
+      // Der Garten hat höchstens EINEN Rest-Rasen. Ältere Gärten kennen ihn
+      // noch nicht: Dort wird der Rasen aus „Restfläche als Rasen“ bzw.
+      // „Automatisch erfassen“ jetzt dazu (siehe bilanz.js). Danach bekommt
+      // er gleich seine aktuelle Form, und die Flächenbilanz wird gerechnet.
+      // Das geschieht nur hier im Editor – gespeichert wird es erst mit der
+      // nächsten Änderung.
+      objekte = mitEinemRestRasen(objekte);
+      fuehreNach(false);
       ebenenSicherstellen();
 
       aktiv = true;
@@ -935,6 +976,7 @@ export function initEditor(map, optionen = {}) {
       if (suchleiste) suchleiste.hidden = true;
       if (gpPanel) gpPanel.hidden = true;
       toolbar.hidden = false;
+      bilanzKarte.zeige(); // an der Stelle der Suchleiste
       warnung.hidden = !speicherFehler;
       aktualisiere();
       aktualisiereChipRand(); // erst jetzt ist die Typ-Reihe sichtbar und messbar

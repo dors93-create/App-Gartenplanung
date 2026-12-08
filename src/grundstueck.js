@@ -20,6 +20,8 @@
 
 import maplibregl from "maplibre-gl";
 import proj4 from "proj4";
+// Die amtliche Fläche laut Kataster – wenn sie von der gerechneten abweicht.
+import { abweichendeAmtlicheFlaeche } from "./bilanz.js";
 
 // -------------------------------------------------------------------------
 // Konfiguration
@@ -489,10 +491,15 @@ export function initGrundstueck(map, optionen = {}) {
       btnZurueck.hidden = false;
       btnZurueck.textContent = "Neu beginnen";
       const n = auswahl.length;
+      // Die Fläche rechnen wir selbst aus dem Umriss. Nennt das Kataster für
+      // alle gewählten Flurstücke eine amtliche Fläche und weicht sie davon
+      // ab (meist nur um wenige m²), steht sie in Klammern dabei.
+      const amtlich = abweichendeAmtlicheFlaeche(auswahl, gesamtflaeche || 0);
       panelText.textContent =
         (n === 1 ? "1 Flurstück" : n + " Flurstücke") +
         " übernommen – Fläche " +
         quadratmeter(gesamtflaeche || 0) +
+        (amtlich === null ? "" : " (amtlich " + quadratmeter(amtlich) + ")") +
         ".";
     }
   }

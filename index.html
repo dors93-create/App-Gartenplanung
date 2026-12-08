@@ -76,6 +76,48 @@
       <input id="gaerten-datei" type="file" accept=".json,application/json" hidden />
     </div>
 
+    <!-- Flächenbilanz: Solange der Editor offen ist (die Suchleiste ist dann
+         ausgeblendet), zeigt diese Karte oben, wie sich das Grundstück
+         aufteilt. Der Kopf – Name und Grundstücksfläche – ist ein Knopf, der
+         die Einzelheiten auf- und zuklappt. Texte, Balken und Liste füllt das
+         JavaScript (src/bilanzkarte.js). -->
+    <section id="bilanz" class="bilanz" aria-label="Flächenbilanz" hidden>
+      <button
+        id="bilanz-kopf"
+        class="bilanz__kopf"
+        type="button"
+        aria-expanded="true"
+        aria-controls="bilanz-details"
+      >
+        <span class="bilanz__titel">
+          <span id="bilanz-name" class="bilanz__name"></span>
+          <span id="bilanz-flaeche" class="bilanz__flaeche"></span>
+        </span>
+        <!-- kleiner Pfeil: zeigt nach unten (aufklappen) bzw. oben (zuklappen) -->
+        <svg
+          class="bilanz__pfeil"
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          aria-hidden="true"
+        >
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+      <div id="bilanz-details" class="bilanz__details">
+        <!-- schmaler Balken: je Gruppe ein Stück, so breit wie ihr Anteil -->
+        <div id="bilanz-balken" class="bilanz__balken" role="img"></div>
+        <!-- je Gruppe eine Zeile: Farbfeld, Name, m², Prozent -->
+        <ul id="bilanz-liste" class="bilanz__liste"></ul>
+        <!-- Anzahl der Bäume (nur, wenn es welche gibt) -->
+        <p id="bilanz-baeume" class="bilanz__baeume" hidden></p>
+        <!-- Hinweis für den seltenen Fall, dass sich nichts berechnen lässt -->
+        <p id="bilanz-hinweis" class="bilanz__hinweis" hidden>
+          Die Aufteilung lässt sich gerade nicht berechnen.
+        </p>
+      </div>
+    </section>
+
     <!-- Unteres Bedienfeld: führt Schritt für Schritt durch die
          Grundstücksauswahl (erscheint erst, wenn eine Adresse gefunden ist). -->
     <div id="gp-panel" class="panel" hidden>

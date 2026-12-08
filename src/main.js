@@ -723,17 +723,36 @@ gaertenKnopf.addEventListener("click", () => {
 });
 
 // Rückt die Karte so, dass das Grundstück über der Werkzeugleiste des Editors
-// ganz zu sehen ist. Ohne Flug-Animation: Die würde auf dem Weg viele
-// Luftbild-Kacheln laden, die niemand braucht.
+// ganz zu sehen ist – und nicht unter der Flächenbilanz liegt. Ohne
+// Flug-Animation: Die würde auf dem Weg viele Luftbild-Kacheln laden, die
+// niemand braucht.
 function passeKarteEin(parcels) {
   const rahmen = new maplibregl.LngLatBounds();
   parcels.forEach((p) => p.ringLngLat.forEach((punkt) => rahmen.extend(punkt)));
 
+  const breite = map.getContainer().clientWidth;
   const hoehe = map.getContainer().clientHeight;
   const leiste = document.getElementById("ed-toolbar");
   const unten = Math.min((leiste ? leiste.offsetHeight : 0) + 40, hoehe * 0.55);
+
+  // Oben liegt die Flächenbilanz. Am Handy reicht sie über die ganze Breite –
+  // dann rückt das Grundstück darunter. Auf breiten Fenstern steht sie links
+  // in der Ecke – dann rückt es daneben (und behält mindestens gut die halbe
+  // Fensterbreite).
+  let oben = 40;
+  let links = 30;
+  const bilanz = document.getElementById("bilanz");
+  if (bilanz && !bilanz.hidden) {
+    const karte = bilanz.getBoundingClientRect();
+    if (karte.width > breite / 2) {
+      oben = Math.min(karte.bottom + 16, hoehe * 0.3);
+    } else {
+      links = Math.min(karte.right + 16, breite * 0.45);
+    }
+  }
+
   const kamera = map.cameraForBounds(rahmen, {
-    padding: { top: 40, bottom: unten, left: 30, right: 30 },
+    padding: { top: oben, bottom: unten, left: links, right: 30 },
     maxZoom: 20,
   });
   // Passt das Grundstück bei diesen Rändern gar nicht aufs Bild, wenigstens

@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/speicher.test.mjs",
+    "test": "node tests/speicher.test.mjs && node tests/bilanz.test.mjs",
     "test:browser": "node tests/browser.cjs"
   },
   "dependencies": {
