@@ -10,7 +10,7 @@
 //  - Netzzugriff auf www.wfs.nrw.de: Die Tests fragen das echte Kataster ab
 //    (wenige Anfragen). Luftbild und Adresssuche werden nicht belastet.
 //
-// Einzelnen Test wählen: npm run test:browser -- gaerten
+// Einzelne Tests wählen: npm run test:browser -- gaerten rasen-bilanz
 // =========================================================================
 const { spawn } = require('child_process');
 const http = require('http');
@@ -19,11 +19,12 @@ const path = require('path');
 const WURZEL = path.join(__dirname, '..');
 const PORT = 5199;
 const ADRESSE = `http://127.0.0.1:${PORT}/`;
-// Die ersten drei prüfen den Gartenplaner, die nächsten drei das Inselspiel
+// Die ersten vier prüfen den Gartenplaner (rasen-bilanz: der Rasen, der
+// mitrechnet, und die Flächenbilanz), die nächsten drei das Inselspiel
 // (public/inselspiel.html). Die Spiel-Tests brauchen kein Netz: Die
 // Firebase-Datenbank wird nachgebaut (tests/firebase-nachbau.cjs).
 // grundriss3d prüft das Obergeschoss in 3D (public/grundriss-3d.html).
-const TESTS = ['ablauf', 'feinheiten', 'gaerten', 'inselspiel', 'zuzweit', 'zuzweit-verbindung', 'grundriss3d'];
+const TESTS = ['ablauf', 'feinheiten', 'gaerten', 'rasen-bilanz', 'inselspiel', 'zuzweit', 'zuzweit-verbindung', 'grundriss3d'];
 
 // Antwortet der Server schon?
 const erreichbar = () =>

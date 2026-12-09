@@ -1,0 +1,765 @@
+// =========================================================================
+// Browser-Test „Rasen und Bilanz“ (Desktop + Handy-Format)
+// -------------------------------------------------------------------------
+// Prüft zwei Dinge, die zusammengehören:
+//
+//   1. Den Rest-Rasen: den Rasen aus „Restfläche als Rasen“ bzw. „Automatisch
+//      erfassen“. Er füllt die freie Fläche des Grundstücks und passt sich
+//      selbst an, sobald etwas eingezeichnet, gezogen oder gelöscht wird.
+//      Ältere Gärten (ihr Rasen kannte das noch nicht) werden beim Öffnen
+//      umgestellt – ohne dass das bloße Öffnen etwas speichert.
+//   2. Die Flächenbilanz: die Karte oben im Editor, die zeigt, wie sich das
+//      Grundstück aufteilt (Bebaut, Befestigt, Wasser, Grün, Noch offen) –
+//      samt der amtlichen Fläche, auch im unteren Bedienfeld.
+//
+// Luftbild blockiert, Adresssuche nachgestellt. Das Kataster ist echt, jede
+// Abfrage geht aber nur EINMAL hinaus (drei in diesem Test): Die Antwort wird
+// gemerkt und bei der nächsten gleichen Abfrage wieder verwendet.
+//
+// Der Test besteht aus Teilen, jeder mit einer frischen Seite. Teil 1 und 2
+// gehen den Weg wie ein Mensch und liefern dabei die Vorlagen (echte Gärten),
+// aus denen die übrigen Teile ihren Speicher vorab füllen.
+//
+// Aufruf: node tests/rasen-bilanz.test.cjs http://127.0.0.1:5173/   (siehe browser.cjs)
+// Nur einzelne Teile (Teil 1 und 2 laufen immer mit): … http://127.0.0.1:5173/ 3,6
+// =========================================================================
+const { chromium, devices } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+// Bildschirmfotos landen in tests/ausgabe/ (nicht im Git).
+const AUSGABE = path.join(__dirname, 'ausgabe');
+fs.mkdirSync(AUSGABE, { recursive: true });
+process.chdir(AUSGABE);
+const URL_APP = process.argv[2] || 'http://127.0.0.1:5173/';
+const NUR = (process.argv[3] || '').split(',').map(Number).filter(Boolean);
+const NRW = { state: 'Nordrhein-Westfalen', 'ISO3166-2-lvl4': 'DE-NW' };
+const ORT = (name, lat, lon) => ({ lat: String(lat), lon: String(lon), name, display_name: `${name}, Rheda, Rheda-Wiedenbrück, Kreis Gütersloh, Nordrhein-Westfalen, 33378, Deutschland`, address: { road: name, ...NRW } });
+const ergebnisse = [];
+const pruefe = (name, ok, detail = '') => { ergebnisse.push({ name, ok: !!ok }); console.log((ok ? 'OK    ' : 'FEHLER') + ' ' + name + (detail ? '  -> ' + detail : '')); };
+const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+const kopie = (x) => JSON.parse(JSON.stringify(x));
+
+// Feste Klick-Stellen im Fenster 1280x800, gleich nach der Adresssuche:
+const A = [640, 310]; // Flurstück 544, „Mozartstraße 3“
+const B = [450, 250]; // das Nachbar-Flurstück
+const ID_A = '05254002600544______';
+const BAUM_1 = [880, 380]; // zwei freie Stellen auf Flurstück A (dort liegt nur Rasen)
+const BAUM_2 = [930, 400];
+const RASEN = [920, 320]; // noch eine freie Stelle: Ein Tipp dorthin trifft den Rasen
+// Ein Rechteck auf freier Fläche (50 x 40 Bildpunkte, knapp 70 m²) – für eine
+// Terrasse oder einen Rasen von Hand – und ein kleineres mitten darin.
+const FREI_1 = [850, 290];
+const FREI_2 = [900, 330];
+const INNEN_1 = [865, 300];
+const INNEN_2 = [885, 320];
+
+// Texte der App, die hier wörtlich geprüft werden.
+const HINWEIS_REST = 'Dieser Rasen füllt die freie Fläche von selbst – er passt sich an, sobald du etwas einzeichnest oder änderst.';
+const HINWEIS_GRIFFE = 'Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab.';
+const HINWEIS_NICHTS_FREI = 'Es ist keine freie Fläche mehr übrig.';
+const FELD_A = '1 Flurstück übernommen – Fläche 2.146 m² (amtlich 2.149 m²).';
+const FLAECHE_A = '2.146 m² · amtlich 2.149 m²';
+
+// -------------------------------------------------------------------------
+// Kleine Helfer für Zahlen und Rechtecke
+// -------------------------------------------------------------------------
+// „1.716 m²“ -> 1716, „80 %“ -> 80
+const zahl = (text) => parseInt(String(text).replace(/\./g, '').replace(/[^\d-]/g, ''), 10);
+// 2940 -> „2.940“ (wie die App Zahlen schreibt)
+const mitPunkt = (wert) => String(wert).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+// Die Flächen-Etiketten der Objekte (ohne die Durchmesser der Bäume).
+const flaechen = (werte) => werte.filter((w) => / m²$/.test(w.text));
+// Das größte Flächen-Etikett: Das ist der Rest-Rasen (er ist größer als jedes Gebäude).
+const groesstes = (werte) => Math.max(...flaechen(werte).map((w) => zahl(w.text)));
+// Das Etikett an einer Stelle (auf 8 Bildpunkte genau) – als Zahl, sonst NaN.
+const etikettBei = (werte, x, y) => { const w = werte.find((e) => Math.abs(e.x - x) <= 8 && Math.abs(e.y - y) <= 8); return w ? zahl(w.text) : NaN; };
+// Die Flächen-Etiketten ohne das größte, als sortierte Liste von Texten.
+const ohneGroesstes = (werte) => { const liste = flaechen(werte).map((w) => zahl(w.text)).sort((a, b) => a - b); liste.pop(); return liste; };
+// Stimmen zwei Zahlen bis auf höchstens 1 überein? Jede Zahl auf der Karte
+// ist auf ganze m² gerundet; beim Vergleichen kann das 1 m² ausmachen. Das
+// gilt auch für die Bilanz: Sie verteilt die Grundstücksfläche so auf ganze
+// m², dass die Summe genau stimmt – kommt eine Gruppe dazu oder fällt eine
+// weg, kann deshalb auch eine unveränderte Gruppe um 1 m² springen.
+const etwa = (a, b, spiel = 1) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= spiel;
+// Überlappen sich zwei Rechtecke { l, o, r, u }?
+const ueberlappt = (a, b) => !!a && !!b && a.l < b.r && b.l < a.r && a.o < b.u && b.o < a.u;
+
+// Die Flächenbilanz in Kurzform (für die Ausgabe) und ihre Summen.
+const kurz = (b) => `${b.name} | ${b.flaeche} | ${b.zeilen.map((z) => `${z.name} ${z.qm} ${z.prozent}`).join(', ')}${b.baeume ? ' | ' + b.baeume : ''}${b.hinweis ? ' | Hinweis: ' + b.hinweis : ''}`;
+const summeQm = (b) => b.zeilen.reduce((s, z) => s + zahl(z.qm), 0);
+const summeProzent = (b) => b.zeilen.reduce((s, z) => s + zahl(z.prozent), 0);
+const qmVon = (b, gruppe) => { const z = b.zeilen.find((e) => e.gruppe === gruppe); return z ? zahl(z.qm) : 0; };
+const namen = (b) => b.zeilen.map((z) => z.name).join(' – ');
+// Hat der Balken je Zeile genau ein Stück – in derselben Reihenfolge, von
+// links nach rechts, in der Farbe des Farbfelds der Zeile?
+const balkenPasst = (b) => b.stuecke.length === b.zeilen.length && b.stuecke.every((s, i) => s.gruppe === b.zeilen[i].gruppe && s.farbe === b.zeilen[i].farbe && s.breite > 0 && (i === 0 || s.links > b.stuecke[i - 1].links));
+// Der Rest-Rasen eines gespeicherten Gartens (alle Objekte mit der Kennzeichnung).
+const restVon = (g) => g.objekte.filter((o) => o.rest === true);
+
+// -------------------------------------------------------------------------
+// Kataster: echte Antworten merken und wiederverwenden
+// -------------------------------------------------------------------------
+const katasterAntworten = new Map(); // Adresse der Abfrage -> Antwort des Dienstes (Text)
+const echteAnfragen = new Set(); // Anfragen, die wirklich zum Dienst gingen
+
+// Fehlermeldungen der Konsole, die zum Testaufbau gehören: Das Luftbild ist
+// blockiert, die Karte meldet deshalb jede Kachel als nicht ladbar.
+const harmlos = (text) => /Failed to load resource|net::ERR_/.test(text) || (/Failed to fetch/.test(text) && /maplibre/.test(text));
+
+// -------------------------------------------------------------------------
+// Eine frische Seite mit allem, was die Prüfungen brauchen
+// -------------------------------------------------------------------------
+async function neueSeite(browser, optionen = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...optionen });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(12000); // hängt ein Schritt, soll der Test nicht lange warten
+
+  // Fehler der Seite: jeder zählt am Ende des Teils als gescheiterte Prüfung.
+  // Dazu gehört hier auch die Warnung, mit der die App meldet, dass sich eine
+  // Fläche nicht berechnen ließ – das darf in keinem dieser Abläufe vorkommen.
+  page.fehler = [];
+  page.on('pageerror', (e) => page.fehler.push('Seitenfehler: ' + e.message));
+  page.on('console', (m) => {
+    const text = m.text();
+    if (m.type() === 'error' && !harmlos(text)) page.fehler.push('Konsole: ' + text.split('\n')[0].slice(0, 200));
+    if (m.type() === 'warning' && /ließ sich nicht berechnen/.test(text)) page.fehler.push('Warnung: ' + text.split('\n')[0].slice(0, 200));
+  });
+  // Dieser Test erwartet kein Fenster des Browsers („OK / Abbrechen“).
+  page.on('dialog', async (d) => { page.fehler.push(`Unerwartetes Browser-Fenster (${d.type()}): ${d.message()}`); try { await d.dismiss(); } catch (e) { /* Seite schon zu */ } });
+
+  // Luftbild blockieren, Adresssuche nachstellen.
+  await page.route('**/www.wms.nrw.de/**', (r) => r.abort());
+  await page.route('**/nominatim.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify([ORT('Mozartstraße', 51.8487816, 8.2891470)]) }));
+
+  // Kataster: page.wfs zählt, was die App fragt. Eine schon bekannte Antwort
+  // kommt aus dem Merkzettel, nur eine neue Frage geht wirklich hinaus.
+  // page.katasterWarteMs verzögert die Antwort (für einen Ablauf mit Wartezeit).
+  page.wfs = [];
+  page.katasterWarteMs = 0;
+  page.on('response', async (antwort) => {
+    const adresse = antwort.url();
+    if (!echteAnfragen.has(antwort.request()) || antwort.status() !== 200 || katasterAntworten.has(adresse)) return;
+    try { katasterAntworten.set(adresse, await antwort.text()); } catch (e) { /* Seite schon zu */ }
+  });
+  await page.route('**/www.wfs.nrw.de/**', async (route) => {
+    const adresse = route.request().url();
+    page.wfs.push(adresse);
+    try {
+      if (page.katasterWarteMs) await warte(page.katasterWarteMs);
+      const bekannt = katasterAntworten.get(adresse);
+      if (bekannt) return await route.fulfill({ status: 200, contentType: 'text/xml', body: bekannt });
+      echteAnfragen.add(route.request());
+      await route.continue();
+    } catch (e) { /* Seite inzwischen geschlossen */ }
+  });
+
+  // Am Handy tippen, am Desktop klicken.
+  const handy = !!optionen.hasTouch;
+  page.tippe = (sel) => (handy ? page.tap(sel) : page.click(sel));
+  page.tippeAuf = (x, y) => (handy ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+
+  // Kleine Abfragen der Oberfläche.
+  page.text = (sel) => page.evaluate((s) => (document.querySelector(s) || {}).innerText || '', sel);
+  page.anzahl = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).length, sel);
+  page.sichtbar = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }, sel);
+  // Wo liegt ein Element? { l, o, r, u, b, h } = links, oben, rechts, unten, Breite, Höhe (null = nicht zu sehen).
+  page.rahmen = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { l: Math.round(r.left), o: Math.round(r.top), r: Math.round(r.right), u: Math.round(r.bottom), b: Math.round(r.width), h: Math.round(r.height) }; }, sel);
+  // Die Etiketten der Objekte auf der Karte (Fläche bzw. Durchmesser): Text und Lage.
+  page.werte = () => page.evaluate(() => [...document.querySelectorAll('.masslabel--wert')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; }));
+  // Die Griffe des ausgewählten Objekts.
+  page.griffe = () => page.evaluate(() => [...document.querySelectorAll('.ed-griff')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { verschieben: e.classList.contains('ed-griff--move'), x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; }));
+  page.warteAufEditor = async () => { await page.waitForFunction(() => !document.getElementById('ed-toolbar').hidden); await page.waitForTimeout(700); };
+
+  // Die Flächenbilanz, wie sie auf der Karte oben steht.
+  page.bilanz = () => page.evaluate(() => {
+    const zuSehen = (id) => { const e = document.getElementById(id); return !!e && e.getClientRects().length > 0; };
+    const kopf = document.getElementById('bilanz-kopf');
+    const zeilen = [...document.querySelectorAll('#bilanz-liste .bilanz__zeile')].filter((z) => z.getClientRects().length).map((z) => ({ gruppe: z.dataset.gruppe, name: z.querySelector('.bilanz__gruppe').textContent, qm: z.querySelector('.bilanz__qm').textContent, prozent: z.querySelector('.bilanz__prozent').textContent, farbe: getComputedStyle(z.querySelector('.bilanz__farbe')).backgroundColor }));
+    const stuecke = [...document.querySelectorAll('#bilanz-balken .bilanz__teil')].filter((s) => s.getClientRects().length).map((s) => { const r = s.getBoundingClientRect(); return { gruppe: s.dataset.gruppe, links: r.left, breite: r.width, farbe: getComputedStyle(s).backgroundColor }; });
+    return {
+      sichtbar: zuSehen('bilanz'),
+      name: document.getElementById('bilanz-name').textContent,
+      flaeche: document.getElementById('bilanz-flaeche').textContent,
+      kopfIstKnopf: kopf.tagName === 'BUTTON' && kopf.getAttribute('aria-controls') === 'bilanz-details',
+      aufgeklappt: kopf.getAttribute('aria-expanded'), // "true" oder "false"
+      einzelheiten: zuSehen('bilanz-details'),
+      zeilen,
+      stuecke,
+      baeume: zuSehen('bilanz-baeume') ? document.getElementById('bilanz-baeume').textContent : '',
+      hinweis: zuSehen('bilanz-hinweis') ? document.getElementById('bilanz-hinweis').textContent.trim() : '',
+    };
+  });
+
+  // Der Speicher des Browsers.
+  page.gaerten = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('gruenriss:garten:')).map((k) => JSON.parse(localStorage.getItem(k))));
+  page.garten = (id) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), 'gruenriss:garten:' + id);
+  page.speicher = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => k.startsWith('gruenriss:')).sort().map((k) => [k, localStorage.getItem(k)])));
+  page.setzeGaerten = (gaerten) => page.evaluate((liste) => { for (const k of Object.keys(localStorage)) if (k.startsWith('gruenriss:garten:')) localStorage.removeItem(k); for (const g of liste) localStorage.setItem('gruenriss:garten:' + g.id, JSON.stringify(g)); }, gaerten);
+  return page;
+}
+
+// Füllt den Speicher, bevor die Seite zum ersten Mal lädt (nicht noch einmal
+// beim Neuladen).
+async function saeen(page, gaerten) {
+  await page.addInitScript((liste) => {
+    if (localStorage.getItem('test:gesaet')) return;
+    localStorage.setItem('test:gesaet', '1');
+    for (const g of liste) localStorage.setItem('gruenriss:garten:' + g.id, JSON.stringify(g));
+  }, gaerten);
+}
+
+// Nach der Wahl einer Adresse fliegt die Karte dorthin. Fertig ist der Flug,
+// wenn die Stecknadel in der Bildmitte steht und sich nicht mehr bewegt.
+// Erst dann passen die festen Klick-Stellen.
+async function warteAufFlug(page) {
+  const bild = page.viewportSize();
+  const beginn = Date.now(); let zuletzt = ''; let ruhigSeit = Date.now();
+  while (Date.now() - beginn < 12000) {
+    const ort = await page.evaluate(() => { const m = document.querySelector('.marker'); if (!m) return ''; const r = m.getBoundingClientRect(); return Math.round((r.left + r.width / 2) * 10) + ',' + Math.round(r.bottom * 10); });
+    if (ort !== zuletzt) { zuletzt = ort; ruhigSeit = Date.now(); }
+    const [x, y] = ort.split(',').map((wert) => wert / 10);
+    const inDerMitte = Math.abs(x - bild.width / 2) < 1.5 && Math.abs(y - bild.height / 2) < 1.5;
+    if (inDerMitte && Date.now() - ruhigSeit > 800) break;
+    await page.waitForTimeout(100);
+  }
+  await page.waitForTimeout(400);
+}
+
+// Der echte Dienst antwortet gelegentlich einmal nicht. Das ist kein Fehler
+// der App: Der Schritt wird dann (wie von einem Menschen) wiederholt, und die
+// Fehlermeldungen dieses einen Versuchs zählen nicht.
+let katasterAussetzer = 0;
+function verzeiheAussetzer(page) {
+  katasterAussetzer++;
+  console.log('      (Kataster antwortete nicht – zweiter Versuch)');
+  page.fehler = page.fehler.filter((f) => !/wfs\.nrw\.de|Failed to fetch/.test(f));
+}
+
+// Von der Startseite bis „Garten erfassen“: Adresse suchen, die Flurstücke an
+// den Klick-Stellen antippen, „OK, übernehmen“.
+async function waehleGrundstueck(page, stellen) {
+  await page.goto(URL_APP); await page.waitForTimeout(1200);
+  await page.fill('#search-input', 'Mozartstraße'); await page.waitForSelector('.results__item'); await page.click('.results__item');
+  await warteAufFlug(page);
+  await page.click('#gp-aktion'); await page.waitForTimeout(600); // „Grundstück auswählen“
+  for (let i = 0; i < stellen.length; i++) {
+    for (let versuch = 1; versuch <= 2; versuch++) {
+      await page.mouse.click(stellen[i][0], stellen[i][1]);
+      // Antwort des Katasters abwarten (beim ersten Mal echt, dann gemerkt).
+      const antwort = await page.waitForFunction((n) => { const t = document.getElementById('gp-text').textContent; return t.startsWith(n + ' Flurstück') ? 'gewaehlt' : /nicht erreichbar/.test(t) ? 'gestoert' : false; }, i + 1).then((wert) => wert.jsonValue(), () => '');
+      if (antwort !== 'gestoert' || versuch === 2) break;
+      verzeiheAussetzer(page);
+      await page.waitForTimeout(2000);
+    }
+    await page.waitForTimeout(300);
+  }
+  await page.click('#gp-aktion'); await page.waitForTimeout(700); // „OK, übernehmen“
+}
+
+// -------------------------------------------------------------------------
+// Zeichnen und Bearbeiten im Editor (Desktop)
+// -------------------------------------------------------------------------
+// Eine Fläche als Rechteck zeichnen: Typ wählen, „Rechteck“, zwei Ecken
+// antippen. Danach ist die neue Fläche ausgewählt.
+async function zeichneRechteck(page, typ, ecke1, ecke2) {
+  await page.click(`.chip[data-typ="${typ}"]`); await page.waitForTimeout(150);
+  await page.click('#ed-form-rechteck');
+  await page.mouse.click(ecke1[0], ecke1[1]); await page.waitForTimeout(150);
+  await page.mouse.click(ecke2[0], ecke2[1]); await page.waitForTimeout(400);
+}
+// Die Bearbeitung mit „Fertig“ abschließen.
+async function fertig(page) { await page.click('#ed-confirm'); await page.waitForTimeout(250); }
+// Einen Baum setzen.
+async function setzeBaum(page, stelle) {
+  await page.click('.chip[data-typ="baum"]'); await page.mouse.click(stelle[0], stelle[1]); await page.waitForTimeout(400);
+  await fertig(page);
+}
+// Einen Griff mit der Maus von einer Stelle zu einer anderen ziehen.
+async function ziehe(page, von, nach) {
+  await page.mouse.move(von[0], von[1]); await page.mouse.down();
+  await page.mouse.move(von[0] + 4, von[1] + 4, { steps: 2 });
+  await page.mouse.move(nach[0], nach[1], { steps: 8 });
+  await page.mouse.up(); await page.waitForTimeout(450);
+}
+// Den Rasen-Typ kurz anwählen und nachsehen, ob „Restfläche als Rasen“
+// angeboten wird; danach ist wieder kein Typ gewählt.
+async function restKnopfAngeboten(page) {
+  await page.tippe('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
+  const angeboten = await page.sichtbar('#ed-rest');
+  await page.tippe('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
+  return angeboten;
+}
+// Eine eckige Fläche (kein Rasen aus der Restfläche, kein Baum) auswählen:
+// auf die Flächen-Etiketten tippen – das größte Gebäude zuerst –, bis ein
+// Objekt mit Eck-Griffen gewählt ist. (Das Etikett steht in der Mitte der
+// Ecken; bei einem verwinkelten Gebäude kann das neben ihm liegen – dann ist
+// das nächste an der Reihe.) Rückgabe: true, wenn eines gewählt ist.
+async function waehleEckigeFlaeche(page) {
+  const etiketten = flaechen(await page.werte()).sort((a, b) => zahl(b.text) - zahl(a.text));
+  for (const etikett of etiketten.slice(1)) { // das größte ist der Rest-Rasen
+    await page.mouse.click(etikett.x, etikett.y); await page.waitForTimeout(350);
+    if ((await page.anzahl('.ed-griff')) >= 4) return true;
+    if (await page.sichtbar('#ed-confirm')) await fertig(page);
+  }
+  return false;
+}
+// Ein Objekt löschen und melden, welche Fläche (laut Etikett) dabei
+// verschwunden ist. Rückgabe: { geloescht, rasenVorher, rasenNachher }.
+async function loescheEineFlaeche(page) {
+  const vorher = await page.werte();
+  if (!(await waehleEckigeFlaeche(page))) return { geloescht: NaN, rasenVorher: groesstes(vorher), rasenNachher: NaN };
+  await page.click('#ed-delete'); await page.waitForTimeout(450);
+  const nachher = await page.werte();
+  const uebrig = ohneGroesstes(nachher);
+  const weg = ohneGroesstes(vorher).filter((wert) => { const i = uebrig.indexOf(wert); if (i < 0) return true; uebrig.splice(i, 1); return false; });
+  return { geloescht: weg.length === 1 ? weg[0] : NaN, rasenVorher: groesstes(vorher), rasenNachher: groesstes(nachher) };
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const JETZT = Date.now(); const STUNDE = 3600000;
+
+  // Einen Teil ausführen: frische Seite, Ablauf, am Ende die Fehler der Seite
+  // als eigene Prüfung. Bricht ein Ablauf ab, laufen die übrigen Teile weiter.
+  async function teil(nr, name, optionen, ablauf) {
+    if (nr > 2 && NUR.length && !NUR.includes(nr)) return;
+    console.log(`\n--- Teil ${nr}: ${name} ---`);
+    const page = await neueSeite(browser, optionen);
+    try {
+      await ablauf(page);
+    } catch (e) {
+      pruefe(`Teil ${nr} läuft ohne Abbruch durch`, false, String(e && e.message ? e.message : e).split('\n')[0]);
+      await page.screenshot({ path: `abbruch-rasen-bilanz-teil-${nr}.png` }).catch(() => {});
+    }
+    await page.waitForTimeout(500).catch(() => {}); // auch späte Fehler noch mitnehmen
+    pruefe(`Teil ${nr}: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster`, page.fehler.length === 0, page.fehler.join(' | '));
+    await page.context().close();
+  }
+
+  // Die Vorlagen aus Teil 1 und 2 – für die Teile, die ihren Speicher vorab füllen.
+  let gartenAuto = null; // nach „Automatisch erfassen“: 7 Gebäude + Rest-Rasen
+  let gartenMitTerrasse = null; // … dazu zwei Bäume und eine Terrasse; der Rest-Rasen spart sie aus
+  let gartenAlleGruppen = null; // ein Garten, in dem alle fünf Gruppen der Bilanz vorkommen
+  let rasenAuto = NaN; // Fläche des Rest-Rasens laut Etikett: nach „Automatisch erfassen“ …
+  let rasenMitTerrasse = NaN; // … und mit der Terrasse
+  let bebautAuto = NaN; // „Bebaut“ laut Bilanz nach „Automatisch erfassen“
+  const brauche = (vorlage, name) => { if (!vorlage) throw new Error(`Die Vorlage „${name}“ aus einem früheren Teil fehlt.`); return vorlage; };
+  // Ein Garten für den Speicher, aus einer Vorlage gebaut.
+  const garten = (vorlage, id, name, stundenHer, aenderungen = {}) => ({ ...kopie(vorlage), id, name, geaendert: JETZT - stundenHer * STUNDE, ...kopie(aenderungen) });
+
+  // =======================================================================
+  // Teil 1: der Rest-Rasen – der ganze Weg am Desktop, echt bedient
+  // =======================================================================
+  await teil(1, 'Rest-Rasen: der ganze Weg (Desktop)', {}, async (page) => {
+    await page.goto(URL_APP); await page.waitForTimeout(1200);
+    pruefe('B5 Am Start ist keine Flächenbilanz zu sehen', !(await page.sichtbar('#bilanz')));
+    await waehleGrundstueck(page, [A]);
+    pruefe('A1 Bedienfeld nach „OK, übernehmen“ nennt auch die amtliche Fläche', (await page.text('#gp-text')) === FELD_A, await page.text('#gp-text'));
+    pruefe('B5 Vor dem Editor ist die Flächenbilanz noch nicht zu sehen', !(await page.sichtbar('#bilanz')) && (await page.sichtbar('.search')));
+
+    // ---- leerer Garten ----
+    await page.click('#gp-aktion'); await page.warteAufEditor();
+    let b = await page.bilanz();
+    pruefe('B4 Mit dem Editor erscheint die Bilanz – statt der Suchleiste: Name und „2.146 m² · amtlich 2.149 m²“', b.sichtbar && !(await page.sichtbar('.search')) && b.name === 'Mozartstraße 3' && b.flaeche === FLAECHE_A, kurz(b));
+    pruefe('B5 Der Kopf ist ein Knopf; im Fenster 1280 px ist die Karte aufgeklappt', b.kopfIstKnopf && b.aufgeklappt === 'true' && b.einzelheiten, `aria-expanded=${b.aufgeklappt}`);
+    pruefe('B3 Neuer Garten ohne Objekte: nur „Noch offen“ mit 2.146 m² und 100 %, ein Stück im Balken, keine Bäume', b.zeilen.length === 1 && b.zeilen[0].name === 'Noch offen' && b.zeilen[0].qm === '2.146 m²' && b.zeilen[0].prozent === '100 %' && balkenPasst(b) && b.baeume === '' && b.hinweis === '', kurz(b));
+    pruefe('R5 Ohne Rest-Rasen wird „Restfläche als Rasen“ angeboten (bei gewähltem Rasen)', await restKnopfAngeboten(page));
+    pruefe('   Das bloße Ansehen speichert nichts', (await page.gaerten()).length === 0);
+
+    // ---- „Automatisch erfassen“ ----
+    for (let versuch = 1; versuch <= 2; versuch++) {
+      await page.click('#ed-auto');
+      await page.waitForFunction(() => /erkannt|gefunden|nicht möglich/.test(document.getElementById('ed-hint').textContent)); await page.waitForTimeout(500);
+      if (!/nicht möglich/.test(await page.text('#ed-hint')) || versuch === 2) break;
+      verzeiheAussetzer(page); await page.waitForTimeout(2000);
+    }
+    let werte = await page.werte(); b = await page.bilanz(); let g = (await page.gaerten())[0];
+    let rest = restVon(g);
+    pruefe('R1 „Automatisch erfassen“: 7 Gebäude und der Rest-Rasen (8 Objekte)', werte.length === 8 && g.objekte.length === 8 && g.objekte.filter((o) => o.typ === 'haus').length === 7 && /^7 Gebäude erkannt; Restfläche als Rasen ergänzt/.test(await page.text('#ed-hint')), await page.text('#ed-hint'));
+    pruefe('R1 Der Rest-Rasen ist gespeichert als Rasen-Fläche mit „rest: true“ und „multi“ – genau einer', rest.length === 1 && rest[0].typ === 'rasen' && rest[0].art === 'flaeche' && Array.isArray(rest[0].multi) && rest[0].multi.length >= 1 && !('coords' in rest[0]) && g.objekte.filter((o) => o.typ === 'rasen').length === 1, rest.length ? Object.keys(rest[0]).join(', ') : 'kein Rest-Rasen');
+    rasenAuto = groesstes(werte); bebautAuto = qmVon(b, 'bebaut'); const gruenAuto = qmVon(b, 'gruen');
+    pruefe('B1 Bilanz danach: „Bebaut“ und „Grün“, kein „Noch offen“', namen(b) === 'Bebaut – Grün', kurz(b));
+    pruefe('B3 Die m² ergeben zusammen genau 2.146, die Prozente genau 100', summeQm(b) === 2146 && summeProzent(b) === 100 && bebautAuto > 0 && gruenAuto > 0, kurz(b));
+    pruefe('B4 Balken: je Zeile ein Stück in derselben Reihenfolge und Farbe, die Breiten im Verhältnis der Flächen', balkenPasst(b) && Math.abs(b.stuecke[0].breite / b.stuecke[1].breite - bebautAuto / gruenAuto) < 0.02, b.stuecke.map((s) => `${s.gruppe} ${s.breite.toFixed(1)} px`).join(', '));
+    // (Die Etiketten auf der Karte rechnen etwas einfacher als die Bilanz;
+    // bei einem Rasen von gut 1.700 m² macht das höchstens 2 m² aus.)
+    pruefe('R2 Etikett des Rest-Rasens und „Grün“ der Bilanz nennen dieselbe Fläche (auf 2 m² genau)', etwa(rasenAuto, gruenAuto, 2), `Etikett ${rasenAuto} m², Bilanz ${gruenAuto} m²`);
+    pruefe('R5 Solange es den Rest-Rasen gibt, wird „Restfläche als Rasen“ nicht angeboten', !(await restKnopfAngeboten(page)));
+    gartenAuto = g;
+
+    // ---- Bäume: werden gezählt, ändern aber nichts am Rasen ----
+    await setzeBaum(page, BAUM_1);
+    werte = await page.werte(); b = await page.bilanz(); g = (await page.gaerten())[0];
+    pruefe('R2 Ein Baum ändert den Rest-Rasen nicht (gleiche Form, gleiche Fläche)', JSON.stringify(restVon(g)[0].multi) === JSON.stringify(rest[0].multi) && groesstes(werte) === rasenAuto && g.objekte.length === 9, `Rasen ${groesstes(werte)} m²`);
+    pruefe('B2 … und hat in der Bilanz keine Fläche; er wird gezählt: „1 Baum“', b.baeume === '1 Baum' && namen(b) === 'Bebaut – Grün' && qmVon(b, 'gruen') === gruenAuto && qmVon(b, 'bebaut') === bebautAuto, kurz(b));
+    await setzeBaum(page, BAUM_2);
+    b = await page.bilanz();
+    pruefe('B4 Zwei Bäume: „2 Bäume“', b.baeume === '2 Bäume', b.baeume);
+
+    // ---- Terrasse auf dem Rasen: Der Rasen weicht aus ----
+    await zeichneRechteck(page, 'terrasse', FREI_1, FREI_2);
+    werte = await page.werte(); b = await page.bilanz(); g = (await page.gaerten())[0];
+    const terrasse = etikettBei(werte, (FREI_1[0] + FREI_2[0]) / 2, (FREI_1[1] + FREI_2[1]) / 2);
+    rasenMitTerrasse = groesstes(werte);
+    pruefe('R2 Terrasse eingezeichnet: Der Rest-Rasen schrumpft um ihre Fläche (Etiketten, auf 1 m² genau)', terrasse > 20 && etwa(rasenAuto - rasenMitTerrasse, terrasse), `Rasen ${rasenAuto} -> ${rasenMitTerrasse} m², Terrasse ${terrasse} m²`);
+    pruefe('B6 Die Bilanz zieht sofort mit: „Befestigt“ mit der Fläche der Terrasse, „Grün“ um so viel kleiner, Summe 2.146', namen(b) === 'Bebaut – Befestigt – Grün' && etwa(qmVon(b, 'befestigt'), terrasse) && etwa(gruenAuto - qmVon(b, 'gruen'), terrasse) && etwa(qmVon(b, 'bebaut'), bebautAuto) && summeQm(b) === 2146 && summeProzent(b) === 100 && balkenPasst(b), kurz(b));
+    pruefe('R1 Gespeichert: weiterhin genau ein Rest-Rasen – mit neuer Form; die Terrasse ist ein gewöhnliches Objekt', restVon(g).length === 1 && restVon(g)[0].id === rest[0].id && JSON.stringify(restVon(g)[0].multi) !== JSON.stringify(rest[0].multi) && g.objekte.length === 11 && g.objekte.find((o) => o.typ === 'terrasse').rest === undefined);
+    pruefe('   Die neue Terrasse ist ausgewählt: 5 Griffe, der gewohnte Hinweis', (await page.anzahl('.ed-griff')) === 5 && (await page.text('#ed-hint')) === HINWEIS_GRIFFE, await page.text('#ed-hint'));
+    gartenMitTerrasse = g;
+    await page.screenshot({ path: 'r1-desktop-terrasse-auf-rasen.png' });
+
+    // ---- Ecke der Terrasse ziehen: Der Rasen folgt ----
+    const ecke = (await page.griffe()).find((griff) => Math.abs(griff.x - FREI_2[0]) <= 4 && Math.abs(griff.y - FREI_2[1]) <= 4);
+    if (!ecke) throw new Error('An der gezeichneten Ecke der Terrasse liegt kein Griff.');
+    await ziehe(page, [ecke.x, ecke.y], [ecke.x + 30, ecke.y + 30]);
+    werte = await page.werte(); b = await page.bilanz(); g = (await page.gaerten())[0];
+    const terrasseGross = qmVon(b, 'befestigt'); const rasenNachEcke = groesstes(werte);
+    pruefe('R2 Ecke der Terrasse gezogen: Sie ist größer – und der Rest-Rasen um so viel kleiner (Etikett und Bilanz)', terrasseGross > terrasse + 10 && etwa(rasenAuto - rasenNachEcke, terrasseGross) && etwa(gruenAuto - qmVon(b, 'gruen'), terrasseGross) && summeQm(b) === 2146, `Terrasse ${terrasse} -> ${terrasseGross} m², Rasen ${rasenMitTerrasse} -> ${rasenNachEcke} m² | ${kurz(b)}`);
+    const formNachEcke = JSON.stringify(restVon(g)[0].multi);
+    pruefe('R2 … auch im Speicher hat der Rest-Rasen die neue Form', restVon(g).length === 1 && formNachEcke !== JSON.stringify(restVon(gartenMitTerrasse)[0].multi));
+
+    // ---- Ganze Terrasse verschieben: Der Rasen folgt ----
+    const mitte = (await page.griffe()).find((griff) => griff.verschieben);
+    await ziehe(page, [mitte.x, mitte.y], [mitte.x + 12, mitte.y - 14]);
+    werte = await page.werte(); b = await page.bilanz(); g = (await page.gaerten())[0];
+    pruefe('R2 Ganze Terrasse verschoben: Der Rest-Rasen bekommt wieder eine neue Form; „Befestigt“ und „Grün“ füllen zusammen, was vorher Grün war', restVon(g).length === 1 && JSON.stringify(restVon(g)[0].multi) !== formNachEcke && etwa(qmVon(b, 'befestigt') + qmVon(b, 'gruen'), gruenAuto) && etwa(qmVon(b, 'bebaut'), bebautAuto) && etwa(groesstes(werte), qmVon(b, 'gruen'), 2) && summeQm(b) === 2146, `${kurz(b)} | Rasen ${groesstes(werte)} m²`);
+
+    // ---- Terrasse löschen: Der Rasen wächst zurück ----
+    await page.click('#ed-delete'); await page.waitForTimeout(450);
+    werte = await page.werte(); b = await page.bilanz(); g = (await page.gaerten())[0];
+    pruefe('R2 Terrasse gelöscht: Der Rest-Rasen ist wieder so groß wie vorher, „Befestigt“ ist aus der Bilanz verschwunden', groesstes(werte) === rasenAuto && namen(b) === 'Bebaut – Grün' && qmVon(b, 'gruen') === gruenAuto && g.objekte.length === 10 && restVon(g).length === 1, `Rasen ${groesstes(werte)} m² | ${kurz(b)}`);
+
+    // ---- Rest-Rasen auswählen: keine Griffe, eigener Hinweis ----
+    await page.mouse.click(RASEN[0], RASEN[1]); await page.waitForTimeout(400);
+    pruefe('R4 Rest-Rasen ausgewählt: keine Griffe, der Hinweis erklärt ihn; „Fertig“ und „Löschen“ stehen bereit', (await page.anzahl('.ed-griff')) === 0 && (await page.text('#ed-hint')) === HINWEIS_REST && (await page.sichtbar('#ed-confirm')) && (await page.sichtbar('#ed-delete')), await page.text('#ed-hint'));
+    await page.screenshot({ path: 'r2-desktop-rest-rasen-gewaehlt.png' });
+    let vorher = await page.speicher();
+    await fertig(page);
+    pruefe('R4 „Fertig“ beendet die Auswahl – der Rasen bleibt, nichts wird geschrieben', /^Wähle oben ein Objekt/.test(await page.text('#ed-hint')) && !(await page.sichtbar('#ed-delete')) && (await page.werte()).length === 10 && (await page.speicher()) === vorher);
+    await page.mouse.click(BAUM_1[0], BAUM_1[1]); await page.waitForTimeout(400);
+    pruefe('R6 Ein Baum auf dem Rest-Rasen bleibt auswählbar (unter dem Tipp gilt das kleinste Objekt): 2 Griffe', (await page.anzahl('.ed-griff')) === 2 && (await page.text('#ed-hint')) === HINWEIS_GRIFFE, `Griffe ${await page.anzahl('.ed-griff')}`);
+    await fertig(page);
+
+    // ---- Rest-Rasen löschen: Der Knopf kommt zurück ----
+    await page.mouse.click(RASEN[0], RASEN[1]); await page.waitForTimeout(400);
+    await page.click('#ed-delete'); await page.waitForTimeout(450);
+    werte = await page.werte(); b = await page.bilanz(); g = (await page.gaerten())[0];
+    pruefe('R4 „Löschen“ entfernt den Rest-Rasen (auf der Karte und im Speicher)', werte.length === 9 && g.objekte.length === 9 && restVon(g).length === 0 && !g.objekte.some((o) => o.typ === 'rasen'));
+    pruefe('B1 In der Bilanz steht dieselbe Fläche jetzt als „Noch offen“ statt als „Grün“', namen(b) === 'Bebaut – Noch offen' && qmVon(b, 'offen') === gruenAuto && summeQm(b) === 2146 && balkenPasst(b), kurz(b));
+    await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
+    pruefe('R5 Ohne Rest-Rasen wird „Restfläche als Rasen“ wieder angeboten', await page.sichtbar('#ed-rest'));
+
+    // ---- „Restfläche als Rasen“: legt ihn neu an ----
+    await page.click('#ed-rest'); await page.waitForTimeout(500);
+    werte = await page.werte(); b = await page.bilanz(); g = (await page.gaerten())[0]; rest = restVon(g);
+    pruefe('R1 „Restfläche als Rasen“ legt den Rest-Rasen an: gespeichert mit „rest: true“ und „multi“, so groß wie zuvor', rest.length === 1 && rest[0].typ === 'rasen' && rest[0].art === 'flaeche' && Array.isArray(rest[0].multi) && !('coords' in rest[0]) && groesstes(werte) === rasenAuto && g.objekte.length === 10, `Rasen ${groesstes(werte)} m²`);
+    pruefe('B6 … und aus „Noch offen“ wird in der Bilanz wieder „Grün“', namen(b) === 'Bebaut – Grün' && qmVon(b, 'gruen') === gruenAuto && summeQm(b) === 2146, kurz(b));
+    pruefe('R4 Der neue Rest-Rasen ist ausgewählt – ohne Griffe, mit seinem Hinweis', (await page.anzahl('.ed-griff')) === 0 && (await page.text('#ed-hint')) === HINWEIS_REST);
+    await fertig(page);
+    pruefe('R5 Jetzt wird der Knopf nicht mehr angeboten', !(await restKnopfAngeboten(page)));
+
+    // ---- Rasen von Hand: ein gewöhnliches Objekt ----
+    await zeichneRechteck(page, 'rasen', FREI_1, FREI_2);
+    werte = await page.werte(); b = await page.bilanz(); g = (await page.gaerten())[0];
+    const vonHand = g.objekte.find((o) => o.typ === 'rasen' && !o.rest);
+    pruefe('R6 Ein von Hand gezeichneter Rasen ist ein gewöhnliches Objekt: „coords“, keine Kennzeichnung, 5 Griffe', !!vonHand && Array.isArray(vonHand.coords) && !('multi' in vonHand) && !('rest' in vonHand) && restVon(g).length === 1 && (await page.anzahl('.ed-griff')) === 5 && (await page.text('#ed-hint')) === HINWEIS_GRIFFE);
+    pruefe('R2 Der Rest-Rasen weicht auch ihm aus; „Grün“ bleibt in der Summe gleich', etwa(rasenAuto - groesstes(werte), etikettBei(werte, (FREI_1[0] + FREI_2[0]) / 2, (FREI_1[1] + FREI_2[1]) / 2)) && qmVon(b, 'gruen') === gruenAuto && namen(b) === 'Bebaut – Grün', `Rest-Rasen ${groesstes(werte)} m² | ${kurz(b)}`);
+    await page.click('#ed-delete'); await page.waitForTimeout(450);
+    pruefe('   Rasen von Hand gelöscht: Der Rest-Rasen ist wieder vollständig', groesstes(await page.werte()) === rasenAuto);
+
+    // ---- Neu laden und aus „Meine Gärten“ öffnen ----
+    await page.reload(); await page.waitForTimeout(1500);
+    vorher = await page.speicher();
+    await page.click('.garten__oeffnen'); await page.warteAufEditor(); await page.waitForTimeout(500);
+    werte = await page.werte(); b = await page.bilanz();
+    pruefe('R2 Nach dem Neuladen wieder geöffnet: ein Rest-Rasen, so groß wie zuvor; die Bilanz steht da; das Öffnen schreibt nichts', werte.length === 10 && groesstes(werte) === rasenAuto && b.sichtbar && b.aufgeklappt === 'true' && namen(b) === 'Bebaut – Grün' && qmVon(b, 'gruen') === gruenAuto && b.baeume === '2 Bäume' && b.flaeche === FLAECHE_A && (await page.speicher()) === vorher, kurz(b));
+    // Beim Öffnen aus der Liste rückt die Karte das Grundstück neben die Bilanz.
+    const lage = await page.evaluate(() => { const k = document.getElementById('bilanz').getBoundingClientRect(); const t = document.getElementById('ed-toolbar').getBoundingClientRect(); const mitten = [...document.querySelectorAll('.masslabel')].map((m) => { const r = m.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); return { etiketten: mitten.length, unterDerBilanz: mitten.filter(([x, y]) => x > k.left && x < k.right && y > k.top && y < k.bottom).length, unterDerLeiste: mitten.filter(([x, y]) => x > t.left && x < t.right && y > t.top && y < t.bottom).length, ausserhalb: mitten.filter(([x, y]) => x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight).length }; });
+    pruefe('B5 Aus der Liste geöffnet: Kein Etikett des Gartens liegt unter der Bilanz, unter der Werkzeugleiste oder außerhalb des Bilds', lage.etiketten >= 19 && lage.unterDerBilanz === 0 && lage.unterDerLeiste === 0 && lage.ausserhalb === 0, JSON.stringify(lage));
+    const aenderung = await loescheEineFlaeche(page);
+    g = (await page.gaerten())[0]; b = await page.bilanz();
+    pruefe('R2 … und er rechnet weiter mit: Ein Gebäude gelöscht – der Rest-Rasen wächst um dessen Fläche', aenderung.geloescht > 0 && aenderung.rasenVorher === rasenAuto && etwa(aenderung.rasenNachher - aenderung.rasenVorher, aenderung.geloescht) && restVon(g).length === 1 && g.objekte.length === 9 && etwa(bebautAuto - qmVon(b, 'bebaut'), aenderung.geloescht) && summeQm(b) === 2146, `gelöscht ${aenderung.geloescht} m², Rasen ${aenderung.rasenVorher} -> ${aenderung.rasenNachher} m² | ${kurz(b)}`);
+  });
+
+  // =======================================================================
+  // Teil 2: die Flächenbilanz im Einzelnen (Desktop)
+  // =======================================================================
+  await teil(2, 'Flächenbilanz im Einzelnen (Desktop)', {}, async (page) => {
+    // Ein Garten nur mit den sieben Gebäuden – ohne Rest-Rasen: Was nicht
+    // bebaut ist, ist „Noch offen“.
+    const haeuser = brauche(gartenAuto, 'Garten nach „Automatisch erfassen“').objekte.filter((o) => o.typ === 'haus');
+    await saeen(page, [garten(gartenAuto, 'g-haeuser', 'Mozartstraße 3', 1, { objekte: haeuser })]);
+    await waehleGrundstueck(page, [A]);
+    await page.click('#gp-aktion'); await page.warteAufEditor();
+    let b = await page.bilanz(); let werte = await page.werte();
+    const offen0 = qmVon(b, 'offen');
+    pruefe('B1 Garten nur mit Gebäuden: „Bebaut“ und „Noch offen“, zusammen 2.146 m² und 100 %', werte.length === 7 && namen(b) === 'Bebaut – Noch offen' && qmVon(b, 'bebaut') === bebautAuto && summeQm(b) === 2146 && summeProzent(b) === 100 && balkenPasst(b), kurz(b));
+
+    // ---- Rasen von Hand, darauf ein Haus: Es zählt, was oben liegt ----
+    await zeichneRechteck(page, 'rasen', FREI_1, FREI_2); await fertig(page);
+    werte = await page.werte(); b = await page.bilanz();
+    const rasen = etikettBei(werte, (FREI_1[0] + FREI_2[0]) / 2, (FREI_1[1] + FREI_2[1]) / 2);
+    pruefe('B6 Rasen von Hand: „Grün“ mit seiner Fläche, „Noch offen“ um so viel kleiner', rasen > 20 && namen(b) === 'Bebaut – Grün – Noch offen' && etwa(qmVon(b, 'gruen'), rasen) && etwa(offen0 - qmVon(b, 'offen'), rasen) && summeQm(b) === 2146, `Rasen ${rasen} m² | ${kurz(b)}`);
+    await zeichneRechteck(page, 'haus', INNEN_1, INNEN_2); await fertig(page);
+    werte = await page.werte(); b = await page.bilanz();
+    const haus = Math.min(...flaechen(werte).filter((w) => Math.abs(w.x - (INNEN_1[0] + INNEN_2[0]) / 2) <= 8 && Math.abs(w.y - (INNEN_1[1] + INNEN_2[1]) / 2) <= 8).map((w) => zahl(w.text)));
+    pruefe('B2 Ein Haus mitten auf diesem Rasen zählt als „Bebaut“ – und nicht doppelt: „Grün“ wird um seine Fläche kleiner, die Summe bleibt 2.146', haus > 5 && haus < rasen && etwa(qmVon(b, 'bebaut') - bebautAuto, haus) && etwa(rasen - qmVon(b, 'gruen'), haus) && etwa(offen0 - qmVon(b, 'offen'), rasen) && summeQm(b) === 2146 && summeProzent(b) === 100, `Haus ${haus} m² | ${kurz(b)}`);
+    const bebaut = qmVon(b, 'bebaut'); const offen1 = qmVon(b, 'offen');
+
+    // ---- Was über das Grundstück hinausragt, zählt nur mit dem Teil darin ----
+    await zeichneRechteck(page, 'pool', [930, 380], [1200, 420]); await fertig(page);
+    werte = await page.werte(); b = await page.bilanz();
+    const pool = groesstes(werte); // das größte Objekt im Plan
+    const wasser = qmVon(b, 'wasser');
+    pruefe('B2 Ein Pool, der weit über die Grundstücksgrenze reicht: „Wasser“ zählt nur den Teil auf dem Grundstück', pool > 200 && wasser > 5 && wasser < pool / 2 && etwa(offen1 - qmVon(b, 'offen'), wasser) && etwa(qmVon(b, 'bebaut'), bebaut) && summeQm(b) === 2146 && summeProzent(b) === 100, `Pool laut Etikett ${pool} m², in der Bilanz ${wasser} m² | ${kurz(b)}`);
+    const vorWeg = JSON.stringify(b.zeilen);
+    await zeichneRechteck(page, 'weg', [1060, 300], [1160, 340]); await fertig(page);
+    b = await page.bilanz();
+    pruefe('B2 Ein Weg ganz außerhalb des Grundstücks ändert die Bilanz nicht (kein „Befestigt“)', (await page.werte()).length === 11 && JSON.stringify(b.zeilen) === vorWeg, kurz(b));
+
+    // ---- alle fünf Gruppen: dazu eine kleine Terrasse, frei gezeichnet (drei Ecken, „Fläche fertig“) ----
+    await page.click('.chip[data-typ="terrasse"]'); await page.waitForTimeout(150);
+    await page.click('#ed-form-frei');
+    for (const ecke of [[905, 340], [925, 340], [915, 360]]) { await page.mouse.click(ecke[0], ecke[1]); await page.waitForTimeout(150); }
+    await page.click('#ed-finish'); await page.waitForTimeout(400);
+    const dreieck = etikettBei(await page.werte(), 915, 347); const griffeDreieck = await page.anzahl('.ed-griff');
+    await fertig(page);
+    b = await page.bilanz();
+    pruefe('B6 Frei gezeichnete Terrasse (Dreieck): ausgewählt mit 4 Griffen; „Befestigt“ nennt ihre Fläche', griffeDreieck === 4 && dreieck > 3 && etwa(qmVon(b, 'befestigt'), dreieck) && summeQm(b) === 2146, `Terrasse ${dreieck} m² | ${kurz(b)}`);
+    pruefe('B1 Alle Gruppen in fester Reihenfolge: Bebaut – Befestigt – Wasser – Grün – Noch offen', namen(b) === 'Bebaut – Befestigt – Wasser – Grün – Noch offen' && b.zeilen.map((z) => z.gruppe).join() === 'bebaut,befestigt,wasser,gruen,offen', kurz(b));
+    pruefe('B3 Die m² ergeben genau 2.146, die Prozente genau 100; jede Zeile nennt ganze m² und ganze Prozent', summeQm(b) === 2146 && summeProzent(b) === 100 && b.zeilen.every((z) => /^(\d{1,3}(\.\d{3})*) m²$/.test(z.qm) && /^\d{1,3} %$/.test(z.prozent)), kurz(b));
+    pruefe('B4 Balken: fünf Stücke in derselben Reihenfolge und Farbe wie die Zeilen; jede Gruppe hat ihre eigene Farbe', balkenPasst(b) && b.stuecke.length === 5 && new Set(b.stuecke.map((s) => s.farbe)).size === 5, b.stuecke.map((s) => s.gruppe + ' ' + s.farbe).join(' | '));
+    gartenAlleGruppen = (await page.gaerten())[0];
+    await page.screenshot({ path: 'r3-desktop-alle-gruppen.png' });
+
+    // ---- Auf- und Zuklappen ----
+    const aufgeklappt = await page.rahmen('#bilanz');
+    await page.click('#bilanz-kopf'); await page.waitForTimeout(300);
+    b = await page.bilanz();
+    const zugeklappt = await page.rahmen('#bilanz');
+    pruefe('B5 Klick auf den Kopf klappt zu: aria-expanded „false“, Balken und Liste weg, Name und Fläche bleiben', b.aufgeklappt === 'false' && !b.einzelheiten && b.zeilen.length === 0 && b.stuecke.length === 0 && b.name === 'Mozartstraße 3' && b.flaeche === FLAECHE_A && zugeklappt.h < aufgeklappt.h, `Höhe ${aufgeklappt.h} -> ${zugeklappt.h} px`);
+    await page.screenshot({ path: 'r4-desktop-zugeklappt.png' });
+    await page.keyboard.press('Enter'); await page.waitForTimeout(300); // der Knopf hat noch den Fokus
+    b = await page.bilanz();
+    pruefe('B5 … und die Eingabetaste klappt wieder auf', b.aufgeklappt === 'true' && b.einzelheiten && b.zeilen.length === 5);
+    const karte = await page.rahmen('#bilanz'); const leiste = await page.rahmen('#ed-toolbar'); const zoom = await page.rahmen('.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group');
+    pruefe('B5 Die Karte liegt ganz im Bild und verdeckt weder die Werkzeugleiste noch die Zoom-Knöpfe', karte.l >= 0 && karte.o >= 0 && karte.r <= 1280 && karte.u <= 800 && !!leiste && !!zoom && !ueberlappt(karte, leiste) && !ueberlappt(karte, zoom), JSON.stringify({ karte, leiste, zoom }));
+
+    // ---- Die Karte kommt und geht mit dem Editor ----
+    await page.click('#ed-close'); await page.waitForTimeout(700);
+    pruefe('B5 Nach „Schließen“ ist die Bilanz weg und die Suchleiste wieder da', !(await page.sichtbar('#bilanz')) && (await page.sichtbar('.search')));
+    let vorher = await page.speicher();
+    await page.click('#gp-aktion'); await page.warteAufEditor();
+    b = await page.bilanz();
+    pruefe('B5 „Garten erfassen“ zeigt sie wieder – aufgeklappt, mit demselben Stand, ohne etwas zu schreiben', b.sichtbar && b.aufgeklappt === 'true' && namen(b) === 'Bebaut – Befestigt – Wasser – Grün – Noch offen' && summeQm(b) === 2146 && (await page.speicher()) === vorher, kurz(b));
+
+    // ---- Rest-Rasen dazu: füllt nur, was noch offen ist ----
+    const offen2 = qmVon(b, 'offen'); const gruen2 = qmVon(b, 'gruen');
+    await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
+    await page.click('#ed-rest'); await page.waitForTimeout(500); await fertig(page);
+    b = await page.bilanz(); let g = await page.garten('g-haeuser');
+    pruefe('R2 „Restfläche als Rasen“ füllt genau das Offene: „Noch offen“ verschwindet, „Grün“ wächst um diese Fläche', namen(b) === 'Bebaut – Befestigt – Wasser – Grün' && etwa(qmVon(b, 'gruen'), gruen2 + offen2) && restVon(g).length === 1 && etwa(qmVon(b, 'bebaut'), bebaut) && summeQm(b) === 2146 && summeProzent(b) === 100, kurz(b));
+
+    // ---- Nichts mehr frei: Der Rest-Rasen fällt weg ----
+    await zeichneRechteck(page, 'stellplatz', [550, 190], [1020, 575]); await fertig(page);
+    b = await page.bilanz(); g = await page.garten('g-haeuser');
+    pruefe('R2 Ein Stellplatz über das ganze Grundstück: Es bleibt nichts frei – der Rest-Rasen fällt weg', restVon(g).length === 0 && g.objekte.some((o) => o.typ === 'stellplatz') && g.objekte.filter((o) => o.typ === 'rasen').length === 1, g.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
+    pruefe('B2 Die Bilanz zählt, was oben liegt: Gebäude und Pool über dem Stellplatz, Rasen darunter – kein „Grün“, nichts offen', namen(b) === 'Bebaut – Befestigt – Wasser' && etwa(qmVon(b, 'bebaut'), bebaut) && etwa(qmVon(b, 'wasser'), wasser) && summeQm(b) === 2146 && summeProzent(b) === 100, kurz(b));
+    await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
+    const angeboten = await page.sichtbar('#ed-rest');
+    vorher = await page.speicher();
+    await page.click('#ed-rest'); await page.waitForTimeout(400);
+    pruefe('R5 „Restfläche als Rasen“ wird wieder angeboten; ist nichts frei, sagt es der Hinweis – und nichts ändert sich', angeboten && (await page.text('#ed-hint')) === HINWEIS_NICHTS_FREI && (await page.speicher()) === vorher, await page.text('#ed-hint'));
+  });
+
+  // =======================================================================
+  // Teil 3: ältere Gärten – ihr Rasen wird beim Öffnen zum Rest-Rasen
+  // =======================================================================
+  await teil(3, 'ältere Gärten und fremde Dateien', {}, async (page) => {
+    const haeuser = brauche(gartenAuto, 'Garten nach „Automatisch erfassen“').objekte.filter((o) => o.typ === 'haus');
+    const restRasen = restVon(gartenAuto)[0];
+    const terrasse = brauche(gartenMitTerrasse, 'Garten mit Terrasse').objekte.find((o) => o.typ === 'terrasse');
+    // So wurde der Rasen aus „Restfläche als Rasen“ früher gespeichert: mit
+    // „multi“, aber ohne Kennzeichnung – und er blieb, wie er war.
+    const { rest: kennzeichnung, ...rasenAlt } = kopie(restRasen);
+    // Ein kleiner Rasen von Hand (mit „coords“), mitten in der Terrasse.
+    const [x1, y1] = terrasse.coords[0]; const [x2, y2] = terrasse.coords[2];
+    const zwischen = (a, b, anteil) => a + (b - a) * anteil;
+    const eckeHand = (ax, ay) => [zwischen(x1, x2, ax), zwischen(y1, y2, ay)];
+    const rasenHand = { id: 'rasen-hand', typ: 'rasen', art: 'flaeche', coords: [eckeHand(0.3, 0.3), eckeHand(0.7, 0.3), eckeHand(0.7, 0.7), eckeHand(0.3, 0.7), eckeHand(0.3, 0.3)] };
+
+    // „Alter Garten“: Rasen von Hand, Gebäude, der alte Rasen, eine später
+    // gezeichnete Terrasse (der alte Rasen liegt noch darunter) – und ein
+    // zweiter alter Rasen (zweimal „Restfläche als Rasen“ gedrückt).
+    const alt = garten(gartenAuto, 'g-alt', 'Alter Garten', 1, { objekte: [rasenHand, ...haeuser, { ...rasenAlt, id: 'rasen-alt' }, terrasse, { ...rasenAlt, id: 'rasen-zwei' }] });
+    // „Fremde Datei“: zwei Rasen tragen die Kennzeichnung – und an der Stelle
+    // der Terrasse liegt eine Fläche, deren Typ („teich“) Grünriss nicht kennt.
+    const fremd = { id: 'fremd', typ: 'teich', art: 'flaeche', coords: terrasse.coords };
+    const doppelt = garten(gartenAuto, 'g-doppelt', 'Fremde Datei', 2, { objekte: [...haeuser, { ...restRasen, id: 'rest-eins' }, fremd, { ...restRasen, id: 'rest-zwei' }] });
+    await saeen(page, [alt, doppelt]);
+    await page.goto(URL_APP); await page.waitForTimeout(1200);
+
+    // ---- der alte Garten ----
+    let vorher = await page.speicher();
+    await page.click('.garten__oeffnen:has-text("Alter Garten")'); await page.warteAufEditor(); await page.waitForTimeout(500);
+    let werte = await page.werte(); let b = await page.bilanz();
+    pruefe('R3 Älterer Garten geöffnet: Von den zwei alten Rasen (mit „multi“) bleibt einer – 10 statt 11 Objekte auf der Karte', werte.length === 10, flaechen(werte).map((w) => w.text).join(', '));
+    pruefe('R3 … er ist jetzt der Rest-Rasen und hat sich gleich angepasst: Die Terrasse ist ausgespart', groesstes(werte) === rasenMitTerrasse && rasenMitTerrasse < rasenAuto, `Rasen ${groesstes(werte)} m² (mit Terrasse ${rasenMitTerrasse}, veralteter Stand ${rasenAuto})`);
+    pruefe('B6 Die Bilanz dazu: Bebaut – Befestigt – Grün, zusammen 2.146 m²; kein „Noch offen“', namen(b) === 'Bebaut – Befestigt – Grün' && etwa(qmVon(b, 'bebaut'), bebautAuto) && qmVon(b, 'befestigt') > 20 && summeQm(b) === 2146 && summeProzent(b) === 100 && b.name === 'Alter Garten', kurz(b));
+    pruefe('R5 „Restfläche als Rasen“ wird hier nicht angeboten (der Garten hat seinen Rest-Rasen)', !(await restKnopfAngeboten(page)));
+    pruefe('R3 Das Öffnen allein schreibt nichts: Der Speicher ist unverändert', (await page.speicher()) === vorher);
+    let aenderung = await loescheEineFlaeche(page);
+    let g = await page.garten('g-alt');
+    pruefe('R3 Die nächste Änderung (ein Objekt gelöscht): Der Rasen wächst um dessen Fläche – er rechnet jetzt mit', aenderung.geloescht > 0 && etwa(aenderung.rasenNachher - aenderung.rasenVorher, aenderung.geloescht), `gelöscht ${aenderung.geloescht} m², Rasen ${aenderung.rasenVorher} -> ${aenderung.rasenNachher} m²`);
+    pruefe('R3 … und mit ihr wird die Umstellung gespeichert: genau ein Rest-Rasen (der erste alte), der zweite ist weg, der Rasen von Hand bleibt ein gewöhnliches Objekt', restVon(g).length === 1 && restVon(g)[0].id === 'rasen-alt' && !g.objekte.some((o) => o.id === 'rasen-zwei') && g.objekte.length === 9 && JSON.stringify(g.objekte.find((o) => o.id === 'rasen-hand')) === JSON.stringify(rasenHand), g.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
+    await page.click('#ed-close'); await page.waitForTimeout(600);
+
+    // ---- die fremde Datei mit zwei gekennzeichneten Rasen ----
+    await page.fill('#search-input', ''); await page.click('#gaerten-knopf'); await page.waitForTimeout(300);
+    vorher = await page.speicher();
+    await page.click('.garten__oeffnen:has-text("Fremde Datei")'); await page.warteAufEditor(); await page.waitForTimeout(500);
+    werte = await page.werte(); b = await page.bilanz();
+    pruefe('R3 Garten mit zwei gekennzeichneten Rest-Rasen: Auf der Karte liegt nur einer (9 Objekte), er spart die fremde Fläche aus; das Öffnen schreibt nichts', werte.length === 9 && groesstes(werte) === rasenMitTerrasse && summeQm(b) === 2146 && (await page.speicher()) === vorher, `${flaechen(werte).map((w) => w.text).join(', ')} | ${kurz(b)}`);
+    pruefe('B1 Eine Fläche mit unbekanntem Typ zählt in der Bilanz als „Befestigt“', namen(b) === 'Bebaut – Befestigt – Grün' && etwa(qmVon(b, 'befestigt'), rasenAuto - rasenMitTerrasse) && etwa(qmVon(b, 'bebaut'), bebautAuto), kurz(b));
+    aenderung = await loescheEineFlaeche(page);
+    g = await page.garten('g-doppelt');
+    pruefe('R3 … nach der nächsten Änderung auch im Speicher: Der erste bleibt, der zweite ist entfernt', aenderung.geloescht > 0 && etwa(aenderung.rasenNachher - aenderung.rasenVorher, aenderung.geloescht) && restVon(g).length === 1 && restVon(g)[0].id === 'rest-eins' && g.objekte.length === 8 && g.objekte.some((o) => o.id === 'fremd'), g.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
+  });
+
+  // =======================================================================
+  // Teil 4: die amtliche Fläche – bei zwei Flurstücken, gleich, unbekannt
+  // =======================================================================
+  await teil(4, 'amtliche Fläche', {}, async (page) => {
+    // ---- zwei Flurstücke: Die amtlichen Flächen werden addiert ----
+    await waehleGrundstueck(page, [A, B]);
+    let feld = await page.text('#gp-text');
+    const treffer = /^2 Flurstücke übernommen – Fläche ([\d.]+) m² \(amtlich ([\d.]+) m²\)\.$/.exec(feld) || [];
+    await page.click('#gp-aktion'); await page.warteAufEditor();
+    let b = await page.bilanz();
+    await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
+    await page.click('#ed-rest'); await page.waitForTimeout(500); await fertig(page);
+    const beide = (await page.gaerten())[0];
+    const amtlich = beide.flurstuecke.map((f) => f.amtlicheFlaeche);
+    pruefe('A1 Zwei Flurstücke: Das Bedienfeld nennt die gerechnete Fläche und die Summe der beiden amtlichen Flächen', treffer.length === 3 && beide.flurstuecke.length === 2 && amtlich.includes(2149) && amtlich.every((f) => f > 0) && treffer[2] === mitPunkt(amtlich[0] + amtlich[1]) && zahl(treffer[1]) > 2146, `${feld} | amtlich laut Kataster: ${amtlich.join(' + ')}`);
+    pruefe('B4 … die Bilanz nennt dieselben beiden Zahlen', b.flaeche === `${treffer[1]} m² · amtlich ${treffer[2]} m²` && b.zeilen.length === 1 && b.zeilen[0].name === 'Noch offen' && b.zeilen[0].qm === `${treffer[1]} m²`, kurz(b));
+    b = await page.bilanz();
+    pruefe('R1 „Restfläche als Rasen“ über beide Flurstücke: ein Rest-Rasen, die Bilanz zeigt das ganze Grundstück als „Grün“ (100 %)', restVon(beide).length === 1 && beide.objekte.length === 1 && b.zeilen.length === 1 && b.zeilen[0].name === 'Grün' && b.zeilen[0].qm === `${treffer[1]} m²` && b.zeilen[0].prozent === '100 %', kurz(b));
+
+    // ---- gleich groß, unbekannt, nur für eines von zweien bekannt: eine Zahl genügt ----
+    // „Gleich groß“: Das Kataster nennt genau die gerechnete Fläche.
+    // „Ohne Angabe“: Der Garten kennt die amtliche Fläche (noch) nicht.
+    // „Halbe Angabe“: Sie ist nur für eines der beiden Flurstücke bekannt.
+    const flurA = beide.flurstuecke.find((f) => f.id === ID_A); const flurB = beide.flurstuecke.find((f) => f.id !== ID_A);
+    await page.setzeGaerten([
+      garten(beide, 'g-gleich', 'Gleich groß', 1, { flurstuecke: [{ ...flurA, amtlicheFlaeche: 2146 }] }),
+      garten(beide, 'g-unbekannt', 'Ohne Angabe', 2, { flurstuecke: [{ ...flurA, amtlicheFlaeche: null }] }),
+      garten(beide, 'g-halb', 'Halbe Angabe', 3, { flurstuecke: [flurA, { ...flurB, amtlicheFlaeche: null }] }),
+    ]);
+    await page.reload(); await page.waitForTimeout(1500);
+    const wfsVor = page.wfs.length;
+    for (const [name, flurstuecke, flaeche] of [['Gleich groß', '1 Flurstück', '2.146 m²'], ['Ohne Angabe', '1 Flurstück', '2.146 m²'], ['Halbe Angabe', '2 Flurstücke', `${treffer[1]} m²`]]) {
+      await page.click(`.garten__oeffnen:has-text("${name}")`); await page.warteAufEditor(); await page.waitForTimeout(300);
+      b = await page.bilanz();
+      await page.click('#ed-close'); await page.waitForTimeout(600);
+      feld = await page.text('#gp-text');
+      pruefe(`B4/A1 „${name}“: Bilanz und Bedienfeld nennen nur eine Zahl (${flaeche})`, b.name === name && b.flaeche === flaeche && b.zeilen.length === 1 && b.zeilen[0].qm === flaeche && feld === `${flurstuecke} übernommen – Fläche ${flaeche}.` && page.wfs.length === wfsVor, `Bilanz „${b.flaeche}“ | Bedienfeld „${feld}“`);
+      await page.fill('#search-input', ''); await page.click('#gaerten-knopf'); await page.waitForTimeout(300);
+    }
+  });
+
+  // =======================================================================
+  // Teil 5: „Automatisch erfassen“ antwortet spät – es bleibt bei EINEM Rest-Rasen
+  // =======================================================================
+  await teil(5, 'späte Antwort von „Automatisch erfassen“', {}, async (page) => {
+    await waehleGrundstueck(page, [A]);
+    await page.click('#gp-aktion'); await page.warteAufEditor();
+    // Das Kataster braucht 3 Sekunden. In dieser Zeit wird schon „Restfläche
+    // als Rasen“ gedrückt.
+    page.katasterWarteMs = 3000;
+    await page.click('#ed-auto'); await page.waitForTimeout(300);
+    await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
+    await page.click('#ed-rest'); await page.waitForTimeout(500); await fertig(page);
+    let b = await page.bilanz(); let g = (await page.gaerten())[0];
+    pruefe('R1 Während die Gebäude noch gesucht werden: „Restfläche als Rasen“ legt den Rest-Rasen über das ganze Grundstück', g.objekte.length === 1 && restVon(g).length === 1 && namen(b) === 'Grün' && qmVon(b, 'gruen') === 2146, kurz(b));
+    await page.waitForFunction(() => /erkannt|gefunden|nicht möglich/.test(document.getElementById('ed-hint').textContent)); await page.waitForTimeout(500);
+    page.katasterWarteMs = 0;
+    b = await page.bilanz(); g = (await page.gaerten())[0];
+    pruefe('R1 Dann kommen die Gebäude: Es bleibt bei EINEM Rest-Rasen (demselben) – und er spart die Gebäude aus', g.objekte.length === 8 && g.objekte.filter((o) => o.typ === 'haus').length === 7 && g.objekte.filter((o) => o.typ === 'rasen').length === 1 && restVon(g).length === 1 && groesstes(await page.werte()) === rasenAuto, g.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
+    pruefe('B6 … die Bilanz zeigt dasselbe wie nach „Automatisch erfassen“ allein: Bebaut und Grün', namen(b) === 'Bebaut – Grün' && qmVon(b, 'bebaut') === bebautAuto && summeQm(b) === 2146 && summeProzent(b) === 100, kurz(b));
+  });
+
+  // =======================================================================
+  // Teil 6 und 7: Handy – hochkant und quer
+  // =======================================================================
+  for (const [nr, geraet, lage, kuerzel] of [[6, 'iPhone 13', 'hochkant', 'hoch'], [7, 'iPhone 13 landscape', 'quer', 'quer']]) {
+    await teil(nr, `Handy ${lage}`, { ...devices[geraet] }, async (p) => {
+      const bild = p.viewportSize();
+      // Ein Garten mit allen fünf Gruppen und zwei Bäumen.
+      const baeume = brauche(gartenMitTerrasse, 'Garten mit Terrasse').objekte.filter((o) => o.art === 'kreis');
+      await saeen(p, [garten(brauche(gartenAlleGruppen, 'Garten mit allen Gruppen'), 'g-alle', 'Mozartstraße 3', 1, { objekte: [...gartenAlleGruppen.objekte, ...baeume] })]);
+      await p.goto(URL_APP); await p.waitForTimeout(1500);
+      const suchleiste = await p.rahmen('.search__box');
+      await p.tap('.garten__oeffnen'); await p.warteAufEditor(); await p.waitForTimeout(500);
+      let b = await p.bilanz(); let karte = await p.rahmen('#bilanz'); let leiste = await p.rahmen('#ed-toolbar');
+      const zoom = await p.rahmen('.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group');
+      const imBild = (r) => !!r && r.l >= 0 && r.o >= 0 && r.r <= bild.width && r.u <= bild.height;
+      const ohneQuerRollen = () => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.getElementById('bilanz').scrollWidth <= document.getElementById('bilanz').clientWidth);
+      pruefe(`B5 Handy ${lage} (${bild.width}x${bild.height}): Die Bilanz erscheint zugeklappt – nur der Kopf mit Name und Fläche`, b.sichtbar && b.aufgeklappt === 'false' && !b.einzelheiten && b.name === 'Mozartstraße 3' && b.flaeche === FLAECHE_A, `aria-expanded=${b.aufgeklappt} | ${b.name} | ${b.flaeche}`);
+      pruefe(`B5 Handy ${lage}: Sie steht an der Stelle der Suchleiste und ist genauso breit`, !!suchleiste && karte.l === suchleiste.l && karte.o === suchleiste.o && karte.b === suchleiste.b, `Bilanz ${JSON.stringify(karte)} | Suchleiste ${JSON.stringify(suchleiste)}`);
+      pruefe(`B5 Handy ${lage}, zugeklappt: ganz im Bild, verdeckt weder Werkzeugleiste noch Zoom-Knöpfe`, imBild(karte) && !!leiste && !ueberlappt(karte, leiste) && !ueberlappt(karte, zoom) && (await ohneQuerRollen()), JSON.stringify({ karte, leiste, zoom }));
+      await p.screenshot({ path: `r5-handy-${kuerzel}-zugeklappt.png` });
+
+      await p.tap('#bilanz-kopf'); await p.waitForTimeout(400);
+      b = await p.bilanz(); karte = await p.rahmen('#bilanz'); leiste = await p.rahmen('#ed-toolbar');
+      // (Ist der Platz knapp, lassen sich die Einzelheiten in der Karte rollen:
+      // Die Zeile mit den Bäumen steht dann weiter unten in der Karte.)
+      const baumzeile = await p.evaluate(() => { const e = document.getElementById('bilanz-baeume'); return e.hidden ? '' : e.textContent; });
+      pruefe(`B5 Handy ${lage}: Ein Tipp auf den Kopf klappt auf – alle fünf Gruppen, zusammen 2.146 m² und 100 %, „2 Bäume“`, b.aufgeklappt === 'true' && b.einzelheiten && namen(b) === 'Bebaut – Befestigt – Wasser – Grün – Noch offen' && summeQm(b) === 2146 && summeProzent(b) === 100 && balkenPasst(b) && baumzeile === '2 Bäume', `${kurz(b)} | ${baumzeile}`);
+      pruefe(`B5 Handy ${lage}, aufgeklappt: ganz im Bild, verdeckt weder Werkzeugleiste noch Zoom-Knöpfe, nichts ragt seitlich hinaus`, imBild(karte) && !ueberlappt(karte, leiste) && !ueberlappt(karte, zoom) && leiste.o - karte.u >= 8 && (await ohneQuerRollen()), JSON.stringify({ karte, leiste, zoom }));
+      // Alle Zeilen liegen innerhalb der Karte (nichts ist abgeschnitten, ohne dass man rollen könnte).
+      const zeilen = await p.evaluate(() => { const d = document.getElementById('bilanz-details'); const r = d.getBoundingClientRect(); return { zeilen: [...document.querySelectorAll('.bilanz__zeile')].length, ganzSichtbar: [...document.querySelectorAll('.bilanz__zeile')].filter((z) => { const q = z.getBoundingClientRect(); return q.top >= r.top - 1 && q.bottom <= r.bottom + 1; }).length, rollbar: d.scrollHeight > d.clientHeight + 1 }; });
+      pruefe(`B5 Handy ${lage}: Alle fünf Zeilen sind ohne Rollen zu lesen`, zeilen.zeilen === 5 && zeilen.ganzSichtbar === 5, JSON.stringify(zeilen));
+      await p.screenshot({ path: `r6-handy-${kuerzel}-aufgeklappt.png` });
+
+      // Wächst die Werkzeugleiste (Rasen gewählt: Formwahl und ein Knopf
+      // mehr), weicht die Karte aus.
+      await p.tap('.chip[data-typ="rasen"]'); await p.waitForTimeout(400);
+      karte = await p.rahmen('#bilanz'); leiste = await p.rahmen('#ed-toolbar');
+      pruefe(`B5 Handy ${lage}: Auch wenn die Werkzeugleiste wächst (Rasen gewählt), verdeckt die Bilanz sie nicht`, (await p.sichtbar('#ed-rest')) && imBild(karte) && !ueberlappt(karte, leiste) && leiste.o - karte.u >= 8, JSON.stringify({ karte, leiste }));
+      await p.screenshot({ path: `r7-handy-${kuerzel}-rasen-gewaehlt.png` });
+      await p.tap('#ed-rest'); await p.waitForTimeout(500);
+      b = await p.bilanz();
+      pruefe(`B6 Handy ${lage}: „Restfläche als Rasen“ – die Bilanz zieht mit (kein „Noch offen“ mehr, Summe 2.146)`, namen(b) === 'Bebaut – Befestigt – Wasser – Grün' && summeQm(b) === 2146 && summeProzent(b) === 100 && (await p.text('#ed-hint')) === HINWEIS_REST, kurz(b));
+      await p.tap('#bilanz-kopf'); await p.waitForTimeout(300);
+      b = await p.bilanz();
+      pruefe(`B5 Handy ${lage}: Ein zweiter Tipp klappt wieder zu`, b.aufgeklappt === 'false' && !b.einzelheiten);
+      await p.tap('#ed-confirm'); await p.waitForTimeout(300);
+      await p.tap('#ed-close'); await p.waitForTimeout(700);
+      pruefe(`B5 Handy ${lage}: Nach „Schließen“ ist die Bilanz weg, die Suchleiste wieder da`, !(await p.sichtbar('#bilanz')) && (await p.sichtbar('.search__box')));
+    });
+  }
+
+  // =======================================================================
+  // Teil 8 bis 10: Fenstergrößen – ab 600 px Breite ist die Karte beim Öffnen
+  // aufgeklappt; auch in einem niedrigen Fenster verdeckt sie nichts
+  // =======================================================================
+  for (const [nr, breite, hoehe, soll] of [[8, 599, 800, 'false'], [9, 600, 800, 'true'], [10, 1280, 560, 'true']]) {
+    await teil(nr, `Fenster ${breite}x${hoehe}`, { viewport: { width: breite, height: hoehe } }, async (page) => {
+      await saeen(page, [garten(brauche(gartenAlleGruppen, 'Garten mit allen Gruppen'), 'g-alle', 'Mozartstraße 3', 1)]);
+      await page.goto(URL_APP); await page.waitForTimeout(1200);
+      await page.click('.garten__oeffnen'); await page.warteAufEditor(); await page.waitForTimeout(300);
+      let b = await page.bilanz();
+      const beimOeffnen = b.aufgeklappt;
+      if (beimOeffnen === 'false') { await page.click('#bilanz-kopf'); await page.waitForTimeout(300); b = await page.bilanz(); }
+      const karte = await page.rahmen('#bilanz'); const leiste = await page.rahmen('#ed-toolbar'); const zoom = await page.rahmen('.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group');
+      pruefe(`B5 Fenster ${breite}x${hoehe}: beim Öffnen ${soll === 'true' ? 'aufgeklappt' : 'zugeklappt'}`, beimOeffnen === soll && b.sichtbar, `aria-expanded=${beimOeffnen}`);
+      pruefe(`B5 Fenster ${breite}x${hoehe}, aufgeklappt: alle fünf Gruppen, ganz im Bild, Werkzeugleiste und Zoom-Knöpfe frei`, b.zeilen.length === 5 && summeQm(b) === 2146 && karte.l >= 0 && karte.o >= 0 && karte.r <= breite && karte.u <= hoehe && !!leiste && !ueberlappt(karte, leiste) && !ueberlappt(karte, zoom), JSON.stringify({ karte, leiste, zoom }));
+    });
+  }
+
+  console.log(`\nEchte Anfragen an das Kataster in diesem Lauf: ${echteAnfragen.size}` + (katasterAussetzer ? ` (${katasterAussetzer}-mal antwortete der Dienst nicht, der Schritt wurde wiederholt)` : ''));
+  const bad = ergebnisse.filter((e) => !e.ok);
+  console.log(`\nERGEBNIS: ${ergebnisse.length - bad.length} von ${ergebnisse.length} Prüfungen bestanden` + (bad.length ? ' – FEHLER: ' + bad.map((b) => b.name).join(' ; ') : ''));
+  await browser.close();
+  process.exit(bad.length ? 1 : 0);
+})().catch((e) => { console.error('SKRIPTFEHLER', e); process.exit(1); });

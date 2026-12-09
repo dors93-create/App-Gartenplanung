@@ -128,7 +128,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   pruefe('4 Bewusster zweiter Tipp wählt weiterhin ab', /Tippe auf dein Grundstück/.test(await text('#gp-text')), await text('#gp-text'));
   await page.mouse.click(640, 310); await page.waitForTimeout(3000);
   await page.click('#gp-aktion'); await page.waitForTimeout(800); // OK, übernehmen
-  pruefe('  Grundstück übernommen', /übernommen/.test(await text('#gp-text')), await text('#gp-text'));
+  pruefe('  Grundstück übernommen: Das Bedienfeld nennt die gerechnete und die amtliche Fläche', (await text('#gp-text')) === '1 Flurstück übernommen – Fläche 2.146 m² (amtlich 2.149 m²).', await text('#gp-text'));
 
   // ---- Editor ----
   await page.click('#gp-aktion'); await page.waitForTimeout(600);

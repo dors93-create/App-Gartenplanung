@@ -20,10 +20,11 @@
 import { berechneBilanz, abweichendeAmtlicheFlaeche } from "./bilanz.js";
 import { flaecheVon } from "./gaerten.js";
 
-// Ab dieser Fensterbreite ist die Karte beim Öffnen aufgeklappt. Darunter
-// (Handy) zeigt sie zunächst nur den Kopf, damit vom Garten mehr zu sehen
-// ist. Dieselbe Grenze steht in style.css.
-const AUFGEKLAPPT_AB = "(min-width: 600px)";
+// Auf großen Fenstern (mindestens 600 px breit und mehr als 480 px hoch) ist
+// die Karte beim Öffnen aufgeklappt. Auf kleineren – am Handy, hochkant wie
+// quer – zeigt sie zunächst nur den Kopf, damit vom Garten mehr zu sehen ist.
+// Dieselbe Grenze steht in style.css.
+const AUFGEKLAPPT_AB = "(min-width: 600px) and (min-height: 481px)";
 
 // Zahlen hübsch auf Deutsch.
 const fQm = (wert) => Math.round(wert).toLocaleString("de-DE") + " m²";

@@ -413,6 +413,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     datei = path.join(ordner, download.suggestedFilename()); await download.saveAs(datei);
     const inhalt = JSON.parse(fs.readFileSync(datei, 'utf8'));
     pruefe('F „Als Datei sichern“ lädt eine lesbare Garten-Datei herunter', /^gruenriss-mozartstrasse.*\.json$/.test(download.suggestedFilename()) && inhalt.format === 'gruenriss-garten' && inhalt.objekte.length === 10 && inhalt.flurstuecke.length === 2 && !('verworfen' in inhalt), download.suggestedFilename());
+    pruefe('F Die Datei enthält den Rest-Rasen mit seiner Kennzeichnung („rest: true“) – genau einen', inhalt.objekte.filter((o) => o.rest === true && o.typ === 'rasen' && Array.isArray(o.multi)).length === 1, inhalt.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
 
     // ---- G: Löschen mit Rückfrage – der Garten liegt dabei noch auf der Karte ----
     let gefragt = await mitAntwort(page, 'nein', () => page.click('.garten__aktion--loeschen'));
@@ -432,6 +433,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     await page.setInputFiles('#gaerten-datei', datei); await page.waitForTimeout(500);
     h = await page.hinweis();
     pruefe('H Gesicherte Datei laden: Garten steht wieder in der Liste', (await page.gaerten()).length === 1 && (await page.anzahl('.garten')) === 1 && h.text === geladen(gartenName) && !h.fehler, h.text);
+    pruefe('H Der geladene Garten hat seinen Rest-Rasen behalten (die Kennzeichnung übersteht Sichern und Laden)', JSON.stringify((await page.gaerten())[0].objekte) === JSON.stringify(inhalt.objekte) && (await page.gaerten())[0].objekte.filter((o) => o.rest === true).length === 1);
     wfsVor = page.wfs.length;
     await page.click('.garten__oeffnen'); await page.warteAufEditor(); await page.waitForTimeout(800);
     pruefe('H Der geladene Garten lässt sich öffnen (beide Flurstücke, alle Objekte)', (await page.sichtbar('#ed-toolbar')) && (await page.seiten()) === 16 && (await page.objekte()) === 10 && page.wfs.length === wfsVor, `Seiten ${await page.seiten()}, Objekte ${await page.objekte()}`);
@@ -481,6 +483,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     await setzeBaum(page);
     let g = await page.gaerten(); const neu = g.find((x) => x.id !== 'g-eins');
     pruefe('P Mit dem ersten Objekt entsteht ein zweiter Garten mit eigener Kennung und eigenem Namen „… (2)“; der alte bleibt unberührt', g.length === 2 && !!neu && neu.name === 'Mozartstraße 3 (2)' && neu.flurstuecke.map((x) => x.id).sort().join() === [ID_A, flurB.id].sort().join() && neu.objekte.length === 1 && (await page.eintrag('g-eins')) === JSON.stringify(eins), neu ? `${neu.id} | ${neu.name} | ${neu.flurstuecke.length} Flurstücke` : 'kein neuer Garten');
+    pruefe('P Die Flächenbilanz oben im Editor trägt diesen Namen', (await page.text('#bilanz-name')) === 'Mozartstraße 3 (2)' && (await page.sichtbar('#bilanz')), await page.text('#bilanz-name'));
 
     // Noch einmal von vorn, mit einem Garten aus drei Flurstücken: zwei davon sind gewählt.
     await neuBeginnen(page);
@@ -795,16 +798,33 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     await p.screenshot({ path: 'g2-handy-liste.png' });
     let r = await p.locator('.garten__oeffnen').first().boundingBox();
     await p.tap('.garten__oeffnen >> nth=0'); await p.warteAufEditor(); await p.waitForTimeout(800);
-    const handy = await p.evaluate(() => { const t = document.getElementById('ed-toolbar').getBoundingClientRect(); const e = [...document.querySelectorAll('.masslabel')].map((m) => m.getBoundingClientRect()); return { leiste: t.height > 0, leisteOben: Math.round(t.top), etiketten: e.length, unten: Math.round(Math.max(...e.map((r) => r.bottom))), oben: Math.round(Math.min(...e.map((r) => r.top))) }; });
-    pruefe('N Handy: Tipp öffnet den Garten, Grundstück liegt über der Werkzeugleiste', handy.leiste && handy.etiketten >= 20 && handy.unten <= handy.leisteOben + 14 && handy.oben >= 0, JSON.stringify(handy));
+    // Oben steht im Editor die Flächenbilanz (am Handy zugeklappt, an der
+    // Stelle der Suchleiste): Das Grundstück liegt zwischen ihr und der Leiste.
+    const handy = await p.evaluate(() => { const t = document.getElementById('ed-toolbar').getBoundingClientRect(); const k = document.getElementById('bilanz').getBoundingClientRect(); const e = [...document.querySelectorAll('.masslabel')].map((m) => m.getBoundingClientRect()); return { leiste: t.height > 0, leisteOben: Math.round(t.top), bilanz: k.height > 0, bilanzUnten: Math.round(k.bottom), etiketten: e.length, unten: Math.round(Math.max(...e.map((r) => r.bottom))), oben: Math.round(Math.min(...e.map((r) => r.top))) }; });
+    pruefe('N Handy: Tipp öffnet den Garten, Grundstück liegt über der Werkzeugleiste und unter der Flächenbilanz', handy.leiste && handy.bilanz && handy.etiketten >= 20 && handy.unten <= handy.leisteOben + 14 && handy.oben >= handy.bilanzUnten, JSON.stringify(handy));
     await p.screenshot({ path: 'g3-handy-offen.png' });
 
     // ---- Doppeltipp auf den Listeneintrag ----
-    const einfach = await p.etiketten();
-    const stelle = await findeObjektStelle(p, r);
-    pruefe('N Handy, Aufbau: Wo eben der Listeneintrag stand, liegt im geöffneten Garten ein Objekt', !!stelle, stelle ? stelle.join(', ') : 'keine Stelle gefunden');
+    // Gesucht ist ein Listeneintrag, an dessen Stelle im geöffneten Garten ein
+    // Objekt liegt. Unter dem ersten Eintrag ist dort meist freie Karte (das
+    // Grundstück beginnt erst unter der Flächenbilanz) – dann nehmen wir den
+    // zweiten. Verglichen wird jeweils mit demselben, einfach angetippten
+    // Garten: Je nach Länge des Namens ist die Bilanz verschieden hoch, und
+    // die Karte rückt das Grundstück entsprechend.
+    let nr = 0;
+    let einfach = await p.etiketten();
+    let stelle = await findeObjektStelle(p, r);
+    if (!stelle) {
+      nr = 1;
+      await p.reload(); await p.waitForTimeout(1500);
+      r = await p.locator('.garten__oeffnen').nth(nr).boundingBox();
+      await p.tap(`.garten__oeffnen >> nth=${nr}`); await p.warteAufEditor(); await p.waitForTimeout(800);
+      einfach = await p.etiketten();
+      stelle = await findeObjektStelle(p, r);
+    }
+    pruefe('N Handy, Aufbau: Wo eben ein Listeneintrag stand, liegt im geöffneten Garten ein Objekt', !!stelle, stelle ? `${stelle.join(', ')} (${nr + 1}. Eintrag)` : 'keine Stelle gefunden');
     await p.reload(); await p.waitForTimeout(1500);
-    r = await p.locator('.garten__oeffnen').first().boundingBox();
+    r = await p.locator('.garten__oeffnen').nth(nr).boundingBox();
     if (stelle) {
       const imEintrag = stelle[0] > r.x && stelle[0] < r.x + r.width && stelle[1] > r.y && stelle[1] < r.y + r.height;
       await p.touchscreen.tap(stelle[0], stelle[1]); await warte(120); await p.touchscreen.tap(stelle[0], stelle[1]);

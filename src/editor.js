@@ -861,8 +861,13 @@ export function initEditor(map, optionen = {}) {
         objekte.push({ id: neueId(), typ: "haus", art: "flaeche", coords: r });
       });
       // Nach den Gebäuden: der Rest-Rasen drumherum (wenn etwas frei bleibt).
-      const frei = freieFlaeche(parcelGeom, objekte);
-      if (frei && frei.length) objekte.push(neuerRestRasen(frei));
+      // Es gibt höchstens einen: Wurde er angelegt, während die Antwort des
+      // Katasters noch unterwegs war, kommt kein zweiter dazu – der
+      // vorhandene passt sich beim Speichern gleich an die Gebäude an.
+      if (!objekte.some(istRestRasen)) {
+        const frei = freieFlaeche(parcelGeom, objekte);
+        if (frei && frei.length) objekte.push(neuerRestRasen(frei));
+      }
 
       speichere();
       selektiere(null); // neu zeichnen + Bemaßung

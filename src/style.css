@@ -740,10 +740,10 @@ body {
 }
 
 /* 12. Flächenbilanz (Karte oben im Editor) -------------------------------- */
-/* Am Handy liegt die Karte dort, wo sonst die Suchleiste ist, und ist genauso
-   breit. Auf breiten Fenstern (ab 600 px – dieselbe Grenze steht in
-   bilanzkarte.js) rückt sie schmal in die linke obere Ecke: So bleibt der
-   Garten in der Bildmitte frei. */
+/* Am Handy – hochkant wie quer – liegt die Karte dort, wo sonst die Suchleiste
+   ist, und ist genauso breit. Auf großen Fenstern (siehe weiter unten) rückt
+   sie schmal in die linke obere Ecke: So bleibt der Garten in der Bildmitte
+   frei. */
 .bilanz {
   position: absolute;
   top: max(16px, env(safe-area-inset-top));
@@ -772,7 +772,12 @@ body {
   box-shadow: var(--shadow-lift);
 }
 
-@media (min-width: 600px) {
+/* Große Fenster (Tablet, Desktop): mindestens 600 px breit und mehr als 480 px
+   hoch. Ein Handy im Querformat ist zwar breit, aber sehr niedrig – es zählt
+   deshalb nicht dazu und behält die Anordnung des Handys. Dieselbe Grenze
+   steht in bilanzkarte.js: Dort entscheidet sie, ob die Karte beim Öffnen
+   auf- oder zugeklappt ist. */
+@media (min-width: 600px) and (min-height: 481px) {
   .bilanz {
     left: max(16px, env(safe-area-inset-left));
     transform: none;
@@ -837,8 +842,12 @@ body {
   stroke-linejoin: round;
   transition: transform 0.2s ease, color 0.15s ease;
 }
-.bilanz__kopf:hover .bilanz__pfeil {
-  color: var(--accent);
+/* Mauszeiger über dem Kopf: Der Pfeil wird grün. (Nur wo es einen Mauszeiger
+   gibt – am Handy bliebe der Pfeil nach dem Antippen sonst grün stehen.) */
+@media (hover: hover) {
+  .bilanz__kopf:hover .bilanz__pfeil {
+    color: var(--accent);
+  }
 }
 .bilanz__kopf[aria-expanded="true"] .bilanz__pfeil {
   transform: rotate(180deg);
@@ -942,6 +951,18 @@ body {
 }
 .bilanz__zeile.ist-aktiv {
   background: var(--bg);
+}
+
+/* Handy im Querformat: Die Karte ist breit, hat aber kaum Höhe. Die Zeilen
+   stehen dann zu zweit nebeneinander (gelesen wie Text: von links nach
+   rechts, dann die nächste Reihe) – so sind meist alle Gruppen zu sehen,
+   ohne in der Karte zu rollen. */
+@media (min-width: 600px) and (max-height: 480px) {
+  .bilanz__liste {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 32px;
+  }
 }
 
 /* kleines Farbquadrat vor dem Namen der Gruppe */

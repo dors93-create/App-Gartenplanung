@@ -3,9 +3,10 @@
 // -------------------------------------------------------------------------
 // Geprüft: die Flächenbilanz (Gruppen, Überlappungen nach Stapelfolge,
 // Beschneiden auf das Grundstück, mehrere Flurstücke, Zahlen, die genau
-// aufgehen, Bäume, unbekannte Typen), der Rest-Rasen (freie Fläche,
-// Nachführen, nichts mehr frei, gescheiterte Verschneidung), das Umstellen
-// älterer Gärten und die amtliche Fläche.
+// aufgehen, Bäume, unbekannte Typen, dazu eine Gegenprobe durch Auszählen
+// von Rasterpunkten), der Rest-Rasen (freie Fläche, Nachführen, nichts mehr
+// frei, gescheiterte Verschneidung), das Umstellen älterer Gärten und die
+// amtliche Fläche.
 // Aufruf: npm test
 // =========================================================================
 import { isDeepStrictEqual as gleich } from "node:util";
@@ -185,6 +186,40 @@ bilanz = b.berechneBilanz(SCHIEF, [daneben], 2146);
 pruefe("schiefes Grundstück, Pool ganz daneben: kein „Wasser“ – ein Rechenrest zählt nicht als Anteil", gleich(bilanz.teile.map((x) => [x.id, x.qm, x.prozent]), [["offen", 2146, 100]]), kurz(bilanz));
 bilanz = b.berechneBilanz(GRUNDSTUECK, [flaeche("beet", rechteck(1, 1, 0.5, 0.5))], 1000);
 pruefe("ein kleines Beet (0,25 m²) ist kein Rechenrest: „Grün“ erscheint (0 m², 0 %), die Summen stimmen", bilanz.teile.some((x) => x.id === "gruen") && summe(bilanz.teile.map((x) => x.qm)) === 1000 && summe(bilanz.teile.map((x) => x.prozent)) === 100, kurz(bilanz));
+
+// Gegenprobe ohne die Verschneidung: Für zufällige Gärten (schiefe Vielecke, Überlappungen, Flächen
+// über den Rand hinaus, zwei Flurstücke, mit und ohne Rest-Rasen) wird an vielen Rasterpunkten des
+// Grundstücks nachgesehen, welches Objekt dort oben liegt – so, wie die Karte stapelt: höherer Rang
+// zuerst, bei gleichem Rang das später angelegte. Die so gezählten Anteile müssen zur Bilanz passen.
+const imRing = (p, ring) => { let drin = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) drin = !drin; } return drin; };
+const inForm = (p, form) => form.some((vieleck) => imRing(p, vieleck[0]) && !vieleck.slice(1).some((loch) => imRing(p, loch)));
+const zwischen = (von, bis) => von + zufall() * (bis - von);
+const zufallsVieleck = (mx, my, radius) => { const ecken = 3 + Math.floor(zufall() * 4), start = zufall() * 6.28; const ring = Array.from({ length: ecken }, (_, i) => { const winkel = start + (i / ecken) * 6.283, r = radius * zwischen(0.6, 1); return punkt(mx + r * Math.cos(winkel), my + r * Math.sin(winkel)); }); return [...ring, ring[0]]; };
+const ZUFALLS_TYPEN = ["haus", "carport", "terrasse", "weg", "pool", "rasen", "beet", "sandkasten"];
+let groessteAbweichung = 0, offenTrotzRestRasen = 0, verglichen = 0;
+for (let lauf = 0; lauf < 16; lauf++) {
+  const zufallsGrundstueck = [[[punkt(0, 0), punkt(zwischen(30, 45), zwischen(-3, 4)), punkt(zwischen(32, 48), zwischen(20, 30)), punkt(zwischen(-5, 5), zwischen(18, 28)), punkt(0, 0)]]];
+  if (lauf % 3 === 0) zufallsGrundstueck.push([[punkt(60, 0), punkt(80, 2), punkt(78, 20), punkt(61, 18), punkt(60, 0)]]); // ein zweites Flurstück
+  let garten = Array.from({ length: 2 + Math.floor(zufall() * 8) }, () => flaeche(ZUFALLS_TYPEN[Math.floor(zufall() * ZUFALLS_TYPEN.length)], zufallsVieleck(zwischen(-5, 80), zwischen(-5, 30), zwischen(2, 14))));
+  garten.push(baum(10, 10));
+  const mitRestRasen = lauf % 2 === 0 && (b.freieFlaeche(zufallsGrundstueck, garten) || []).length > 0;
+  if (mitRestRasen) garten = b.mitAktuellemRestRasen([...garten, restRasen(zufallsGrundstueck)], zufallsGrundstueck);
+  const gerechnet = b.berechneBilanz(zufallsGrundstueck, garten, 2146);
+  const vonOben = garten.filter((o) => o.art === "flaeche").map((o, i) => ({ o, i })).sort((x, y) => t.rangVon(y.o) - t.rangVon(x.o) || y.i - x.i);
+  const gezaehlt = { bebaut: 0, befestigt: 0, wasser: 0, gruen: 0, offen: 0 }; let punkte = 0;
+  for (let x = -6; x <= 82; x += 0.4) for (let y = -5; y <= 32; y += 0.4) {
+    const p = punkt(x + 0.111, y + 0.077);
+    if (!inForm(p, zufallsGrundstueck)) continue;
+    punkte++;
+    const oben = vonOben.find(({ o }) => inForm(p, o.multi || [[o.coords]]));
+    gezaehlt[oben ? t.gruppeVon(oben.o) : "offen"]++;
+  }
+  for (const gruppe of Object.keys(gezaehlt)) groessteAbweichung = Math.max(groessteAbweichung, Math.abs(gezaehlt[gruppe] / punkte - teil(gerechnet, gruppe).anteil));
+  if (mitRestRasen && teil(gerechnet, "offen").anteil > 0) offenTrotzRestRasen++;
+  if (gerechnet.teile.length > 0) verglichen++;
+}
+pruefe("Gegenprobe: 16 zufällige Gärten Punkt für Punkt ausgezählt – jeder Anteil der Bilanz stimmt auf 1 Prozentpunkt", verglichen === 16 && groessteAbweichung < 0.01, `${verglichen} Gärten, größte Abweichung ${(groessteAbweichung * 100).toFixed(2)} Prozentpunkte`);
+pruefe("… und mit Rest-Rasen bleibt nie etwas „Noch offen“", offenTrotzRestRasen === 0, `${offenTrotzRestRasen} Gärten mit Rest-Rasen und trotzdem „Noch offen“`);
 
 // Störungen
 let abgestuerzt = "";

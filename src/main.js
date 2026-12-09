@@ -735,19 +735,20 @@ function passeKarteEin(parcels) {
   const leiste = document.getElementById("ed-toolbar");
   const unten = Math.min((leiste ? leiste.offsetHeight : 0) + 40, hoehe * 0.55);
 
-  // Oben liegt die Flächenbilanz. Am Handy reicht sie über die ganze Breite –
-  // dann rückt das Grundstück darunter. Auf breiten Fenstern steht sie links
-  // in der Ecke – dann rückt es daneben (und behält mindestens gut die halbe
-  // Fensterbreite).
+  // Oben liegt die Flächenbilanz. Auf großen Fenstern steht sie schmal in der
+  // linken Ecke (sie endet vor der Fenstermitte) – dann rückt das Grundstück
+  // daneben (und behält mindestens gut die halbe Fensterbreite). Sonst – am
+  // Handy – liegt sie mittig über der Karte, und das Grundstück rückt
+  // darunter.
   let oben = 40;
   let links = 30;
   const bilanz = document.getElementById("bilanz");
   if (bilanz && !bilanz.hidden) {
     const karte = bilanz.getBoundingClientRect();
-    if (karte.width > breite / 2) {
-      oben = Math.min(karte.bottom + 16, hoehe * 0.3);
-    } else {
+    if (karte.right < breite / 2) {
       links = Math.min(karte.right + 16, breite * 0.45);
+    } else {
+      oben = Math.min(karte.bottom + 16, hoehe * 0.3);
     }
   }
 
