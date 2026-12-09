@@ -166,6 +166,9 @@ async function neueSeite(browser, optionen = {}) {
   page.rahmen = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { l: Math.round(r.left), o: Math.round(r.top), r: Math.round(r.right), u: Math.round(r.bottom), b: Math.round(r.width), h: Math.round(r.height) }; }, sel);
   // Die Etiketten der Objekte auf der Karte (Fläche bzw. Durchmesser): Text und Lage.
   page.werte = () => page.evaluate(() => [...document.querySelectorAll('.masslabel--wert')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; }));
+  // Die Seitenlängen auf der Karte: die Maße des Grundstücks und – für das
+  // ausgewählte Objekt – die seiner Seiten. Text und Lage.
+  page.seiten = () => page.evaluate(() => [...document.querySelectorAll('.masslabel')].filter((e) => !e.classList.contains('masslabel--wert') && !e.classList.contains('masslabel--flaeche') && e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; }));
   // Die Griffe des ausgewählten Objekts.
   page.griffe = () => page.evaluate(() => [...document.querySelectorAll('.ed-griff')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { verschieben: e.classList.contains('ed-griff--move'), x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; }));
   page.warteAufEditor = async () => { await page.waitForFunction(() => !document.getElementById('ed-toolbar').hidden); await page.waitForTimeout(700); };
@@ -381,9 +384,11 @@ async function loescheEineFlaeche(page) {
     pruefe('B1 Bilanz danach: „Bebaut“ und „Grün“, kein „Noch offen“', namen(b) === 'Bebaut – Grün', kurz(b));
     pruefe('B3 Die m² ergeben zusammen genau 2.146, die Prozente genau 100', summeQm(b) === 2146 && summeProzent(b) === 100 && bebautAuto > 0 && gruenAuto > 0, kurz(b));
     pruefe('B4 Balken: je Zeile ein Stück in derselben Reihenfolge und Farbe, die Breiten im Verhältnis der Flächen', balkenPasst(b) && Math.abs(b.stuecke[0].breite / b.stuecke[1].breite - bebautAuto / gruenAuto) < 0.02, b.stuecke.map((s) => `${s.gruppe} ${s.breite.toFixed(1)} px`).join(', '));
-    // (Die Etiketten auf der Karte rechnen etwas einfacher als die Bilanz;
-    // bei einem Rasen von gut 1.700 m² macht das höchstens 2 m² aus.)
-    pruefe('R2 Etikett des Rest-Rasens und „Grün“ der Bilanz nennen dieselbe Fläche (auf 2 m² genau)', etwa(rasenAuto, gruenAuto, 2), `Etikett ${rasenAuto} m², Bilanz ${gruenAuto} m²`);
+    // (Etiketten und Bilanz messen gleich – in UTM-Metern, wie das Kataster.
+    // Beide Zahlen sind aber für sich gerundet; das kann 1 m² ausmachen. Dass
+    // wirklich gleich gemessen wird, prüft Teil 5 an einem Rasen, der so groß
+    // ist wie das Grundstück.)
+    pruefe('R2 Etikett des Rest-Rasens und „Grün“ der Bilanz nennen dieselbe Fläche (auf 1 m² genau)', etwa(rasenAuto, gruenAuto), `Etikett ${rasenAuto} m², Bilanz ${gruenAuto} m²`);
     pruefe('R5 Solange es den Rest-Rasen gibt, wird „Restfläche als Rasen“ nicht angeboten', !(await restKnopfAngeboten(page)));
     gartenAuto = g;
 
@@ -644,6 +649,8 @@ async function loescheEineFlaeche(page) {
     pruefe('B4 … die Bilanz nennt dieselben beiden Zahlen', b.flaeche === `${treffer[1]} m² · amtlich ${treffer[2]} m²` && b.zeilen.length === 1 && b.zeilen[0].name === 'Noch offen' && b.zeilen[0].qm === `${treffer[1]} m²`, kurz(b));
     b = await page.bilanz();
     pruefe('R1 „Restfläche als Rasen“ über beide Flurstücke: ein Rest-Rasen, die Bilanz zeigt das ganze Grundstück als „Grün“ (100 %)', restVon(beide).length === 1 && beide.objekte.length === 1 && b.zeilen.length === 1 && b.zeilen[0].name === 'Grün' && b.zeilen[0].qm === `${treffer[1]} m²` && b.zeilen[0].prozent === '100 %', kurz(b));
+    const etikettBeide = flaechen(await page.werte()).map((w) => w.text);
+    pruefe('R2 … und sein Etikett auf der Karte nennt genau diese Fläche: Der Editor misst wie das Kataster', etikettBeide.length === 1 && etikettBeide[0] === `${treffer[1]} m²`, `Etikett ${etikettBeide.join(', ')} | Grundstück ${treffer[1]} m²`);
 
     // ---- gleich groß, unbekannt, nur für eines von zweien bekannt: eine Zahl genügt ----
     // „Gleich groß“: Das Kataster nennt genau die gerechnete Fläche.
@@ -673,12 +680,27 @@ async function loescheEineFlaeche(page) {
   await teil(5, 'späte Antwort von „Automatisch erfassen“', {}, async (page) => {
     await waehleGrundstueck(page, [A]);
     await page.click('#gp-aktion'); await page.warteAufEditor();
+    // Die Maße des Grundstücks (noch ist kein Objekt ausgewählt).
+    const seitenGrundstueck = await page.seiten();
+    const flaecheGrundstueck = await page.text('.masslabel--flaeche');
     // Das Kataster braucht 3 Sekunden. In dieser Zeit wird schon „Restfläche
     // als Rasen“ gedrückt.
     page.katasterWarteMs = 3000;
     await page.click('#ed-auto'); await page.waitForTimeout(300);
     await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
-    await page.click('#ed-rest'); await page.waitForTimeout(500); await fertig(page);
+    await page.click('#ed-rest'); await page.waitForTimeout(500);
+    // Der neue Rest-Rasen ist ausgewählt und zeigt seine Seitenlängen. Er
+    // deckt das ganze Grundstück – seine Maße müssen also die des Grundstücks
+    // sein: An jeder Seite stehen zwei gleiche Etiketten übereinander (eines
+    // vom Grundstück, eines vom Rasen), und der Rasen ist so groß wie das
+    // Grundstück. (Gemessen wird beides in UTM-Metern. Eine einfachere
+    // Umrechnung läge hier bei der längsten Seite 10 cm und bei der Fläche
+    // 2 m² daneben.)
+    const seitenAlle = await page.seiten();
+    const flaecheRasen = flaechen(await page.werte()).map((w) => w.text);
+    await fertig(page);
+    const jedeSeiteDoppelt = seitenAlle.every((s) => seitenAlle.filter((t) => t.text === s.text && Math.abs(t.x - s.x) <= 2 && Math.abs(t.y - s.y) <= 2).length === 2);
+    pruefe('R2 Der Editor misst wie das Kataster: Ein Rest-Rasen über das ganze Grundstück ist genau so groß wie das Grundstück (2.146 m²), und jede seiner Seiten ist so lang wie die des Grundstücks', flaecheGrundstueck === '2.146 m²' && flaecheRasen.length === 1 && flaecheRasen[0] === flaecheGrundstueck && seitenGrundstueck.length >= 4 && seitenAlle.length === 2 * seitenGrundstueck.length && jedeSeiteDoppelt, `Grundstück ${flaecheGrundstueck}: ${seitenGrundstueck.map((s) => s.text).join(', ')} | Rasen ${flaecheRasen.join(', ')}: ${seitenAlle.length - seitenGrundstueck.length} Seiten, jede doppelt: ${jedeSeiteDoppelt}`);
     let b = await page.bilanz(); let g = (await page.gaerten())[0];
     pruefe('R1 Während die Gebäude noch gesucht werden: „Restfläche als Rasen“ legt den Rest-Rasen über das ganze Grundstück', g.objekte.length === 1 && restVon(g).length === 1 && namen(b) === 'Grün' && qmVon(b, 'gruen') === 2146, kurz(b));
     await page.waitForFunction(() => /erkannt|gefunden|nicht möglich/.test(document.getElementById('ed-hint').textContent)); await page.waitForTimeout(500);

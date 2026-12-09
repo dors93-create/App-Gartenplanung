@@ -32,6 +32,8 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
 - Nach „OK" wird alles außerhalb der gewählten Flurstücke weiß ausgeblendet;
   jedes Flurstück wird bemaßt (Seitenlängen in Metern) und die Gesamtfläche in
   m² angezeigt – direkt aus den UTM-Koordinaten gerechnet (amtlich genau).
+  Führt das Kataster eine andere amtliche Fläche (sie stammt oft aus älteren
+  Vermessungen), steht sie dabei: „Fläche 2.146 m² (amtlich 2.149 m²)“.
 
 **Schritt 3a ist umgesetzt – Objekt-Editor:**
 
@@ -42,13 +44,26 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   ändern, ganzes Objekt verschieben) als native MapLibre-Marker; rote Knöpfe
   für Abbrechen/Löschen.
 - „Restfläche als Rasen": füllt den noch freien Teil des Grundstücks
-  (Grundstück minus alle anderen Flächen) automatisch mit Rasen
+  (Grundstück minus alle anderen Flächen) mit Rasen – und dieser „Rest-Rasen“
+  rechnet mit: Sobald etwas eingezeichnet, verschoben oder gelöscht wird,
+  passt er sich von selbst an. Je Garten gibt es höchstens einen
+  (Kennzeichnung `rest: true`); von Hand verformen lässt er sich nicht,
+  löschen schon. Gärten von früher werden beim Öffnen umgestellt
   (Flächen-Verschneidung via `polygon-clipping`).
+- Flächenbilanz: Oben im Editor zeigt eine kleine Karte, wie sich das
+  Grundstück aufteilt – Bebaut, Befestigt, Wasser, Grün, Noch offen – als
+  schmaler Balken und in ganzen m² und Prozent, die zusammen genau die
+  Grundstücksfläche bzw. 100 ergeben; Bäume werden gezählt. Wo sich Flächen
+  überlappen, zählt die obere; was über die Grundstücksgrenze ragt, zählt
+  nicht. Am Handy ist die Karte zugeklappt (ein Tipp auf den Kopf klappt sie
+  auf).
 - Stapelfolge: Objekte liegen nach Typ übereinander (Rasen unten, Bäume oben –
   `rang` in `TYPEN`). Liegen unter einem Tipp mehrere Objekte, wird das
   kleinste gewählt; so bleibt ein Baum oder Beet auf dem Rasen erreichbar.
 - Bemaßung: je Objekt die Fläche (m², bei Bäumen der Durchmesser); für das
-  ausgewählte Objekt zusätzlich die Seitenlängen.
+  ausgewählte Objekt zusätzlich die Seitenlängen. Gemessen wird wie beim
+  Grundstück in UTM-Metern – so passen die Maße der Objekte zu denen des
+  Grundstücks und zur Flächenbilanz.
 - Alles farbig und lokal im Browser gespeichert (localStorage), übersteht das
   Neuladen – siehe „Meine Gärten“.
 
@@ -106,6 +121,11 @@ index.html            Grundgerüst (Karte, Suchleiste, Panel, Editor-Leiste)
 src/main.js           Karte, Luftbild-Layer, Adresssuche/-vervollständigung
 src/grundstueck.js    Schritt 2: Flurstück abrufen, ausblenden, bemaßen
 src/editor.js         Schritt 3a: Objekte zeichnen/setzen, bemaßen, speichern
+src/typen.js          Objekt-Typen (Name, Farben, Stapelfolge) und zu welcher
+                      Gruppe der Flächenbilanz jeder Typ zählt
+src/bilanz.js         Rest-Rasen und Flächenbilanz: nur das Rechnen (ohne
+                      Karte/Oberfläche)
+src/bilanzkarte.js    Die Karte mit der Flächenbilanz oben im Editor
 src/bestand.js        Schritt 3b: amtliche Gebäude automatisch erfassen
 src/gaerten.js        „Meine Gärten“: Speicherformat, Prüfung, Sichern/Laden
                       als Datei, Übernahme alter Pläne (ohne Karte/Oberfläche)
@@ -216,12 +236,13 @@ sie ohne weitere Rückfrage in den Live-Branch
 Vor jeder Veröffentlichung laufen die automatischen Tests:
 
 ```bash
-npm test               # Speicher-Baustein (gaerten.js), ohne Browser, Sekunden
-npm run test:browser   # alle Browser-Tests, rund 11 Minuten
-npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
-                                  # (Gartenplaner), inselspiel, zuzweit,
-                                  # zuzweit-verbindung (Inselspiel) oder
-                                  # grundriss3d (Obergeschoss in 3D)
+npm test               # Speicher- und Rechen-Baustein (gaerten.js, bilanz.js),
+                       # ohne Browser, Sekunden
+npm run test:browser   # alle Browser-Tests, rund 13 Minuten
+npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten,
+                                  # rasen-bilanz (Gartenplaner), inselspiel,
+                                  # zuzweit, zuzweit-verbindung (Inselspiel)
+                                  # oder grundriss3d (Obergeschoss in 3D)
 ```
 
 - Die Browser-Tests (`tests/*.test.cjs`) bedienen die App wie ein Mensch – am
@@ -237,6 +258,12 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   scheitern – auch wenn sonst alles stimmt.
 - Der Garten-Test (`tests/gaerten.test.cjs`) besteht aus Teilen mit je einer
   frischen Seite; jede Kataster-Abfrage geht dabei nur einmal hinaus.
+- `rasen-bilanz` prüft den Rest-Rasen und die Flächenbilanz: Der Rasen folgt
+  beim Zeichnen, Ziehen und Löschen; Gärten von früher werden umgestellt, ohne
+  dass das bloße Öffnen etwas speichert; die Zahlen der Bilanz gehen genau auf
+  und passen zu den Etiketten auf der Karte (der Editor misst wie das
+  Kataster); die Karte am Handy hochkant und quer und in verschiedenen
+  Fenstergrößen; die amtliche Fläche.
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
   gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, weder
   Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche
@@ -277,6 +304,11 @@ Vorschau davon: `npm run preview`.
 - **Hell & ruhig:** weißer/sehr heller Hintergrund, viel Weißraum.
 - **Genau EINE Akzentfarbe:** ein frisches Grün (`--accent: #16a34a`),
   sparsam eingesetzt; sonst neutrale Grautöne.
+- **Farben für Daten sind etwas anderes:** Der Balken der Flächenbilanz hat je
+  Gruppe eine eigene Farbe (`--bilanz-…`), angelehnt an die Farben auf der
+  Karte und darauf geprüft, dass man sie auch mit Farbsehschwäche
+  auseinanderhält – nur gemeinsam und geprüft ändern. Text trägt nie eine
+  dieser Farben.
 - **Sanfte Schatten statt harter Rahmen,** dezent abgerundete Ecken.
 - **Mobile-first:** funktioniert sauber auf Handy und Desktop.
 - Farben, Schatten und Radien stehen als CSS-Variablen oben in `src/style.css`.

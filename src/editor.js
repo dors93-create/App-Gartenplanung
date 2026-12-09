@@ -32,6 +32,7 @@
 
 import maplibregl from "maplibre-gl";
 import polygonClipping from "polygon-clipping";
+import proj4 from "proj4";
 import { erfasseGebaeude } from "./bestand.js";
 import { speichereGarten } from "./gaerten.js";
 // Objekt-Typen (Name, Art, Farben) und ihre Stapelfolge („rang“).
@@ -62,40 +63,55 @@ const SRC_PROG = "ed-fortschritt";
 const LAYER_FILL = "ed-fill";
 
 // -------------------------------------------------------------------------
+// Messen wie das Kataster
+// -------------------------------------------------------------------------
+// Längen und Flächen der Objekte werden in UTM-Koordinaten gemessen
+// (EPSG:25832, Meter) – genauso wie die Maße des Grundstücks (grundstueck.js).
+// So passen die Seitenlängen und Flächen der Objekte zu denen des Grundstücks
+// und zu den Zahlen der Flächenbilanz. (Eine einfache Umrechnung „Grad mal
+// fester Faktor“ läge bei Längen um bis zu 0,3 % daneben – bei einer 35 m
+// langen Seite sind das 10 cm, bei einem großen Rasen gut 1 m².)
+proj4.defs(
+  "EPSG:25832",
+  "+proj=utm +zone=32 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs",
+);
+// Punkt [lng,lat] -> UTM32 [ostwert, nordwert] in Metern.
+const nachUtm = (p) => proj4("EPSG:4326", "EPSG:25832", [p[0], p[1]]);
+// UTM32 [ostwert, nordwert] -> Punkt [lng,lat].
+const vonUtm = (p) => proj4("EPSG:25832", "EPSG:4326", [p[0], p[1]]);
+
+// -------------------------------------------------------------------------
 // Kleine Geometrie-Helfer
 // -------------------------------------------------------------------------
 
-// Abstand zweier Punkte [lng,lat] in Metern (Haversine).
+// Abstand zweier Punkte [lng,lat] in Metern.
 function abstandMeter(a, b) {
-  const R = 6371000;
-  const rad = Math.PI / 180;
-  const dLat = (b[1] - a[1]) * rad;
-  const dLng = (b[0] - a[0]) * rad;
-  const s =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(s));
+  const [e1, n1] = nachUtm(a);
+  const [e2, n2] = nachUtm(b);
+  return Math.hypot(e2 - e1, n2 - n1);
 }
 
 // Kreis (Mittelpunkt + Radius in Metern) als Vieleck-Ring [lng,lat] annähern.
 function kreisRing(center, radiusMeter, ecken = 48) {
+  const [e, n] = nachUtm(center);
   const ring = [];
-  const latRad = (center[1] * Math.PI) / 180;
-  for (let i = 0; i <= ecken; i++) {
-    const theta = (2 * Math.PI * i) / ecken;
-    const dx = radiusMeter * Math.cos(theta);
-    const dy = radiusMeter * Math.sin(theta);
-    const dLng = dx / (111320 * Math.cos(latRad));
-    const dLat = dy / 111320;
-    ring.push([center[0] + dLng, center[1] + dLat]);
+  for (let i = 0; i < ecken; i++) {
+    const winkel = (2 * Math.PI * i) / ecken;
+    ring.push(
+      vonUtm([
+        e + radiusMeter * Math.cos(winkel),
+        n + radiusMeter * Math.sin(winkel),
+      ]),
+    );
   }
+  ring.push([ring[0][0], ring[0][1]]); // Ring schließen: letzter Punkt = erster
   return ring;
 }
 
 // Punkt „radius Meter östlich“ des Mittelpunkts (Position des Radius-Griffs).
 function radiusPunkt(center, radiusMeter) {
-  const latRad = (center[1] * Math.PI) / 180;
-  return [center[0] + radiusMeter / (111320 * Math.cos(latRad)), center[1]];
+  const [e, n] = nachUtm(center);
+  return vonUtm([e + radiusMeter, n]);
 }
 
 // Mittelpunkt (Schwerpunkt) eines geschlossenen Rings.
@@ -110,17 +126,21 @@ function ringMitte(ring) {
   return [lng / n, lat / n];
 }
 
-// Fläche eines Rings in m² (kurze lokale Projektion in Meter, dann Gauß'sche
-// Trapezformel). Für Garten-Größen mehr als genau genug.
+// Fläche eines Rings in m² (in UTM-Meter umrechnen, dann Gauß'sche
+// Trapezformel). Gerechnet wird vom ersten Punkt des Rings aus: Mit den
+// großen UTM-Zahlen selbst gingen bei kleinen Flächen die letzten Stellen
+// verloren.
 function ringFlaeche(ring) {
   if (ring.length < 4) return 0;
-  const kx = 111320 * Math.cos((ring[0][1] * Math.PI) / 180);
-  let s = 0;
-  for (let i = 0; i < ring.length - 1; i++) {
-    s += ring[i][0] * kx * (ring[i + 1][1] * 111320);
-    s -= ring[i + 1][0] * kx * (ring[i][1] * 111320);
+  const punkte = ring.map(nachUtm);
+  const [e0, n0] = punkte[0];
+  let doppelt = 0; // doppelte Fläche
+  for (let i = 0; i < punkte.length - 1; i++) {
+    doppelt +=
+      (punkte[i][0] - e0) * (punkte[i + 1][1] - n0) -
+      (punkte[i + 1][0] - e0) * (punkte[i][1] - n0);
   }
-  return Math.abs(s) / 2;
+  return Math.abs(doppelt) / 2;
 }
 
 // Fläche einer Polygon-Koordinatenliste (Außenring minus Löcher).
