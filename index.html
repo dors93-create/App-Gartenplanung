@@ -130,6 +130,39 @@
 
     <!-- Werkzeugleiste des Objekt-Editors (Schritt 3a) – zunächst verborgen. -->
     <div id="ed-toolbar" class="toolbar" hidden>
+      <!-- Rückgängig / Wiederholen: zwei runde Knöpfe, die über der rechten
+           oberen Ecke der Werkzeugleiste schweben (siehe style.css). Sie sind
+           immer zu sehen; bedienbar sind sie, wenn es etwas zurückzunehmen
+           bzw. zu wiederholen gibt (src/editor.js). -->
+      <div class="toolbar__verlauf">
+        <button
+          id="ed-zurueck"
+          class="rundknopf"
+          type="button"
+          aria-label="Rückgängig"
+          title="Rückgängig"
+          disabled
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+        </button>
+        <button
+          id="ed-vor"
+          class="rundknopf"
+          type="button"
+          aria-label="Wiederholen"
+          title="Wiederholen"
+          disabled
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m15 14 5-5-5-5" />
+            <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+          </svg>
+        </button>
+      </div>
+
       <div id="ed-chips" class="toolbar__chips"></div>
 
       <!-- Form-Umschalter für Flächen (nur sichtbar, wenn eine Fläche gewählt ist) -->

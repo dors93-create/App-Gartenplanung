@@ -443,6 +443,11 @@ let sucheLaeuftFuer = ""; // Suchtext der gerade laufenden Anfrage ("" = keine)
 
 // Startet (verzögert) eine Vorschlagssuche zur aktuellen Eingabe.
 function planeVorschlaege() {
+  // Ist die Suchleiste gerade ausgeblendet (der Editor ist offen), wird nicht
+  // gesucht – auch wenn sich der Text im Feld ändert. (Das kann der Browser
+  // von sich aus tun, etwa wenn er mit Strg + Z eine Eingabe zurücknimmt.)
+  if (input.closest("[hidden]")) return;
+
   const query = input.value.trim();
 
   clearTimeout(debounceTimer); // alte, noch nicht gestartete Suche verwerfen
@@ -735,10 +740,11 @@ function passeKarteEin(parcels) {
   const leiste = document.getElementById("ed-toolbar");
 
   // Diese Ränder des Bilds bleiben in jedem Fall frei – unten so viel, wie
-  // die Werkzeugleiste braucht.
+  // die Werkzeugleiste braucht, samt den beiden runden Knöpfen („Rückgängig“,
+  // „Wiederholen“), die über ihrer rechten Ecke schweben (gut 50 px).
   const raender = {
     top: 40,
-    bottom: Math.min((leiste ? leiste.offsetHeight : 0) + 40, hoehe * 0.55),
+    bottom: Math.min((leiste ? leiste.offsetHeight : 0) + 60, hoehe * 0.55),
     left: 30,
     right: 30,
   };

@@ -17,6 +17,10 @@
 //   einen Rasen an, der den freien Teil des Grundstücks füllt und sich nach
 //   jeder Änderung selbst anpasst. Er hat deshalb keine Griffe.
 //
+//   Rückgängig / Wiederholen: Jede Änderung am Plan lässt sich zurücknehmen
+//   (zwei runde Knöpfe über der Werkzeugleiste, am Rechner auch Strg + Z und
+//   Strg + Y). Den Verlauf führt verlauf.js.
+//
 //   Flächenbilanz: Oben zeigt eine Karte, wie sich das Grundstück aufteilt
 //   (bebaut, befestigt, Wasser, Grün, noch offen) – immer auf aktuellem Stand.
 //   Gerechnet wird beides in bilanz.js, angezeigt wird die Bilanz von
@@ -45,6 +49,8 @@ import {
 } from "./bilanz.js";
 // Die Karte mit der Flächenbilanz (oben, solange der Editor offen ist).
 import { initBilanzKarte } from "./bilanzkarte.js";
+// „Rückgängig“ und „Wiederholen“: merkt sich die Stände des Plans.
+import { neuerVerlauf } from "./verlauf.js";
 // Längen und Flächen messen – in UTM-Metern, wie das Kataster.
 import {
   abstandMeter,
@@ -90,6 +96,8 @@ export function initEditor(map, optionen = {}) {
   const btnFormRechteck = document.getElementById("ed-form-rechteck");
   const hint = document.getElementById("ed-hint");
   const btnUndo = document.getElementById("ed-undo");
+  const btnZurueck = document.getElementById("ed-zurueck"); // „Rückgängig“
+  const btnVor = document.getElementById("ed-vor"); // „Wiederholen“
   const btnFinish = document.getElementById("ed-finish");
   const btnConfirm = document.getElementById("ed-confirm");
   const btnDelete = document.getElementById("ed-delete");
@@ -123,6 +131,12 @@ export function initEditor(map, optionen = {}) {
   let parcelGeom = null; // Grundstücksfläche (für Rest-Rasen und Flächenbilanz)
   let parcelsData = []; // die gewählten Flurstücke (für die Auto-Erfassung)
   let massMarker = []; // Beschriftungen (Seitenlängen, Flächen)
+  // „Rückgängig“ und „Wiederholen“ (siehe weiter unten und verlauf.js):
+  const verlauf = neuerVerlauf(); // die früheren Stände des Plans
+  let letzterStand = "[]"; // der Plan nach der letzten Änderung, als Text
+  // Eine Meldung, die einmal statt des üblichen Hinweistexts erscheint (siehe
+  // „aktualisiere“) – z. B. wenn der Rest-Rasen weggefallen ist.
+  let einmalHinweis = null;
 
   // -----------------------------------------------------------------------
   // Werkzeugleiste: Chips je Typ erzeugen.
@@ -351,8 +365,108 @@ export function initEditor(map, optionen = {}) {
 
   // Nach jeder Änderung am Plan aufzurufen.
   function speichere() {
+    const hatteRestRasen = objekte.some(istRestRasen);
     fuehreNach(true);
+    // Ist nichts mehr frei, fällt der Rest-Rasen weg (siehe bilanz.js). Das
+    // soll nicht unbemerkt geschehen. (Wer ihn selbst löscht, braucht keinen
+    // Hinweis – dann ist er hier schon nicht mehr in der Liste.)
+    if (hatteRestRasen && !objekte.some(istRestRasen)) {
+      einmalHinweis =
+        "Es ist nichts mehr frei – der Rest-Rasen ist deshalb weggefallen. „Rückgängig“ holt ihn zurück.";
+    }
+    // Für „Rückgängig“: den Stand vor dieser Änderung merken. (Hat sich gar
+    // nichts geändert – etwa nach einem Tipp auf einen Griff, ohne zu ziehen
+    // –, ist das kein eigener Schritt.)
+    const stand = planAlsText();
+    if (stand !== letzterStand) {
+      verlauf.merke(letzterStand);
+      letzterStand = stand;
+    }
   }
+
+  // -----------------------------------------------------------------------
+  // Rückgängig / Wiederholen
+  // -----------------------------------------------------------------------
+  // Nach jeder Änderung merkt sich der Verlauf den Stand davor (siehe
+  // „speichere“). Ein Stand ist der ganze Plan als Text – genau so, wie er
+  // auch gespeichert wird. Das ist einfach und sicher: Beim Zurücknehmen wird
+  // nichts „zurückgerechnet“, sondern der frühere Plan wieder eingesetzt.
+  const planAlsText = () => JSON.stringify(objekte);
+
+  // Wird gerade gezeichnet und sind schon Punkte gesetzt? Dann nimmt
+  // „Rückgängig“ zuerst diese Punkte zurück (wie „Punkt zurück“).
+  const zeichnetGerade = () => punkte.length > 0;
+
+  // Setzt einen früheren (oder späteren) Stand des Plans wieder ein.
+  function stelleHer(stand, meldung) {
+    objekte = JSON.parse(stand);
+    fuehreNach(true); // speichern und Flächenbilanz nachführen
+    letzterStand = planAlsText();
+    einmalHinweis = meldung;
+    nachPlanwechsel();
+  }
+
+  // Der Plan wurde ausgetauscht: Auswahl, Griffe und Karte auf den neuen
+  // Stand bringen. Die Objekte sind jetzt andere als vorher (aus dem Text neu
+  // aufgebaut) – die Griffe müssen deshalb in jedem Fall neu angelegt werden.
+  function nachPlanwechsel() {
+    const nochDa = objekte.some((o) => o.id === selektiertId);
+    if (modus === "bearbeiten") {
+      // Das ausgewählte Objekt bleibt ausgewählt, wenn es das noch gibt.
+      selektiere(nochDa ? selektiertId : null);
+      return;
+    }
+    // Beim Zeichnen bleibt das Werkzeug, wie es ist.
+    if (!nochDa) selektiertId = null;
+    griffeZeigen(objekte.find((o) => o.id === selektiertId) || null);
+    zeichneObjekte();
+    aktualisiereMasse();
+    aktualisiere();
+  }
+
+  function rueckgaengig() {
+    if (!aktiv) return;
+    // Mitten im Zeichnen: den zuletzt gesetzten Punkt zurücknehmen.
+    if (zeichnetGerade()) {
+      punkte.pop();
+      zeichneFortschritt();
+      aktualisiere();
+      return;
+    }
+    const stand = verlauf.zurueck(letzterStand);
+    if (stand !== null) stelleHer(stand, "Die letzte Änderung ist zurückgenommen.");
+  }
+
+  function wiederhole() {
+    if (!aktiv || zeichnetGerade()) return;
+    const stand = verlauf.vor(letzterStand);
+    if (stand !== null) stelleHer(stand, "Die Änderung ist wiederhergestellt.");
+  }
+
+  btnZurueck.addEventListener("click", rueckgaengig);
+  btnVor.addEventListener("click", wiederhole);
+
+  // Am Rechner: Strg + Z nimmt zurück, Strg + Y (oder Strg + Umschalt + Z)
+  // wiederholt – am Mac mit der Befehlstaste. Wir übernehmen die Tasten nur,
+  // solange der Editor offen ist und nicht gerade in ein Textfeld getippt
+  // wird (dort nehmen sie wie gewohnt das Getippte zurück).
+  // Wichtig ist das auch aus einem zweiten Grund: Ohne dieses Abfangen nähme
+  // der Browser bei Strg + Z die letzte Eingabe im (jetzt ausgeblendeten)
+  // Adressfeld zurück – und löste damit unbemerkt eine Adresssuche aus.
+  document.addEventListener("keydown", (e) => {
+    if (!aktiv || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const ziel = e.target;
+    if (ziel && ziel.closest && ziel.closest("input, textarea, select, [contenteditable]")) return;
+    if (document.querySelector("dialog[open]")) return; // eine Rückfrage ist offen
+    const taste = e.key.toLowerCase();
+    if (taste === "z" && !e.shiftKey) {
+      e.preventDefault();
+      rueckgaengig();
+    } else if (taste === "y" || (taste === "z" && e.shiftKey)) {
+      e.preventDefault();
+      wiederhole();
+    }
+  });
   // (Geprüft und bereinigt wurden die Objekte schon beim Lesen des Gartens.)
   function lade() {
     objekte = garten ? garten.objekte : [];
@@ -381,6 +495,7 @@ export function initEditor(map, optionen = {}) {
     speichere();
     zeichneObjekte();
     aktualisiereMasse();
+    aktualisiere(); // „Rückgängig“ ist jetzt möglich; ggf. eine Meldung zeigen
   }
 
   // -----------------------------------------------------------------------
@@ -591,6 +706,12 @@ export function initEditor(map, optionen = {}) {
     btnFormFrei.classList.toggle("is-active", formModus === "frei");
     btnFormRechteck.classList.toggle("is-active", formModus === "rechteck");
 
+    // „Rückgängig“ und „Wiederholen“ sind immer zu sehen, aber nur bedienbar,
+    // wenn es etwas zurückzunehmen bzw. zu wiederholen gibt. Mitten im
+    // Zeichnen nimmt „Rückgängig“ den letzten Punkt zurück.
+    btnZurueck.disabled = !(zeichnetGerade() || verlauf.kannZurueck());
+    btnVor.disabled = zeichnetGerade() || !verlauf.kannVor();
+
     if (modus === "neutral") {
       hint.textContent =
         "Wähle oben ein Objekt zum Zeichnen – oder tippe ein vorhandenes an, um es zu bearbeiten.";
@@ -612,6 +733,13 @@ export function initEditor(map, optionen = {}) {
         gewaehlt && istRestRasen(gewaehlt)
           ? "Dieser Rasen füllt die freie Fläche von selbst – er passt sich an, sobald du etwas einzeichnest oder änderst."
           : "Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab.";
+    }
+
+    // Eine einmalige Meldung (siehe „einmalHinweis“) geht vor – bis zur
+    // nächsten Aktion.
+    if (einmalHinweis) {
+      hint.textContent = einmalHinweis;
+      einmalHinweis = null;
     }
   }
 
@@ -904,6 +1032,11 @@ export function initEditor(map, optionen = {}) {
       objekte = mitEinemRestRasen(objekte);
       fuehreNach(gleichSpeichern);
       ebenenSicherstellen();
+      // „Rückgängig“ beginnt mit jedem Öffnen neu – mit dem Plan, wie er
+      // jetzt ist.
+      verlauf.leere();
+      letzterStand = planAlsText();
+      einmalHinweis = null;
 
       aktiv = true;
       modus = "neutral";
@@ -971,6 +1104,9 @@ export function initEditor(map, optionen = {}) {
       garten = null;
       speicherFehler = false;
       warnung.hidden = true;
+      verlauf.leere();
+      letzterStand = "[]";
+      einmalHinweis = null;
       objekte = [];
       punkte = [];
       selektiertId = null;

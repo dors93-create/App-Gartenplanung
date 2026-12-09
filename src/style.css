@@ -490,6 +490,50 @@ body {
   padding: 12px;
 }
 
+/* Rückgängig / Wiederholen: zwei runde Knöpfe, die über der rechten oberen
+   Ecke der Werkzeugleiste schweben. So kosten sie in der Leiste keinen Platz
+   und stehen immer an derselben Stelle – egal, wie hoch die Leiste gerade
+   ist. Gibt es nichts zurückzunehmen bzw. zu wiederholen, sind sie blass und
+   lassen sich nicht drücken. */
+.toolbar__verlauf {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: flex;
+  gap: 8px;
+}
+.rundknopf {
+  display: grid;
+  place-items: center;
+  width: 44px; /* groß genug für den Daumen */
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lift);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.rundknopf:hover:not(:disabled) {
+  background: var(--bg);
+}
+.rundknopf:disabled {
+  color: #c5c9ce;
+  box-shadow: var(--shadow-soft);
+  cursor: default;
+}
+.rundknopf svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* Reihe der Objekt-Typen.
    Handy: eine waagerecht wischbare Reihe. Wo es noch weitergeht, liegt am
    Rand ein kleiner Pfeil auf weichem weißem Verlauf (‹ links, › rechts) – die
