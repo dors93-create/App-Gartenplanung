@@ -404,6 +404,12 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     await page.click('#rueckfrage [data-wert="umstellen"]'); await page.warteAufEditor();
     g = await page.gaerten();
     pruefe('E „Garten auf diese Auswahl umstellen“: derselbe Garten, jetzt mit 2 Flurstücken und allen Objekten – kein zweiter Garten', (await page.sichtbar('#ed-toolbar')) && g.length === 1 && g[0].id === gartenA.id && g[0].flurstuecke.length === 2 && g[0].objekte.length === 10 && (await page.objekte()) === 10 && (await page.seiten()) === 16 && !(await page.sichtbar('#ed-auto')), `Gärten ${g.length}, Flurstücke ${g[0].flurstuecke.length}, Objekte ${g[0].objekte.length}`);
+    // Mit dem zweiten Flurstück ist mehr Fläche frei: Der Rest-Rasen passt
+    // sich an – und steht gleich in seiner neuen Form im Speicher (nicht erst
+    // nach der nächsten Änderung).
+    const restVorher = gartenA.objekte.filter((o) => o.rest === true); const restNachher = g[0].objekte.filter((o) => o.rest === true);
+    const punkte = (rest) => rest.multi.reduce((summe, vieleck) => summe + vieleck[0].length, 0);
+    pruefe('E … und der Rest-Rasen ist gleich in seiner neuen Form gespeichert (er reicht jetzt über beide Flurstücke)', restVorher.length === 1 && restNachher.length === 1 && restNachher[0].id === restVorher[0].id && JSON.stringify(restNachher[0].multi) !== JSON.stringify(restVorher[0].multi) && punkte(restNachher[0]) > punkte(restVorher[0]), restNachher.length === 1 && restVorher.length === 1 ? `Punkte am Außenrand ${punkte(restVorher[0])} -> ${punkte(restNachher[0])}` : 'Rest-Rasen fehlt');
     flurB = g[0].flurstuecke.find((x) => x.id !== ID_A);
     await page.click('#ed-close'); await page.waitForTimeout(400);
 

@@ -62,9 +62,12 @@ export function initBilanzKarte() {
   // Auf- und Zuklappen: Der Kopf ist ein Knopf; „aria-expanded“ sagt
   // Vorlese-Programmen, ob die Einzelheiten gerade zu sehen sind.
   // -----------------------------------------------------------------------
+  // Die Klasse „ist-zugeklappt“ braucht die Gestaltung: Am Handy im
+  // Querformat ist die zugeklappte Karte schmal (siehe style.css).
   function klappe(offen) {
     details.hidden = !offen;
     kopf.setAttribute("aria-expanded", offen ? "true" : "false");
+    karte.classList.toggle("ist-zugeklappt", !offen);
   }
   kopf.addEventListener("click", () => klappe(details.hidden));
 
@@ -76,10 +79,11 @@ export function initBilanzKarte() {
   // (Sehr alte Browser kennen „ResizeObserver“ nicht; dort gilt ein fester
   // Schätzwert aus style.css.)
   // -----------------------------------------------------------------------
+  function meldeLeistenHoehe() {
+    karte.style.setProperty("--leiste-hoehe", leiste.offsetHeight + "px");
+  }
   if (window.ResizeObserver) {
-    new ResizeObserver(() => {
-      karte.style.setProperty("--leiste-hoehe", leiste.offsetHeight + "px");
-    }).observe(leiste);
+    new ResizeObserver(meldeLeistenHoehe).observe(leiste);
   }
 
   // -----------------------------------------------------------------------
@@ -105,6 +109,11 @@ export function initBilanzKarte() {
     zeige() {
       klappe(window.matchMedia(AUFGEKLAPPT_AB).matches);
       karte.hidden = false;
+      // Die Höhe der Werkzeugleiste gleich mitgeben (nicht erst im nächsten
+      // Augenblick): Wer die Karte direkt nach dem Einblenden ausmisst – das
+      // tut main.js beim Einpassen des Grundstücks –, sieht sie dann schon in
+      // ihrer endgültigen Größe.
+      meldeLeistenHoehe();
     },
 
     // Die Karte ausblenden (beim Schließen des Editors).

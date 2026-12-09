@@ -733,31 +733,44 @@ function passeKarteEin(parcels) {
   const breite = map.getContainer().clientWidth;
   const hoehe = map.getContainer().clientHeight;
   const leiste = document.getElementById("ed-toolbar");
-  const unten = Math.min((leiste ? leiste.offsetHeight : 0) + 40, hoehe * 0.55);
 
-  // Oben liegt die Flächenbilanz. Auf großen Fenstern steht sie schmal in der
-  // linken Ecke (sie endet vor der Fenstermitte) – dann rückt das Grundstück
-  // daneben (und behält mindestens gut die halbe Fensterbreite). Sonst – am
-  // Handy – liegt sie mittig über der Karte, und das Grundstück rückt
-  // darunter.
-  let oben = 40;
-  let links = 30;
+  // Diese Ränder des Bilds bleiben in jedem Fall frei – unten so viel, wie
+  // die Werkzeugleiste braucht.
+  const raender = {
+    top: 40,
+    bottom: Math.min((leiste ? leiste.offsetHeight : 0) + 40, hoehe * 0.55),
+    left: 30,
+    right: 30,
+  };
+
+  // Die Kamera, die das Grundstück zwischen diese Ränder einpasst – oder
+  // null, wenn dazwischen gar kein Platz bleibt.
+  const kameraFuer = (rand) => {
+    const platzBreit = breite - rand.left - rand.right;
+    const platzHoch = hoehe - rand.top - rand.bottom;
+    if (platzBreit <= 0 || platzHoch <= 0) return null;
+    return map.cameraForBounds(rahmen, { padding: rand, maxZoom: 20 }) || null;
+  };
+
+  // Oben liegt die Flächenbilanz. Das Grundstück kann rechts neben ihr stehen
+  // oder unter ihr – genommen wird, wo es größer zu sehen ist. Steht die
+  // Karte schmal in der linken Ecke (große Fenster, Handy im Querformat), ist
+  // das meist daneben; ist sie so breit wie das Bild (Handy hochkant), bleibt
+  // nur darunter.
+  let kamera = null;
   const bilanz = document.getElementById("bilanz");
   if (bilanz && !bilanz.hidden) {
     const karte = bilanz.getBoundingClientRect();
-    if (karte.right < breite / 2) {
-      links = Math.min(karte.right + 16, breite * 0.45);
-    } else {
-      oben = Math.min(karte.bottom + 16, hoehe * 0.3);
-    }
+    const daneben = kameraFuer({ ...raender, left: karte.right + 16 });
+    const darunter = kameraFuer({ ...raender, top: karte.bottom + 16 });
+    kamera = daneben;
+    if (darunter && (!kamera || darunter.zoom > kamera.zoom)) kamera = darunter;
   }
+  // Ohne Bilanz – oder wenn das Grundstück weder neben noch unter sie passt
+  // (sehr kleines Fenster): ohne Rücksicht auf sie einpassen.
+  if (!kamera) kamera = kameraFuer(raender);
 
-  const kamera = map.cameraForBounds(rahmen, {
-    padding: { top: oben, bottom: unten, left: links, right: 30 },
-    maxZoom: 20,
-  });
-  // Passt das Grundstück bei diesen Rändern gar nicht aufs Bild, wenigstens
-  // seine Mitte zeigen.
+  // Passt das Grundstück gar nicht aufs Bild, wenigstens seine Mitte zeigen.
   map.jumpTo(kamera || { center: rahmen.getCenter(), zoom: ADDRESS_ZOOM });
 }
 
@@ -870,10 +883,12 @@ async function oeffneGarten(id) {
   }
 }
 
-// Den Editor für einen Garten öffnen (die Flurstücke liegen schon auf der Karte).
-function starteEditor(parcels, garten) {
+// Den Editor für einen Garten öffnen (die Flurstücke liegen schon auf der
+// Karte). „gleichSpeichern“: siehe editor.starten – nur nach dem Umstellen
+// eines Gartens auf andere Flurstücke.
+function starteEditor(parcels, garten, gleichSpeichern = false) {
   gaertenOffen = false;
-  editor.starten(parcels, garten);
+  editor.starten(parcels, garten, gleichSpeichern);
 }
 
 // „1 Flurstück“ bzw. „3 Flurstücke“.
@@ -960,7 +975,9 @@ async function oeffneEditorFuer(parcels) {
     const antwort = await frage(frageZuUeberschneidung(vorhanden, parcels));
     if (antwort === "umstellen") {
       aktualisiereFlurstuecke(vorhanden, parcels); // speichert die neue Auswahl
-      starteEditor(parcels, vorhanden);
+      // Mit den Flurstücken ändert sich die freie Fläche: Der Rest-Rasen
+      // passt sich an – und wird gleich in seiner neuen Form gespeichert.
+      starteEditor(parcels, vorhanden, true);
     } else if (antwort === "oeffnen") {
       await oeffneGarten(vorhanden.id); // mit SEINEN Flurstücken, wie aus der Liste
     } else if (antwort === "neu") {

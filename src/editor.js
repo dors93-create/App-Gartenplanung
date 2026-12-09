@@ -32,7 +32,6 @@
 
 import maplibregl from "maplibre-gl";
 import polygonClipping from "polygon-clipping";
-import proj4 from "proj4";
 import { erfasseGebaeude } from "./bestand.js";
 import { speichereGarten } from "./gaerten.js";
 // Objekt-Typen (Name, Art, Farben) und ihre Stapelfolge („rang“).
@@ -46,6 +45,16 @@ import {
 } from "./bilanz.js";
 // Die Karte mit der Flächenbilanz (oben, solange der Editor offen ist).
 import { initBilanzKarte } from "./bilanzkarte.js";
+// Längen und Flächen messen – in UTM-Metern, wie das Kataster.
+import {
+  abstandMeter,
+  kreisRing,
+  objektFlaeche,
+  radiusPunkt,
+  ringFlaeche,
+  ringMitte,
+  teilstuecke,
+} from "./messen.js";
 
 const BAUM_RADIUS = 3; // Standard-Radius eines neuen Baums in Metern
 
@@ -61,103 +70,6 @@ const SRC_OBJ = "ed-objekte";
 const SRC_SEL = "ed-auswahl";
 const SRC_PROG = "ed-fortschritt";
 const LAYER_FILL = "ed-fill";
-
-// -------------------------------------------------------------------------
-// Messen wie das Kataster
-// -------------------------------------------------------------------------
-// Längen und Flächen der Objekte werden in UTM-Koordinaten gemessen
-// (EPSG:25832, Meter) – genauso wie die Maße des Grundstücks (grundstueck.js).
-// So passen die Seitenlängen und Flächen der Objekte zu denen des Grundstücks
-// und zu den Zahlen der Flächenbilanz. (Eine einfache Umrechnung „Grad mal
-// fester Faktor“ läge bei Längen um bis zu 0,3 % daneben – bei einer 35 m
-// langen Seite sind das 10 cm, bei einem großen Rasen gut 1 m².)
-proj4.defs(
-  "EPSG:25832",
-  "+proj=utm +zone=32 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs",
-);
-// Punkt [lng,lat] -> UTM32 [ostwert, nordwert] in Metern.
-const nachUtm = (p) => proj4("EPSG:4326", "EPSG:25832", [p[0], p[1]]);
-// UTM32 [ostwert, nordwert] -> Punkt [lng,lat].
-const vonUtm = (p) => proj4("EPSG:25832", "EPSG:4326", [p[0], p[1]]);
-
-// -------------------------------------------------------------------------
-// Kleine Geometrie-Helfer
-// -------------------------------------------------------------------------
-
-// Abstand zweier Punkte [lng,lat] in Metern.
-function abstandMeter(a, b) {
-  const [e1, n1] = nachUtm(a);
-  const [e2, n2] = nachUtm(b);
-  return Math.hypot(e2 - e1, n2 - n1);
-}
-
-// Kreis (Mittelpunkt + Radius in Metern) als Vieleck-Ring [lng,lat] annähern.
-function kreisRing(center, radiusMeter, ecken = 48) {
-  const [e, n] = nachUtm(center);
-  const ring = [];
-  for (let i = 0; i < ecken; i++) {
-    const winkel = (2 * Math.PI * i) / ecken;
-    ring.push(
-      vonUtm([
-        e + radiusMeter * Math.cos(winkel),
-        n + radiusMeter * Math.sin(winkel),
-      ]),
-    );
-  }
-  ring.push([ring[0][0], ring[0][1]]); // Ring schließen: letzter Punkt = erster
-  return ring;
-}
-
-// Punkt „radius Meter östlich“ des Mittelpunkts (Position des Radius-Griffs).
-function radiusPunkt(center, radiusMeter) {
-  const [e, n] = nachUtm(center);
-  return vonUtm([e + radiusMeter, n]);
-}
-
-// Mittelpunkt (Schwerpunkt) eines geschlossenen Rings.
-function ringMitte(ring) {
-  let lng = 0,
-    lat = 0;
-  const n = ring.length - 1; // letzter Punkt = erster
-  for (let i = 0; i < n; i++) {
-    lng += ring[i][0];
-    lat += ring[i][1];
-  }
-  return [lng / n, lat / n];
-}
-
-// Fläche eines Rings in m² (in UTM-Meter umrechnen, dann Gauß'sche
-// Trapezformel). Gerechnet wird vom ersten Punkt des Rings aus: Mit den
-// großen UTM-Zahlen selbst gingen bei kleinen Flächen die letzten Stellen
-// verloren.
-function ringFlaeche(ring) {
-  if (ring.length < 4) return 0;
-  const punkte = ring.map(nachUtm);
-  const [e0, n0] = punkte[0];
-  let doppelt = 0; // doppelte Fläche
-  for (let i = 0; i < punkte.length - 1; i++) {
-    doppelt +=
-      (punkte[i][0] - e0) * (punkte[i + 1][1] - n0) -
-      (punkte[i + 1][0] - e0) * (punkte[i][1] - n0);
-  }
-  return Math.abs(doppelt) / 2;
-}
-
-// Fläche einer Polygon-Koordinatenliste (Außenring minus Löcher).
-function polygonFlaeche(ringe) {
-  if (!ringe.length) return 0;
-  let a = ringFlaeche(ringe[0]);
-  for (let i = 1; i < ringe.length; i++) a -= ringFlaeche(ringe[i]);
-  return Math.max(0, a);
-}
-
-// Fläche eines Objekts in m² – egal ob Kreis (Baum), einfache Fläche oder
-// zusammengesetzte Fläche (Rest-Rasen).
-function objektFlaeche(o) {
-  if (o.art === "kreis") return Math.PI * o.radius * o.radius;
-  const polys = o.multi ? o.multi : [[o.coords]];
-  return polys.reduce((summe, p) => summe + polygonFlaeche(p), 0);
-}
 
 // Zahlen hübsch auf Deutsch.
 const fMeter = (w) =>
@@ -356,7 +268,11 @@ export function initEditor(map, optionen = {}) {
       // Zusammengesetzte Fläche (z. B. die Rasen-Restfläche).
       geometry = { type: "MultiPolygon", coordinates: o.multi };
     } else {
-      geometry = { type: "Polygon", coordinates: [o.coords] };
+      // Von Hand gezeichnete Fläche – in ihren Teilstücken (fast immer ist
+      // das einfach die Fläche selbst, siehe „teilstuecke“ in messen.js). So
+      // wird auch bei über Kreuz angetippten Ecken genau das gefüllt, was als
+      // Fläche zählt.
+      geometry = { type: "MultiPolygon", coordinates: teilstuecke(o.coords) };
     }
     return { type: "Feature", properties: { id: o.id, typ: o.typ }, geometry };
   }
@@ -493,18 +409,16 @@ export function initEditor(map, optionen = {}) {
       const polys = o.multi ? o.multi : [[o.coords]];
 
       // Flächen-Etikett in der Mitte des größten Teilstücks.
-      let flaeche = 0;
       let groesster = polys[0][0];
       let bestA = -1;
       polys.forEach((p) => {
-        flaeche += polygonFlaeche(p);
         const a = ringFlaeche(p[0]);
         if (a > bestA) {
           bestA = a;
           groesster = p[0];
         }
       });
-      massEtikett(ringMitte(groesster), fQm(flaeche), "masslabel--wert");
+      massEtikett(ringMitte(groesster), fQm(objektFlaeche(o)), "masslabel--wert");
 
       // Seitenlängen nur für das ausgewählte Objekt (sonst zu unruhig).
       if (o.id === selektiertId) {
@@ -958,7 +872,10 @@ export function initEditor(map, optionen = {}) {
     // Öffnet den Editor für einen Garten. „parcels“ sind seine Flurstücke
     // (mit Umriss), „geoeffneterGarten“ der Garten aus gaerten.js – seine
     // Objekte werden angezeigt, jede Änderung wird in ihm gespeichert.
-    starten(parcels, geoeffneterGarten) {
+    // „gleichSpeichern“: Das bloße Öffnen schreibt sonst nichts. Wurde der
+    // Garten aber gerade auf andere Flurstücke umgestellt, ist das schon eine
+    // Änderung – dann wird auch der angepasste Rest-Rasen gleich gespeichert.
+    starten(parcels, geoeffneterGarten, gleichSpeichern = false) {
       // Ein anderer Garten als bisher? Dann gilt eine frühere Speicher-Warnung
       // nicht mehr. (Derselbe Garten – nach „Schließen“ erneut geöffnet –
       // behält sie: Er ist ja immer noch nicht gespeichert.)
@@ -983,9 +900,9 @@ export function initEditor(map, optionen = {}) {
       // „Automatisch erfassen“ jetzt dazu (siehe bilanz.js). Danach bekommt
       // er gleich seine aktuelle Form, und die Flächenbilanz wird gerechnet.
       // Das geschieht nur hier im Editor – gespeichert wird es erst mit der
-      // nächsten Änderung.
+      // nächsten Änderung (oder gleich, siehe „gleichSpeichern“).
       objekte = mitEinemRestRasen(objekte);
-      fuehreNach(false);
+      fuehreNach(gleichSpeichern);
       ebenenSicherstellen();
 
       aktiv = true;

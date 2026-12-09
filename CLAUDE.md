@@ -56,14 +56,17 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Grundstücksfläche bzw. 100 ergeben; Bäume werden gezählt. Wo sich Flächen
   überlappen, zählt die obere; was über die Grundstücksgrenze ragt, zählt
   nicht. Am Handy ist die Karte zugeklappt (ein Tipp auf den Kopf klappt sie
-  auf).
+  auf); im Querformat steht sie schmal in der linken Ecke, damit das
+  Grundstück daneben Platz hat.
 - Stapelfolge: Objekte liegen nach Typ übereinander (Rasen unten, Bäume oben –
   `rang` in `TYPEN`). Liegen unter einem Tipp mehrere Objekte, wird das
   kleinste gewählt; so bleibt ein Baum oder Beet auf dem Rasen erreichbar.
 - Bemaßung: je Objekt die Fläche (m², bei Bäumen der Durchmesser); für das
   ausgewählte Objekt zusätzlich die Seitenlängen. Gemessen wird wie beim
   Grundstück in UTM-Metern – so passen die Maße der Objekte zu denen des
-  Grundstücks und zur Flächenbilanz.
+  Grundstücks und zur Flächenbilanz. Wurde eine Fläche „über Kreuz“
+  gezeichnet (ihre Kanten kreuzen sich), zählen alle ihre Schleifen – auf dem
+  Etikett, auf der Karte und in der Bilanz gleich.
 - Alles farbig und lokal im Browser gespeichert (localStorage), übersteht das
   Neuladen – siehe „Meine Gärten“.
 
@@ -74,7 +77,8 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Gespeichert wird er mit dem ersten eingezeichneten Objekt.
 - Beim Start steht unter der Suchleiste die Liste „Meine Gärten“. Ein Tipp
   öffnet den Garten direkt im Editor – ohne Adresssuche und Antippen; die
-  Karte springt auf das Grundstück.
+  Karte springt auf das Grundstück (es steht dann neben oder unter der
+  Flächenbilanz – dort, wo es größer zu sehen ist).
 - Wer nach der Grundstückswahl „Garten erfassen“ drückt, landet in seinem
   vorhandenen Garten, wenn genau dieselben Flurstücke gewählt sind. Überschneidet
   sich die Auswahl nur mit einem Garten (ein Flurstück mehr oder weniger),
@@ -126,6 +130,9 @@ src/typen.js          Objekt-Typen (Name, Farben, Stapelfolge) und zu welcher
 src/bilanz.js         Rest-Rasen und Flächenbilanz: nur das Rechnen (ohne
                       Karte/Oberfläche)
 src/bilanzkarte.js    Die Karte mit der Flächenbilanz oben im Editor
+src/messen.js         Längen und Flächen der Objekte messen – in UTM-Metern,
+                      wie das Kataster: nur das Rechnen (ohne
+                      Karte/Oberfläche)
 src/bestand.js        Schritt 3b: amtliche Gebäude automatisch erfassen
 src/gaerten.js        „Meine Gärten“: Speicherformat, Prüfung, Sichern/Laden
                       als Datei, Übernahme alter Pläne (ohne Karte/Oberfläche)
@@ -236,9 +243,9 @@ sie ohne weitere Rückfrage in den Live-Branch
 Vor jeder Veröffentlichung laufen die automatischen Tests:
 
 ```bash
-npm test               # Speicher- und Rechen-Baustein (gaerten.js, bilanz.js),
-                       # ohne Browser, Sekunden
-npm run test:browser   # alle Browser-Tests, rund 13 Minuten
+npm test               # Speicher-, Rechen- und Mess-Baustein (gaerten.js,
+                       # bilanz.js, messen.js), ohne Browser, Sekunden
+npm run test:browser   # alle Browser-Tests, rund 17 Minuten
 npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten,
                                   # rasen-bilanz (Gartenplaner), inselspiel,
                                   # zuzweit, zuzweit-verbindung (Inselspiel)
@@ -262,8 +269,10 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   beim Zeichnen, Ziehen und Löschen; Gärten von früher werden umgestellt, ohne
   dass das bloße Öffnen etwas speichert; die Zahlen der Bilanz gehen genau auf
   und passen zu den Etiketten auf der Karte (der Editor misst wie das
-  Kataster); die Karte am Handy hochkant und quer und in verschiedenen
-  Fenstergrößen; die amtliche Fläche.
+  Kataster); über Kreuz gezeichnete Flächen; ein Garten mit Objekten weit
+  weg von NRW öffnet sich trotzdem; die Karte am Handy hochkant und quer und
+  in verschiedenen Fenstergrößen – das Grundstück liegt nach dem Öffnen neben
+  oder unter ihr, nie von ihr verdeckt; die amtliche Fläche.
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
   gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, weder
   Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche

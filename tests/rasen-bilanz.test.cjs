@@ -169,6 +169,22 @@ async function neueSeite(browser, optionen = {}) {
   // Die Seitenlängen auf der Karte: die Maße des Grundstücks und – für das
   // ausgewählte Objekt – die seiner Seiten. Text und Lage.
   page.seiten = () => page.evaluate(() => [...document.querySelectorAll('.masslabel')].filter((e) => !e.classList.contains('masslabel--wert') && !e.classList.contains('masslabel--flaeche') && e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; }));
+  // Wo liegt das Grundstück auf dem Bildschirm? Gemessen an seinen eigenen
+  // Maßen (Seitenlängen und Fläche – sie stehen an den Seitenmitten bzw. in
+  // der Mitte; die Etiketten der Objekte zählen nicht mit, denn ein Objekt
+  // darf über das Grundstück hinausragen). Nur aussagekräftig, solange kein
+  // Objekt ausgewählt ist (sonst kämen dessen Seitenlängen dazu).
+  // Rückgabe: wie viele Maße es sind, wie viele davon unter der Bilanz, unter
+  // der Werkzeugleiste oder außerhalb des Bilds liegen – und der Rahmen um
+  // alle Maße { l, o, r, u, b, h }.
+  page.lageGrundstueck = () => page.evaluate(() => {
+    const k = document.getElementById('bilanz').getBoundingClientRect(); const t = document.getElementById('ed-toolbar').getBoundingClientRect();
+    const mitten = [...document.querySelectorAll('.masslabel')].filter((m) => !m.classList.contains('masslabel--wert') && m.getClientRects().length).map((m) => { const r = m.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    const xs = mitten.map((m) => m[0]); const ys = mitten.map((m) => m[1]);
+    const in_ = ([x, y], r) => x > r.left && x < r.right && y > r.top && y < r.bottom;
+    const l = Math.round(Math.min(...xs)); const o = Math.round(Math.min(...ys)); const r = Math.round(Math.max(...xs)); const u = Math.round(Math.max(...ys));
+    return { masse: mitten.length, unterDerBilanz: mitten.filter((m) => in_(m, k)).length, unterDerLeiste: mitten.filter((m) => in_(m, t)).length, ausserhalb: mitten.filter(([x, y]) => x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight).length, l, o, r, u, b: r - l, h: u - o };
+  });
   // Die Griffe des ausgewählten Objekts.
   page.griffe = () => page.evaluate(() => [...document.querySelectorAll('.ed-griff')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { verschieben: e.classList.contains('ed-griff--move'), x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; }));
   page.warteAufEditor = async () => { await page.waitForFunction(() => !document.getElementById('ed-toolbar').hidden); await page.waitForTimeout(700); };
@@ -601,7 +617,11 @@ async function loescheEineFlaeche(page) {
     // der Terrasse liegt eine Fläche, deren Typ („teich“) Grünriss nicht kennt.
     const fremd = { id: 'fremd', typ: 'teich', art: 'flaeche', coords: terrasse.coords };
     const doppelt = garten(gartenAuto, 'g-doppelt', 'Fremde Datei', 2, { objekte: [...haeuser, { ...restRasen, id: 'rest-eins' }, fremd, { ...restRasen, id: 'rest-zwei' }] });
-    await saeen(page, [alt, doppelt]);
+    // „Weit weg“: eine von Hand bearbeitete Datei, in der ein Baum und ein
+    // Beet am anderen Ende der Welt liegen (bei 89° West). So weit von NRW
+    // kann das Messnetz des Katasters (UTM32) nicht mehr rechnen.
+    const fern = garten(gartenAuto, 'g-fern', 'Weit weg', 3, { objekte: [...haeuser, { ...restRasen, id: 'rest-fern' }, { id: 'baum-fern', typ: 'baum', art: 'kreis', center: [-89, 0], radius: 3 }, { id: 'beet-fern', typ: 'beet', art: 'flaeche', coords: [[-89, 0], [-89, 0.001], [-88.999, 0.001], [-89, 0]] }] });
+    await saeen(page, [alt, doppelt, fern]);
     await page.goto(URL_APP); await page.waitForTimeout(1200);
 
     // ---- der alte Garten ----
@@ -629,6 +649,18 @@ async function loescheEineFlaeche(page) {
     aenderung = await loescheEineFlaeche(page);
     g = await page.garten('g-doppelt');
     pruefe('R3 … nach der nächsten Änderung auch im Speicher: Der erste bleibt, der zweite ist entfernt', aenderung.geloescht > 0 && etwa(aenderung.rasenNachher - aenderung.rasenVorher, aenderung.geloescht) && restVon(g).length === 1 && restVon(g)[0].id === 'rest-eins' && g.objekte.length === 8 && g.objekte.some((o) => o.id === 'fremd'), g.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
+    await page.click('#ed-close'); await page.waitForTimeout(600);
+
+    // ---- der Garten mit Objekten am anderen Ende der Welt ----
+    // (Früher ließ er sich gar nicht öffnen: Die Umrechnung für den Baum
+    // scheiterte, und der Editor brach ab.)
+    await page.fill('#search-input', ''); await page.click('#gaerten-knopf'); await page.waitForTimeout(300);
+    vorher = await page.speicher();
+    await page.click('.garten__oeffnen:has-text("Weit weg")'); await page.warteAufEditor(); await page.waitForTimeout(500);
+    werte = await page.werte(); b = await page.bilanz();
+    const nurZahlen = werte.every((w) => /^(⌀ )?\d[\d.,]* m²?$/.test(w.text));
+    pruefe('M1 Garten mit einem Baum und einem Beet am anderen Ende der Welt: Er öffnet sich; jedes der 10 Etiketten trägt eine Zahl, der Baum seinen Durchmesser', (await page.sichtbar('#ed-toolbar')) && werte.length === 10 && nurZahlen && werte.some((w) => w.text === '⌀ 6 m'), werte.map((w) => w.text).join(', '));
+    pruefe('B2 … die Bilanz zählt den Baum und nur, was auf dem Grundstück liegt (Bebaut und Grün, zusammen 2.146 m²); das Öffnen schreibt nichts', b.name === 'Weit weg' && namen(b) === 'Bebaut – Grün' && etwa(qmVon(b, 'bebaut'), bebautAuto) && summeQm(b) === 2146 && summeProzent(b) === 100 && b.baeume === '1 Baum' && (await page.speicher()) === vorher, kurz(b));
   });
 
   // =======================================================================
@@ -683,9 +715,10 @@ async function loescheEineFlaeche(page) {
     // Die Maße des Grundstücks (noch ist kein Objekt ausgewählt).
     const seitenGrundstueck = await page.seiten();
     const flaecheGrundstueck = await page.text('.masslabel--flaeche');
-    // Das Kataster braucht 3 Sekunden. In dieser Zeit wird schon „Restfläche
-    // als Rasen“ gedrückt.
-    page.katasterWarteMs = 3000;
+    // Das Kataster braucht 6 Sekunden. In dieser Zeit wird schon „Restfläche
+    // als Rasen“ gedrückt – und alles geprüft, was vor den Gebäuden gelten
+    // soll (reichlich Zeit, auch auf einem langsamen Rechner).
+    page.katasterWarteMs = 6000;
     await page.click('#ed-auto'); await page.waitForTimeout(300);
     await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
     await page.click('#ed-rest'); await page.waitForTimeout(500);
@@ -708,6 +741,31 @@ async function loescheEineFlaeche(page) {
     b = await page.bilanz(); g = (await page.gaerten())[0];
     pruefe('R1 Dann kommen die Gebäude: Es bleibt bei EINEM Rest-Rasen (demselben) – und er spart die Gebäude aus', g.objekte.length === 8 && g.objekte.filter((o) => o.typ === 'haus').length === 7 && g.objekte.filter((o) => o.typ === 'rasen').length === 1 && restVon(g).length === 1 && groesstes(await page.werte()) === rasenAuto, g.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
     pruefe('B6 … die Bilanz zeigt dasselbe wie nach „Automatisch erfassen“ allein: Bebaut und Grün', namen(b) === 'Bebaut – Grün' && qmVon(b, 'bebaut') === bebautAuto && summeQm(b) === 2146 && summeProzent(b) === 100, kurz(b));
+
+    // ---- Über Kreuz gezeichnet: Etikett, Karte und Bilanz zählen dasselbe ----
+    // Ein Pool, dessen vier Ecken in der Reihenfolge einer „Fliege“ angetippt
+    // werden (oben links, oben rechts, unten links, unten rechts): Die Kanten
+    // kreuzen sich in der Mitte, es entstehen zwei Dreiecke – zusammen halb so
+    // groß wie das Rechteck um die vier Ecken (knapp 70 m²).
+    await page.click('.chip[data-typ="pool"]'); await page.waitForTimeout(150);
+    await page.click('#ed-form-frei');
+    for (const ecke of [[FREI_1[0], FREI_1[1]], [FREI_2[0], FREI_1[1]], [FREI_1[0], FREI_2[1]], [FREI_2[0], FREI_2[1]]]) { await page.mouse.click(ecke[0], ecke[1]); await page.waitForTimeout(150); }
+    await page.click('#ed-finish'); await page.waitForTimeout(400);
+    const mitteX = (FREI_1[0] + FREI_2[0]) / 2; const mitteY = (FREI_1[1] + FREI_2[1]) / 2;
+    let werte = await page.werte(); b = await page.bilanz();
+    const fliege = etikettBei(werte, mitteX, mitteY);
+    await fertig(page);
+    pruefe('B2 Über Kreuz gezeichneter Pool (zwei Dreiecke): Sein Etikett nennt die Fläche beider Dreiecke – dieselbe wie „Wasser“ in der Bilanz; der Rest-Rasen ist um so viel kleiner', fliege > 20 && fliege < 50 && namen(b) === 'Bebaut – Wasser – Grün' && etwa(qmVon(b, 'wasser'), fliege) && etwa(rasenAuto - groesstes(werte), fliege) && summeQm(b) === 2146 && summeProzent(b) === 100, `Etikett ${fliege} m² | Rasen ${rasenAuto} -> ${groesstes(werte)} m² | ${kurz(b)}`);
+    // Beide Dreiecke sind auf der Karte auch gefüllt: Ein Tipp in jedes von
+    // ihnen wählt den Pool (5 Griffe) – und nicht den Rasen darunter.
+    const griffeJeDreieck = [];
+    for (const stelle of [[mitteX, mitteY - 13], [mitteX, mitteY + 13]]) {
+      await page.mouse.click(stelle[0], stelle[1]); await page.waitForTimeout(400);
+      griffeJeDreieck.push(await page.anzahl('.ed-griff'));
+      if (await page.sichtbar('#ed-confirm')) await fertig(page);
+    }
+    pruefe('B2 … und beide Dreiecke sind auf der Karte gefüllt: Ein Tipp in jedes wählt den Pool (5 Griffe)', griffeJeDreieck.join() === '5,5', `Griffe nach dem Tipp ins obere / untere Dreieck: ${griffeJeDreieck.join(' / ')}`);
+    await page.screenshot({ path: 'r8-desktop-ueber-kreuz.png' });
   });
 
   // =======================================================================
@@ -727,7 +785,20 @@ async function loescheEineFlaeche(page) {
       const imBild = (r) => !!r && r.l >= 0 && r.o >= 0 && r.r <= bild.width && r.u <= bild.height;
       const ohneQuerRollen = () => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.getElementById('bilanz').scrollWidth <= document.getElementById('bilanz').clientWidth);
       pruefe(`B5 Handy ${lage} (${bild.width}x${bild.height}): Die Bilanz erscheint zugeklappt – nur der Kopf mit Name und Fläche`, b.sichtbar && b.aufgeklappt === 'false' && !b.einzelheiten && b.name === 'Mozartstraße 3' && b.flaeche === FLAECHE_A, `aria-expanded=${b.aufgeklappt} | ${b.name} | ${b.flaeche}`);
-      pruefe(`B5 Handy ${lage}: Sie steht an der Stelle der Suchleiste und ist genauso breit`, !!suchleiste && karte.l === suchleiste.l && karte.o === suchleiste.o && karte.b === suchleiste.b, `Bilanz ${JSON.stringify(karte)} | Suchleiste ${JSON.stringify(suchleiste)}`);
+      const quer = lage === 'quer';
+      if (quer) {
+        // Im Querformat ist jede Zeile Höhe kostbar: Die Karte steht links in
+        // der Ecke und ist zugeklappt schmal – das Grundstück hat neben ihr Platz.
+        pruefe('B5 Handy quer: Sie steht links oben in der Ecke (auf der Höhe der Suchleiste) und ist zugeklappt schmal (320 px)', !!suchleiste && karte.l === 16 && karte.o === suchleiste.o && karte.b === 320, `Bilanz ${JSON.stringify(karte)} | Suchleiste ${JSON.stringify(suchleiste)}`);
+      } else {
+        pruefe('B5 Handy hochkant: Sie steht an der Stelle der Suchleiste und ist genauso breit', !!suchleiste && karte.l === suchleiste.l && karte.o === suchleiste.o && karte.b === suchleiste.b, `Bilanz ${JSON.stringify(karte)} | Suchleiste ${JSON.stringify(suchleiste)}`);
+      }
+      // Beim Öffnen aus der Liste rückt die Karte das Grundstück dorthin, wo
+      // es am größten zu sehen ist: hochkant unter die Bilanz, quer rechts
+      // neben sie. (Quer klemmte es früher winzig zwischen Bilanz und
+      // Werkzeugleiste: Der Rahmen um seine Maße war nur rund 60 px hoch.)
+      const platz = await p.lageGrundstueck();
+      pruefe(`B5 Handy ${lage}: Aus der Liste geöffnet liegt das Grundstück ${quer ? 'rechts neben' : 'unter'} der Bilanz – ganz im Bild, nicht unter der Werkzeugleiste und nicht winzig`, platz.masse === 10 && platz.unterDerBilanz === 0 && platz.unterDerLeiste === 0 && platz.ausserhalb === 0 && (quer ? platz.l >= karte.r && platz.h >= 90 : platz.o >= karte.u && platz.b >= 200), JSON.stringify(platz));
       pruefe(`B5 Handy ${lage}, zugeklappt: ganz im Bild, verdeckt weder Werkzeugleiste noch Zoom-Knöpfe`, imBild(karte) && !!leiste && !ueberlappt(karte, leiste) && !ueberlappt(karte, zoom) && (await ohneQuerRollen()), JSON.stringify({ karte, leiste, zoom }));
       await p.screenshot({ path: `r5-handy-${kuerzel}-zugeklappt.png` });
 
@@ -738,6 +809,7 @@ async function loescheEineFlaeche(page) {
       const baumzeile = await p.evaluate(() => { const e = document.getElementById('bilanz-baeume'); return e.hidden ? '' : e.textContent; });
       pruefe(`B5 Handy ${lage}: Ein Tipp auf den Kopf klappt auf – alle fünf Gruppen, zusammen 2.146 m² und 100 %, „2 Bäume“`, b.aufgeklappt === 'true' && b.einzelheiten && namen(b) === 'Bebaut – Befestigt – Wasser – Grün – Noch offen' && summeQm(b) === 2146 && summeProzent(b) === 100 && balkenPasst(b) && baumzeile === '2 Bäume', `${kurz(b)} | ${baumzeile}`);
       pruefe(`B5 Handy ${lage}, aufgeklappt: ganz im Bild, verdeckt weder Werkzeugleiste noch Zoom-Knöpfe, nichts ragt seitlich hinaus`, imBild(karte) && !ueberlappt(karte, leiste) && !ueberlappt(karte, zoom) && leiste.o - karte.u >= 8 && (await ohneQuerRollen()), JSON.stringify({ karte, leiste, zoom }));
+      if (quer) pruefe('B5 Handy quer, aufgeklappt: Die Karte bleibt links stehen und wird breit (bis 560 px) – ihre Zeilen stehen zu zweit nebeneinander', karte.l === 16 && karte.b > 500 && karte.b <= 560 && (await p.evaluate(() => { const z = [...document.querySelectorAll('.bilanz__zeile')].map((e) => e.getBoundingClientRect()); return z.length === 5 && Math.abs(z[0].top - z[1].top) < 2 && z[1].left > z[0].right; })), JSON.stringify(karte));
       // Alle Zeilen liegen innerhalb der Karte (nichts ist abgeschnitten, ohne dass man rollen könnte).
       const zeilen = await p.evaluate(() => { const d = document.getElementById('bilanz-details'); const r = d.getBoundingClientRect(); return { zeilen: [...document.querySelectorAll('.bilanz__zeile')].length, ganzSichtbar: [...document.querySelectorAll('.bilanz__zeile')].filter((z) => { const q = z.getBoundingClientRect(); return q.top >= r.top - 1 && q.bottom <= r.bottom + 1; }).length, rollbar: d.scrollHeight > d.clientHeight + 1 }; });
       pruefe(`B5 Handy ${lage}: Alle fünf Zeilen sind ohne Rollen zu lesen`, zeilen.zeilen === 5 && zeilen.ganzSichtbar === 5, JSON.stringify(zeilen));
@@ -762,16 +834,21 @@ async function loescheEineFlaeche(page) {
   }
 
   // =======================================================================
-  // Teil 8 bis 10: Fenstergrößen – ab 600 px Breite ist die Karte beim Öffnen
-  // aufgeklappt; auch in einem niedrigen Fenster verdeckt sie nichts
+  // Teil 8 bis 11: Fenstergrößen – ab 600 px Breite (und mehr als 480 px
+  // Höhe) ist die Karte beim Öffnen aufgeklappt; auch in einem niedrigen oder
+  // kleinen Fenster verdeckt sie weder die Bedienung noch das Grundstück
   // =======================================================================
-  for (const [nr, breite, hoehe, soll] of [[8, 599, 800, 'false'], [9, 600, 800, 'true'], [10, 1280, 560, 'true']]) {
+  for (const [nr, breite, hoehe, soll] of [[8, 599, 800, 'false'], [9, 600, 800, 'true'], [10, 1280, 560, 'true'], [11, 600, 481, 'true']]) {
     await teil(nr, `Fenster ${breite}x${hoehe}`, { viewport: { width: breite, height: hoehe } }, async (page) => {
       await saeen(page, [garten(brauche(gartenAlleGruppen, 'Garten mit allen Gruppen'), 'g-alle', 'Mozartstraße 3', 1)]);
       await page.goto(URL_APP); await page.waitForTimeout(1200);
       await page.click('.garten__oeffnen'); await page.warteAufEditor(); await page.waitForTimeout(300);
       let b = await page.bilanz();
       const beimOeffnen = b.aufgeklappt;
+      // Das Grundstück liegt neben oder unter der Bilanz – nie unter ihr.
+      // (Im kleinen Fenster 600x481 lag es früher zum Teil unter der Karte.)
+      const platz = await page.lageGrundstueck();
+      pruefe(`B5 Fenster ${breite}x${hoehe}: Aus der Liste geöffnet liegt das Grundstück ganz im Bild – nicht unter der Bilanz, nicht unter der Werkzeugleiste`, platz.masse === 10 && platz.unterDerBilanz === 0 && platz.unterDerLeiste === 0 && platz.ausserhalb === 0 && platz.b >= 120 && platz.h >= 90, JSON.stringify(platz));
       if (beimOeffnen === 'false') { await page.click('#bilanz-kopf'); await page.waitForTimeout(300); b = await page.bilanz(); }
       const karte = await page.rahmen('#bilanz'); const leiste = await page.rahmen('#ed-toolbar'); const zoom = await page.rahmen('.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group');
       pruefe(`B5 Fenster ${breite}x${hoehe}: beim Öffnen ${soll === 'true' ? 'aufgeklappt' : 'zugeklappt'}`, beimOeffnen === soll && b.sichtbar, `aria-expanded=${beimOeffnen}`);
