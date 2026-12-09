@@ -6,11 +6,18 @@
 //   Flächen (Haus, Terrasse, Rasen, Weg, Beet):
 //     - "Frei zeichnen": Ecken nacheinander antippen, dann "Fläche fertig".
 //     - "Rechteck": zwei gegenüberliegende Ecken antippen.
-//   Bäume: als Kreis (ein Tipp setzt Mittelpunkt mit Standard-Radius).
+//     Über Kreuz angetippte Ecken werden dabei der Reihe nach verbunden.
+//   Bäume: als Kreis. Jeder Tipp setzt einen Baum – so lange, bis „Fertig“
+//     gedrückt wird. Der nächste Baum bekommt die Größe des letzten.
+//   Linien (Zaun, Hecke): Punkte nacheinander antippen, dann "Linie fertig".
 //
 //   Bearbeiten: Objekt antippen -> es erscheinen ziehbare Griffe.
-//     - Eckpunkte verschieben (Flächen), Radius/Mittelpunkt ziehen (Bäume),
-//       ganzes Objekt am gefüllten Griff verschieben.
+//     - Ecken verschieben (Flächen, Linien), Radius ziehen (Bäume), ganzes
+//       Objekt an seinem Etikett verschieben, am runden Pfeil-Griff drehen
+//       (Flächen). Ein Rechteck bleibt dabei ein Rechteck.
+//     - An den kleinen Punkten zwischen zwei Ecken zieht man eine neue Ecke
+//       heraus; eine angetippte Ecke entfernt „Ecke löschen“.
+//     - Typ und Name stehen in einer eigenen Zeile der Werkzeugleiste.
 //     - "Löschen" (rot) entfernt das Objekt.
 //
 //   Rest-Rasen: „Restfläche als Rasen“ (und „Automatisch erfassen“) legt
@@ -55,14 +62,43 @@ import { neuerVerlauf } from "./verlauf.js";
 import {
   abstandMeter,
   kreisRing,
+  linienLaenge,
+  linienMitte,
   objektFlaeche,
   radiusPunkt,
   ringFlaeche,
   ringMitte,
   teilstuecke,
 } from "./messen.js";
+// Formen verändern: drehen, Rechtecke aufziehen und ziehen, Ecken entwirren.
+import {
+  drehe,
+  entwirre,
+  istRechteck,
+  rechteckAus,
+  richtung,
+  zieheRechteckEcke,
+} from "./formen.js";
 
 const BAUM_RADIUS = 3; // Standard-Radius eines neuen Baums in Metern
+
+// So weit (Bildpunkte) steht der Dreh-Griff über dem höchsten Punkt einer
+// Fläche.
+const DREH_ABSTAND_PX = 44;
+
+// Beim ausgewählten Objekt stehen die Seitenlängen NEBEN den Seiten (außen),
+// damit die kleinen Punkte zum Einfügen einer Ecke frei bleiben – mit so viel
+// Lücke (Bildpunkte) dazwischen. Ebenso weit steht bei einer Linie das
+// Etikett, an dem man sie verschiebt, neben ihrer Mitte.
+const ETIKETT_ABSTAND_PX = 6;
+const PILLE_ABSTAND_PX = 12;
+
+// Beispiele im leeren Namensfeld – je nach Art des Objekts.
+const NAMENS_BEISPIEL = { flaeche: "Kräuterbeet", kreis: "Apfelbaum", linie: "Thujahecke" };
+
+// So nah (Bildpunkte) muss ein Tipp an einer Linie liegen, um sie zu treffen.
+// Linien sind schmal; mit dem Finger trifft man sie selten genau.
+const LINIEN_TREFFER_PX = 10;
 
 // So lange nach dem Öffnen des Editors zählen Klicks noch nicht
 // (Millisekunden). Wer einen Garten mit einem Doppelklick oder Doppeltipp
@@ -76,6 +112,10 @@ const SRC_OBJ = "ed-objekte";
 const SRC_SEL = "ed-auswahl";
 const SRC_PROG = "ed-fortschritt";
 const LAYER_FILL = "ed-fill";
+const LAYER_LINIEN = "ed-linien"; // Linien-Objekte (Zaun, Hecke)
+
+// Alle Arten von Griffen (Ecken und Verschieben, Zwischenpunkte, Drehen).
+const GRIFFE = ".ed-griff, .ed-zwischen, .ed-dreh";
 
 // Zahlen hübsch auf Deutsch.
 const fMeter = (w) =>
@@ -98,6 +138,11 @@ export function initEditor(map, optionen = {}) {
   const btnUndo = document.getElementById("ed-undo");
   const btnZurueck = document.getElementById("ed-zurueck"); // „Rückgängig“
   const btnVor = document.getElementById("ed-vor"); // „Wiederholen“
+  const btnEckeWeg = document.getElementById("ed-ecke-weg"); // „Ecke löschen“
+  // Zeile „Typ / Name“ für das ausgewählte Objekt
+  const eigenschaften = document.getElementById("ed-eigenschaften");
+  const auswahlTyp = document.getElementById("ed-typ");
+  const eingabeName = document.getElementById("ed-name");
   const btnFinish = document.getElementById("ed-finish");
   const btnConfirm = document.getElementById("ed-confirm");
   const btnDelete = document.getElementById("ed-delete");
@@ -115,7 +160,7 @@ export function initEditor(map, optionen = {}) {
 
   // Zustand
   let aktiv = false; // Editor offen?
-  let modus = "neutral"; // "neutral"|"frei"|"rechteck"|"baum"|"bearbeiten"
+  let modus = "neutral"; // "neutral"|"frei"|"rechteck"|"baum"|"linie"|"bearbeiten"
   let aktiverTyp = null; // gewählter Typ beim Zeichnen
   let formModus = "frei"; // "frei"|"rechteck" (für Flächen)
   let punkte = []; // Ecken der gerade gezeichneten Fläche
@@ -131,6 +176,10 @@ export function initEditor(map, optionen = {}) {
   let parcelGeom = null; // Grundstücksfläche (für Rest-Rasen und Flächenbilanz)
   let parcelsData = []; // die gewählten Flurstücke (für die Auto-Erfassung)
   let massMarker = []; // Beschriftungen (Seitenlängen, Flächen)
+  let baumRadius = BAUM_RADIUS; // Größe des nächsten Baums: wie der zuletzt gesetzte
+  let griffSatz = null; // die Griffe des ausgewählten Objekts, nach Aufgabe geordnet
+  let etikettGriff = null; // Etikett des ausgewählten Objekts, das zugleich Griff ist
+  let eckeGewaehlt = null; // angetippte Ecke des ausgewählten Objekts: { id, nr }
   // „Rückgängig“ und „Wiederholen“ (siehe weiter unten und verlauf.js):
   const verlauf = neuerVerlauf(); // die früheren Stände des Plans
   let letzterStand = "[]"; // der Plan nach der letzten Änderung, als Text
@@ -146,8 +195,9 @@ export function initEditor(map, optionen = {}) {
     chip.type = "button";
     chip.className = "chip";
     chip.dataset.typ = schluessel;
+    const strich = typ.art === "linie" ? " chip__farbe--linie" : "";
     chip.innerHTML =
-      `<span class="chip__farbe" style="background:${typ.farbe}"></span>` +
+      `<span class="chip__farbe${strich}" style="background:${typ.farbe}"></span>` +
       typ.name;
     chip.addEventListener("click", () => waehleTyp(schluessel));
     chipBox.append(chip);
@@ -230,17 +280,42 @@ export function initEditor(map, optionen = {}) {
     fuellFarbe.push("#cccccc");
     randFarbe.push("#999999");
 
+    // Flächen und Bäume (alles außer den Linien-Objekten).
+    const keineLinie = ["!=", ["get", "art"], "linie"];
     map.addLayer({
       id: LAYER_FILL,
       type: "fill",
       source: SRC_OBJ,
+      filter: keineLinie,
       paint: { "fill-color": fuellFarbe, "fill-opacity": 0.5 },
     });
     map.addLayer({
       id: "ed-linie",
       type: "line",
       source: SRC_OBJ,
+      filter: keineLinie,
       paint: { "line-color": randFarbe, "line-width": 2 },
+    });
+
+    // Linien-Objekte (Zaun, Hecke): je Typ in eigener Farbe und Stärke – über
+    // den Flächen.
+    const linienFarbe = ["match", ["get", "typ"]];
+    const linienBreite = ["match", ["get", "typ"]];
+    Object.entries(TYPEN)
+      .filter(([, t]) => t.art === "linie")
+      .forEach(([k, t]) => {
+        linienFarbe.push(k, t.farbe);
+        linienBreite.push(k, t.breite);
+      });
+    linienFarbe.push("#6b7280");
+    linienBreite.push(3);
+    map.addLayer({
+      id: LAYER_LINIEN,
+      type: "line",
+      source: SRC_OBJ,
+      filter: ["==", ["get", "art"], "linie"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": linienFarbe, "line-width": linienBreite, "line-opacity": 0.9 },
     });
 
     // Hervorhebung des ausgewählten Objekts.
@@ -273,11 +348,13 @@ export function initEditor(map, optionen = {}) {
     });
   }
 
-  // Ein Objekt -> GeoJSON-Feature (immer ein Vieleck).
+  // Ein Objekt -> GeoJSON-Feature (ein Vieleck – bei Zaun und Hecke eine Linie).
   function alsFeature(o) {
     let geometry;
     if (o.art === "kreis") {
       geometry = { type: "Polygon", coordinates: [kreisRing(o.center, o.radius)] };
+    } else if (o.art === "linie") {
+      geometry = { type: "LineString", coordinates: o.coords };
     } else if (o.multi) {
       // Zusammengesetzte Fläche (z. B. die Rasen-Restfläche).
       geometry = { type: "MultiPolygon", coordinates: o.multi };
@@ -288,7 +365,7 @@ export function initEditor(map, optionen = {}) {
       // Fläche zählt.
       geometry = { type: "MultiPolygon", coordinates: teilstuecke(o.coords) };
     }
-    return { type: "Feature", properties: { id: o.id, typ: o.typ }, geometry };
+    return { type: "Feature", properties: { id: o.id, typ: o.typ, art: o.art }, geometry };
   }
 
   function zeichneObjekte() {
@@ -426,6 +503,7 @@ export function initEditor(map, optionen = {}) {
 
   function rueckgaengig() {
     if (!aktiv) return;
+    nameUebernehmen(); // ein eben getippter Name ist die letzte Änderung
     // Mitten im Zeichnen: den zuletzt gesetzten Punkt zurücknehmen.
     if (zeichnetGerade()) {
       punkte.pop();
@@ -439,6 +517,7 @@ export function initEditor(map, optionen = {}) {
 
   function wiederhole() {
     if (!aktiv || zeichnetGerade()) return;
+    nameUebernehmen(); // (ein neuer Name ist eine neue Änderung)
     const stand = verlauf.vor(letzterStand);
     if (stand !== null) stelleHer(stand, "Die Änderung ist wiederhergestellt.");
   }
@@ -446,27 +525,51 @@ export function initEditor(map, optionen = {}) {
   btnZurueck.addEventListener("click", rueckgaengig);
   btnVor.addEventListener("click", wiederhole);
 
-  // Am Rechner: Strg + Z nimmt zurück, Strg + Y (oder Strg + Umschalt + Z)
-  // wiederholt – am Mac mit der Befehlstaste. Wir übernehmen die Tasten nur,
-  // solange der Editor offen ist und nicht gerade in ein Textfeld getippt
-  // wird (dort nehmen sie wie gewohnt das Getippte zurück).
-  // Wichtig ist das auch aus einem zweiten Grund: Ohne dieses Abfangen nähme
-  // der Browser bei Strg + Z die letzte Eingabe im (jetzt ausgeblendeten)
-  // Adressfeld zurück – und löste damit unbemerkt eine Adresssuche aus.
+  // Am Rechner:
+  //   Strg + Z            nimmt zurück, Strg + Y (oder Strg + Umschalt + Z)
+  //                       wiederholt – am Mac mit der Befehlstaste
+  //   Esc                 beendet das Zeichnen bzw. die Bearbeitung
+  //   Entf / Rücktaste    löscht das ausgewählte Objekt – oder, ist eine
+  //                       Ecke angetippt, nur diese Ecke
+  // Wir übernehmen die Tasten nur, solange der Editor offen ist und nicht
+  // gerade in ein Eingabefeld getippt wird (dort wirken sie wie gewohnt auf
+  // den Text – z. B. im Feld für den Namen).
+  // Wichtig ist das Abfangen von Strg + Z auch aus einem zweiten Grund: Sonst
+  // nähme der Browser die letzte Eingabe im (jetzt ausgeblendeten) Adressfeld
+  // zurück – und löste damit unbemerkt eine Adresssuche aus.
   document.addEventListener("keydown", (e) => {
-    if (!aktiv || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (!aktiv || e.altKey) return;
     const ziel = e.target;
     if (ziel && ziel.closest && ziel.closest("input, textarea, select, [contenteditable]")) return;
     if (document.querySelector("dialog[open]")) return; // eine Rückfrage ist offen
     const taste = e.key.toLowerCase();
-    if (taste === "z" && !e.shiftKey) {
-      e.preventDefault();
-      rueckgaengig();
-    } else if (taste === "y" || (taste === "z" && e.shiftKey)) {
-      e.preventDefault();
-      wiederhole();
+    if (e.ctrlKey || e.metaKey) {
+      if (taste === "z" && !e.shiftKey) {
+        e.preventDefault();
+        rueckgaengig();
+      } else if (taste === "y" || (taste === "z" && e.shiftKey)) {
+        e.preventDefault();
+        wiederhole();
+      }
+      return;
+    }
+    if (e.key === "Escape") {
+      if (modus === "bearbeiten") selektiere(null);
+      else if (modus !== "neutral") beendeWerkzeug();
+    } else if (e.key === "Delete" || e.key === "Backspace") {
+      if (eckeGewaehlt) {
+        // Gemeint ist die angetippte Ecke (wie „Ecke löschen“). Lässt sie
+        // sich nicht löschen, bleibt alles, wie es ist – keinesfalls
+        // verschwindet stattdessen die ganze Fläche.
+        e.preventDefault();
+        if (!btnEckeWeg.hidden) btnEckeWeg.click();
+      } else if (!btnDelete.hidden) {
+        e.preventDefault();
+        btnDelete.click();
+      }
     }
   });
+
   // (Geprüft und bereinigt wurden die Objekte schon beim Lesen des Gartens.)
   function lade() {
     objekte = garten ? garten.objekte : [];
@@ -506,66 +609,238 @@ export function initEditor(map, optionen = {}) {
     massMarker.forEach((m) => m.remove());
     massMarker = [];
   }
-  function massEtikett(lngLat, text, klasse) {
+  // Ein Etikett an einen Punkt der Karte setzen. „versatz“ (freiwillig)
+  // rückt es ein Stück zur Seite: eine Funktion, die aus Breite und Höhe des
+  // Etiketts den Versatz in Bildpunkten berechnet ([rechts, unten]).
+  function massEtikett(lngLat, text, klasse, versatz) {
     const el = document.createElement("div");
     el.className = "masslabel " + (klasse || "");
     el.textContent = text;
-    massMarker.push(
-      new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(map),
-    );
+    const marker = new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(map);
+    // (Erst jetzt, auf der Karte, hat das Etikett seine Größe.)
+    if (versatz) marker.setOffset(versatz(el.offsetWidth, el.offsetHeight));
+    massMarker.push(marker);
   }
+
+  // Versatz für ein Etikett, das in Richtung (nx, ny) – auf dem Bildschirm,
+  // Länge 1 – ganz neben einem Punkt stehen soll, mit „frei“ Bildpunkten
+  // Abstand dazwischen. Wie weit, hängt davon ab, wie breit bzw. hoch das
+  // Etikett in dieser Richtung ist.
+  const daneben = (nx, ny, frei) => (breite, hoehe) => {
+    const weit = (Math.abs(nx) * breite) / 2 + (Math.abs(ny) * hoehe) / 2 + frei;
+    return [nx * weit, ny * weit];
+  };
+
+  // Ein Punkt auf dem Bildschirm (Bildpunkte) und die Richtung quer zur
+  // Strecke a–b dort (Länge 1).
+  function querZu(a, b) {
+    const pa = map.project(a);
+    const pb = map.project(b);
+    const laenge = Math.hypot(pb.x - pa.x, pb.y - pa.y) || 1;
+    return { nx: (pa.y - pb.y) / laenge, ny: (pb.x - pa.x) / laenge };
+  }
+
+  // Der Schwerpunkt einiger Punkte auf dem Bildschirm.
+  function bildMitte(punkte) {
+    const bild = punkte.map((p) => map.project(p));
+    return {
+      x: bild.reduce((s, q) => s + q.x, 0) / bild.length,
+      y: bild.reduce((s, q) => s + q.y, 0) / bild.length,
+    };
+  }
+
+  // Bei einer Linie: ihre Mitte und die Richtung quer zur Linie dort, und zwar
+  // zu der Seite, auf der ihre übrigen Punkte liegen (bei einem „U“ nach
+  // innen) – bei einer geraden Linie nach oben. Auf diese Seite kommt das
+  // Etikett, an dem man die Linie verschiebt; die Seitenlängen stehen auf der
+  // anderen.
+  function linienSeite(punkte) {
+    const mitte = linienMitte(punkte);
+    // Der Abschnitt, auf dem die Mitte liegt.
+    const halb = linienLaenge(punkte) / 2;
+    let weg = 0;
+    let nr = 0;
+    while (nr < punkte.length - 2) {
+      const stueck = abstandMeter(punkte[nr], punkte[nr + 1]);
+      if (weg + stueck >= halb) break;
+      weg += stueck;
+      nr++;
+    }
+    let { nx, ny } = querZu(punkte[nr], punkte[nr + 1]);
+    const m = map.project(mitte);
+    const s = bildMitte(punkte);
+    const quer = nx * (s.x - m.x) + ny * (s.y - m.y);
+    if (Math.abs(quer) < 1 ? ny > 0 : quer < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    return { mitte, nx, ny };
+  }
+  // Der Name eines Typs (ein unbekannter Typ aus einer fremden Datei: sein
+  // Kürzel).
+  const typName = (o) => (TYPEN[o.typ] ? TYPEN[o.typ].name : o.typ);
+  // Der Text eines Etiketts: der Wert – mit dem Namen davor, wenn das Objekt
+  // einen hat (z. B. „Kräuterbeet · 12 m²“).
+  const mitName = (o, wert) => (o.name ? `${o.name} · ${wert}` : wert);
+
+  // Der Text auf dem Etikett eines Objekts: bei einem Baum der Durchmesser,
+  // bei einer Fläche die Fläche, bei einer Linie (Zaun, Hecke) die Länge – mit
+  // dem Typ (oder dem Namen) davor, damit sie nicht wie eine Seite des
+  // Grundstücks aussieht.
+  function etikettText(o) {
+    if (o.art === "kreis") return mitName(o, "⌀ " + fMeter(o.radius * 2));
+    if (o.art === "linie") return `${o.name || typName(o)} · ${fMeter(linienLaenge(o.coords))}`;
+    return mitName(o, fQm(objektFlaeche(o)));
+  }
+
+  // Die Seitenlängen einer Punktfolge als Etiketten – je neben der Mitte
+  // einer Seite, und zwar außen: auf der Seite, die vom Schwerpunkt der
+  // Punkte weg zeigt (liegt er genau auf der Seite, darunter). So bleiben die
+  // kleinen Punkte frei, aus denen man neue Ecken zieht.
+  // „daneben“ = false: mitten auf der Seite, wie beim Grundstück – für
+  // Flächen ohne Griffe (den Rest-Rasen). Liegt eine ihrer Seiten auf einer
+  // Seite des Grundstücks, decken sich die beiden Etiketten (gleiche Zahl,
+  // gleiche Stelle) und stehen nicht doppelt nebeneinander.
+  function seitenEtiketten(punkte, nebenDerSeite = true) {
+    // (Bei einem Ring zählt der Schlusspunkt nicht doppelt.)
+    const ende = punkte[punkte.length - 1];
+    const ring = punkte.length > 3 && ende[0] === punkte[0][0] && ende[1] === punkte[0][1];
+    const s = bildMitte(ring ? punkte.slice(0, -1) : punkte);
+    for (let i = 0; i < punkte.length - 1; i++) {
+      const mitte = [
+        (punkte[i][0] + punkte[i + 1][0]) / 2,
+        (punkte[i][1] + punkte[i + 1][1]) / 2,
+      ];
+      let { nx, ny } = querZu(punkte[i], punkte[i + 1]);
+      const m = map.project(mitte);
+      const quer = nx * (m.x - s.x) + ny * (m.y - s.y);
+      if (Math.abs(quer) < 1 ? ny < 0 : quer < 0) {
+        nx = -nx;
+        ny = -ny;
+      }
+      const text = fMeter(abstandMeter(punkte[i], punkte[i + 1]));
+      massEtikett(mitte, text, "", nebenDerSeite ? daneben(nx, ny, ETIKETT_ABSTAND_PX) : null);
+    }
+  }
+
   function aktualisiereMasse() {
     massWeg();
     objekte.forEach((o) => {
+      const gewaehlt = o.id === selektiertId;
+      // Das ausgewählte Objekt trägt sein Etikett auf dem Griff zum
+      // Verschieben (siehe griffeZeigen) – dort wird nur der Text erneuert.
+      // (Der Rest-Rasen hat keine Griffe: Er bekommt ein gewöhnliches
+      // Etikett.)
+      const aufDemGriff = gewaehlt && etikettGriff;
+      if (aufDemGriff) etikettGriff.textContent = etikettText(o);
+
       if (o.art === "kreis") {
-        massEtikett(o.center, "⌀ " + fMeter(o.radius * 2), "masslabel--wert");
+        if (!aufDemGriff) massEtikett(o.center, etikettText(o), "masslabel--wert");
+        return;
+      }
+      if (o.art === "linie") {
+        // Eine Linie: ihre Länge in der Mitte. Ausgewählt und mit mehreren
+        // Abschnitten: dazu an jedem Abschnitt seine Länge.
+        if (!aufDemGriff) massEtikett(linienMitte(o.coords), etikettText(o), "masslabel--wert");
+        if (gewaehlt && o.coords.length > 2) seitenEtiketten(o.coords);
         return;
       }
       const polys = o.multi ? o.multi : [[o.coords]];
 
       // Flächen-Etikett in der Mitte des größten Teilstücks.
-      let groesster = polys[0][0];
-      let bestA = -1;
-      polys.forEach((p) => {
-        const a = ringFlaeche(p[0]);
-        if (a > bestA) {
-          bestA = a;
-          groesster = p[0];
-        }
-      });
-      massEtikett(ringMitte(groesster), fQm(objektFlaeche(o)), "masslabel--wert");
-
-      // Seitenlängen nur für das ausgewählte Objekt (sonst zu unruhig).
-      if (o.id === selektiertId) {
+      if (!aufDemGriff) {
+        let groesster = polys[0][0];
+        let bestA = -1;
         polys.forEach((p) => {
-          const ring = p[0];
-          for (let i = 0; i < ring.length - 1; i++) {
-            const mitte = [
-              (ring[i][0] + ring[i + 1][0]) / 2,
-              (ring[i][1] + ring[i + 1][1]) / 2,
-            ];
-            massEtikett(mitte, fMeter(abstandMeter(ring[i], ring[i + 1])), "");
+          const a = ringFlaeche(p[0]);
+          if (a > bestA) {
+            bestA = a;
+            groesster = p[0];
           }
         });
+        massEtikett(ringMitte(groesster), etikettText(o), "masslabel--wert");
       }
+
+      // Seitenlängen nur für das ausgewählte Objekt (sonst zu unruhig). Neben
+      // der Seite nur, wenn dort Griffe sitzen (nicht beim Rest-Rasen und
+      // anderen zusammengesetzten Flächen, siehe griffeZeigen).
+      if (gewaehlt) polys.forEach((p) => seitenEtiketten(p[0], !o.multi));
     });
   }
 
   // -----------------------------------------------------------------------
   // Bearbeitungs-Griffe (ziehbare Marker) anlegen/entfernen
   // -----------------------------------------------------------------------
+  // Ein ausgewähltes Objekt bekommt Griffe – je nach Art:
+  //   Baum           Mittelpunkt (verschieben) und Rand (Größe)
+  //   Fläche, Linie  je Ecke ein Griff, dazu ein Griff zum Verschieben und
+  //                  zwischen je zwei Ecken ein kleiner Punkt, an dem man eine
+  //                  neue Ecke herauszieht; eine Fläche hat außerdem einen
+  //                  Dreh-Griff über sich. (Eine Linie dreht man, indem man
+  //                  ihre Punkte zieht.)
+  // Der Griff zum Verschieben ist zugleich das Etikett des Objekts (Fläche,
+  // Durchmesser oder Länge): eine kleine „Pille“, die man anfasst und zieht.
+  // So stehen Zahl und Griff nicht übereinander – und die Zahl läuft beim
+  // Ziehen mit.
+  // Klassen: „ed-griff“ für Ecken und Verschieben (die Pille zusätzlich
+  // „ed-griff--etikett“), „ed-zwischen“ für die kleinen Punkte, „ed-dreh“ für
+  // den Dreh-Griff (Gestaltung: style.css).
   function griffeWeg() {
     griffe.forEach((g) => g.remove());
     griffe = [];
+    griffSatz = null;
+    etikettGriff = null;
+    eckeGewaehlt = null;
   }
 
-  // Einen ziehbaren Marker erzeugen.
-  function griff(lngLat, klasse) {
+  // Den Griff zum Verschieben anlegen – mit dem Etikett des Objekts darauf.
+  function etikettGriffFuer(obj, lngLat) {
+    const marker = griff(lngLat, "ed-griff ed-griff--move ed-griff--etikett masslabel--wert");
+    etikettGriff = marker.getElement();
+    etikettGriff.textContent = etikettText(obj);
+    return marker;
+  }
+
+  // Während des Ziehens: die Zahl auf dem Etikett-Griff erneuern.
+  function etikettNachziehen(obj) {
+    if (etikettGriff) etikettGriff.textContent = etikettText(obj);
+  }
+
+  // Einen ziehbaren Marker erzeugen (und in „griffe“ vermerken).
+  function griff(lngLat, klasse = "ed-griff") {
     const el = document.createElement("div");
-    el.className = "ed-griff " + (klasse || "");
-    return new maplibregl.Marker({ element: el, draggable: true })
+    el.className = klasse;
+    const marker = new maplibregl.Marker({ element: el, draggable: true })
       .setLngLat(lngLat)
       .addTo(map);
+    griffe.push(marker);
+    return marker;
+  }
+
+  // Ein Punkt ein paar Bildpunkte neben einem anderen (auf dem Bildschirm
+  // gemessen) – für Griffe, die neben dem Objekt stehen.
+  function versetzt(punkt, dx, dy) {
+    const bild = map.project(punkt);
+    return map.unproject([bild.x + dx, bild.y + dy]).toArray();
+  }
+
+  // Wo der Dreh-Griff steht: mittig über dem höchsten Punkt des Objekts (auf
+  // dem Bildschirm), ein Stück darüber.
+  function drehLage(punkte) {
+    const bild = punkte.map((p) => map.project(p));
+    const links = Math.min(...bild.map((b) => b.x));
+    const rechts = Math.max(...bild.map((b) => b.x));
+    const oben = Math.min(...bild.map((b) => b.y));
+    return map.unproject([(links + rechts) / 2, oben - DREH_ABSTAND_PX]).toArray();
+  }
+
+  // Einen Winkel (Bogenmaß) als Text in Grad, z. B. „12°“ (immer die kürzere
+  // Richtung, ohne Vorzeichen).
+  function gradText(winkel) {
+    let grad = ((winkel * 180) / Math.PI) % 360;
+    if (grad > 180) grad -= 360;
+    if (grad < -180) grad += 360;
+    return Math.round(Math.abs(grad)) + "°";
   }
 
   function griffeZeigen(obj) {
@@ -573,10 +848,10 @@ export function initEditor(map, optionen = {}) {
     if (!obj) return;
 
     if (obj.art === "kreis") {
-      // Mittelpunkt-Griff (verschiebt den ganzen Baum).
-      const mitte = griff(obj.center, "ed-griff--move");
+      // Mittelpunkt-Griff (verschiebt den ganzen Baum) – mit dem Durchmesser.
+      const mitte = etikettGriffFuer(obj, obj.center);
       // Radius-Griff (verändert die Größe).
-      const rand = griff(radiusPunkt(obj.center, obj.radius), "ed-griff--radius");
+      const rand = griff(radiusPunkt(obj.center, obj.radius), "ed-griff ed-griff--radius");
 
       mitte.on("drag", () => {
         obj.center = mitte.getLngLat().toArray();
@@ -587,11 +862,13 @@ export function initEditor(map, optionen = {}) {
 
       rand.on("drag", () => {
         obj.radius = Math.max(0.5, abstandMeter(obj.center, rand.getLngLat().toArray()));
+        etikettNachziehen(obj);
         zeichneObjekte();
       });
-      rand.on("dragend", gespeichertMass);
-
-      griffe.push(mitte, rand);
+      rand.on("dragend", () => {
+        baumRadius = obj.radius; // der nächste Baum wird genauso groß
+        gespeichertMass();
+      });
       return;
     }
 
@@ -600,55 +877,184 @@ export function initEditor(map, optionen = {}) {
     // andere zusammengesetzte Fläche.
     if (istRestRasen(obj) || obj.multi) return;
 
-    // Fläche: ein Griff je Eckpunkt + ein Verschiebe-Griff in der Mitte.
+    // Fläche oder Linie. Eine Fläche ist ein geschlossener Ring (letzter Punkt
+    // = erster), eine Linie eine offene Punktfolge.
+    const offen = obj.art === "linie";
     const ring = obj.coords;
-    const n = ring.length - 1; // letzter Punkt = erster
+    const ecken = offen ? ring.length : ring.length - 1; // so viele Ecken
+    // Ein Rechteck bleibt beim Ziehen einer Ecke ein Rechteck (siehe formen.js).
+    const rechteck = !offen && istRechteck(ring);
 
-    for (let i = 0; i < n; i++) {
+    const lageZwischen = (i) => [
+      (ring[i][0] + ring[i + 1][0]) / 2,
+      (ring[i][1] + ring[i + 1][1]) / 2,
+    ];
+    // Der Griff zum Verschieben (mit dem Etikett) sitzt bei einer Fläche in
+    // der Mitte. Bei einer Linie steht er neben ihrer Mitte – auf der Linie
+    // selbst sitzen die Punkte zum Einfügen einer Ecke.
+    const lageVerschieben = () => {
+      if (!offen) return ringMitte(ring);
+      const { mitte, nx, ny } = linienSeite(ring);
+      const el = satz.verschieben ? satz.verschieben.getElement() : null;
+      const weit =
+        PILLE_ABSTAND_PX +
+        (el ? (Math.abs(nx) * el.offsetWidth) / 2 + (Math.abs(ny) * el.offsetHeight) / 2 : 12);
+      return versetzt(mitte, nx * weit, ny * weit);
+    };
+
+    // Die Form ändert sich während des Ziehens: Ecken an Ort und Stelle
+    // ersetzen (der Ring gehört zum Objekt im Plan).
+    const uebernimm = (neu) => {
+      for (let i = 0; i < neu.length; i++) ring[i] = neu[i];
+      ring.length = neu.length;
+    };
+
+    const satz = { ecken: [], zwischen: [], verschieben: null, dreh: null };
+    // Alle Griffe an die aktuelle Form anlegen – außer dem, der gerade
+    // gezogen wird (er folgt dem Finger).
+    satz.nachziehen = (ausser) => {
+      etikettNachziehen(obj); // (zuerst: die Lage bei Linien hängt von der Größe ab)
+      satz.ecken.forEach((g, i) => g !== ausser && g.setLngLat(ring[i]));
+      satz.zwischen.forEach((g, i) => g !== ausser && g.setLngLat(lageZwischen(i)));
+      if (satz.verschieben !== ausser) satz.verschieben.setLngLat(lageVerschieben());
+      if (satz.dreh && satz.dreh !== ausser) satz.dreh.setLngLat(drehLage(ring));
+    };
+    griffSatz = satz;
+
+    // ---- je Ecke ein Griff ----
+    for (let i = 0; i < ecken; i++) {
       const g = griff(ring[i]);
+      let start = null; // die Form beim Anfassen (für das Rechteck)
+      let losgelassen = -Infinity; // Zeitpunkt, zu dem das Ziehen endete
+      g.on("dragstart", () => {
+        start = ring.map((p) => [...p]);
+      });
       g.on("drag", () => {
         const p = g.getLngLat().toArray();
-        ring[i] = p;
-        if (i === 0) ring[n] = p; // Ring geschlossen halten
+        if (rechteck) {
+          uebernimm(zieheRechteckEcke(start, i, p));
+        } else {
+          ring[i] = p;
+          if (!offen && i === 0) ring[ecken] = p; // Ring geschlossen halten
+        }
+        satz.nachziehen(g);
         zeichneObjekte();
       });
-      g.on("dragend", gespeichertMass);
-      griffe.push(g);
+      g.on("dragend", () => {
+        losgelassen = performance.now();
+        gespeichertMass();
+      });
+      // Antippen (ohne zu ziehen) wählt die Ecke aus – für „Ecke löschen“.
+      // Ein zweiter Tipp hebt die Wahl wieder auf. (Ein „click“ direkt nach
+      // dem Ziehen ist kein Tipp.)
+      g.getElement().addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (performance.now() - losgelassen < 400) return;
+        eckeGewaehlt = eckeGewaehlt && eckeGewaehlt.nr === i ? null : { id: obj.id, nr: i };
+        satz.ecken.forEach((andere, k) =>
+          andere.getElement().classList.toggle("ist-gewaehlt", !!eckeGewaehlt && eckeGewaehlt.nr === k),
+        );
+        aktualisiere();
+      });
+      satz.ecken.push(g);
     }
 
-    // Verschiebe-Griff: bewegt alle Eckpunkte gemeinsam.
-    const move = griff(ringMitte(ring), "ed-griff--move");
+    // ---- zwischen je zwei Ecken: eine neue Ecke herausziehen ----
+    const zwischenAnzahl = offen ? ecken - 1 : ecken;
+    for (let i = 0; i < zwischenAnzahl; i++) {
+      const g = griff(lageZwischen(i), "ed-zwischen");
+      g.on("dragstart", () => ring.splice(i + 1, 0, g.getLngLat().toArray()));
+      g.on("drag", () => {
+        ring[i + 1] = g.getLngLat().toArray();
+        etikettNachziehen(obj);
+        zeichneObjekte();
+      });
+      // Danach hat das Objekt eine Ecke mehr: Griffe neu anlegen.
+      g.on("dragend", () => {
+        speichere();
+        griffeZeigen(obj);
+        zeichneObjekte();
+        aktualisiereMasse();
+        aktualisiere();
+      });
+      satz.zwischen.push(g);
+    }
+
+    // ---- verschieben: bewegt alle Ecken gemeinsam ----
+    const verschieben = etikettGriffFuer(obj, ring[0]);
+    satz.verschieben = verschieben;
+    verschieben.setLngLat(lageVerschieben()); // (erst jetzt kennt sie ihre Größe)
     let startRef, startRing;
-    move.on("dragstart", () => {
-      startRef = move.getLngLat().toArray();
+    verschieben.on("dragstart", () => {
+      // Bezug: wo der Griff vor dem Ziehen stand. (Beim ersten „drag“ ist er
+      // schon ein paar Bildpunkte gewandert – um die bliebe das Objekt sonst
+      // zurück.)
+      startRef = lageVerschieben();
       startRing = ring.map((p) => [...p]); // Kopie der Ausgangslage
     });
-    move.on("drag", () => {
-      const jetzt = move.getLngLat().toArray();
+    verschieben.on("drag", () => {
+      const jetzt = verschieben.getLngLat().toArray();
       const dLng = jetzt[0] - startRef[0];
       const dLat = jetzt[1] - startRef[1];
-      for (let i = 0; i < ring.length; i++) {
-        ring[i] = [startRing[i][0] + dLng, startRing[i][1] + dLat];
-      }
-      // Eckpunkt-Griffe mitziehen.
-      for (let i = 0; i < n; i++) griffe[i].setLngLat(ring[i]);
+      uebernimm(startRing.map((p) => [p[0] + dLng, p[1] + dLat]));
+      satz.nachziehen(verschieben);
       zeichneObjekte();
     });
-    move.on("dragend", gespeichertMass);
-    griffe.push(move);
+    verschieben.on("dragend", gespeichertMass);
+
+    // ---- drehen (nur Flächen): um die Mitte, so weit wie der Griff um sie
+    // herumgeführt wird ----
+    if (offen) return;
+    const dreh = griff(drehLage(ring), "ed-dreh");
+    dreh.getElement().title = "Ziehen zum Drehen";
+    let drehStart = null; // { ring, mitte, winkel } beim Anfassen
+    dreh.on("dragstart", () => {
+      const mitte = ringMitte(ring);
+      drehStart = {
+        ring: ring.map((p) => [...p]),
+        mitte,
+        // Bezug: wo der Griff vor dem Ziehen stand (siehe oben beim
+        // Verschieben) – so dreht eine Vierteldrehung des Fingers genau 90°.
+        winkel: richtung(mitte, drehLage(ring)),
+      };
+    });
+    dreh.on("drag", () => {
+      const winkel = richtung(drehStart.mitte, dreh.getLngLat().toArray()) - drehStart.winkel;
+      uebernimm(drehe(drehStart.ring, drehStart.mitte, winkel));
+      satz.nachziehen(dreh);
+      zeichneObjekte();
+      hint.textContent = "Gedreht um " + gradText(winkel);
+    });
+    dreh.on("dragend", () => {
+      gespeichertMass();
+      dreh.setLngLat(drehLage(ring)); // wieder über das Objekt
+    });
+    satz.dreh = dreh;
   }
+
+  // Wird die Karte bewegt, gezoomt oder gedreht, bleiben die Griffe an ihren
+  // Punkten. Was ein paar Bildpunkte NEBEN dem Objekt steht – der Dreh-Griff,
+  // bei Linien der Verschiebe-Griff, die Etiketten des ausgewählten Objekts –,
+  // wird danach neu ausgerichtet.
+  map.on("moveend", () => {
+    if (!aktiv || !griffSatz) return;
+    griffSatz.nachziehen(null);
+    aktualisiereMasse();
+  });
 
   // -----------------------------------------------------------------------
   // Auswahl eines Objekts (zum Bearbeiten/Löschen)
   // -----------------------------------------------------------------------
   function selektiere(id) {
+    nameUebernehmen();
     selektiertId = id || null;
-    const obj = objekte.find((o) => o.id === selektiertId);
+    const obj = gewaehltesObjekt();
     if (obj) {
       modus = "bearbeiten";
       aktiverTyp = null;
       chipEls.forEach((c) => c.classList.remove("is-active"));
       griffeZeigen(obj);
+      fuelleEigenschaften(obj);
     } else {
       modus = "neutral";
       griffeWeg();
@@ -658,10 +1064,75 @@ export function initEditor(map, optionen = {}) {
     aktualisiere();
   }
 
+  // Das ausgewählte Objekt (oder null).
+  function gewaehltesObjekt() {
+    return objekte.find((o) => o.id === selektiertId) || null;
+  }
+
+  // -----------------------------------------------------------------------
+  // Typ und Name des ausgewählten Objekts
+  // -----------------------------------------------------------------------
+  // Die Zeile „Typ / Name“ füllen. Zur Wahl stehen die Typen derselben Art:
+  // Eine Fläche wird zu einer anderen Fläche (z. B. Haus -> Gartenhaus), eine
+  // Linie zu einer anderen Linie. Bäume und den Rest-Rasen gibt es nur als
+  // einen Typ – dort steht nur der Name zur Wahl.
+  function fuelleEigenschaften(obj) {
+    const passende = Object.entries(TYPEN).filter(([, t]) => t.art === obj.art);
+    auswahlTyp.textContent = "";
+    passende.forEach(([schluessel, t]) => auswahlTyp.append(new Option(t.name, schluessel)));
+    // Ein unbekannter Typ (aus einer fremden Datei) bleibt wählbar, wie er ist.
+    if (!TYPEN[obj.typ]) auswahlTyp.append(new Option(obj.typ, obj.typ));
+    auswahlTyp.value = obj.typ;
+    auswahlTyp.hidden = passende.length < 2 || istRestRasen(obj);
+    eingabeName.value = obj.name || "";
+    eingabeName.placeholder = "Name, z. B. " + (NAMENS_BEISPIEL[obj.art] || "Kräuterbeet");
+  }
+
+  // Einen anderen Typ gewählt: gilt sofort (und lässt sich zurücknehmen).
+  auswahlTyp.addEventListener("change", () => {
+    const obj = gewaehltesObjekt();
+    if (!obj || obj.typ === auswahlTyp.value) return;
+    obj.typ = auswahlTyp.value;
+    speichere(); // auch die Flächenbilanz zieht mit
+    zeichneObjekte();
+    aktualisiereMasse();
+    aktualisiere();
+  });
+
+  // Der Name erscheint schon beim Tippen auf dem Etikett. Gespeichert (und für
+  // „Rückgängig“ gemerkt) wird er, wenn die Eingabe fertig ist.
+  eingabeName.addEventListener("input", () => {
+    const obj = gewaehltesObjekt();
+    if (!obj) return;
+    const name = eingabeName.value.trim();
+    if (name) obj.name = name;
+    else delete obj.name;
+    aktualisiereMasse();
+  });
+  eingabeName.addEventListener("change", () => {
+    if (gewaehltesObjekt()) speichere();
+    aktualisiere();
+  });
+  // „Fertig“ auf der Tastatur des Handys (Enter) schließt die Eingabe.
+  eingabeName.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") eingabeName.blur();
+  });
+
+  // Steht im Namensfeld noch eine Eingabe, die nicht gespeichert ist? (Der
+  // Name steht schon auf dem Etikett, gespeichert wird er erst, wenn das Feld
+  // verlassen wird.) Dann jetzt übernehmen – bevor die Auswahl wechselt,
+  // etwas zurückgenommen oder der Editor geschlossen wird. Am Handy verlässt
+  // ein Tipp auf die Karte das Feld nicht immer von selbst.
+  function nameUebernehmen() {
+    if (document.activeElement === eingabeName) eingabeName.blur();
+    if (aktiv && planAlsText() !== letzterStand) speichere();
+  }
+
   // -----------------------------------------------------------------------
   // Einen Objekt-Typ wählen (oder durch erneutes Tippen abwählen)
   // -----------------------------------------------------------------------
   function waehleTyp(schluessel) {
+    nameUebernehmen();
     griffeWeg();
     selektiertId = null;
     punkte = [];
@@ -679,10 +1150,20 @@ export function initEditor(map, optionen = {}) {
       modus = "neutral";
     } else if (TYPEN[aktiverTyp].art === "kreis") {
       modus = "baum";
+    } else if (TYPEN[aktiverTyp].art === "linie") {
+      modus = "linie";
     } else {
       modus = formModus; // "frei" oder "rechteck"
     }
     aktualisiere();
+  }
+
+  // Lässt sich die angetippte Ecke löschen? Eine Fläche braucht mindestens
+  // drei Ecken, eine Linie mindestens zwei Punkte.
+  function eckeLoeschbar() {
+    const obj = gewaehltesObjekt();
+    if (!obj || !obj.coords || !eckeGewaehlt || eckeGewaehlt.id !== obj.id) return false;
+    return obj.art === "linie" ? obj.coords.length > 2 : obj.coords.length - 1 > 3;
   }
 
   // -----------------------------------------------------------------------
@@ -691,11 +1172,20 @@ export function initEditor(map, optionen = {}) {
   function aktualisiere() {
     const istFlaeche = aktiverTyp && TYPEN[aktiverTyp].art === "flaeche";
 
-    btnUndo.hidden = !(modus === "frei" && punkte.length > 0);
-    btnFinish.hidden = !(modus === "frei" && punkte.length >= 3);
-    btnCancel.hidden = !(modus === "frei" || modus === "rechteck" || modus === "baum");
-    btnConfirm.hidden = modus !== "bearbeiten";
-    btnDelete.hidden = modus !== "bearbeiten";
+    // Punkte setzen: freie Fläche (ab 3 Ecken fertig) oder Linie (ab 2 Punkten).
+    const setztPunkte = modus === "frei" || modus === "linie";
+    const genugPunkte = punkte.length >= (modus === "linie" ? 2 : 3);
+    // Beim Setzen von Bäumen: Ist schon einer gesetzt, ist er ausgewählt.
+    const baumGesetzt = modus === "baum" && !!selektiertId;
+
+    btnUndo.hidden = !(setztPunkte && punkte.length > 0);
+    btnFinish.hidden = !(setztPunkte && genugPunkte);
+    btnFinish.textContent = modus === "linie" ? "Linie fertig" : "Fläche fertig";
+    btnCancel.hidden = !(modus === "frei" || modus === "rechteck" || modus === "linie" || (modus === "baum" && !baumGesetzt));
+    btnConfirm.hidden = !(modus === "bearbeiten" || baumGesetzt);
+    btnDelete.hidden = !(modus === "bearbeiten" || baumGesetzt);
+    btnEckeWeg.hidden = !(modus === "bearbeiten" && eckeLoeschbar());
+    eigenschaften.hidden = modus !== "bearbeiten";
     // „Restfläche als Rasen“ nur bei Rasen – und nur, solange der Garten
     // noch keinen Rest-Rasen hat (es gibt höchstens einen).
     btnRest.hidden = !(aktiverTyp === "rasen" && !objekte.some(istRestRasen));
@@ -725,14 +1215,37 @@ export function initEditor(map, optionen = {}) {
         punkte.length === 0
           ? `„${TYPEN[aktiverTyp].name}“: erste Ecke antippen.`
           : "Gegenüberliegende Ecke antippen.";
-    } else if (modus === "baum") {
-      hint.textContent = "Tippe auf die Karte, um einen Baum zu setzen.";
-    } else if (modus === "bearbeiten") {
-      const gewaehlt = objekte.find((o) => o.id === selektiertId);
+    } else if (modus === "linie") {
       hint.textContent =
-        gewaehlt && istRestRasen(gewaehlt)
-          ? "Dieser Rasen füllt die freie Fläche von selbst – er passt sich an, sobald du etwas einzeichnest oder änderst."
-          : "Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab.";
+        punkte.length === 0
+          ? `„${TYPEN[aktiverTyp].name}“: Punkte der Linie nacheinander antippen.`
+          : `${punkte.length} Punkt(e) – weiter tippen oder „Linie fertig“.`;
+    } else if (modus === "baum") {
+      hint.textContent = baumGesetzt
+        ? "Weitere Stellen antippen setzt weitere Bäume (gleich groß). „Fertig“ beendet das Setzen."
+        : "Tippe auf die Karte, um einen Baum zu setzen.";
+    } else if (modus === "bearbeiten") {
+      const gewaehlt = gewaehltesObjekt();
+      if (gewaehlt && istRestRasen(gewaehlt)) {
+        hint.textContent =
+          "Dieser Rasen füllt die freie Fläche von selbst – er passt sich an, sobald du etwas einzeichnest oder änderst.";
+      } else if (eckeGewaehlt) {
+        hint.textContent = eckeLoeschbar()
+          ? "Ecke ausgewählt – „Ecke löschen“ entfernt sie."
+          : gewaehlt && gewaehlt.art === "linie"
+            ? "Eine Linie braucht mindestens zwei Punkte."
+            : "Eine Fläche braucht mindestens drei Ecken.";
+      } else if (gewaehlt && gewaehlt.coords) {
+        // Fläche oder Linie: auch neue Ecken (und bei Flächen das Drehen)
+        // erwähnen.
+        hint.textContent =
+          "Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab. " +
+          (gewaehlt.art === "linie"
+            ? "An den kleinen Punkten neue Ecken herausziehen."
+            : "Am Pfeil drehen, an den kleinen Punkten neue Ecken herausziehen.");
+      } else {
+        hint.textContent = "Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab.";
+      }
     }
 
     // Eine einmalige Meldung (siehe „einmalHinweis“) geht vor – bis zur
@@ -772,48 +1285,57 @@ export function initEditor(map, optionen = {}) {
     // Ein Tipp auf einen Griff (ohne zu ziehen) gilt dem Griff, nicht der
     // Karte – sonst würde er die Auswahl aufheben oder ein anderes Objekt wählen.
     const ziel = e.originalEvent && e.originalEvent.target;
-    if (ziel && ziel.closest && ziel.closest(".ed-griff")) return;
+    if (ziel && ziel.closest && ziel.closest(GRIFFE)) return;
 
     const p = [e.lngLat.lng, e.lngLat.lat];
 
-    if (modus === "frei") {
+    if (modus === "frei" || modus === "linie") {
       punkte.push(p);
       zeichneFortschritt();
       aktualisiere();
     } else if (modus === "rechteck") {
       punkte.push(p);
       if (punkte.length === 2) {
-        const [a, c] = punkte;
-        const ring = [
-          [a[0], a[1]],
-          [c[0], a[1]],
-          [c[0], c[1]],
-          [a[0], c[1]],
-          [a[0], a[1]],
-        ];
+        // Das Rechteck steht gerade auf dem Bildschirm – auch auf einer
+        // gedrehten Karte (siehe rechteckAus in formen.js).
+        const ring = rechteckAus(punkte[0], punkte[1], map.getBearing());
         neuesObjekt({ id: neueId(), typ: aktiverTyp, art: "flaeche", coords: ring });
       } else {
         zeichneFortschritt();
         aktualisiere();
       }
     } else if (modus === "baum") {
-      neuesObjekt({
-        id: neueId(),
-        typ: aktiverTyp,
-        art: "kreis",
-        center: p,
-        radius: BAUM_RADIUS,
-      });
+      // Mehrere Bäume nacheinander: Das Werkzeug bleibt gewählt. Der neue
+      // Baum ist ausgewählt (seine Größe lässt sich gleich anpassen); der
+      // nächste Tipp setzt den nächsten Baum – so groß wie der letzte.
+      const baum = { id: neueId(), typ: aktiverTyp, art: "kreis", center: p, radius: baumRadius };
+      objekte.push(baum);
+      speichere();
+      selektiertId = baum.id;
+      griffeZeigen(baum);
+      zeichneObjekte();
+      aktualisiereMasse();
+      aktualisiere();
     } else {
       // neutral oder bearbeiten: vorhandenes Objekt antippen/auswählen.
-      const treffer = map.queryRenderedFeatures(e.point, { layers: [LAYER_FILL] });
-      selektiere(kleinsterTreffer(treffer));
+      // Linien sind schmal: Für sie zählt auch ein Tipp knapp daneben.
+      const r = LINIEN_TREFFER_PX;
+      const linien = map.queryRenderedFeatures(
+        [
+          [e.point.x - r, e.point.y - r],
+          [e.point.x + r, e.point.y + r],
+        ],
+        { layers: [LAYER_LINIEN] },
+      );
+      const flaechen = map.queryRenderedFeatures(e.point, { layers: [LAYER_FILL] });
+      selektiere(kleinsterTreffer([...linien, ...flaechen]));
     }
   });
 
   // Liegen unter dem Tipp mehrere Objekte übereinander, gilt das kleinste:
   // Ein Baum oder Beet auf dem Rasen bleibt so immer auswählbar – den großen
-  // Rasen erreicht man an jeder freien Stelle. Rückgabe: id oder null.
+  // Rasen erreicht man an jeder freien Stelle. (Eine Linie hat keine Fläche:
+  // Wer sie trifft, wählt sie.) Rückgabe: id oder null.
   function kleinsterTreffer(treffer) {
     let besteId = null;
     let besteFlaeche = Infinity;
@@ -858,34 +1380,86 @@ export function initEditor(map, optionen = {}) {
   });
 
   btnFinish.addEventListener("click", () => {
+    if (modus === "linie") {
+      if (punkte.length >= 2) {
+        neuesObjekt({ id: neueId(), typ: aktiverTyp, art: "linie", coords: [...punkte] });
+      }
+      return;
+    }
     if (punkte.length >= 3) {
+      // Wurden die Ecken „über Kreuz“ angetippt, werden sie der Reihe nach
+      // verbunden (siehe entwirre in formen.js) – sonst kreuzten sich die
+      // Kanten, und aus einem Rechteck würden zwei Dreiecke.
+      const ecken = entwirre(punkte);
+      const entwirrt = ecken !== punkte;
       neuesObjekt({
         id: neueId(),
         typ: aktiverTyp,
         art: "flaeche",
-        coords: [...punkte, punkte[0]],
+        coords: [...ecken, ecken[0]],
       });
+      if (entwirrt) {
+        hint.textContent =
+          "Die Ecken waren über Kreuz angetippt – sie sind jetzt der Reihe nach verbunden.";
+      }
     }
   });
 
-  btnConfirm.addEventListener("click", () => selektiere(null)); // Bearbeitung fertig
+  // „Fertig“: beendet die Bearbeitung – oder das Setzen von Bäumen.
+  btnConfirm.addEventListener("click", () => {
+    if (modus === "baum") beendeWerkzeug();
+    else selektiere(null);
+  });
 
   btnDelete.addEventListener("click", () => {
     if (!selektiertId) return;
     objekte = objekte.filter((o) => o.id !== selektiertId);
     speichere();
+    if (modus === "baum") {
+      // Beim Setzen von Bäumen: nur den eben gesetzten Baum entfernen – das
+      // Werkzeug bleibt gewählt.
+      selektiertId = null;
+      griffeWeg();
+      zeichneObjekte();
+      aktualisiereMasse();
+      aktualisiere();
+      return;
+    }
     selektiere(null);
   });
 
-  btnCancel.addEventListener("click", () => {
-    // Laufende Zeichnung verwerfen, zurück in den neutralen Modus.
+  // „Ecke löschen“: die angetippte Ecke entfernen.
+  btnEckeWeg.addEventListener("click", () => {
+    const obj = gewaehltesObjekt();
+    if (!eckeLoeschbar()) return;
+    const ring = obj.coords;
+    const nr = eckeGewaehlt.nr;
+    ring.splice(nr, 1);
+    // Bei einer Fläche: War es die erste Ecke, ist der Schlusspunkt jetzt die
+    // neue erste.
+    if (obj.art !== "linie" && nr === 0) ring[ring.length - 1] = [ring[0][0], ring[0][1]];
+    speichere();
+    griffeZeigen(obj); // neue Griffe (und keine Ecke mehr gewählt)
+    zeichneObjekte();
+    aktualisiereMasse();
+    aktualisiere();
+  });
+
+  // Das gewählte Werkzeug beenden: eine laufende Zeichnung verwerfen (was
+  // schon gesetzt ist – etwa Bäume –, bleibt), zurück in den neutralen Modus.
+  function beendeWerkzeug() {
     punkte = [];
     zeichneFortschritt();
     aktiverTyp = null;
     chipEls.forEach((c) => c.classList.remove("is-active"));
+    selektiertId = null;
+    griffeWeg();
     modus = "neutral";
+    zeichneObjekte();
+    aktualisiereMasse();
     aktualisiere();
-  });
+  }
+  btnCancel.addEventListener("click", beendeWerkzeug);
 
   // „Restfläche als Rasen“: legt den Rest-Rasen an – Grundstücksfläche minus
   // alle anderen Flächen (Bäume bleiben außen vor: Rasen darf unter ihnen
@@ -971,6 +1545,7 @@ export function initEditor(map, optionen = {}) {
   // Editor schließen (alles bleibt gespeichert und sichtbar).
   // -----------------------------------------------------------------------
   function beenden() {
+    nameUebernehmen();
     aktiv = false;
     // Die Start-Sperre ist damit erledigt; der Doppelklick-Zoom gilt wieder.
     sperreNr++;
@@ -1037,6 +1612,7 @@ export function initEditor(map, optionen = {}) {
       verlauf.leere();
       letzterStand = planAlsText();
       einmalHinweis = null;
+      baumRadius = BAUM_RADIUS;
 
       aktiv = true;
       modus = "neutral";
@@ -1051,7 +1627,6 @@ export function initEditor(map, optionen = {}) {
       if (suchleiste) suchleiste.hidden = true;
       if (gpPanel) gpPanel.hidden = true;
       toolbar.hidden = false;
-      bilanzKarte.zeige(); // an der Stelle der Suchleiste
       warnung.hidden = !speicherFehler;
       aktualisiere();
       aktualisiereChipRand(); // erst jetzt ist die Typ-Reihe sichtbar und messbar
@@ -1067,6 +1642,11 @@ export function initEditor(map, optionen = {}) {
           " ausgelassen.";
         garten.verworfen = 0;
       }
+
+      // Die Flächenbilanz erscheint an der Stelle der Suchleiste. Erst jetzt:
+      // Sie misst dabei die Höhe der Werkzeugleiste, und die steht erst jetzt
+      // fest (siehe bilanzkarte.js).
+      bilanzKarte.zeige();
 
       // Kurze Sperre gegen den zweiten Klick eines Doppelklicks (siehe
       // START_SPERRE_MS): Klicks zählen noch nicht, die Karte zoomt nicht.

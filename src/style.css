@@ -481,7 +481,8 @@ body {
   left: 50%;
   transform: translateX(-50%);
   bottom: max(18px, env(safe-area-inset-bottom));
-  width: min(640px, calc(100% - 24px));
+  /* So breit, dass am Rechner alle Typen in zwei Reihen passen */
+  width: min(760px, calc(100% - 24px));
   z-index: 11; /* über dem Grundstücks-Panel */
 
   background: var(--surface);
@@ -626,6 +627,47 @@ body {
   border-radius: 3px;
   flex: none;
 }
+/* … bei Linien (Zaun, Hecke) ein kurzer Strich */
+.chip__farbe--linie {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+/* Typ und Name des ausgewählten Objekts: Auswahl und Eingabefeld in einer
+   Zeile */
+.toolbar__eigenschaften {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.feld {
+  font: inherit;
+  font-size: 16px; /* kleiner zoomt das iPhone beim Antippen heran */
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  height: 40px;
+  padding: 0 10px;
+  min-width: 0;
+}
+.feld:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.feld--typ {
+  flex: none;
+  max-width: 45%;
+  cursor: pointer;
+}
+.feld--name {
+  flex: 1;
+}
+.feld--name::placeholder {
+  color: var(--text-muted);
+}
 
 .toolbar__actions {
   display: flex;
@@ -674,7 +716,11 @@ body {
 }
 
 /* 10. Bearbeitungs-Griffe (ziehbare Punkte) -------------------------------- */
+/* Reihenfolge übereinander (von oben): Ecken, Radius und Dreh-Griff – dann
+   das Etikett zum Verschieben – dann die kleinen Zwischenpunkte. An einem
+   kleinen Objekt erwischt man so immer zuerst die Ecken. */
 .ed-griff {
+  z-index: 4;
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -683,14 +729,79 @@ body {
   box-shadow: var(--shadow-soft);
   cursor: grab;
 }
+/* Angetippte Ecke (für „Ecke löschen“): rot umrandet */
+.ed-griff.ist-gewaehlt {
+  border-color: #dc2626;
+  background: #fee2e2;
+}
 /* Griff zum Verschieben des ganzen Objekts (gefüllt) */
 .ed-griff--move {
   background: var(--accent);
   border-color: #fff;
 }
+/* … beim ausgewählten Objekt ist er zugleich sein Etikett: eine Pille mit
+   Fläche, Durchmesser oder Länge und einem kleinen Kreuzpfeil */
+.ed-griff--move.ed-griff--etikett {
+  z-index: 3;
+  width: auto;
+  height: auto;
+  padding: 4px 9px 4px 24px;
+  border-radius: 999px;
+  border: 2px solid var(--accent);
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'/%3E%3C/svg%3E")
+    7px center / 13px no-repeat;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: var(--shadow-lift);
+  cursor: move;
+}
 /* Griff zum Ändern des Radius (eines Baumkreises) */
 .ed-griff--radius {
   border-color: var(--accent-strong);
+}
+
+/* Kleiner Punkt zwischen zwei Ecken: Wer ihn zieht, bekommt dort eine neue
+   Ecke. Unauffälliger als die Ecken selbst. */
+.ed-zwischen {
+  z-index: 2;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid var(--accent);
+  cursor: grab;
+}
+
+/* Dreh-Griff über dem Objekt: ein runder Knopf mit Pfeil */
+.ed-dreh {
+  z-index: 4;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-2.34-5.66'/%3E%3Cpath d='M20 4v5h-5'/%3E%3C/svg%3E")
+    center / 18px no-repeat;
+  box-shadow: var(--shadow-lift);
+  cursor: grab;
+}
+
+/* Die kleinen Griffe sind für den Finger knapp: Ein unsichtbarer Rand um sie
+   herum zählt beim Antippen mit. So trifft man den kleinen Punkt (12 px) auf
+   36 px, den Dreh-Griff (30 px) auf 46 px. (Gemessen wird der Rand ab der
+   Innenkante des Rahmens.) */
+.ed-zwischen::before,
+.ed-dreh::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+}
+.ed-zwischen::before {
+  inset: -14px;
 }
 
 /* 11. Rückfrage-Fenster (Frage mit beschrifteten Knöpfen) ------------------ */

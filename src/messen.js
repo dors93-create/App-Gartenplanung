@@ -49,7 +49,7 @@ export function abstandMeter(a, b) {
 // Gemessen an einem kleinen Schritt von rund 10 m. (Die Untergrenze von 1 m
 // verhindert nur, dass irgendwo durch null geteilt wird – am Pol wäre ein
 // Grad „nach Osten“ null Meter lang.)
-function meterJeGrad(punkt) {
+export function meterJeGrad(punkt) {
   const schritt = 0.0001;
   const ost = abstandMeter(punkt, [punkt[0] + schritt, punkt[1]]) / schritt;
   const nord = abstandMeter(punkt, [punkt[0], punkt[1] + schritt]) / schritt;
@@ -113,6 +113,35 @@ export function polygonFlaeche(ringe) {
   return Math.max(0, a);
 }
 
+// Länge einer Linie (Zaun, Hecke) in Metern: die Summe ihrer Teilstrecken.
+// „punkte“ ist eine offene Punktfolge – der letzte Punkt ist NICHT der erste.
+export function linienLaenge(punkte) {
+  let laenge = 0;
+  for (let i = 0; i < punkte.length - 1; i++) {
+    laenge += abstandMeter(punkte[i], punkte[i + 1]);
+  }
+  return laenge;
+}
+
+// Die Mitte einer Linie: der Punkt auf halber Strecke (dort steht ihr Etikett
+// und der Griff zum Verschieben).
+export function linienMitte(punkte) {
+  const halb = linienLaenge(punkte) / 2;
+  let weg = 0; // bis hierher zurückgelegte Meter
+  for (let i = 0; i < punkte.length - 1; i++) {
+    const stueck = abstandMeter(punkte[i], punkte[i + 1]);
+    if (stueck > 0 && weg + stueck >= halb) {
+      const anteil = (halb - weg) / stueck;
+      return [
+        punkte[i][0] + anteil * (punkte[i + 1][0] - punkte[i][0]),
+        punkte[i][1] + anteil * (punkte[i + 1][1] - punkte[i][1]),
+      ];
+    }
+    weg += stueck;
+  }
+  return [punkte[0][0], punkte[0][1]]; // alle Punkte liegen aufeinander
+}
+
 // Die Teilstücke einer von Hand gezeichneten Fläche – als Liste von Vielecken
 // (jedes: Außenring und, wenn vorhanden, Löcher). Fast immer ist das einfach
 // die Fläche selbst. Wurden ihre Ecken aber „über Kreuz“ angetippt, kreuzen
@@ -131,8 +160,9 @@ export function teilstuecke(coords) {
 }
 
 // Fläche eines Objekts in m² – egal ob Kreis (Baum), einfache Fläche oder
-// zusammengesetzte Fläche (Rest-Rasen).
+// zusammengesetzte Fläche (Rest-Rasen). Eine Linie (Zaun, Hecke) hat keine.
 export function objektFlaeche(o) {
+  if (o.art === "linie") return 0;
   if (o.art === "kreis") return Math.PI * o.radius * o.radius;
   const polys = o.multi ? o.multi : teilstuecke(o.coords);
   return polys.reduce((summe, p) => summe + polygonFlaeche(p), 0);

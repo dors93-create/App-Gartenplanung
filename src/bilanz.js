@@ -35,7 +35,9 @@
 // =========================================================================
 
 import polygonClipping from "polygon-clipping";
-import { GRUPPEN, gruppeVon, rangVon } from "./typen.js";
+import { GRUPPEN, TYPEN, gruppeVon, rangVon } from "./typen.js";
+// Längen von Zaun und Hecke: gemessen wie die Etiketten auf der Karte.
+import { linienLaenge } from "./messen.js";
 
 // Flächen unter diesem Wert (m²) sind keine echten Flächen, sondern
 // Rechenreste: Beim Verschneiden bleiben an gemeinsamen Kanten manchmal
@@ -226,6 +228,8 @@ export function verteileGanzzahlig(anteile, gesamt) {
 //     gesamt: 2146,   ganze m² – genau die Summe aller Teile
 //     teile: [{ id: "bebaut", name: "Bebaut", anteil: 0.2, qm: 429, prozent: 20 }, …],
 //     baeume: 3,      Anzahl der Bäume
+//     linien: [{ typ: "zaun", name: "Zaun", meter: 42.3 }, …]
+//                     Gesamtlänge je Linien-Typ (siehe linienLaengen)
 //   }
 // „teile“ nennt die Gruppen in fester Reihenfolge (GRUPPEN in typen.js);
 // Gruppen ohne Anteil fehlen. Bäume (Kreise) haben in der Bilanz keine
@@ -247,18 +251,19 @@ export function verteileGanzzahlig(anteile, gesamt) {
 //     ihren Anteil davon, auf ganze Zahlen verteilt (verteileGanzzahlig).
 export function berechneBilanz(grundstueck, objekte, gesamtQm, verschneide = polygonClipping) {
   const baeume = objekte.filter((o) => o.art === "kreis").length;
+  const linien = linienLaengen(objekte);
   const bekannt = typeof gesamtQm === "number" && gesamtQm > 0;
 
   // Fläche je Gruppe, gemessen auf der Karte (m²) – oder null, wenn sie sich
   // nicht berechnen lässt.
   const gemessen = misseGruppen(grundstueck, objekte, verschneide);
   if (gemessen === null) {
-    return { gesamt: bekannt ? Math.round(gesamtQm) : 0, teile: [], baeume };
+    return { gesamt: bekannt ? Math.round(gesamtQm) : 0, teile: [], baeume, linien };
   }
 
   const summe = GRUPPEN.reduce((s, gruppe) => s + gemessen[gruppe.id], 0);
   const gesamt = Math.round(bekannt ? gesamtQm : summe);
-  if (summe <= 0) return { gesamt, teile: [], baeume };
+  if (summe <= 0) return { gesamt, teile: [], baeume, linien };
 
   // Anteile (zusammen 1), daraus ganze m² und ganze Prozent.
   const anteile = GRUPPEN.map((gruppe) => gemessen[gruppe.id] / summe);
@@ -273,7 +278,25 @@ export function berechneBilanz(grundstueck, objekte, gesamtQm, verschneide = pol
     prozent: prozent[i],
   })).filter((teil) => teil.anteil > 0);
 
-  return { gesamt, teile, baeume };
+  return { gesamt, teile, baeume, linien };
+}
+
+// Zäune und Hecken haben keine Fläche – die Bilanz nennt ihre Länge: je Typ
+// zusammengezählt, in der Reihenfolge der Typen (TYPEN in typen.js).
+// Rückgabe: z. B. [{ typ: "hecke", name: "Hecke", meter: 18.4 }] – leer, wenn
+// es keine Linien gibt.
+export function linienLaengen(objekte) {
+  const summen = new Map();
+  objekte
+    .filter((o) => o.art === "linie")
+    .forEach((o) => summen.set(o.typ, (summen.get(o.typ) || 0) + linienLaenge(o.coords)));
+  // Bekannte Typen in ihrer Reihenfolge, unbekannte (aus einer fremden
+  // Datei) dahinter.
+  const reihenfolge = Object.keys(TYPEN);
+  const platz = (typ) => (reihenfolge.includes(typ) ? reihenfolge.indexOf(typ) : reihenfolge.length);
+  return [...summen.keys()]
+    .sort((a, b) => platz(a) - platz(b))
+    .map((typ) => ({ typ, name: TYPEN[typ] ? TYPEN[typ].name : typ, meter: summen.get(typ) }));
 }
 
 // Misst, wie viel vom Grundstück jede Gruppe bedeckt. Rückgabe: je Gruppe die

@@ -38,11 +38,32 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
 **Schritt 3a ist umgesetzt – Objekt-Editor:**
 
 - Nach „Garten erfassen" können Objekte selbst eingetragen werden:
-  Flächen (Haus, Terrasse, Rasen, Weg, Beet) wahlweise frei zeichnen oder als
-  Rechteck; Bäume als Kreis (Mittelpunkt + Radius).
-- Bearbeiten: Objekt antippen → ziehbare Griffe (Ecken verschieben, Radius
-  ändern, ganzes Objekt verschieben) als native MapLibre-Marker; rote Knöpfe
-  für Abbrechen/Löschen.
+  Flächen (Haus, Gartenhaus, Gewächshaus, Carport, Stellplatz, Terrasse, Weg,
+  Pool, Beet, Rasen) wahlweise frei zeichnen oder als Rechteck – es steht
+  gerade auf dem Bildschirm, auch auf einer gedrehten Karte. Werden die Ecken
+  „über Kreuz“ angetippt, verbindet der Editor sie der Reihe nach (mit
+  Hinweis). Bäume als Kreis (Mittelpunkt + Radius): Das Werkzeug bleibt
+  gewählt, jeder Tipp setzt den nächsten Baum, so groß wie der zuletzt
+  gesetzte; „Fertig“ beendet das Setzen. Zaun und Hecke als Linie: Punkte
+  antippen, „Linie fertig“ (Speicherform `art: "linie"`, offene Punktfolge).
+- Bearbeiten: Objekt antippen → ziehbare Griffe als native MapLibre-Marker:
+  Ecken verschieben (ein Rechteck bleibt dabei ein Rechteck), an den kleinen
+  Punkten zwischen zwei Ecken eine neue Ecke herausziehen, eine Ecke antippen
+  und „Ecke löschen“, bei Bäumen den Radius ändern, eine Fläche am Pfeil über
+  ihr drehen. Das Etikett mit Fläche, Durchmesser oder Länge ist zugleich der
+  Griff zum Verschieben (eine „Pille“). Eine Linie trifft auch ein Tipp knapp
+  daneben. Rote Knöpfe für Abbrechen/Löschen.
+- Typ und Name: Beim Bearbeiten steht in der Leiste eine Zeile, in der sich
+  der Typ umstellen lässt (innerhalb derselben Art: aus der Terrasse wird ein
+  Weg, aus der Hecke ein Zaun) und das Objekt einen Namen bekommt (höchstens
+  40 Zeichen, gespeichert als `name`). Der Name steht dann auf dem Etikett,
+  z. B. „Kräuterbeet · 12 m²“.
+- Rückgängig und Wiederholen: zwei runde Knöpfe über der Werkzeugleiste, am
+  Rechner auch Strg + Z und Strg + Y. Mitten im Zeichnen nimmt „Rückgängig“
+  den letzten Punkt zurück. Jeder Stand ist der ganze Plan als Text
+  (`src/verlauf.js`); mit jedem Öffnen des Editors beginnt der Verlauf neu.
+  Weitere Tasten: Esc beendet Zeichnen oder Bearbeiten, Entf löscht das
+  ausgewählte Objekt – oder die angetippte Ecke.
 - „Restfläche als Rasen": füllt den noch freien Teil des Grundstücks
   (Grundstück minus alle anderen Flächen) mit Rasen – und dieser „Rest-Rasen“
   rechnet mit: Sobald etwas eingezeichnet, verschoben oder gelöscht wird,
@@ -53,16 +74,21 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
 - Flächenbilanz: Oben im Editor zeigt eine kleine Karte, wie sich das
   Grundstück aufteilt – Bebaut, Befestigt, Wasser, Grün, Noch offen – als
   schmaler Balken und in ganzen m² und Prozent, die zusammen genau die
-  Grundstücksfläche bzw. 100 ergeben; Bäume werden gezählt. Wo sich Flächen
+  Grundstücksfläche bzw. 100 ergeben; darunter die Zahl der Bäume und die
+  Länge von Hecke und Zaun (Linien haben keine Fläche). Wo sich Flächen
   überlappen, zählt die obere; was über die Grundstücksgrenze ragt, zählt
   nicht. Am Handy ist die Karte zugeklappt (ein Tipp auf den Kopf klappt sie
   auf); im Querformat steht sie schmal in der linken Ecke, damit das
-  Grundstück daneben Platz hat.
+  Grundstück daneben Platz hat. Wird das Handy gedreht, passt die Karte das
+  Grundstück neu ein – außer man hat die Karte inzwischen selbst verschoben.
 - Stapelfolge: Objekte liegen nach Typ übereinander (Rasen unten, Bäume oben –
   `rang` in `TYPEN`). Liegen unter einem Tipp mehrere Objekte, wird das
   kleinste gewählt; so bleibt ein Baum oder Beet auf dem Rasen erreichbar.
-- Bemaßung: je Objekt die Fläche (m², bei Bäumen der Durchmesser); für das
-  ausgewählte Objekt zusätzlich die Seitenlängen. Gemessen wird wie beim
+- Bemaßung: je Objekt die Fläche (m², bei Bäumen der Durchmesser, bei
+  Linien die Länge); für das ausgewählte Objekt zusätzlich die Seitenlängen
+  bzw. die Länge jedes Abschnitts – außen neben der Seite, damit die Griffe
+  frei bleiben (beim Rest-Rasen, der keine Griffe hat, auf der Seite wie beim
+  Grundstück). Gemessen wird wie beim
   Grundstück in UTM-Metern – so passen die Maße der Objekte zu denen des
   Grundstücks und zur Flächenbilanz. Wurde eine Fläche „über Kreuz“
   gezeichnet (ihre Kanten kreuzen sich), zählen alle ihre Schleifen – auf dem
@@ -124,9 +150,16 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
 index.html            Grundgerüst (Karte, Suchleiste, Panel, Editor-Leiste)
 src/main.js           Karte, Luftbild-Layer, Adresssuche/-vervollständigung
 src/grundstueck.js    Schritt 2: Flurstück abrufen, ausblenden, bemaßen
-src/editor.js         Schritt 3a: Objekte zeichnen/setzen, bemaßen, speichern
-src/typen.js          Objekt-Typen (Name, Farben, Stapelfolge) und zu welcher
-                      Gruppe der Flächenbilanz jeder Typ zählt
+src/editor.js         Schritt 3a: Objekte zeichnen/setzen, bearbeiten (Griffe,
+                      Drehen, Ecken, Typ und Name), bemaßen, speichern
+src/typen.js          Objekt-Typen (Name, Art, Farben, Stapelfolge, bei Linien
+                      die Strichbreite) und zu welcher Gruppe der
+                      Flächenbilanz jeder Typ zählt
+src/formen.js         Formen verändern: drehen, Rechteck aus zwei Ecken,
+                      Rechteck-Ecke ziehen, über Kreuz angetippte Ecken
+                      ordnen – nur das Rechnen (ohne Karte/Oberfläche)
+src/verlauf.js        Rückgängig/Wiederholen: merkt sich frühere Stände des
+                      Plans (ohne Karte/Oberfläche)
 src/bilanz.js         Rest-Rasen und Flächenbilanz: nur das Rechnen (ohne
                       Karte/Oberfläche)
 src/bilanzkarte.js    Die Karte mit der Flächenbilanz oben im Editor
@@ -243,13 +276,15 @@ sie ohne weitere Rückfrage in den Live-Branch
 Vor jeder Veröffentlichung laufen die automatischen Tests:
 
 ```bash
-npm test               # Speicher-, Rechen- und Mess-Baustein (gaerten.js,
-                       # bilanz.js, messen.js), ohne Browser, Sekunden
-npm run test:browser   # alle Browser-Tests, rund 17 Minuten
+npm test               # die Bausteine ohne Oberfläche (gaerten.js, bilanz.js,
+                       # messen.js, verlauf.js, formen.js), ohne Browser,
+                       # Sekunden
+npm run test:browser   # alle Browser-Tests, rund 20 Minuten
 npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten,
-                                  # rasen-bilanz (Gartenplaner), inselspiel,
-                                  # zuzweit, zuzweit-verbindung (Inselspiel)
-                                  # oder grundriss3d (Obergeschoss in 3D)
+                                  # rasen-bilanz, zeichnen (Gartenplaner),
+                                  # inselspiel, zuzweit, zuzweit-verbindung
+                                  # (Inselspiel) oder grundriss3d
+                                  # (Obergeschoss in 3D)
 ```
 
 - Die Browser-Tests (`tests/*.test.cjs`) bedienen die App wie ein Mensch – am
@@ -269,10 +304,17 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   beim Zeichnen, Ziehen und Löschen; Gärten von früher werden umgestellt, ohne
   dass das bloße Öffnen etwas speichert; die Zahlen der Bilanz gehen genau auf
   und passen zu den Etiketten auf der Karte (der Editor misst wie das
-  Kataster); über Kreuz gezeichnete Flächen; ein Garten mit Objekten weit
+  Kataster); über Kreuz angetippte Ecken; ein Garten mit Objekten weit
   weg von NRW öffnet sich trotzdem; die Karte am Handy hochkant und quer und
   in verschiedenen Fenstergrößen – das Grundstück liegt nach dem Öffnen neben
   oder unter ihr, nie von ihr verdeckt; die amtliche Fläche.
+- `zeichnen` prüft die Werkzeuge des Editors – ohne Netz, an einem erfundenen
+  Grundstück (40 m × 30 m), das als Garten im Speicher liegt: Rückgängig und
+  Wiederholen (Knöpfe und Tastatur), Bäume nacheinander, Drehen, Rechtecke
+  (auch auf gedrehter Karte), neue Ecken und Ecken löschen, über Kreuz
+  Gezeichnetes (auch aus Gärten von früher), Typ und Name (ein Name geht
+  nicht verloren, wenn das Feld nicht verlassen wird), Zaun und Hecke; am
+  Handy Größen, Lage und Eingabe – und das Drehen des Handys.
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
   gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, weder
   Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche

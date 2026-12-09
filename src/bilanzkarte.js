@@ -29,6 +29,8 @@ const AUFGEKLAPPT_AB = "(min-width: 600px) and (min-height: 481px)";
 // Zahlen hübsch auf Deutsch.
 const fQm = (wert) => Math.round(wert).toLocaleString("de-DE") + " m²";
 const fProzent = (wert) => wert + " %";
+// Längen wie auf den Etiketten der Karte: höchstens eine Nachkommastelle.
+const fMeter = (wert) => wert.toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " m";
 
 // Ein Teil der Bilanz in Worten, z. B. „Bebaut: 429 m² (20 %)“ – für den
 // kleinen Hinweis am Balken und für Vorlese-Programme.
@@ -174,10 +176,15 @@ export function initBilanzKarte() {
       liste.hidden = !berechnet;
       elHinweis.hidden = berechnet;
 
-      // Bäume: nur ihre Anzahl.
-      elBaeume.hidden = bilanz.baeume === 0;
-      elBaeume.textContent =
-        bilanz.baeume === 1 ? "1 Baum" : bilanz.baeume + " Bäume";
+      // Unter der Liste, was keine Fläche hat: die Anzahl der Bäume und die
+      // Länge von Zaun und Hecke – z. B. „3 Bäume · Hecke 18 m · Zaun 42,5 m“.
+      const zusatz = [];
+      if (bilanz.baeume > 0) {
+        zusatz.push(bilanz.baeume === 1 ? "1 Baum" : bilanz.baeume + " Bäume");
+      }
+      (bilanz.linien || []).forEach((l) => zusatz.push(`${l.name} ${fMeter(l.meter)}`));
+      elBaeume.hidden = zusatz.length === 0;
+      elBaeume.textContent = zusatz.join(" · ");
     },
   };
 }

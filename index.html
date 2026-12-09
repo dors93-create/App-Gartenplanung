@@ -173,6 +173,21 @@
         <button id="ed-form-rechteck" class="seg" type="button">Rechteck</button>
       </div>
 
+      <!-- Typ und Name des ausgewählten Objekts (nur beim Bearbeiten). Zur
+           Wahl stehen Typen derselben Art (Fläche, Baum, Linie). -->
+      <div id="ed-eigenschaften" class="toolbar__eigenschaften" hidden>
+        <select id="ed-typ" class="feld feld--typ" aria-label="Typ"></select>
+        <input
+          id="ed-name"
+          class="feld feld--name"
+          type="text"
+          maxlength="40"
+          aria-label="Name"
+          autocomplete="off"
+          enterkeyhint="done"
+        />
+      </div>
+
       <div class="toolbar__actions">
         <button id="ed-undo" class="btn btn--ghost" type="button" hidden>
           Punkt zurück
@@ -182,6 +197,9 @@
         </button>
         <button id="ed-confirm" class="btn btn--primary" type="button" hidden>
           Fertig
+        </button>
+        <button id="ed-ecke-weg" class="btn btn--ghost" type="button" hidden>
+          Ecke löschen
         </button>
         <button id="ed-delete" class="btn btn--danger" type="button" hidden>
           Löschen

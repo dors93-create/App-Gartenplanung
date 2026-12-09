@@ -10,7 +10,7 @@
 // =========================================================================
 
 // -------------------------------------------------------------------------
-// Objekt-Typen: Name, Art (Fläche oder Kreis), Rang, Gruppe und Farben.
+// Objekt-Typen: Name, Art (Fläche, Kreis oder Linie), Rang, Gruppe und Farben.
 //
 // Der „rang“ legt die Stapelfolge auf der Karte fest: kleine Werte liegen
 // unten, große oben (Rasen ganz unten, Bäume ganz oben). So verdeckt ein
@@ -19,6 +19,10 @@
 // Die „gruppe“ sagt, wozu die Fläche in der Flächenbilanz zählt (siehe
 // GRUPPEN weiter unten). Bäume sind Kreise: Sie werden dort nur gezählt,
 // nicht als Fläche gerechnet.
+//
+// Zaun und Hecke sind Linien: eine offene Folge von Punkten, ohne Fläche.
+// Sie gehören zu keiner Gruppe der Flächenbilanz – dort steht nur ihre
+// Länge. „breite“ ist ihre Strichstärke auf der Karte (in Bildpunkten).
 // -------------------------------------------------------------------------
 export const TYPEN = {
   haus: { name: "Haus", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#9aa0a6", rand: "#6b7280" },
@@ -32,6 +36,8 @@ export const TYPEN = {
   beet: { name: "Beet", art: "flaeche", rang: 1, gruppe: "gruen", farbe: "#caa6d6", rand: "#9a6fb0" },
   rasen: { name: "Rasen", art: "flaeche", rang: 0, gruppe: "gruen", farbe: "#8cc06a", rand: "#5fa03f" },
   baum: { name: "Baum", art: "kreis", rang: 5, gruppe: "gruen", farbe: "#3f9b46", rand: "#2f7a34" },
+  hecke: { name: "Hecke", art: "linie", rang: 6, gruppe: null, farbe: "#2e6b35", rand: "#1f4d25", breite: 7 },
+  zaun: { name: "Zaun", art: "linie", rang: 6, gruppe: null, farbe: "#7a5a3c", rand: "#5b422b", breite: 3 },
 };
 
 // Kennen wir den Typ dieses Objekts? (Aus einer fremden Datei kann auch ein
@@ -55,5 +61,7 @@ export const GRUPPEN = [
 ];
 
 // Gruppe eines Objekts (unbekannte Typen zählen als „Befestigt“ – passend zu
-// ihrem Rang in der Mitte).
-export const gruppeVon = (o) => (istBekannt(o) ? TYPEN[o.typ].gruppe : "befestigt");
+// ihrem Rang in der Mitte). Dasselbe gilt für einen Typ ohne Gruppe (Zaun,
+// Hecke), falls er doch einmal als Fläche vorkommt – etwa aus einer von Hand
+// bearbeiteten Datei: Auch dann geht die Flächenbilanz auf.
+export const gruppeVon = (o) => (istBekannt(o) && TYPEN[o.typ].gruppe) || "befestigt";

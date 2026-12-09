@@ -55,7 +55,10 @@ const INNEN_2 = [885, 320];
 
 // Texte der App, die hier wörtlich geprüft werden.
 const HINWEIS_REST = 'Dieser Rasen füllt die freie Fläche von selbst – er passt sich an, sobald du etwas einzeichnest oder änderst.';
+// (Bei Flächen geht der Hinweis noch weiter – er erklärt dort auch das
+// Drehen und das Einfügen von Ecken. Darum prüfen wir dort nur den Anfang.)
 const HINWEIS_GRIFFE = 'Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab.';
+const HINWEIS_ENTWIRRT = 'Die Ecken waren über Kreuz angetippt – sie sind jetzt der Reihe nach verbunden.';
 const HINWEIS_NICHTS_FREI = 'Es ist keine freie Fläche mehr übrig.';
 const FELD_A = '1 Flurstück übernommen – Fläche 2.146 m² (amtlich 2.149 m²).';
 const FLAECHE_A = '2.146 m² · amtlich 2.149 m²';
@@ -425,7 +428,7 @@ async function loescheEineFlaeche(page) {
     pruefe('R2 Terrasse eingezeichnet: Der Rest-Rasen schrumpft um ihre Fläche (Etiketten, auf 1 m² genau)', terrasse > 20 && etwa(rasenAuto - rasenMitTerrasse, terrasse), `Rasen ${rasenAuto} -> ${rasenMitTerrasse} m², Terrasse ${terrasse} m²`);
     pruefe('B6 Die Bilanz zieht sofort mit: „Befestigt“ mit der Fläche der Terrasse, „Grün“ um so viel kleiner, Summe 2.146', namen(b) === 'Bebaut – Befestigt – Grün' && etwa(qmVon(b, 'befestigt'), terrasse) && etwa(gruenAuto - qmVon(b, 'gruen'), terrasse) && etwa(qmVon(b, 'bebaut'), bebautAuto) && summeQm(b) === 2146 && summeProzent(b) === 100 && balkenPasst(b), kurz(b));
     pruefe('R1 Gespeichert: weiterhin genau ein Rest-Rasen – mit neuer Form; die Terrasse ist ein gewöhnliches Objekt', restVon(g).length === 1 && restVon(g)[0].id === rest[0].id && JSON.stringify(restVon(g)[0].multi) !== JSON.stringify(rest[0].multi) && g.objekte.length === 11 && g.objekte.find((o) => o.typ === 'terrasse').rest === undefined);
-    pruefe('   Die neue Terrasse ist ausgewählt: 5 Griffe, der gewohnte Hinweis', (await page.anzahl('.ed-griff')) === 5 && (await page.text('#ed-hint')) === HINWEIS_GRIFFE, await page.text('#ed-hint'));
+    pruefe('   Die neue Terrasse ist ausgewählt: 5 Griffe, der gewohnte Hinweis', (await page.anzahl('.ed-griff')) === 5 && (await page.text('#ed-hint')).startsWith(HINWEIS_GRIFFE), await page.text('#ed-hint'));
     gartenMitTerrasse = g;
     await page.screenshot({ path: 'r1-desktop-terrasse-auf-rasen.png' });
 
@@ -483,7 +486,7 @@ async function loescheEineFlaeche(page) {
     await zeichneRechteck(page, 'rasen', FREI_1, FREI_2);
     werte = await page.werte(); b = await page.bilanz(); g = (await page.gaerten())[0];
     const vonHand = g.objekte.find((o) => o.typ === 'rasen' && !o.rest);
-    pruefe('R6 Ein von Hand gezeichneter Rasen ist ein gewöhnliches Objekt: „coords“, keine Kennzeichnung, 5 Griffe', !!vonHand && Array.isArray(vonHand.coords) && !('multi' in vonHand) && !('rest' in vonHand) && restVon(g).length === 1 && (await page.anzahl('.ed-griff')) === 5 && (await page.text('#ed-hint')) === HINWEIS_GRIFFE);
+    pruefe('R6 Ein von Hand gezeichneter Rasen ist ein gewöhnliches Objekt: „coords“, keine Kennzeichnung, 5 Griffe', !!vonHand && Array.isArray(vonHand.coords) && !('multi' in vonHand) && !('rest' in vonHand) && restVon(g).length === 1 && (await page.anzahl('.ed-griff')) === 5 && (await page.text('#ed-hint')).startsWith(HINWEIS_GRIFFE));
     pruefe('R2 Der Rest-Rasen weicht auch ihm aus; „Grün“ bleibt in der Summe gleich', etwa(rasenAuto - groesstes(werte), etikettBei(werte, (FREI_1[0] + FREI_2[0]) / 2, (FREI_1[1] + FREI_2[1]) / 2)) && qmVon(b, 'gruen') === gruenAuto && namen(b) === 'Bebaut – Grün', `Rest-Rasen ${groesstes(werte)} m² | ${kurz(b)}`);
     await page.click('#ed-delete'); await page.waitForTimeout(450);
     pruefe('   Rasen von Hand gelöscht: Der Rest-Rasen ist wieder vollständig', groesstes(await page.werte()) === rasenAuto);
@@ -742,29 +745,35 @@ async function loescheEineFlaeche(page) {
     pruefe('R1 Dann kommen die Gebäude: Es bleibt bei EINEM Rest-Rasen (demselben) – und er spart die Gebäude aus', g.objekte.length === 8 && g.objekte.filter((o) => o.typ === 'haus').length === 7 && g.objekte.filter((o) => o.typ === 'rasen').length === 1 && restVon(g).length === 1 && groesstes(await page.werte()) === rasenAuto, g.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
     pruefe('B6 … die Bilanz zeigt dasselbe wie nach „Automatisch erfassen“ allein: Bebaut und Grün', namen(b) === 'Bebaut – Grün' && qmVon(b, 'bebaut') === bebautAuto && summeQm(b) === 2146 && summeProzent(b) === 100, kurz(b));
 
-    // ---- Über Kreuz gezeichnet: Etikett, Karte und Bilanz zählen dasselbe ----
+    // ---- Über Kreuz angetippt: Die Ecken werden der Reihe nach verbunden ----
     // Ein Pool, dessen vier Ecken in der Reihenfolge einer „Fliege“ angetippt
-    // werden (oben links, oben rechts, unten links, unten rechts): Die Kanten
-    // kreuzen sich in der Mitte, es entstehen zwei Dreiecke – zusammen halb so
-    // groß wie das Rechteck um die vier Ecken (knapp 70 m²).
+    // werden (oben links, oben rechts, unten links, unten rechts). Früher
+    // kreuzten sich die Kanten in der Mitte (zwei Dreiecke, halb so groß).
+    // Jetzt verbindet der Editor die Ecken beim „Fläche fertig“ der Reihe
+    // nach: Es entsteht das Rechteck um die vier Ecken (knapp 70 m²). Etikett,
+    // Karte und Bilanz zählen dabei dasselbe. (Eine Fläche, die sich kreuzt –
+    // etwa aus einer Datei –, prüft der Test „zeichnen“.)
     await page.click('.chip[data-typ="pool"]'); await page.waitForTimeout(150);
     await page.click('#ed-form-frei');
     for (const ecke of [[FREI_1[0], FREI_1[1]], [FREI_2[0], FREI_1[1]], [FREI_1[0], FREI_2[1]], [FREI_2[0], FREI_2[1]]]) { await page.mouse.click(ecke[0], ecke[1]); await page.waitForTimeout(150); }
     await page.click('#ed-finish'); await page.waitForTimeout(400);
+    const hinweisEntwirrt = await page.text('#ed-hint');
     const mitteX = (FREI_1[0] + FREI_2[0]) / 2; const mitteY = (FREI_1[1] + FREI_2[1]) / 2;
     let werte = await page.werte(); b = await page.bilanz();
     const fliege = etikettBei(werte, mitteX, mitteY);
     await fertig(page);
-    pruefe('B2 Über Kreuz gezeichneter Pool (zwei Dreiecke): Sein Etikett nennt die Fläche beider Dreiecke – dieselbe wie „Wasser“ in der Bilanz; der Rest-Rasen ist um so viel kleiner', fliege > 20 && fliege < 50 && namen(b) === 'Bebaut – Wasser – Grün' && etwa(qmVon(b, 'wasser'), fliege) && etwa(rasenAuto - groesstes(werte), fliege) && summeQm(b) === 2146 && summeProzent(b) === 100, `Etikett ${fliege} m² | Rasen ${rasenAuto} -> ${groesstes(werte)} m² | ${kurz(b)}`);
-    // Beide Dreiecke sind auf der Karte auch gefüllt: Ein Tipp in jedes von
-    // ihnen wählt den Pool (5 Griffe) – und nicht den Rasen darunter.
+    pruefe('B2 Über Kreuz angetippter Pool: Die Ecken sind der Reihe nach verbunden – ein Rechteck (knapp 70 m²) statt zweier Dreiecke, und die Leiste sagt es', fliege > 55 && fliege < 85 && hinweisEntwirrt === HINWEIS_ENTWIRRT, `Etikett ${fliege} m² | „${hinweisEntwirrt}“`);
+    pruefe('B2 … sein Etikett nennt dieselbe Fläche wie „Wasser“ in der Bilanz; der Rest-Rasen ist um so viel kleiner', namen(b) === 'Bebaut – Wasser – Grün' && etwa(qmVon(b, 'wasser'), fliege) && etwa(rasenAuto - groesstes(werte), fliege) && summeQm(b) === 2146 && summeProzent(b) === 100, `Etikett ${fliege} m² | Rasen ${rasenAuto} -> ${groesstes(werte)} m² | ${kurz(b)}`);
+    // Die ganze Fläche ist auf der Karte gefüllt: Ein Tipp in ihre obere und in
+    // ihre untere Hälfte wählt den Pool (5 Griffe) – und nicht den Rasen
+    // darunter.
     const griffeJeDreieck = [];
     for (const stelle of [[mitteX, mitteY - 13], [mitteX, mitteY + 13]]) {
       await page.mouse.click(stelle[0], stelle[1]); await page.waitForTimeout(400);
       griffeJeDreieck.push(await page.anzahl('.ed-griff'));
       if (await page.sichtbar('#ed-confirm')) await fertig(page);
     }
-    pruefe('B2 … und beide Dreiecke sind auf der Karte gefüllt: Ein Tipp in jedes wählt den Pool (5 Griffe)', griffeJeDreieck.join() === '5,5', `Griffe nach dem Tipp ins obere / untere Dreieck: ${griffeJeDreieck.join(' / ')}`);
+    pruefe('B2 … und die ganze Fläche ist auf der Karte gefüllt: Ein Tipp oben und unten wählt den Pool (5 Griffe)', griffeJeDreieck.join() === '5,5', `Griffe nach dem Tipp in die obere / untere Hälfte: ${griffeJeDreieck.join(' / ')}`);
     await page.screenshot({ path: 'r8-desktop-ueber-kreuz.png' });
   });
 

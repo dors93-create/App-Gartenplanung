@@ -15,6 +15,13 @@
 //     objekte: [ … so, wie der Editor sie anlegt … ]
 //   }
 //
+// Ein Objekt hat einen Typ (siehe typen.js), eine Art und – je nach Art –
+// seine Form:
+//   Fläche  { art: "flaeche", coords: Ring }  (der Rest-Rasen: multi statt coords)
+//   Baum    { art: "kreis", center: Punkt, radius: Meter }
+//   Linie   { art: "linie", coords: Punktfolge }  (Zaun, Hecke; offen)
+// Dazu kann es einen Namen tragen (name, z. B. „Kräuterbeet“).
+//
 // Dieselbe Form hat auch die Datei, die „Als Datei sichern“ erzeugt.
 //
 // Ältere Pläne (Version 1) lagen als nackte Objektliste unter
@@ -42,6 +49,7 @@ const BAUM_RADIUS_ALT = 3;
 const RADIUS_MAX = 500; // Meter – größer ist kein Baum und kein Garten
 const KENNZEICHEN_MAX = 100; // Zeichen – ein Flurstückskennzeichen hat 20
 const NAME_MAX = 80; // Zeichen – so lang darf der Name eines Gartens sein
+const OBJEKTNAME_MAX = 40; // Zeichen – so lang darf der Name eines Objekts sein
 
 // -------------------------------------------------------------------------
 // Zugriff auf den Speicher des Browsers. Er kann fehlen oder voll sein
@@ -119,6 +127,25 @@ function bereinigeRing(r) {
   return ring.length >= 4 && verschiedene.size >= 3 ? ring : null;
 }
 
+// Eine Linie (Zaun, Hecke) ist eine offene Punktfolge: mindestens zwei
+// VERSCHIEDENE Punkte. Rückgabe: die Linie als saubere Liste von [Länge,
+// Breite] – oder null, wenn sie nicht zu gebrauchen ist.
+function bereinigeLinie(l) {
+  if (!Array.isArray(l) || l.length < 2 || !l.every(istPunkt)) return null;
+  const linie = l.map((p) => [p[0], p[1]]);
+  const verschiedene = new Set(linie.map((p) => p[0] + "," + p[1]));
+  return verschiedene.size >= 2 ? linie : null;
+}
+
+// Der Name eines Objekts ist freiwillig. Ist er kein Text oder leer, fällt er
+// weg; ein zu langer wird gekürzt.
+function mitSauberemNamen(o) {
+  if (!o) return o;
+  const { name, ...ohneName } = o;
+  if (typeof name !== "string" || !name.trim()) return ohneName;
+  return { ...ohneName, name: name.trim().slice(0, OBJEKTNAME_MAX) };
+}
+
 // Umriss eines Flurstücks in Metern (EPSG:25832). Zur Sicherheit nur Werte
 // annehmen, die in und um NRW vorkommen können – alles andere ist ein Fehler
 // in der Datei, und der Umriss wird dann beim Öffnen neu vom Kataster geholt.
@@ -143,6 +170,12 @@ const istRing25832 = (r) =>
 // Ein einzelnes Objekt prüfen. Rückgabe: das (ggf. umgewandelte) Objekt
 // oder null, wenn es nicht zu gebrauchen ist.
 function bereinigeObjekt(o) {
+  return mitSauberemNamen(bereinigeForm(o));
+}
+
+// Typ, Kennung und Form eines Objekts prüfen (den Namen prüft
+// mitSauberemNamen).
+function bereinigeForm(o) {
   if (!o || typeof o !== "object" || typeof o.typ !== "string") return null;
   const id = typeof o.id === "string" && o.id ? o.id : zufall();
 
@@ -178,6 +211,10 @@ function bereinigeObjekt(o) {
       return { ...o, id, multi };
     }
     const coords = bereinigeRing(o.coords);
+    return coords ? { ...o, id, coords } : null;
+  }
+  if (o.art === "linie") {
+    const coords = bereinigeLinie(o.coords);
     return coords ? { ...o, id, coords } : null;
   }
   return null; // unbekannte Art

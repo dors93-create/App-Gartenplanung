@@ -105,7 +105,8 @@ pruefe("3.000 zufällige Punkte auf der ganzen Welt: alles liefert Zahlen, nicht
 // -------------------------------------------------------------------------
 // Was der Baustein nach außen anbietet
 // -------------------------------------------------------------------------
-const erwartet = ["abstandMeter", "kreisRing", "objektFlaeche", "polygonFlaeche", "radiusPunkt", "ringFlaeche", "ringMitte", "teilstuecke"];
+pruefe("eine Linie (Zaun, Hecke) hat keine Fläche", m.objektFlaeche({ typ: "zaun", art: "linie", coords: [[8.28, 51.84], [8.2802, 51.84], [8.2802, 51.8402]] }) === 0);
+const erwartet = ["abstandMeter", "kreisRing", "linienLaenge", "linienMitte", "meterJeGrad", "objektFlaeche", "polygonFlaeche", "radiusPunkt", "ringFlaeche", "ringMitte", "teilstuecke"];
 pruefe("alle Funktionen, die der Editor braucht, sind vorhanden", erwartet.every((name) => typeof m[name] === "function"), erwartet.filter((name) => typeof m[name] !== "function").join(", "));
 
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);

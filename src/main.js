@@ -160,6 +160,7 @@ const karteBereit = new Promise((weiter) => map.once("styledata", weiter));
 // Liste „Meine Gärten“ geändert haben (neuer Garten, neues Änderungsdatum).
 const editor = initEditor(map, {
   beimSchliessen: () => {
+    eingepasst = null; // (siehe passeKarteEin)
     // Das Bedienfeld erscheint wieder. Seine Knöpfe zählen einen Moment lang
     // noch nicht: Der zweite Tipp eines Doppeltipps auf „Schließen“ träfe
     // sonst „Neu beginnen“ an derselben Stelle.
@@ -778,7 +779,22 @@ function passeKarteEin(parcels) {
 
   // Passt das Grundstück gar nicht aufs Bild, wenigstens seine Mitte zeigen.
   map.jumpTo(kamera || { center: rahmen.getCenter(), zoom: ADDRESS_ZOOM });
+  eingepasst = parcels;
 }
+
+// Wird das Handy gedreht (oder das Fenster größer oder kleiner), passt die
+// Karte das Grundstück neu ein – solange der Editor offen ist und niemand die
+// Karte seit dem Einpassen selbst verschoben oder gezoomt hat. Sonst stünde es
+// nach dem Drehen halb außerhalb des Bilds: Im Querformat steht es ja
+// absichtlich rechts neben der Flächenbilanz.
+let eingepasst = null; // die zuletzt eingepassten Flurstücke – oder null
+map.on("movestart", (e) => {
+  if (e.originalEvent) eingepasst = null; // selbst bewegt: so lassen
+});
+map.on("resize", () => {
+  const leiste = document.getElementById("ed-toolbar");
+  if (eingepasst && leiste && !leiste.hidden) passeKarteEin(eingepasst);
+});
 
 // Bedienung sperren oder wieder freigeben: Suchleiste (samt Gartenliste) und
 // Bedienfeld reagieren dann weder auf Tippen noch auf die Tastatur.

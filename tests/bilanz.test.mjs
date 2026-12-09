@@ -3,7 +3,7 @@
 // -------------------------------------------------------------------------
 // Geprüft: die Flächenbilanz (Gruppen, Überlappungen nach Stapelfolge,
 // Beschneiden auf das Grundstück, mehrere Flurstücke, Zahlen, die genau
-// aufgehen, Bäume, unbekannte Typen, dazu eine Gegenprobe durch Auszählen
+// aufgehen, Bäume, Zaun und Hecke, unbekannte Typen, dazu eine Gegenprobe durch Auszählen
 // von Rasterpunkten), der Rest-Rasen (freie Fläche, Nachführen, nichts mehr
 // frei, gescheiterte Verschneidung), das Umstellen älterer Gärten und die
 // amtliche Fläche.
@@ -53,7 +53,9 @@ const KAPUTT = { difference: () => { throw new Error("kaputt"); }, intersection:
 pruefe("Gruppen in fester Reihenfolge: Bebaut – Befestigt – Wasser – Grün – Noch offen", t.GRUPPEN.map((g) => g.id + ":" + g.name).join(" ") === "bebaut:Bebaut befestigt:Befestigt wasser:Wasser gruen:Grün offen:Noch offen");
 const zuordnung = { haus: "bebaut", gartenhaus: "bebaut", gewaechshaus: "bebaut", carport: "bebaut", terrasse: "befestigt", weg: "befestigt", stellplatz: "befestigt", pool: "wasser", rasen: "gruen", beet: "gruen" };
 pruefe("jeder Flächen-Typ gehört zur vereinbarten Gruppe", Object.entries(zuordnung).every(([typ, gruppe]) => t.gruppeVon({ typ }) === gruppe), Object.keys(zuordnung).filter((typ) => t.gruppeVon({ typ }) !== zuordnung[typ]).join(", "));
-pruefe("jeder Typ nennt eine Gruppe, die es gibt", Object.values(t.TYPEN).every((typ) => t.GRUPPEN.some((g) => g.id === typ.gruppe)));
+pruefe("jeder Flächen- und Kreis-Typ nennt eine Gruppe, die es gibt", Object.values(t.TYPEN).filter((typ) => typ.art !== "linie").every((typ) => t.GRUPPEN.some((g) => g.id === typ.gruppe)));
+pruefe("Zaun und Hecke sind Linien ohne Gruppe, mit eigener Strichstärke (Hecke breiter)", ["zaun", "hecke"].every((typ) => t.TYPEN[typ].art === "linie" && t.TYPEN[typ].gruppe === null) && t.TYPEN.hecke.breite > t.TYPEN.zaun.breite);
+pruefe("… kommt ein Zaun doch als Fläche vor (von Hand bearbeitete Datei), zählt er als „Befestigt“", t.gruppeVon({ typ: "zaun" }) === "befestigt" && t.gruppeVon({ typ: "hecke" }) === "befestigt");
 pruefe("unbekannter Typ (auch ein Name wie „toString“): Gruppe „Befestigt“, Rang in der Mitte", t.gruppeVon({ typ: "sandkasten" }) === "befestigt" && t.gruppeVon({ typ: "toString" }) === "befestigt" && t.rangVon({ typ: "sandkasten" }) === 2 && t.rangVon({ typ: "toString" }) === 2);
 pruefe("Stapelfolge wie bisher: Rasen < Beet < Terrasse < Pool < Haus < Baum", ["rasen", "beet", "terrasse", "pool", "haus", "baum"].map((typ) => t.rangVon({ typ })).join() === "0,1,2,3,4,5");
 
@@ -322,7 +324,26 @@ pruefe("… nicht bei gleicher Zahl (2.149 gegen 2.149,4 bzw. 2.148,6) und nicht
 // -------------------------------------------------------------------------
 // Was die Bausteine nach außen anbieten
 // -------------------------------------------------------------------------
-const erwartet = ["abweichendeAmtlicheFlaeche", "amtlicheFlaecheVon", "berechneBilanz", "formFlaeche", "freieFlaeche", "istRestRasen", "mitAktuellemRestRasen", "mitEinemRestRasen", "verteileGanzzahlig"];
+// -------------------------------------------------------------------------
+// Zaun und Hecke: keine Fläche, nur ihre Länge
+// -------------------------------------------------------------------------
+const linie = (typ, punkte, mehr = {}) => ({ id: "o" + ++nr, typ, art: "linie", coords: punkte.map(([x, y]) => punkt(x, y)), ...mehr });
+const zaunA = linie("zaun", [[0, 0], [30, 0]]); // 30 m
+const zaunB = linie("zaun", [[0, 20], [0, 0], [12, 0]]); // 20 m + 12 m
+const hecke = linie("hecke", [[50, 0], [50, 20]]); // 20 m
+const mauer = linie("mauer", [[0, 0], [5, 0]]); // unbekannter Typ, 5 m
+let laengen = b.linienLaengen([zaunA, baum(5, 5), hecke, zaunB, mauer]);
+pruefe("Längen je Linien-Typ zusammengezählt: Hecke 20 m, Zaun 62 m, Mauer 5 m", laengen.length === 3 && etwa(laengen.find((l) => l.typ === "zaun").meter, 62, 0.1) && etwa(laengen.find((l) => l.typ === "hecke").meter, 20, 0.1) && etwa(laengen.find((l) => l.typ === "mauer").meter, 5, 0.1), JSON.stringify(laengen));
+pruefe("… in der Reihenfolge der Typen (Hecke vor Zaun), Unbekanntes dahinter – mit Namen", laengen.map((l) => l.typ + ":" + l.name).join() === "hecke:Hecke,zaun:Zaun,mauer:mauer");
+pruefe("… ohne Linien eine leere Liste", gleich(b.linienLaengen([baum(5, 5), flaeche("haus", rechteck(0, 0, 10, 10))]), []) && gleich(b.linienLaengen([]), []));
+const ohneLinien = b.berechneBilanz(GRUNDSTUECK, [flaeche("haus", rechteck(0, 0, 10, 10))], 1000);
+const mitLinien = b.berechneBilanz(GRUNDSTUECK, [flaeche("haus", rechteck(0, 0, 10, 10)), zaunA, hecke], 1000);
+pruefe("Linien ändern die Flächenbilanz nicht – sie stehen nur mit ihrer Länge dabei", gleich(ohneLinien.teile, mitLinien.teile) && gleich(ohneLinien.linien, []) && mitLinien.linien.length === 2 && etwa(mitLinien.linien[1].meter, 30, 0.1), kurz(mitLinien));
+const rest = b.mitAktuellemRestRasen([flaeche("haus", rechteck(0, 0, 10, 10)), zaunA, restRasen(GRUNDSTUECK)], GRUNDSTUECK);
+pruefe("… und den Rest-Rasen auch nicht (eine Linie ist keine Fläche)", etwa(b.formFlaeche(rest.find(b.istRestRasen).multi), 900));
+pruefe("… auch wenn sich die Bilanz nicht berechnen lässt, stehen die Längen da", b.berechneBilanz(null, [zaunA], 0).linien.length === 1 && b.berechneBilanz(GRUNDSTUECK, [zaunA], 1000, KAPUTT).linien.length === 1);
+
+const erwartet = ["abweichendeAmtlicheFlaeche", "amtlicheFlaecheVon", "berechneBilanz", "formFlaeche", "freieFlaeche", "istRestRasen", "linienLaengen", "mitAktuellemRestRasen", "mitEinemRestRasen", "verteileGanzzahlig"];
 pruefe("alle Funktionen, die Editor und Oberfläche brauchen, sind vorhanden", erwartet.every((name) => typeof b[name] === "function") && typeof t.rangVon === "function" && typeof t.gruppeVon === "function" && typeof t.TYPEN === "object", erwartet.filter((name) => typeof b[name] !== "function").join(", "));
 
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);
