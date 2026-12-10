@@ -62,9 +62,15 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   dürfen dagegen schnell nacheinander und nah beieinander liegen. Wer mit
   Absicht so nah an die vorige Ecke tippt (eine sehr kleine Form), bekommt
   einen Hinweis: vorher hineinzoomen. Ein Tipp auf die erste Ecke schließt
-  eine frei gezeichnete Fläche (wie „Fläche fertig“) – auch einer bis 12
-  Bildpunkte daneben (ab drei Ecken ist der erste Punkt dafür etwas größer
-  gezeichnet); bei einer Linie ist er ein weiterer Punkt – ein Zaun darf
+  eine frei gezeichnete Fläche (wie „Fläche fertig“) – am Handy auch einer
+  bis 12 Bildpunkte daneben, mit der Maus nur ein Klick auf den Punkt selbst
+  (bis 9 Bildpunkte; ab drei Ecken ist der erste Punkt dafür etwas größer
+  gezeichnet). Bei einer schmalen Fläche (ein Weg, ein Hochbeet), deren Ecken
+  auf dem Bildschirm dicht beieinander liegen, schrumpft dieser Bereich auf
+  die Hälfte des kürzesten Abstands zweier Ecken: Ein Tipp knapp neben der
+  ersten Ecke setzt dann die nächste Ecke, statt still ein Dreieck zu
+  schließen (der erste Punkt ist dann nicht größer gezeichnet). Bei einer
+  Linie ist ein Tipp auf den ersten Punkt ein weiterer Punkt – ein Zaun darf
   rundherum gehen. Was keine Fläche ergibt,
   wird nicht angelegt – ein „Rechteck“ aus zwei Tipps auf gleicher Höhe, eine
   Fläche aus Ecken auf einer Linie; die Leiste sagt dann, was zu tun ist.
@@ -75,7 +81,10 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   „Rückgängig“ – zählt zweimal: Ändert die Leiste nach einem Tipp auf
   „Rückgängig“ oder „Wiederholen“ ihre Höhe, bleiben die beiden runden Knöpfe
   einen Moment (0,8 s) stehen, wo sie waren, und gleiten erst dann an ihren
-  Platz. Auch die Pfeile am Rand der Typen-Reihe zählen jeden Tipp. Ein
+  Platz. Tippt man in diesem Moment woanders hin (ein Objekt, einen Typ) oder
+  dreht das Handy, stehen sie sofort wieder direkt über der Leiste – sie
+  schweben nie mitten über der Karte, und ein Tipp dorthin gilt dem, was auf
+  der Karte liegt. Auch die Pfeile am Rand der Typen-Reihe zählen jeden Tipp. Ein
   Doppelklick auf einen Griff zoomt die Karte nicht (und hebt die Wahl einer
   eben angetippten Ecke nicht gleich wieder auf). Als Doppelklick gilt ein
   zweiter Klick binnen 0,5 s und höchstens 12 Bildpunkte neben dem ersten.
@@ -96,12 +105,13 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   bei einer geraden zur Mitte des Grundstücks hin (ein Zaun an der Grenze hat
   es innen) –, aber nie unter der Werkzeugleiste, den runden Knöpfen oder der
   Flächenbilanz: Ist dort kein Platz, kommt es auf die andere Seite. Bei
-  Flächen und Bäumen steht es in der Mitte; läge es dort zum Teil unter
-  Leiste, runden Knöpfen oder Bilanz (etwa ein langer Name am Südrand eines
-  schmalen Grundstücks), rückt es waagerecht daneben – höchstens bis an den
-  Bildrand (am kleinsten Handy ragt ein sehr langes dann noch mit seinem Ende
-  unter den Knopf). Gezogen wandert das Objekt trotzdem genau so weit wie der
-  Finger. Eine
+  Flächen und Bäumen steht es in der Mitte; ragte es dort über den Bildrand
+  (ein langer Name nah am Rand), rückt es so weit hinein, dass es ganz zu
+  sehen ist. Läge es zum Teil unter Leiste, runden Knöpfen oder Bilanz (etwa
+  ein langer Name am Südrand eines schmalen Grundstücks), rückt es
+  waagerecht daneben – höchstens bis an den Bildrand (am kleinsten Handy
+  ragt ein sehr langes dann noch mit seinem Ende unter den Knopf). Gezogen
+  wandert das Objekt trotzdem genau so weit wie der Finger. Eine
   Linie trifft auch ein Tipp knapp daneben – liegt
   dort ein Beet oder Baum, gilt dieser, außer der Tipp trifft die Linie fast
   genau. Rote Knöpfe für Abbrechen/Löschen.
@@ -133,8 +143,9 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   rechnet mit: Sobald etwas eingezeichnet, verschoben oder gelöscht wird,
   passt er sich von selbst an. Je Garten gibt es höchstens einen
   (Kennzeichnung `rest: true`); von Hand verformen lässt er sich nicht,
-  löschen schon. Gärten von früher werden beim Öffnen umgestellt
-  (Flächen-Verschneidung via `polygon-clipping`).
+  löschen schon. Der Knopf steht beim Rasen-Zeichnen nur vor der ersten Ecke
+  da (danach verwürfe er die gesetzten Ecken). Gärten von früher werden beim
+  Öffnen umgestellt (Flächen-Verschneidung via `polygon-clipping`).
 - Flächenbilanz: Oben im Editor zeigt eine kleine Karte, wie sich das
   Grundstück aufteilt – Bebaut, Befestigt, Wasser, Grün, Noch offen – als
   schmaler Balken und in ganzen m² und Prozent, die zusammen genau die
@@ -146,14 +157,22 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Grundstück daneben Platz hat. Wird das Handy gedreht, passt die Karte das
   Grundstück neu ein – außer man hat die Karte inzwischen selbst verschoben
   (das gilt für Gärten aus der Liste wie nach „Garten erfassen“). Beim
-  Einpassen bleibt unten so viel frei, wie die Werkzeugleiste beim Bearbeiten
-  höchstens braucht – mit der Zeile „Typ / Name“, dem Knopf „Ecke löschen“,
-  dem längsten Hinweis und den runden Knöpfen darüber, dazu etwas Rand
-  (`GRIFF_RAND_PX` in `main.js`). So liegen auch die Griffe eines Objekts am
-  unteren Rand des Grundstücks frei. Die runden Knöpfe stehen nur rechts über
-  der Leiste: Ein schmales Grundstück (etwa ein Reihenhausgarten), das links
-  neben ihnen bleibt, darf bis an die Leiste selbst reichen und ist so größer
-  zu sehen. Ausnahme, noch offen: Im
+  Einpassen bleibt unten so viel frei, wie die Werkzeugleiste höchstens
+  braucht – beim Bearbeiten (Zeile „Typ / Name“, Knopf „Ecke löschen“) wie
+  beim Zeichnen (Zeile „Frei zeichnen / Rechteck“, „Restfläche als Rasen“,
+  „Fläche fertig“), jeweils mit dem längsten Hinweis und den runden Knöpfen
+  darüber, dazu etwas Rand (`GRIFF_RAND_PX` in `main.js`). So liegen auch die
+  Griffe eines Objekts am unteren Rand des Grundstücks frei. Die runden
+  Knöpfe stehen nur rechts über der Leiste: Ein schmales Grundstück (etwa ein
+  Reihenhausgarten), das links neben ihnen bleibt, darf fast bis an die
+  Leiste selbst reichen und ist so größer zu sehen – fast: Unten und rechts
+  bleibt Platz für die Seitenlängen, die außen neben den Seiten stehen
+  (`ETIKETT_RAND_UNTEN_PX`, `ETIKETT_RAND_RECHTS_PX`). Von beiden Lagen
+  (über Leiste und Knöpfen oder links neben den Knöpfen) gilt die, in der
+  das Grundstück größer zu sehen ist. Freigehalten wird unten höchstens gut
+  die Hälfte der Karte; stößt am kleinsten Handy schon die Lage über den
+  Knöpfen an diese Grenze, gilt bei Gleichstand die links neben ihnen.
+  Ausnahme, noch offen: Im
   Querformat am Handy ist die Leiste beim Bearbeiten dafür zu hoch; sie
   verdeckt dann den Süden des Grundstücks (kommt mit der Überarbeitung der
   Handy-Bedienung; der Test `zeichnen` vermerkt es als „HINWEIS (offen)“).
@@ -396,9 +415,11 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   in verschiedenen Fenstergrößen – das Grundstück liegt nach dem Öffnen neben
   oder unter ihr, nie von ihr verdeckt; die amtliche Fläche.
 - `zeichnen` prüft die Werkzeuge des Editors – ohne Netz, an einem erfundenen
-  Grundstück (40 m × 30 m, einmal auch 30 m × 30 m und 7 m × 30 m), das als
-  Garten im Speicher liegt: Rückgängig und Wiederholen (Knöpfe und Tastatur,
-  auch zweimal schnell, während die Leiste ihre Höhe ändert), Bäume
+  Grundstück (40 m × 30 m, einmal auch 30 m × 30 m, 7 m × 30 m und
+  12 m × 30 m), das als Garten im Speicher liegt: Rückgängig und Wiederholen
+  (Knöpfe und Tastatur, auch zweimal schnell, während die Leiste ihre Höhe
+  ändert; wer danach gleich woanders hintippt oder das Handy dreht, findet
+  die runden Knöpfe gleich wieder über der Leiste), Bäume
   nacheinander (die Größe des nächsten Baums auch nach „Rückgängig“), Drehen
   (ein kleiner Zug dreht wenig – auch nachdem Leiste oder Flächenbilanz ihre
   Höhe geändert haben), Rechtecke (auch auf gedrehter Karte), neue Ecken und
@@ -413,14 +434,19 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Rand-Griff); Ecken löschen ohne Versehen (zweites Entf, Doppelklick,
   festgehaltene Taste); Doppelklicks aus Gewohnheit auf Knöpfe, auf die
   Pfeile der Typen-Reihe und auf Griffe (die Karte zoomt nicht); eine Fläche
-  an ihrer ersten Ecke schließen (am Handy auch knapp daneben); Formen ohne
+  an ihrer ersten Ecke schließen (am Handy auch knapp daneben – bei einem
+  schmalen Weg oder Beet ist ein Tipp knapp daneben dagegen die nächste
+  Ecke); Formen ohne
   Fläche und Tipps zu nah an der vorigen Ecke (mit Hinweis); was ein Tipp
   neben einer Linie wählt; „Automatisch erfassen“, während schon gezeichnet
   wird (die Antwort des Katasters ist dabei nachgestellt); ein Zaun an jeder
   Grundstücksgrenze (Desktop, Handy hochkant und quer); die Griffe eines
   Objekts am Südrand liegen frei (am Desktop in drei Fenstergrößen, am
   Handy; auch bei einem schmalen Grundstück, das größer zu sehen ist – ein
-  breites Etikett rückt dort neben die runden Knöpfe, bei Beet und Baum); am
+  breites Etikett rückt dort neben die runden Knöpfe, bei Beet und Baum;
+  auch beim Zeichnen von Rasen reicht die Leiste nie bis an den Südzaun);
+  die Seitenlängen eines Beets am Südrand oder in der Südost-Ecke liegen
+  frei, nicht unter Leiste oder runden Knöpfen; am
   Handy Größen, Lage und Eingabe, die höhere Leiste beim
   Bearbeiten, die aufgeklappte Flächenbilanz – und das Drehen des Handys.
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird

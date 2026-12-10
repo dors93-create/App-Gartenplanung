@@ -110,11 +110,17 @@ const SICHERUNG_FREIGABE_MS = 60000;
 
 // Beim Öffnen eines Gartens rückt die Karte das Grundstück über die
 // Werkzeugleiste – mit so viel Abstand (Bildpunkte) zu ihr und den runden
-// Knöpfen über ihr (ein schmales Grundstück links neben diesen Knöpfen darf
-// bis an die Leiste reichen). Dann liegen auch die Griffe eines Objekts am
-// unteren Rand des Grundstücks frei (eine Ecke ragt gut 9 Bildpunkte über
-// ihre Stelle hinaus).
+// Knöpfen über ihr. Dann liegen auch die Griffe eines Objekts am unteren
+// Rand des Grundstücks frei (eine Ecke ragt gut 9 Bildpunkte über ihre
+// Stelle hinaus).
 const GRIFF_RAND_PX = 14;
+// Ein schmales Grundstück darf links neben den runden Knöpfen bis an die
+// Leiste selbst reichen – mit so viel Abstand (Bildpunkte) zur Leiste und zu
+// den Knöpfen. Dann stehen auch die Seitenlängen eines ausgewählten Objekts
+// am Süd- oder Ostrand frei: Sie stehen außen neben der Seite (6 Bildpunkte
+// Abstand, 18 hoch, gut 40 breit).
+const ETIKETT_RAND_UNTEN_PX = 28;
+const ETIKETT_RAND_RECHTS_PX = 52;
 
 // -------------------------------------------------------------------------
 // 2. Karte aufbauen
@@ -747,22 +753,18 @@ function passeKarteEin(parcels) {
   const breite = map.getContainer().clientWidth;
   const hoehe = map.getContainer().clientHeight;
 
-  // Diese Ränder des Bilds bleiben in jedem Fall frei – unten so viel, wie
-  // die Werkzeugleiste braucht, während ein Objekt bearbeitet wird (dann ist
-  // sie am höchsten), samt den beiden runden Knöpfen („Rückgängig“,
-  // „Wiederholen“), die über ihrer rechten Ecke schweben – und noch ein
-  // wenig Abstand für die Griffe (GRIFF_RAND_PX). Sonst lägen die Griffe
-  // eines Objekts am unteren Rand des Grundstücks beim Bearbeiten unter der
-  // Leiste. Höchstens aber gut die Hälfte des Bilds – sonst bliebe für das
-  // Grundstück kaum Platz (Handy im Querformat).
+  // Diese Ränder des Bilds bleiben in jedem Fall frei. Unten kommt der Platz
+  // für die Werkzeugleiste dazu – so viel, wie sie höchstens braucht (beim
+  // Bearbeiten oder Zeichnen, siehe platzFuerLeiste in editor.js), samt den
+  // beiden runden Knöpfen („Rückgängig“, „Wiederholen“), die über ihrer
+  // rechten Ecke schweben – und noch ein wenig Abstand (siehe GRIFF_RAND_PX
+  // und kameraMitLeiste). Sonst lägen die Griffe eines Objekts am unteren
+  // Rand des Grundstücks beim Bearbeiten unter der Leiste. Höchstens aber
+  // gut die Hälfte des Bilds – sonst bliebe für das Grundstück kaum Platz
+  // (Handy im Querformat).
   const platz = editor.platzFuerLeiste() || { leiste: 0, mitKnoepfen: 0, knoepfeLinks: breite };
-  const unten = (hoch) => Math.min(hoch + GRIFF_RAND_PX, hoehe * 0.55);
-  const raender = {
-    top: 40,
-    bottom: unten(platz.mitKnoepfen),
-    left: 30,
-    right: 30,
-  };
+  const unten = (hoch, abstand) => Math.min(hoch + abstand, hoehe * 0.55);
+  const raender = { top: 40, left: 30, right: 30 };
 
   // Die Kamera, die das Grundstück zwischen diese Ränder einpasst – oder
   // null, wenn dazwischen gar kein Platz bleibt.
@@ -784,15 +786,33 @@ function passeKarteEin(parcels) {
     return (rand.left + breite - rand.right) / 2 + grundstueckBreit / 2;
   };
 
-  // Die Kamera für diese Ränder. Ein schmales Grundstück, das dabei links
-  // neben den runden Knöpfen bleibt (mit GRIFF_RAND_PX Abstand), braucht
-  // ihren Platz nicht: Es darf bis an die Leiste selbst reichen – und ist
-  // dann größer zu sehen (Reihenhausgärten etwa).
+  // Die Kamera für diese Ränder (oben, links, rechts). Das Grundstück kann
+  // auf zwei Arten über der Leiste stehen – genommen wird, wo es größer zu
+  // sehen ist:
+  //   - über den runden Knöpfen, die ganze Breite des Bilds entlang
+  //     (GRIFF_RAND_PX Abstand zu den Knöpfen);
+  //   - links neben den Knöpfen bis an die Leiste selbst (Abstand
+  //     ETIKETT_RAND_UNTEN_PX zur Leiste und ETIKETT_RAND_RECHTS_PX zu den
+  //     Knöpfen). Das lohnt sich für schmale Grundstücke (Reihenhausgärten
+  //     etwa): Sie sind so größer zu sehen. Am liebsten steht es dabei in
+  //     der Mitte des Bilds; reicht es dort zu nah an die Knöpfe, rückt es
+  //     nach links.
+  // Gleich groß: lieber über den Knöpfen, dann steht es in der Mitte. Ist
+  // dafür aber gar nicht genug Platz (kleine Handys: unten bleibt höchstens
+  // gut die Hälfte des Bilds frei, siehe „unten“ – die Knöpfe ragten dann ins
+  // Grundstück), lieber links daneben.
   const kameraMitLeiste = (rand) => {
-    const knapp = { ...rand, bottom: unten(platz.leiste) };
-    const kamera = kameraFuer(knapp);
-    if (kamera && rechteKante(kamera, knapp) + GRIFF_RAND_PX <= platz.knoepfeLinks) return kamera;
-    return kameraFuer(rand);
+    const oben = kameraFuer({ ...rand, bottom: unten(platz.mitKnoepfen, GRIFF_RAND_PX) });
+    const obenZuKnapp = platz.mitKnoepfen + GRIFF_RAND_PX > hoehe * 0.55;
+    const knapp = { ...rand, bottom: unten(platz.leiste, ETIKETT_RAND_UNTEN_PX) };
+    let links = kameraFuer(knapp);
+    if (links && rechteKante(links, knapp) + ETIKETT_RAND_RECHTS_PX > platz.knoepfeLinks) {
+      const rechts = Math.max(rand.right, breite - platz.knoepfeLinks + ETIKETT_RAND_RECHTS_PX);
+      links = kameraFuer({ ...knapp, right: rechts });
+    }
+    if (!links) return oben;
+    if (!oben || links.zoom > oben.zoom || (obenZuKnapp && links.zoom >= oben.zoom)) return links;
+    return oben;
   };
 
   // Oben liegt die Flächenbilanz. Das Grundstück kann rechts neben ihr stehen
