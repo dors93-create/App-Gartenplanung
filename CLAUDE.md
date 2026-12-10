@@ -43,26 +43,43 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   gerade auf dem Bildschirm, auch auf einer gedrehten Karte. Werden die Ecken
   „über Kreuz“ angetippt, verbindet der Editor sie der Reihe nach (mit
   Hinweis). Bäume als Kreis (Mittelpunkt + Radius): Das Werkzeug bleibt
-  gewählt, jeder Tipp setzt den nächsten Baum, so groß wie der zuletzt
-  gesetzte (auch nach „Rückgängig“); „Fertig“ beendet das Setzen. In einer
-  engen Reihe zählt jeder Tipp – auch einer auf den Griffen des eben
-  gesetzten Baums. Zaun und Hecke als Linie: Punkte antippen, „Linie fertig“
-  (Speicherform `art: "linie"`, offene Punktfolge).
-- Beim Zeichnen zoomt ein Doppeltipp die Karte nicht; ein Tipp (fast) auf den
-  zuletzt gesetzten Punkt oder Baum zählt nicht – bei Bäumen auch der zweite
-  Tipp eines Doppeltipps mit etwas verrutschtem Finger (ein versehentlicher
-  Doppeltipp setzt also nichts doppelt). Ecken dürfen dagegen schnell
-  nacheinander und nah beieinander liegen. Was keine Fläche ergibt, wird nicht
-  angelegt – ein „Rechteck“ aus zwei Tipps auf gleicher Höhe, eine Fläche aus
-  Ecken auf einer Linie; die Leiste sagt dann, was zu tun ist.
+  gewählt, jeder Tipp setzt den nächsten Baum, so groß wie der Baum, dessen
+  Größe zuletzt gesetzt oder geändert wurde (auch nach „Rückgängig“ – ein
+  zurückgenommener Name ändert daran nichts); „Fertig“ beendet das Setzen.
+  In einer engen Reihe zählt jeder Tipp – auch zügig getippt und auch einer
+  auf den Griffen des eben gesetzten Baums; ein kleiner Fingerzug an diesen
+  Griffen setzt dagegen keinen weiteren Baum. Zaun und Hecke als Linie:
+  Punkte antippen, „Linie fertig“ (Speicherform `art: "linie"`, offene
+  Punktfolge).
+- Beim Zeichnen zoomt ein Doppeltipp die Karte nicht – auch nicht der, mit
+  dem eine Form fertig wird. Ein Tipp (fast) auf den zuletzt gesetzten Punkt
+  oder Baum zählt nicht – bei Bäumen auch der zweite Tipp eines Doppeltipps
+  mit etwas verrutschtem Finger (bis 12 Bildpunkte daneben, binnen 0,3 s; ein
+  versehentlicher Doppeltipp setzt also nichts doppelt). Ecken dürfen dagegen
+  schnell nacheinander und nah beieinander liegen. Wer mit Absicht so nah an
+  die vorige Ecke tippt (eine sehr kleine Form), bekommt einen Hinweis:
+  vorher hineinzoomen. Ein Tipp auf die erste Ecke schließt eine frei
+  gezeichnete Fläche (wie „Fläche fertig“); bei einer Linie ist er ein
+  weiterer Punkt – ein Zaun darf rundherum gehen. Was keine Fläche ergibt,
+  wird nicht angelegt – ein „Rechteck“ aus zwei Tipps auf gleicher Höhe, eine
+  Fläche aus Ecken auf einer Linie; die Leiste sagt dann, was zu tun ist.
+- Doppelklicks aus Gewohnheit: Rückt nach einem Klick ein anderer Knopf an
+  dieselbe Stelle (etwa „Schließen“ nach „Fertig“), trifft ihn der zweite
+  Klick eines Doppelklicks nicht; ein Doppelklick auf einen Typ wählt ihn
+  (statt ihn gleich wieder abzuwählen). Zweimal derselbe Knopf – etwa
+  „Rückgängig“ – zählt zweimal. Als Doppelklick gilt ein zweiter Klick binnen
+  0,5 s und höchstens 12 Bildpunkte neben dem ersten.
 - Bearbeiten: Objekt antippen → ziehbare Griffe als native MapLibre-Marker:
   Ecken verschieben (ein Rechteck bleibt dabei ein Rechteck), an den kleinen
   Punkten zwischen zwei Ecken eine neue Ecke herausziehen, eine Ecke antippen
   und „Ecke löschen“, bei Bäumen den Radius ändern, eine Fläche am Pfeil über
-  ihr drehen (ist darüber kein Platz, steht der Pfeil darunter). Nach „Ecke
-  löschen“ bleibt der Knopf ausgegraut an seinem Platz, bis die nächste Ecke
-  angetippt ist: Ein zweiter Klick oder ein zweites Entf löscht nie die ganze
-  Fläche. Das Etikett mit Fläche, Durchmesser oder Länge ist zugleich der
+  ihr drehen (ist darüber kein Platz, steht der Pfeil darunter; ändern Leiste
+  oder Flächenbilanz ihre Höhe, rückt er mit). Nach „Ecke löschen“ bleibt der
+  Knopf ausgegraut an seinem Platz, bis die nächste Ecke angetippt ist: Ein
+  zweiter Klick oder ein zweites Entf löscht nie die ganze Fläche. Wird die
+  Fläche danach anders geändert (etwa verschoben), verschwinden Knopf und
+  Hinweis, und Entf löscht wieder wie gewohnt das ausgewählte Objekt. Das
+  Etikett mit Fläche, Durchmesser oder Länge ist zugleich der
   Griff zum Verschieben (eine „Pille“); bei einer Linie steht es neben ihr –
   bei einer geraden zur Mitte des Grundstücks hin (ein Zaun an der Grenze hat
   es innen) –, aber nie unter der Werkzeugleiste, den runden Knöpfen oder der
@@ -74,10 +91,13 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   der Typ umstellen lässt (innerhalb derselben Art: aus der Terrasse wird ein
   Weg, aus der Hecke ein Zaun) und das Objekt einen Namen bekommt (höchstens
   40 Zeichen, gespeichert als `name`). Der Name steht dann auf dem Etikett,
-  z. B. „Kräuterbeet · 12 m²“ – ein langer gekürzt auf 20 Zeichen („…“).
-  Enter speichert den Namen; am Rechner bleibt man dabei im Feld (die
-  Rücktaste wirkt dann weiter auf den Namen, nicht auf das Objekt), am Handy
-  geht die Tastatur zu. Gespeichert wird der Name auch, wenn man das Feld gar
+  z. B. „Kräuterbeet · 12 m²“ – ein langer gekürzt auf 20 Zeichen („…“;
+  gezählt werden ganze Zeichen, ein Emoji ist eines). Enter speichert den
+  Namen; am Rechner bleibt man dabei im Feld (die Rücktaste wirkt dann weiter
+  auf den Namen, nicht auf das Objekt), am Handy und Tablet geht die Tastatur
+  zu – und eine angesteckte Tastatur löscht danach mit Rücktaste oder Entf
+  nicht versehentlich das Objekt (erst nach dem nächsten Tipp wieder). Esc im
+  Namensfeld beendet die Bearbeitung wie „Fertig“. Gespeichert wird der Name auch, wenn man das Feld gar
   nicht verlässt – etwa beim Anfassen eines Griffs, beim Neuladen der Seite
   oder beim Wechsel in eine andere App.
 - Rückgängig und Wiederholen: zwei runde Knöpfe über der Werkzeugleiste, am
@@ -87,7 +107,7 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Weitere Tasten: Esc beendet Zeichnen oder Bearbeiten, Entf löscht das
   ausgewählte Objekt – oder die angetippte Ecke (eine festgehaltene Taste nur
   einmal). Die Tasten wirken auch, solange das Auswahlfeld für den Typ aktiv
-  ist – nur im Namensfeld gelten sie dem Text.
+  ist – nur im Namensfeld gelten sie dem Text (außer Esc).
 - „Restfläche als Rasen": füllt den noch freien Teil des Grundstücks
   (Grundstück minus alle anderen Flächen) mit Rasen – und dieser „Rest-Rasen“
   rechnet mit: Sobald etwas eingezeichnet, verschoben oder gelöscht wird,
@@ -107,8 +127,10 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Grundstück neu ein – außer man hat die Karte inzwischen selbst verschoben
   (das gilt für Gärten aus der Liste wie nach „Garten erfassen“). Beim
   Einpassen bleibt unten so viel frei, wie die Werkzeugleiste beim Bearbeiten
-  braucht (mit der Zeile „Typ / Name“) – so liegt auch ein Objekt am unteren
-  Rand des Grundstücks nicht unter der Leiste. Ausnahme, noch offen: Im
+  höchstens braucht – mit der Zeile „Typ / Name“, dem Knopf „Ecke löschen“,
+  dem längsten Hinweis und den runden Knöpfen darüber, dazu etwas Rand
+  (`GRIFF_RAND_PX` in `main.js`). So liegen auch die Griffe eines Objekts am
+  unteren Rand des Grundstücks frei. Ausnahme, noch offen: Im
   Querformat am Handy ist die Leiste beim Bearbeiten dafür zu hoch; sie
   verdeckt dann den Süden des Grundstücks (kommt mit der Überarbeitung der
   Handy-Bedienung; der Test `zeichnen` vermerkt es als „HINWEIS (offen)“).
@@ -156,14 +178,19 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Zaun und Hecke (Linien) und Namen an den Objekten gibt. Gärten und Dateien
   der Version 2 werden weiter gelesen, gespeichert wird immer Version 3. So
   lehnt eine ältere Fassung der App (etwa in einem Browserfenster, das seit
-  dem letzten Update offen ist) einen neueren Garten ab, statt Zaun und Hecke
-  stillschweigend wegzulassen.
+  dem letzten Update offen ist) einen neueren Garten beim Öffnen ab, statt
+  Zaun und Hecke stillschweigend wegzulassen. Hat ein solches Fenster den
+  Garten aber schon offen, überschreibt es ihn bei seiner nächsten Änderung
+  noch mit seinem älteren Stand – so wie sich zwei offene Fenster auch sonst
+  gegenseitig überschreiben.
 
 **Schritt 3b ist begonnen – Automatische Bestandsaufnahme:**
 
 - Im (leeren) Editor „Automatisch erfassen": amtliche Gebäude (ALKIS,
   Objektart `ave:GebaeudeBauwerk`) werden als Haus eingetragen und die
-  Restfläche als Rasen ergänzt. Alles bleibt editierbar.
+  Restfläche als Rasen ergänzt. Alles bleibt editierbar. Kommt die Antwort
+  des Katasters erst, während schon gezeichnet wird, bleibt die angefangene
+  Zeichnung; „Rückgängig“ nimmt Haus und Rest-Rasen in einem Schritt zurück.
 - Logik in `src/bestand.js` (WFS-Abruf, GML auslesen, EPSG:25832 → Lat/Lon).
 
 **Geplant (jeweils als eigener, späterer Schritt):**
@@ -346,18 +373,27 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   in verschiedenen Fenstergrößen – das Grundstück liegt nach dem Öffnen neben
   oder unter ihr, nie von ihr verdeckt; die amtliche Fläche.
 - `zeichnen` prüft die Werkzeuge des Editors – ohne Netz, an einem erfundenen
-  Grundstück (40 m × 30 m), das als Garten im Speicher liegt: Rückgängig und
-  Wiederholen (Knöpfe und Tastatur), Bäume nacheinander, Drehen, Rechtecke
-  (auch auf gedrehter Karte), neue Ecken und Ecken löschen, über Kreuz
-  Gezeichnetes (auch aus Gärten von früher), Typ und Name (ein Name geht
-  nicht verloren, wenn das Feld nicht verlassen wird – auch nicht beim
-  Neuladen oder Wechsel in eine andere App; lange Namen gekürzt), Zaun und
-  Hecke (auch mit neuem Typ oder langem Namen genau verschieben); Bäume in
-  enger Reihe und mit Doppeltipp, Ecken löschen ohne Versehen (zweites Entf,
-  Doppelklick, festgehaltene Taste), Formen ohne Fläche, was ein Tipp neben
-  einer Linie wählt; ein Zaun an jeder Grundstücksgrenze (Desktop, Handy
-  hochkant und quer); am Handy Größen, Lage und Eingabe, die höhere Leiste
-  beim Bearbeiten – und das Drehen des Handys.
+  Grundstück (40 m × 30 m, einmal auch 30 m × 30 m), das als Garten im
+  Speicher liegt: Rückgängig und Wiederholen (Knöpfe und Tastatur), Bäume
+  nacheinander (die Größe des nächsten Baums auch nach „Rückgängig“), Drehen
+  (ein kleiner Zug dreht wenig – auch nachdem Leiste oder Flächenbilanz ihre
+  Höhe geändert haben), Rechtecke (auch auf gedrehter Karte), neue Ecken und
+  Ecken löschen, über Kreuz Gezeichnetes (auch aus Gärten von früher), Typ
+  und Name (ein Name geht nicht verloren, wenn das Feld nicht verlassen wird
+  – auch nicht beim Neuladen oder Wechsel in eine andere App; lange Namen
+  gekürzt, auch mit Emojis; Enter und Esc im Namensfeld, auch am Tablet mit
+  Tastatur), Zaun und Hecke (auch mit neuem Typ oder langem Namen genau
+  verschieben); Bäume in enger Reihe, zügig getippt und mit Doppeltipp,
+  kleine Fingerzüge an ihren Griffen; Ecken löschen ohne Versehen (zweites
+  Entf, Doppelklick, festgehaltene Taste); Doppelklicks aus Gewohnheit auf
+  Knöpfe; eine Fläche an ihrer ersten Ecke schließen; Formen ohne Fläche und
+  Tipps zu nah an der vorigen Ecke (mit Hinweis); was ein Tipp neben einer
+  Linie wählt; „Automatisch erfassen“, während schon gezeichnet wird (die
+  Antwort des Katasters ist dabei nachgestellt); ein Zaun an jeder
+  Grundstücksgrenze (Desktop, Handy hochkant und quer); die Griffe eines
+  Objekts am Südrand liegen frei (am Desktop in drei Fenstergrößen, am
+  Handy); am Handy Größen, Lage und Eingabe, die höhere Leiste beim
+  Bearbeiten, die aufgeklappte Flächenbilanz – und das Drehen des Handys.
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
   gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, weder
   Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche

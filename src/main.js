@@ -108,6 +108,13 @@ const ADRESSE_NAH_METER = 100;
 // käme er nicht zustande.
 const SICHERUNG_FREIGABE_MS = 60000;
 
+// Beim Öffnen eines Gartens rückt die Karte das Grundstück über die
+// Werkzeugleiste – mit so viel Abstand (Bildpunkte) zu ihr und den runden
+// Knöpfen über ihr. Dann liegen auch die Griffe eines Objekts am unteren Rand
+// des Grundstücks frei (eine Ecke ragt gut 9 Bildpunkte über ihre Stelle
+// hinaus).
+const GRIFF_RAND_PX = 14;
+
 // -------------------------------------------------------------------------
 // 2. Karte aufbauen
 // -------------------------------------------------------------------------
@@ -740,13 +747,16 @@ function passeKarteEin(parcels) {
   const hoehe = map.getContainer().clientHeight;
 
   // Diese Ränder des Bilds bleiben in jedem Fall frei – unten so viel, wie
-  // die Werkzeugleiste braucht, samt den beiden runden Knöpfen („Rückgängig“,
-  // „Wiederholen“), die über ihrer rechten Ecke schweben (gut 50 px). Höchstens
-  // aber gut die Hälfte des Bilds – sonst bliebe für das Grundstück kaum
-  // Platz (Handy im Querformat).
+  // die Werkzeugleiste braucht, während ein Objekt bearbeitet wird (dann ist
+  // sie am höchsten), samt den beiden runden Knöpfen („Rückgängig“,
+  // „Wiederholen“), die über ihrer rechten Ecke schweben – und noch ein
+  // wenig Abstand für die Griffe (GRIFF_RAND_PX). Sonst lägen die Griffe
+  // eines Objekts am unteren Rand des Grundstücks beim Bearbeiten unter der
+  // Leiste. Höchstens aber gut die Hälfte des Bilds – sonst bliebe für das
+  // Grundstück kaum Platz (Handy im Querformat).
   const raender = {
     top: 40,
-    bottom: Math.min(leistenHoeheBeimBearbeiten() + 60, hoehe * 0.55),
+    bottom: Math.min(editor.platzFuerLeiste() + GRIFF_RAND_PX, hoehe * 0.55),
     left: 30,
     right: 30,
   };
@@ -781,23 +791,6 @@ function passeKarteEin(parcels) {
   // Passt das Grundstück gar nicht aufs Bild, wenigstens seine Mitte zeigen.
   map.jumpTo(kamera || { center: rahmen.getCenter(), zoom: ADDRESS_ZOOM });
   eingepasst = parcels;
-}
-
-// Wie hoch die Werkzeugleiste des Editors wird, sobald ein Objekt ausgewählt
-// ist: Dann kommt die Zeile „Typ / Name“ dazu. So viel Platz bekommt sie beim
-// Einpassen gleich – sonst lägen die Griffe eines Objekts am unteren Rand des
-// Grundstücks beim Bearbeiten unter der Leiste. (Gemessen wird mit der Zeile,
-// die dafür kurz eingeblendet wird. Der Browser zeichnet dazwischen nicht –
-// zu sehen ist davon nichts.)
-function leistenHoeheBeimBearbeiten() {
-  const leiste = document.getElementById("ed-toolbar");
-  if (!leiste) return 0;
-  const zeile = document.getElementById("ed-eigenschaften");
-  const warVersteckt = !!zeile && zeile.hidden;
-  if (warVersteckt) zeile.hidden = false;
-  const hoehe = leiste.offsetHeight;
-  if (warVersteckt) zeile.hidden = true;
-  return hoehe;
 }
 
 // Wird das Handy gedreht (oder das Fenster größer oder kleiner), passt die

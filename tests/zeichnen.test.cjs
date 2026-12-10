@@ -8,20 +8,28 @@
 //      die Tastatur (Strg + Z, Strg + Y); dazu der Hinweis, wenn der
 //      Rest-Rasen wegfällt, weil nichts mehr frei ist.
 //   B  Bäume nacheinander setzen; der nächste Baum wird so groß wie der
-//      letzte (auch nach „Rückgängig“). Auch in einer engen Reihe zählt jeder
-//      Tipp – selbst auf den Griffen des eben gesetzten Baums; ein Doppeltipp
-//      setzt keinen zweiten Baum und zoomt nicht.
+//      letzte (auch nach „Rückgängig“ – ob der Baum dabei ausgewählt ist
+//      oder nicht; ein zurückgenommener Name ändert daran nichts). Auch in
+//      einer engen Reihe zählt jeder Tipp – selbst auf den Griffen des eben
+//      gesetzten Baums und zügig getippt; ein Doppeltipp setzt keinen
+//      zweiten Baum und zoomt nicht, ein kleiner Fingerzug an einem Griff
+//      auch nicht.
 //   R  Drehen am Dreh-Griff; ein Rechteck bleibt beim Ziehen einer Ecke ein
 //      Rechteck; auf einer gedrehten Karte steht ein neues Rechteck gerade.
+//      Ein kleiner Zug am Dreh-Griff dreht wenig – auch nachdem Leiste oder
+//      Flächenbilanz ihre Höhe geändert haben.
 //   E  Neue Ecken herausziehen, Ecken antippen und löschen (auch mit Entf).
 //      Ein zweites Entf, ein Doppelklick oder eine festgehaltene Taste löscht
-//      nur diese eine Ecke – nie die ganze Fläche.
+//      nur diese eine Ecke – nie die ganze Fläche. Nach der nächsten Änderung
+//      wirkt Entf wieder wie gewohnt.
 //   F  Über Kreuz angetippte Ecken werden der Reihe nach verbunden; ein
 //      Garten von früher mit über Kreuz gezeichneter Fläche rechnet richtig.
 //   N  Typ umstellen und Namen geben (auch: ein Name geht nicht verloren,
 //      wenn das Feld nicht verlassen wird – auch nicht beim Neuladen oder
 //      beim Wechsel in eine andere App). Lange Namen stehen gekürzt auf dem
-//      Etikett. Nach Enter wirkt die Rücktaste weiter auf den Namen.
+//      Etikett – nach ganzen Zeichen, auch bei Emojis. Nach Enter wirkt die
+//      Rücktaste weiter auf den Namen; Esc im Namensfeld beendet die
+//      Bearbeitung.
 //   L  Zaun und Hecke als Linien: zeichnen, antippen, bearbeiten, Länge in
 //      der Flächenbilanz. Mit Namen oder neuem Typ lässt sich eine Linie
 //      genau verschieben; an der Grundstücksgrenze steht ihr Etikett innen
@@ -30,17 +38,35 @@
 //   Z  Was keine Fläche ergibt, wird nicht angelegt: ein Rechteck aus einer
 //      Linie, eine Fläche aus Ecken auf einer Linie, ein Punkt doppelt.
 //      Ecken, die schnell nacheinander und nah beieinander gesetzt werden,
-//      zählen aber alle (sie sind kein Doppeltipp).
+//      zählen aber alle (sie sind kein Doppeltipp). Ein Tipp mit Absicht zu
+//      nah an der vorigen Ecke bekommt einen Hinweis (hineinzoomen).
+//   S  Ein Tipp auf die erste Ecke schließt eine Fläche (wie „Fläche
+//      fertig“); bei einer Linie ist er ein weiterer Punkt.
+//   Q  Doppelklicks und Doppeltipps aus Gewohnheit: Der zweite Klick trifft
+//      nicht den Knopf, der an die Stelle des ersten gerückt ist („Fläche
+//      fertig“, „Fertig“, „Linie fertig“), schaltet einen eben gewählten Typ
+//      nicht gleich wieder aus und zoomt nach dem Abschluss eines Rechtecks
+//      nicht; zweimal „Rückgängig“ zählt zweimal.
+//   V  „Automatisch erfassen“: Die Antwort des Katasters kommt erst, während
+//      schon gezeichnet wird – die Zeichnung bleibt (Antwort nachgestellt).
 //   H  Dasselbe am Handy: Größen, Lage, Eingabe; Bäume in enger Reihe; ein
 //      Zaun an der Grundstücksgrenze; die höhere Leiste beim Bearbeiten
-//      verdeckt das Grundstück nicht.
+//      verdeckt das Grundstück nicht; die aufgeklappte Flächenbilanz
+//      verdeckt keinen Griff.
+//   G  Tablet mit Tastatur: Nach Enter im Namensfeld löscht die Rücktaste
+//      nicht das Objekt.
+//   A  Beim Öffnen wird das Grundstück so eingepasst, dass die Griffe eines
+//      Objekts am Südrand beim Bearbeiten frei liegen – nicht unter der
+//      Leiste oder den runden Knöpfen (am Desktop in drei Fenstergrößen und
+//      am Handy mit einem quadratischen Grundstück).
 //   D  Handy drehen: Das Grundstück wird neu eingepasst – außer man hat die
 //      Karte selbst verschoben. Quer: ein Zaun an der Grundstücksgrenze.
 //
 // Der Test braucht kein Netz: Luftbild und Kataster sind blockiert, die
-// Adresssuche ist nachgestellt. Geprüft wird an einem erfundenen Grundstück
-// (40 m × 30 m), das vorab als Garten im Speicher liegt und aus „Meine
-// Gärten“ geöffnet wird – das Kataster wird dabei nicht gefragt.
+// Adresssuche ist nachgestellt (ebenso die eine Antwort des Katasters in
+// Teil V). Geprüft wird an einem erfundenen Grundstück (40 m × 30 m, in
+// Teil A auch 30 m × 30 m), das vorab als Garten im Speicher liegt und aus
+// „Meine Gärten“ geöffnet wird – das Kataster wird dabei nicht gefragt.
 //
 // Stellen auf der Karte werden in Metern auf diesem Grundstück angegeben
 // (x nach Osten 0 … 40, y nach Norden 0 … 30) und über die Maße des
@@ -72,6 +98,17 @@ const OST0 = 451000, NORD0 = 5744500;
 const BREITE = 40, TIEFE = 30;
 const FLURSTUECK = { id: 'TEST-0001', info: 'Flurstück 1, Flur 1, Gemarkung Probe', lage: 'Probeweg 1', amtlicheFlaeche: 1203, ring25832: [[OST0, NORD0], [OST0 + BREITE, NORD0], [OST0 + BREITE, NORD0 + TIEFE], [OST0, NORD0 + TIEFE], [OST0, NORD0]] };
 const garten = (objekte = [], mehr = {}) => ({ format: 'gruenriss-garten', version: 2, id: 'g-probe', name: 'Probegarten', geaendert: 1765000000000, flurstuecke: [kopie(FLURSTUECK)], objekte, ...mehr });
+// Ein quadratisches Grundstück (30 m × 30 m) als eigener Garten (Teil A).
+const QUADRAT = { ...FLURSTUECK, id: 'TEST-0002', lage: 'Probeweg 2', amtlicheFlaeche: 900, ring25832: [[OST0, NORD0], [OST0 + 30, NORD0], [OST0 + 30, NORD0 + 30], [OST0, NORD0 + 30], [OST0, NORD0]] };
+const quadratGarten = () => garten([], { id: 'g-quadrat', name: 'Quadratgarten', flurstuecke: [kopie(QUADRAT)] });
+
+// Die nachgestellte Antwort des Katasters auf „Automatisch erfassen“ (Teil
+// V): ein Gebäude, 10 m × 8 m, bei x 5 … 15 und y 5 … 13 auf dem Grundstück.
+const GEBAEUDE_GML =
+  '<?xml version="1.0"?><wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:ave="urn:ave">' +
+  '<wfs:member><ave:GebaeudeBauwerk><ave:geometrie><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>' +
+  `${OST0 + 5} ${NORD0 + 5} ${OST0 + 15} ${NORD0 + 5} ${OST0 + 15} ${NORD0 + 13} ${OST0 + 5} ${NORD0 + 13} ${OST0 + 5} ${NORD0 + 5}` +
+  '</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></ave:geometrie></ave:GebaeudeBauwerk></wfs:member></wfs:FeatureCollection>';
 
 // Texte der App, die hier wörtlich geprüft werden.
 const HINWEIS_ZURUECK = 'Die letzte Änderung ist zurückgenommen.';
@@ -88,7 +125,9 @@ const HINWEIS_ZWEI_PUNKTE = 'Eine Linie braucht mindestens zwei Punkte.';
 const HINWEIS_ENTWIRRT = 'Die Ecken waren über Kreuz angetippt – sie sind jetzt der Reihe nach verbunden.';
 const HINWEIS_ECKE_GELOESCHT = 'Ecke gelöscht – „Rückgängig“ holt sie zurück. Weitere Ecke antippen, um auch sie zu löschen.';
 const HINWEIS_ECKE_GELOESCHT_DREIECK = 'Ecke gelöscht – „Rückgängig“ holt sie zurück. Eine Fläche braucht mindestens drei Ecken.';
-const HINWEIS_RECHTECK_SCHRAEG = 'Für ein Rechteck die schräg gegenüberliegende Ecke antippen.';
+const HINWEIS_RECHTECK_SCHRAEG = 'Für ein Rechteck die schräg gegenüberliegende Ecke antippen – für sehr schmale Flächen vorher hineinzoomen.';
+const HINWEIS_ZU_NAH_ECKE = 'Zu nah an der letzten Ecke – für so kleine Formen vorher hineinzoomen.';
+const HINWEIS_ZU_NAH_PUNKT = 'Zu nah am letzten Punkt – für so kurze Stücke vorher hineinzoomen.';
 const HINWEIS_AUF_EINER_LINIE = 'Die Ecken liegen auf einer Linie – tippe noch eine Ecke daneben an.';
 // Die Flächen-Typen in der Reihenfolge der App (src/typen.js).
 const FLAECHEN_TYPEN = ['haus', 'gartenhaus', 'gewaechshaus', 'carport', 'stellplatz', 'terrasse', 'weg', 'pool', 'beet', 'rasen'];
@@ -111,12 +150,23 @@ const zahl = (text) => parseInt(String(text).replace(/\./g, '').replace(/[^\d-]/
 // „⌀ 9,9 m“ -> 9.9
 const kommazahl = (text) => parseFloat(String(text).replace(/\./g, '').replace(/[^\d,]/g, '').replace(',', '.'));
 const etwa = (a, b, spiel = 1) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= spiel;
+// Derselbe Text – die Zahlen darin aber nur ungefähr (auf ± spiel genau),
+// z. B. „Zaun · 49,9 m“ statt „Zaun · 50 m“. Für Längen von Linien, deren
+// Punkte angetippt wurden: Der Browser meldet einen Tipp auf ganze
+// Bildpunkte, jeder Punkt liegt also bis zu einem Bildpunkt neben der
+// gemeinten Stelle (am Desktop gut 7 cm, am Handy gut 12 cm).
+const fastGleich = (text, soll, spiel = 0.2) => {
+  const zahlen = /\d+(?:\.\d{3})*(?:,\d+)?/g;
+  const ist = String(text).match(zahlen) || []; const gemeint = String(soll).match(zahlen) || [];
+  return String(text).replace(zahlen, '#') === String(soll).replace(zahlen, '#') && ist.length === gemeint.length && ist.every((z, i) => etwa(kommazahl(z), kommazahl(gemeint[i]), spiel));
+};
 // Überlappen sich zwei Rechtecke { l, o, r, u }?
 const ueberlappt = (a, b) => !!a && !!b && a.l < b.r && b.l < a.r && a.o < b.u && b.o < a.u;
 const texte = (werte) => werte.map((w) => w.text).join(', ');
 // Ein Name, wie er auf dem Etikett steht: höchstens 20 Zeichen, ein längerer
-// endet mit „…“ (wie in der App, src/editor.js).
-const kurz = (name) => (name.length > 20 ? name.slice(0, 19).trimEnd() + '…' : name);
+// endet mit „…“ (wie in der App, src/editor.js – gezählt nach ganzen
+// Zeichen, ein Emoji ist eines).
+const kurz = (name) => { const z = Array.from(name); return z.length > 20 ? z.slice(0, 19).join('').trimEnd() + '…' : name; };
 const abstand = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 // Der Winkel an jeder Ecke eines geschlossenen Rings (in Grad).
 const eckWinkel = (ring) => {
@@ -241,20 +291,21 @@ async function neueSeite(browser, optionen = {}) {
   // Meter auf dem Grundstück -> Bildpunkte. Berechnet aus den vier
   // Seitenlängen des Grundstücks (sie stehen an den Seitenmitten). Nur
   // aufrufen, solange kein Objekt ausgewählt ist (sonst kämen dessen
-  // Seitenlängen dazu) und die Karte ruht.
-  page.messeGrundstueck = async () => {
+  // Seitenlängen dazu) und die Karte ruht. (Breite und Tiefe: wie groß das
+  // Grundstück ist – sonst das übliche, 40 m × 30 m.)
+  page.messeGrundstueck = async (breite = BREITE, tiefe = TIEFE) => {
     const s = await page.seiten();
     if (s.length !== 4) throw new Error(`Erwartet: die 4 Seitenlängen des Grundstücks – gefunden: ${s.length}`);
     const nachX = [...s].sort((a, b) => a.x - b.x); const nachY = [...s].sort((a, b) => a.y - b.y);
     const links = nachX[0]; const rechts = nachX[3]; const oben = nachY[0]; const unten = nachY[3];
     const mitte = { x: (links.x + rechts.x + oben.x + unten.x) / 4, y: (links.y + rechts.y + oben.y + unten.y) / 4 };
-    const ex = { x: (rechts.x - links.x) / BREITE, y: (rechts.y - links.y) / BREITE };
-    const ey = { x: (oben.x - unten.x) / TIEFE, y: (oben.y - unten.y) / TIEFE };
-    page.px = (x, y) => [mitte.x + (x - BREITE / 2) * ex.x + (y - TIEFE / 2) * ey.x, mitte.y + (x - BREITE / 2) * ex.y + (y - TIEFE / 2) * ey.y];
+    const ex = { x: (rechts.x - links.x) / breite, y: (rechts.y - links.y) / breite };
+    const ey = { x: (oben.x - unten.x) / tiefe, y: (oben.y - unten.y) / tiefe };
+    page.px = (x, y) => [mitte.x + (x - breite / 2) * ex.x + (y - tiefe / 2) * ey.x, mitte.y + (x - breite / 2) * ex.y + (y - tiefe / 2) * ey.y];
     page.pxJeMeter = Math.hypot(ex.x, ex.y);
     // … und umgekehrt: Bildpunkte -> Meter auf dem Grundstück.
     const det = ex.x * ey.y - ey.x * ex.y;
-    page.inMetern = (px, py) => { const dx = px - mitte.x; const dy = py - mitte.y; return [BREITE / 2 + (dx * ey.y - ey.x * dy) / det, TIEFE / 2 + (ex.x * dy - dx * ex.y) / det]; };
+    page.inMetern = (px, py) => { const dx = px - mitte.x; const dy = py - mitte.y; return [breite / 2 + (dx * ey.y - ey.x * dy) / det, tiefe / 2 + (ex.x * dy - dx * ex.y) / det]; };
   };
   // Auf eine Stelle des Grundstücks tippen (in Metern).
   page.tippeMeter = (x, y) => { const [px, py] = page.px(x, y); return page.tippeAuf(px, py); };
@@ -287,12 +338,13 @@ async function saeen(page, gaerten) {
   }, gaerten);
 }
 
-// Den Probegarten aus „Meine Gärten“ öffnen und das Grundstück ausmessen.
-async function oeffneGarten(page, gaerten = [garten()]) {
+// Den Probegarten (oder einen anderen Garten dieses Namens) aus „Meine
+// Gärten“ öffnen und das Grundstück ausmessen.
+async function oeffneGarten(page, gaerten = [garten()], name = 'Probegarten', breite = BREITE, tiefe = TIEFE) {
   await saeen(page, gaerten);
   await page.goto(URL_APP); await page.waitForTimeout(1200);
-  await page.tippe('.garten__oeffnen:has-text("Probegarten")'); await page.warteAufEditor(); await page.waitForTimeout(300);
-  await page.messeGrundstueck();
+  await page.tippe(`.garten__oeffnen:has-text("${name}")`); await page.warteAufEditor(); await page.waitForTimeout(300);
+  await page.messeGrundstueck(breite, tiefe);
 }
 
 // -------------------------------------------------------------------------
@@ -877,12 +929,12 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippe('#ed-finish'); await page.waitForTimeout(400);
     const zaun = (await page.garten()).objekte.find((o) => o.typ === 'zaun');
     const pille = await page.pille(); const seiten = (await page.seiten()).map((s) => s.text);
-    pruefe('L1 „Linie fertig“: Der Zaun ist gespeichert (eine offene Linie aus 3 Punkten); sein Etikett nennt Typ und Länge (32 m + 18 m = 50 m), an den Abschnitten stehen ihre Längen', !!zaun && zaun.art === 'linie' && zaun.coords.length === 3 && !!pille && pille.text === 'Zaun · 50 m' && seiten.includes('32 m') && seiten.includes('18 m'), `${pille && pille.text} | ${seiten.join(', ')}`);
+    pruefe('L1 „Linie fertig“: Der Zaun ist gespeichert (eine offene Linie aus 3 Punkten); sein Etikett nennt Typ und Länge (32 m + 18 m = 50 m), an den Abschnitten stehen ihre Längen', !!zaun && zaun.art === 'linie' && zaun.coords.length === 3 && !!pille && fastGleich(pille.text, 'Zaun · 50 m') && seiten.some((t) => fastGleich(t, '32 m')) && seiten.some((t) => fastGleich(t, '18 m')), `${pille && pille.text} | ${seiten.join(', ')}`);
     pruefe('L1 … zum Bearbeiten: 3 Punkte, 2 Punkte für neue Ecken, kein Dreh-Griff (eine Linie dreht man an ihren Punkten) – die Leiste sagt es', (await page.ecken()).length === 3 && (await page.zwischen()).length === 2 && !(await page.dreh()) && (await page.hinweis()) === HINWEIS_LINIE_GRIFFE, `„${await page.hinweis()}“`);
     const b = await page.bilanz();
-    pruefe('L1 Die Flächenbilanz nennt den Zaun mit seiner Länge – an den Flächen ändert er nichts (der Rest-Rasen bleibt 1.200 m²)', b.zusatz === 'Zaun 50 m' && b.qm.gruen === 1200 && (await page.werte()).some((w) => w.text === '1.200 m²'), `${b.zusatz} | ${JSON.stringify(b.qm)}`);
+    pruefe('L1 Die Flächenbilanz nennt den Zaun mit seiner Länge – an den Flächen ändert er nichts (der Rest-Rasen bleibt 1.200 m²)', !!pille && b.zusatz === pille.text.replace(' · ', ' ') && b.qm.gruen === 1200 && (await page.werte()).some((w) => w.text === '1.200 m²'), `${b.zusatz} | ${JSON.stringify(b.qm)}`);
     const [lx, ly] = page.px(29, 6); // die Mitte des Zauns (25 m vom Anfang)
-    const lab32 = (await page.seiten()).find((s) => s.text === '32 m');
+    const lab32 = (await page.seiten()).find((s) => fastGleich(s.text, '32 m'));
     pruefe('L2 Das Etikett zum Verschieben steht neben der Mitte des Zauns, auf der Innenseite (über ihm); die Länge des Abschnitts steht auf der anderen Seite – nichts liegt auf der Linie', !!pille && Math.abs(pille.x - lx) <= 4 && pille.u < ly - 8 && !!lab32 && lab32.y > ly + 8, JSON.stringify({ pille, linie: [lx, ly].map(Math.round), lab32 }));
 
     // ---- antippen ----
@@ -894,7 +946,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.mouse.click(tx, ty + 30); await page.waitForTimeout(300);
     const weiter = { pille: await page.pille(), hinweis: await page.hinweis() };
     await page.keyboard.press('Escape'); await page.waitForTimeout(250);
-    pruefe('L3 Ein Tipp knapp neben den Zaun (6 Bildpunkte) wählt ihn – obwohl darunter der Rasen liegt', !!knapp && knapp.text === 'Zaun · 50 m', JSON.stringify(knapp));
+    pruefe('L3 Ein Tipp knapp neben den Zaun (6 Bildpunkte) wählt ihn – obwohl darunter der Rasen liegt', !!knapp && !!pille && knapp.text === pille.text, JSON.stringify(knapp));
     pruefe('L3 … ein Tipp ein Stück weiter weg (30 Bildpunkte) wählt den Rasen', !weiter.pille && weiter.hinweis.startsWith('Dieser Rasen füllt'), JSON.stringify(weiter));
 
     // ---- Entf und Strg + Z ----
@@ -902,13 +954,13 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.keyboard.press('Delete'); await page.waitForTimeout(300);
     const nachEntf = { zaun: (await page.garten()).objekte.some((o) => o.typ === 'zaun'), zusatz: (await page.bilanz()).zusatz };
     await page.keyboard.press('Control+z'); await page.waitForTimeout(300);
-    pruefe('L4 Entf löscht den ausgewählten Zaun (auch aus der Bilanz), Strg + Z holt ihn zurück', !nachEntf.zaun && nachEntf.zusatz === '' && (await page.garten()).objekte.some((o) => o.typ === 'zaun') && (await page.bilanz()).zusatz === 'Zaun 50 m', JSON.stringify(nachEntf));
+    pruefe('L4 Entf löscht den ausgewählten Zaun (auch aus der Bilanz), Strg + Z holt ihn zurück', !nachEntf.zaun && nachEntf.zusatz === '' && (await page.garten()).objekte.some((o) => o.typ === 'zaun') && (await page.bilanz()).zusatz === b.zusatz, JSON.stringify(nachEntf));
 
     // ---- eine Hecke aus zwei Punkten ----
     await page.tippe('.chip[data-typ="hecke"]'); await page.waitForTimeout(150);
     await page.tippeMeter(4, 27); await page.waitForTimeout(150); await page.tippeMeter(36, 27); await page.waitForTimeout(150);
     await page.tippe('#ed-finish'); await page.waitForTimeout(400);
-    pruefe('L5 Eine Hecke aus zwei Punkten: „Hecke · 32 m“, 2 Punkte, 1 Punkt für eine neue Ecke, keine Abschnittslängen (nur ein Abschnitt); in der Bilanz erst die Hecke, dann der Zaun', (await page.pille()).text === 'Hecke · 32 m' && (await page.ecken()).length === 2 && (await page.zwischen()).length === 1 && (await page.seiten()).length === 4 && (await page.bilanz()).zusatz === 'Hecke 32 m · Zaun 50 m', `${(await page.pille()).text} | ${(await page.bilanz()).zusatz}`);
+    pruefe('L5 Eine Hecke aus zwei Punkten: „Hecke · 32 m“, 2 Punkte, 1 Punkt für eine neue Ecke, keine Abschnittslängen (nur ein Abschnitt); in der Bilanz erst die Hecke, dann der Zaun', fastGleich((await page.pille()).text, 'Hecke · 32 m') && (await page.ecken()).length === 2 && (await page.zwischen()).length === 1 && (await page.seiten()).length === 4 && (await page.bilanz()).zusatz === (await page.pille()).text.replace(' · ', ' ') + ' · ' + b.zusatz, `${(await page.pille()).text} | ${(await page.bilanz()).zusatz}`);
     let e = await page.ecken();
     await page.mouse.click(e[0].x, e[0].y); await page.waitForTimeout(250);
     pruefe('L6 Eine Linie aus zwei Punkten verliert keinen mehr: kein „Ecke löschen“, die Leiste sagt warum', !(await page.knopf('#ed-ecke-weg')).da && (await page.hinweis()) === HINWEIS_ZWEI_PUNKTE, `„${await page.hinweis()}“`);
@@ -920,7 +972,10 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const el = await page.eigenschaften();
     await page.selectOption('#ed-typ', 'zaun'); await page.waitForTimeout(300);
     const zusatz = (await page.bilanz()).zusatz;
-    pruefe('L8 Bei einer Linie stehen nur Hecke und Zaun zur Wahl; umgestellt auf „Zaun“: Etikett und Bilanz ziehen mit', JSON.stringify(el.optionen) === '["hecke","zaun"]' && el.platzhalter === 'z. B. Thujahecke' && (await page.pille()).text.startsWith('Zaun · ') && kommazahl((await page.pille()).text) === laenge && /^Zaun [\d,]+ m$/.test(zusatz) && etwa(kommazahl(zusatz), 50 + laenge, 0.11), `${JSON.stringify(el.optionen)} | ${(await page.pille()).text} | ${zusatz}`);
+    // (Die Bilanz zählt beide Zäune zusammen: die Länge des ersten, wie sie
+    // auf seinem Etikett stand, plus die neue – drei auf 0,1 m gerundete
+    // Zahlen, daher ± 0,16 m.)
+    pruefe('L8 Bei einer Linie stehen nur Hecke und Zaun zur Wahl; umgestellt auf „Zaun“: Etikett und Bilanz ziehen mit', JSON.stringify(el.optionen) === '["hecke","zaun"]' && el.platzhalter === 'z. B. Thujahecke' && (await page.pille()).text.startsWith('Zaun · ') && kommazahl((await page.pille()).text) === laenge && /^Zaun [\d,]+ m$/.test(zusatz) && etwa(kommazahl(zusatz), kommazahl(pille.text) + laenge, 0.16), `${JSON.stringify(el.optionen)} | ${(await page.pille()).text} | ${zusatz}`);
 
     // ---- Esc beim Zeichnen ----
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
@@ -933,7 +988,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.reload(); await page.waitForTimeout(1200);
     await page.tippe('.garten__oeffnen:has-text("Probegarten")'); await page.warteAufEditor();
     const nachLaden = await page.werte();
-    pruefe('L10 Neu geladen: Beide Zäune sind noch da – mit ihren Längen', nachLaden.some((w) => w.text === 'Zaun · 50 m') && nachLaden.filter((w) => w.text.startsWith('Zaun · ')).length === 2, texte(nachLaden));
+    pruefe('L10 Neu geladen: Beide Zäune sind noch da – mit ihren Längen', nachLaden.some((w) => w.text === pille.text) && nachLaden.filter((w) => w.text.startsWith('Zaun · ')).length === 2, texte(nachLaden));
 
     // ---- eine Linie mit neuem Typ und mit langem Namen genau verschieben ----
     // Das Etikett einer Linie steht neben ihr – wie weit, hängt von seiner
@@ -1021,7 +1076,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippeMeter(4, 27); await page.waitForTimeout(200); await page.tippeMeter(36, 27); await page.waitForTimeout(200);
     await page.tap('#ed-finish'); await page.waitForTimeout(400);
     const zaun = await page.pille();
-    pruefe('H6 Handy: Zaun mit zwei Tipps und „Linie fertig“ – „Zaun · 32 m“, das Etikett ganz im Bild', !!zaun && zaun.text === 'Zaun · 32 m' && zaun.l >= 0 && zaun.r <= bild.width && zaun.o > (await page.rahmen('#bilanz')).u, JSON.stringify(zaun));
+    pruefe('H6 Handy: Zaun mit zwei Tipps und „Linie fertig“ – „Zaun · 32 m“, das Etikett ganz im Bild', !!zaun && fastGleich(zaun.text, 'Zaun · 32 m') && zaun.l >= 0 && zaun.r <= bild.width && zaun.o > (await page.rahmen('#bilanz')).u, JSON.stringify(zaun));
     await page.screenshot({ path: 'z9-handy-zeichnen.png' });
     await fertig(page);
 
@@ -1094,7 +1149,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippeMeter(5, 20); await page.waitForTimeout(300);
     const z3 = { hinweis: await page.hinweis(), fertigDa: (await page.knopf('#ed-finish')).da };
     await page.tippeMeter(15, 20); await page.waitForTimeout(300);
-    pruefe('Z3 Linie: Ein zweiter Tipp auf denselben Punkt zählt nicht (sonst entstünde ein Zaun ohne Länge) – erst ein Tipp daneben ist der zweite Punkt', z3.hinweis === '1 Punkt(e) – weiter tippen oder „Linie fertig“.' && !z3.fertigDa && (await page.hinweis()) === '2 Punkt(e) – weiter tippen oder „Linie fertig“.', JSON.stringify(z3));
+    pruefe('Z3 Linie: Ein zweiter Tipp auf denselben Punkt zählt nicht (sonst entstünde ein Zaun ohne Länge) – die Leiste sagt warum und was hilft; erst ein Tipp daneben ist der zweite Punkt', z3.hinweis === HINWEIS_ZU_NAH_PUNKT && !z3.fertigDa && (await page.hinweis()) === '2 Punkt(e) – weiter tippen oder „Linie fertig“.', JSON.stringify(z3));
     await page.keyboard.press('Escape'); await page.waitForTimeout(250);
 
     // ---- Fläche: Ecken schnell nacheinander und nah beieinander ----
@@ -1208,6 +1263,418 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
         }
         await page.screenshot({ path: `z${nr}-zaun-${seite.toLowerCase().replace('ü', 'ue')}.png` });
         await fertig(page);
+      }
+    });
+  }
+
+  // =======================================================================
+  // Teil 15: Doppelklicks, eine Fläche an ihrer ersten Ecke schließen,
+  // Tipps zu nah an der vorigen Ecke (Desktop)
+  // =======================================================================
+  await teil(15, 'Doppelklicks, erste Ecke, zu nahe Tipps (Desktop)', {}, async (page) => {
+    await oeffneGarten(page);
+    const offen = () => page.sichtbar('#ed-toolbar');
+    const objekte = async () => (await page.garten()).objekte;
+    const vom = async (typ) => (await objekte()).filter((o) => o.typ === typ);
+    const mitte = async (sel) => { const r = await page.rahmen(sel); return [(r.l + r.r) / 2, (r.o + r.u) / 2]; };
+    // Welcher Knopf liegt jetzt an dieser Stelle (seine id) – oder „Karte“?
+    const dort = (x, y) => page.evaluate(([a, b]) => { const e = document.elementFromPoint(a, b); const k = e && e.closest('button'); return k ? k.id || k.textContent.trim() : e && e.closest('.maplibregl-canvas-container') ? 'Karte' : e ? e.tagName : null; }, [x, y]);
+
+    // ---- Doppelklick auf „Fläche fertig“: An seine Stelle rückt „Schließen“ ----
+    await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(150);
+    await page.tippe('#ed-form-frei');
+    for (const [x, y] of [[3, 3], [9, 3], [9, 8]]) { await page.tippeMeter(x, y); await page.waitForTimeout(350); }
+    let [kx, ky] = await mitte('#ed-finish');
+    await page.mouse.dblclick(kx, ky); await page.waitForTimeout(700);
+    const q1 = { offen: await offen(), beete: (await vom('beet')).length, ausgewaehlt: !!(await page.pille()), dortJetzt: await dort(kx, ky) };
+    pruefe('Q1 Doppelklick auf „Fläche fertig“ (aus Gewohnheit): Das Beet ist angelegt und bleibt ausgewählt, der Editor bleibt offen – obwohl an der Stelle des Knopfs jetzt „Schließen“ steht', q1.offen && q1.beete === 1 && q1.ausgewaehlt && q1.dortJetzt === 'ed-close', JSON.stringify(q1));
+
+    // ---- Doppelklick auf „Fertig“ ----
+    [kx, ky] = await mitte('#ed-confirm');
+    await page.mouse.dblclick(kx, ky); await page.waitForTimeout(700);
+    const q2 = { offen: await offen(), ausgewaehlt: !!(await page.pille()), beete: (await vom('beet')).length, dortJetzt: await dort(kx, ky) };
+    pruefe('Q2 Doppelklick auf „Fertig“: Die Bearbeitung ist beendet, der Editor bleibt offen – obwohl an der Stelle jetzt „Schließen“ steht', q2.offen && !q2.ausgewaehlt && q2.beete === 1 && q2.dortJetzt === 'ed-close', JSON.stringify(q2));
+
+    // ---- Doppelklick auf „Linie fertig“ ----
+    await page.tippe('.chip[data-typ="zaun"]'); await page.waitForTimeout(150);
+    await page.tippeMeter(3, 27); await page.waitForTimeout(350); await page.tippeMeter(15, 27); await page.waitForTimeout(350);
+    [kx, ky] = await mitte('#ed-finish');
+    await page.mouse.dblclick(kx, ky); await page.waitForTimeout(700);
+    const q3 = { offen: await offen(), zaeune: (await vom('zaun')).length, ausgewaehlt: !!(await page.pille()) };
+    pruefe('Q3 Doppelklick auf „Linie fertig“: Der Zaun ist angelegt und ausgewählt, der Editor bleibt offen', q3.offen && q3.zaeune === 1 && q3.ausgewaehlt, JSON.stringify(q3));
+    await fertig(page); await page.waitForTimeout(400);
+
+    // ---- Doppelklick auf einen anderen Typ ----
+    // (Vom Beet zum Weg: Die Leiste bleibt dabei gleich hoch, der zweite
+    // Klick träfe also wieder den Weg – und schaltete ihn gleich wieder aus.)
+    await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(600);
+    await page.dblclick('.chip[data-typ="weg"]'); await page.waitForTimeout(600);
+    const q4 = await page.chip();
+    pruefe('Q4 Doppelklick auf einen anderen Typ (vom Beet zum Weg): Der Weg ist gewählt – der zweite Klick schaltet ihn nicht gleich wieder aus', q4 === 'weg', String(q4));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+
+    // ---- Doppelklick auf „Rückgängig“: zweimal derselbe Knopf zählt zweimal ----
+    [kx, ky] = await mitte('#ed-zurueck');
+    await page.mouse.dblclick(kx, ky); await page.waitForTimeout(600);
+    const q5 = (await objekte()).length;
+    await page.keyboard.press('Control+y'); await page.waitForTimeout(300); await page.keyboard.press('Control+y'); await page.waitForTimeout(400);
+    pruefe('Q5 Doppelklick auf „Rückgängig“: Zweimal derselbe Knopf zählt zweimal – Zaun und Beet sind zurückgenommen (Strg + Y holt beide wieder)', q5 === 0 && (await objekte()).length === 2, `${q5} Objekte nach dem Doppelklick, ${(await objekte()).length} danach`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+
+    // ---- Rechteck: Doppelklick auf die zweite Ecke ----
+    const massstab0 = await page.massstab();
+    await page.tippe('.chip[data-typ="terrasse"]'); await page.waitForTimeout(150);
+    await page.tippe('#ed-form-rechteck');
+    await page.tippeMeter(20, 3); await page.waitForTimeout(600);
+    const [rx, ry] = page.px(30, 10);
+    await page.mouse.dblclick(rx, ry); await page.waitForTimeout(700);
+    const q6 = { terrassen: (await vom('terrasse')).length, ausgewaehlt: !!(await page.pille()), eckeGewaehlt: (await page.ecken()).some((e) => e.gewaehlt), eckeLoeschen: (await page.knopf('#ed-ecke-weg')).da, hinweis: await page.hinweis() };
+    await fertig(page); await page.waitForTimeout(300);
+    const massstab1 = await page.massstab();
+    pruefe('Q6 Rechteck: Doppelklick auf die zweite Ecke – das Rechteck ist angelegt und ausgewählt, der zweite Klick wählt keine Ecke aus, und die Karte zoomt nicht', q6.terrassen === 1 && q6.ausgewaehlt && !q6.eckeGewaehlt && !q6.eckeLoeschen && q6.hinweis === HINWEIS_FLAECHE_GRIFFE && etwa(massstab1, massstab0, 0.05), `${JSON.stringify(q6)} | Maßstab ${massstab0.toFixed(2)} -> ${massstab1.toFixed(2)} px/m`);
+
+    // ---- Eine Fläche mit einem Tipp auf ihre erste Ecke schließen ----
+    await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(150);
+    await page.tippe('#ed-form-frei');
+    for (const [x, y] of [[22, 20], [30, 20], [26, 26]]) { await page.tippeMeter(x, y); await page.waitForTimeout(350); }
+    await page.waitForTimeout(300);
+    await page.tippeMeter(22, 20); await page.waitForTimeout(600);
+    let beete = await vom('beet');
+    const s1 = { beete: beete.length, ecken: beete.length ? beete[beete.length - 1].coords.length - 1 : 0, ausgewaehlt: !!(await page.pille()), seiten: (await page.seiten()).map((s) => s.text) };
+    pruefe('S1 Fläche frei gezeichnet: Ein Tipp auf die erste Ecke schließt sie (wie „Fläche fertig“) – ein Dreieck mit 3 Ecken, ohne doppelte Ecke und ohne Seite „0 m“', s1.beete === 2 && s1.ecken === 3 && s1.ausgewaehlt && !s1.seiten.includes('0 m'), JSON.stringify(s1));
+    await fertig(page); await page.waitForTimeout(400);
+
+    // … auch mit einem Doppelklick auf die erste Ecke.
+    const massstabS = await page.massstab();
+    await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(150);
+    for (const [x, y] of [[32, 20], [38, 20], [35, 26]]) { await page.tippeMeter(x, y); await page.waitForTimeout(350); }
+    await page.waitForTimeout(300);
+    const [ex, ey] = page.px(32, 20);
+    await page.mouse.dblclick(ex, ey); await page.waitForTimeout(700);
+    beete = await vom('beet');
+    const s2 = { beete: beete.length, ecken: beete.length ? beete[beete.length - 1].coords.length - 1 : 0, eckeGewaehlt: (await page.ecken()).some((e) => e.gewaehlt), eckeLoeschen: (await page.knopf('#ed-ecke-weg')).da };
+    await fertig(page); await page.waitForTimeout(300);
+    const massstabS2 = await page.massstab();
+    pruefe('S2 … auch mit einem Doppelklick auf die erste Ecke: ein Dreieck, keine Ecke ausgewählt, die Karte zoomt nicht', s2.beete === 3 && s2.ecken === 3 && !s2.eckeGewaehlt && !s2.eckeLoeschen && etwa(massstabS2, massstabS, 0.05), `${JSON.stringify(s2)} | Maßstab ${massstabS.toFixed(2)} -> ${massstabS2.toFixed(2)} px/m`);
+
+    // Bei einer Linie ist ein Tipp auf den ersten Punkt dagegen ein weiterer
+    // Punkt: Ein Zaun darf rundherum gehen.
+    await page.tippe('.chip[data-typ="hecke"]'); await page.waitForTimeout(150);
+    for (const [x, y] of [[3, 12], [12, 12], [12, 16]]) { await page.tippeMeter(x, y); await page.waitForTimeout(350); }
+    await page.waitForTimeout(300);
+    await page.tippeMeter(3, 12); await page.waitForTimeout(400);
+    const s3 = await page.hinweis();
+    await page.tippe('#ed-finish'); await page.waitForTimeout(600);
+    const hecke = (await vom('hecke'))[0];
+    pruefe('S3 Linie: Ein Tipp auf den ersten Punkt ist ein weiterer Punkt (ein Zaun darf rundherum gehen) – die Hecke hat 4 Punkte, Anfang und Ende gleich', s3 === '4 Punkt(e) – weiter tippen oder „Linie fertig“.' && !!hecke && hecke.coords.length === 4 && abstand(meter(hecke.coords[0]), meter(hecke.coords[3])) < 0.2, `${s3} | ${hecke ? hecke.coords.length + ' Punkte' : 'keine Hecke'}`);
+    await fertig(page); await page.waitForTimeout(400);
+
+    // ---- Zu nah an der vorigen Ecke: Der Tipp zählt nicht – die Leiste sagt warum ----
+    await page.tippe('.chip[data-typ="weg"]'); await page.waitForTimeout(150);
+    await page.tippe('#ed-form-frei');
+    const [wx, wy] = page.px(5, 20).map(Math.round);
+    await page.tippeAuf(wx, wy); await page.waitForTimeout(700);
+    await page.tippeAuf(wx + 3, wy + 2); await page.waitForTimeout(300);
+    const z5 = await page.hinweis();
+    pruefe('Z5 Fläche: Ein Tipp gleich neben der letzten Ecke (4 Bildpunkte, etwas später) zählt nicht – die Leiste sagt warum und was hilft (vorher hineinzoomen)', z5 === HINWEIS_ZU_NAH_ECKE, z5);
+    // Ein Doppelklick dagegen (der zweite Klick sofort) setzt eine Ecke – ohne Hinweis.
+    await page.mouse.dblclick(wx + 40, wy); await page.waitForTimeout(400);
+    const z6 = await page.hinweis();
+    pruefe('Z6 … ein Doppelklick dagegen setzt eine Ecke, ganz ohne Hinweis', z6 === '2 Punkt(e) – weiter tippen oder „Fläche fertig“.', z6);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+
+    // Rechteck: die zweite Ecke zu nah an der ersten – oder fast auf gleicher Höhe.
+    await page.tippe('.chip[data-typ="terrasse"]'); await page.waitForTimeout(150);
+    await page.tippe('#ed-form-rechteck');
+    const [tx, ty] = page.px(5, 23).map(Math.round);
+    await page.tippeAuf(tx, ty); await page.waitForTimeout(700);
+    await page.tippeAuf(tx + 2, ty - 3); await page.waitForTimeout(300);
+    const z7a = await page.hinweis();
+    await page.tippeAuf(tx + 80, ty - 4); await page.waitForTimeout(300);
+    const z7b = { hinweis: await page.hinweis(), terrassen: (await vom('terrasse')).length };
+    pruefe('Z7 Rechteck: Die zweite Ecke zu nah an der ersten oder fast auf gleicher Höhe – kein Rechteck; die Leiste sagt, was zu tun ist (schräg gegenüber antippen, für schmale Flächen hineinzoomen)', z7a === HINWEIS_RECHTECK_SCHRAEG && z7b.hinweis === HINWEIS_RECHTECK_SCHRAEG && z7b.terrassen === 1, JSON.stringify({ z7a, z7b }));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await page.screenshot({ path: 'z15-doppelklicks.png' });
+  });
+
+  // =======================================================================
+  // Teil 16: Namen, „Ecke gelöscht“, Baumgröße nach „Rückgängig“ (Desktop)
+  // =======================================================================
+  await teil(16, 'Namen, Ecke gelöscht, Baumgröße (Desktop)', {}, async (page) => {
+    await oeffneGarten(page);
+    const objekte = async () => (await page.garten()).objekte;
+    const baeume = async () => (await objekte()).filter((o) => o.typ === 'baum');
+
+    // ---- Name, Enter, Esc ----
+    await zeichneRechteck(page, 'beet', [4, 4], [12, 10]); await page.waitForTimeout(300);
+    await page.click('#ed-name'); await page.keyboard.type('Hochbeet', { delay: 10 }); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+    const n12a = { fokus: await page.evaluate(() => (document.activeElement ? document.activeElement.id : '')), name: (await objekte())[0].name };
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+    const n12b = { ausgewaehlt: !!(await page.pille()), zeile: (await page.eigenschaften()).da, name: (await objekte())[0].name, hinweis: await page.hinweis() };
+    pruefe('N12 Desktop: Name tippen, Enter (gespeichert, das Feld bleibt zum Weitertippen), dann Esc – die Bearbeitung ist beendet wie mit „Fertig“', n12a.fokus === 'ed-name' && n12a.name === 'Hochbeet' && !n12b.ausgewaehlt && !n12b.zeile && n12b.name === 'Hochbeet' && n12b.hinweis === HINWEIS_NEUTRAL, JSON.stringify({ n12a, n12b }));
+    await page.tippeMeter(5, 5); await page.waitForTimeout(400);
+    await page.click('#ed-name'); await page.keyboard.press('End'); await page.keyboard.type(' Ost', { delay: 10 }); await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+    const n12c = { ausgewaehlt: !!(await page.pille()), name: (await objekte())[0].name };
+    pruefe('N12 … Esc gleich nach dem Tippen (ohne Enter) beendet die Bearbeitung ebenso – und der Name ist gespeichert', !n12c.ausgewaehlt && n12c.name === 'Hochbeet Ost', JSON.stringify(n12c));
+
+    // ---- Ein langer Name aus Emojis ----
+    const emojiName = '🍓🍓🍓🍓🍓🍓🍓🍓🍓🍓🍓 Erdbeeren';
+    await page.tippeMeter(5, 5); await page.waitForTimeout(400);
+    await page.click('#ed-name'); await page.keyboard.press('Control+a'); await page.keyboard.insertText(emojiName); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+    const pilleText = (await page.pille()).text;
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+    const etikett = await page.etikettBei(8, 7);
+    // Gekürzt wird nach ganzen Zeichen (ein Emoji ist eines, belegt aber zwei „Einheiten“).
+    const erwartet = Array.from(emojiName).slice(0, 19).join('').trimEnd() + '…';
+    const halbesZeichen = (t) => /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(t);
+    pruefe('N13 Ein langer Name mit Emojis steht gekürzt auf Etikett und Pille – nach ganzen Zeichen, kein halbes Emoji („�“); gespeichert ist er ganz', pilleText.startsWith(erwartet + ' · ') && etikett.startsWith(erwartet + ' · ') && !halbesZeichen(pilleText) && !halbesZeichen(etikett) && (await objekte())[0].name === emojiName, `${pilleText} | ${etikett}`);
+
+    // ---- „Ecke löschen“, dann die Fläche verschoben ----
+    await zeichneRechteck(page, 'terrasse', [20, 4], [30, 10]); await page.waitForTimeout(400);
+    const eckenT = await page.ecken();
+    await page.mouse.click(eckenT[1].x, eckenT[1].y); await page.waitForTimeout(400);
+    await page.tippe('#ed-ecke-weg'); await page.waitForTimeout(400);
+    const terrasse = async () => (await objekte()).find((o) => o.typ === 'terrasse');
+    const e11a = { hinweis: await page.hinweis(), knopf: await page.knopf('#ed-ecke-weg'), ecken: (await terrasse()).coords.length - 1 };
+    const p11 = await page.pille();
+    await page.ziehe([p11.x, p11.y], [p11.x + 40, p11.y - 30]);
+    const e11b = { hinweis: await page.hinweis(), knopf: await page.knopf('#ed-ecke-weg') };
+    await page.keyboard.press('Delete'); await page.waitForTimeout(400);
+    const e11c = !!(await terrasse());
+    pruefe('E11 Ecke gelöscht, dann die Fläche verschoben: Der Hinweis „Ecke gelöscht …“ und der ausgegraute Knopf verschwinden – Entf löscht danach wie gewohnt das ausgewählte Objekt', e11a.hinweis === HINWEIS_ECKE_GELOESCHT_DREIECK && e11a.knopf.da && !e11a.knopf.an && e11a.ecken === 3 && e11b.hinweis === HINWEIS_FLAECHE_GRIFFE && !e11b.knopf.da && !e11c, JSON.stringify({ e11a, e11b, terrasseNochDa: e11c }));
+
+    // ---- Baumgröße: vergrößert, „Fertig“, „Rückgängig“ ----
+    // Den Rand-Griff des ausgewählten Baums um so viele Meter nach außen ziehen.
+    const zieheRand = async (mehr) => {
+      const rand = (await page.griffe()).find((g) => g.radius); const m = await page.pille();
+      const d = Math.hypot(rand.x - m.x, rand.y - m.y);
+      await page.ziehe([rand.x, rand.y], [rand.x + ((rand.x - m.x) / d) * mehr * page.pxJeMeter, rand.y + ((rand.y - m.y) / d) * mehr * page.pxJeMeter]);
+    };
+    await page.tippe('.chip[data-typ="baum"]'); await page.waitForTimeout(150);
+    await page.tippeMeter(34, 24); await page.waitForTimeout(400);
+    await zieheRand(2);
+    const gross = (await baeume())[0].radius;
+    await fertig(page); await page.waitForTimeout(400);
+    await zurueck(page); await page.waitForTimeout(300);
+    const nachZurueck = (await baeume())[0].radius;
+    await page.tippe('.chip[data-typ="baum"]'); await page.waitForTimeout(150);
+    await page.tippeMeter(34, 14); await page.waitForTimeout(400);
+    let b = await baeume();
+    pruefe('B10 Baum vergrößert, „Fertig“, dann „Rückgängig“ (der Baum ist dabei nicht ausgewählt): Er ist wieder klein – und der nächste Baum auch', gross > 4.5 && etwa(nachZurueck, 3, 0.01) && b.length === 2 && etwa(b[1].radius, 3, 0.01), `vergrößert ${gross.toFixed(2)} m, nach „Rückgängig“ ${nachZurueck.toFixed(2)} m, nächster Baum ${b[1] ? b[1].radius.toFixed(2) : '-'} m`);
+    await fertig(page); await page.waitForTimeout(400);
+
+    // ---- Ein alter Baum bekommt einen Namen, der Name wird zurückgenommen ----
+    // Baum A (34|24) wird groß, danach wird Baum C gesetzt und kleiner
+    // gezogen – C ist der zuletzt gesetzte. Dann bekommt A einen Namen, und
+    // Strg + Z nimmt ihn zurück: Der nächste Baum wird so groß wie C, nicht
+    // wie A.
+    await page.tippeMeter(34, 22); await page.waitForTimeout(400);
+    await zieheRand(3);
+    await fertig(page); await page.waitForTimeout(400);
+    await page.tippe('.chip[data-typ="baum"]'); await page.waitForTimeout(150);
+    await page.tippeMeter(20, 24); await page.waitForTimeout(400);
+    await zieheRand(-1.5);
+    await fertig(page); await page.waitForTimeout(400);
+    b = await baeume();
+    const rA = b[0].radius; const rC = b[2].radius;
+    await page.tippeMeter(34, 20); await page.waitForTimeout(400);
+    await page.click('#ed-name'); await page.keyboard.type('Eiche', { delay: 10 }); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+    await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(200);
+    await page.keyboard.press('Control+z'); await page.waitForTimeout(400);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await page.tippe('.chip[data-typ="baum"]'); await page.waitForTimeout(150);
+    await page.tippeMeter(6, 24); await page.waitForTimeout(400);
+    b = await baeume();
+    const rD = b.length === 4 ? b[3].radius : NaN;
+    // (C wird so groß gesetzt wie A zuletzt war und dann 1,5 m kleiner
+    // gezogen – die beiden Größen liegen also gut einen Meter auseinander.)
+    pruefe('B11 Ein alter, großer Baum bekommt einen Namen, „Rückgängig“ nimmt ihn zurück – der nächste Baum wird so groß wie der zuletzt gesetzte, nicht wie der große', rA > rC + 1 && !b[0].name && etwa(rD, rC, 0.01), `groß ${rA.toFixed(2)} m, zuletzt gesetzt ${rC.toFixed(2)} m, neuer Baum ${Number.isFinite(rD) ? rD.toFixed(2) : '-'} m, Name „${b[0].name || ''}“`);
+    await fertig(page); await page.waitForTimeout(300);
+    await page.screenshot({ path: 'z16-namen-baeume.png' });
+  });
+
+  // =======================================================================
+  // Teil 17: „Automatisch erfassen“ – die Antwort kommt beim Zeichnen
+  // (Desktop)
+  // =======================================================================
+  await teil(17, 'Späte Antwort des Katasters beim Zeichnen (Desktop)', {}, async (page) => {
+    // Das Kataster antwortet hier nachgestellt und erst nach 2,5 Sekunden –
+    // mit einem Gebäude (siehe GEBAEUDE_GML). Es geht nichts ins Netz.
+    await page.route('**/www.wfs.nrw.de/**', async (r) => {
+      await new Promise((ok) => setTimeout(ok, 2500));
+      try { await r.fulfill({ status: 200, contentType: 'text/xml', body: GEBAEUDE_GML }); } catch (e) { /* Seite schon zu */ }
+    });
+    await oeffneGarten(page);
+    await page.tippe('#ed-auto'); await page.waitForTimeout(200);
+    // Während die Antwort unterwegs ist: eine Terrasse anfangen (2 Ecken).
+    await page.tippe('.chip[data-typ="terrasse"]'); await page.waitForTimeout(150);
+    await page.tippe('#ed-form-frei');
+    await page.tippeMeter(25, 20); await page.waitForTimeout(300); await page.tippeMeter(32, 20); await page.waitForTimeout(300);
+    const v1 = { hinweis: await page.hinweis(), objekte: (await page.garten()).objekte.length };
+    await page.waitForFunction(() => /Gebäude erkannt/.test(document.getElementById('ed-hint').textContent), null, { timeout: 8000 });
+    const typen = async () => (await page.garten()).objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', ');
+    const v1b = { typen: await typen(), chip: await page.chip(), punktZurueck: (await page.knopf('#ed-undo')).da, abbrechen: (await page.knopf('#ed-cancel')).da };
+    pruefe('V1 „Automatisch erfassen“, dann gleich eine Terrasse angefangen (2 Ecken), während die Antwort noch unterwegs ist: Sie bringt Haus und Rest-Rasen – das Werkzeug bleibt, samt der beiden Ecken', v1.objekte === 0 && v1.hinweis === '2 Punkt(e) – weiter tippen oder „Fläche fertig“.' && v1b.typen === 'haus, rasen (Rest)' && v1b.chip === 'terrasse' && v1b.punktZurueck && v1b.abbrechen, JSON.stringify({ v1, v1b }));
+    await page.tippeMeter(30, 26); await page.waitForTimeout(300);
+    const v2hinweis = await page.hinweis();
+    await page.tippe('#ed-finish'); await page.waitForTimeout(500);
+    const terrasse = (await page.garten()).objekte.find((o) => o.typ === 'terrasse');
+    const v2typen = await typen();
+    await fertig(page); await page.waitForTimeout(400);
+    const v2bilanz = await page.bilanz();
+    pruefe('V2 … weitergezeichnet: Die dritte Ecke zählt, „Fläche fertig“ legt die Terrasse an (3 Ecken); Haus und Rest-Rasen bleiben, die Bilanz zählt das Haus (80 m² bebaut)', v2hinweis === '3 Punkt(e) – weiter tippen oder „Fläche fertig“.' && !!terrasse && terrasse.coords.length === 4 && v2typen === 'haus, rasen (Rest), terrasse' && v2bilanz.qm.bebaut === 80, `${v2hinweis} | ${v2typen} | ${JSON.stringify(v2bilanz.qm)}`);
+    await zurueck(page);
+    const v3a = await typen();
+    await page.waitForTimeout(300); await zurueck(page);
+    const v3b = { objekte: (await page.garten()).objekte.length, auto: (await page.knopf('#ed-auto')).da };
+    pruefe('V3 „Rückgängig“ nimmt erst die Terrasse zurück, dann die automatische Erfassung (Haus und Rest-Rasen zusammen) – danach ist der Plan leer und „Automatisch erfassen“ wieder da', v3a === 'haus, rasen (Rest)' && v3b.objekte === 0 && v3b.auto, JSON.stringify({ v3a, v3b }));
+  });
+
+  // =======================================================================
+  // Teil 18: Am Handy – schmale Flächen, Baumreihe, kleine Fingerbewegungen,
+  // Dreh-Griff und aufgeklappte Flächenbilanz
+  // =======================================================================
+  await teil(18, 'Baumreihe, Fingerbewegungen, Dreh-Griff, Bilanz (Handy)', { ...devices['iPhone 13'] }, async (page) => {
+    await oeffneGarten(page);
+    const objekte = async () => (await page.garten()).objekte;
+    const anzahlBaeume = async () => (await objekte()).filter((o) => o.typ === 'baum').length;
+    // Um wie viel Grad hat sich die erste Kante einer Fläche gedreht?
+    const kantenWinkel = (ring) => { const a = meter(ring[0]); const c = meter(ring[1]); return (Math.atan2(c[1] - a[1], c[0] - a[0]) * 180) / Math.PI; };
+    const drehung = (vor, nach) => { let d = kantenWinkel(nach) - kantenWinkel(vor); while (d > 180) d -= 360; while (d < -180) d += 360; return Math.abs(d); };
+    // Ein kleiner Zug am Dreh-Griff: 12 Bildpunkte nach rechts.
+    const kleinerDrehZug = async (d) => {
+      await page.mouse.move(d.x, d.y); await page.mouse.down();
+      for (let i = 1; i <= 3; i++) { await page.mouse.move(d.x + 4 * i, d.y); await page.waitForTimeout(30); }
+      await page.mouse.up(); await page.waitForTimeout(500);
+    };
+
+    // ---- Eine schmale Fläche: die zweite Ecke einen halben Meter neben der ersten ----
+    await page.tap('.chip[data-typ="weg"]'); await page.waitForTimeout(150);
+    await page.tap('#ed-form-frei');
+    await page.tippeMeter(25, 3); await page.waitForTimeout(700);
+    await page.tippeMeter(25.5, 3); await page.waitForTimeout(300);
+    const z8 = await page.hinweis();
+    pruefe('Z8 Handy: Eine Ecke einen halben Meter neben der vorigen (gut 4 Bildpunkte) zählt nicht – die Leiste sagt warum und was hilft (vorher hineinzoomen)', z8 === HINWEIS_ZU_NAH_ECKE, `${z8} (${(0.5 * page.pxJeMeter).toFixed(1)} Bildpunkte)`);
+    await page.tap('#ed-cancel'); await page.waitForTimeout(500);
+
+    // ---- Eine Baumreihe, zügig getippt ----
+    await page.tap('.chip[data-typ="baum"]'); await page.waitForTimeout(150);
+    const vorReihe = await anzahlBaeume();
+    for (const x of [6, 8, 10, 12, 14, 16]) { await page.tippeMeter(x, 26); await page.waitForTimeout(250); }
+    await page.waitForTimeout(400);
+    const b12 = (await anzahlBaeume()) - vorReihe;
+    pruefe('B12 Handy: Eine Baumreihe im Abstand von 2 m, zügig getippt (alle 250 ms) – jeder Tipp setzt einen Baum', b12 === 6, `${b12} von 6 (Abstand ${(2 * page.pxJeMeter).toFixed(1)} Bildpunkte)`);
+    await fertig(page); await page.waitForTimeout(400);
+
+    // ---- Rand-Griff und Etikett des eben gesetzten Baums ein kleines Stück mit dem Finger ziehen ----
+    // (Echte Berührungen über das Protokoll des Browsers: Einen so kurzen
+    // Zug meldet er am Handy als Tipp.)
+    const cdp = await page.context().newCDPSession(page);
+    const fingerZug = async (von, weg) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: von.x, y: von.y }] });
+      for (let i = 1; i <= 4; i++) { await page.waitForTimeout(16); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: von.x + (weg * i) / 4, y: von.y }] }); }
+      await page.waitForTimeout(30);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(800);
+    };
+    await page.tap('.chip[data-typ="baum"]'); await page.waitForTimeout(150);
+    await page.tippeMeter(12, 15); await page.waitForTimeout(700);
+    const vorZug = await anzahlBaeume();
+    await fingerZug((await page.griffe()).find((g) => g.radius), 8);
+    const nachRand = await anzahlBaeume();
+    const pilleBaum = await page.pille();
+    await fingerZug({ x: pilleBaum.x + 9, y: pilleBaum.y }, 8);
+    const nachEtikett = await anzahlBaeume();
+    pruefe('B13 Handy: Den Rand-Griff oder das Etikett des eben gesetzten Baums ein kleines Stück (8 Bildpunkte) mit dem Finger gezogen – das setzt keinen weiteren Baum', nachRand === vorZug && nachEtikett === vorZug, `Bäume ${vorZug} -> ${nachRand} (Rand-Griff) -> ${nachEtikett} (Etikett)`);
+    await fertig(page); await page.waitForTimeout(400);
+
+    // ---- Dreh-Griff, nachdem die Leiste höher geworden ist ----
+    // Eine große Terrasse: Über ihr ist kein Platz (dort liegt die
+    // Flächenbilanz), ihr Dreh-Griff steht darunter. Eine Ecke antippen bzw.
+    // löschen macht die Leiste höher – ein kleiner Zug am Dreh-Griff soll
+    // trotzdem nur wenig drehen (früher drehte er die Fläche fast ganz herum).
+    for (const [unten, loeschen] of [[1.2, false], [2.5, true]]) {
+      await zeichneRechteck(page, 'terrasse', [4, 29.5], [36, unten]); await page.waitForTimeout(400);
+      const eckenR = await page.ecken();
+      await page.touchscreen.tap(eckenR[1].x, eckenR[1].y); await page.waitForTimeout(500);
+      if (loeschen) { await page.tap('#ed-ecke-weg'); await page.waitForTimeout(500); }
+      const vor = (await objekte()).find((o) => o.typ === 'terrasse').coords;
+      const d = await page.dreh();
+      await kleinerDrehZug(d);
+      const nach = (await objekte()).find((o) => o.typ === 'terrasse').coords;
+      const grad = drehung(vor, nach);
+      pruefe(`R8 Handy: Große Terrasse, eine Ecke ${loeschen ? 'gelöscht' : 'angetippt'} (die Leiste wird höher) – ein kleiner Zug am Dreh-Griff (12 Bildpunkte) dreht sie nur wenig (1–20°)`, grad >= 1 && grad <= 20, `${grad.toFixed(1)}° (Dreh-Griff bei ${Math.round(d.x)}|${Math.round(d.y)})`);
+      await page.tap('#ed-delete'); await page.waitForTimeout(600);
+    }
+
+    // ---- Flächenbilanz aufklappen, während eine Fläche ausgewählt ist ----
+    await zeichneRechteck(page, 'beet', [10, 20], [30, 8]); await page.waitForTimeout(400);
+    const eckenB = await page.ecken();
+    const oben = Math.min(...eckenB.map((e) => e.y)); const unten = Math.max(...eckenB.map((e) => e.y));
+    const kasten = (p, g) => ({ l: p.x - g / 2, r: p.x + g / 2, o: p.y - g / 2, u: p.y + g / 2 });
+    const drehVor = await page.dreh();
+    await page.tap('#bilanz-kopf'); await page.waitForTimeout(700);
+    const aufgeklappt = await page.evaluate(() => document.getElementById('bilanz-kopf').getAttribute('aria-expanded'));
+    const bilanzAuf = await page.rahmen('#bilanz');
+    const drehNach = await page.dreh();
+    const verdeckt = drehNach ? await page.wasVerdeckt(kasten(drehNach, 30)) : ['kein Dreh-Griff'];
+    pruefe('H8 Handy: Eine Fläche ist ausgewählt, ihr Dreh-Griff steht über ihr; dann die Flächenbilanz aufgeklappt (sie läge über dem Griff) – der Dreh-Griff weicht unter die Fläche aus und liegt frei', aufgeklappt === 'true' && !!drehVor && drehVor.y < oben && ueberlappt(kasten(drehVor, 30), bilanzAuf) && !!drehNach && drehNach.y > unten && verdeckt.length === 0, JSON.stringify({ drehVor, drehNach, bilanzAuf, verdeckt }));
+    const vorR9 = (await objekte()).find((o) => o.typ === 'beet').coords;
+    if (drehNach) await kleinerDrehZug(drehNach);
+    const gradR9 = drehung(vorR9, (await objekte()).find((o) => o.typ === 'beet').coords);
+    pruefe('R9 Handy: … ein kleiner Zug (12 Bildpunkte) an diesem Dreh-Griff dreht die Fläche nur wenig (1–20°)', gradR9 >= 1 && gradR9 <= 20, `${gradR9.toFixed(1)}°`);
+    await page.screenshot({ path: 'z18-handy-bilanz-auf.png' });
+    await page.tap('#bilanz-kopf'); await page.waitForTimeout(500);
+    await fertig(page);
+  });
+
+  // =======================================================================
+  // Teil 19: Tablet mit Tastatur
+  // =======================================================================
+  await teil(19, 'Tablet mit Tastatur', { ...devices['iPad (gen 7)'] }, async (page) => {
+    await oeffneGarten(page);
+    await zeichneRechteck(page, 'beet', [5, 5], [12, 10]); await page.waitForTimeout(300);
+    const grob = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+    await page.tap('#ed-name'); await page.keyboard.type('Rosen', { delay: 20 }); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+    const nachEnter = { fokus: await page.evaluate(() => (document.activeElement ? document.activeElement.id || document.activeElement.tagName : '')), name: (await page.garten()).objekte[0].name };
+    await page.keyboard.press('Backspace'); await page.waitForTimeout(300);
+    await page.keyboard.press('Delete'); await page.waitForTimeout(300);
+    const g1 = { objekte: (await page.garten()).objekte.length, ausgewaehlt: !!(await page.pille()) };
+    pruefe('G1 Tablet mit Tastatur (grober Zeiger): Name, Enter (die Bildschirmtastatur geht zu, das Feld wird verlassen), dann Rücktaste und Entf – das Beet bleibt, ausgewählt und mit seinem Namen', grob && nachEnter.fokus !== 'ed-name' && nachEnter.name === 'Rosen' && g1.objekte === 1 && g1.ausgewaehlt, JSON.stringify({ grob, nachEnter, g1 }));
+    // Wer danach wieder etwas antippt, löscht mit der Taste wieder wie gewohnt.
+    const p = await page.pille();
+    await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(400);
+    await page.keyboard.press('Delete'); await page.waitForTimeout(400);
+    pruefe('G1 … nach dem nächsten Tipp (hier auf das Etikett) löscht Entf wieder das ausgewählte Beet', (await page.garten()).objekte.length === 0, `${(await page.garten()).objekte.length} Objekt(e)`);
+  });
+
+  // =======================================================================
+  // Teile 20–23: Das Grundstück ist so eingepasst, dass die Griffe eines
+  // Objekts am Südrand beim Bearbeiten frei liegen
+  // =======================================================================
+  for (const [nr, name, optionen, quadrat] of [
+    [20, 'Desktop 1280 × 800', {}, false],
+    [21, 'Desktop 1366 × 768', { viewport: { width: 1366, height: 768 } }, false],
+    [22, 'Desktop 1280 × 720', { viewport: { width: 1280, height: 720 } }, false],
+    [23, 'Handy hochkant, quadratisches Grundstück', { ...devices['iPhone 13'] }, true],
+  ]) {
+    await teil(nr, `Griffe am Südrand frei (${name})`, optionen, async (page) => {
+      const breite = quadrat ? 30 : BREITE;
+      if (quadrat) await oeffneGarten(page, [quadratGarten()], 'Quadratgarten', 30, 30);
+      else await oeffneGarten(page);
+      for (const [wo, a, b] of [['in der Südost-Ecke', [breite - 7, 0.3], [breite - 0.3, 3]], ['im Osten des Südrands', [breite - 11.5, 0.3], [breite - 6, 1.8]]]) {
+        await zeichneRechteck(page, 'beet', a, b); await page.waitForTimeout(300);
+        // Alles, was man am ausgewählten Beet greifen kann.
+        const teile = await page.evaluate(() => [...document.querySelectorAll('.ed-griff, .ed-zwischen, .ed-dreh')].filter((e) => e.getClientRects().length).map((e) => {
+          const r = e.getBoundingClientRect();
+          const art = e.classList.contains('ed-zwischen') ? 'Zwischenpunkt' : e.classList.contains('ed-dreh') ? 'Dreh-Griff' : e.classList.contains('ed-griff--etikett') ? 'Etikett' : 'Ecke';
+          return { art, l: r.left, o: r.top, r: r.right, u: r.bottom };
+        }));
+        const verdeckt = [];
+        for (const t of teile) { const w = await page.wasVerdeckt(t); if (w.length) verdeckt.push(`${t.art} bei ${Math.round((t.l + t.r) / 2)}|${Math.round((t.o + t.u) / 2)} (${w.join(', ')})`); }
+        pruefe(`A${nr - 19} ${name}: Ein Beet ${wo} ist ausgewählt – alle seine Griffe (4 Ecken, 4 Zwischenpunkte, Etikett, Dreh-Griff) liegen frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“`, teile.length === 10 && verdeckt.length === 0, verdeckt.join(' · ') || `${teile.length} Griffe, alle frei`);
+        await page.screenshot({ path: `z${nr}-suedrand-${wo.split(' ').pop().toLowerCase().replace('ü', 'ue')}.png` });
+        await page.tippe('#ed-delete'); await page.waitForTimeout(600);
       }
     });
   }

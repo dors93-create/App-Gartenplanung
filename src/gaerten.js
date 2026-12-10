@@ -42,8 +42,12 @@ export const FORMAT_NAME = "gruenriss-garten";
 // aktuelle. Wozu die neue Nummer? Eine ältere Fassung von Grünriss – etwa in
 // einem Browserfenster, das seit dem letzten Update offen ist – kennt keine
 // Linien: Sie ließe sie beim Lesen weg und hätte sie beim nächsten Speichern
-// verloren. Einen Garten mit höherer Nummer lehnt sie dagegen ab und lässt
-// ihn unverändert.
+// verloren. Einen Garten mit höherer Nummer lehnt sie dagegen beim Lesen ab
+// und lässt ihn unverändert. Das schützt aber nur beim Öffnen: Hat ein altes
+// Fenster den Garten schon im Editor, speichert es bei seiner nächsten
+// Änderung die eigene Kopie und überschreibt den neueren Stand – so wie sich
+// zwei offene Fenster auch sonst gegenseitig überschreiben (speichereGarten
+// liest vor dem Schreiben nicht nach).
 export const FORMAT_VERSION = 3;
 
 const PRAEFIX = "gruenriss:garten:";
