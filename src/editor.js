@@ -70,13 +70,15 @@ import {
   ringMitte,
   teilstuecke,
 } from "./messen.js";
-// Formen verändern: drehen, Rechtecke aufziehen und ziehen, Ecken entwirren.
+// Formen verändern: drehen, Rechtecke aufziehen und ziehen, Ecken entwirren;
+// wie nah ein Tipp an der ersten Ecke eine Fläche schließt.
 import {
   drehe,
   entwirre,
   istRechteck,
   rechteckAus,
   richtung,
+  schliessRadius,
   zieheRechteckEcke,
 } from "./formen.js";
 
@@ -136,19 +138,24 @@ const DOPPELTIPP_MS = 300;
 // trifft man den kleinen Punkt selten genau. (Mit der Maus trifft man ihn
 // genau – dort zählt ein Klick auf den Punkt selbst: bis
 // ERSTE_ECKE_PUNKT_PX daneben, so groß ist er gezeichnet.)
-// Aber: Ein schmaler Weg oder ein Hochbeet ist bei der üblichen Zoomstufe
-// nur ein paar Bildpunkte breit – seine letzte Ecke liegt dann ganz nah an
-// der ersten, und der Tipp auf sie soll eine Ecke werden, kein Schluss
-// (sonst entstünde still ein Dreieck). Deshalb zählt höchstens die mittlere
-// Breite der Fläche, so wie sie bis jetzt gezeichnet ist (siehe
-// fangRadiusErsteEcke): Bei einem Weg von 8 Bildpunkten Breite meint ein Tipp
-// 8 Bildpunkte neben der ersten Ecke vermutlich die nächste Ecke. Eine
-// einzelne kurze Seite irgendwo – ein Absatz an einer Terrasse, ein Versatz
-// am Haus – macht eine Fläche dagegen nicht schmal.
-// Liegt ein Tipp weiter daneben, aber noch höchstens GLEICHE_STELLE_PX, gilt
-// er weder als Schluss noch als Ecke (wie ein Tipp zu nah an der vorigen
-// Ecke): Ob er schließen oder eine Ecke setzen sollte, lässt sich dort nicht
-// unterscheiden. Die Leiste sagt dann, was hilft (HINWEIS_ZU_NAH_ERSTE_ECKE).
+// Aber: Fehlt noch eine Ecke, die selbst ganz nah an der ersten liegt, soll
+// ein Tipp auf sie eine Ecke werden, kein Schluss – sonst entstünde still
+// eine falsche Form. Bei einem schmalen Weg ist das seine letzte Ecke (eine
+// Wegbreite neben der ersten), bei einer L-Terrasse, die an ihrem Absatz
+// begonnen wurde, die andere Ecke des Absatzes. Ob noch eine Ecke fehlt,
+// verraten die Winkel, die das Schließen jetzt ergäbe (siehe schliessRadius
+// in formen.js): Liefe der Rand an der ersten oder letzten Ecke fast gerade
+// weiter, schließt ein Tipp daneben nicht; entstünde an der ersten Ecke eine
+// spitze Zacke (bei einem schmalen Weg), nur einer bis zur halben Breite der
+// Fläche. Bekäme jede Ecke einen ordentlichen Winkel, ist die Fläche fertig:
+// Dann schließt jeder Tipp bis ERSTE_ECKE_PX daneben – auch bei einem
+// kleinen Beet und auch, wenn irgendwo eine kurze Seite ist (ein Absatz an
+// der Terrasse, ein Versatz am Haus).
+// Liegt ein Tipp weiter daneben, als zum Schließen reicht, aber noch
+// höchstens GLEICHE_STELLE_PX, gilt er weder als Schluss noch als Ecke (wie
+// ein Tipp zu nah an der vorigen Ecke): Was gemeint war, lässt sich dort
+// nicht unterscheiden. Die Leiste sagt dann, was hilft
+// (HINWEIS_ZU_NAH_ERSTE_ECKE).
 const ERSTE_ECKE_PX = 12;
 // Halbmesser (Bildpunkte, samt weißem Rand) der ersten Ecke, solange ein
 // Tipp auf sie die Fläche schließt: Sie ist dann etwas größer gezeichnet als
@@ -170,8 +177,16 @@ const DOPPELKLICK_MS = 500;
 // runden Knöpfe so lange (Millisekunden) an ihrer Stelle, auch wenn die
 // Werkzeugleiste darunter ihre Höhe ändert – jeder weitere Tipp in dieser
 // Zeit verlängert das. So trifft auch ein schneller zweiter Tipp sie noch
-// (siehe verlaufFesthalten).
+// (siehe verlaufFesthalten). Liegt ein Finger auf einem der beiden Knöpfe,
+// wenn die Zeit um ist, bleiben sie, bis er abhebt.
 const VERLAUF_HALTEN_MS = 800;
+// Bewegt sich ein Finger weiter als so viele Bildpunkte, war es kein Tipp,
+// sondern ein Wischen oder Ziehen: Der Browser schickt danach keinen Klick.
+// (Bei einem Tipp lässt er dem Finger deutlich weniger Spiel.) Und so lange
+// (Millisekunden) nach dem Abheben kommt der Klick eines Tipps spätestens.
+// Beides braucht die Sperre der runden Knöpfe (siehe verlaufSperren).
+const WISCHEN_AB_PX = 20;
+const KLICK_SPAETESTENS_MS = 350;
 
 // Wird ein Griff unter der Maus um so viele Bildpunkte bewegt, ist das ein
 // Ziehen – kein Klick. (So rechnet auch die Karte selbst.) Ein Finger
@@ -248,9 +263,9 @@ const HINWEIS_WEITERE_ECKE = "Weitere Ecke antippen, um auch sie zu löschen.";
 // Ein Tipp zu nah an der vorigen Ecke (siehe GLEICHE_STELLE_PX):
 const HINWEIS_ZU_NAH_ECKE = "Zu nah an der letzten Ecke – für so kleine Formen vorher hineinzoomen.";
 const HINWEIS_ZU_NAH_PUNKT = "Zu nah am letzten Punkt – für so kurze Stücke vorher hineinzoomen.";
-// Ein Tipp knapp neben die erste Ecke einer schmalen Fläche (siehe
-// ERSTE_ECKE_PX): Wer schließen wollte, nimmt „Fläche fertig“; wer eine Ecke
-// setzen wollte, zoomt hinein. (So kurz, dass die Leiste davon nicht höher
+// Ein Tipp knapp neben die erste Ecke, während dort noch eine Ecke fehlen
+// könnte (siehe ERSTE_ECKE_PX): Wer schließen wollte, nimmt „Fläche fertig“;
+// wer eine Ecke setzen wollte, zoomt hinein. (So kurz, dass die Leiste davon nicht höher
 // wird als mit den anderen Hinweisen beim Zeichnen.)
 const HINWEIS_ZU_NAH_ERSTE_ECKE =
   "Zu nah an der ersten Ecke – zum Schließen „Fläche fertig“, sonst hineinzoomen.";
@@ -597,9 +612,10 @@ export function initEditor(map, optionen = {}) {
     }
     // Ab drei Ecken schließt ein Tipp auf die erste die Fläche (siehe Klick
     // auf die Karte): Sie ist dann etwas größer zu sehen – wenn ein Tipp auf
-    // den ganzen größeren Punkt schließt (bei einer schmalen Fläche zählt nur
-    // ein Tipp ganz nah an der Ecke, siehe fangRadiusErsteEcke). Das hängt
-    // vom Maßstab ab: Nach dem Zoomen wird neu gezeichnet (siehe „moveend“).
+    // den ganzen größeren Punkt schließt (fehlt noch eine Ecke ganz nah an der
+    // ersten, zählt nur ein Tipp ganz nah an ihr oder gar keiner, siehe
+    // fangRadiusErsteEcke). Das hängt vom Maßstab ab: Nach dem Zoomen wird
+    // neu gezeichnet (siehe „moveend“).
     const schliessbar =
       modus === "frei" && punkte.length >= 3 && fangRadiusErsteEcke() >= ERSTE_ECKE_PUNKT_PX;
     punkte.forEach((p, i) =>
@@ -759,22 +775,33 @@ export function initEditor(map, optionen = {}) {
   // anderen Knopf –, ist das Festhalten vorbei: Die Knöpfe gleiten gleich an
   // ihren Platz. Sonst schwebten sie womöglich ein Stück über einer jetzt
   // höheren Leiste, mitten über der Karte – und ein Tipp dort auf ein Objekt
-  // träfe „Wiederholen“.
+  // träfe „Wiederholen“. Solange aber ein Finger auf einem der beiden Knöpfe
+  // liegt, bleiben sie, wo sie sind – auch mitten im Gleiten: Sonst glitten
+  // sie unter ihm weg, und sein Tipp träfe die Karte.
   const verlaufBox = toolbar.querySelector(".toolbar__verlauf");
   let verlaufTimer = null;
   let verlaufGehalten = null; // Oberkante (Bildpunkte im Fenster) – oder null
+  // Sollten die Knöpfe losgleiten, während ein Finger auf einem von ihnen lag?
+  // Dann tun sie es erst, wenn sein Tipp vorbei ist (siehe tippVorbei).
+  let loslassenAufgeschoben = false;
   function verlaufFesthalten(aktion) {
     // (Stehen sie gerade fest, zählt die Stelle, an der sie stehen.)
     const vorher = verlaufBox.getBoundingClientRect().top;
     aktion();
     clearTimeout(verlaufTimer);
+    loslassenAufgeschoben = false;
     verlaufGehalten = toolbar.hidden ? null : vorher;
     verlaufNachrechnen();
     if (verlaufBox.style.transform) {
-      verlaufTimer = setTimeout(verlaufLoslassen, VERLAUF_HALTEN_MS);
+      verlaufTimer = setTimeout(verlaufZeitUm, VERLAUF_HALTEN_MS);
     } else {
       verlaufGehalten = null; // (sie stehen schon von selbst dort)
     }
+  }
+  // Die Zeit zum Festhalten ist um.
+  function verlaufZeitUm() {
+    if (zeigerAufKnoepfen() > 0) loslassenAufgeschoben = true;
+    else verlaufLoslassen();
   }
   // Die Knöpfe an die festgehaltene Stelle schieben: Wo stünden sie jetzt von
   // selbst? So weit zurück.
@@ -785,21 +812,66 @@ export function initEditor(map, optionen = {}) {
     const versatz = Math.round(verlaufGehalten - verlaufBox.getBoundingClientRect().top);
     if (versatz !== 0) verlaufBox.style.transform = `translateY(${versatz}px)`;
   }
-  // Ein Tipp (oder Klick) neben die festgehaltenen Knöpfe beendet das
-  // Festhalten gleich – noch bevor er etwas auslöst. („true“: Wir hören vor
-  // allen anderen zu.) Dabei merken wir uns jeden Finger (und die gedrückte
-  // Maus), der gerade neben den Knöpfen aufliegt – siehe verlaufSperren.
-  // Gleiten sie gerade (bis „verlaufGleitetBis“), nehmen sie bis zum Ende
-  // dieses Tipps ebenso keinen an.
-  const fremdeZeiger = new Set();
+  // Wir merken uns jeden Zeiger, der gerade aufliegt – Finger, Stift oder
+  // gedrückte Maus: wo er aufgesetzt hat, ob auf einem der beiden Knöpfe und
+  // ob er sich schon ein Stück bewegt hat (siehe WISCHEN_AB_PX). („true“: Wir
+  // hören vor allen anderen zu – noch bevor er etwas auslöst.)
+  const zeiger = new Map(); // Kennung → { x, y, maus, aufKnoepfen, bewegt }
+  // Hat sich in der laufenden Geste ein Finger neben den Knöpfen bewegt, oder
+  // lagen dort zwei zugleich auf (Karte zoomen)? Dann kommt danach kein Klick.
+  let gesteOhneKlick = false;
   let verlaufGleitetBis = 0;
+  function zaehleZeiger(aufKnoepfen) {
+    let anzahl = 0;
+    zeiger.forEach((z) => {
+      if (z.aufKnoepfen === aufKnoepfen) anzahl++;
+    });
+    return anzahl;
+  }
+  const zeigerAufKnoepfen = () => zaehleZeiger(true);
+  const zeigerDaneben = () => zaehleZeiger(false);
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (e.target instanceof Node && verlaufBox.contains(e.target)) return;
-      fremdeZeiger.add(e.pointerId);
-      if (verlaufGehalten !== null) verlaufLoslassen();
-      else if (performance.now() < verlaufGleitetBis) verlaufSperren();
+      if (zeiger.size === 0) gesteOhneKlick = false;
+      const aufKnoepfen = e.target instanceof Node && verlaufBox.contains(e.target);
+      zeiger.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY,
+        maus: e.pointerType === "mouse",
+        aufKnoepfen,
+        bewegt: false,
+      });
+      if (aufKnoepfen) {
+        // Gleiten die Knöpfe gerade, bleiben sie, wo sie jetzt zu sehen sind
+        // – bis dieser Tipp vorbei ist.
+        if (performance.now() < verlaufGleitetBis) verlaufAnhalten();
+        return;
+      }
+      if (zeigerDaneben() > 1) gesteOhneKlick = true;
+      // Ein Tipp (oder Klick) neben die festgehaltenen Knöpfe beendet das
+      // Festhalten gleich – noch bevor er etwas auslöst. (Liegt gerade ein
+      // anderer Finger auf einem der Knöpfe: wenn er abhebt.) Gleiten sie
+      // gerade, nehmen sie bis zum Ende dieses Tipps keinen an (siehe
+      // verlaufSperren).
+      if (verlaufGehalten !== null) {
+        if (zeigerAufKnoepfen() > 0) loslassenAufgeschoben = true;
+        else verlaufLoslassen();
+      } else if (performance.now() < verlaufGleitetBis) {
+        verlaufSperren();
+      }
+    },
+    true,
+  );
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      const z = zeiger.get(e.pointerId);
+      if (!z || z.bewegt || z.maus) return;
+      if (Math.hypot(e.clientX - z.x, e.clientY - z.y) > WISCHEN_AB_PX) {
+        z.bewegt = true;
+        if (!z.aufKnoepfen) gesteOhneKlick = true;
+      }
     },
     true,
   );
@@ -811,6 +883,7 @@ export function initEditor(map, optionen = {}) {
   function verlaufLoslassen(sofort = false) {
     clearTimeout(verlaufTimer);
     verlaufGehalten = null;
+    loslassenAufgeschoben = false;
     if (!verlaufBox.style.transform) return;
     verlaufBox.style.transition = sofort ? "none" : "transform 0.2s ease";
     verlaufBox.style.transform = "";
@@ -818,7 +891,7 @@ export function initEditor(map, optionen = {}) {
     verlaufGleitetBis = performance.now() + 250; // (0,2 s und etwas Luft)
     // Liegt gerade ein Finger neben den Knöpfen, gleiten sie womöglich unter
     // ihn: Dann nehmen sie keinen Tipp an, bis er vorbei ist.
-    if (fremdeZeiger.size > 0) verlaufSperren();
+    if (zeigerDaneben() > 0) verlaufSperren();
     // Danach stehen sie woanders: Dreh-Griff und Etiketten weichen ihnen
     // wieder aus (siehe freierBereich).
     verlaufTimer = setTimeout(() => {
@@ -827,16 +900,25 @@ export function initEditor(map, optionen = {}) {
       aktualisiereMasse();
     }, 250);
   }
+  // Ein Finger setzt auf einem der Knöpfe auf, während sie gleiten: Sie
+  // bleiben, wo sie gerade zu sehen sind, bis sein Tipp vorbei ist.
+  function verlaufAnhalten() {
+    verlaufGehalten = verlaufBox.getBoundingClientRect().top;
+    verlaufNachrechnen();
+    verlaufGleitetBis = 0;
+    clearTimeout(verlaufTimer);
+    loslassenAufgeschoben = true;
+  }
   // Gleiten die Knöpfe los, während ein Finger neben ihnen aufliegt (er hat
   // sie eben losgelassen, oder die Zeit lief gerade während eines Tipps ab),
   // rücken sie womöglich unter ihn. Was ein Tipp trifft, entscheidet der
   // Browser aber erst beim Abheben des Fingers – der Tipp auf die Karte oder
   // ein Objekt träfe sonst „Rückgängig“ oder „Wiederholen“ (mit der Maus ginge
   // der Klick ganz verloren). Deshalb nehmen die Knöpfe bis zum Ende dieses
-  // Tipps keinen an („pointer-events: none“): Erst nach seinem Klick – oder,
-  // wenn keiner kommt (der Finger hat die Karte verschoben), eine halbe
-  // Sekunde nach dem Abheben – sind sie wieder bereit. Spätestens nach
-  // eineinhalb Sekunden ohnehin: falls das Abheben den Browser nie erreicht.
+  // Tipps keinen an („pointer-events: none“) – aber auch nicht länger: Gleich
+  // danach soll ein Tipp auf sie wieder zählen (siehe tippVorbei).
+  // Spätestens nach eineinhalb Sekunden sind sie ohnehin wieder bereit: falls
+  // das Abheben den Browser nie erreicht.
   let verlaufSperrTimer = null;
   function verlaufSperren() {
     verlaufBox.style.pointerEvents = "none";
@@ -847,25 +929,51 @@ export function initEditor(map, optionen = {}) {
     clearTimeout(verlaufSperrTimer);
     verlaufBox.style.pointerEvents = "";
   }
+  // Hebt ein Zeiger ab, ist sein Tipp vorbei – bis auf den Klick, der erst
+  // danach kommt: mit der Maus noch im selben Augenblick, nach einem Tipp mit
+  // dem Finger ein wenig später (spätestens nach KLICK_SPAETESTENS_MS), nach
+  // einem Zug, einer Geste mit zwei Fingern oder einem abgebrochenen Tipp gar
+  // nicht. Erst danach (siehe tippVorbei) nehmen die Knöpfe wieder Tipps an –
+  // und gleiten los, wenn das aufgeschoben war.
+  let klickErwartet = false;
+  let klickTimer = null;
   const zeigerAbgehoben = (e) => {
-    if (!fremdeZeiger.delete(e.pointerId)) return;
-    if (fremdeZeiger.size > 0 || !verlaufBox.style.pointerEvents) return;
-    clearTimeout(verlaufSperrTimer);
-    verlaufSperrTimer = setTimeout(verlaufEntsperren, 500);
+    const z = zeiger.get(e.pointerId);
+    if (!z) return;
+    zeiger.delete(e.pointerId);
+    const keinKlick =
+      e.type === "pointercancel" || z.bewegt || (!z.aufKnoepfen && gesteOhneKlick);
+    if (!z.maus && !keinKlick) {
+      klickErwartet = true;
+      clearTimeout(klickTimer);
+      klickTimer = setTimeout(() => {
+        klickErwartet = false;
+        tippVorbei();
+      }, KLICK_SPAETESTENS_MS);
+    }
+    setTimeout(tippVorbei, 0);
   };
   document.addEventListener("pointerup", zeigerAbgehoben, true);
   document.addEventListener("pointercancel", zeigerAbgehoben, true);
-  // Ein Klick kommt erst, wenn der Tipp vorbei ist – also liegt dann auch kein
-  // Finger mehr auf. (Danach – „setTimeout“ – hat ihn die Karte schon
-  // bekommen.)
-  document.addEventListener(
+  // Der Klick: Danach („setTimeout“) hat ihn sein Ziel schon bekommen. Wir
+  // hören am Fenster zu, vor allen anderen (wir melden uns ja schon beim
+  // Start an): Nach einem Zug mit der Maus fängt die Karte den Klick dort ab,
+  // bevor er weiterkommt. Kommt ein Klick, liegt kein Finger mehr auf.
+  window.addEventListener(
     "click",
     () => {
-      fremdeZeiger.clear();
-      if (verlaufBox.style.pointerEvents) setTimeout(verlaufEntsperren, 0);
+      zeiger.clear();
+      klickErwartet = false;
+      clearTimeout(klickTimer);
+      setTimeout(tippVorbei, 0);
     },
     true,
   );
+  function tippVorbei() {
+    if (klickErwartet) return;
+    if (zeigerDaneben() === 0 && verlaufBox.style.pointerEvents) verlaufEntsperren();
+    if (zeigerAufKnoepfen() === 0 && loslassenAufgeschoben) verlaufLoslassen();
+  }
   btnZurueck.addEventListener("click", () => verlaufFesthalten(rueckgaengig));
   btnVor.addEventListener("click", () => verlaufFesthalten(wiederhole));
 
@@ -1000,28 +1108,19 @@ export function initEditor(map, optionen = {}) {
 
   // Wie weit (Bildpunkte) ein Tipp neben der ersten Ecke einer Fläche liegen
   // darf, damit er sie schließt (siehe ERSTE_ECKE_PX): mit dem Finger bis
-  // ERSTE_ECKE_PX, mit der Maus bis ERSTE_ECKE_PUNKT_PX – höchstens aber die
-  // mittlere Breite der Fläche, so wie sie jetzt geschlossen wäre.
-  // Mittlere Breite heißt: doppelte Fläche durch Umfang. Für einen langen,
-  // schmalen Streifen ist das fast genau seine Breite; für das Dreieck aus
-  // den ersten drei Ecken eines schmalen Wegs die halbe Wegbreite – ein Tipp
-  // eine Wegbreite neben der ersten Ecke bleibt also die vierte Ecke. Für
-  // eine breite Fläche mit einem kurzen Absatz ändert der Absatz daran kaum
-  // etwas. (Über Kreuz angetippte Ecken zählen der Reihe nach verbunden – so
-  // entsteht die Fläche dann auch, siehe entwirre.) Gemessen wird auf dem
-  // Bildschirm, bei der jetzigen Zoomstufe.
+  // ERSTE_ECKE_PX, mit der Maus bis ERSTE_ECKE_PUNKT_PX – weniger oder gar
+  // nicht, wenn noch eine Ecke fehlt (das Rechnen steht in schliessRadius).
+  // Gemessen wird auf dem Bildschirm, bei der jetzigen Zoomstufe – so sind
+  // auch die Winkel auf einer gedrehten Karte richtig. (Für die Fläche zählen
+  // über Kreuz angetippte Ecken der Reihe nach verbunden – so entsteht sie
+  // dann auch, siehe entwirre.)
   function fangRadiusErsteEcke() {
-    const bild = entwirre(punkte).map((p) => map.project(p));
-    let doppelteFlaeche = 0;
-    let umfang = 0;
-    bild.forEach((a, i) => {
-      const b = bild[(i + 1) % bild.length];
-      doppelteFlaeche += a.x * b.y - b.x * a.y;
-      umfang += Math.hypot(b.x - a.x, b.y - a.y);
-    });
-    const breite = umfang > 0 ? Math.abs(doppelteFlaeche) / umfang : 0;
+    const aufDemBild = (p) => {
+      const b = map.project(p);
+      return [b.x, b.y];
+    };
     const hoechstens = mitFingerBedient() ? ERSTE_ECKE_PX : ERSTE_ECKE_PUNKT_PX;
-    return Math.min(hoechstens, breite);
+    return schliessRadius(punkte.map(aufDemBild), entwirre(punkte).map(aufDemBild), hoechstens);
   }
 
   // Liegt ein Tipp (fast) auf dem zuletzt gesetzten Punkt oder Baum (siehe
@@ -2387,13 +2486,17 @@ export function initEditor(map, optionen = {}) {
     // Fläche frei zeichnen: Ein Tipp (fast) auf die erste Ecke schließt die
     // Fläche – wie „Fläche fertig“ (ab drei Ecken; wie nah, steht bei
     // ERSTE_ECKE_PX). Ein Tipp weiter daneben setzt eine weitere Ecke – außer
-    // er liegt noch höchstens GLEICHE_STELLE_PX neben der ersten Ecke (bei
-    // einer schmalen Fläche): Dann zählt er nicht, und die Leiste sagt, was
-    // hilft.
+    // er liegt noch höchstens GLEICHE_STELLE_PX neben der ersten Ecke (wenn
+    // dort noch eine Ecke fehlen könnte): Dann zählt er nicht, und die Leiste
+    // sagt, was hilft.
     if (modus === "frei" && punkte.length >= 3) {
       const a = map.project(punkte[0]);
       const abstand = Math.hypot(a.x - e.point.x, a.y - e.point.y);
-      if (abstand <= fangRadiusErsteEcke()) {
+      // (Mit einer Spur Spielraum: Die Karte rechnet die Ecke nicht ganz genau
+      // auf den Bildschirm zurück – „bis 12 Bildpunkte“ soll auch genau 12
+      // einschließen. Ist der Bereich 0, schließt nur „Fläche fertig“.)
+      const radius = fangRadiusErsteEcke();
+      if (radius > 0 && abstand <= radius + 0.01) {
         // Ein Doppeltipp darauf soll danach weder etwas auswählen noch die
         // Karte zoomen (siehe DOPPELKLICK_MS).
         letzteSetzung = tippZeit(e.originalEvent);

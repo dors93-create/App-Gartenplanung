@@ -214,3 +214,89 @@ export function entwirre(ecken) {
   }
   return entwirrt ? folge.map((e) => e.grad) : ecken;
 }
+
+// -------------------------------------------------------------------------
+// Eine Fläche an ihrer ersten Ecke schließen
+// -------------------------------------------------------------------------
+// Beim freien Zeichnen schließt ein Tipp (fast) auf die erste Ecke die Fläche
+// – auch einer ein Stück daneben (siehe ERSTE_ECKE_PX in editor.js). Aber:
+// Fehlt noch eine Ecke, die selbst ganz nah an der ersten liegt, soll ein
+// Tipp auf sie eine Ecke werden, kein Schluss – sonst entstünde still eine
+// falsche Form. Ob noch eine Ecke fehlt, verraten die Winkel, die das
+// Schließen jetzt ergäbe:
+//   - Liefe der Rand an der ersten oder an der letzten Ecke fast gerade
+//     weiter (siehe KNICK_GERADE_GRAD), wäre sie gar keine richtige Ecke.
+//     Beispiel: eine L-Terrasse, an ihrem Absatz begonnen – ohne die
+//     fehlende Ecke ginge der Absatz verloren. Dann schließt ein Tipp neben
+//     der ersten Ecke nicht.
+//   - Entstünde an der ersten Ecke eine spitze Zacke (siehe
+//     KNICK_SPITZ_GRAD), ist die Fläche wohl schmal, und ihr Ende fehlt noch
+//     – etwa bei einem Weg: Seine letzte Ecke liegt eine Wegbreite neben der
+//     ersten. Dann schließt nur ein Tipp bis zur halben Breite der Fläche
+//     (die kürzeste Seite oder die mittlere Breite, je nachdem, was größer
+//     ist). Bei einer Fläche mit langen Seiten, etwa einem spitzen Dreieck,
+//     ist das ohnehin mehr als genug.
+//   - Sonst bekommt jede Ecke einen ordentlichen Winkel: Die Fläche ist
+//     fertig, ein Tipp bis „hoechstens“ daneben schließt sie – auch bei
+//     einem kleinen Beet.
+// Der Knick einer Ecke (Grad): 0 heißt, der Rand läuft gerade weiter, 90
+// rechtwinklig um die Ecke, 180 kehrt er um. „Fast gerade“ ist eine Ecke mit
+// weniger als KNICK_GERADE_GRAD Knick – und weniger als halb so viel wie
+// jede andere Ecke (eine runde Form aus vielen Ecken knickt überall nur
+// wenig; dort heißt das nichts). Eine spitze Zacke hat mehr als
+// KNICK_SPITZ_GRAD.
+export const KNICK_GERADE_GRAD = 40;
+export const KNICK_SPITZ_GRAD = 120;
+
+// Der Knick (Grad) an der Ecke q auf dem Weg p → q → r – oder null, wenn
+// zwei der Punkte (fast) aufeinanderliegen. Punkte: [x, y] in Bildpunkten.
+export function knickGrad(p, q, r) {
+  const a = minus(q, p);
+  const b = minus(r, q);
+  const la = Math.hypot(a[0], a[1]);
+  const lb = Math.hypot(b[0], b[1]);
+  if (la < 0.5 || lb < 0.5) return null;
+  const cos = Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1]) / (la * lb)));
+  return (Math.acos(cos) * 180) / Math.PI;
+}
+
+// Wie weit (Bildpunkte) ein Tipp neben der ersten Ecke liegen darf, damit er
+// die Fläche schließt. „bild“: die Ecken, wie sie angetippt wurden, als
+// Punkte [x, y] auf dem Bildschirm (mindestens drei, die erste zuerst);
+// „ring“: dieselben Ecken in der Reihenfolge, in der die Fläche entstünde
+// (über Kreuz Angetipptes entwirrt, siehe entwirre); „hoechstens“: mehr
+// zählt nie. Rückgabe 0: Nur „Fläche fertig“ schließt.
+export function schliessRadius(bild, ring, hoechstens) {
+  const n = bild.length;
+  if (n < 3) return 0;
+  // Die Knicke, die das Schließen an der ersten und an der letzten Ecke
+  // ergäbe – und der kleinste Knick der Ecken dazwischen.
+  const ersteKnick = knickGrad(bild[n - 1], bild[0], bild[1]);
+  const letzteKnick = knickGrad(bild[n - 2], bild[n - 1], bild[0]);
+  let sonstKnick = Infinity;
+  for (let i = 1; i < n - 1; i++) {
+    const k = knickGrad(bild[i - 1], bild[i], bild[i + 1]);
+    if (k !== null) sonstKnick = Math.min(sonstKnick, k);
+  }
+  const fastGerade = (k) =>
+    k !== null && sonstKnick !== Infinity && k < Math.min(KNICK_GERADE_GRAD, sonstKnick / 2);
+  if (fastGerade(ersteKnick) || fastGerade(letzteKnick)) return 0;
+  if (ersteKnick === null || ersteKnick <= KNICK_SPITZ_GRAD) return hoechstens;
+  // Eine spitze Zacke: höchstens die halbe Breite der Fläche. Die kürzeste
+  // Seite (so wie getippt) …
+  let kuerzeste = Infinity;
+  for (let i = 1; i < n; i++) {
+    kuerzeste = Math.min(kuerzeste, Math.hypot(bild[i][0] - bild[i - 1][0], bild[i][1] - bild[i - 1][1]));
+  }
+  // … und die mittlere Breite: doppelte Fläche durch Umfang. Für einen
+  // langen, schmalen Streifen ist das fast genau seine Breite.
+  let doppelteFlaeche = 0;
+  let umfang = 0;
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    doppelteFlaeche += a[0] * b[1] - b[0] * a[1];
+    umfang += Math.hypot(b[0] - a[0], b[1] - a[1]);
+  });
+  const breite = umfang > 0 ? Math.abs(doppelteFlaeche) / umfang : 0;
+  return Math.min(hoechstens, Math.max(kuerzeste, breite) / 2);
+}
