@@ -49,8 +49,10 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   gesetzten Baums. Zaun und Hecke als Linie: Punkte antippen, „Linie fertig“
   (Speicherform `art: "linie"`, offene Punktfolge).
 - Beim Zeichnen zoomt ein Doppeltipp die Karte nicht; ein Tipp (fast) auf den
-  zuletzt gesetzten Punkt oder Baum zählt nicht (ein versehentlicher
-  Doppeltipp setzt also nichts doppelt). Was keine Fläche ergibt, wird nicht
+  zuletzt gesetzten Punkt oder Baum zählt nicht – bei Bäumen auch der zweite
+  Tipp eines Doppeltipps mit etwas verrutschtem Finger (ein versehentlicher
+  Doppeltipp setzt also nichts doppelt). Ecken dürfen dagegen schnell
+  nacheinander und nah beieinander liegen. Was keine Fläche ergibt, wird nicht
   angelegt – ein „Rechteck“ aus zwei Tipps auf gleicher Höhe, eine Fläche aus
   Ecken auf einer Linie; die Leiste sagt dann, was zu tun ist.
 - Bearbeiten: Objekt antippen → ziehbare Griffe als native MapLibre-Marker:

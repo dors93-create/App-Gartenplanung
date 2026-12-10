@@ -29,6 +29,8 @@
 //   K  Was ein Tipp wählt: eine Linie neben einem Beet oder durch einen Baum.
 //   Z  Was keine Fläche ergibt, wird nicht angelegt: ein Rechteck aus einer
 //      Linie, eine Fläche aus Ecken auf einer Linie, ein Punkt doppelt.
+//      Ecken, die schnell nacheinander und nah beieinander gesetzt werden,
+//      zählen aber alle (sie sind kein Doppeltipp).
 //   H  Dasselbe am Handy: Größen, Lage, Eingabe; Bäume in enger Reihe; ein
 //      Zaun an der Grundstücksgrenze; die höhere Leiste beim Bearbeiten
 //      verdeckt das Grundstück nicht.
@@ -1007,6 +1009,12 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.touchscreen.tap(qx, qy); await page.waitForTimeout(90); await page.touchscreen.tap(qx + 2, qy + 1); await page.waitForTimeout(900);
     const doppeltipp = (await anzahlBaeume()) - vorDoppeltipp;
     pruefe('H5 Handy: Ein Doppeltipp beim Setzen setzt nur einen Baum – und zoomt die Karte nicht', doppeltipp === 1 && etwa(await page.massstab(), massstab0, 0.05), `${doppeltipp} Baum/Bäume, Maßstab ${massstab0.toFixed(2)} -> ${(await page.massstab()).toFixed(2)} px/m`);
+    // … auch wenn der Finger beim zweiten Tipp etwas verrutscht (10 Bildpunkte).
+    const vorVerrutscht = await anzahlBaeume();
+    const [vx, vy] = page.px(36, 20);
+    await page.touchscreen.tap(vx, vy); await page.waitForTimeout(90); await page.touchscreen.tap(vx + 8, vy + 6); await page.waitForTimeout(900);
+    const verrutscht = (await anzahlBaeume()) - vorVerrutscht;
+    pruefe('H5 Handy: … auch wenn der Finger beim zweiten Tipp etwas verrutscht (10 Bildpunkte daneben)', verrutscht === 1 && etwa(await page.massstab(), massstab0, 0.05), `${verrutscht} Baum/Bäume`);
     await fertig(page);
 
     await page.tap('.chip[data-typ="zaun"]'); await page.waitForTimeout(150);
@@ -1088,6 +1096,21 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippeMeter(15, 20); await page.waitForTimeout(300);
     pruefe('Z3 Linie: Ein zweiter Tipp auf denselben Punkt zählt nicht (sonst entstünde ein Zaun ohne Länge) – erst ein Tipp daneben ist der zweite Punkt', z3.hinweis === '1 Punkt(e) – weiter tippen oder „Linie fertig“.' && !z3.fertigDa && (await page.hinweis()) === '2 Punkt(e) – weiter tippen oder „Linie fertig“.', JSON.stringify(z3));
     await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+
+    // ---- Fläche: Ecken schnell nacheinander und nah beieinander ----
+    // Wer zügig eine kleine Fläche zeichnet, tippt Ecken auch einmal kurz
+    // nacheinander (150 ms) und nah beieinander (16 Bildpunkte, gut 1 m). Jede
+    // soll zählen – eine Zeit lang galt die zweite als Doppeltipp und ging
+    // verloren.
+    await page.tippe('.chip[data-typ="weg"]'); await page.waitForTimeout(150);
+    await page.tippe('#ed-form-frei');
+    const [wx, wy] = page.px(32, 24).map(Math.round);
+    for (const [x, y] of [[wx, wy], [wx + 16, wy], [wx + 8, wy + 16]]) { await page.tippeAuf(x, y); await page.waitForTimeout(150); }
+    const z4 = { hinweis: await page.hinweis(), fertigDa: (await page.knopf('#ed-finish')).da };
+    await page.tippe('#ed-finish'); await page.waitForTimeout(400);
+    const weg = (await page.garten()).objekte.find((o) => o.typ === 'weg');
+    pruefe('Z4 Fläche: Drei Ecken schnell nacheinander (je 150 ms) und nah beieinander (16 Bildpunkte) – jede zählt, „Fläche fertig“ legt das Dreieck an', z4.hinweis === '3 Punkt(e) – weiter tippen oder „Fläche fertig“.' && z4.fertigDa && !!weg && weg.coords.length === 4, `${JSON.stringify(z4)} | ${weg ? weg.coords.length - 1 + ' Ecken' : 'kein Weg'}`);
+    await fertig(page);
 
     // ---- Was ein Tipp wählt: ein Zaun an der Terrasse, eine Hecke durch einen Baum ----
     await page.tippe('.chip[data-typ="zaun"]'); await page.waitForTimeout(150);

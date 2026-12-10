@@ -110,8 +110,13 @@ const LINIE_GENAU_PX = 4;
 //   - höchstens GLEICHE_STELLE_PX Bildpunkte daneben: immer (zwei gleiche
 //     Ecken ergäben keine Seite, ein Rechteck aus zwei gleichen Ecken keine
 //     Fläche, zwei gleiche Bäume sähen aus wie einer);
-//   - höchstens DOPPELTIPP_PX daneben und gleich danach (innerhalb von
-//     DOPPELTIPP_MS Millisekunden): Das war ein Doppeltipp.
+//   - nur beim Setzen von Bäumen außerdem: höchstens DOPPELTIPP_PX daneben
+//     und gleich danach (innerhalb von DOPPELTIPP_MS Millisekunden) – das war
+//     ein Doppeltipp, bei dem der Finger etwas verrutscht ist. Für Ecken gilt
+//     das nicht: Wer zügig eine kleine Fläche zeichnet, setzt zwei Ecken auch
+//     einmal kurz nacheinander und nah beieinander – beide sollen zählen.
+//     (Eine versehentliche zweite Ecke nimmt „Punkt zurück“ wieder weg; ein
+//     doppelter Baum dagegen sähe aus wie einer.)
 const GLEICHE_STELLE_PX = 6;
 const DOPPELTIPP_PX = 20;
 const DOPPELTIPP_MS = 400;
@@ -653,8 +658,8 @@ export function initEditor(map, optionen = {}) {
   //   - kurz nach dem Öffnen des Editors (Start-Sperre, siehe START_SPERRE_MS)
   //   - und solange gezeichnet wird: Wer zügig Ecken oder Bäume setzt, tippt
   //     leicht zweimal kurz hintereinander. Die Karte soll dabei nicht
-  //     springen (der zweite Tipp eines Doppeltipps zählt dann einfach nicht,
-  //     siehe zuNahAmVorigen).
+  //     springen (der zweite Tipp eines Doppeltipps an derselben Stelle zählt
+  //     dann einfach nicht, siehe zuNahAmVorigen).
   // Wird nach jedem Wechsel des Werkzeugs aufgerufen (siehe aktualisiere).
   function doppeltippZoomAnpassen() {
     if (aktiv && (zoomGesperrt || imZeichenModus())) map.doubleClickZoom.disable();
@@ -679,6 +684,9 @@ export function initEditor(map, optionen = {}) {
     const b = map.project(punkt);
     const abstand = Math.hypot(a.x - b.x, a.y - b.y);
     if (abstand <= GLEICHE_STELLE_PX) return true;
+    // Der etwas größere Abstand für einen Doppeltipp gilt nur für Bäume
+    // (siehe DOPPELTIPP_PX) – Ecken dürfen schnell und nah beieinander liegen.
+    if (modus !== "baum") return false;
     return abstand <= DOPPELTIPP_PX && tippZeit(ereignis) - letzteSetzung <= DOPPELTIPP_MS;
   }
 
