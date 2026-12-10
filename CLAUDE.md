@@ -67,21 +67,42 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   (bis 9 Bildpunkte; ab drei Ecken ist der erste Punkt dafür etwas größer
   gezeichnet). Fehlt aber noch eine Ecke, die selbst nah an der ersten
   liegt, ist ein Tipp auf sie diese Ecke – die Fläche wird nicht still ohne
-  sie angelegt. Das erkennt der Editor an den Winkeln, die das Schließen
-  jetzt ergäbe (`schliessRadius` in `formen.js`): Liefe der Rand an der
-  ersten oder letzten Ecke fast gerade weiter (eine L-Terrasse oder ein
-  Haus, an ihrem Absatz begonnen: der Absatz fehlt noch), schließt ein Tipp
-  daneben gar nicht; entstünde an der ersten Ecke eine spitze Zacke (ein
-  schmaler Weg, gerade oder in L- oder U-Form, dessen letzte Ecke eine
-  Wegbreite neben der ersten liegt), nur einer bis zur halben Breite der
-  Fläche. Der erste Punkt ist dann nicht größer gezeichnet; liegt ein Tipp
-  ganz nah daneben (bis 6 Bildpunkte), zählt er gar nicht, und die Leiste
-  sagt, was hilft („Fläche fertig“ oder hineinzoomen). Bekommt beim
-  Schließen jede Ecke einen ordentlichen Winkel, ist die Fläche fertig: Dann
-  schließt ein Tipp bis 12 Bildpunkte daneben – auch bei einem kleinen Beet
-  oder Eckbeet und auch, wenn irgendwo eine kurze Seite ist (ein Absatz an
-  der Terrasse, ein Versatz am Haus). Bei einer Linie ist ein Tipp auf den
-  ersten Punkt ein weiterer Punkt – ein Zaun darf rundherum gehen. Was keine Fläche ergibt,
+  sie angelegt. Das erkennt der Editor an der Lage des Tipps und der Form,
+  die schon gezeichnet ist (`ersteEckeTipp` in `formen.js`):
+  - Ein Tipp auf den Punkt selbst (bis 4 Bildpunkte daneben) schließt immer –
+    auch einen runden Teich oder ein Beet mit einem sanften Knick.
+  - Ergäbe er als Ecke keinen Sinn (der Rand kehrte an ihm um, die erste Ecke
+    läge auf einer Geraden, eine neue Seite kreuzte eine andere), schließt
+    er – etwa bei einem Eckbeet, gleich an welcher Ecke begonnen.
+  - Liegt er bei einer rechtwinkligen Form dort, wo die Ecke einer Stufe
+    fehlt – die Schluss-Seite liefe schräg, mit ihm als Ecke dagegen parallel
+    zu den Seiten (eine L-Terrasse oder ein Haus, an ihrem Absatz begonnen;
+    ein L- oder U-Weg; die vierte Ecke eines Wegs, auch mit schrägem Ende) –,
+    wird er diese Ecke. (Die erste Seite muss dafür selbst parallel zu den
+    Seiten laufen – sonst ist die erste Ecke eher der Knick einer schrägen
+    Seite.) Hat die Form auch schräge Ecken (Fase, Erker, Giebel, eine leicht
+    geknickte Seite) oder läuft ihre letzte Seite schräg, könnte die schräge
+    Schluss-Seite gewollt sein: Dann zählt der Tipp nicht, und die Leiste
+    sagt, was hilft („Fläche fertig“ oder hineinzoomen).
+  - Entstünde beim Schließen eine spitze Zacke (das Ende eines schmalen Wegs
+    oder Trapez-Beets fehlt noch), schließt nur ein Tipp bis zur halben
+    Breite dort (an der letzten Ecke: nur, wenn der Tipp deutlich neben der
+    Schluss-Seite liegt, wie eine eigene Ecke).
+  - Sonst ist die Fläche fertig: Ein Tipp bis 12 Bildpunkte daneben schließt
+    – auch bei einem kleinen Beet und auch, wenn irgendwo eine kurze Seite
+    ist (ein Absatz an der Terrasse, ein Versatz am Haus).
+  Der erste Punkt ist nur dann größer gezeichnet, wenn jeder Tipp auf ihn
+  schließt. Ein Tipp, der nicht schließt, aber ganz nah daneben liegt (bis
+  6 Bildpunkte), zählt gar nicht – die Leiste sagt, was hilft. Nicht
+  unterscheiden lässt sich eine Fase direkt an der ersten Ecke von einer
+  Stufe, deren Ecke noch fehlt: Ein Tipp dorthin, wo die Stufen-Ecke läge,
+  wird eine Ecke („Rückgängig“ nimmt sie zurück). Ebenso wenig ein fertiges
+  kleines Dreieck, Trapez oder Parallelogramm, an seiner spitzen Ecke
+  begonnen, von einem schmalen Stück, dessen Ende noch fehlt: Ein Tipp mehr
+  als die halbe Breite neben der ersten Ecke, dorthin, wo das Ende liegen
+  könnte, wird eine Ecke. Bei einer Linie ist ein
+  Tipp auf den ersten Punkt ein weiterer Punkt – ein Zaun darf rundherum
+  gehen. Was keine Fläche ergibt,
   wird nicht angelegt – ein „Rechteck“ aus zwei Tipps auf gleicher Höhe, eine
   Fläche aus Ecken auf einer Linie; die Leiste sagt dann, was zu tun ist.
 - Doppelklicks aus Gewohnheit: Rückt nach einem Klick ein anderer Knopf an
@@ -97,7 +118,7 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   der Karte liegt. Gleiten sie dabei unter einen Finger, der noch aufliegt
   (oder eine gedrückte Maustaste), nehmen sie diesen Tipp nicht an – er gilt
   der Karte –, gleich danach aber wieder jeden, auch direkt nach einem Zug
-  über die Karte. Liegt ein Finger auf einem der beiden Knöpfe, bleiben sie,
+  über die Karte (auch einem ganz kurzen). Liegt ein Finger auf einem der beiden Knöpfe, bleiben sie,
   bis er abhebt – auch wenn sie gerade losgleiten wollten. Auch die Pfeile
   am Rand der Typen-Reihe zählen jeden Tipp. Ein
   Doppelklick auf einen Griff zoomt die Karte nicht (und hebt die Wahl einer
@@ -280,9 +301,9 @@ src/typen.js          Objekt-Typen (Name, Art, Farben, Stapelfolge, bei Linien
                       Flächenbilanz jeder Typ zählt
 src/formen.js         Formen verändern: drehen, Rechteck aus zwei Ecken,
                       Rechteck-Ecke ziehen, über Kreuz angetippte Ecken
-                      ordnen; wie nah ein Tipp an der ersten Ecke eine
-                      Fläche schließt – nur das Rechnen (ohne
-                      Karte/Oberfläche)
+                      ordnen; ob ein Tipp nah an der ersten Ecke eine
+                      Fläche schließt oder eine Ecke setzt – nur das
+                      Rechnen (ohne Karte/Oberfläche)
 src/verlauf.js        Rückgängig/Wiederholen: merkt sich frühere Stände des
                       Plans (ohne Karte/Oberfläche)
 src/bilanz.js         Rest-Rasen und Flächenbilanz: nur das Rechnen (ohne
@@ -441,8 +462,8 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   die runden Knöpfe gleich wieder über der Leiste; ein Tipp oder Klick mit
   etwas Dauer dort, wohin sie gerade gleiten, gilt der Karte; eine dabei
   festgehaltene Pille zieht ihr Objekt genau mit; nach einem Zug über die
-  Karte – mit Finger oder Maus – zählt ein Tipp auf „Rückgängig“ gleich
-  wieder; ein Finger, der auf „Rückgängig“ liegt, während die Knöpfe
+  Karte – mit Finger oder Maus, auch einem ganz kurzen – zählt ein Tipp auf
+  „Rückgängig“ gleich wieder; ein Finger, der auf „Rückgängig“ liegt, während die Knöpfe
   losgleiten wollen, behält den Knopf unter sich), Bäume
   nacheinander (die Größe des nächsten Baums auch nach „Rückgängig“), Drehen
   (ein kleiner Zug dreht wenig – auch nachdem Leiste oder Flächenbilanz ihre
@@ -460,11 +481,15 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Pfeile der Typen-Reihe und auf Griffe (die Karte zoomt nicht); eine Fläche
   an ihrer ersten Ecke schließen (am Handy auch knapp daneben, auch bei
   einer L-förmigen Terrasse, einem Haus mit Versatz, einem kleinen Beet und
-  einem Eckbeet, auch am kleinsten Handy – fehlt dagegen noch eine Ecke nah
-  an der ersten, ist ein Tipp knapp daneben diese Ecke: bei einem schmalen
-  Weg, gerade, in L- oder U-Form, und bei einer L-Terrasse oder einem Haus,
-  an ihrem Absatz begonnen; am kleinsten Handy ganz nah daneben ein Hinweis
-  statt einer stillen falschen Form); Formen ohne
+  einem Eckbeet – auch an seiner spitzen Ecke begonnen –, einem runden Teich
+  und einem Beet mit sanftem Knick, dort auch mit der Maus genau auf den
+  Punkt, auch am kleinsten Handy – fehlt dagegen noch eine Ecke nah an der
+  ersten, ist ein Tipp knapp daneben diese Ecke: bei einem schmalen Weg,
+  gerade, mit schrägem Ende, in L- oder U-Form, bei einem Trapez-Beet und
+  bei einer L-Terrasse oder einem Haus, an ihrem Absatz begonnen, auch mit
+  einem Zwischenpunkt auf einer Seite; am kleinsten Handy ganz nah daneben
+  oder bei einer leicht geknickten Seite ein Hinweis statt einer stillen
+  falschen Form); Formen ohne
   Fläche und Tipps zu nah an der vorigen Ecke (mit Hinweis); was ein Tipp
   neben einer Linie wählt; „Automatisch erfassen“, während schon gezeichnet
   wird (die Antwort des Katasters ist dabei nachgestellt); ein Zaun an jeder

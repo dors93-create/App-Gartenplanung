@@ -219,84 +219,351 @@ export function entwirre(ecken) {
 // Eine Fläche an ihrer ersten Ecke schließen
 // -------------------------------------------------------------------------
 // Beim freien Zeichnen schließt ein Tipp (fast) auf die erste Ecke die Fläche
-// – auch einer ein Stück daneben (siehe ERSTE_ECKE_PX in editor.js). Aber:
-// Fehlt noch eine Ecke, die selbst ganz nah an der ersten liegt, soll ein
-// Tipp auf sie eine Ecke werden, kein Schluss – sonst entstünde still eine
-// falsche Form. Ob noch eine Ecke fehlt, verraten die Winkel, die das
-// Schließen jetzt ergäbe:
-//   - Liefe der Rand an der ersten oder an der letzten Ecke fast gerade
-//     weiter (siehe KNICK_GERADE_GRAD), wäre sie gar keine richtige Ecke.
-//     Beispiel: eine L-Terrasse, an ihrem Absatz begonnen – ohne die
-//     fehlende Ecke ginge der Absatz verloren. Dann schließt ein Tipp neben
-//     der ersten Ecke nicht.
-//   - Entstünde an der ersten Ecke eine spitze Zacke (siehe
-//     KNICK_SPITZ_GRAD), ist die Fläche wohl schmal, und ihr Ende fehlt noch
-//     – etwa bei einem Weg: Seine letzte Ecke liegt eine Wegbreite neben der
-//     ersten. Dann schließt nur ein Tipp bis zur halben Breite der Fläche
-//     (die kürzeste Seite oder die mittlere Breite, je nachdem, was größer
-//     ist). Bei einer Fläche mit langen Seiten, etwa einem spitzen Dreieck,
-//     ist das ohnehin mehr als genug.
-//   - Sonst bekommt jede Ecke einen ordentlichen Winkel: Die Fläche ist
-//     fertig, ein Tipp bis „hoechstens“ daneben schließt sie – auch bei
-//     einem kleinen Beet.
+// – auch einer ein Stück daneben (siehe ERSTE_ECKE_PX in editor.js: mit dem
+// Finger bis 12 Bildpunkte, mit der Maus bis 9). Aber: Fehlt noch eine Ecke,
+// die selbst nah an der ersten liegt, soll ein Tipp auf sie eine Ecke werden,
+// kein Schluss – sonst entstünde still eine falsche Form. Was gemeint war,
+// verraten die Lage des Tipps und die Form, die schon gezeichnet ist:
+//
+//   1. Auf dem Punkt selbst (bis ERSTE_ECKE_SICHER_PX daneben) schließt jeder
+//      Tipp. So nah an der ersten Ecke lässt sich keine eigene Ecke setzen.
+//   2. Ergäbe der Tipp als Ecke keinen Sinn, war ein Schluss gemeint: wenn
+//      der Rand an ihm oder an der ersten Ecke (fast) umkehrte, wenn die
+//      erste Ecke dann auf einer Geraden läge (also keine Ecke wäre) oder er
+//      selbst auf der Schluss-Seite, oder wenn eine neue Seite eine andere
+//      kreuzte (siehe alsEckeUnsinnig).
+//   3. Eine Stufe in einer rechtwinkligen Form: Die Schluss-Seite (von der
+//      letzten zur ersten Ecke) liefe schräg, der Tipp liegt aber auf einer
+//      Linie durch die letzte Ecke, parallel zu den Seiten der Form – dort,
+//      wo die Ecke einer Stufe läge. (Die erste Seite muss dafür selbst
+//      parallel zu den Seiten laufen: Sonst ist die erste Ecke eher der Knick
+//      einer schrägen Seite als die Ecke einer Stufe.) Beispiele: eine
+//      L-Terrasse oder ein Haus mit Versatz, an der Stufe begonnen; ein L-
+//      oder U-Weg; der vierte Punkt eines Wegs. Dann wird der Tipp eine Ecke.
+//      Hat die Form aber auch schräge Ecken (eine Fase, einen Erker, einen
+//      Giebel, eine leicht geknickte Seite) oder läuft ihre letzte Seite
+//      schräg, könnte die schräge Schluss-Seite gewollt sein: Dann ist der
+//      Tipp „unklar“ – die Leiste sagt, was hilft („Fläche fertig“ oder
+//      hineinzoomen).
+//   4. Das Ende eines schmalen Stücks: Entstünde beim Schließen an der ersten
+//      Ecke eine spitze Zacke (oder an der letzten, und der Tipp liegt außen
+//      deutlich neben der Schluss-Seite), fehlt wohl noch das Ende – etwa die
+//      letzte Ecke eines Wegs, eine Wegbreite neben der ersten, oder die
+//      vierte Ecke eines Trapez-Beets. Dann schließt nur ein Tipp bis zur
+//      halben Breite an dieser Stelle – oder bis zur mittleren Breite der
+//      ganzen Fläche, wenn die größer ist (bei einem fertigen Trapez mit
+//      spitzer Ecke etwa).
+//   5. Sonst ist die Fläche fertig: Jeder Tipp bis „hoechstens“ schließt sie.
+//
+// Gerechnet wird in Bildpunkten, so wie die Ecken gerade auf dem Bildschirm
+// stehen (x nach rechts, y nach unten): Abstände und Winkel sind die, die man
+// sieht – auch auf einer gedrehten Karte.
+//
+// Ganz eindeutig ist das nicht immer: Eine Fase direkt an der ersten Ecke
+// sieht genauso aus wie eine Stufe, deren Ecke noch fehlt – ein Tipp dorthin,
+// wo bei einer Stufe die Ecke läge, wird eine Ecke. „Rückgängig“ nimmt sie
+// zurück, „Fläche fertig“ schließt die Fläche ohne sie.
+
+// So nah an der ersten Ecke (Bildpunkte) schließt jeder Tipp.
+export const ERSTE_ECKE_SICHER_PX = 4;
+
 // Der Knick einer Ecke (Grad): 0 heißt, der Rand läuft gerade weiter, 90
-// rechtwinklig um die Ecke, 180 kehrt er um. „Fast gerade“ ist eine Ecke mit
-// weniger als KNICK_GERADE_GRAD Knick – und weniger als halb so viel wie
-// jede andere Ecke (eine runde Form aus vielen Ecken knickt überall nur
-// wenig; dort heißt das nichts). Eine spitze Zacke hat mehr als
-// KNICK_SPITZ_GRAD.
-export const KNICK_GERADE_GRAD = 40;
-export const KNICK_SPITZ_GRAD = 120;
+// rechtwinklig um die Ecke, 180 kehrt er um.
+export const KNICK_SPITZ_GRAD = 120; // darüber: eine spitze Zacke
+const KNICK_UMKEHR_GRAD = 155; // darüber: Der Rand kehrt (fast) um.
+const KNICK_GERADE_GRAD = 15; // darunter: Dort wäre keine richtige Ecke.
+
+// Wann eine Form rechtwinklig ist – ihre Seiten liegen auf zwei
+// Hauptrichtungen, ihre Ecken sind rechte Winkel (siehe hauptrichtungen):
+const SEITE_ZAEHLT_PX = 12; // Nur Seiten ab dieser Länge zählen (kürzere sind zu ungenau getippt) …
+const SEITEN_SUMME_PX = 40; // … und zusammen sind sie mindestens so lang.
+const RICHTUNG_SUCHE_GRAD = 3; // Seiten, die bis auf so viel übereinstimmen, geben die Hauptrichtung.
+const RICHTUNG_SPIEL_GRAD = 10; // So weit darf eine Seite von ihrer Hauptrichtung abweichen …
+const RICHTUNG_SPIEL_PX = 3; // … oder (bei kurzen Seiten) so viele Bildpunkte an ihrem Ende.
+const AUF_RICHTUNG_ANTEIL = 0.75; // So viel der Seitenlänge liegt auf den Hauptrichtungen.
+const ECHTE_ECKE_GRAD = 20; // Knick ab hier: eine echte Ecke (darunter ein Punkt auf einer Seite).
+const BIEGUNG_GRAD = 4; // Knick ab hier, aber unter ECHTE_ECKE_GRAD: eine leicht geknickte Seite.
+const RECHTER_WINKEL_SPIEL_GRAD = 20; // Knick 90 ± so viel: ein rechter Winkel.
+const RECHTE_ECKEN_ANTEIL = 0.5; // So viele der echten Ecken sind rechte Winkel.
+
+// Eine Stufe (siehe stufeFehlt): So weit (Bildpunkte) liegt die erste Ecke
+// mindestens neben der Linie durch die letzte – und auch entlang dieser
+// Linie mindestens so weit von ihr weg (sonst liefe die Schluss-Seite nicht
+// schräg). Und so nah liegt der Tipp an der Linie: bis STUFE_SPIEL_PX oder
+// bis zur Hälfte des Abstands der ersten Ecke.
+const STUFE_MIN_PX = 4.5;
+const STUFE_SPIEL_PX = 4;
+const STUFE_SPIEL_ANTEIL = 0.5;
+// Eine Seite läuft parallel zu den Seiten der Form (auf einer der beiden
+// Hauptrichtungen), wenn ihr Ende höchstens so weit (Bildpunkte) neben der
+// Linie in dieser Richtung liegt.
+const SEITE_PARALLEL_PX = 5.5;
+
+// Eine Zacke an der letzten Ecke zählt nur, wenn der Tipp neben der
+// Schluss-Seite liegt: von der letzten Ecke aus gesehen nicht hinter ihr und
+// höchstens so weit über die erste Ecke hinaus (Anteil ihrer Länge) – und
+// mindestens STUFE_MIN_PX von ihr weg, wie eine eigene Ecke.
+const ZACKE_NEBEN_BIS = 1.05;
+
+// Kleine Helfer für Punkte auf dem Bildschirm [x, y].
+const kreuz = (a, b) => a[0] * b[1] - a[1] * b[0]; // Vorzeichen: auf welcher Seite von a liegt b?
+const abstandZwischen = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 // Der Knick (Grad) an der Ecke q auf dem Weg p → q → r – oder null, wenn
 // zwei der Punkte (fast) aufeinanderliegen. Punkte: [x, y] in Bildpunkten.
 export function knickGrad(p, q, r) {
   const a = minus(q, p);
   const b = minus(r, q);
-  const la = Math.hypot(a[0], a[1]);
-  const lb = Math.hypot(b[0], b[1]);
+  const la = laenge(a);
+  const lb = laenge(b);
   if (la < 0.5 || lb < 0.5) return null;
-  const cos = Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1]) / (la * lb)));
+  const cos = Math.max(-1, Math.min(1, mal(a, b) / (la * lb)));
   return (Math.acos(cos) * 180) / Math.PI;
 }
 
-// Wie weit (Bildpunkte) ein Tipp neben der ersten Ecke liegen darf, damit er
-// die Fläche schließt. „bild“: die Ecken, wie sie angetippt wurden, als
-// Punkte [x, y] auf dem Bildschirm (mindestens drei, die erste zuerst);
-// „ring“: dieselben Ecken in der Reihenfolge, in der die Fläche entstünde
-// (über Kreuz Angetipptes entwirrt, siehe entwirre); „hoechstens“: mehr
-// zählt nie. Rückgabe 0: Nur „Fläche fertig“ schließt.
-export function schliessRadius(bild, ring, hoechstens) {
-  const n = bild.length;
-  if (n < 3) return 0;
-  // Die Knicke, die das Schließen an der ersten und an der letzten Ecke
-  // ergäbe – und der kleinste Knick der Ecken dazwischen.
-  const ersteKnick = knickGrad(bild[n - 1], bild[0], bild[1]);
-  const letzteKnick = knickGrad(bild[n - 2], bild[n - 1], bild[0]);
-  let sonstKnick = Infinity;
-  for (let i = 1; i < n - 1; i++) {
-    const k = knickGrad(bild[i - 1], bild[i], bild[i + 1]);
-    if (k !== null) sonstKnick = Math.min(sonstKnick, k);
-  }
-  const fastGerade = (k) =>
-    k !== null && sonstKnick !== Infinity && k < Math.min(KNICK_GERADE_GRAD, sonstKnick / 2);
-  if (fastGerade(ersteKnick) || fastGerade(letzteKnick)) return 0;
-  if (ersteKnick === null || ersteKnick <= KNICK_SPITZ_GRAD) return hoechstens;
-  // Eine spitze Zacke: höchstens die halbe Breite der Fläche. Die kürzeste
-  // Seite (so wie getippt) …
-  let kuerzeste = Infinity;
-  for (let i = 1; i < n; i++) {
-    kuerzeste = Math.min(kuerzeste, Math.hypot(bild[i][0] - bild[i - 1][0], bild[i][1] - bild[i - 1][1]));
-  }
-  // … und die mittlere Breite: doppelte Fläche durch Umfang. Für einen
-  // langen, schmalen Streifen ist das fast genau seine Breite.
+// Der Abstand des Punkts p von der Geraden durch a und b.
+function geradenAbstand(p, a, b) {
+  const v = minus(b, a);
+  const l = laenge(v);
+  return l < 1e-9 ? abstandZwischen(p, a) : Math.abs(kreuz(v, minus(p, a))) / l;
+}
+
+// Wo liegt p längs der Strecke a → b? 0 bei a, 1 bei b (darüber hinaus mehr).
+function lageLaengs(p, a, b) {
+  const v = minus(b, a);
+  const l2 = mal(v, v);
+  return l2 < 1e-9 ? 0 : mal(minus(p, a), v) / l2;
+}
+
+// Die doppelte Fläche eines Rings (mit Vorzeichen: Es verrät, in welcher
+// Richtung er umläuft) und sein Umfang.
+function flaecheUndUmfang(ring) {
   let doppelteFlaeche = 0;
   let umfang = 0;
   ring.forEach((a, i) => {
     const b = ring[(i + 1) % ring.length];
     doppelteFlaeche += a[0] * b[1] - b[0] * a[1];
-    umfang += Math.hypot(b[0] - a[0], b[1] - a[1]);
+    umfang += abstandZwischen(a, b);
   });
-  const breite = umfang > 0 ? Math.abs(doppelteFlaeche) / umfang : 0;
-  return Math.min(hoechstens, Math.max(kuerzeste, breite) / 2);
+  return { doppelteFlaeche, umfang };
+}
+
+// Treffen sich die Strecken p1–p2 und p3–p4 – kreuzen sie sich, oder liegt
+// ein Ende der einen auf der anderen?
+function treffenSich(p1, p2, p3, p4) {
+  const seite = (o, a, b) => kreuz(minus(a, o), minus(b, o));
+  const dazwischen = (p, q, r) =>
+    Math.min(p[0], r[0]) - 1e-9 <= q[0] && q[0] <= Math.max(p[0], r[0]) + 1e-9 &&
+    Math.min(p[1], r[1]) - 1e-9 <= q[1] && q[1] <= Math.max(p[1], r[1]) + 1e-9;
+  const d1 = seite(p3, p4, p1);
+  const d2 = seite(p3, p4, p2);
+  const d3 = seite(p1, p2, p3);
+  const d4 = seite(p1, p2, p4);
+  const e = 1e-6;
+  const verschieden = (s, t) => (s > e && t < -e) || (s < -e && t > e);
+  if (verschieden(d1, d2) && verschieden(d3, d4)) return true;
+  return (
+    (Math.abs(d1) <= e && dazwischen(p3, p1, p4)) ||
+    (Math.abs(d2) <= e && dazwischen(p3, p2, p4)) ||
+    (Math.abs(d3) <= e && dazwischen(p1, p3, p2)) ||
+    (Math.abs(d4) <= e && dazwischen(p1, p4, p2))
+  );
+}
+
+// Wie weit (Grad, 0 bis 45) weicht die Richtung v von der nächsten der zwei
+// Hauptrichtungen ab? „winkel“: die eine Hauptrichtung (Grad).
+function abweichungGrad(v, winkel) {
+  const a = (Math.atan2(v[1], v[0]) * 180) / Math.PI - winkel;
+  const m = ((a % 90) + 90) % 90;
+  return Math.min(m, 90 - m);
+}
+
+// Die zwei Hauptrichtungen einer Form (senkrecht zueinander) und ob sie
+// rechtwinklig ist. Die Hauptrichtung ist die, auf der (bis auf wenige Grad)
+// die meiste Seitenlänge liegt – so verdreht eine einzelne schräge Seite sie
+// nicht. Gezählt werden nur die getippten Seiten (ohne die Schluss-Seite) ab
+// SEITE_ZAEHLT_PX Länge. Rückgabe:
+//   winkel:            die eine Hauptrichtung (Grad; die andere steht senkrecht)
+//   rechtwinklig:      Die Seiten liegen fast alle auf den Hauptrichtungen,
+//                      und die echten Ecken sind meist rechte Winkel.
+//   ganzRechtwinklig:  … und zwar alle, und keine Seite ist leicht geknickt.
+export function hauptrichtungen(bild) {
+  const seiten = [];
+  for (let i = 0; i + 1 < bild.length; i++) {
+    const v = minus(bild[i + 1], bild[i]);
+    const l = laenge(v);
+    if (l >= SEITE_ZAEHLT_PX) seiten.push({ v, l });
+  }
+  // Wie weit darf eine Seite abweichen? Bei einer kurzen Seite verschiebt
+  // schon ein ungenau getippter Bildpunkt die Richtung um einige Grad.
+  const spiel = (l, grad) => Math.max(grad, (Math.atan(RICHTUNG_SPIEL_PX / l) * 180) / Math.PI);
+  // Mittlere Richtung (Grad, modulo 90) einer Gruppe von Seiten – gewichtet
+  // nach ihrer Länge (gerechnet mit dem Vierfachen des Winkels, damit 0°,
+  // 90°, 180° und 270° als dieselbe Richtung zählen).
+  const mittel = (gruppe) => {
+    let c = 0;
+    let s = 0;
+    for (const { v, l } of gruppe) {
+      const w = 4 * Math.atan2(v[1], v[0]);
+      c += l * Math.cos(w);
+      s += l * Math.sin(w);
+    }
+    return (Math.atan2(s, c) * 180) / Math.PI / 4;
+  };
+  // Die Hauptrichtung: Jede Seite schlägt ihre eigene Richtung vor; es gilt
+  // die, auf der die meiste Seitenlänge liegt.
+  let winkel = 0;
+  let beste = -1;
+  for (const vorschlag of seiten) {
+    const w = (Math.atan2(vorschlag.v[1], vorschlag.v[0]) * 180) / Math.PI;
+    const gruppe = seiten.filter(({ v, l }) => abweichungGrad(v, w) <= spiel(l, RICHTUNG_SUCHE_GRAD));
+    const summe = gruppe.reduce((t, { l }) => t + l, 0);
+    if (summe > beste) {
+      beste = summe;
+      winkel = mittel(gruppe);
+    }
+  }
+  // Liegen die Seiten darauf?
+  let gesamt = 0;
+  let darauf = 0;
+  for (const { v, l } of seiten) {
+    gesamt += l;
+    if (abweichungGrad(v, winkel) <= spiel(l, RICHTUNG_SPIEL_GRAD)) darauf += l;
+  }
+  let rechtwinklig = gesamt >= SEITEN_SUMME_PX && darauf >= AUF_RICHTUNG_ANTEIL * gesamt;
+  // Und die Ecken dazwischen?
+  let echte = 0;
+  let rechte = 0;
+  let biegungen = 0;
+  for (let i = 1; i + 1 < bild.length; i++) {
+    const k = knickGrad(bild[i - 1], bild[i], bild[i + 1]);
+    if (k === null) continue;
+    if (k < ECHTE_ECKE_GRAD) {
+      if (k > BIEGUNG_GRAD) biegungen++;
+      continue;
+    }
+    echte++;
+    if (Math.abs(k - 90) <= RECHTER_WINKEL_SPIEL_GRAD) rechte++;
+  }
+  if (echte > 0 && rechte < RECHTE_ECKEN_ANTEIL * echte) rechtwinklig = false;
+  return { winkel, rechtwinklig, ganzRechtwinklig: rechtwinklig && rechte === echte && biegungen === 0 };
+}
+
+// Ergäbe der Tipp als nächste Ecke keinen Sinn? (Siehe oben, 2.)
+export function alsEckeUnsinnig(bild, tipp) {
+  const n = bild.length;
+  const A = bild[0];
+  const E = bild[n - 1];
+  const knickT = knickGrad(E, tipp, A);
+  const knickA = knickGrad(tipp, A, bild[1]);
+  if (knickT === null || knickA === null) return true; // liegt (fast) auf E oder A
+  if (knickT > KNICK_UMKEHR_GRAD || knickA > KNICK_UMKEHR_GRAD) return true;
+  if (knickT < KNICK_GERADE_GRAD || knickA < KNICK_GERADE_GRAD) return true;
+  // Die neuen Seiten E → Tipp und Tipp → A dürfen keine andere treffen.
+  for (let i = 0; i < n - 2; i++) if (treffenSich(E, tipp, bild[i], bild[i + 1])) return true;
+  for (let i = 1; i < n - 1; i++) if (treffenSich(tipp, A, bild[i], bild[i + 1])) return true;
+  return false;
+}
+
+// Läuft die Seite von p nach q parallel zu den Seiten der Form (siehe
+// SEITE_PARALLEL_PX)? „winkel“: die eine Hauptrichtung (Grad).
+function seiteParallel(p, q, winkel) {
+  const v = minus(q, p);
+  return laenge(v) * Math.sin((abweichungGrad(v, winkel) * Math.PI) / 180) <= SEITE_PARALLEL_PX;
+}
+
+// Liegt der Tipp dort, wo bei einer rechtwinkligen Form die Ecke einer Stufe
+// fehlt? (Siehe oben, 3.) Für beide Hauptrichtungen: die Linie durch die
+// letzte Ecke E in dieser Richtung. Die erste Ecke A liegt deutlich neben ihr
+// und ein Stück entlang (die Schluss-Seite liefe schräg), der Tipp dagegen
+// (fast) auf ihr, von E aus in Richtung A.
+function stufeFehlt(bild, tipp, winkel) {
+  const A = bild[0];
+  const E = bild[bild.length - 1];
+  for (const grad of [winkel, winkel + 90]) {
+    const u = [Math.cos((grad * Math.PI) / 180), Math.sin((grad * Math.PI) / 180)];
+    const aDaneben = Math.abs(kreuz(u, minus(A, E)));
+    const aEntlang = mal(u, minus(A, E));
+    const tDaneben = Math.abs(kreuz(u, minus(tipp, E)));
+    const tEntlang = mal(u, minus(tipp, E));
+    if (aDaneben < STUFE_MIN_PX || Math.abs(aEntlang) < STUFE_MIN_PX) continue;
+    if (tDaneben > Math.max(STUFE_SPIEL_PX, STUFE_SPIEL_ANTEIL * aDaneben)) continue;
+    if (Math.sign(aEntlang) * tEntlang <= 0) continue;
+    return true;
+  }
+  return false;
+}
+
+// Was ein Tipp nah an der ersten Ecke einer Fläche tut (ab drei Ecken):
+//   "schliessen": Er schließt die Fläche.
+//   "ecke":       Er wird eine weitere Ecke (liegt er aber höchstens
+//                 GLEICHE_STELLE_PX neben der ersten Ecke, sagt der Editor
+//                 stattdessen, was hilft).
+//   "unklar":     Weder noch – die Leiste sagt, was hilft.
+// „bild“: die Ecken, wie sie angetippt wurden, als Punkte [x, y] auf dem
+// Bildschirm (die erste zuerst); „ring“: dieselben Ecken in der Reihenfolge,
+// in der die Fläche entstünde (über Kreuz Angetipptes entwirrt, siehe
+// entwirre) – nur für die mittlere Breite; „tipp“: [x, y]; „hoechstens“:
+// weiter weg schließt nie ein Tipp.
+export function ersteEckeTipp(bild, ring, tipp, hoechstens) {
+  const n = bild.length;
+  const A = bild[0];
+  const abstand = abstandZwischen(tipp, A);
+  if (n < 3 || abstand > hoechstens + 0.01) return "ecke";
+  const B = bild[1];
+  const D = bild[n - 2];
+  const E = bild[n - 1];
+
+  // Wie weit schließt ein Tipp höchstens? (Siehe oben, 4.: bei einer spitzen
+  // Zacke weniger.)
+  const { doppelteFlaeche, umfang } = flaecheUndUmfang(ring);
+  const mittlereBreite = umfang > 0 ? Math.abs(doppelteFlaeche) / umfang : 0;
+  const umlauf = flaecheUndUmfang(bild).doppelteFlaeche;
+  let radius = hoechstens;
+  const knickA = knickGrad(E, A, B);
+  if (knickA !== null && knickA > KNICK_SPITZ_GRAD) {
+    radius = Math.min(radius, Math.max(geradenAbstand(E, A, B) / 2, mittlereBreite));
+  }
+  const knickE = knickGrad(D, E, A);
+  if (knickE !== null && knickE > KNICK_SPITZ_GRAD) {
+    const lage = lageLaengs(tipp, E, A);
+    const aussen = umlauf * kreuz(minus(A, E), minus(tipp, E)) < 0;
+    const deutlich = geradenAbstand(tipp, E, A) >= STUFE_MIN_PX;
+    if (lage > 0.05 && lage < ZACKE_NEBEN_BIS && aussen && deutlich) {
+      radius = Math.min(radius, Math.max(geradenAbstand(A, D, E) / 2, mittlereBreite));
+    }
+  }
+
+  // 1. Auf dem Punkt selbst.
+  if (abstand <= Math.min(ERSTE_ECKE_SICHER_PX, radius) + 0.01) return "schliessen";
+  // 2. Als Ecke unsinnig.
+  if (alsEckeUnsinnig(bild, tipp)) return "schliessen";
+  // 3. Die fehlende Ecke einer Stufe.
+  const richtungen = hauptrichtungen(bild);
+  const { winkel } = richtungen;
+  if (richtungen.rechtwinklig && seiteParallel(A, B, winkel) && stufeFehlt(bild, tipp, winkel)) {
+    return richtungen.ganzRechtwinklig && seiteParallel(D, E, winkel) ? "ecke" : "unklar";
+  }
+  // 4. und 5. (Die Spur Spielraum: „bis 12 Bildpunkte“ soll auch genau 12
+  // einschließen – die Karte rechnet die Ecken nicht ganz genau auf den
+  // Bildschirm zurück.)
+  return abstand <= radius + 0.01 ? "schliessen" : "ecke";
+}
+
+// Schließt jeder Tipp bis „radius“ neben der ersten Ecke die Fläche? (Dann
+// zeichnet der Editor die erste Ecke größer – siehe ERSTE_ECKE_PUNKT_PX.)
+// Geprüft wird ringsum in kleinen Schritten: auf drei Kreisen um die Ecke,
+// je 16 Richtungen (so fällt auch ein schmaler Streifen auf, in dem ein Tipp
+// eine Stufen-Ecke wäre).
+export function schliesstRundum(bild, ring, radius, hoechstens) {
+  const A = bild[0];
+  const kreise = [ERSTE_ECKE_SICHER_PX + 0.5, (ERSTE_ECKE_SICHER_PX + radius) / 2, radius];
+  for (const r of kreise) {
+    for (let i = 0; i < 16; i++) {
+      const w = (i * Math.PI) / 8;
+      const tipp = [A[0] + r * Math.cos(w), A[1] + r * Math.sin(w)];
+      if (ersteEckeTipp(bild, ring, tipp, hoechstens) !== "schliessen") return false;
+    }
+  }
+  return true;
 }

@@ -71,14 +71,15 @@ import {
   teilstuecke,
 } from "./messen.js";
 // Formen verändern: drehen, Rechtecke aufziehen und ziehen, Ecken entwirren;
-// wie nah ein Tipp an der ersten Ecke eine Fläche schließt.
+// ob ein Tipp nah an der ersten Ecke eine Fläche schließt.
 import {
   drehe,
   entwirre,
+  ersteEckeTipp,
   istRechteck,
   rechteckAus,
   richtung,
-  schliessRadius,
+  schliesstRundum,
   zieheRechteckEcke,
 } from "./formen.js";
 
@@ -142,19 +143,22 @@ const DOPPELTIPP_MS = 300;
 // ein Tipp auf sie eine Ecke werden, kein Schluss – sonst entstünde still
 // eine falsche Form. Bei einem schmalen Weg ist das seine letzte Ecke (eine
 // Wegbreite neben der ersten), bei einer L-Terrasse, die an ihrem Absatz
-// begonnen wurde, die andere Ecke des Absatzes. Ob noch eine Ecke fehlt,
-// verraten die Winkel, die das Schließen jetzt ergäbe (siehe schliessRadius
-// in formen.js): Liefe der Rand an der ersten oder letzten Ecke fast gerade
-// weiter, schließt ein Tipp daneben nicht; entstünde an der ersten Ecke eine
-// spitze Zacke (bei einem schmalen Weg), nur einer bis zur halben Breite der
-// Fläche. Bekäme jede Ecke einen ordentlichen Winkel, ist die Fläche fertig:
-// Dann schließt jeder Tipp bis ERSTE_ECKE_PX daneben – auch bei einem
-// kleinen Beet und auch, wenn irgendwo eine kurze Seite ist (ein Absatz an
-// der Terrasse, ein Versatz am Haus).
-// Liegt ein Tipp weiter daneben, als zum Schließen reicht, aber noch
-// höchstens GLEICHE_STELLE_PX, gilt er weder als Schluss noch als Ecke (wie
-// ein Tipp zu nah an der vorigen Ecke): Was gemeint war, lässt sich dort
-// nicht unterscheiden. Die Leiste sagt dann, was hilft
+// begonnen wurde, die andere Ecke des Absatzes. Was gemeint war, verraten die
+// Lage des Tipps und die Form, die schon gezeichnet ist (siehe ersteEckeTipp
+// in formen.js): Ein Tipp auf den Punkt selbst (bis 4 Bildpunkte daneben)
+// schließt immer, ebenso einer, der als Ecke keinen Sinn ergäbe. Liegt er
+// dort, wo bei einer rechtwinkligen Form die Ecke einer Stufe fehlt, wird er
+// eine Ecke; am Ende eines schmalen Stücks (einer spitzen Zacke) schließt nur
+// einer bis zur halben Breite dort. Sonst ist die Fläche fertig: Dann
+// schließt jeder Tipp bis ERSTE_ECKE_PX daneben – auch bei einem kleinen Beet
+// und einem runden Teich, und auch, wenn irgendwo eine kurze Seite ist (ein
+// Absatz an der Terrasse, ein Versatz am Haus).
+// Schließt ein Tipp nicht, liegt aber höchstens GLEICHE_STELLE_PX neben der
+// ersten Ecke, gilt er weder als Schluss noch als Ecke (wie ein Tipp zu nah
+// an der vorigen Ecke): Was gemeint war, lässt sich dort nicht
+// unterscheiden. Ebenso, wenn die Form schräge Ecken hat und der Tipp dort
+// liegt, wo sonst die Ecke einer Stufe läge (dann könnte die schräge
+// Schluss-Seite gewollt sein). Die Leiste sagt dann, was hilft
 // (HINWEIS_ZU_NAH_ERSTE_ECKE).
 const ERSTE_ECKE_PX = 12;
 // Halbmesser (Bildpunkte, samt weißem Rand) der ersten Ecke, solange ein
@@ -184,9 +188,13 @@ const VERLAUF_HALTEN_MS = 800;
 // sondern ein Wischen oder Ziehen: Der Browser schickt danach keinen Klick.
 // (Bei einem Tipp lässt er dem Finger deutlich weniger Spiel.) Und so lange
 // (Millisekunden) nach dem Abheben kommt der Klick eines Tipps spätestens.
-// Beides braucht die Sperre der runden Knöpfe (siehe verlaufSperren).
+// Beides braucht die Sperre der runden Knöpfe (siehe verlaufSperren) – aber
+// nur bei einem Finger nah an den Knöpfen (bis KNOPF_NAH_PX neben ihnen): Nur
+// dort könnte sein Klick sie treffen. (Der Browser rechnet einem Finger etwas
+// Fläche zu und gibt den Klick dem nächsten Knopf in Reichweite.)
 const WISCHEN_AB_PX = 20;
 const KLICK_SPAETESTENS_MS = 350;
+const KNOPF_NAH_PX = 32;
 
 // Wird ein Griff unter der Maus um so viele Bildpunkte bewegt, ist das ein
 // Ziehen – kein Klick. (So rechnet auch die Karte selbst.) Ein Finger
@@ -263,9 +271,10 @@ const HINWEIS_WEITERE_ECKE = "Weitere Ecke antippen, um auch sie zu löschen.";
 // Ein Tipp zu nah an der vorigen Ecke (siehe GLEICHE_STELLE_PX):
 const HINWEIS_ZU_NAH_ECKE = "Zu nah an der letzten Ecke – für so kleine Formen vorher hineinzoomen.";
 const HINWEIS_ZU_NAH_PUNKT = "Zu nah am letzten Punkt – für so kurze Stücke vorher hineinzoomen.";
-// Ein Tipp knapp neben die erste Ecke, während dort noch eine Ecke fehlen
-// könnte (siehe ERSTE_ECKE_PX): Wer schließen wollte, nimmt „Fläche fertig“;
-// wer eine Ecke setzen wollte, zoomt hinein. (So kurz, dass die Leiste davon nicht höher
+// Ein Tipp nah an der ersten Ecke, bei dem sich nicht sagen lässt, ob er
+// schließen oder eine Ecke setzen sollte (siehe ERSTE_ECKE_PX): Wer
+// schließen wollte, nimmt „Fläche fertig“; wer eine Ecke setzen wollte,
+// zoomt hinein. (So kurz, dass die Leiste davon nicht höher
 // wird als mit den anderen Hinweisen beim Zeichnen.)
 const HINWEIS_ZU_NAH_ERSTE_ECKE =
   "Zu nah an der ersten Ecke – zum Schließen „Fläche fertig“, sonst hineinzoomen.";
@@ -612,12 +621,12 @@ export function initEditor(map, optionen = {}) {
     }
     // Ab drei Ecken schließt ein Tipp auf die erste die Fläche (siehe Klick
     // auf die Karte): Sie ist dann etwas größer zu sehen – wenn ein Tipp auf
-    // den ganzen größeren Punkt schließt (fehlt noch eine Ecke ganz nah an der
-    // ersten, zählt nur ein Tipp ganz nah an ihr oder gar keiner, siehe
-    // fangRadiusErsteEcke). Das hängt vom Maßstab ab: Nach dem Zoomen wird
-    // neu gezeichnet (siehe „moveend“).
+    // den ganzen größeren Punkt schließt (fehlt vielleicht noch eine Ecke nah
+    // an der ersten, schließt dort nicht jeder Tipp, siehe ersteEcke). Das
+    // hängt vom Maßstab ab: Nach dem Zoomen wird neu gezeichnet (siehe
+    // „moveend“).
     const schliessbar =
-      modus === "frei" && punkte.length >= 3 && fangRadiusErsteEcke() >= ERSTE_ECKE_PUNKT_PX;
+      modus === "frei" && punkte.length >= 3 && ersteEcke().rundumSchliessend(ERSTE_ECKE_PUNKT_PX);
     punkte.forEach((p, i) =>
       features.push({
         type: "Feature",
@@ -934,15 +943,30 @@ export function initEditor(map, optionen = {}) {
   // dem Finger ein wenig später (spätestens nach KLICK_SPAETESTENS_MS), nach
   // einem Zug, einer Geste mit zwei Fingern oder einem abgebrochenen Tipp gar
   // nicht. Erst danach (siehe tippVorbei) nehmen die Knöpfe wieder Tipps an –
-  // und gleiten los, wenn das aufgeschoben war.
+  // und gleiten los, wenn das aufgeschoben war. Auf den Klick eines Fingers
+  // warten wir aber nur, wenn er nah an den Knöpfen aufgesetzt oder
+  // abgehoben hat (siehe KNOPF_NAH_PX): Weiter weg kann sein Klick sie nicht
+  // treffen. So zählt ein Tipp auf „Rückgängig“ auch gleich nach einem kurzen
+  // Zug über die Karte – auch nach einem, bei dem der Browser schon keinen
+  // Klick mehr schickt, der Finger aber noch keine WISCHEN_AB_PX weit kam.
   let klickErwartet = false;
   let klickTimer = null;
+  const nahAnKnoepfen = (x, y) => {
+    const r = verlaufBox.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return false; // (ausgeblendet)
+    const dx = Math.max(r.left - x, 0, x - r.right);
+    const dy = Math.max(r.top - y, 0, y - r.bottom);
+    return Math.hypot(dx, dy) <= KNOPF_NAH_PX;
+  };
   const zeigerAbgehoben = (e) => {
     const z = zeiger.get(e.pointerId);
     if (!z) return;
     zeiger.delete(e.pointerId);
     const keinKlick =
-      e.type === "pointercancel" || z.bewegt || (!z.aufKnoepfen && gesteOhneKlick);
+      e.type === "pointercancel" ||
+      z.bewegt ||
+      (!z.aufKnoepfen && gesteOhneKlick) ||
+      (!z.aufKnoepfen && !nahAnKnoepfen(z.x, z.y) && !nahAnKnoepfen(e.clientX, e.clientY));
     if (!z.maus && !keinKlick) {
       klickErwartet = true;
       clearTimeout(klickTimer);
@@ -1106,21 +1130,28 @@ export function initEditor(map, optionen = {}) {
     return weg <= DOPPELTIPP_PX;
   }
 
-  // Wie weit (Bildpunkte) ein Tipp neben der ersten Ecke einer Fläche liegen
-  // darf, damit er sie schließt (siehe ERSTE_ECKE_PX): mit dem Finger bis
-  // ERSTE_ECKE_PX, mit der Maus bis ERSTE_ECKE_PUNKT_PX – weniger oder gar
-  // nicht, wenn noch eine Ecke fehlt (das Rechnen steht in schliessRadius).
-  // Gemessen wird auf dem Bildschirm, bei der jetzigen Zoomstufe – so sind
-  // auch die Winkel auf einer gedrehten Karte richtig. (Für die Fläche zählen
-  // über Kreuz angetippte Ecken der Reihe nach verbunden – so entsteht sie
-  // dann auch, siehe entwirre.)
-  function fangRadiusErsteEcke() {
+  // Die erste Ecke der Fläche, die gerade frei gezeichnet wird: Was tut ein
+  // Tipp nah an ihr (siehe ERSTE_ECKE_PX)? Mit dem Finger schließt einer bis
+  // ERSTE_ECKE_PX daneben, mit der Maus bis ERSTE_ECKE_PUNKT_PX – außer, es
+  // fehlt dort wohl noch eine Ecke (das Rechnen steht in ersteEckeTipp in
+  // formen.js). Gemessen wird auf dem Bildschirm, bei der jetzigen
+  // Zoomstufe – so sind auch die Winkel auf einer gedrehten Karte richtig.
+  // (Für die Breite der Fläche zählen über Kreuz angetippte Ecken der Reihe
+  // nach verbunden – so entsteht sie dann auch, siehe entwirre.)
+  //   tipp(punkt):                 "schliessen", "ecke" oder "unklar"
+  //   rundumSchliessend(radius):   Schließt jeder Tipp bis „radius“ daneben?
+  function ersteEcke() {
     const aufDemBild = (p) => {
       const b = map.project(p);
       return [b.x, b.y];
     };
+    const bild = punkte.map(aufDemBild);
+    const ring = entwirre(punkte).map(aufDemBild);
     const hoechstens = mitFingerBedient() ? ERSTE_ECKE_PX : ERSTE_ECKE_PUNKT_PX;
-    return schliessRadius(punkte.map(aufDemBild), entwirre(punkte).map(aufDemBild), hoechstens);
+    return {
+      tipp: (punkt) => ersteEckeTipp(bild, ring, [punkt.x, punkt.y], hoechstens),
+      rundumSchliessend: (radius) => schliesstRundum(bild, ring, radius, hoechstens),
+    };
   }
 
   // Liegt ein Tipp (fast) auf dem zuletzt gesetzten Punkt oder Baum (siehe
@@ -2486,17 +2517,14 @@ export function initEditor(map, optionen = {}) {
     // Fläche frei zeichnen: Ein Tipp (fast) auf die erste Ecke schließt die
     // Fläche – wie „Fläche fertig“ (ab drei Ecken; wie nah, steht bei
     // ERSTE_ECKE_PX). Ein Tipp weiter daneben setzt eine weitere Ecke – außer
-    // er liegt noch höchstens GLEICHE_STELLE_PX neben der ersten Ecke (wenn
-    // dort noch eine Ecke fehlen könnte): Dann zählt er nicht, und die Leiste
-    // sagt, was hilft.
+    // er liegt noch höchstens GLEICHE_STELLE_PX neben der ersten Ecke, oder es
+    // lässt sich nicht sagen, ob er schließen oder eine Ecke setzen sollte:
+    // Dann zählt er nicht, und die Leiste sagt, was hilft.
     if (modus === "frei" && punkte.length >= 3) {
       const a = map.project(punkte[0]);
       const abstand = Math.hypot(a.x - e.point.x, a.y - e.point.y);
-      // (Mit einer Spur Spielraum: Die Karte rechnet die Ecke nicht ganz genau
-      // auf den Bildschirm zurück – „bis 12 Bildpunkte“ soll auch genau 12
-      // einschließen. Ist der Bereich 0, schließt nur „Fläche fertig“.)
-      const radius = fangRadiusErsteEcke();
-      if (radius > 0 && abstand <= radius + 0.01) {
+      const was = ersteEcke().tipp(e.point);
+      if (was === "schliessen") {
         // Ein Doppeltipp darauf soll danach weder etwas auswählen noch die
         // Karte zoomen (siehe DOPPELKLICK_MS).
         letzteSetzung = tippZeit(e.originalEvent);
@@ -2504,7 +2532,7 @@ export function initEditor(map, optionen = {}) {
         zeichnungFertig();
         return;
       }
-      if (abstand <= GLEICHE_STELLE_PX) {
+      if (was === "unklar" || abstand <= GLEICHE_STELLE_PX) {
         hint.textContent = HINWEIS_ZU_NAH_ERSTE_ECKE;
         return;
       }

@@ -213,18 +213,19 @@ pruefe("Ein gedrehtes Rechteck ist ein Rechteck – ein um 5 cm verzogenes nicht
 // Eine Fläche mit einem Tipp neben ihre erste Ecke schließen
 // -------------------------------------------------------------------------
 // Gerechnet wird in Bildpunkten, wie auf dem Bildschirm beim Öffnen des
-// Probegartens: am iPhone 13 7,95 Bildpunkte je Meter, am iPhone SE 5,5,
-// am Pixel 5 8,28 (Norden oben). Was der Editor mit einem Tipp macht: Liegt
-// er höchstens „schliessRadius“ neben der ersten Ecke, schließt er die
-// Fläche; sonst bis 6 Bildpunkte daneben nur ein Hinweis, weiter weg eine
-// neue Ecke (siehe editor.js).
+// Probegartens: am iPhone 13 7,95 Bildpunkte je Meter, am iPhone SE 5,5, am
+// Pixel 5 8,28, am Rechner 14,1 (Norden oben). Was der Editor mit einem Tipp
+// macht: ersteEckeTipp sagt „schliessen“, „ecke“ oder „unklar“; eine „ecke“
+// höchstens 6 Bildpunkte neben der ersten Ecke wird – wie „unklar“ – nur ein
+// Hinweis (siehe editor.js).
 {
-  const MASSSTAB = { i13: 7.95, se: 5.5, p5: 8.28 };
+  const MASSSTAB = { i13: 7.95, se: 5.5, p5: 8.28, desk: 14.1 };
+  const HOECHSTENS = { i13: 12, se: 12, p5: 12, desk: 9 };
   const bildVon = (ecken, s) => ecken.map(([x, y]) => [x * s, -y * s]);
-  // Der Tipp: „neben“ Bildpunkte neben der ersten Ecke – oder „vor“
-  // Bildpunkte vor einer gemeinten Ecke „ziel“ (Meter), in Richtung erste
-  // Ecke.
-  const tippe = (ecken, geraet, tipp, hoechstens = 12) => {
+  // Der Tipp: „neben“ Bildpunkte neben der ersten Ecke (x nach rechts, y nach
+  // unten) – oder „vor“ Bildpunkte vor einer gemeinten Ecke „ziel“ (Meter),
+  // in Richtung erste Ecke.
+  const tippe = (ecken, geraet, tipp) => {
     const s = MASSSTAB[geraet];
     const bild = bildVon(ecken, s);
     const a = bild[0];
@@ -236,16 +237,25 @@ pruefe("Ein gedrehtes Rechteck ist ein Rechteck – ein um 5 cm verzogenes nicht
       t = [a[0] + ((z[0] - a[0]) * (d - tipp.vor)) / d, a[1] + ((z[1] - a[1]) * (d - tipp.vor)) / d];
     }
     const abstand = Math.hypot(t[0] - a[0], t[1] - a[1]);
-    const radius = f.schliessRadius(bild, bild, hoechstens);
-    const was = abstand <= radius ? "schließt" : abstand <= 6 ? "Hinweis" : "Ecke";
-    return { was, abstand: z(abstand, 1), radius: z(radius, 1) };
+    const antwort = f.ersteEckeTipp(bild, bild, t, HOECHSTENS[geraet]);
+    const was = antwort === "schliessen" ? "schließt" : antwort === "unklar" || abstand <= 6 ? "Hinweis" : "Ecke";
+    return { was, abstand: z(abstand, 1) };
   };
-  const zeige = (e) => `${e.was} (${e.abstand} px neben der ersten Ecke, schließt bis ${e.radius} px)`;
+  const zeige = (e) => `${e.was} (${e.abstand} px neben der ersten Ecke)`;
+  // Prüft eine Liste [Name, Ecken, Gerät, Tipp] gegen „soll“: "schließt",
+  // "Ecke", "Hinweis" oder "nicht" (Ecke oder Hinweis – nur kein Schluss).
+  const passt = (e, soll) => (soll === "nicht" ? e.was !== "schließt" : e.was === soll);
+  const pruefeListe = (name, liste, soll) => {
+    const falsch = liste.map(([n, ecken, geraet, tipp]) => [n, tippe(ecken, geraet, tipp)]).filter(([, e]) => !passt(e, soll));
+    pruefe(name, falsch.length === 0, falsch.map(([n, e]) => `${n}: ${zeige(e)}`).join(" | "));
+  };
   const L_WEG = [[4, 10], [7, 10], [7, 28], [5.75, 28], [5.75, 11.25]];
   const U_WEG = [[10, 16], [10, 10], [18, 10], [18, 16], [16.75, 16], [16.75, 11.25], [11.25, 11.25]];
+  const B1 = [[14.8, 20], [14.8, 22], [4, 22], [4, 14], [16, 14]];
+  const EDGE = Math.sqrt(3);
 
   // Fertige Flächen: Ein Tipp knapp neben die erste Ecke schließt sie.
-  const fertige = [
+  pruefeListe("Erste Ecke: Ist eine Fläche fertig, schließt ein Tipp knapp daneben (bis 12 px) – Dreieck, L-Terrasse, Haus mit Versatz (gleich, wo begonnen), kleines Beet (auch am iPhone SE), schmaler Weg, kleines Eckbeet, runder Rasen", [
     ["Dreieck (iPhone 13), 10 px", [[22, 20], [32, 20], [27, 26]], "i13", { neben: [8, 6] }],
     ["L-Terrasse mit Absatz in der Mitte, 10 px", [[4, 14], [16, 14], [16, 20], [14.5, 20], [14.5, 22], [4, 22]], "i13", { neben: [0, 10] }],
     ["Haus mit Versatz, 10 px", [[22, 14], [32, 14], [32, 15], [37, 15], [37, 24], [22, 24]], "i13", { neben: [0, 10] }],
@@ -254,18 +264,86 @@ pruefe("Ein gedrehtes Rechteck ist ein Rechteck – ein um 5 cm verzogenes nicht
     ["Beet 3 m × 2 m, 8 px (und kurze Seite zuerst)", [[5, 4], [8, 4], [8, 6], [5, 6]], "i13", { neben: [0, 8] }],
     ["Beet 3 m × 2 m am iPhone SE, 10 px", [[5, 4], [8, 4], [8, 6], [5, 6]], "se", { neben: [-6, 8] }],
     ["schmaler Weg mit allen 4 Ecken, 5,7 px", [[3, 1], [30, 1], [30, 2], [3, 2]], "i13", { neben: [-4, 4] }],
-    ["Eckbeet 3 m × 3 m (Dreieck), 7 bis 12 px", [[5, 10], [8, 10], [5, 13]], "i13", { neben: [-8, 8] }],
+    ["Eckbeet 3 m × 3 m (Dreieck), 11 px", [[5, 10], [8, 10], [5, 13]], "i13", { neben: [-8, 8] }],
     ["Eckbeet 3 m × 3 m am iPhone SE, auf dem Punkt (7 px)", [[5, 10], [8, 10], [5, 13]], "se", { neben: [-5, 5] }],
-    ["gleichseitiges Dreieck 4 m, 10 px", [[10, 10], [14, 10], [12, 10 + 2 * Math.sqrt(3)]], "i13", { neben: [8, 6] }],
-    ["spitzes Dreieck (30°) an der Spitze begonnen, 10 px", [[10, 10], [10 + 3 * Math.sqrt(3), 10], [10 + 3 * Math.sqrt(3), 13]], "i13", { neben: [-6, 8] }],
+    ["gleichseitiges Dreieck 4 m, 10 px", [[10, 10], [14, 10], [12, 10 + 2 * EDGE]], "i13", { neben: [8, 6] }],
+    ["spitzes Dreieck (30°) an der Spitze begonnen, 10 px", [[10, 10], [10 + 3 * EDGE, 10], [10 + 3 * EDGE, 13]], "i13", { neben: [-6, 8] }],
     ["runder Rasen aus 16 Ecken, 10 px", Array.from({ length: 16 }, (_, i) => [20 + 4 * Math.cos((i * Math.PI) / 8), 15 + 4 * Math.sin((i * Math.PI) / 8)]), "i13", { neben: [10, 0] }],
-  ];
-  const nichtGeschlossen = fertige.filter(([, ecken, geraet, tipp]) => tippe(ecken, geraet, tipp).was !== "schließt");
-  pruefe("Erste Ecke: Ist eine Fläche fertig, schließt ein Tipp knapp daneben (bis 12 px) – Dreieck, L-Terrasse, Haus mit Versatz (gleich, wo begonnen), kleines Beet (auch am iPhone SE), schmaler Weg, kleines Eckbeet, runder Rasen",
-    nichtGeschlossen.length === 0, nichtGeschlossen.map(([name, ecken, geraet, tipp]) => `${name}: ${zeige(tippe(ecken, geraet, tipp))}`).join(" | "));
-  // Ein Eckbeet bis 12 px daneben, in jeder Richtung.
-  const eckbeet = [[-7, 0], [0, 7], [-6, 6], [-8, 8], [0, 12], [-12, 0], [6, 5], [5.5, -5.5]].map((neben) => tippe([[5, 10], [8, 10], [5, 13]], "i13", { neben }));
-  pruefe("… ein Eckbeet (3 m × 3 m) schließt ein Tipp 7 bis 12 px neben der ersten Ecke, in jeder Richtung", eckbeet.every((e) => e.was === "schließt"), eckbeet.map(zeige).join(" | "));
+  ], "schließt");
+  pruefeListe("… ein Eckbeet (3 m × 3 m), am rechten Winkel begonnen, schließt ein Tipp 7 bis 12 px neben der ersten Ecke, in jeder Richtung",
+    [[-7, 0], [0, 7], [-6, 6], [-8, 8], [0, 12], [-12, 0], [6, 5], [5.5, -5.5]].map((neben) => [`${neben}`, [[5, 10], [8, 10], [5, 13]], "i13", { neben }]), "schließt");
+  // Prüfung 7: Ein Eckbeet oder Trapez, an einer spitzen Ecke begonnen – ein
+  // Tipp daneben, wo keine Ecke sinnvoll wäre (er kehrte um, kreuzte eine
+  // Seite oder machte die erste Ecke zur Geraden), schließt.
+  pruefeListe("… ebenso an einer spitzen Ecke begonnen: Eckbeet (iPhone SE, iPhone 13) und Hochbeet-Trapez – ein Tipp 9 bis 11 px daneben schließt, wo keine Ecke sinnvoll wäre", [
+    ["Eckbeet 3 m SE (+7,+7)", [[29, 5], [26, 5], [26, 8]], "se", { neben: [7, 7] }],
+    ["Eckbeet 3 m SE (0,+9)", [[29, 5], [26, 5], [26, 8]], "se", { neben: [0, 9] }],
+    ["Eckbeet 3 m SE (+10,0)", [[29, 5], [26, 5], [26, 8]], "se", { neben: [10, 0] }],
+    ["Eckbeet 3 m SE, andere 45°-Ecke (−7,−7)", [[26, 8], [26, 5], [29, 5]], "se", { neben: [-7, -7] }],
+    ["Eckbeet 2 m i13 (+9,0)", [[28, 5], [26, 5], [26, 7]], "i13", { neben: [9, 0] }],
+    ["Eckbeet 2,5 m i13 (+8,+8)", [[28.5, 5], [26, 5], [26, 7.5]], "i13", { neben: [8, 8] }],
+    ["Hochbeet-Trapez i13 (−8,+6)", [[12, 8], [18, 8], [16.5, 9.5], [13.5, 9.5]], "i13", { neben: [-8, 6] }],
+    ["Hochbeet-Trapez i13 (−6,+8)", [[12, 8], [18, 8], [16.5, 9.5], [13.5, 9.5]], "i13", { neben: [-6, 8] }],
+  ], "schließt");
+  // Prüfung 7: Fertige Flächen mit einem sanften Knick an der ersten oder
+  // letzten Ecke und runde Formen schließen – genau auf den Punkt und
+  // daneben.
+  const TEICH = [[19.39, 17.55], [20.93, 18.29], [22.34, 16.76], [22.96, 14.93], [22.42, 13.3], [20.94, 12.1], [19.01, 11.97], [17.36, 13.15], [17.05, 14.71], [17.44, 16.94]];
+  const TEICH_SE = [[22.85, 14.02], [22.96, 16.17], [21.31, 17.82], [18.93, 17.61], [17.27, 15.81], [17.15, 13.51], [18.96, 12.26], [20.89, 12.74]];
+  const KNICK_ZULETZT = [[5, 13.36], [5, 5], [25, 5], [25, 17], [15, 17]];
+  const BUCHT = [[17, 9.5], [17, 12], [12, 12], [12, 9.5], [14.5, 9.0]];
+  const KNICK_BEET = [[12, 11], [12, 8], [18, 8], [18, 11], [15, 11.8]];
+  const ZWISCHENPUNKT = [[5, 17.5], [5, 5.5], [25, 5.5], [25, 17.5], [15, 17.5]];
+  pruefeListe("… fertige Flächen mit sanftem Knick an der ersten oder letzten Ecke (Rasen, Beet mit Bucht, Rechteck mit Zwischenpunkt) und ungleich getippte Teiche schließen – genau auf dem Punkt und 4 bis 11 px daneben, mit Finger und Maus", [
+    ...[0, 4, 8, 11].map((dx) => [`Rasen, Knick zuletzt, ${dx} px`, KNICK_ZULETZT, "i13", { neben: [-dx, 0] }]),
+    ["Rasen, am Knick begonnen, 9 px", [[15, 17], [5, 13.36], [5, 5], [25, 5], [25, 17]], "i13", { neben: [0, -9] }],
+    ...[0, 4, 8].map((dx) => [`Rasen, Knick zuletzt, Maus ${dx} px`, KNICK_ZULETZT, "desk", { neben: [-dx, 0] }]),
+    ["Rechteck mit Zwischenpunkt zuletzt, genau", ZWISCHENPUNKT, "i13", { neben: [0, 0] }],
+    ["Rechteck mit Zwischenpunkt zuletzt, 8 px", ZWISCHENPUNKT, "i13", { neben: [-8, 0] }],
+    ["Teich 10 Ecken, genau", TEICH, "i13", { neben: [0, 0] }],
+    ["Teich 10 Ecken, 8 px", TEICH, "i13", { neben: [-4, 7] }],
+    ["Teich 10 Ecken, 8 px (andere Richtung)", TEICH, "i13", { neben: [-4, -7] }],
+    ["Beet mit Bucht, genau", BUCHT, "i13", { neben: [0, 0] }],
+    ["Beet mit Bucht, 9 px", BUCHT, "i13", { neben: [6, -7] }],
+    ["Beet mit Bucht, Maus genau", BUCHT, "desk", { neben: [0, 0] }],
+    ["Beet mit Bucht, an der Bucht begonnen, Maus genau", [[14.5, 9.0], [17, 9.5], [17, 12], [12, 12], [12, 9.5]], "desk", { neben: [0, 0] }],
+    ["Teich 8 Ecken am iPhone SE, genau", TEICH_SE, "se", { neben: [0, 0] }],
+    ["Teich 8 Ecken, Maus genau", TEICH_SE, "desk", { neben: [0, 0] }],
+    ["Rasen 12 Ecken am Pixel 5, 4 px", [[17.02, 18.21], [15.1, 16.22], [15.24, 13.5], [16.68, 11.6], [18.8, 10.21], [21.06, 10.14], [23.24, 11.51], [24.65, 13.52], [24.6, 15.98], [23.37, 18.36], [21.51, 19.54], [18.97, 20.23]], "p5", { neben: [4, 0] }],
+    ["Teich 9 Ecken, Maus genau", [[20.71, 17.58], [18.98, 17.21], [17.59, 15.89], [17.67, 14.27], [18.74, 12.91], [20.47, 12.46], [21.92, 13.32], [22.51, 14.95], [21.7, 16.34]], "desk", { neben: [0, 0] }],
+    ["Beet 6 m × 3 m, Knick zuletzt, genau", KNICK_BEET, "i13", { neben: [0, 0] }],
+    ["Beet 6 m × 3 m, Knick zuletzt, 8 px", KNICK_BEET, "i13", { neben: [0, 8] }],
+    ["Beet 6 m × 3 m, Knick zuletzt, Maus genau", KNICK_BEET, "desk", { neben: [0, 0] }],
+    ["Beet 6 m × 3 m, Knick zuletzt, Maus 6 px", KNICK_BEET, "desk", { neben: [0, 6] }],
+    ["Rasen 20 m × 10 m, am Knick begonnen, genau", [[20, 16], [30, 15], [30, 5], [10, 5], [10, 15]], "i13", { neben: [0, 0] }],
+  ], "schließt");
+  // Am Knick selbst begonnen (die erste Seite läuft schräg): Ein Tipp 8 px
+  // nach innen ist kein Absatz, sondern ein ungenauer Schluss-Tipp. Liegt der
+  // Knick an der letzten Ecke, gibt ein Tipp dorthin, wo sonst die Ecke einer
+  // Stufe läge, nur einen Hinweis – keine Phantom-Ecke.
+  const AM_KNICK = [[20, 16], [30, 15], [30, 5], [10, 5], [10, 15]];
+  const KNICK_LETZTE = [[30, 15], [30, 5], [10, 5], [10, 15], [20, 16]];
+  const rund8 = (grad) => [8 * Math.cos((grad * Math.PI) / 180), 8 * Math.sin((grad * Math.PI) / 180)];
+  pruefeListe("… ein Rasen, an seinem leichten Knick begonnen: ein Tipp 8 px nach innen (fünf Richtungen) schließt ihn",
+    [45, 67.5, 90, 112.5, 135].map((grad) => [`${grad}°`, AM_KNICK, "i13", { neben: rund8(grad) }]), "schließt");
+  pruefeListe("… liegt der leichte Knick an der letzten Ecke, gibt ein Tipp dorthin, wo sonst die Ecke einer Stufe läge, nur einen Hinweis (keine Phantom-Ecke)",
+    [247.5, 292.5].map((grad) => [`${grad}°`, KNICK_LETZTE, "i13", { neben: rund8(grad) }]), "Hinweis");
+  pruefeListe("… Parallelogramm und Trapez, an der stumpfen Ecke begonnen: ein Tipp 8 bis 10 px schräg neben die erste Ecke, nah an der Schluss-Seite, schließt", [
+    ["Parallelogramm, iPhone 13", [[4, 0], [0, 0], [2, 2], [6, 2]], "i13", { neben: [9.2, -3.8] }],
+    ["Trapez, iPhone 13", [[4.5, 1.5], [1.5, 1.5], [0, 0], [6, 0]], "i13", { neben: [9.2, 3.8] }],
+    ["Parallelogramm, iPhone SE", [[4, 0], [6, 2], [2, 2], [0, 0]], "se", { neben: [-7.4, 3.1] }],
+  ], "schließt");
+  // Ein Tipp auf den Punkt selbst (bis 4 px) schließt jede dieser Flächen.
+  {
+    const formen = [KNICK_ZULETZT, BUCHT, KNICK_BEET, ZWISCHENPUNKT, TEICH, TEICH_SE, B1, L_WEG.concat([[4, 11.25]]), [[3, 12], [15, 12], [17.57, 13.2], [3, 13.2]]];
+    const falsch = [];
+    for (const ecken of formen) for (const geraet of ["i13", "se", "desk"]) for (let i = 0; i < 8; i++) for (const r of [0, 2, 4]) {
+      const w = (i * Math.PI) / 4;
+      const e = tippe(ecken, geraet, { neben: [r * Math.cos(w), r * Math.sin(w)] });
+      if (e.was !== "schließt") falsch.push(`${JSON.stringify(ecken[0])} ${geraet} ${r} px: ${e.was}`);
+    }
+    pruefe("… ein Tipp auf den Punkt selbst (bis 4 px) schließt eine fertige Fläche immer – auch bei sanftem Knick, Teich, L-Terrasse, L-Weg und Weg mit schrägem Ende", falsch.length === 0, falsch.slice(0, 6).join(" | "));
+  }
 
   // Noch fehlt eine Ecke nah an der ersten: Der Tipp auf sie wird eine Ecke
   // (oder ein Hinweis) – nie ein Schluss.
@@ -280,28 +358,78 @@ pruefe("Ein gedrehtes Rechteck ist ein Rechteck – ein um 5 cm verzogenes nicht
   for (const arm of [2.5, 3.5]) offene.push([`L-Weg mit ${arm}-m-Arm, 2 px vor`, [[4, 10], [4 + arm, 10], [4 + arm, 28], [4 + arm - 1.25, 28], [4 + arm - 1.25, 11.25]], "i13", { ziel: [4, 11.25], vor: 2 }]);
   offene.push(["Weg 1 m, die vierte Ecke", [[3, 1], [30, 1], [30, 2]], "i13", { ziel: [3, 2], vor: 0 }]);
   offene.push(["Beet 3 m × 2 m am iPhone SE, die vierte Ecke (2 px vor ihr)", [[5, 4], [8, 4], [8, 6]], "se", { ziel: [5, 6], vor: 2 }]);
-  const B1 = [[14.8, 20], [14.8, 22], [4, 22], [4, 14], [16, 14]];
   for (const geraet of ["i13", "p5", "se"]) for (const vor of [0, 1.5]) offene.push([`L-Terrasse am Absatz begonnen (${geraet}), ${vor} px vor der letzten Ecke`, B1, geraet, { ziel: [16, 20], vor }]);
   offene.push(["L-Terrasse (1,5-m-Absatz) am Absatz begonnen, iPhone SE", [[14.5, 20], [14.5, 22], [4, 22], [4, 14], [16, 14]], "se", { ziel: [16, 20], vor: 0 }]);
   offene.push(["L-Terrasse am Absatz begonnen, kurze Seite zuerst, iPhone SE", [[14.8, 20], [16, 20], [16, 14], [4, 14], [4, 22]], "se", { ziel: [14.8, 22], vor: 0 }]);
+  offene.push(["L-Terrasse an der Nachbarecke des Absatzes begonnen, iPhone SE", [[14.8, 22], [4, 22], [4, 14], [16, 14], [16, 20]], "se", { ziel: [14.8, 20], vor: 0 }]);
   offene.push(["Haus am Versatz begonnen (die 1-m-Seite fehlt noch)", [[32, 15], [37, 15], [37, 24], [22, 24], [22, 14]], "i13", { ziel: [32, 14], vor: 0 }]);
   offene.push(["Haus am Versatz begonnen, andersherum", [[32, 14], [22, 14], [22, 24], [37, 24], [37, 15]], "i13", { ziel: [32, 15], vor: 0 }]);
   offene.push(["L-Terrasse, Absatz zuletzt (1,2 m)", [[16, 20], [16, 14], [4, 14], [4, 22], [14.8, 22]], "i13", { ziel: [14.8, 20], vor: 0 }]);
-  const geschlossen = offene.filter(([, ecken, geraet, tipp]) => tippe(ecken, geraet, tipp).was === "schließt");
-  pruefe("… fehlt dagegen noch eine Ecke nah an der ersten, schließt der Tipp auf sie die Fläche nie: schmaler L- und U-Weg (iPhone 13, SE, Pixel 5, auch 1–3 px vor der Ecke), vierte Ecke eines Wegs oder kleinen Beets, L-Terrasse oder Haus am Absatz begonnen (gleich, in welcher Richtung)",
-    geschlossen.length === 0, geschlossen.map(([name, ecken, geraet, tipp]) => `${name}: ${zeige(tippe(ecken, geraet, tipp))}`).join(" | "));
+  pruefeListe("… fehlt dagegen noch eine Ecke nah an der ersten, schließt der Tipp auf sie die Fläche nie: schmaler L- und U-Weg (iPhone 13, SE, Pixel 5, auch 1–3 px vor der Ecke), vierte Ecke eines Wegs oder kleinen Beets, L-Terrasse oder Haus am Absatz begonnen (gleich, in welcher Richtung)", offene, "nicht");
+  // Prüfung 7: Wege mit schrägem fernem Ende, L- und U-Wege vom Ende aus,
+  // Trapez-Beete, ein Zwischenpunkt auf einer Seite.
+  const schraeg = (w, phi) => [[3, 12], [15, 12], [15 + w / Math.tan((phi * Math.PI) / 180), 12 + w]];
+  const offene7 = [];
+  for (const phi of [20, 25, 30, 35]) for (const geraet of ["i13", "se", "p5"]) offene7.push([`Weg 1,2 m, fernes Ende ${phi}° schräg (${geraet})`, schraeg(1.2, phi), geraet, { ziel: [3, 13.2], vor: 0 }]);
+  offene7.push(["Weg 1,2 m, 30° schräg, 1 px vor der Ecke", schraeg(1.2, 30), "i13", { ziel: [3, 13.2], vor: 1 }]);
+  offene7.push(["Weg 1 m, 30° schräg, Pixel 5", schraeg(1, 30), "p5", { ziel: [3, 13], vor: 0 }]);
+  offene7.push(["Beet 0,6 m, 25° schräg, mit der Maus (8,5 px)", schraeg(0.6, 25), "desk", { ziel: [3, 12.6], vor: 0 }]);
+  offene7.push(["L-Weg am iPhone SE vom Ende aus, außen entlang: Innenecke", [[10, 5], [13, 5], [13, 23], [11.75, 23]], "se", { ziel: [11.75, 6.25], vor: 0 }]);
+  offene7.push(["L-Weg 1 m (Arm 2 m) vom Ende aus: Innenecke", [[10, 5], [12, 5], [12, 15], [11, 15]], "i13", { ziel: [11, 6], vor: 0 }]);
+  offene7.push(["U-Weg 1 m vom Ende aus: Innenecke", [[18, 7], [18, 5], [10, 5], [10, 7], [11, 7], [11, 6]], "i13", { ziel: [17, 6], vor: 0 }]);
+  offene7.push(["L-Weg am iPhone SE, an der Innenecke begonnen", [[1.75, 1.25], [1.75, 18], [3, 18], [3, 0]], "se", { ziel: [0, 0], vor: 0 }]);
+  offene7.push(["Trapez-Beet am iPhone SE, an einer oberen Ecke begonnen", [[23, 7], [24, 5], [20, 5]], "se", { ziel: [21, 7], vor: 0 }]);
+  offene7.push(["… andersherum", [[21, 7], [20, 5], [24, 5]], "se", { ziel: [23, 7], vor: 0 }]);
+  offene7.push(["Quadrat-Beet 2 m am iPhone SE, die vierte Ecke", [[5, 4], [7, 4], [7, 6]], "se", { ziel: [5, 6], vor: 0 }]);
+  offene7.push(["L-Terrasse am Absatz begonnen, mit Zwischenpunkt auf einer Seite", [[14.8, 20], [14.8, 22], [4, 22], [4, 18], [4, 14], [16, 14]], "i13", { ziel: [16, 20], vor: 0 }]);
+  offene7.push(["… mit leicht geknickter Seite", [[14.8, 20], [14.8, 22], [4, 22], [3.65, 18], [4, 14], [16, 14]], "i13", { ziel: [16, 20], vor: 0 }]);
+  offene7.push(["Haus am Versatz begonnen, mit Zwischenpunkt auf der Nordwand", [[32, 15], [37, 15], [37, 24], [29.5, 24], [22, 24], [22, 14]], "i13", { ziel: [32, 14], vor: 0 }]);
+  pruefeListe("… ebenso (Prüfung 7): Weg mit schrägem fernem Ende (20–35°, iPhone 13, SE, Pixel 5, Maus), L- und U-Weg vom Ende oder von der Innenecke aus, Trapez-Beet, Quadrat-Beet, L-Terrasse oder Haus am Absatz mit einem Zwischenpunkt auf einer Seite", offene7, "nicht");
+  pruefeListe("… und als Ecke (nicht nur als Hinweis): schmaler Weg mit schrägem Ende, L-Weg und L-Terrasse mit Zwischenpunkt", [
+    ["Weg 1,2 m, 25° schräg, iPhone 13", schraeg(1.2, 25), "i13", { ziel: [3, 13.2], vor: 0 }],
+    ["Weg 1 m, 30° schräg, Pixel 5", schraeg(1, 30), "p5", { ziel: [3, 13], vor: 0 }],
+    ["L-Weg am iPhone SE vom Ende aus", [[10, 5], [13, 5], [13, 23], [11.75, 23]], "se", { ziel: [11.75, 6.25], vor: 0 }],
+    ["L-Terrasse mit Zwischenpunkt", [[14.8, 20], [14.8, 22], [4, 22], [4, 18], [4, 14], [16, 14]], "i13", { ziel: [16, 20], vor: 0 }],
+    ["Haus mit Zwischenpunkt", [[32, 15], [37, 15], [37, 24], [29.5, 24], [22, 24], [22, 14]], "i13", { ziel: [32, 14], vor: 0 }],
+  ], "Ecke");
   const genau = [
     ["L-Weg, genau auf die letzte Ecke", tippe(L_WEG, "i13", { ziel: [4, 11.25], vor: 0 }), "Ecke"],
     ["L-Terrasse am Absatz begonnen, genau auf die letzte Ecke", tippe(B1, "i13", { ziel: [16, 20], vor: 0 }), "Ecke"],
     ["… am iPhone SE, 1,5 px davor (5,1 px neben der ersten Ecke)", tippe(B1, "se", { ziel: [16, 20], vor: 1.5 }), "Hinweis"],
     ["Weg 1 m, genau auf die vierte Ecke", tippe([[3, 1], [30, 1], [30, 2]], "i13", { ziel: [3, 2], vor: 0 }), "Ecke"],
+    // Schräge Ecken in der Form (eine leicht geknickte Seite): Die schräge
+    // Schluss-Seite könnte gewollt sein – nur ein Hinweis.
+    ["L-Terrasse mit leicht geknickter Seite, auf die Absatz-Ecke", tippe([[14.8, 20], [14.8, 22], [4, 22], [3.65, 18], [4, 14], [16, 14]], "i13", { ziel: [16, 20], vor: 0 }), "Hinweis"],
   ];
-  pruefe("… genau auf die fehlende Ecke getippt, wird sie gesetzt; ganz nah an der ersten Ecke (bis 6 px) kommt ein Hinweis",
+  pruefe("… genau auf die fehlende Ecke getippt, wird sie gesetzt; ganz nah an der ersten Ecke (bis 6 px) oder bei einer Form mit schrägen Ecken kommt ein Hinweis",
     genau.every(([, e, soll]) => e.was === soll), genau.map(([name, e]) => `${name}: ${zeige(e)}`).join(" | "));
 
   // Mit der Maus zählt nur ein Klick auf den Punkt selbst (9 px).
-  const maus = f.schliessRadius(bildVon([[24, 13], [34, 13], [29, 17]], 14), bildVon([[24, 13], [34, 13], [29, 17]], 14), 9);
-  pruefe("… mit der Maus schließt ein Klick bis 9 px neben der ersten Ecke (dem Punkt selbst)", etwa(maus, 9, 0.001), z(maus, 2));
+  {
+    const dreieck = [[24, 13], [34, 13], [29, 17]];
+    const neun = Array.from({ length: 8 }, (_, i) => tippe(dreieck, "desk", { neben: [9 * Math.cos((i * Math.PI) / 4), 9 * Math.sin((i * Math.PI) / 4)] }));
+    const zehn = tippe(dreieck, "desk", { neben: [10, 0] });
+    pruefe("… mit der Maus schließt ein Klick bis 9 px neben der ersten Ecke (dem Punkt selbst), einer 10 px daneben nicht", neun.every((e) => e.was === "schließt") && zehn.was !== "schließt", [...neun, zehn].map(zeige).join(" | "));
+  }
+  // Größer gezeichnet wird die erste Ecke nur, wenn ein Tipp auf den ganzen
+  // Punkt (9 px) schließt.
+  {
+    const rundum = (ecken, geraet) => f.schliesstRundum(bildVon(ecken, MASSSTAB[geraet]), bildVon(ecken, MASSSTAB[geraet]), 9, HOECHSTENS[geraet]);
+    const r = [rundum([[5, 4], [11, 4], [11, 8], [5, 8]], "i13"), rundum(TEICH, "i13"), rundum(B1, "i13"), rundum([[3, 1], [30, 1], [30, 2]], "i13")];
+    pruefe("… die erste Ecke ist größer gezeichnet, wenn jeder Tipp auf sie schließt: Beet und Teich ja – L-Terrasse am Absatz begonnen und Weg mit 3 Ecken nicht (dort fehlt wohl noch eine Ecke nah an ihr)", r[0] && r[1] && !r[2] && !r[3], r.join(" · "));
+  }
+  // Hauptrichtungen einer Form.
+  {
+    const dreh = (ecken, grad) => { const w = (grad * Math.PI) / 180; return ecken.map(([x, y]) => [x * Math.cos(w) - y * Math.sin(w), x * Math.sin(w) + y * Math.cos(w)]); };
+    const L = [[0, 0], [12, 0], [12, 6], [10.8, 6], [10.8, 8]];
+    const h1 = f.hauptrichtungen(bildVon(dreh(L, 30), 7.95));
+    const h2 = f.hauptrichtungen(bildVon(TEICH, 7.95));
+    const h3 = f.hauptrichtungen(bildVon([[14.8, 20], [14.8, 22], [4, 22], [3.65, 18], [4, 14], [16, 14]], 7.95));
+    const abw = Math.abs((((h1.winkel + 30) % 90) + 90) % 90);
+    pruefe("… Hauptrichtungen: Eine um 30° gedrehte L-Form ist rechtwinklig (Richtung 30°), ein Teich nicht, eine L-Terrasse mit einer leicht geknickten Seite rechtwinklig, aber nicht ganz",
+      h1.rechtwinklig && h1.ganzRechtwinklig && Math.min(abw, 90 - abw) < 0.5 && !h2.rechtwinklig && h3.rechtwinklig && !h3.ganzRechtwinklig,
+      `${z(h1.winkel, 1)}° ${h1.rechtwinklig}/${h1.ganzRechtwinklig} · Teich ${h2.rechtwinklig} · geknickt ${h3.rechtwinklig}/${h3.ganzRechtwinklig}`);
+  }
   // Knick: gerade weiter 0°, rechtwinklig 90°, umkehren 180°; aufeinander: keiner.
   const k = [f.knickGrad([0, 0], [10, 0], [20, 0]), f.knickGrad([0, 0], [10, 0], [10, 10]), f.knickGrad([0, 0], [10, 0], [0, 0]), f.knickGrad([0, 0], [0, 0], [5, 5])];
   pruefe("… der Knick einer Ecke: gerade 0°, rechtwinklig 90°, umkehren 180°; zwei Punkte aufeinander: keiner", etwa(k[0], 0, 0.01) && etwa(k[1], 90, 0.01) && etwa(k[2], 180, 0.01) && k[3] === null, k.map((w) => (w === null ? "null" : z(w, 1))).join(" · "));
