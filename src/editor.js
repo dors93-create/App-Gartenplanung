@@ -75,6 +75,7 @@ import {
 import {
   drehe,
   entwirre,
+  ERSTE_ECKE_SICHER_PX,
   ersteEckeTipp,
   istRechteck,
   rechteckAus,
@@ -145,27 +146,36 @@ const DOPPELTIPP_MS = 300;
 // Wegbreite neben der ersten), bei einer L-Terrasse, die an ihrem Absatz
 // begonnen wurde, die andere Ecke des Absatzes. Was gemeint war, verraten die
 // Lage des Tipps und die Form, die schon gezeichnet ist (siehe ersteEckeTipp
-// in formen.js): Ein Tipp auf den Punkt selbst (bis 4 Bildpunkte daneben)
-// schließt immer, ebenso einer, der als Ecke keinen Sinn ergäbe. Liegt er
-// dort, wo bei einer rechtwinkligen Form die Ecke einer Stufe fehlt, wird er
-// eine Ecke; am Ende eines schmalen Stücks (einer spitzen Zacke) schließt nur
-// einer bis zur halben Breite dort. Sonst ist die Fläche fertig: Dann
-// schließt jeder Tipp bis ERSTE_ECKE_PX daneben – auch bei einem kleinen Beet
-// und einem runden Teich, und auch, wenn irgendwo eine kurze Seite ist (ein
-// Absatz an der Terrasse, ein Versatz am Haus).
+// in formen.js): Ein Tipp auf den Punkt selbst schließt immer (mit dem
+// Finger bis 4 Bildpunkte daneben, mit der Maus auf dem ganzen Punkt, siehe
+// PUNKT_PX), ebenso einer, der als Ecke keinen Sinn ergäbe. Ein Tipp auf die
+// zuletzt gesetzte Ecke (etwa der zweite eines Doppeltipps) zählt nicht.
+// Liegt er dort, wo bei einer rechtwinkligen Form die Ecke einer Stufe
+// fehlt – oder die andere Ecke einer Nische, eines Abzweigs, eines Schlitzes
+// –, wird er eine Ecke; am Ende eines schmalen Stücks (einer spitzen Zacke)
+// schließt nur einer bis zur halben Breite dort. Sonst ist die Fläche
+// fertig: Dann schließt jeder Tipp bis ERSTE_ECKE_PX daneben – auch bei einem
+// kleinen Beet und einem runden Teich, und auch, wenn irgendwo eine kurze
+// Seite ist (ein Absatz an der Terrasse, ein Versatz am Haus) oder eine Seite
+// etwas schräg läuft.
 // Schließt ein Tipp nicht, liegt aber höchstens GLEICHE_STELLE_PX neben der
 // ersten Ecke, gilt er weder als Schluss noch als Ecke (wie ein Tipp zu nah
 // an der vorigen Ecke): Was gemeint war, lässt sich dort nicht
 // unterscheiden. Ebenso, wenn die Form schräge Ecken hat und der Tipp dort
 // liegt, wo sonst die Ecke einer Stufe läge (dann könnte die schräge
-// Schluss-Seite gewollt sein). Die Leiste sagt dann, was hilft
-// (HINWEIS_ZU_NAH_ERSTE_ECKE).
+// Schluss-Seite gewollt sein), und bei einem Dreieck, das ebenso ein fertiges
+// Eckbeet sein könnte wie ein Trapez, dem die vierte Ecke fehlt. Die Leiste
+// sagt dann, was hilft (HINWEIS_ZU_NAH_ERSTE_ECKE).
 const ERSTE_ECKE_PX = 12;
 // Halbmesser (Bildpunkte, samt weißem Rand) der ersten Ecke, solange ein
 // Tipp auf sie die Fläche schließt: Sie ist dann etwas größer gezeichnet als
-// die anderen (5 + 2 Bildpunkte) – aber nur, wenn ein Tipp auf den ganzen
-// Punkt auch wirklich schließt.
+// die anderen (PUNKT_PX) – aber nur, wenn ein Tipp auf den ganzen Punkt auch
+// wirklich schließt.
 const ERSTE_ECKE_PUNKT_PX = 9;
+// Halbmesser (Bildpunkte) einer gesetzten Ecke beim Zeichnen: 5 und ein
+// weißer Rand von 2. Ein Klick mit der Maus auf diesen Punkt – die erste
+// Ecke, wie sie zu sehen ist – schließt die Fläche immer.
+const PUNKT_PX = 7;
 
 // Der zweite Klick eines Doppelklicks: So lange (Millisekunden) nach einem
 // Klick auf einen Knopf der Werkzeugleiste – oder nach dem Tipp, der eine
@@ -278,6 +288,13 @@ const HINWEIS_ZU_NAH_PUNKT = "Zu nah am letzten Punkt – für so kurze Stücke 
 // wird als mit den anderen Hinweisen beim Zeichnen.)
 const HINWEIS_ZU_NAH_ERSTE_ECKE =
   "Zu nah an der ersten Ecke – zum Schließen „Fläche fertig“, sonst hineinzoomen.";
+// „Rückgängig“ gleich nach dem Fertigstellen: Die Fläche (oder Linie) ist
+// wieder offen. Wurde sie zu früh geschlossen – ein Tipp auf eine Ecke nah
+// an der ersten hat sie geschlossen –, hilft Hineinzoomen: Dann liegen die
+// beiden weiter auseinander. (So kurz, dass die Leiste davon nicht höher
+// wird als mit den anderen Hinweisen beim Zeichnen.)
+const HINWEIS_WIEDER_OFFEN = "Wieder offen – weiter tippen. Für eine Ecke nah an der ersten hineinzoomen.";
+const HINWEIS_LINIE_WIEDER_OFFEN = "Linie wieder offen – weiter tippen oder „Linie fertig“.";
 // Ein schneller zweiter Tipp knapp neben dem eben gesetzten Baum (siehe
 // DOPPELTIPP_PX):
 const HINWEIS_DOPPELTIPP_BAUM =
@@ -395,6 +412,11 @@ export function initEditor(map, optionen = {}) {
   // „Rückgängig“ und „Wiederholen“ (siehe weiter unten und verlauf.js):
   const verlauf = neuerVerlauf(); // die früheren Stände des Plans
   let letzterStand = "[]"; // der Plan nach der letzten Änderung, als Text
+  // Die zuletzt fertig gezeichnete Fläche oder Linie, wie sie vor dem
+  // Fertigstellen war: { typ, modus, punkte, nachher } – „nachher“ ist der
+  // Plan gleich danach (als Text). Solange der Plan noch genau so ist, öffnet
+  // „Rückgängig“ die Zeichnung wieder (siehe rueckgaengig).
+  let zuletztFertig = null;
   // Eine Meldung, die einmal statt des üblichen Hinweistexts erscheint (siehe
   // „aktualisiere“) – z. B. wenn der Rest-Rasen weggefallen ist.
   let einmalHinweis = null;
@@ -563,7 +585,7 @@ export function initEditor(map, optionen = {}) {
       source: SRC_PROG,
       filter: ["==", ["geometry-type"], "Point"],
       paint: {
-        "circle-radius": ["case", ["==", ["get", "schliesst"], true], ERSTE_ECKE_PUNKT_PX - 2, 5],
+        "circle-radius": ["case", ["==", ["get", "schliesst"], true], ERSTE_ECKE_PUNKT_PX - 2, PUNKT_PX - 2],
         "circle-color": "#16a34a",
         "circle-stroke-color": "#ffffff",
         "circle-stroke-width": 2,
@@ -760,8 +782,35 @@ export function initEditor(map, optionen = {}) {
       aktualisiere();
       return;
     }
+    // War die letzte Änderung, dass eine Fläche oder Linie fertig wurde (und
+    // ist der Plan seitdem unverändert)? Dann kommt die Zeichnung wieder –
+    // mit allen Ecken, zum Weiterzeichnen. So kostet eine zu früh
+    // geschlossene Fläche (siehe ERSTE_ECKE_PX) nur einen Tipp.
+    const oeffnen = zuletztFertig && zuletztFertig.nachher === letzterStand ? zuletztFertig : null;
     const stand = verlauf.zurueck(letzterStand);
-    if (stand !== null) stelleHer(stand, "Die letzte Änderung ist zurückgenommen.");
+    if (stand === null) return;
+    stelleHer(stand, oeffnen ? null : "Die letzte Änderung ist zurückgenommen.");
+    if (oeffnen) zeichnungWiederOeffnen(oeffnen);
+  }
+
+  // Eine eben fertig gewordene Zeichnung wieder öffnen (siehe rueckgaengig):
+  // dasselbe Werkzeug, dieselben Ecken.
+  function zeichnungWiederOeffnen(z) {
+    griffeWeg();
+    selektiertId = null;
+    eckeGewaehlt = null;
+    aktiverTyp = z.typ;
+    chipEls.forEach((c) => c.classList.toggle("is-active", c.dataset.typ === aktiverTyp));
+    zentriereAktivenChip();
+    modus = z.modus;
+    if (modus === "frei") formModus = "frei";
+    punkte = z.punkte.map((p) => [...p]);
+    letzteSetzung = -Infinity;
+    zeichneFortschritt();
+    zeichneObjekte();
+    aktualisiereMasse();
+    einmalHinweis = modus === "linie" ? HINWEIS_LINIE_WIEDER_OFFEN : HINWEIS_WIEDER_OFFEN;
+    aktualisiere();
   }
 
   function wiederhole() {
@@ -839,11 +888,37 @@ export function initEditor(map, optionen = {}) {
   }
   const zeigerAufKnoepfen = () => zaehleZeiger(true);
   const zeigerDaneben = () => zaehleZeiger(false);
+  // Liegt der Punkt (Bildpunkte im Fenster) auf einem der beiden Knöpfe, so
+  // wie sie gerade zu sehen sind?
+  const aufEinemKnopf = (x, y) =>
+    [btnZurueck, btnVor].some((knopf) => {
+      const r = knopf.getBoundingClientRect();
+      return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    });
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (zeiger.size === 0) gesteOhneKlick = false;
-      const aufKnoepfen = e.target instanceof Node && verlaufBox.contains(e.target);
+      // Setzt ein Finger auf, während keiner mehr aufliegt, wir aber noch auf
+      // den Klick des vorigen Tipps warten (siehe zeigerAbgehoben), ist der
+      // vorige Tipp vorbei: Sein Klick kam schon (gleich nach dem Abheben) –
+      // oder er kommt gar nicht mehr, weil der Finger dabei ein kleines Stück
+      // gerutscht war. Dann gelten die Knöpfe sofort wieder. Waren sie nur
+      // deshalb noch gesperrt, hat der Browser diesen Finger der Karte
+      // gegeben, obwohl er auf einem sichtbaren Knopf liegt: Dann zählt die
+      // Lage – er gilt dem Knopf (der Klick kommt erst beim Abheben, und dann
+      // trifft er ihn).
+      let nachLage = false;
+      if (zeiger.size === 0) {
+        gesteOhneKlick = false;
+        if (klickErwartet) {
+          const warGesperrt = !!verlaufBox.style.pointerEvents;
+          klickErwartet = false;
+          clearTimeout(klickTimer);
+          tippVorbei();
+          nachLage = warGesperrt && !verlaufBox.style.pointerEvents && aufEinemKnopf(e.clientX, e.clientY);
+        }
+      }
+      const aufKnoepfen = (e.target instanceof Node && verlaufBox.contains(e.target)) || nachLage;
       zeiger.set(e.pointerId, {
         x: e.clientX,
         y: e.clientY,
@@ -949,6 +1024,8 @@ export function initEditor(map, optionen = {}) {
   // treffen. So zählt ein Tipp auf „Rückgängig“ auch gleich nach einem kurzen
   // Zug über die Karte – auch nach einem, bei dem der Browser schon keinen
   // Klick mehr schickt, der Finger aber noch keine WISCHEN_AB_PX weit kam.
+  // Und kam ein solcher Zug nah an den Knöpfen vorbei, endet das Warten mit
+  // dem nächsten Tipp (siehe „pointerdown“).
   let klickErwartet = false;
   let klickTimer = null;
   const nahAnKnoepfen = (x, y) => {
@@ -1134,11 +1211,14 @@ export function initEditor(map, optionen = {}) {
   // Tipp nah an ihr (siehe ERSTE_ECKE_PX)? Mit dem Finger schließt einer bis
   // ERSTE_ECKE_PX daneben, mit der Maus bis ERSTE_ECKE_PUNKT_PX – außer, es
   // fehlt dort wohl noch eine Ecke (das Rechnen steht in ersteEckeTipp in
-  // formen.js). Gemessen wird auf dem Bildschirm, bei der jetzigen
-  // Zoomstufe – so sind auch die Winkel auf einer gedrehten Karte richtig.
-  // (Für die Breite der Fläche zählen über Kreuz angetippte Ecken der Reihe
-  // nach verbunden – so entsteht sie dann auch, siehe entwirre.)
-  //   tipp(punkt):                 "schliessen", "ecke" oder "unklar"
+  // formen.js). Sicher schließt ein Tipp auf den Punkt selbst: mit dem
+  // Finger bis ERSTE_ECKE_SICHER_PX daneben, mit der Maus auf dem ganzen
+  // Punkt, wie er zu sehen ist (PUNKT_PX). Gemessen wird auf dem Bildschirm,
+  // bei der jetzigen Zoomstufe – so sind auch die Winkel auf einer gedrehten
+  // Karte richtig. (Für die Breite der Fläche zählen über Kreuz angetippte
+  // Ecken der Reihe nach verbunden – so entsteht sie dann auch, siehe
+  // entwirre.)
+  //   tipp(punkt):                 "schliessen", "ecke", "vorige" oder "unklar"
   //   rundumSchliessend(radius):   Schließt jeder Tipp bis „radius“ daneben?
   function ersteEcke() {
     const aufDemBild = (p) => {
@@ -1147,10 +1227,12 @@ export function initEditor(map, optionen = {}) {
     };
     const bild = punkte.map(aufDemBild);
     const ring = entwirre(punkte).map(aufDemBild);
-    const hoechstens = mitFingerBedient() ? ERSTE_ECKE_PX : ERSTE_ECKE_PUNKT_PX;
+    const finger = mitFingerBedient();
+    const hoechstens = finger ? ERSTE_ECKE_PX : ERSTE_ECKE_PUNKT_PX;
+    const sicher = finger ? ERSTE_ECKE_SICHER_PX : PUNKT_PX;
     return {
-      tipp: (punkt) => ersteEckeTipp(bild, ring, [punkt.x, punkt.y], hoechstens),
-      rundumSchliessend: (radius) => schliesstRundum(bild, ring, radius, hoechstens),
+      tipp: (punkt) => ersteEckeTipp(bild, ring, [punkt.x, punkt.y], hoechstens, sicher),
+      rundumSchliessend: (radius) => schliesstRundum(bild, ring, radius, hoechstens, sicher),
     };
   }
 
@@ -1348,12 +1430,13 @@ export function initEditor(map, optionen = {}) {
           HINWEIS_ZU_NAH_ECKE,
           HINWEIS_ZU_NAH_ERSTE_ECKE,
           HINWEIS_AUF_EINER_LINIE,
+          HINWEIS_WIEDER_OFFEN,
         ],
       },
       // Eine Linie zeichnen:
       {
         knoepfe: [btnUndo, btnFinish, btnCancel],
-        hinweise: [hinweisPunkte(10, "Linie fertig"), HINWEIS_ZU_NAH_PUNKT],
+        hinweise: [hinweisPunkte(10, "Linie fertig"), HINWEIS_ZU_NAH_PUNKT, HINWEIS_LINIE_WIEDER_OFFEN],
         fertig: "Linie fertig",
       },
       // Bäume setzen, sobald einer steht:
@@ -2519,7 +2602,10 @@ export function initEditor(map, optionen = {}) {
     // ERSTE_ECKE_PX). Ein Tipp weiter daneben setzt eine weitere Ecke – außer
     // er liegt noch höchstens GLEICHE_STELLE_PX neben der ersten Ecke, oder es
     // lässt sich nicht sagen, ob er schließen oder eine Ecke setzen sollte:
-    // Dann zählt er nicht, und die Leiste sagt, was hilft.
+    // Dann zählt er nicht, und die Leiste sagt, was hilft. Ein Tipp auf die
+    // eben gesetzte Ecke zählt auch hier nicht – ein Doppeltipp schließt die
+    // Fläche also nicht, wenn diese Ecke nah an der ersten liegt. (Kommt er
+    // nicht gleich danach, sagt die Leiste, was hilft.)
     if (modus === "frei" && punkte.length >= 3) {
       const a = map.project(punkte[0]);
       const abstand = Math.hypot(a.x - e.point.x, a.y - e.point.y);
@@ -2530,6 +2616,12 @@ export function initEditor(map, optionen = {}) {
         letzteSetzung = tippZeit(e.originalEvent);
         merkeErstenKlick(e.originalEvent);
         zeichnungFertig();
+        return;
+      }
+      if (was === "vorige") {
+        if (tippZeit(e.originalEvent) - letzteSetzung > DOPPELKLICK_MS) {
+          hint.textContent = HINWEIS_ZU_NAH_ERSTE_ECKE;
+        }
         return;
       }
       if (was === "unklar" || abstand <= GLEICHE_STELLE_PX) {
@@ -2685,9 +2777,13 @@ export function initEditor(map, optionen = {}) {
   // ein Objekt.
   btnFinish.addEventListener("click", zeichnungFertig);
   function zeichnungFertig() {
+    // Für „Rückgängig“: die Zeichnung, wie sie jetzt ist (siehe rueckgaengig).
+    const zeichnung = { typ: aktiverTyp, modus, punkte: punkte.map((p) => [...p]) };
+    const merken = () => (zuletztFertig = { ...zeichnung, nachher: letzterStand });
     if (modus === "linie") {
       if (punkte.length >= 2) {
         neuesObjekt({ id: neueId(), typ: aktiverTyp, art: "linie", coords: [...punkte] });
+        merken();
       }
       return;
     }
@@ -2704,6 +2800,7 @@ export function initEditor(map, optionen = {}) {
         return;
       }
       neuesObjekt({ id: neueId(), typ: aktiverTyp, art: "flaeche", coords: ring });
+      merken();
       if (entwirrt) {
         hint.textContent =
           "Die Ecken waren über Kreuz angetippt – sie sind jetzt der Reihe nach verbunden.";
@@ -2963,6 +3060,7 @@ export function initEditor(map, optionen = {}) {
       // jetzt ist.
       verlauf.leere();
       letzterStand = planAlsText();
+      zuletztFertig = null;
       einmalHinweis = null;
       baumRadius = BAUM_RADIUS;
 
@@ -3050,6 +3148,7 @@ export function initEditor(map, optionen = {}) {
       warnung.hidden = true;
       verlauf.leere();
       letzterStand = "[]";
+      zuletztFertig = null;
       einmalHinweis = null;
       objekte = [];
       punkte = [];

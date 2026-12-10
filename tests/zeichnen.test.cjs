@@ -173,6 +173,7 @@ const GEBAEUDE_GML =
 // Texte der App, die hier wörtlich geprüft werden.
 const HINWEIS_ZURUECK = 'Die letzte Änderung ist zurückgenommen.';
 const HINWEIS_WIEDER = 'Die Änderung ist wiederhergestellt.';
+const HINWEIS_WIEDER_OFFEN = 'Wieder offen – weiter tippen. Für eine Ecke nah an der ersten hineinzoomen.';
 const HINWEIS_REST_WEG = 'Es ist nichts mehr frei – der Rest-Rasen ist deshalb weggefallen. „Rückgängig“ holt ihn zurück.';
 const HINWEIS_NEUTRAL = 'Wähle oben ein Objekt zum Zeichnen – oder tippe ein vorhandenes an, um es zu bearbeiten.';
 const HINWEIS_BAUM_SETZEN = 'Tippe auf die Karte, um einen Baum zu setzen.';
@@ -1402,11 +1403,18 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 
     // ---- Doppelklick auf „Rückgängig“: zweimal derselbe Knopf zählt zweimal ----
+    // Zuletzt wurde der Zaun fertig („Linie fertig“): Der erste Klick öffnet
+    // ihn wieder (mit beiden Punkten), der zweite nimmt seinen letzten Punkt
+    // zurück. Esc verwirft die offene Linie; Strg + Y holt den fertigen Zaun
+    // zurück.
     [kx, ky] = await mitte('#ed-zurueck');
     await page.mouse.dblclick(kx, ky); await page.waitForTimeout(600);
-    const q5 = (await objekte()).length;
-    await page.keyboard.press('Control+y'); await page.waitForTimeout(300); await page.keyboard.press('Control+y'); await page.waitForTimeout(400);
-    pruefe('Q5 Doppelklick auf „Rückgängig“: Zweimal derselbe Knopf zählt zweimal – Zaun und Beet sind zurückgenommen (Strg + Y holt beide wieder)', q5 === 0 && (await objekte()).length === 2, `${q5} Objekte nach dem Doppelklick, ${(await objekte()).length} danach`);
+    const q5 = { objekte: (await objekte()).length, zaeune: (await vom('zaun')).length, hinweis: await page.hinweis(), chip: await page.chip() };
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await page.keyboard.press('Control+y'); await page.waitForTimeout(400);
+    const q5b = { zaeune: (await vom('zaun')).length, objekte: (await objekte()).length };
+    pruefe('Q5 Doppelklick auf „Rückgängig“ gleich nach „Linie fertig“: Zweimal derselbe Knopf zählt zweimal – der erste öffnet den Zaun wieder, der zweite nimmt seinen letzten Punkt zurück (1 Punkt); nach Esc holt Strg + Y den fertigen Zaun zurück',
+      q5.objekte === 1 && q5.zaeune === 0 && q5.hinweis === '1 Punkt(e) – weiter tippen oder „Linie fertig“.' && q5.chip === 'zaun' && q5b.zaeune === 1 && q5b.objekte === 2, JSON.stringify({ q5, q5b }));
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 
     // ---- Rechteck: Doppelklick auf die zweite Ecke ----
@@ -1645,11 +1653,15 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await fertig(page); await page.waitForTimeout(400);
     const v2bilanz = await page.bilanz();
     pruefe('V2 … weitergezeichnet: Die dritte Ecke zählt, „Fläche fertig“ legt die Terrasse an (3 Ecken); Haus und Rest-Rasen bleiben, die Bilanz zählt das Haus (80 m² bebaut)', v2hinweis === '3 Punkt(e) – weiter tippen oder „Fläche fertig“.' && !!terrasse && terrasse.coords.length === 4 && v2typen === 'haus, rasen (Rest), terrasse' && v2bilanz.qm.bebaut === 80, `${v2hinweis} | ${v2typen} | ${JSON.stringify(v2bilanz.qm)}`);
+    // „Rückgängig“ gleich nach dem Fertigstellen öffnet die Terrasse wieder
+    // (mit ihren Ecken); „Abbrechen“ verwirft sie. Das nächste „Rückgängig“
+    // nimmt die automatische Erfassung zurück – Haus und Rest-Rasen zusammen.
     await zurueck(page);
-    const v3a = await typen();
-    await page.waitForTimeout(300); await zurueck(page);
+    const v3a = { typen: await typen(), hinweis: await page.hinweis(), chip: await page.chip() };
+    await page.tippe('#ed-cancel'); await page.waitForTimeout(300);
+    await zurueck(page);
     const v3b = { objekte: (await page.garten()).objekte.length, auto: (await page.knopf('#ed-auto')).da };
-    pruefe('V3 „Rückgängig“ nimmt erst die Terrasse zurück, dann die automatische Erfassung (Haus und Rest-Rasen zusammen) – danach ist der Plan leer und „Automatisch erfassen“ wieder da', v3a === 'haus, rasen (Rest)' && v3b.objekte === 0 && v3b.auto, JSON.stringify({ v3a, v3b }));
+    pruefe('V3 „Rückgängig“ öffnet erst die Terrasse wieder (sie ist aus dem Plan, ihre Ecken sind offen); nach „Abbrechen“ nimmt es die automatische Erfassung zurück (Haus und Rest-Rasen zusammen) – danach ist der Plan leer und „Automatisch erfassen“ wieder da', v3a.typen === 'haus, rasen (Rest)' && v3a.hinweis === HINWEIS_WIEDER_OFFEN && v3a.chip === 'terrasse' && v3b.objekte === 0 && v3b.auto, JSON.stringify({ v3a, v3b }));
   });
 
   // =======================================================================
@@ -3064,15 +3076,17 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       h32a.neu === 0 && h32a.hinweis === PUNKTE(5) && h32b.neu === 0 && h32b.hinweis === PUNKTE(6) && h32c.neu === 1 && h32c.ecken === 6 && etwa(h32c.qm, 24.7, 1.5), JSON.stringify({ h32a, h32b, h32c }));
     await h.aufraeumen();
 
+    // (Prüfung 8: Nach drei Ecken sieht das Trapez genauso aus wie ein
+    // fertiges Eckbeet, am rechten Winkel begonnen – der Tipp auf die vierte
+    // Ecke gibt deshalb einen Hinweis: kein stilles Dreieck, aber auch keine
+    // Phantom-Ecke an einem Eckbeet.)
     await h.waehle('beet');
     vorher = (await h.vom('beet')).length;
     await h.tippeMeter([[23, 7], [24, 5], [20, 5]]);
     await h.tippeMeter([[21, 7]]);
     const h33a = await h.ergebnis('beet', vorher);
-    await h.tippeMeter([[23, 7]]);
-    const h33b = await h.ergebnis('beet', vorher);
-    pruefe('H33 iPhone SE: Ein Trapez-Beet (unten 4 m, oben 2 m), an einer oberen Ecke begonnen – der Tipp auf die vierte Ecke (11 Bildpunkte neben der ersten) setzt sie, statt still ein Dreieck anzulegen; dann schließt ein Tipp auf die erste Ecke das Beet: 4 Ecken, rund 6 m²',
-      h33a.neu === 0 && h33a.hinweis === PUNKTE(4) && h33b.neu === 1 && h33b.ecken === 4 && etwa(h33b.qm, 6, 0.8), JSON.stringify({ h33a, h33b }));
+    pruefe('H33 iPhone SE: Ein Trapez-Beet (unten 4 m, oben 2 m), an einer oberen Ecke begonnen – der Tipp auf die vierte Ecke (11 Bildpunkte neben der ersten) legt nicht still ein Dreieck an: Die Leiste sagt, was hilft („Fläche fertig“ oder hineinzoomen)',
+      h33a.neu === 0 && h33a.hinweis === 'Zu nah an der ersten Ecke – zum Schließen „Fläche fertig“, sonst hineinzoomen.', JSON.stringify({ h33a }));
     await h.aufraeumen();
 
     await h.waehle('beet');
@@ -3155,6 +3169,283 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const c14 = { versatz: v14, baeumeVorher: b0, dortLiegt: dort14, baeume: await baeume() };
     pruefe('C14 Handy: Drei Bäume, „Rückgängig“ (die Knöpfe bleiben stehen), gleich danach ein kurzer Zug über die Karte (17 Bildpunkte) – ein Tipp auf „Rückgängig“ 0,15 s danach nimmt den nächsten Baum zurück: 1 Baum, kein neuer unter dem Knopf',
       b0 === 3 && v14 !== 0 && dort14 === '#ed-zurueck' && c14.baeume === 1, JSON.stringify(c14));
+  });
+
+  // =======================================================================
+  // Teil 47: Erste Ecke – die Funde der achten Prüfung (iPhone 13): Ein
+  // Doppeltipp auf eine Ecke nah an der ersten schließt nicht; ein
+  // Trapez-Rasen schließt (auch mit Doppeltipp); die andere Ecke einer
+  // Nische oder eines Abzweigs wird eine Ecke; ein Eckbeet, am rechten
+  // Winkel begonnen, bekommt bei einem Tipp außen einen Hinweis statt einer
+  // Phantom-Ecke; ein Rasen an einer schiefen Grenze und ein Beet am
+  // geknickten Zaun schließen; „Rückgängig“ gleich nach dem Fertigstellen
+  // öffnet Fläche und Linie wieder.
+  // =======================================================================
+  await teil(47, 'Erste Ecke: Doppeltipp, Trapez, Nische, Eckbeet, schiefe Grenze, Wiederöffnen (Handy)', { ...devices['iPhone 13'] }, async (page) => {
+    await oeffneGarten(page);
+    const h = ersteEckeHelfer(page);
+    const PUNKTE = (n) => `${n} Punkt(e) – weiter tippen oder „Fläche fertig“.`;
+    const ZU_NAH = 'Zu nah an der ersten Ecke – zum Schließen „Fläche fertig“, sonst hineinzoomen.';
+    const WIEDER_OFFEN = 'Wieder offen – weiter tippen. Für eine Ecke nah an der ersten hineinzoomen.';
+    const LINIE_WIEDER_OFFEN = 'Linie wieder offen – weiter tippen oder „Linie fertig“.';
+    // Ein Doppeltipp: zweimal dieselbe Stelle, 0,13 s auseinander.
+    const doppeltipp = async ([x, y]) => { await page.touchscreen.tap(x, y); await page.waitForTimeout(130); await page.touchscreen.tap(x, y); await page.waitForTimeout(400); };
+
+    // ---- R1: Eine Ecke nah an der ersten, mit einem Doppeltipp gesetzt ----
+    await h.waehle('terrasse');
+    let vorher = (await h.vom('terrasse')).length;
+    const L = h.bild([[16, 20], [15, 20], [15, 21], [4, 21], [4, 14], [16, 14]]);
+    await h.tippe(L.slice(0, 2));
+    await doppeltipp(L[2]);
+    const r1a = await h.ergebnis('terrasse', vorher);
+    await h.tippe([...L.slice(3), L[0]]);
+    const r1b = await h.ergebnis('terrasse', vorher);
+    await h.aufraeumen();
+    await h.waehle('beet');
+    vorher = (await h.vom('beet')).length;
+    const U = h.bild([[12, 2], [18, 2], [18, 7], [17, 7], [17, 3], [13, 3], [13, 7], [12, 7]]);
+    await h.tippe(U.slice(0, 5));
+    await doppeltipp(U[5]);
+    const r1c = await h.ergebnis('beet', vorher);
+    await h.tippe([...U.slice(6), U[0]]);
+    const r1d = await h.ergebnis('beet', vorher);
+    await h.aufraeumen();
+    pruefe('R1 Handy: Eine Ecke nah an der ersten (11 Bildpunkte) mit einem Doppeltipp gesetzt – bei einer L-Terrasse, am 1-m-Absatz begonnen, und einem U-Beet: Der zweite Tipp zählt nicht, die Fläche bleibt offen (3 bzw. 6 Punkte); fertig gezeichnet hat sie alle Ecken (6 Ecken, 83 m²; 8 Ecken, 14 m²)',
+      r1a.neu === 0 && r1a.hinweis === PUNKTE(3) && r1b.neu === 1 && r1b.ecken === 6 && etwa(r1b.qm, 83, 2) && r1c.neu === 0 && r1c.hinweis === PUNKTE(6) && r1d.neu === 1 && r1d.ecken === 8 && etwa(r1d.qm, 14, 1), JSON.stringify({ r1a, r1b, r1c, r1d }));
+
+    // ---- R2: Ein Trapez-Rasen (Nordkante 1 m schräg), an der NW-Ecke
+    // begonnen: Schluss-Tipp schräg neben die erste Ecke, einmal auch als
+    // Doppeltipp ----
+    const T = [[4, 22], [4, 14], [16, 14], [16, 23]];
+    const r2 = [];
+    for (const [dx, dy, doppelt] of [[3, -9, false], [-3, -9, true]]) {
+      await h.waehle('rasen');
+      vorher = (await h.vom('rasen')).length;
+      const bild = h.bild(T);
+      await h.tippe(bild);
+      const schluss = [bild[0][0] + dx, bild[0][1] + dy];
+      if (doppelt) await doppeltipp(schluss); else await h.tippe([schluss]);
+      r2.push({ doppelt, ...(await h.ergebnis('rasen', vorher)) });
+      await h.aufraeumen();
+    }
+    pruefe('R2 Handy: Ein Trapez-Rasen (12 m × 8 m, Nordkante 1 m schräg) – ein Schluss-Tipp 9,5 Bildpunkte schräg neben die erste Ecke schließt ihn, auch als Doppeltipp: 4 Ecken, rund 102 m² (keine Phantom-Ecke)',
+      r2.every((e) => e.neu === 1 && e.ecken === 4 && etwa(e.qm, 102, 2)), JSON.stringify(r2));
+
+    // ---- R3: Eine Öffnung in einer geraden Seite, an einer ihrer Ecken
+    // begonnen und zuerst außen herum gezeichnet ----
+    await h.waehle('haus');
+    vorher = (await h.vom('haus')).length;
+    await h.tippeMeter([[9, 12], [5, 12], [5, 20], [15, 20], [15, 12]]);
+    await h.tippeMeter([[10.2, 12]]);
+    const r3a = await h.ergebnis('haus', vorher);
+    await h.tippeMeter([[10.2, 13], [9, 13], [9, 12]]);
+    const r3b = await h.ergebnis('haus', vorher);
+    await h.aufraeumen();
+    await h.waehle('weg');
+    vorher = (await h.vom('weg')).length;
+    await h.tippeMeter([[15.2, 7.2], [25, 7.2], [25, 6], [5, 6], [5, 7.2]]);
+    await h.tippeMeter([[14, 7.2]]);
+    const r3c = await h.ergebnis('weg', vorher);
+    await h.tippeMeter([[14, 14], [15.2, 14], [15.2, 7.2]]);
+    const r3d = await h.ergebnis('weg', vorher);
+    await h.aufraeumen();
+    pruefe('R3 Handy: Ein Haus mit 1,2-m-Nische und ein T-Weg, an einer Ecke der Öffnung begonnen und zuerst außen herum – der Tipp auf die andere Ecke der Öffnung (9 Bildpunkte neben der ersten) setzt sie (6 Punkte), statt die Fläche ohne Nische bzw. Abzweig anzulegen; fertig: je 8 Ecken (rund 78,8 bzw. 32,2 m²)',
+      r3a.neu === 0 && r3a.hinweis === PUNKTE(6) && r3b.neu === 1 && r3b.ecken === 8 && etwa(r3b.qm, 78.8, 2) && r3c.neu === 0 && r3c.hinweis === PUNKTE(6) && r3d.neu === 1 && r3d.ecken === 8 && etwa(r3d.qm, 32.2, 1.5), JSON.stringify({ r3a, r3b, r3c, r3d }));
+
+    // ---- R4: Ein Eckbeet in der Grundstücksecke, am rechten Winkel begonnen ----
+    await h.waehle('beet');
+    vorher = (await h.vom('beet')).length;
+    const E3 = h.bild([[40, 30], [37, 30], [40, 27]]);
+    await h.tippe(E3);
+    await h.tippe([[E3[0][0] + 9, E3[0][1] + 5]]);
+    const r4a = await h.ergebnis('beet', vorher);
+    await h.tippe([[E3[0][0] - 7, E3[0][1] + 7]]);
+    const r4b = await h.ergebnis('beet', vorher);
+    await h.aufraeumen();
+    pruefe('R4 Handy: Ein Eckbeet (3 m × 3 m) in der Grundstücksecke, am rechten Winkel begonnen – ein Tipp außen neben dem letzten Schenkel (10 Bildpunkte neben der ersten Ecke; dort könnte auch die vierte Ecke eines Trapezes liegen) gibt einen Hinweis statt einer Phantom-Ecke; ein Tipp nach innen schließt es: 3 Ecken, rund 4,5 m²',
+      r4a.neu === 0 && r4a.hinweis === ZU_NAH && r4b.neu === 1 && r4b.ecken === 3 && etwa(r4b.qm, 4.5, 0.4), JSON.stringify({ r4a, r4b }));
+
+    // ---- R5: Ein Rasen an einer schiefen Grenze (Westseite 5° schräg) ----
+    await h.waehle('rasen');
+    vorher = (await h.vom('rasen')).length;
+    const S = h.bild([[6.05, 17], [25, 17], [25, 5], [5, 5]]);
+    await h.tippe(S);
+    await h.tippe([[S[0][0] - 9, S[0][1] - 5]]);
+    const r5 = await h.ergebnis('rasen', vorher);
+    await h.aufraeumen();
+    pruefe('R5 Handy: Ein Rasen an einer schiefen Grenze (Westseite 5° schräg), an der NW-Ecke begonnen – ein Schluss-Tipp 10 Bildpunkte links oberhalb der ersten Ecke schließt ihn: 4 Ecken, rund 233 m² (keine Phantom-Ecke)',
+      r5.neu === 1 && r5.ecken === 4 && etwa(r5.qm, 233.5, 3), JSON.stringify(r5));
+
+    // ---- R6: Ein Beet an einem um 8° geknickten Zaun, am Knick begonnen ----
+    await h.waehle('beet');
+    vorher = (await h.vom('beet')).length;
+    const K = h.bild([[13, 5], [18.94, 5.84], [18.66, 7.82], [12.86, 7], [5, 7], [5, 5]]);
+    await h.tippe(K);
+    await h.tippe([[K[0][0] - 5, K[0][1] - 5]]);
+    const r6 = await h.ergebnis('beet', vorher);
+    await h.aufraeumen();
+    pruefe('R6 Handy: Ein Beet an einem um 8° geknickten Zaun, am Knick begonnen – ein Schluss-Tipp 7 Bildpunkte schräg nach innen schließt es: 6 Ecken, rund 28 m² (kein Hinweis „zu nah“)',
+      r6.neu === 1 && r6.ecken === 6 && etwa(r6.qm, 27.9, 1.5), JSON.stringify(r6));
+
+    // ---- R7: „Rückgängig“ gleich nach dem Schließen öffnet die Fläche wieder ----
+    await h.waehle('beet');
+    vorher = (await h.vom('beet')).length;
+    const B = h.bild([[22, 20], [28, 20], [28, 24]]);
+    await h.tippe([...B, B[0]]);
+    const r7a = await h.ergebnis('beet', vorher);
+    await page.tap('#ed-zurueck'); await page.waitForTimeout(500);
+    const r7b = { ...(await h.ergebnis('beet', vorher)), chip: await page.chip(), fertigKnopf: (await page.knopf('#ed-finish')).da };
+    await h.tippeMeter([[22, 24]]);
+    const r7c = await h.ergebnis('beet', vorher);
+    await h.tippe([B[0]]);
+    const r7d = await h.ergebnis('beet', vorher);
+    await h.aufraeumen();
+    pruefe('R7 Handy: Gleich nach dem Schließen öffnet „Rückgängig“ die Fläche wieder – mit allen 3 Ecken, „Beet“ bleibt gewählt, die Leiste sagt es; eine weitere Ecke und ein Tipp auf die erste ergeben das Beet mit 4 Ecken (24 m²)',
+      r7a.neu === 1 && r7a.ecken === 3 && r7b.neu === 0 && r7b.hinweis === WIEDER_OFFEN && r7b.chip === 'beet' && r7b.fertigKnopf && r7c.neu === 0 && r7c.hinweis === PUNKTE(4) && r7d.neu === 1 && r7d.ecken === 4 && etwa(r7d.qm, 24, 1), JSON.stringify({ r7a, r7b, r7c, r7d }));
+
+    // ---- R8: Ebenso eine Linie; „Abbrechen“ und „Wiederholen“ ----
+    await page.evaluate(() => document.querySelector('.chip[data-typ="zaun"]').scrollIntoView({ inline: 'center', block: 'nearest' }));
+    await page.waitForTimeout(300);
+    await page.tap('.chip[data-typ="zaun"]'); await page.waitForTimeout(150);
+    const zaeune = async () => (await h.vom('zaun')).length;
+    const z0 = await zaeune();
+    await h.tippeMeter([[22, 27], [30, 27], [34, 25]]);
+    await page.tap('#ed-finish'); await page.waitForTimeout(500);
+    const r8a = await zaeune();
+    await page.tap('#ed-zurueck'); await page.waitForTimeout(500);
+    const r8b = { zaeune: await zaeune(), hinweis: await page.hinweis(), chip: await page.chip() };
+    await page.tap('#ed-cancel'); await page.waitForTimeout(400);
+    await page.tap('#ed-vor'); await page.waitForTimeout(500);
+    const r8c = { zaeune: await zaeune(), punkte: ((await h.vom('zaun')).slice(-1)[0] || { coords: [] }).coords.length };
+    await h.aufraeumen();
+    pruefe('R8 Handy: Ebenso ein Zaun – nach „Linie fertig“ öffnet „Rückgängig“ ihn wieder (die Leiste sagt es); „Abbrechen“ verwirft die offene Linie, „Wiederholen“ holt den fertigen Zaun zurück (3 Punkte)',
+      r8a === z0 + 1 && r8b.zaeune === z0 && r8b.hinweis === LINIE_WIEDER_OFFEN && r8b.chip === 'zaun' && r8c.zaeune === z0 + 1 && r8c.punkte === 3, JSON.stringify({ z0, r8a, r8b, r8c }));
+    await page.screenshot({ path: 'z47-erste-ecke-pruefung8.png' });
+  });
+
+  // =======================================================================
+  // Teil 48: Erste Ecke am Pixel 5 – ein Rasen mit einem sanften Knick
+  // (0,5 m) an der letzten Ecke schließt mit einem Tipp schräg neben die
+  // erste Ecke (keine Phantom-Ecke).
+  // =======================================================================
+  await teil(48, 'Erste Ecke: sanfter Knick an der letzten Ecke (Pixel 5)', { ...devices['Pixel 5'] }, async (page) => {
+    await oeffneGarten(page);
+    const h = ersteEckeHelfer(page);
+    const r9 = [];
+    for (const [dx, dy] of [[-6, -6], [-3, -7], [6, -6]]) {
+      await h.waehle('rasen');
+      const vorher = (await h.vom('rasen')).length;
+      const bild = h.bild([[25, 17.5], [25, 5.5], [5, 5.5], [5, 17.5], [15, 18]]);
+      await h.tippe(bild);
+      await h.tippe([[bild[0][0] + dx, bild[0][1] + dy]]);
+      r9.push({ daneben: [dx, dy], ...(await h.ergebnis('rasen', vorher)) });
+      await h.aufraeumen();
+    }
+    pruefe('R9 Pixel 5: Ein Rasen (20 m × 12 m) mit einem sanften Knick (0,5 m) an der letzten Ecke – ein Schluss-Tipp 7–8 Bildpunkte schräg neben die erste Ecke schließt ihn: 5 Ecken, rund 245 m² (keine Phantom-Ecke)',
+      r9.every((e) => e.neu === 1 && e.ecken === 5 && etwa(e.qm, 245, 3)), JSON.stringify(r9));
+  });
+
+  // =======================================================================
+  // Teil 49: Erste Ecke am kleinsten Handy (iPhone SE) – der L-Weg aus H32
+  // mit einem Doppeltipp auf die Innenecke; ein Haus mit 1,8-m-Nische.
+  // =======================================================================
+  await teil(49, 'Erste Ecke: Doppeltipp auf die Innenecke, Nische (iPhone SE)', { ...devices['iPhone SE'] }, async (page) => {
+    await oeffneGarten(page);
+    const h = ersteEckeHelfer(page);
+    const PUNKTE = (n) => `${n} Punkt(e) – weiter tippen oder „Fläche fertig“.`;
+    await h.waehle('weg');
+    let vorher = (await h.vom('weg')).length;
+    const W = h.bild([[10, 5], [13, 5], [13, 23], [11.75, 23], [11.75, 6.25], [10, 6.25]]);
+    await h.tippe(W.slice(0, 4));
+    await page.touchscreen.tap(...W[4]); await page.waitForTimeout(130); await page.touchscreen.tap(...W[4]); await page.waitForTimeout(400);
+    const r10a = await h.ergebnis('weg', vorher);
+    await h.tippe([W[5], W[0]]);
+    const r10b = await h.ergebnis('weg', vorher);
+    await h.aufraeumen();
+    pruefe('R10 iPhone SE: Der L-Weg aus H32, die Innenecke (knapp 12 Bildpunkte neben der ersten) mit einem Doppeltipp gesetzt – der zweite Tipp schließt den Weg nicht (5 Punkte); fertig hat er 6 Ecken (rund 24,7 m²)',
+      r10a.neu === 0 && r10a.hinweis === PUNKTE(5) && r10b.neu === 1 && r10b.ecken === 6 && etwa(r10b.qm, 24.7, 1.5), JSON.stringify({ r10a, r10b }));
+    await h.waehle('haus');
+    vorher = (await h.vom('haus')).length;
+    await h.tippeMeter([[9, 12], [5, 12], [5, 20], [15, 20], [15, 12], [10.8, 12]]);
+    const r11a = await h.ergebnis('haus', vorher);
+    await h.tippeMeter([[10.8, 13.5], [9, 13.5], [9, 12]]);
+    const r11b = await h.ergebnis('haus', vorher);
+    await h.aufraeumen();
+    pruefe('R11 iPhone SE: Ein Haus mit 1,8 m breiter, 1,5 m tiefer Nische, an einer Nischen-Ecke begonnen – der Tipp auf die andere Nischen-Ecke (10 Bildpunkte neben der ersten) setzt sie (6 Punkte); fertig: 8 Ecken, rund 77,3 m²',
+      r11a.neu === 0 && r11a.hinweis === PUNKTE(6) && r11b.neu === 1 && r11b.ecken === 8 && etwa(r11b.qm, 77.3, 2), JSON.stringify({ r11a, r11b }));
+  });
+
+  // =======================================================================
+  // Teil 50: Die runden Knöpfe nach einem kurzen Fingerzug nah an ihnen
+  // (Handy, einfache Auflösung wie Teil 46): Beginnt der Zug 25 Bildpunkte
+  // neben den Knöpfen – oder führt er auf sie zu –, zählt ein Tipp auf
+  // „Rückgängig“ gleich danach trotzdem.
+  // =======================================================================
+  await teil(50, 'Runde Knöpfe nach einem kurzen Zug nah an ihnen (Handy)', { ...devices['iPhone 13'], deviceScaleFactor: 1 }, async (page) => {
+    await oeffneGarten(page);
+    const cdp = await page.context().newCDPSession(page);
+    const baeume = async () => (await page.garten()).objekte.filter((o) => o.typ === 'baum').length;
+    const tippMitDauer = async ([x, y], ms) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await page.waitForTimeout(ms);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    const mitte = async (sel) => { const r = await page.rahmen(sel); return [Math.round((r.l + r.r) / 2), Math.round((r.o + r.u) / 2)]; };
+    const zug = async ([x, y], [dx, dy]) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      for (let i = 1; i <= 6; i++) { await page.waitForTimeout(16); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + Math.round((dx * i) / 6), y: y + Math.round((dy * i) / 6) }] }); }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await page.evaluate(() => document.querySelector('.chip[data-typ="baum"]').scrollIntoView({ inline: 'center', block: 'nearest' }));
+    await page.waitForTimeout(300);
+    await page.tap('.chip[data-typ="baum"]'); await page.waitForTimeout(300);
+    const c15 = [];
+    for (const [name, start, weg] of [['25 px links, nach links', -25, [-17, 0]], ['45 px links, auf die Knöpfe zu', -45, [17, 0]]]) {
+      for (const x of [6, 12, 18]) { await page.tippeMeter(x, 22); await page.waitForTimeout(400); }
+      const b0 = await baeume();
+      await tippMitDauer(await mitte('#ed-zurueck'), 100); await page.waitForTimeout(120);
+      const box = await page.rahmen('.toolbar__verlauf');
+      await zug([Math.round(box.l + start), Math.round((box.o + box.u) / 2)], weg);
+      await page.waitForTimeout(150);
+      await tippMitDauer(await mitte('#ed-zurueck'), 100); await page.waitForTimeout(700);
+      c15.push({ name, vorher: b0, nachher: await baeume() });
+      // Für den nächsten Durchgang: die übrigen Bäume weg.
+      while ((await baeume()) > 0) { await page.keyboard.press('Control+z'); await page.waitForTimeout(250); }
+    }
+    pruefe('C15 Handy: Drei Bäume, „Rückgängig“ (die Knöpfe bleiben stehen), dann ein kurzer Zug (17 Bildpunkte) nah an den Knöpfen – ein Tipp auf „Rückgängig“ 0,15 s danach nimmt den nächsten Baum zurück (3 → 1), statt einen neuen unter den Knopf zu setzen',
+      c15.every((c) => c.vorher === 3 && c.nachher === 1), JSON.stringify(c15));
+  });
+
+  // =======================================================================
+  // Teil 51: Erste Ecke mit der Maus (Desktop) – ein Klick auf den Rand des
+  // ersten Punkts (6 Bildpunkte neben seiner Mitte) schließt: bei einer
+  // Terrasse mit leicht schräger Seite (3°) und einem Beet am geknickten
+  // Zaun (6°).
+  // =======================================================================
+  await teil(51, 'Erste Ecke mit der Maus: Klick auf den Rand des Punkts (Desktop)', {}, async (page) => {
+    await oeffneGarten(page);
+    const vom = async (typ) => (await page.garten()).objekte.filter((o) => o.typ === typ);
+    const zeichne = async (typ, ecken, daneben) => {
+      await page.click(`.chip[data-typ="${typ}"]`); await page.waitForTimeout(150);
+      await page.click('#ed-form-frei'); await page.waitForTimeout(150);
+      const vorher = (await vom(typ)).length;
+      const bild = ecken.map(([x, y]) => page.px(x, y).map(Math.round));
+      for (const [x, y] of [...bild, [bild[0][0] + daneben[0], bild[0][1] + daneben[1]]]) { await page.mouse.click(x, y); await page.waitForTimeout(350); }
+      await page.waitForTimeout(300);
+      const alle = await vom(typ);
+      const neu = alle.length > vorher ? alle[alle.length - 1] : null;
+      const e = { daneben, neu: alle.length - vorher, ecken: neu ? neu.coords.length - 1 : 0, qm: neu ? Math.round(qmVon(neu.coords) * 10) / 10 : 0, hinweis: neu ? '' : await page.hinweis() };
+      if ((await page.knopf('#ed-confirm')).da) await fertig(page);
+      else if ((await page.knopf('#ed-cancel')).da) await page.click('#ed-cancel');
+      await page.waitForTimeout(300);
+      if (await page.chip()) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
+      return e;
+    };
+    const d2 = [];
+    for (const daneben of [[-6, -2], [-6, 2]]) d2.push(await zeichne('terrasse', [[5.419, 17], [17, 17], [17, 9], [5, 9]], daneben));
+    for (const daneben of [[0, -5], [2, -6]]) d2.push(await zeichne('beet', [[16, 10], [10, 10], [10, 12], [15.895, 12], [19.769, 12.407], [19.978, 10.418]], daneben));
+    pruefe('D2 Desktop: Ein Klick auf den Rand des ersten Punkts (5–6 Bildpunkte neben seiner Mitte) schließt eine Terrasse mit leicht schräger Seite (3°; 4 Ecken, rund 94 m²) und ein Beet am geknickten Zaun (6°; 6 Ecken, rund 19,6 m²) – keine Phantom-Ecke, kein Hinweis',
+      d2.slice(0, 2).every((e) => e.neu === 1 && e.ecken === 4 && etwa(e.qm, 94.3, 2)) && d2.slice(2).every((e) => e.neu === 1 && e.ecken === 6 && etwa(e.qm, 19.6, 1.2)), JSON.stringify(d2));
   });
 
   const bad = ergebnisse.filter((e) => !e.ok);

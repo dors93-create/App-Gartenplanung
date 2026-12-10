@@ -69,11 +69,21 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   liegt, ist ein Tipp auf sie diese Ecke – die Fläche wird nicht still ohne
   sie angelegt. Das erkennt der Editor an der Lage des Tipps und der Form,
   die schon gezeichnet ist (`ersteEckeTipp` in `formen.js`):
-  - Ein Tipp auf den Punkt selbst (bis 4 Bildpunkte daneben) schließt immer –
-    auch einen runden Teich oder ein Beet mit einem sanften Knick.
+  - Ein Tipp auf den Punkt selbst schließt immer – auch einen runden Teich
+    oder ein Beet mit einem sanften Knick: mit dem Finger bis 4 Bildpunkte
+    daneben, mit der Maus ein Klick auf den ganzen Punkt, so wie er zu sehen
+    ist (7 Bildpunkte).
+  - Ein Tipp auf die zuletzt gesetzte Ecke zählt nicht – auch nicht, wenn sie
+    nah an der ersten liegt: Ein Doppeltipp, mit dem eine solche Ecke gesetzt
+    wird, schließt die Fläche nicht.
+  - Eine Öffnung in einer geraden Seite – eine Nische im Haus, ein Abzweig
+    am Weg, ein Schlitz im Beet –, an einer ihrer Ecken begonnen und zuerst
+    außen herum gezeichnet: Beim Schließen läge die erste Ecke mitten auf
+    einer geraden Seite. Dann ist ein Tipp auf die Schluss-Seite die andere
+    Ecke der Öffnung.
   - Ergäbe er als Ecke keinen Sinn (der Rand kehrte an ihm um, die erste Ecke
     läge auf einer Geraden, eine neue Seite kreuzte eine andere), schließt
-    er – etwa bei einem Eckbeet, gleich an welcher Ecke begonnen.
+    er – etwa bei einem Eckbeet, an einer spitzen Ecke begonnen.
   - Liegt er bei einer rechtwinkligen Form dort, wo die Ecke einer Stufe
     fehlt – die Schluss-Seite liefe schräg, mit ihm als Ecke dagegen parallel
     zu den Seiten (eine L-Terrasse oder ein Haus, an ihrem Absatz begonnen;
@@ -83,11 +93,20 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
     Seite.) Hat die Form auch schräge Ecken (Fase, Erker, Giebel, eine leicht
     geknickte Seite) oder läuft ihre letzte Seite schräg, könnte die schräge
     Schluss-Seite gewollt sein: Dann zählt der Tipp nicht, und die Leiste
-    sagt, was hilft („Fläche fertig“ oder hineinzoomen).
-  - Entstünde beim Schließen eine spitze Zacke (das Ende eines schmalen Wegs
-    oder Trapez-Beets fehlt noch), schließt nur ein Tipp bis zur halben
-    Breite dort (an der letzten Ecke: nur, wenn der Tipp deutlich neben der
-    Schluss-Seite liegt, wie eine eigene Ecke).
+    sagt, was hilft („Fläche fertig“ oder hineinzoomen). Keine Stufe ist es,
+    wenn die Schluss-Seite genau so läuft wie eine lange Seite der Form (ein
+    Beet an einem geknickten Zaun, am Knick begonnen) – oder wenn sie nur
+    wenig schräg läuft gegen die Größe der Fläche (ein Rasen an einer
+    schiefen Grundstücksgrenze, ein Trapez mit einer leicht schrägen Kante):
+    Dann schließt der Tipp.
+  - Entstünde beim Schließen an der ersten Ecke eine spitze Zacke (das Ende
+    eines schmalen Wegs fehlt noch), schließt nur ein Tipp bis zur halben
+    Breite dort; weiter daneben wird er eine Ecke. Entstünde die Zacke an der
+    letzten Ecke (und der Tipp liegt deutlich neben der Schluss-Seite), lässt
+    sich nicht sagen, was gemeint war: Ein Eckbeet, am rechten Winkel
+    begonnen, sieht genauso aus wie ein Trapez-Beet, dem die vierte Ecke noch
+    fehlt. Ein Tipp dort weiter daneben als die halbe Breite zählt dann
+    nicht, und die Leiste sagt, was hilft.
   - Sonst ist die Fläche fertig: Ein Tipp bis 12 Bildpunkte daneben schließt
     – auch bei einem kleinen Beet und auch, wenn irgendwo eine kurze Seite
     ist (ein Absatz an der Terrasse, ein Versatz am Haus).
@@ -100,7 +119,11 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   kleines Dreieck, Trapez oder Parallelogramm, an seiner spitzen Ecke
   begonnen, von einem schmalen Stück, dessen Ende noch fehlt: Ein Tipp mehr
   als die halbe Breite neben der ersten Ecke, dorthin, wo das Ende liegen
-  könnte, wird eine Ecke. Bei einer Linie ist ein
+  könnte, wird eine Ecke. Und eine kleine Nische mit zwei fehlenden Ecken,
+  an ihrer inneren Ecke begonnen, sieht in einem großen Haus aus wie eine
+  leicht schräge Seite: Dann schließt der Tipp. Schließt ein Tipp eine
+  Fläche zu früh, öffnet „Rückgängig“ sie wieder (siehe dort). Bei einer
+  Linie ist ein
   Tipp auf den ersten Punkt ein weiterer Punkt – ein Zaun darf rundherum
   gehen. Was keine Fläche ergibt,
   wird nicht angelegt – ein „Rechteck“ aus zwei Tipps auf gleicher Höhe, eine
@@ -118,7 +141,8 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   der Karte liegt. Gleiten sie dabei unter einen Finger, der noch aufliegt
   (oder eine gedrückte Maustaste), nehmen sie diesen Tipp nicht an – er gilt
   der Karte –, gleich danach aber wieder jeden, auch direkt nach einem Zug
-  über die Karte (auch einem ganz kurzen). Liegt ein Finger auf einem der beiden Knöpfe, bleiben sie,
+  über die Karte (auch einem ganz kurzen, auch nah an den Knöpfen). Liegt
+  ein Finger auf einem der beiden Knöpfe, bleiben sie,
   bis er abhebt – auch wenn sie gerade losgleiten wollten. Auch die Pfeile
   am Rand der Typen-Reihe zählen jeden Tipp. Ein
   Doppelklick auf einen Griff zoomt die Karte nicht (und hebt die Wahl einer
@@ -170,7 +194,12 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   oder beim Wechsel in eine andere App.
 - Rückgängig und Wiederholen: zwei runde Knöpfe über der Werkzeugleiste, am
   Rechner auch Strg + Z und Strg + Y. Mitten im Zeichnen nimmt „Rückgängig“
-  den letzten Punkt zurück. Jeder Stand ist der ganze Plan als Text
+  den letzten Punkt zurück. Gleich nach dem Fertigstellen einer frei
+  gezeichneten Fläche oder Linie öffnet es sie wieder – mit allen Ecken, zum
+  Weiterzeichnen (etwa, wenn ein Tipp sie zu früh geschlossen hat; für eine
+  Ecke nah an der ersten dann hineinzoomen). „Abbrechen“ verwirft die wieder
+  offene Zeichnung, „Wiederholen“ holt die fertige Form zurück. Jeder Stand
+  ist der ganze Plan als Text
   (`src/verlauf.js`); mit jedem Öffnen des Editors beginnt der Verlauf neu.
   Weitere Tasten: Esc beendet Zeichnen oder Bearbeiten, Entf löscht das
   ausgewählte Objekt – oder die angetippte Ecke (eine festgehaltene Taste nur
@@ -462,7 +491,8 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   die runden Knöpfe gleich wieder über der Leiste; ein Tipp oder Klick mit
   etwas Dauer dort, wohin sie gerade gleiten, gilt der Karte; eine dabei
   festgehaltene Pille zieht ihr Objekt genau mit; nach einem Zug über die
-  Karte – mit Finger oder Maus, auch einem ganz kurzen – zählt ein Tipp auf
+  Karte – mit Finger oder Maus, auch einem ganz kurzen, auch nah an den
+  Knöpfen – zählt ein Tipp auf
   „Rückgängig“ gleich wieder; ein Finger, der auf „Rückgängig“ liegt, während die Knöpfe
   losgleiten wollen, behält den Knopf unter sich), Bäume
   nacheinander (die Größe des nächsten Baums auch nach „Rückgängig“), Drehen
@@ -485,11 +515,19 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   und einem Beet mit sanftem Knick, dort auch mit der Maus genau auf den
   Punkt, auch am kleinsten Handy – fehlt dagegen noch eine Ecke nah an der
   ersten, ist ein Tipp knapp daneben diese Ecke: bei einem schmalen Weg,
-  gerade, mit schrägem Ende, in L- oder U-Form, bei einem Trapez-Beet und
-  bei einer L-Terrasse oder einem Haus, an ihrem Absatz begonnen, auch mit
-  einem Zwischenpunkt auf einer Seite; am kleinsten Handy ganz nah daneben
-  oder bei einer leicht geknickten Seite ein Hinweis statt einer stillen
-  falschen Form); Formen ohne
+  gerade, mit schrägem Ende, in L- oder U-Form und bei einer L-Terrasse
+  oder einem Haus, an ihrem Absatz begonnen, auch mit einem Zwischenpunkt
+  auf einer Seite, ebenso die andere Ecke einer Nische im Haus oder eines
+  Abzweigs am Weg; am kleinsten Handy ganz nah daneben, bei einer leicht
+  geknickten Seite oder bei einem Trapez-Beet ein Hinweis statt einer
+  stillen falschen Form; ein Doppeltipp auf eine Ecke nah an der ersten
+  schließt nichts; ein Rasen an einer schiefen Grenze, ein Trapez-Rasen,
+  ein Beet am geknickten Zaun und ein Rasen mit sanftem Knick an der
+  letzten Ecke schließen auch mit einem Tipp schräg daneben, mit der Maus
+  schon mit einem Klick auf den Rand des Punkts; ein Eckbeet, am rechten
+  Winkel begonnen, bekommt bei einem Tipp außen einen Hinweis statt einer
+  Phantom-Ecke; „Rückgängig“ gleich nach dem Fertigstellen öffnet Fläche
+  und Linie wieder); Formen ohne
   Fläche und Tipps zu nah an der vorigen Ecke (mit Hinweis); was ein Tipp
   neben einer Linie wählt; „Automatisch erfassen“, während schon gezeichnet
   wird (die Antwort des Katasters ist dabei nachgestellt); ein Zaun an jeder
