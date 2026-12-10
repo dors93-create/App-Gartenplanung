@@ -110,9 +110,10 @@ const SICHERUNG_FREIGABE_MS = 60000;
 
 // Beim Öffnen eines Gartens rückt die Karte das Grundstück über die
 // Werkzeugleiste – mit so viel Abstand (Bildpunkte) zu ihr und den runden
-// Knöpfen über ihr. Dann liegen auch die Griffe eines Objekts am unteren Rand
-// des Grundstücks frei (eine Ecke ragt gut 9 Bildpunkte über ihre Stelle
-// hinaus).
+// Knöpfen über ihr (ein schmales Grundstück links neben diesen Knöpfen darf
+// bis an die Leiste reichen). Dann liegen auch die Griffe eines Objekts am
+// unteren Rand des Grundstücks frei (eine Ecke ragt gut 9 Bildpunkte über
+// ihre Stelle hinaus).
 const GRIFF_RAND_PX = 14;
 
 // -------------------------------------------------------------------------
@@ -754,9 +755,11 @@ function passeKarteEin(parcels) {
   // eines Objekts am unteren Rand des Grundstücks beim Bearbeiten unter der
   // Leiste. Höchstens aber gut die Hälfte des Bilds – sonst bliebe für das
   // Grundstück kaum Platz (Handy im Querformat).
+  const platz = editor.platzFuerLeiste() || { leiste: 0, mitKnoepfen: 0, knoepfeLinks: breite };
+  const unten = (hoch) => Math.min(hoch + GRIFF_RAND_PX, hoehe * 0.55);
   const raender = {
     top: 40,
-    bottom: Math.min(editor.platzFuerLeiste() + GRIFF_RAND_PX, hoehe * 0.55),
+    bottom: unten(platz.mitKnoepfen),
     left: 30,
     right: 30,
   };
@@ -770,6 +773,28 @@ function passeKarteEin(parcels) {
     return map.cameraForBounds(rahmen, { padding: rand, maxZoom: 20 }) || null;
   };
 
+  // Bis wohin (Bildpunkte, von links) reicht das Grundstück, wenn diese
+  // Kamera es zwischen die Ränder „rand“ einpasst? Sie stellt es mittig
+  // zwischen sie. (Bei Zoomstufe z ist die ganze Welt 512 · 2^z Bildpunkte
+  // breit; „MercatorCoordinate“ sagt, welcher Teil davon das Grundstück ist.)
+  const rechteKante = (kamera, rand) => {
+    const westen = maplibregl.MercatorCoordinate.fromLngLat([rahmen.getWest(), rahmen.getCenter().lat]);
+    const osten = maplibregl.MercatorCoordinate.fromLngLat([rahmen.getEast(), rahmen.getCenter().lat]);
+    const grundstueckBreit = (osten.x - westen.x) * 512 * Math.pow(2, kamera.zoom);
+    return (rand.left + breite - rand.right) / 2 + grundstueckBreit / 2;
+  };
+
+  // Die Kamera für diese Ränder. Ein schmales Grundstück, das dabei links
+  // neben den runden Knöpfen bleibt (mit GRIFF_RAND_PX Abstand), braucht
+  // ihren Platz nicht: Es darf bis an die Leiste selbst reichen – und ist
+  // dann größer zu sehen (Reihenhausgärten etwa).
+  const kameraMitLeiste = (rand) => {
+    const knapp = { ...rand, bottom: unten(platz.leiste) };
+    const kamera = kameraFuer(knapp);
+    if (kamera && rechteKante(kamera, knapp) + GRIFF_RAND_PX <= platz.knoepfeLinks) return kamera;
+    return kameraFuer(rand);
+  };
+
   // Oben liegt die Flächenbilanz. Das Grundstück kann rechts neben ihr stehen
   // oder unter ihr – genommen wird, wo es größer zu sehen ist. Steht die
   // Karte schmal in der linken Ecke (große Fenster, Handy im Querformat), ist
@@ -779,14 +804,14 @@ function passeKarteEin(parcels) {
   const bilanz = document.getElementById("bilanz");
   if (bilanz && !bilanz.hidden) {
     const karte = bilanz.getBoundingClientRect();
-    const daneben = kameraFuer({ ...raender, left: karte.right + 16 });
-    const darunter = kameraFuer({ ...raender, top: karte.bottom + 16 });
+    const daneben = kameraMitLeiste({ ...raender, left: karte.right + 16 });
+    const darunter = kameraMitLeiste({ ...raender, top: karte.bottom + 16 });
     kamera = daneben;
     if (darunter && (!kamera || darunter.zoom > kamera.zoom)) kamera = darunter;
   }
   // Ohne Bilanz – oder wenn das Grundstück weder neben noch unter sie passt
   // (sehr kleines Fenster): ohne Rücksicht auf sie einpassen.
-  if (!kamera) kamera = kameraFuer(raender);
+  if (!kamera) kamera = kameraMitLeiste(raender);
 
   // Passt das Grundstück gar nicht aufs Bild, wenigstens seine Mitte zeigen.
   map.jumpTo(kamera || { center: rahmen.getCenter(), zoom: ADDRESS_ZOOM });

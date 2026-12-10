@@ -27,7 +27,8 @@
 //   N  Typ umstellen und Namen geben (auch: ein Name geht nicht verloren,
 //      wenn das Feld nicht verlassen wird – auch nicht beim Neuladen oder
 //      beim Wechsel in eine andere App). Lange Namen stehen gekürzt auf dem
-//      Etikett – nach ganzen Zeichen, auch bei Emojis. Nach Enter wirkt die
+//      Etikett – nach ganzen Zeichen, auch bei Emojis (ebenso Flaggen,
+//      Familien aus mehreren Teilen, Hautfarben). Nach Enter wirkt die
 //      Rücktaste weiter auf den Namen; Esc im Namensfeld beendet die
 //      Bearbeitung.
 //   L  Zaun und Hecke als Linien: zeichnen, antippen, bearbeiten, Länge in
@@ -46,27 +47,40 @@
 //      nicht den Knopf, der an die Stelle des ersten gerückt ist („Fläche
 //      fertig“, „Fertig“, „Linie fertig“), schaltet einen eben gewählten Typ
 //      nicht gleich wieder aus und zoomt nach dem Abschluss eines Rechtecks
-//      nicht; zweimal „Rückgängig“ zählt zweimal.
+//      nicht; zweimal „Rückgängig“ zählt zweimal – auch wenn die Leiste
+//      dabei ihre Höhe ändert (die runden Knöpfe bleiben kurz stehen). Ein
+//      Doppelklick auf einen Griff zoomt nicht und hebt die Wahl einer Ecke
+//      nicht gleich wieder auf.
 //   V  „Automatisch erfassen“: Die Antwort des Katasters kommt erst, während
 //      schon gezeichnet wird – die Zeichnung bleibt (Antwort nachgestellt).
 //   H  Dasselbe am Handy: Größen, Lage, Eingabe; Bäume in enger Reihe; ein
 //      Zaun an der Grundstücksgrenze; die höhere Leiste beim Bearbeiten
 //      verdeckt das Grundstück nicht; die aufgeklappte Flächenbilanz
-//      verdeckt keinen Griff.
+//      verdeckt keinen Griff. Ein Tipp mit leicht verrutschtem Finger bleibt
+//      ein Tipp (Ecke, Rand-Griff); die erste Ecke einer Fläche trifft auch
+//      ein Tipp knapp daneben; ein schneller Doppeltipp beim Setzen von
+//      Bäumen bekommt einen Hinweis; die Pfeile am Rand der Typen-Reihe
+//      zählen jeden Tipp.
 //   G  Tablet mit Tastatur: Nach Enter im Namensfeld löscht die Rücktaste
 //      nicht das Objekt.
 //   A  Beim Öffnen wird das Grundstück so eingepasst, dass die Griffe eines
 //      Objekts am Südrand beim Bearbeiten frei liegen – nicht unter der
 //      Leiste oder den runden Knöpfen (am Desktop in drei Fenstergrößen und
-//      am Handy mit einem quadratischen Grundstück).
+//      am Handy mit einem quadratischen Grundstück). Ein schmales, tiefes
+//      Grundstück (7 m × 30 m) liegt links neben den runden Knöpfen und
+//      darf bis an die Leiste selbst reichen – es ist so größer zu sehen.
+//      Ein breites Etikett (langer Name) rückt dort neben die Knöpfe, statt
+//      halb unter „Rückgängig“ zu liegen (Beet und Baum); am Etikett
+//      gezogen, wandert das Objekt trotzdem genau so weit wie der Finger.
 //   D  Handy drehen: Das Grundstück wird neu eingepasst – außer man hat die
 //      Karte selbst verschoben. Quer: ein Zaun an der Grundstücksgrenze.
 //
 // Der Test braucht kein Netz: Luftbild und Kataster sind blockiert, die
 // Adresssuche ist nachgestellt (ebenso die eine Antwort des Katasters in
 // Teil V). Geprüft wird an einem erfundenen Grundstück (40 m × 30 m, in
-// Teil A auch 30 m × 30 m), das vorab als Garten im Speicher liegt und aus
-// „Meine Gärten“ geöffnet wird – das Kataster wird dabei nicht gefragt.
+// Teil A auch 30 m × 30 m und 7 m × 30 m), das vorab als Garten im
+// Speicher liegt und aus „Meine Gärten“ geöffnet wird – das Kataster wird
+// dabei nicht gefragt.
 //
 // Stellen auf der Karte werden in Metern auf diesem Grundstück angegeben
 // (x nach Osten 0 … 40, y nach Norden 0 … 30) und über die Maße des
@@ -101,6 +115,14 @@ const garten = (objekte = [], mehr = {}) => ({ format: 'gruenriss-garten', versi
 // Ein quadratisches Grundstück (30 m × 30 m) als eigener Garten (Teil A).
 const QUADRAT = { ...FLURSTUECK, id: 'TEST-0002', lage: 'Probeweg 2', amtlicheFlaeche: 900, ring25832: [[OST0, NORD0], [OST0 + 30, NORD0], [OST0 + 30, NORD0 + 30], [OST0, NORD0 + 30], [OST0, NORD0]] };
 const quadratGarten = () => garten([], { id: 'g-quadrat', name: 'Quadratgarten', flurstuecke: [kopie(QUADRAT)] });
+// Ein schmales, tiefes Grundstück (7 m × 30 m, etwa ein Reihenhausgarten)
+// als eigener Garten (Teile 27–29).
+const SCHMAL = { ...FLURSTUECK, id: 'TEST-0003', lage: 'Probeweg 3', amtlicheFlaeche: 210, ring25832: [[OST0, NORD0], [OST0 + 7, NORD0], [OST0 + 7, NORD0 + 30], [OST0, NORD0 + 30], [OST0, NORD0]] };
+const schmalGarten = (objekte = []) => garten(objekte, { id: 'g-schmal', name: 'Schmalgarten', flurstuecke: [kopie(SCHMAL)] });
+// Lange Namen für ein Beet am Südrand und einen Baum (Teile 27–29): Ihr
+// Etikett ist breit – am Handy breiter als der Platz neben den runden Knöpfen.
+const NAME_BEET_SUED = 'Kräuterbeet am Zaun Süd';
+const NAME_NUSSBAUM = 'Walnussbaum vom Nachbarn';
 
 // Die nachgestellte Antwort des Katasters auf „Automatisch erfassen“ (Teil
 // V): ein Gebäude, 10 m × 8 m, bei x 5 … 15 und y 5 … 13 auf dem Grundstück.
@@ -117,6 +139,7 @@ const HINWEIS_REST_WEG = 'Es ist nichts mehr frei – der Rest-Rasen ist deshalb
 const HINWEIS_NEUTRAL = 'Wähle oben ein Objekt zum Zeichnen – oder tippe ein vorhandenes an, um es zu bearbeiten.';
 const HINWEIS_BAUM_SETZEN = 'Tippe auf die Karte, um einen Baum zu setzen.';
 const HINWEIS_BAEUME = 'Weitere Stellen antippen setzt weitere Bäume (gleich groß). „Fertig“ beendet das Setzen.';
+const HINWEIS_DOPPELTIPP_BAUM = 'Doppeltipp – es bleibt bei einem Baum. Für eine dichte Reihe etwas langsamer tippen.';
 const HINWEIS_FLAECHE_GRIFFE = 'Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab. Am Pfeil drehen, an den kleinen Punkten neue Ecken herausziehen.';
 const HINWEIS_LINIE_GRIFFE = 'Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab. An den kleinen Punkten neue Ecken herausziehen.';
 const HINWEIS_ECKE = 'Ecke ausgewählt – „Ecke löschen“ entfernt sie.';
@@ -165,8 +188,10 @@ const ueberlappt = (a, b) => !!a && !!b && a.l < b.r && b.l < a.r && a.o < b.u &
 const texte = (werte) => werte.map((w) => w.text).join(', ');
 // Ein Name, wie er auf dem Etikett steht: höchstens 20 Zeichen, ein längerer
 // endet mit „…“ (wie in der App, src/editor.js – gezählt nach ganzen
-// Zeichen, ein Emoji ist eines).
-const kurz = (name) => { const z = Array.from(name); return z.length > 20 ? z.slice(0, 19).join('').trimEnd() + '…' : name; };
+// Zeichen, so wie man sie sieht: Ein Emoji ist eines, auch eine Flagge oder
+// eine Familie aus mehreren Teilen).
+const zerleger = new Intl.Segmenter('de', { granularity: 'grapheme' });
+const kurz = (name) => { const z = Array.from(zerleger.segment(name), (t) => t.segment); return z.length > 20 ? z.slice(0, 19).join('').trimEnd() + '…' : name; };
 const abstand = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 // Der Winkel an jeder Ecke eines geschlossenen Rings (in Grad).
 const eckWinkel = (ring) => {
@@ -1676,6 +1701,390 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
         await page.screenshot({ path: `z${nr}-suedrand-${wo.split(' ').pop().toLowerCase().replace('ü', 'ue')}.png` });
         await page.tippe('#ed-delete'); await page.waitForTimeout(600);
       }
+    });
+  }
+
+  // =======================================================================
+  // Teil 24: Doppelklicks auf Griffe, Namen mit Flaggen und Co.,
+  // „Rückgängig“ doppelt geklickt, während die Leiste niedriger wird
+  // (Desktop)
+  // =======================================================================
+  await teil(24, 'Doppelklick auf Griffe, Emoji-Namen, Rückgängig doppelt (Desktop)', {}, async (page) => {
+    await oeffneGarten(page);
+    const objekte = async () => (await page.garten()).objekte;
+    const beet = async () => (await objekte()).find((o) => o.typ === 'beet');
+
+    // ---- Doppelklick auf den Rand-Griff eines ausgewählten Baums ----
+    // (Ob die Karte zoomt, zeigt ihr Maßstab – aus den Etiketten des
+    // Grundstücks, die weiter außen liegen als die des Objekts.)
+    await page.tippe('.chip[data-typ="baum"]'); await page.waitForTimeout(150);
+    await page.tippeMeter(32, 22); await page.waitForTimeout(500);
+    await fertig(page); await page.waitForTimeout(300);
+    await page.tippeMeter(32, 20); await page.waitForTimeout(500); // den Baum auswählen (neben seinem Etikett)
+    const baum0 = (await objekte()).find((o) => o.typ === 'baum');
+    const m9 = await page.massstab();
+    const rand = (await page.griffe()).find((g) => g.radius);
+    await page.mouse.dblclick(rand.x, rand.y); await page.waitForTimeout(700);
+    const baeume9 = (await objekte()).filter((o) => o.typ === 'baum');
+    const q9 = { baeume: baeume9.length, ausgewaehlt: !!(await page.pille()), radius: baeume9[0].radius, massstab: await page.massstab() };
+    pruefe('Q7 Doppelklick auf den Rand-Griff eines ausgewählten Baums: Die Karte zoomt nicht – der Baum bleibt ausgewählt und so groß, wie er war, kein zweiter Baum', q9.baeume === 1 && q9.ausgewaehlt && etwa(q9.radius, baum0.radius, 0.001) && etwa(q9.massstab, m9, 0.05), `${JSON.stringify(q9)} (vorher ${m9.toFixed(2)} px/m, Radius ${baum0.radius.toFixed(2)} m)`);
+    await fertig(page); await page.waitForTimeout(300);
+
+    // ---- … auf eine Ecke eines ausgewählten Beets ----
+    await zeichneRechteck(page, 'beet', [12, 10], [22, 17]); await page.waitForTimeout(300);
+    const m0 = await page.massstab();
+    const ring0 = JSON.stringify((await beet()).coords);
+    const e0 = await page.ecken();
+    await page.mouse.dblclick(e0[1].x, e0[1].y); await page.waitForTimeout(700);
+    const q7 = { gewaehlt: (await page.ecken()).map((e) => e.gewaehlt), eckeLoeschen: (await page.knopf('#ed-ecke-weg')).da, massstab: await page.massstab() };
+    pruefe('Q8 Doppelklick auf eine Ecke: Sie ist ausgewählt („Ecke löschen“ ist da) – der zweite Klick hebt die Wahl nicht gleich wieder auf, und die Karte zoomt nicht', q7.gewaehlt[1] && q7.gewaehlt.filter(Boolean).length === 1 && q7.eckeLoeschen && etwa(q7.massstab, m0, 0.05), `${JSON.stringify(q7.gewaehlt)} · Maßstab ${m0.toFixed(2)} -> ${q7.massstab.toFixed(2)} px/m`);
+
+    // ---- … auf das Etikett, einen Zwischenpunkt, den Dreh-Griff ----
+    for (const [art, stelle] of [
+      ['das Etikett (zugleich der Griff zum Verschieben)', async () => { const p = await page.pille(); return [p.x, p.y]; }],
+      ['einen der kleinen Punkte zwischen den Ecken', async () => { const z = (await page.zwischen())[0]; return [z.x, z.y]; }],
+      ['den Dreh-Griff', async () => { const d = await page.dreh(); return [d.x, d.y]; }],
+    ]) {
+      const [x, y] = await stelle();
+      await page.mouse.dblclick(x, y); await page.waitForTimeout(700);
+      const q8 = { ausgewaehlt: !!(await page.pille()), unveraendert: JSON.stringify((await beet()).coords) === ring0, massstab: await page.massstab() };
+      pruefe(`Q9 Doppelklick auf ${art}: Die Karte zoomt nicht – das Beet bleibt ausgewählt und unverändert`, q8.ausgewaehlt && q8.unveraendert && etwa(q8.massstab, m0, 0.05), `${JSON.stringify(q8)} (vorher ${m0.toFixed(2)} px/m)`);
+    }
+    await fertig(page); await page.waitForTimeout(300);
+
+    // ---- Namen mit Flaggen, Familien und Hautfarben ----
+    // Jeder ist länger als 20 Zeichen. Gekürzt wird nach ganzen Zeichen, so
+    // wie man sie sieht – zählte man die Teile (wie früher), fiele der
+    // Schnitt mitten in die fünfte Flagge, die Familie bzw. den vierten
+    // Daumen.
+    const namen = ['Grüße aus 🇩🇪🇳🇱🇫🇷🇮🇹🇪🇸 Fahnen', 'Familie Sommer 👨‍👩‍👧‍👦 grüßt', 'Daumen hoch 👍🏽👍🏽👍🏽👍🏽 für alle'];
+    await page.tippeMeter(13, 11); await page.waitForTimeout(400); // das Beet auswählen
+    const n14 = [];
+    for (const name of namen) {
+      await page.click('#ed-name'); await page.keyboard.press('Control+a'); await page.keyboard.insertText(name); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+      n14.push({ soll: kurz(name), pille: (await page.pille()).text, gespeichert: (await beet()).name === name });
+    }
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+    const etikett14 = await page.etikettBei(17, 13.5);
+    pruefe('N14 Lange Namen mit Flaggen (🇩🇪), einer Familie aus mehreren Teilen (👨‍👩‍👧‍👦) und Hautfarben (👍🏽): Pille und Etikett kürzen nach ganzen Zeichen – keine Flagge, Familie oder Hautfarbe wird zerschnitten; gespeichert ist der Name ganz', n14.every((n) => n.pille.startsWith(n.soll + ' · ') && n.gespeichert) && etikett14.startsWith(kurz(namen[2]) + ' · '), n14.map((n) => n.pille).join(' | ') + ' | Etikett: ' + etikett14);
+
+    // ---- Doppelklick auf „Rückgängig“, während die Leiste niedriger wird ----
+    // Ein eben gezeichneter Weg ist ausgewählt, die Leiste darum hoch (Zeile
+    // „Typ / Name“). Nimmt der erste Klick ihn zurück, wird sie niedriger –
+    // die runden Knöpfe darüber bleiben aber kurz stehen: Der zweite Klick
+    // trifft wieder „Rückgängig“ (früher landete er auf der Karte, und der
+    // Doppelklick zoomte sie).
+    const vorher = (await objekte()).length;
+    await zeichneRechteck(page, 'terrasse', [3, 3], [9, 7]); await fertig(page);
+    await zeichneRechteck(page, 'weg', [26, 3], [36, 5]); await page.waitForTimeout(300);
+    const leiste0 = await page.rahmen('#ed-toolbar'); const knopf0 = await page.rahmen('#ed-zurueck');
+    const m10 = await page.massstab();
+    await page.mouse.dblclick((knopf0.l + knopf0.r) / 2, (knopf0.o + knopf0.u) / 2); await page.waitForTimeout(300);
+    const q10a = { objekte: (await objekte()).length, leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck') };
+    await page.waitForTimeout(1300);
+    const q10b = { leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck'), verschoben: await page.evaluate(() => document.querySelector('.toolbar__verlauf').style.transform), massstab: await page.massstab() };
+    pruefe('Q10 Desktop: Ein Weg ist eben gezeichnet (die Leiste ist hoch), dann ein Doppelklick auf „Rückgängig“ – die Leiste wird niedriger, der Knopf bleibt aber stehen: Beide Klicks zählen (Weg und Terrasse sind zurückgenommen), die Karte zoomt nicht', q10a.objekte === vorher && q10a.leiste.o > leiste0.o + 20 && q10a.knopf.o === knopf0.o && etwa(q10b.massstab, m10, 0.05), JSON.stringify({ vorher, objekte: q10a.objekte, leisteOben: [leiste0.o, q10a.leiste.o], knopfOben: [knopf0.o, q10a.knopf.o], massstab: [m10.toFixed(2), q10b.massstab.toFixed(2)] }));
+    pruefe('Q10 … kurz danach stehen die runden Knöpfe wieder direkt über der Leiste', q10b.knopf.u <= q10b.leiste.o && q10b.leiste.o - q10b.knopf.u <= 12 && q10b.verschoben === '', JSON.stringify(q10b));
+    await page.screenshot({ path: 'z24-doppelklicks-griffe.png' });
+  });
+
+  // =======================================================================
+  // Teil 25: Am Handy – verrutschter Finger, Doppeltipp auf eine Ecke,
+  // erste Ecke, Doppeltipp beim Setzen von Bäumen, Pfeile der Typen-Reihe
+  // =======================================================================
+  await teil(25, 'Verrutschter Finger, erste Ecke, Doppeltipp, Pfeile (Handy)', { ...devices['iPhone 13'] }, async (page) => {
+    await oeffneGarten(page);
+    const objekte = async () => (await page.garten()).objekte;
+    const vom = async (typ) => (await objekte()).filter((o) => o.typ === typ);
+    // Ein Tipp, bei dem der Finger ein kleines Stück (weg Bildpunkte) nach
+    // rechts verrutscht. (Echte Berührungen über das Protokoll des Browsers,
+    // wie in Teil 18.)
+    const cdp = await page.context().newCDPSession(page);
+    const verrutschterTipp = async (von, weg) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: von.x, y: von.y }] });
+      for (let i = 1; i <= 3; i++) { await page.waitForTimeout(16); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: von.x + (weg * i) / 3, y: von.y }] }); }
+      await page.waitForTimeout(30);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(700);
+    };
+    // Einen Typ wählen. (Liegt sein Chip halb außerhalb der Reihe, schöbe
+    // Playwright ihn nur knapp ins Bild – unter den Pfeil am Rand, und ein
+    // Tipp dort blättert, so ist es gewollt. Deshalb erst in die Mitte holen.)
+    const typWaehlen = async (typ) => {
+      await page.evaluate((t) => document.querySelector(`.chip[data-typ="${t}"]`).scrollIntoView({ inline: 'center', block: 'nearest' }), typ);
+      await page.waitForTimeout(300);
+      await page.tap(`.chip[data-typ="${typ}"]`); await page.waitForTimeout(150);
+    };
+    // Eine angefangene Form verwerfen („Abbrechen“) und das Werkzeug abwählen.
+    const verwerfen = async () => {
+      if ((await page.knopf('#ed-cancel')).da) { await page.tap('#ed-cancel'); await page.waitForTimeout(400); }
+      if (await page.chip()) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
+    };
+
+    // ---- Eine Ecke antippen, der Finger verrutscht dabei ----
+    await zeichneRechteck(page, 'beet', [8, 10], [18, 18]); await page.waitForTimeout(400);
+    const ring0 = JSON.stringify((await vom('beet'))[0].coords);
+    await verrutschterTipp((await page.ecken())[2], 5);
+    const h9 = { gewaehlt: (await page.ecken()).map((e) => e.gewaehlt), eckeLoeschen: (await page.knopf('#ed-ecke-weg')).da, unveraendert: JSON.stringify((await vom('beet'))[0].coords) === ring0 };
+    pruefe('H9 Handy: Eine Ecke angetippt, der Finger ist dabei 5 Bildpunkte verrutscht – die Ecke ist ausgewählt („Ecke löschen“ erscheint) und bleibt, wo sie war', h9.gewaehlt[2] && h9.gewaehlt.filter(Boolean).length === 1 && h9.eckeLoeschen && h9.unveraendert, JSON.stringify(h9));
+
+    // ---- Doppeltipp auf eine Ecke ----
+    const m11 = await page.massstab();
+    const e11 = (await page.ecken())[0];
+    await page.touchscreen.tap(e11.x, e11.y); await page.waitForTimeout(90); await page.touchscreen.tap(e11.x, e11.y); await page.waitForTimeout(800);
+    const h11 = { gewaehlt: (await page.ecken()).map((e) => e.gewaehlt), massstab: await page.massstab() };
+    pruefe('H11 Handy: Doppeltipp auf eine andere Ecke – sie ist ausgewählt (der zweite Tipp hebt die Wahl nicht gleich wieder auf), die Karte zoomt nicht', h11.gewaehlt[0] && h11.gewaehlt.filter(Boolean).length === 1 && etwa(h11.massstab, m11, 0.05), `${JSON.stringify(h11.gewaehlt)} · Maßstab ${m11.toFixed(2)} -> ${h11.massstab.toFixed(2)} px/m`);
+    await fertig(page); await page.waitForTimeout(300);
+
+    // ---- Bäume setzen: ein Tipp auf den Rand-Griff des eben gesetzten Baums, der Finger verrutscht dabei ----
+    // (Ein Zug ab 8 Bildpunkten dagegen setzt keinen Baum – siehe B13.)
+    await typWaehlen('baum');
+    await page.tippeMeter(28, 12); await page.waitForTimeout(700);
+    const r10 = (await vom('baum'))[0].radius;
+    await verrutschterTipp((await page.griffe()).find((g) => g.radius), 5);
+    const b10 = await vom('baum');
+    pruefe('H10 Handy: Bäume setzen – ein Tipp auf den Rand-Griff des eben gesetzten Baums, der Finger verrutscht dabei 5 Bildpunkte: Er setzt den nächsten Baum, der erste bleibt so groß', b10.length === 2 && etwa(b10[0].radius, r10, 0.001), `${b10.length} Bäume, Radius ${r10.toFixed(2)} -> ${b10[0].radius.toFixed(2)} m`);
+
+    // ---- Zwei schnelle Tipps knapp nebeneinander beim Setzen von Bäumen ----
+    const vorH13 = (await vom('baum')).length;
+    const [tx, ty] = page.px(6, 26).map(Math.round);
+    await page.touchscreen.tap(tx, ty); await page.waitForTimeout(100); await page.touchscreen.tap(tx + 10, ty); await page.waitForTimeout(700);
+    const h13a = { neu: (await vom('baum')).length - vorH13, hinweis: await page.hinweis() };
+    pruefe('H13 Handy: Bäume setzen – zwei schnelle Tipps 10 Bildpunkte auseinander gelten als Doppeltipp: ein Baum; die Leiste sagt, dass es bei einem bleibt und was hilft (langsamer tippen)', h13a.neu === 1 && h13a.hinweis === HINWEIS_DOPPELTIPP_BAUM, JSON.stringify(h13a));
+    await page.touchscreen.tap(tx + 10, ty); await page.waitForTimeout(700);
+    const h13b = { neu: (await vom('baum')).length - vorH13, hinweis: await page.hinweis() };
+    pruefe('H13 … ein Tipp an dieselbe Stelle etwas später setzt dort den nächsten Baum – der Hinweis ist wieder der übliche', h13b.neu === 2 && h13b.hinweis === HINWEIS_BAEUME, JSON.stringify(h13b));
+    const [sx, sy] = page.px(16, 26).map(Math.round);
+    await page.touchscreen.tap(sx, sy); await page.waitForTimeout(90); await page.touchscreen.tap(sx + 2, sy + 1); await page.waitForTimeout(700);
+    const h13c = { neu: (await vom('baum')).length - vorH13, hinweis: await page.hinweis() };
+    pruefe('H13 … ein Doppeltipp auf (fast) dieselbe Stelle setzt einen Baum, ganz ohne Hinweis – da steht ja der Baum', h13c.neu === 3 && h13c.hinweis === HINWEIS_BAEUME, JSON.stringify(h13c));
+    await fertig(page); await page.waitForTimeout(300);
+
+    // ---- Eine Fläche an ihrer ersten Ecke schließen – der Tipp liegt knapp daneben ----
+    await typWaehlen('beet');
+    await page.tap('#ed-form-frei');
+    for (const [x, y] of [[22, 20], [32, 20], [27, 26]]) { await page.tippeMeter(x, y); await page.waitForTimeout(400); }
+    const vorH12 = (await vom('beet')).length;
+    const [ax, ay] = page.px(22, 20).map(Math.round);
+    await page.touchscreen.tap(ax + 8, ay + 6); await page.waitForTimeout(600);
+    const beete12 = await vom('beet');
+    const h12 = { neu: beete12.length - vorH12, ecken: beete12.length ? beete12[beete12.length - 1].coords.length - 1 : 0, ausgewaehlt: !!(await page.pille()) };
+    pruefe('H12 Handy: Fläche frei gezeichnet (3 Ecken), dann ein Tipp 10 Bildpunkte neben die erste Ecke – er schließt die Fläche wie „Fläche fertig“: ein Dreieck, ausgewählt', h12.neu === 1 && h12.ecken === 3 && h12.ausgewaehlt, JSON.stringify(h12));
+    // (Ist die Fläche noch offen – die Prüfung eben ging schief –, wird sie
+    // verworfen, damit die übrigen Prüfungen trotzdem laufen.)
+    if ((await page.knopf('#ed-confirm')).da) await fertig(page); else await verwerfen();
+    await page.waitForTimeout(300);
+    // Weiter weg (16 Bildpunkte) ist der Tipp dagegen eine weitere Ecke.
+    // (Gezählt wird ab hier neu – so hängt diese Prüfung nicht an der vorigen.)
+    await typWaehlen('beet');
+    const vorH12b = (await vom('beet')).length;
+    for (const [x, y] of [[3, 2], [13, 2], [8, 7]]) { await page.tippeMeter(x, y); await page.waitForTimeout(400); }
+    const [cx, cy] = page.px(3, 2).map(Math.round);
+    await page.touchscreen.tap(cx + 13, cy + 9); await page.waitForTimeout(500);
+    const h12b = { hinweis: await page.hinweis(), neu: (await vom('beet')).length - vorH12b };
+    pruefe('H12 … ein Tipp 16 Bildpunkte neben die erste Ecke ist dagegen eine weitere Ecke (4 Punkte, noch keine Fläche)', h12b.hinweis === '4 Punkt(e) – weiter tippen oder „Fläche fertig“.' && h12b.neu === 0, JSON.stringify(h12b));
+    await verwerfen();
+
+    // ---- Die Pfeile am Rand der Typen-Reihe ----
+    const reihe = () => page.evaluate(() => { const b = document.getElementById('ed-chips'); const r = b.getBoundingClientRect(); return { l: r.left, r: r.right, o: r.top, u: r.bottom, breit: b.clientWidth, links: Math.round(b.scrollLeft), pfeil: b.classList.contains('hat-mehr-rechts') }; });
+    await page.evaluate(() => { document.getElementById('ed-chips').scrollLeft = 0; }); await page.waitForTimeout(500);
+    const r0 = await reihe();
+    const [px, py] = [r0.r - 18, (r0.o + r0.u) / 2];
+    await page.touchscreen.tap(px, py); await page.waitForTimeout(150); await page.touchscreen.tap(px, py); await page.waitForTimeout(1000);
+    const r1 = await reihe();
+    const h14a = await page.chip();
+    pruefe('H14 Handy: Zwei schnelle Tipps (150 ms) auf den Pfeil am rechten Rand der Typen – die Reihe blättert zweimal ein gutes Stück weiter, kein Typ wird gewählt', r0.pfeil && r1.links > 1.5 * 0.7 * r0.breit && !h14a, `nach zwei Tipps ${r1.links} Bildpunkte weiter (einer: ${Math.round(0.7 * r0.breit)}), Typ: ${h14a}`);
+    // Kurz vor dem Ende der Reihe: Der erste Tipp blättert bis ans Ende, der
+    // Pfeil verschwindet. Ein zweiter Tipp gleich danach soll nicht den Typ
+    // wählen, der unter dem Pfeil zum Vorschein kam.
+    await page.evaluate(() => { const b = document.getElementById('ed-chips'); b.scrollLeft = b.scrollWidth - b.clientWidth - 60; }); await page.waitForTimeout(500);
+    const r2 = await reihe();
+    await page.touchscreen.tap(px, py);
+    const t0 = Date.now(); let pfeilWeg = true;
+    await page.waitForFunction(() => !document.getElementById('ed-chips').classList.contains('hat-mehr-rechts'), null, { timeout: 380, polling: 16 }).catch(() => { pfeilWeg = false; });
+    const ms = Date.now() - t0;
+    await page.touchscreen.tap(px, py); await page.waitForTimeout(700);
+    const h14b = { pfeilVorher: r2.pfeil, pfeilWeg, ms, typ: await page.chip() };
+    await page.touchscreen.tap(px, py); await page.waitForTimeout(500);
+    const h14c = await page.chip();
+    pruefe('H14 … kurz vor dem Ende der Reihe: Der erste Tipp blättert bis ans Ende (der Pfeil verschwindet) – ein zweiter Tipp gleich danach wählt nicht den Typ, der darunter zum Vorschein kam; ein Tipp nach einer Pause wählt ihn', h14b.pfeilVorher && h14b.pfeilWeg && !h14b.typ && !!h14c, JSON.stringify({ ...h14b, danach: h14c }));
+    await page.screenshot({ path: 'z25-handy-finger.png' });
+  });
+
+  // =======================================================================
+  // Teil 26: „Rückgängig“ zweimal schnell getippt, während die Leiste ihre
+  // Höhe ändert (iPhone SE)
+  // =======================================================================
+  await teil(26, '„Rückgängig“ zweimal schnell getippt (iPhone SE)', { ...devices['iPhone SE'] }, async (page) => {
+    await oeffneGarten(page);
+    const objekte = async () => (await page.garten()).objekte;
+    const verschoben = () => page.evaluate(() => document.querySelector('.toolbar__verlauf').style.transform);
+    // Zweimal schnell auf „Rückgängig“ tippen (90 ms dazwischen). Rückgabe:
+    // wo der Knopf vorher stand.
+    const zweimalZurueck = async () => {
+      const k = await page.rahmen('#ed-zurueck');
+      const [x, y] = [(k.l + k.r) / 2, (k.o + k.u) / 2];
+      await page.touchscreen.tap(x, y); await page.waitForTimeout(90); await page.touchscreen.tap(x, y); await page.waitForTimeout(300);
+      return k;
+    };
+
+    // Drei Bäume, „Fertig“: In der Leiste steht der lange Hinweis zum Start
+    // (drei Zeilen). Nach „Rückgängig“ steht dort ein kürzerer – die Leiste
+    // wird niedriger.
+    await page.tap('.chip[data-typ="baum"]'); await page.waitForTimeout(150);
+    for (const x of [8, 20, 32]) { await page.tippeMeter(x, 20); await page.waitForTimeout(400); }
+    await fertig(page); await page.waitForTimeout(400);
+    const leiste0 = await page.rahmen('#ed-toolbar'); const m0 = await page.massstab();
+    const knopf0 = await zweimalZurueck();
+    const q11a = { baeume: (await objekte()).length, leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck') };
+    await page.waitForTimeout(1300);
+    const q11b = { leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck'), verschoben: await verschoben(), massstab: await page.massstab() };
+    pruefe('Q11 iPhone SE: Drei Bäume gesetzt, „Fertig“, dann zweimal schnell auf „Rückgängig“ – die Leiste ändert dabei ihre Höhe, der Knopf bleibt aber stehen: Beide Tipps zählen (3 → 1 Baum), die Karte zoomt nicht', q11a.baeume === 1 && q11a.leiste.o !== leiste0.o && q11a.knopf.o === knopf0.o && etwa(q11b.massstab, m0, 0.05), JSON.stringify({ baeume: q11a.baeume, leisteOben: [leiste0.o, q11a.leiste.o], knopfOben: [knopf0.o, q11a.knopf.o], massstab: [m0.toFixed(2), q11b.massstab.toFixed(2)] }));
+    pruefe('Q11 … kurz danach stehen die runden Knöpfe wieder direkt über der Leiste', q11b.knopf.u <= q11b.leiste.o && q11b.leiste.o - q11b.knopf.u <= 12 && q11b.verschoben === '', JSON.stringify(q11b));
+
+    // Ein Beet gezeichnet: Die Leiste ist hoch (Zeile „Typ / Name“) – nach
+    // „Rückgängig“ ist sie wieder niedrig.
+    await zeichneRechteck(page, 'beet', [5, 5], [15, 12]); await page.waitForTimeout(300);
+    const leiste1 = await page.rahmen('#ed-toolbar');
+    const knopf1 = await zweimalZurueck();
+    const q11c = { objekte: (await objekte()).length, leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck') };
+    pruefe('Q11 iPhone SE: Ein Beet gezeichnet (die Leiste ist hoch), dann zweimal schnell auf „Rückgängig“ – Beet und letzter Baum sind zurückgenommen, der Knopf ist stehen geblieben', q11c.objekte === 0 && q11c.leiste.o > leiste1.o + 20 && q11c.knopf.o === knopf1.o, JSON.stringify({ objekte: q11c.objekte, leisteOben: [leiste1.o, q11c.leiste.o], knopfOben: [knopf1.o, q11c.knopf.o] }));
+    // Gleich danach „Schließen“ (die Knöpfe stehen noch): Beim nächsten
+    // Öffnen sind sie wieder an ihrem Platz.
+    await page.tap('#ed-close'); await page.waitForTimeout(400);
+    const nachSchliessen = await verschoben();
+    await page.tap('#gaerten-knopf'); await page.waitForTimeout(300);
+    await page.tap('.garten__oeffnen:has-text("Probegarten")'); await page.warteAufEditor();
+    const leiste2 = await page.rahmen('#ed-toolbar'); const knopf2 = await page.rahmen('#ed-zurueck');
+    pruefe('Q11 … gleich danach „Schließen“ und den Garten wieder geöffnet: Die runden Knöpfe stehen an ihrem Platz direkt über der Leiste', nachSchliessen === '' && !!knopf2 && knopf2.u <= leiste2.o && leiste2.o - knopf2.u <= 12, JSON.stringify({ nachSchliessen, leiste2, knopf2 }));
+  });
+
+  // =======================================================================
+  // Teile 27–29: Ein schmales, tiefes Grundstück (7 m × 30 m) liegt links
+  // neben den runden Knöpfen – es darf bis an die Leiste selbst reichen und
+  // ist so größer zu sehen. Die Griffe am Südrand liegen trotzdem frei, und
+  // ein breites Etikett rückt neben die Knöpfe.
+  // =======================================================================
+  // (Mindestens so viele Bildpunkte je Meter – früher, mit Platz für die
+  // runden Knöpfe über die ganze Breite, waren es weniger.)
+  for (const [nr, name, optionen, mindestens, frueher] of [
+    [27, 'iPhone 13', { ...devices['iPhone 13'] }, 9.3, '8,1'],
+    [28, 'Desktop 1280 × 800', {}, 15.2, '14,3'],
+    [29, 'iPhone SE', { ...devices['iPhone SE'] }, 5.8, '5,5'],
+  ]) {
+    await teil(nr, `Schmales Grundstück (${name})`, optionen, async (page) => {
+      // (Mitten auf dem Grundstück steht ein Baum mit langem Namen.)
+      await oeffneGarten(page, [schmalGarten([{ id: 'nussbaum', typ: 'baum', art: 'kreis', center: lngLat([3.5, 15]), radius: 1.5, name: NAME_NUSSBAUM }])], 'Schmalgarten', 7, 30);
+      // Der Maßstab aus den Etiketten der beiden 7-m-Seiten (oben und unten).
+      const s = (await page.seiten()).filter((e) => e.text === '7 m');
+      const massstab = s.length === 2 ? Math.abs(s[0].y - s[1].y) / 30 : NaN;
+      pruefe(`A${nr - 22} ${name}: Ein schmales, tiefes Grundstück (7 m × 30 m) ist groß zu sehen – mindestens ${String(mindestens).replace('.', ',')} Bildpunkte je Meter (früher ${frueher}): Es liegt links neben den runden Knöpfen und darf bis an die Leiste reichen`, massstab >= mindestens, `${massstab.toFixed(2)} Bildpunkte je Meter`);
+      // Alles, was man am ausgewählten Beet greifen kann – frei?
+      const greifbar = async () => {
+        const teile = await page.evaluate(() => [...document.querySelectorAll('.ed-griff, .ed-zwischen, .ed-dreh')].filter((e) => e.getClientRects().length).map((e) => {
+          const r = e.getBoundingClientRect();
+          const art = e.classList.contains('ed-zwischen') ? 'Zwischenpunkt' : e.classList.contains('ed-dreh') ? 'Dreh-Griff' : e.classList.contains('ed-griff--etikett') ? 'Etikett' : 'Ecke';
+          return { art, l: r.left, o: r.top, r: r.right, u: r.bottom };
+        }));
+        const verdeckt = [];
+        for (const t of teile) { const w = await page.wasVerdeckt(t); if (w.length) verdeckt.push(`${t.art} bei ${Math.round((t.l + t.r) / 2)}|${Math.round((t.o + t.u) / 2)} (${w.join(', ')})`); }
+        return { anzahl: teile.length, verdeckt };
+      };
+      // Ein Beet über die ganze Breite am Südrand.
+      await zeichneRechteck(page, 'beet', [0.3, 0.3], [6.7, 3]); await page.waitForTimeout(300);
+      const z1 = await greifbar();
+      // Die Ecke im Südosten antippen (die Leiste wird höher: „Ecke löschen“) …
+      const ecken = await page.ecken();
+      const suedost = ecken.reduce((a, b) => (b.x + b.y > a.x + a.y ? b : a));
+      await page.tippeAuf(suedost.x, suedost.y); await page.waitForTimeout(500);
+      const z2 = await greifbar();
+      // … und löschen (der Hinweis wird länger).
+      await page.tippe('#ed-ecke-weg'); await page.waitForTimeout(500);
+      const z3 = await greifbar();
+      pruefe(`A${nr - 22} ${name}: Ein Beet am Südrand ist ausgewählt, dann eine Ecke angetippt, dann gelöscht – alle Griffe liegen jedes Mal frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“`, z1.anzahl === 10 && z2.anzahl === 10 && z3.anzahl === 8 && [z1, z2, z3].every((z) => z.verdeckt.length === 0), [z1, z2, z3].map((z, i) => `${['ausgewählt', 'Ecke angetippt', 'Ecke gelöscht'][i]}: ${z.anzahl} Griffe${z.verdeckt.length ? ' – verdeckt: ' + z.verdeckt.join(' · ') : ', alle frei'}`).join(' | '));
+      await page.screenshot({ path: `z${nr}-schmal.png` });
+
+      // ---- Ein langer Name macht das Etikett breit: Es rückt zur Seite, statt halb unter „Rückgängig“ zu liegen ----
+      // Lässt sich das Etikett überall anfassen, wo Schrift steht – liegt dort
+      // nichts darüber (etwa ein runder Knopf)? Geprüft wird alle 6
+      // Bildpunkte entlang seiner Mitte, ohne die runden Enden. (Die Griffe
+      // des Objekts selbst dürfen darauf liegen – etwa der Rand-Griff eines
+      // kleinen Baums.) „abRechts“: wie weit vom rechten Ende an es verdeckt
+      // ist.
+      const etikettFrei = () => page.evaluate(() => {
+        const e = document.querySelector('.ed-griff--etikett');
+        if (!e || !e.getClientRects().length) return { text: '', x: NaN, y: NaN, l: NaN, r: NaN, verdeckt: ['kein Etikett'], abRechts: Infinity };
+        const r = e.getBoundingClientRect(); const y = r.top + r.height / 2; const verdeckt = []; let abRechts = 0;
+        for (let x = r.left + 10; x <= r.right - 10; x += 6) {
+          const oben = document.elementFromPoint(x, y);
+          if (oben && oben.closest('.ed-griff, .ed-zwischen, .ed-dreh')) continue;
+          verdeckt.push(`${Math.round(x)}|${Math.round(y)}: ${oben ? oben.id || String(oben.className).split(' ')[0] : 'nichts'}`);
+          abRechts = Math.max(abRechts, r.right - x);
+        }
+        return { text: e.textContent, x: r.left + r.width / 2, y, l: r.left, r: r.right, verdeckt, abRechts };
+      });
+      // Frei – oder, ist es breiter als der Platz neben den Knöpfen (am
+      // kleinsten Handy, 320 Bildpunkte breit, bei sehr langen Namen), so weit
+      // links wie möglich: Dann liegt nur sein Ende darunter (höchstens 24
+      // Bildpunkte).
+      const genugFrei = (e) => e.verdeckt.length === 0 || (e.l <= 6 && e.abRechts <= 24);
+      // Ziehen: am Handy mit dem Finger (echte Berührungen über das Protokoll
+      // des Browsers), sonst mit der Maus.
+      const cdp = optionen.hasTouch ? await page.context().newCDPSession(page) : null;
+      const zieheVonNach = async (von, nach) => {
+        if (!cdp) { await page.ziehe(von, nach); return; }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: von[0], y: von[1] }] });
+        for (let i = 1; i <= 10; i++) { await page.waitForTimeout(16); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: von[0] + ((nach[0] - von[0]) * i) / 10, y: von[1] + ((nach[1] - von[1]) * i) / 10 }] }); }
+        await page.waitForTimeout(30); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(600);
+      };
+      // Die Mitte eines gespeicherten Objekts (in Metern auf dem Grundstück).
+      const gespeichert = async (typ) => (await page.garten('g-schmal')).objekte.find((o) => o.typ === typ);
+      const mitteVon = (o) => { const m = (o.art === 'kreis' ? [o.center] : o.coords.slice(0, -1)).map(meter); return [m.reduce((s, q) => s + q[0], 0) / m.length, m.reduce((s, q) => s + q[1], 0) / m.length]; };
+      // Die gelöschte Ecke zurückholen (das Beet ist wieder ein Rechteck und
+      // ausgewählt), dann ein langer Name – und eine Ecke angetippt: Dann ist
+      // die Leiste am höchsten, die runden Knöpfe stehen am weitesten oben.
+      await page.tippe('#ed-zurueck'); await page.waitForTimeout(1300);
+      await page.tippe('#ed-name'); await page.keyboard.type(NAME_BEET_SUED, { delay: 5 }); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+      const eckenN = await page.ecken();
+      const suedostN = eckenN.reduce((a, b) => (b.x + b.y > a.x + a.y ? b : a));
+      await page.tippeAuf(suedostN.x, suedostN.y); await page.waitForTimeout(600);
+      const e1 = await etikettFrei();
+      const xs = eckenN.map((e) => e.x); const ys = eckenN.map((e) => e.y);
+      const andere = (await greifbar()).verdeckt.filter((t) => !t.startsWith('Etikett'));
+      pruefe(`A${nr - 22} ${name}: Das Beet am Südrand heißt „${NAME_BEET_SUED}“, eine Ecke ist angetippt – sein breites Etikett liegt nicht unter „Rückgängig“ (am kleinsten Handy höchstens mit seinem Ende): Es lässt sich anfassen, wo Schrift steht, steht auf der Höhe des Beets und auf ihm; die übrigen Griffe liegen frei`,
+        e1.text.startsWith(kurz(NAME_BEET_SUED) + ' · ') && genugFrei(e1) && eckenN.length === 4 && e1.y >= Math.min(...ys) - 2 && e1.y <= Math.max(...ys) + 2 && e1.l < Math.max(...xs) && e1.r > Math.min(...xs) && andere.length === 0 && !!(await page.knopf('#ed-ecke-weg')).da,
+        `„${e1.text}“ bei ${Math.round(e1.l)}–${Math.round(e1.r)} × ${Math.round(e1.y)}${e1.verdeckt.length ? ` – die letzten ${Math.round(e1.abRechts)} Bildpunkte unter: ` + e1.verdeckt.slice(0, 3).join(', ') : ''} · Beet ${Math.round(Math.min(...xs))}–${Math.round(Math.max(...xs))} × ${Math.round(Math.min(...ys))}–${Math.round(Math.max(...ys))}${andere.length ? ' · verdeckt: ' + andere.join(', ') : ''}`);
+      // Am Etikett ziehen (dort, wo es frei liegt): Das Beet wandert genau so
+      // weit wie der Finger – 3 m nach Norden.
+      const beetVor = mitteVon(await gespeichert('beet'));
+      await zieheVonNach([e1.l + 30, e1.y], [e1.l + 30, e1.y - 3 * page.pxJeMeter]);
+      const beetNach = mitteVon(await gespeichert('beet'));
+      pruefe(`A${nr - 22} ${name}: … am Etikett gezogen, wandert das Beet genau so weit wie der Finger – 3 m nach Norden, nicht zur Seite`, etwa(beetNach[0] - beetVor[0], 0, 0.25) && etwa(beetNach[1] - beetVor[1], 3, 0.25), `${(beetNach[0] - beetVor[0]).toFixed(2)} m nach Osten, ${(beetNach[1] - beetVor[1]).toFixed(2)} m nach Norden`);
+
+      // ---- Der Baum mit langem Namen, am Etikett bis neben die runden Knöpfe gezogen ----
+      await fertig(page); await page.waitForTimeout(300);
+      await page.tippeMeter(3.5, 15); await page.waitForTimeout(600);
+      const knopfB = await page.rahmen('#ed-zurueck');
+      const b0 = await etikettFrei();
+      const baumVor = mitteVon(await gespeichert('baum'));
+      // (Angefasst links auf dem Etikett – in der Mitte liegt bei einem
+      // kleinen Baum der Rand-Griff darauf.)
+      await zieheVonNach([b0.l + 20, b0.y], [b0.l + 20, (knopfB.o + knopfB.u) / 2]);
+      const b1 = await etikettFrei();
+      const baumBei = mitteVon(await gespeichert('baum'));
+      const [bx, by] = page.px(baumBei[0], baumBei[1]); const rBaum = 1.5 * page.pxJeMeter;
+      pruefe(`A${nr - 22} ${name}: Ein Baum „${NAME_NUSSBAUM}“, am Etikett hinunter bis auf die Höhe der runden Knöpfe gezogen – danach liegt sein Etikett nicht unter „Rückgängig“ (am kleinsten Handy höchstens mit seinem Ende): Es lässt sich anfassen, steht auf der Höhe des Baums und auf ihm`,
+        b0.verdeckt.length === 0 && baumBei[1] < baumVor[1] - 5 && b1.text.startsWith(kurz(NAME_NUSSBAUM) + ' · ⌀ ') && genugFrei(b1) && etwa(b1.y, by, 2) && b1.l < bx + rBaum && b1.r > bx - rBaum,
+        `Baum ${baumVor.map((v) => v.toFixed(1)).join('|')} -> ${baumBei.map((v) => v.toFixed(1)).join('|')} m (im Bild ${Math.round(bx)}|${Math.round(by)}) · „${b1.text}“ bei ${Math.round(b1.l)}–${Math.round(b1.r)} × ${Math.round(b1.y)}${b1.verdeckt.length ? ` – die letzten ${Math.round(b1.abRechts)} Bildpunkte unter: ` + b1.verdeckt.slice(0, 3).join(', ') : ''}${b0.verdeckt.length ? ' · vorher verdeckt: ' + b0.verdeckt.slice(0, 3).join(', ') : ''}`);
+      // Noch einmal am Etikett ziehen (es steht jetzt womöglich neben der
+      // Mitte des Baums): Der Baum wandert genau so weit wie der Finger – er
+      // springt nicht unter ihn. (5 m: Einen kürzeren Zug meldet der Browser
+      // am kleinsten Handy womöglich gar nicht – unter etwa 15 Bildpunkten
+      // gilt ein Fingerzug in seiner Handy-Nachbildung als Tipp.)
+      await zieheVonNach([b1.l + 30, b1.y], [b1.l + 30, b1.y - 5 * page.pxJeMeter]);
+      const baumNach = mitteVon(await gespeichert('baum'));
+      pruefe(`A${nr - 22} ${name}: … noch einmal am Etikett gezogen, wandert der Baum genau so weit wie der Finger – 5 m nach Norden, nicht zur Seite`, etwa(baumNach[0] - baumBei[0], 0, 0.25) && etwa(baumNach[1] - baumBei[1], 5, 0.25), `${(baumNach[0] - baumBei[0]).toFixed(2)} m nach Osten, ${(baumNach[1] - baumBei[1]).toFixed(2)} m nach Norden`);
+      await page.screenshot({ path: `z${nr}-schmal-etikett.png` });
     });
   }
 

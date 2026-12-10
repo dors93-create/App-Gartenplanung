@@ -493,9 +493,11 @@ body {
 
 /* Rückgängig / Wiederholen: zwei runde Knöpfe, die über der rechten oberen
    Ecke der Werkzeugleiste schweben. So kosten sie in der Leiste keinen Platz
-   und stehen immer an derselben Stelle – egal, wie hoch die Leiste gerade
-   ist. Gibt es nichts zurückzunehmen bzw. zu wiederholen, sind sie blass und
-   lassen sich nicht drücken. */
+   und stehen immer rechts über ihr. Ändert die Leiste gleich nach einem Tipp
+   auf einen der beiden ihre Höhe, bleiben sie einen Moment stehen, wo sie
+   waren (editor.js verschiebt sie dafür kurz) – so trifft auch ein schneller
+   zweiter Tipp. Gibt es nichts zurückzunehmen bzw. zu wiederholen, sind sie
+   blass und lassen sich nicht drücken. */
 .toolbar__verlauf {
   position: absolute;
   right: 0;

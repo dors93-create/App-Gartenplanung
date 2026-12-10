@@ -47,32 +47,44 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Größe zuletzt gesetzt oder geändert wurde (auch nach „Rückgängig“ – ein
   zurückgenommener Name ändert daran nichts); „Fertig“ beendet das Setzen.
   In einer engen Reihe zählt jeder Tipp – auch zügig getippt und auch einer
-  auf den Griffen des eben gesetzten Baums; ein kleiner Fingerzug an diesen
-  Griffen setzt dagegen keinen weiteren Baum. Zaun und Hecke als Linie:
+  auf den Griffen des eben gesetzten Baums (selbst wenn der Finger dabei ein
+  wenig verrutscht); ein kleiner Fingerzug an diesen Griffen (ab etwa 8
+  Bildpunkten) setzt dagegen keinen weiteren Baum. Zaun und Hecke als Linie:
   Punkte antippen, „Linie fertig“ (Speicherform `art: "linie"`, offene
   Punktfolge).
 - Beim Zeichnen zoomt ein Doppeltipp die Karte nicht – auch nicht der, mit
   dem eine Form fertig wird. Ein Tipp (fast) auf den zuletzt gesetzten Punkt
   oder Baum zählt nicht – bei Bäumen auch der zweite Tipp eines Doppeltipps
   mit etwas verrutschtem Finger (bis 12 Bildpunkte daneben, binnen 0,3 s; ein
-  versehentlicher Doppeltipp setzt also nichts doppelt). Ecken dürfen dagegen
-  schnell nacheinander und nah beieinander liegen. Wer mit Absicht so nah an
-  die vorige Ecke tippt (eine sehr kleine Form), bekommt einen Hinweis:
-  vorher hineinzoomen. Ein Tipp auf die erste Ecke schließt eine frei
-  gezeichnete Fläche (wie „Fläche fertig“); bei einer Linie ist er ein
-  weiterer Punkt – ein Zaun darf rundherum gehen. Was keine Fläche ergibt,
+  versehentlicher Doppeltipp setzt also nichts doppelt). Lag der zweite Tipp
+  ein Stück daneben, sagt die Leiste das – vielleicht war der nächste Baum
+  einer sehr dichten Reihe gemeint (dann etwas langsamer tippen). Ecken
+  dürfen dagegen schnell nacheinander und nah beieinander liegen. Wer mit
+  Absicht so nah an die vorige Ecke tippt (eine sehr kleine Form), bekommt
+  einen Hinweis: vorher hineinzoomen. Ein Tipp auf die erste Ecke schließt
+  eine frei gezeichnete Fläche (wie „Fläche fertig“) – auch einer bis 12
+  Bildpunkte daneben (ab drei Ecken ist der erste Punkt dafür etwas größer
+  gezeichnet); bei einer Linie ist er ein weiterer Punkt – ein Zaun darf
+  rundherum gehen. Was keine Fläche ergibt,
   wird nicht angelegt – ein „Rechteck“ aus zwei Tipps auf gleicher Höhe, eine
   Fläche aus Ecken auf einer Linie; die Leiste sagt dann, was zu tun ist.
 - Doppelklicks aus Gewohnheit: Rückt nach einem Klick ein anderer Knopf an
   dieselbe Stelle (etwa „Schließen“ nach „Fertig“), trifft ihn der zweite
   Klick eines Doppelklicks nicht; ein Doppelklick auf einen Typ wählt ihn
   (statt ihn gleich wieder abzuwählen). Zweimal derselbe Knopf – etwa
-  „Rückgängig“ – zählt zweimal. Als Doppelklick gilt ein zweiter Klick binnen
-  0,5 s und höchstens 12 Bildpunkte neben dem ersten.
+  „Rückgängig“ – zählt zweimal: Ändert die Leiste nach einem Tipp auf
+  „Rückgängig“ oder „Wiederholen“ ihre Höhe, bleiben die beiden runden Knöpfe
+  einen Moment (0,8 s) stehen, wo sie waren, und gleiten erst dann an ihren
+  Platz. Auch die Pfeile am Rand der Typen-Reihe zählen jeden Tipp. Ein
+  Doppelklick auf einen Griff zoomt die Karte nicht (und hebt die Wahl einer
+  eben angetippten Ecke nicht gleich wieder auf). Als Doppelklick gilt ein
+  zweiter Klick binnen 0,5 s und höchstens 12 Bildpunkte neben dem ersten.
 - Bearbeiten: Objekt antippen → ziehbare Griffe als native MapLibre-Marker:
   Ecken verschieben (ein Rechteck bleibt dabei ein Rechteck), an den kleinen
   Punkten zwischen zwei Ecken eine neue Ecke herausziehen, eine Ecke antippen
-  und „Ecke löschen“, bei Bäumen den Radius ändern, eine Fläche am Pfeil über
+  und „Ecke löschen“ (ein Griff folgt dem Finger erst ab etwa 8 Bildpunkten,
+  der Maus ab 3 – ein Tipp mit leicht verrutschtem Finger bleibt ein Tipp),
+  bei Bäumen den Radius ändern, eine Fläche am Pfeil über
   ihr drehen (ist darüber kein Platz, steht der Pfeil darunter; ändern Leiste
   oder Flächenbilanz ihre Höhe, rückt er mit). Nach „Ecke löschen“ bleibt der
   Knopf ausgegraut an seinem Platz, bis die nächste Ecke angetippt ist: Ein
@@ -83,7 +95,13 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Griff zum Verschieben (eine „Pille“); bei einer Linie steht es neben ihr –
   bei einer geraden zur Mitte des Grundstücks hin (ein Zaun an der Grenze hat
   es innen) –, aber nie unter der Werkzeugleiste, den runden Knöpfen oder der
-  Flächenbilanz: Ist dort kein Platz, kommt es auf die andere Seite. Eine
+  Flächenbilanz: Ist dort kein Platz, kommt es auf die andere Seite. Bei
+  Flächen und Bäumen steht es in der Mitte; läge es dort zum Teil unter
+  Leiste, runden Knöpfen oder Bilanz (etwa ein langer Name am Südrand eines
+  schmalen Grundstücks), rückt es waagerecht daneben – höchstens bis an den
+  Bildrand (am kleinsten Handy ragt ein sehr langes dann noch mit seinem Ende
+  unter den Knopf). Gezogen wandert das Objekt trotzdem genau so weit wie der
+  Finger. Eine
   Linie trifft auch ein Tipp knapp daneben – liegt
   dort ein Beet oder Baum, gilt dieser, außer der Tipp trifft die Linie fast
   genau. Rote Knöpfe für Abbrechen/Löschen.
@@ -92,7 +110,9 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Weg, aus der Hecke ein Zaun) und das Objekt einen Namen bekommt (höchstens
   40 Zeichen, gespeichert als `name`). Der Name steht dann auf dem Etikett,
   z. B. „Kräuterbeet · 12 m²“ – ein langer gekürzt auf 20 Zeichen („…“;
-  gezählt werden ganze Zeichen, ein Emoji ist eines). Enter speichert den
+  gezählt werden ganze Zeichen, so wie man sie sieht: Ein Emoji ist eines,
+  auch eine Flagge, eine Familie aus mehreren Teilen oder ein Daumen mit
+  Hautfarbe). Enter speichert den
   Namen; am Rechner bleibt man dabei im Feld (die Rücktaste wirkt dann weiter
   auf den Namen, nicht auf das Objekt), am Handy und Tablet geht die Tastatur
   zu – und eine angesteckte Tastatur löscht danach mit Rücktaste oder Entf
@@ -130,7 +150,10 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   höchstens braucht – mit der Zeile „Typ / Name“, dem Knopf „Ecke löschen“,
   dem längsten Hinweis und den runden Knöpfen darüber, dazu etwas Rand
   (`GRIFF_RAND_PX` in `main.js`). So liegen auch die Griffe eines Objekts am
-  unteren Rand des Grundstücks frei. Ausnahme, noch offen: Im
+  unteren Rand des Grundstücks frei. Die runden Knöpfe stehen nur rechts über
+  der Leiste: Ein schmales Grundstück (etwa ein Reihenhausgarten), das links
+  neben ihnen bleibt, darf bis an die Leiste selbst reichen und ist so größer
+  zu sehen. Ausnahme, noch offen: Im
   Querformat am Handy ist die Leiste beim Bearbeiten dafür zu hoch; sie
   verdeckt dann den Süden des Grundstücks (kommt mit der Überarbeitung der
   Handy-Bedienung; der Test `zeichnen` vermerkt es als „HINWEIS (offen)“).
@@ -373,26 +396,32 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   in verschiedenen Fenstergrößen – das Grundstück liegt nach dem Öffnen neben
   oder unter ihr, nie von ihr verdeckt; die amtliche Fläche.
 - `zeichnen` prüft die Werkzeuge des Editors – ohne Netz, an einem erfundenen
-  Grundstück (40 m × 30 m, einmal auch 30 m × 30 m), das als Garten im
-  Speicher liegt: Rückgängig und Wiederholen (Knöpfe und Tastatur), Bäume
+  Grundstück (40 m × 30 m, einmal auch 30 m × 30 m und 7 m × 30 m), das als
+  Garten im Speicher liegt: Rückgängig und Wiederholen (Knöpfe und Tastatur,
+  auch zweimal schnell, während die Leiste ihre Höhe ändert), Bäume
   nacheinander (die Größe des nächsten Baums auch nach „Rückgängig“), Drehen
   (ein kleiner Zug dreht wenig – auch nachdem Leiste oder Flächenbilanz ihre
   Höhe geändert haben), Rechtecke (auch auf gedrehter Karte), neue Ecken und
   Ecken löschen, über Kreuz Gezeichnetes (auch aus Gärten von früher), Typ
   und Name (ein Name geht nicht verloren, wenn das Feld nicht verlassen wird
   – auch nicht beim Neuladen oder Wechsel in eine andere App; lange Namen
-  gekürzt, auch mit Emojis; Enter und Esc im Namensfeld, auch am Tablet mit
-  Tastatur), Zaun und Hecke (auch mit neuem Typ oder langem Namen genau
-  verschieben); Bäume in enger Reihe, zügig getippt und mit Doppeltipp,
-  kleine Fingerzüge an ihren Griffen; Ecken löschen ohne Versehen (zweites
-  Entf, Doppelklick, festgehaltene Taste); Doppelklicks aus Gewohnheit auf
-  Knöpfe; eine Fläche an ihrer ersten Ecke schließen; Formen ohne Fläche und
-  Tipps zu nah an der vorigen Ecke (mit Hinweis); was ein Tipp neben einer
-  Linie wählt; „Automatisch erfassen“, während schon gezeichnet wird (die
-  Antwort des Katasters ist dabei nachgestellt); ein Zaun an jeder
+  gekürzt, auch mit Emojis, Flaggen und Hautfarben; Enter und Esc im
+  Namensfeld, auch am Tablet mit Tastatur), Zaun und Hecke (auch mit neuem
+  Typ oder langem Namen genau verschieben); Bäume in enger Reihe, zügig
+  getippt und mit Doppeltipp (knapp daneben: mit Hinweis), kleine Fingerzüge
+  an ihren Griffen, ein Tipp mit leicht verrutschtem Finger (an Ecke und
+  Rand-Griff); Ecken löschen ohne Versehen (zweites Entf, Doppelklick,
+  festgehaltene Taste); Doppelklicks aus Gewohnheit auf Knöpfe, auf die
+  Pfeile der Typen-Reihe und auf Griffe (die Karte zoomt nicht); eine Fläche
+  an ihrer ersten Ecke schließen (am Handy auch knapp daneben); Formen ohne
+  Fläche und Tipps zu nah an der vorigen Ecke (mit Hinweis); was ein Tipp
+  neben einer Linie wählt; „Automatisch erfassen“, während schon gezeichnet
+  wird (die Antwort des Katasters ist dabei nachgestellt); ein Zaun an jeder
   Grundstücksgrenze (Desktop, Handy hochkant und quer); die Griffe eines
   Objekts am Südrand liegen frei (am Desktop in drei Fenstergrößen, am
-  Handy); am Handy Größen, Lage und Eingabe, die höhere Leiste beim
+  Handy; auch bei einem schmalen Grundstück, das größer zu sehen ist – ein
+  breites Etikett rückt dort neben die runden Knöpfe, bei Beet und Baum); am
+  Handy Größen, Lage und Eingabe, die höhere Leiste beim
   Bearbeiten, die aufgeklappte Flächenbilanz – und das Drehen des Handys.
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
   gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, weder
