@@ -544,7 +544,11 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     await page.waitForTimeout(600);
     await page.click('.chip[data-typ="baum"]'); await page.waitForTimeout(200);
     pruefe('S Danach reagiert die Werkzeugleiste wieder', await page.evaluate(() => document.querySelector('.chip[data-typ="baum"]').classList.contains('is-active')));
-    await page.click('#ed-cancel'); await page.waitForTimeout(200);
+    // (Danach etwas warten: „Schließen“ rückt an die Stelle von „Abbrechen“ –
+    // ein zweiter Klick dort binnen 0,5 s gälte als Doppelklick aus
+    // Gewohnheit und schlösse den Editor nicht, siehe DOPPELKLICK_MS in
+    // editor.js.)
+    await page.click('#ed-cancel'); await page.waitForTimeout(600);
 
     // A und B gewählt: der Garten {A, B}.
     await neuBeginnen(page);

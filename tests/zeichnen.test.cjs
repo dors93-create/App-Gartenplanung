@@ -45,7 +45,11 @@
 //      fertig“); bei einer Linie ist er ein weiterer Punkt. Bei einer
 //      schmalen Fläche (ein Weg, ein Hochbeet) ist ein Tipp knapp neben der
 //      ersten Ecke dagegen die nächste Ecke – sonst entstünde still ein
-//      Dreieck. Mit der Maus schließt nur ein Klick auf den Punkt selbst.
+//      Dreieck; ganz nah daneben (bis 6 Bildpunkte) ist er weder Schluss
+//      noch Ecke, und die Leiste sagt, was hilft. Eine kurze Seite irgendwo
+//      (ein Absatz an einer Terrasse, ein Versatz am Haus) macht eine Fläche
+//      nicht schmal. Mit der Maus schließt nur ein Klick auf den Punkt
+//      selbst.
 //   Q  Doppelklicks und Doppeltipps aus Gewohnheit: Der zweite Klick trifft
 //      nicht den Knopf, der an die Stelle des ersten gerückt ist („Fläche
 //      fertig“, „Fertig“, „Linie fertig“), schaltet einen eben gewählten Typ
@@ -57,7 +61,12 @@
 //   C  Wer nach „Rückgängig“ gleich woanders hintippt (ein Objekt, einen
 //      Typ) oder das Handy dreht, findet die runden Knöpfe gleich wieder
 //      direkt über der Leiste – sie schweben nicht über der Karte, und ein
-//      Tipp dort löst nicht „Wiederholen“ aus.
+//      Tipp dort löst nicht „Wiederholen“ aus. Auch ein Tipp, bei dem der
+//      Finger einen Moment aufliegt (oder die Maustaste gedrückt bleibt),
+//      genau dort, wohin die Knöpfe gerade gleiten, gilt der Karte – nicht
+//      „Rückgängig“ oder „Wiederholen“ (die Leiste wird dabei niedriger oder
+//      höher). Wer in diesem Moment die Pille festhält und dann zieht,
+//      verschiebt das Objekt genau mit dem Finger.
 //   V  „Automatisch erfassen“: Die Antwort des Katasters kommt erst, während
 //      schon gezeichnet wird – die Zeichnung bleibt (Antwort nachgestellt).
 //   H  Dasselbe am Handy: Größen, Lage, Eingabe; Bäume in enger Reihe; ein
@@ -65,8 +74,10 @@
 //      verdeckt das Grundstück nicht; die aufgeklappte Flächenbilanz
 //      verdeckt keinen Griff. Ein Tipp mit leicht verrutschtem Finger bleibt
 //      ein Tipp (Ecke, Rand-Griff); die erste Ecke einer Fläche trifft auch
-//      ein Tipp knapp daneben (bei einem schmalen Weg nicht: dort ist er die
-//      nächste Ecke); ein schneller Doppeltipp beim Setzen von Bäumen
+//      ein Tipp knapp daneben – auch bei einer L-förmigen Terrasse, einem
+//      Haus mit Versatz und einem kleinen Beet (bei einem schmalen Weg
+//      nicht: dort ist er die nächste Ecke, am kleinsten Handy ganz nah
+//      daneben ein Hinweis); ein schneller Doppeltipp beim Setzen von Bäumen
 //      bekommt einen Hinweis; die Pfeile am Rand der Typen-Reihe zählen
 //      jeden Tipp.
 //   G  Tablet mit Tastatur: Nach Enter im Namensfeld löscht die Rücktaste
@@ -167,6 +178,7 @@ const HINWEIS_ECKE_GELOESCHT_DREIECK = 'Ecke gelöscht – „Rückgängig“ ho
 const HINWEIS_RECHTECK_SCHRAEG = 'Für ein Rechteck die schräg gegenüberliegende Ecke antippen – für sehr schmale Flächen vorher hineinzoomen.';
 const HINWEIS_ZU_NAH_ECKE = 'Zu nah an der letzten Ecke – für so kleine Formen vorher hineinzoomen.';
 const HINWEIS_ZU_NAH_PUNKT = 'Zu nah am letzten Punkt – für so kurze Stücke vorher hineinzoomen.';
+const HINWEIS_ZU_NAH_ERSTE_ECKE = 'Zu nah an der ersten Ecke – zum Schließen „Fläche fertig“, sonst hineinzoomen.';
 const HINWEIS_AUF_EINER_LINIE = 'Die Ecken liegen auf einer Linie – tippe noch eine Ecke daneben an.';
 // Die Flächen-Typen in der Reihenfolge der App (src/typen.js).
 const FLAECHEN_TYPEN = ['haus', 'gartenhaus', 'gewaechshaus', 'carport', 'stellplatz', 'terrasse', 'weg', 'pool', 'beet', 'rasen'];
@@ -2315,6 +2327,298 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       await page.screenshot({ path: `z${nr}-seitenlaengen.png` });
     });
   }
+
+  // =======================================================================
+  // Teil 34: Ein Tipp, während die runden Knöpfe nach „Rückgängig“ noch
+  // festgehalten sind – genau dorthin, wohin sie gleich gleiten (Handy). Der
+  // Finger liegt dabei einen Moment auf (wie bei einem Menschen): Erst beim
+  // Abheben entscheidet der Browser, was der Tipp trifft – inzwischen sind
+  // die Knöpfe womöglich unter den Finger geglitten.
+  // =======================================================================
+  await teil(34, 'Tipp, während die runden Knöpfe an ihren Platz gleiten (Handy)', { ...devices['iPhone 13'] }, async (page) => {
+    // Ein großes Hochbeet im Südosten.
+    const hochbeet = { id: 'hochbeet', typ: 'beet', art: 'flaeche', name: 'Hochbeet', coords: [[15, 1], [39, 1], [39, 15], [15, 15], [15, 1]].map(lngLat) };
+    await oeffneGarten(page, [garten([hochbeet])]);
+    const cdp = await page.context().newCDPSession(page);
+    const objekte = async () => (await page.garten()).objekte;
+    // Wie weit (Bildpunkte) die runden Knöpfe gerade verschoben sind
+    // (negativ: nach oben).
+    const versatz = async () => { const t = await page.evaluate(() => document.querySelector('.toolbar__verlauf').style.transform); const m = /translateY\((-?[\d.]+)px\)/.exec(t || ''); return m ? parseFloat(m[1]) : 0; };
+    // Ein Tipp, bei dem der Finger ms Millisekunden aufliegt (über das
+    // Protokoll des Browsers – „page.tap“ dauert 0 ms).
+    const tippMitDauer = async ([x, y], ms) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await page.waitForTimeout(ms);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    // Was liegt an dieser Stelle des Bildschirms?
+    const dortLiegt = (p) => page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? (e.id ? '#' + e.id : e.tagName.toLowerCase()) : null; }, p);
+
+    // Die Karte mit dem Finger so verschieben, dass das Hochbeet dort liegt,
+    // wo „Wiederholen“ von selbst steht (nichts ausgewählt).
+    const ruhe = await page.rahmen('#ed-vor');
+    const [qx, qy] = page.px(33, 8);
+    const weg = [(ruhe.l + ruhe.r) / 2 - qx, (ruhe.o + ruhe.u) / 2 - qy];
+    const start = [195, 280];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: start[0], y: start[1] }] });
+    for (let i = 1; i <= 12; i++) { await page.waitForTimeout(16); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: start[0] + (weg[0] * i) / 12, y: start[1] + (weg[1] * i) / 12 }] }); }
+    await page.waitForTimeout(300); // (stillhalten: Die Karte gleitet nicht nach.)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(900);
+    await page.messeGrundstueck();
+
+    // Ein Rechteck an zwei Stellen des Bildschirms (Anteile von Breite und
+    // Höhe) zeichnen – oben links im Bild, über dem Grundstück: Das liegt
+    // jetzt weit unten.
+    const vp = page.viewportSize();
+    const rechteckImBild = async (typ, [x1, y1], [x2, y2]) => {
+      // (Den Typ erst in die Mitte der Reihe holen – sonst läge er womöglich
+      // unter dem Pfeil am Rand.)
+      await page.evaluate((t) => document.querySelector(`.chip[data-typ="${t}"]`).scrollIntoView({ inline: 'center', block: 'nearest' }), typ);
+      await page.waitForTimeout(300);
+      await page.tap(`.chip[data-typ="${typ}"]`); await page.waitForTimeout(150);
+      await page.tap('#ed-form-rechteck'); await page.waitForTimeout(150);
+      await page.tippeAuf(vp.width * x1, vp.height * y1); await page.waitForTimeout(200);
+      await page.tippeAuf(vp.width * x2, vp.height * y2); await page.waitForTimeout(600);
+    };
+
+    // ---- Die Leiste wird nach „Rückgängig“ niedriger ----
+    // Eine Terrasse: Sie ist danach ausgewählt, die Leiste hoch.
+    // „Rückgängig“: Die Terrasse ist weg, die Leiste niedriger – die Knöpfe
+    // bleiben einen Moment weiter oben stehen.
+    await rechteckImBild('terrasse', [0.2, 0.4], [0.35, 0.5]);
+    await page.tap('#ed-zurueck'); await page.waitForTimeout(150);
+    const v5 = await versatz();
+    const vor5 = await page.rahmen('#ed-vor');
+    // Dort, wohin „Wiederholen“ gleich gleitet, liegt das Hochbeet.
+    const tipp5 = [Math.round((vor5.l + vor5.r) / 2), Math.round((vor5.o + vor5.u) / 2 - v5)];
+    const dort5 = await dortLiegt(tipp5);
+    const ort5 = page.inMetern(tipp5[0], tipp5[1]);
+    await tippMitDauer(tipp5, 150); await page.waitForTimeout(700);
+    const c5 = { versatz: v5, dort: dort5, ortInMetern: ort5.map((v) => Math.round(v * 10) / 10), objekte: (await objekte()).map((o) => o.typ).join(','), pille: ((await page.pille()) || {}).text || null, hinweis: await page.hinweis() };
+    pruefe('C5 Handy: Eine Terrasse gezeichnet, dann „Rückgängig“ – die Leiste wird niedriger, die runden Knöpfe bleiben einen Moment weiter oben stehen. Ein Tipp (der Finger liegt 0,15 s auf) aufs Hochbeet genau dort, wohin „Wiederholen“ gleich gleitet, wählt das Hochbeet – „Wiederholen“ holt die Terrasse nicht zurück',
+      v5 < 0 && dort5 === 'canvas' && ort5[0] > 15 && ort5[0] < 39 && ort5[1] > 1 && ort5[1] < 15 && c5.objekte === 'beet' && !!c5.pille && c5.pille.startsWith('Hochbeet') && c5.hinweis !== HINWEIS_WIEDER,
+      JSON.stringify(c5));
+    // (Ist nichts ausgewählt – die Prüfung eben ging schief –, laufen die
+    // übrigen Prüfungen trotzdem.)
+    if ((await page.knopf('#ed-confirm')).da) await fertig(page);
+    await page.waitForTimeout(300);
+
+    // ---- Die Leiste wird nach „Rückgängig“ höher ----
+    // Erst etwas, das sich zurücknehmen ließe: ein kleines Beet.
+    await rechteckImBild('beet', [0.55, 0.3], [0.7, 0.38]);
+    await fertig(page); await page.waitForTimeout(300);
+    const vorher6 = (await objekte()).length;
+    // Rasen frei zeichnen: Vor der ersten Ecke steht „Restfläche als Rasen“
+    // in der Leiste, danach nicht mehr. Die erste Ecke, dann „Rückgängig“:
+    // Die Leiste wird wieder höher – die Knöpfe bleiben einen Moment tiefer
+    // stehen.
+    await page.evaluate(() => document.querySelector('.chip[data-typ="rasen"]').scrollIntoView({ inline: 'center', block: 'nearest' })); await page.waitForTimeout(300);
+    await page.tap('.chip[data-typ="rasen"]'); await page.waitForTimeout(150);
+    await page.tap('#ed-form-frei'); await page.waitForTimeout(150);
+    await page.tippeAuf(vp.width * 0.3, vp.height * 0.35); await page.waitForTimeout(400);
+    await page.tap('#ed-zurueck'); await page.waitForTimeout(150);
+    const v6 = await versatz();
+    const zur6 = await page.rahmen('#ed-zurueck');
+    // Dorthin, wohin „Rückgängig“ gleich gleitet, die erste Ecke tippen.
+    const tipp6 = [Math.round((zur6.l + zur6.r) / 2), Math.round((zur6.o + zur6.u) / 2 - v6)];
+    const dort6 = await dortLiegt(tipp6);
+    await tippMitDauer(tipp6, 150); await page.waitForTimeout(700);
+    const c6 = { versatz: v6, dort: dort6, objekte: (await objekte()).length, vorher: vorher6, hinweis: await page.hinweis() };
+    pruefe('C6 Handy: Rasen frei zeichnen – die erste Ecke, dann „Rückgängig“: Die Leiste wird höher („Restfläche als Rasen“ ist wieder da), die runden Knöpfe bleiben einen Moment tiefer stehen. Ein Tipp (0,15 s) auf die Karte dort, wohin „Rückgängig“ gleich gleitet, setzt die erste Ecke – er nimmt nicht noch etwas zurück',
+      v6 > 0 && dort6 === 'canvas' && c6.objekte === vorher6 && c6.hinweis === '1 Punkt(e) – weiter tippen oder „Fläche fertig“.',
+      JSON.stringify(c6));
+    await page.screenshot({ path: 'z34-knoepfe-gleiten.png' });
+  });
+
+  // =======================================================================
+  // Teil 35: Nach „Rückgängig“ das Etikett (die „Pille“) des ausgewählten
+  // Objekts gedrückt halten und erst dann ziehen (Handy) – das Objekt
+  // wandert genau mit dem Finger. (Die runden Knöpfe gleiten in dieser Zeit
+  // an ihren Platz, und die Pille müsste ihnen danach nicht mehr ausweichen.)
+  // =======================================================================
+  await teil(35, 'Pille nach „Rückgängig“ gedrückt halten, dann ziehen (Handy)', { ...devices['iPhone 13'] }, async (page) => {
+    const erdbeeren = { id: 'erdbeeren', typ: 'beet', art: 'flaeche', name: 'Erdbeeren', coords: [[20, 0.5], [39.5, 0.5], [39.5, 4.5], [20, 4.5], [20, 0.5]].map(lngLat) };
+    await oeffneGarten(page, [garten([erdbeeren])]);
+    const cdp = await page.context().newCDPSession(page);
+    const fingerZug = async (von, nach, schritte = 10) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: von[0], y: von[1] }] });
+      for (let i = 1; i <= schritte; i++) { await page.waitForTimeout(16); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: von[0] + ((nach[0] - von[0]) * i) / schritte, y: von[1] + ((nach[1] - von[1]) * i) / schritte }] }); }
+      await page.waitForTimeout(300);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    const ecke0 = async () => meter((await page.garten()).objekte.find((o) => o.id === 'erdbeeren').coords[0]);
+    // Die Karte 70 Bildpunkte nach unten schieben: Das Beet liegt dann knapp
+    // über der Werkzeugleiste, seine Pille nahe bei den runden Knöpfen.
+    await fingerZug([195, 250], [195, 320], 12);
+    await page.waitForTimeout(900);
+    await page.messeGrundstueck();
+    // Das Beet antippen und eine Ecke ein Stück ziehen – eine Änderung, die
+    // „Rückgängig“ gleich wieder zurücknimmt.
+    await page.tippeMeter(22, 2.5); await page.waitForTimeout(700);
+    const [ex, ey] = page.px(20, 4.5);
+    await fingerZug([ex, ey], [ex - 30, ey - 30]); await page.waitForTimeout(800);
+    // „Rückgängig“: Das Beet bleibt ausgewählt, die Leiste wird niedriger,
+    // die runden Knöpfe bleiben einen Moment stehen – und die Pille weicht
+    // ihnen aus.
+    await page.tap('#ed-zurueck'); await page.waitForTimeout(60);
+    const gehalten = await page.evaluate(() => document.querySelector('.toolbar__verlauf').style.transform);
+    const pille0 = await page.pille();
+    const vorher = await ecke0();
+    // Gleich danach die Pille mit dem Finger drücken, 0,35 s ruhig halten
+    // (die Knöpfe gleiten inzwischen an ihren Platz), dann 80 Bildpunkte
+    // nach links und 60 nach oben ziehen.
+    await page.waitForTimeout(90);
+    const von = [Math.round(pille0.x), Math.round(pille0.y)];
+    const zug = [-80, -60];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: von[0], y: von[1] }] });
+    await page.waitForTimeout(350);
+    const pilleGehalten = await page.pille();
+    for (let i = 1; i <= 10; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: von[0] + (zug[0] * i) / 10, y: von[1] + (zug[1] * i) / 10 }] }); await page.waitForTimeout(20); }
+    await page.waitForTimeout(40);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(900);
+    const nachher = await ecke0();
+    const a = page.inMetern(von[0], von[1]); const b = page.inMetern(von[0] + zug[0], von[1] + zug[1]);
+    const soll = [b[0] - a[0], b[1] - a[1]];
+    const ist = [nachher[0] - vorher[0], nachher[1] - vorher[1]];
+    const c7 = { gehalten, pille: von, pilleNachDemHalten: pilleGehalten && [Math.round(pilleGehalten.x), Math.round(pilleGehalten.y)], ist: ist.map((v) => +v.toFixed(2)), soll: soll.map((v) => +v.toFixed(2)) };
+    pruefe('C7 Handy: Nach „Rückgängig“ (die runden Knöpfe stehen noch fest, die Pille weicht ihnen aus) die Pille gedrückt, 0,35 s gehalten, dann gezogen: Die Pille bleibt unter dem ruhenden Finger, und das Beet wandert genau so weit wie der Finger',
+      !!gehalten && !!pilleGehalten && Math.abs(pilleGehalten.x - von[0]) <= 1 && Math.abs(pilleGehalten.y - von[1]) <= 1 && etwa(ist[0], soll[0], 0.25) && etwa(ist[1], soll[1], 0.25),
+      JSON.stringify(c7));
+    await page.screenshot({ path: 'z35-pille-gehalten.png' });
+  });
+
+  // =======================================================================
+  // Teil 36: Dasselbe wie in Teil 34 mit der Maus (Desktop): Ein Klick, bei
+  // dem die Taste einen Moment gedrückt bleibt, während die runden Knöpfe
+  // an seine Stelle gleiten, gilt der Karte – er geht nicht verloren.
+  // =======================================================================
+  await teil(36, 'Klick, während die runden Knöpfe an ihren Platz gleiten (Desktop)', {}, async (page) => {
+    const hochbeet = { id: 'hochbeet', typ: 'beet', art: 'flaeche', name: 'Hochbeet', coords: [[15, 1], [39, 1], [39, 15], [15, 15], [15, 1]].map(lngLat) };
+    await oeffneGarten(page, [garten([hochbeet])]);
+    const objekte = async () => (await page.garten()).objekte;
+    const versatz = async () => { const t = await page.evaluate(() => document.querySelector('.toolbar__verlauf').style.transform); const m = /translateY\((-?[\d.]+)px\)/.exec(t || ''); return m ? parseFloat(m[1]) : 0; };
+    // Die Karte mit der Maus so verschieben, dass das Hochbeet dort liegt, wo
+    // „Wiederholen“ von selbst steht.
+    const ruhe = await page.rahmen('#ed-vor');
+    const [qx, qy] = page.px(33, 8);
+    const weg = [(ruhe.l + ruhe.r) / 2 - qx, (ruhe.o + ruhe.u) / 2 - qy];
+    const start = [640, 330];
+    await page.mouse.move(start[0], start[1]); await page.mouse.down();
+    for (let i = 1; i <= 12; i++) await page.mouse.move(start[0] + (weg[0] * i) / 12, start[1] + (weg[1] * i) / 12);
+    await page.waitForTimeout(300); await page.mouse.up();
+    await page.waitForTimeout(900);
+    await page.messeGrundstueck();
+    // Eine Terrasse zeichnen (oben links im Bild), dann „Rückgängig“: Die
+    // Leiste wird niedriger, die Knöpfe bleiben einen Moment weiter oben
+    // stehen.
+    const vp = page.viewportSize();
+    await page.click('.chip[data-typ="terrasse"]'); await page.waitForTimeout(150);
+    await page.click('#ed-form-rechteck'); await page.waitForTimeout(150);
+    await page.mouse.click(vp.width * 0.2, vp.height * 0.4); await page.waitForTimeout(200);
+    await page.mouse.click(vp.width * 0.35, vp.height * 0.5); await page.waitForTimeout(600);
+    await page.click('#ed-zurueck'); await page.waitForTimeout(150);
+    const v8 = await versatz();
+    const vor8 = await page.rahmen('#ed-vor');
+    const klick = [Math.round((vor8.l + vor8.r) / 2), Math.round((vor8.o + vor8.u) / 2 - v8)];
+    const ort8 = page.inMetern(klick[0], klick[1]);
+    // Klicken – die Taste bleibt 0,15 s gedrückt.
+    await page.mouse.move(klick[0], klick[1]); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up();
+    await page.waitForTimeout(700);
+    const c8 = { versatz: v8, ortInMetern: ort8.map((v) => Math.round(v * 10) / 10), objekte: (await objekte()).map((o) => o.typ).join(','), pille: ((await page.pille()) || {}).text || null, hinweis: await page.hinweis() };
+    pruefe('C8 Desktop: Eine Terrasse gezeichnet, dann „Rückgängig“ – ein Klick (Taste 0,15 s gedrückt) aufs Hochbeet genau dort, wohin „Wiederholen“ gleich gleitet, wählt das Hochbeet; er geht nicht verloren und holt die Terrasse nicht zurück',
+      v8 < 0 && ort8[0] > 15 && ort8[0] < 39 && ort8[1] > 1 && ort8[1] < 15 && c8.objekte === 'beet' && !!c8.pille && c8.pille.startsWith('Hochbeet') && c8.hinweis !== HINWEIS_WIEDER,
+      JSON.stringify(c8));
+  });
+
+  // =======================================================================
+  // Teil 37: Flächen mit einer kurzen Seite irgendwo – eine L-förmige
+  // Terrasse, ein Haus mit Versatz – und ein kleines Beet lassen sich am
+  // Handy mit einem Tipp knapp neben die erste Ecke schließen (Handy)
+  // =======================================================================
+  await teil(37, 'Erste Ecke bei Flächen mit kurzen Seiten (Handy)', { ...devices['iPhone 13'] }, async (page) => {
+    await oeffneGarten(page);
+    const vom = async (typ) => (await page.garten()).objekte.filter((o) => o.typ === typ);
+    // Eine Fläche frei zeichnen (Ecken in Metern) und dann so weit (Bild-
+    // punkte) südlich neben die erste Ecke tippen.
+    const zeichneUndSchliesse = async (typ, ecken, daneben) => {
+      await page.evaluate((t) => document.querySelector(`.chip[data-typ="${t}"]`).scrollIntoView({ inline: 'center', block: 'nearest' }), typ);
+      await page.waitForTimeout(300);
+      await page.tap(`.chip[data-typ="${typ}"]`); await page.waitForTimeout(150);
+      await page.tap('#ed-form-frei'); await page.waitForTimeout(150);
+      for (const [x, y] of ecken) { await page.tippeMeter(x, y); await page.waitForTimeout(400); }
+      const vorher = (await vom(typ)).length;
+      const [ax, ay] = page.px(...ecken[0]).map(Math.round);
+      await page.touchscreen.tap(ax, ay + daneben); await page.waitForTimeout(600);
+      const alle = await vom(typ);
+      const neu = alle.length > vorher ? alle[alle.length - 1] : null;
+      const ergebnis = { neu: alle.length - vorher, ecken: neu ? neu.coords.length - 1 : 0, qm: neu ? Math.round(qmVon(neu.coords) * 10) / 10 : 0, ausgewaehlt: !!(await page.pille()), hinweis: neu ? '' : await page.hinweis() };
+      if ((await page.knopf('#ed-confirm')).da) await fertig(page);
+      else if ((await page.knopf('#ed-cancel')).da) await page.tap('#ed-cancel');
+      await page.waitForTimeout(400);
+      if (await page.chip()) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
+      return ergebnis;
+    };
+    // Eine Terrasse in L-Form: 12 m × 8 m mit einem Absatz von 1,5 m.
+    const h16 = await zeichneUndSchliesse('terrasse', [[4, 14], [16, 14], [16, 20], [14.5, 20], [14.5, 22], [4, 22]], 10);
+    pruefe('H16 Handy: Eine L-förmige Terrasse (Absatz 1,5 m) frei gezeichnet – ein Tipp 10 Bildpunkte neben die erste Ecke schließt sie: 6 Ecken, rund 93 m², ausgewählt', h16.neu === 1 && h16.ecken === 6 && etwa(h16.qm, 93, 3) && h16.ausgewaehlt, JSON.stringify(h16));
+    // Ein Haus mit einem Versatz von 1 m.
+    const h17 = await zeichneUndSchliesse('haus', [[22, 14], [32, 14], [32, 15], [37, 15], [37, 24], [22, 24]], 10);
+    pruefe('H17 … ebenso ein Haus mit einem Versatz von 1 m: 6 Ecken, rund 145 m²', h17.neu === 1 && h17.ecken === 6 && etwa(h17.qm, 145, 3) && h17.ausgewaehlt, JSON.stringify(h17));
+    // Ein kleines Beet (3 m × 2 m) – nur gut 24 × 16 Bildpunkte groß.
+    const h18 = await zeichneUndSchliesse('beet', [[5, 4], [8, 4], [8, 6], [5, 6]], 8);
+    pruefe('H18 … und ein kleines Beet (3 m × 2 m): Ein Tipp 8 Bildpunkte neben die erste Ecke schließt es – 4 Ecken, rund 6 m²', h18.neu === 1 && h18.ecken === 4 && etwa(h18.qm, 6, 1) && h18.ausgewaehlt, JSON.stringify(h18));
+    await page.screenshot({ path: 'z37-erste-ecke.png' });
+  });
+
+  // =======================================================================
+  // Teil 38: Ein schmaler Weg am kleinsten Handy (iPhone SE) – ein Tipp ganz
+  // nah neben die erste Ecke schließt nicht still ein Dreieck
+  // =======================================================================
+  await teil(38, 'Schmaler Weg am kleinsten Handy (iPhone SE)', { ...devices['iPhone SE'] }, async (page) => {
+    await oeffneGarten(page);
+    const wege = async () => (await page.garten()).objekte.filter((o) => o.typ === 'weg');
+    const weg = async () => {
+      await page.evaluate(() => document.querySelector('.chip[data-typ="weg"]').scrollIntoView({ inline: 'center', block: 'nearest' }));
+      await page.waitForTimeout(300);
+      await page.tap('.chip[data-typ="weg"]'); await page.waitForTimeout(150);
+      await page.tap('#ed-form-frei'); await page.waitForTimeout(150);
+    };
+    // Tipps genau auf Bildpunkte, je 0,5 s auseinander.
+    const tippe = async (punkte) => { for (const [x, y] of punkte) { await page.touchscreen.tap(x, y); await page.waitForTimeout(500); } };
+    // Ein Weg, 33 Bildpunkte lang und gut 7 breit (am iPhone SE etwa 6 m ×
+    // 1,3 m): die dritte Ecke 7 Bildpunkte neben der zweiten, der vierte
+    // Tipp 5 Bildpunkte neben der ersten.
+    await weg();
+    const [ax, ay] = page.px(4, 12).map(Math.round);
+    await tippe([[ax, ay], [ax + 33, ay], [ax + 33, ay - 7], [ax, ay - 5]]);
+    const h19a = { hinweis: await page.hinweis(), neu: (await wege()).length };
+    // Ein Tipp 7 Bildpunkte neben der ersten Ecke ist die vierte Ecke; ein
+    // Tipp genau auf die erste Ecke schließt den Weg.
+    await tippe([[ax, ay - 7]]);
+    const h19b = { hinweis: await page.hinweis(), neu: (await wege()).length };
+    await tippe([[ax, ay]]);
+    const alle = await wege();
+    const h19c = { neu: alle.length, ecken: alle.length ? alle[0].coords.length - 1 : 0 };
+    pruefe('H19 iPhone SE: Ein schmaler Weg frei gezeichnet, der vierte Tipp liegt 5 Bildpunkte neben der ersten Ecke – er schließt nicht still ein Dreieck, die Leiste sagt, was hilft („Fläche fertig“ oder hineinzoomen)',
+      h19a.neu === 0 && h19a.hinweis === HINWEIS_ZU_NAH_ERSTE_ECKE, JSON.stringify(h19a));
+    pruefe('H19 … ein Tipp 7 Bildpunkte neben der ersten Ecke setzt die vierte Ecke, ein Tipp genau auf die erste Ecke schließt den Weg: 4 Ecken',
+      h19b.hinweis === '4 Punkt(e) – weiter tippen oder „Fläche fertig“.' && h19b.neu === 0 && h19c.neu === 1 && h19c.ecken === 4, JSON.stringify({ h19b, h19c }));
+    if ((await page.knopf('#ed-confirm')).da) await fertig(page);
+    await page.waitForTimeout(300);
+    // Genau auf der Kippe: Die dritte Ecke liegt 6 Bildpunkte neben der
+    // zweiten, der vierte Tipp 6 neben der ersten. Wie auch immer gerundet
+    // wird – ein Dreieck entsteht nicht.
+    await weg();
+    const vorH20 = (await wege()).length;
+    const [bx, by] = page.px(4, 22).map(Math.round);
+    await tippe([[bx, by], [bx + 33, by], [bx + 33, by - 6], [bx, by - 6]]);
+    const h20 = { hinweis: await page.hinweis(), neu: (await wege()).length - vorH20 };
+    pruefe('H20 iPhone SE: … ebenso, wenn die Abstände genau 6 Bildpunkte sind: kein Weg mit 3 Ecken', h20.neu === 0, JSON.stringify(h20));
+    if ((await page.knopf('#ed-cancel')).da) await page.tap('#ed-cancel');
+    await page.screenshot({ path: 'z38-schmaler-weg.png' });
+  });
 
   const bad = ergebnisse.filter((e) => !e.ok);
   console.log(`\nERGEBNIS: ${ergebnisse.length - bad.length} von ${ergebnisse.length} Prüfungen bestanden` + (bad.length ? ' – FEHLER: ' + bad.map((b) => b.name).join(' ; ') : ''));

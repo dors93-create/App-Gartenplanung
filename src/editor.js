@@ -139,11 +139,16 @@ const DOPPELTIPP_MS = 300;
 // Aber: Ein schmaler Weg oder ein Hochbeet ist bei der üblichen Zoomstufe
 // nur ein paar Bildpunkte breit – seine letzte Ecke liegt dann ganz nah an
 // der ersten, und der Tipp auf sie soll eine Ecke werden, kein Schluss
-// (sonst entstünde still ein Dreieck). Deshalb zählt höchstens die halbe
-// kürzeste Seite, die schon gezeichnet ist: Wer Seiten von 8 Bildpunkten
-// zeichnet, meint mit einem Tipp 8 Bildpunkte neben der ersten Ecke
-// vermutlich die nächste Ecke. Mindestens aber GLEICHE_STELLE_PX – so nah
-// wäre es ohnehin keine eigene Ecke (siehe fangRadiusErsteEcke).
+// (sonst entstünde still ein Dreieck). Deshalb zählt höchstens die mittlere
+// Breite der Fläche, so wie sie bis jetzt gezeichnet ist (siehe
+// fangRadiusErsteEcke): Bei einem Weg von 8 Bildpunkten Breite meint ein Tipp
+// 8 Bildpunkte neben der ersten Ecke vermutlich die nächste Ecke. Eine
+// einzelne kurze Seite irgendwo – ein Absatz an einer Terrasse, ein Versatz
+// am Haus – macht eine Fläche dagegen nicht schmal.
+// Liegt ein Tipp weiter daneben, aber noch höchstens GLEICHE_STELLE_PX, gilt
+// er weder als Schluss noch als Ecke (wie ein Tipp zu nah an der vorigen
+// Ecke): Ob er schließen oder eine Ecke setzen sollte, lässt sich dort nicht
+// unterscheiden. Die Leiste sagt dann, was hilft (HINWEIS_ZU_NAH_ERSTE_ECKE).
 const ERSTE_ECKE_PX = 12;
 // Halbmesser (Bildpunkte, samt weißem Rand) der ersten Ecke, solange ein
 // Tipp auf sie die Fläche schließt: Sie ist dann etwas größer gezeichnet als
@@ -243,6 +248,12 @@ const HINWEIS_WEITERE_ECKE = "Weitere Ecke antippen, um auch sie zu löschen.";
 // Ein Tipp zu nah an der vorigen Ecke (siehe GLEICHE_STELLE_PX):
 const HINWEIS_ZU_NAH_ECKE = "Zu nah an der letzten Ecke – für so kleine Formen vorher hineinzoomen.";
 const HINWEIS_ZU_NAH_PUNKT = "Zu nah am letzten Punkt – für so kurze Stücke vorher hineinzoomen.";
+// Ein Tipp knapp neben die erste Ecke einer schmalen Fläche (siehe
+// ERSTE_ECKE_PX): Wer schließen wollte, nimmt „Fläche fertig“; wer eine Ecke
+// setzen wollte, zoomt hinein. (So kurz, dass die Leiste davon nicht höher
+// wird als mit den anderen Hinweisen beim Zeichnen.)
+const HINWEIS_ZU_NAH_ERSTE_ECKE =
+  "Zu nah an der ersten Ecke – zum Schließen „Fläche fertig“, sonst hineinzoomen.";
 // Ein schneller zweiter Tipp knapp neben dem eben gesetzten Baum (siehe
 // DOPPELTIPP_PX):
 const HINWEIS_DOPPELTIPP_BAUM =
@@ -335,6 +346,12 @@ export function initEditor(map, optionen = {}) {
   // einen ihrer Rand-Pfeile). Oder null.
   let ersterKlick = null;
   let ziehtGerade = false; // wird gerade ein Griff gezogen?
+  // Der Griff, auf dem gerade ein Finger (oder die gedrückte Maus) liegt –
+  // vielleicht noch, ohne zu ziehen – oder null. Er rückt dann nicht zurecht
+  // (siehe bleibtStehen); „griffWartet“: Er hätte es sollen und holt es nach,
+  // sobald der Finger abgehoben hat (siehe griffLosgelassen).
+  let gedrueckterGriff = null;
+  let griffWartet = false;
   // Nach Enter im Namensfeld (Tablet mit Tastatur): Entf und Rücktaste
   // löschen nichts, bis wieder etwas angetippt wird (siehe Namensfeld).
   let loeschTastenAus = false;
@@ -770,13 +787,19 @@ export function initEditor(map, optionen = {}) {
   }
   // Ein Tipp (oder Klick) neben die festgehaltenen Knöpfe beendet das
   // Festhalten gleich – noch bevor er etwas auslöst. („true“: Wir hören vor
-  // allen anderen zu.)
+  // allen anderen zu.) Dabei merken wir uns jeden Finger (und die gedrückte
+  // Maus), der gerade neben den Knöpfen aufliegt – siehe verlaufSperren.
+  // Gleiten sie gerade (bis „verlaufGleitetBis“), nehmen sie bis zum Ende
+  // dieses Tipps ebenso keinen an.
+  const fremdeZeiger = new Set();
+  let verlaufGleitetBis = 0;
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (verlaufGehalten === null) return;
       if (e.target instanceof Node && verlaufBox.contains(e.target)) return;
-      verlaufLoslassen();
+      fremdeZeiger.add(e.pointerId);
+      if (verlaufGehalten !== null) verlaufLoslassen();
+      else if (performance.now() < verlaufGleitetBis) verlaufSperren();
     },
     true,
   );
@@ -792,6 +815,10 @@ export function initEditor(map, optionen = {}) {
     verlaufBox.style.transition = sofort ? "none" : "transform 0.2s ease";
     verlaufBox.style.transform = "";
     if (sofort) return;
+    verlaufGleitetBis = performance.now() + 250; // (0,2 s und etwas Luft)
+    // Liegt gerade ein Finger neben den Knöpfen, gleiten sie womöglich unter
+    // ihn: Dann nehmen sie keinen Tipp an, bis er vorbei ist.
+    if (fremdeZeiger.size > 0) verlaufSperren();
     // Danach stehen sie woanders: Dreh-Griff und Etiketten weichen ihnen
     // wieder aus (siehe freierBereich).
     verlaufTimer = setTimeout(() => {
@@ -800,6 +827,45 @@ export function initEditor(map, optionen = {}) {
       aktualisiereMasse();
     }, 250);
   }
+  // Gleiten die Knöpfe los, während ein Finger neben ihnen aufliegt (er hat
+  // sie eben losgelassen, oder die Zeit lief gerade während eines Tipps ab),
+  // rücken sie womöglich unter ihn. Was ein Tipp trifft, entscheidet der
+  // Browser aber erst beim Abheben des Fingers – der Tipp auf die Karte oder
+  // ein Objekt träfe sonst „Rückgängig“ oder „Wiederholen“ (mit der Maus ginge
+  // der Klick ganz verloren). Deshalb nehmen die Knöpfe bis zum Ende dieses
+  // Tipps keinen an („pointer-events: none“): Erst nach seinem Klick – oder,
+  // wenn keiner kommt (der Finger hat die Karte verschoben), eine halbe
+  // Sekunde nach dem Abheben – sind sie wieder bereit. Spätestens nach
+  // eineinhalb Sekunden ohnehin: falls das Abheben den Browser nie erreicht.
+  let verlaufSperrTimer = null;
+  function verlaufSperren() {
+    verlaufBox.style.pointerEvents = "none";
+    clearTimeout(verlaufSperrTimer);
+    verlaufSperrTimer = setTimeout(verlaufEntsperren, 1500);
+  }
+  function verlaufEntsperren() {
+    clearTimeout(verlaufSperrTimer);
+    verlaufBox.style.pointerEvents = "";
+  }
+  const zeigerAbgehoben = (e) => {
+    if (!fremdeZeiger.delete(e.pointerId)) return;
+    if (fremdeZeiger.size > 0 || !verlaufBox.style.pointerEvents) return;
+    clearTimeout(verlaufSperrTimer);
+    verlaufSperrTimer = setTimeout(verlaufEntsperren, 500);
+  };
+  document.addEventListener("pointerup", zeigerAbgehoben, true);
+  document.addEventListener("pointercancel", zeigerAbgehoben, true);
+  // Ein Klick kommt erst, wenn der Tipp vorbei ist – also liegt dann auch kein
+  // Finger mehr auf. (Danach – „setTimeout“ – hat ihn die Karte schon
+  // bekommen.)
+  document.addEventListener(
+    "click",
+    () => {
+      fremdeZeiger.clear();
+      if (verlaufBox.style.pointerEvents) setTimeout(verlaufEntsperren, 0);
+    },
+    true,
+  );
   btnZurueck.addEventListener("click", () => verlaufFesthalten(rueckgaengig));
   btnVor.addEventListener("click", () => verlaufFesthalten(wiederhole));
 
@@ -932,6 +998,32 @@ export function initEditor(map, optionen = {}) {
     return weg <= DOPPELTIPP_PX;
   }
 
+  // Wie weit (Bildpunkte) ein Tipp neben der ersten Ecke einer Fläche liegen
+  // darf, damit er sie schließt (siehe ERSTE_ECKE_PX): mit dem Finger bis
+  // ERSTE_ECKE_PX, mit der Maus bis ERSTE_ECKE_PUNKT_PX – höchstens aber die
+  // mittlere Breite der Fläche, so wie sie jetzt geschlossen wäre.
+  // Mittlere Breite heißt: doppelte Fläche durch Umfang. Für einen langen,
+  // schmalen Streifen ist das fast genau seine Breite; für das Dreieck aus
+  // den ersten drei Ecken eines schmalen Wegs die halbe Wegbreite – ein Tipp
+  // eine Wegbreite neben der ersten Ecke bleibt also die vierte Ecke. Für
+  // eine breite Fläche mit einem kurzen Absatz ändert der Absatz daran kaum
+  // etwas. (Über Kreuz angetippte Ecken zählen der Reihe nach verbunden – so
+  // entsteht die Fläche dann auch, siehe entwirre.) Gemessen wird auf dem
+  // Bildschirm, bei der jetzigen Zoomstufe.
+  function fangRadiusErsteEcke() {
+    const bild = entwirre(punkte).map((p) => map.project(p));
+    let doppelteFlaeche = 0;
+    let umfang = 0;
+    bild.forEach((a, i) => {
+      const b = bild[(i + 1) % bild.length];
+      doppelteFlaeche += a.x * b.y - b.x * a.y;
+      umfang += Math.hypot(b.x - a.x, b.y - a.y);
+    });
+    const breite = umfang > 0 ? Math.abs(doppelteFlaeche) / umfang : 0;
+    const hoechstens = mitFingerBedient() ? ERSTE_ECKE_PX : ERSTE_ECKE_PUNKT_PX;
+    return Math.min(hoechstens, breite);
+  }
+
   // Liegt ein Tipp (fast) auf dem zuletzt gesetzten Punkt oder Baum (siehe
   // GLEICHE_STELLE_PX und DOPPELTIPP_PX)? Dann zählt er nicht. Verglichen
   // wird mit der letzten Ecke der gerade gezeichneten Fläche oder Linie –
@@ -939,24 +1031,6 @@ export function initEditor(map, optionen = {}) {
   // Baum, wo auch immer er inzwischen steht.
   // Rückgabe: "gleich" (fast dieselbe Stelle), "doppeltipp" (beim Setzen von
   // Bäumen: gleich danach und knapp daneben) – oder null: Der Tipp zählt.
-  // Wie weit (Bildpunkte) ein Tipp neben der ersten Ecke einer Fläche liegen
-  // darf, damit er sie schließt (siehe ERSTE_ECKE_PX): mit dem Finger bis
-  // ERSTE_ECKE_PX, mit der Maus bis ERSTE_ECKE_PUNKT_PX – höchstens aber die
-  // halbe kürzeste Seite, die schon gezeichnet ist, und mindestens
-  // GLEICHE_STELLE_PX. Gemessen wird bei der jetzigen Zoomstufe.
-  function fangRadiusErsteEcke() {
-    const bild = punkte.map((p) => map.project(p));
-    let kuerzeste = Infinity;
-    for (let i = 1; i < bild.length; i++) {
-      kuerzeste = Math.min(
-        kuerzeste,
-        Math.hypot(bild[i].x - bild[i - 1].x, bild[i].y - bild[i - 1].y),
-      );
-    }
-    const hoechstens = mitFingerBedient() ? ERSTE_ECKE_PX : ERSTE_ECKE_PUNKT_PX;
-    return Math.max(GLEICHE_STELLE_PX, Math.min(hoechstens, kuerzeste / 2));
-  }
-
   function zuNahAmVorigen(punkt, ereignis) {
     let vorig = null;
     if (modus === "baum") {
@@ -1139,7 +1213,12 @@ export function initEditor(map, optionen = {}) {
       { knoepfe: [formBox, btnCancel], hinweise: [hinweisEcken(langeFlaeche), HINWEIS_RECHTECK] },
       {
         knoepfe: [formBox, btnUndo, btnFinish, btnCancel],
-        hinweise: [hinweisPunkte(10, "Fläche fertig"), HINWEIS_ZU_NAH_ECKE, HINWEIS_AUF_EINER_LINIE],
+        hinweise: [
+          hinweisPunkte(10, "Fläche fertig"),
+          HINWEIS_ZU_NAH_ECKE,
+          HINWEIS_ZU_NAH_ERSTE_ECKE,
+          HINWEIS_AUF_EINER_LINIE,
+        ],
       },
       // Eine Linie zeichnen:
       {
@@ -1495,7 +1574,62 @@ export function initEditor(map, optionen = {}) {
     etikettGriff = null;
     eckeGewaehlt = null;
     ziehtGerade = false; // (ohne Griffe zieht auch niemand mehr)
+    gedrueckterGriff = null;
+    griffWartet = false;
   }
+
+  // Bleibt dieser Griff beim Zurechtrücken (siehe „nachziehen“) stehen? Ja,
+  // wenn er gerade gezogen wird („ausser“: er folgt dem Finger) – und ebenso,
+  // solange ein Finger auf ihm liegt, auch wenn er (noch) nicht zieht: Er
+  // soll nicht unter dem Finger wegrutschen. Vor allem aber misst die Karte
+  // schon beim Aufsetzen, wie weit der Finger neben der Mitte des Griffs
+  // liegt; rückte der Griff danach noch, spränge das Objekt beim ersten
+  // Ziehen um diesen Weg. Was so liegen bleibt, rückt zurecht, sobald der
+  // Finger abgehoben hat (siehe griffLosgelassen).
+  function bleibtStehen(g, ausser) {
+    if (g === ausser) return true;
+    if (g !== gedrueckterGriff) return false;
+    griffWartet = true;
+    return true;
+  }
+  // Der Finger hebt ab. Wurde der Griff dabei gezogen, steht er, wo er
+  // losgelassen wurde – sonst rückt er jetzt zurecht, aber erst, wenn der
+  // Tipp ganz vorbei ist: nach seinem Klick (oder, kommt keiner, nach 0,4 s).
+  // Rückte er schon vorher, träfe der Klick, was unter ihm liegt – etwa das
+  // Objekt darunter oder die leere Karte, und die Auswahl wäre weg.
+  let griffNachKlick = false;
+  let griffNachholTimer = null;
+  function griffLosgelassen() {
+    if (!gedrueckterGriff) return;
+    gedrueckterGriff = null;
+    if (!griffWartet) return;
+    griffWartet = false;
+    if (ziehtGerade) return;
+    griffNachKlick = true;
+    clearTimeout(griffNachholTimer);
+    griffNachholTimer = setTimeout(griffNachholen, 400);
+  }
+  function griffNachholen() {
+    griffNachKlick = false;
+    clearTimeout(griffNachholTimer);
+    if (!aktiv || !griffSatz || ziehtGerade) return;
+    // (Liegt schon wieder ein Finger auf einem Griff, holt er es nach.)
+    if (gedrueckterGriff) {
+      griffWartet = true;
+      return;
+    }
+    griffSatz.nachziehen(null);
+    aktualisiereMasse();
+  }
+  document.addEventListener("pointerup", griffLosgelassen, true);
+  document.addEventListener("pointercancel", griffLosgelassen, true);
+  document.addEventListener(
+    "click",
+    () => {
+      if (griffNachKlick) setTimeout(griffNachholen, 0);
+    },
+    true,
+  );
 
   // Den Griff zum Verschieben anlegen – mit dem Etikett des Objekts darauf.
   function etikettGriffFuer(obj, lngLat) {
@@ -1544,6 +1678,7 @@ export function initEditor(map, optionen = {}) {
     el.addEventListener("pointerdown", (e) => {
       start = [e.clientX, e.clientY];
       gezogeneGriffe.delete(el);
+      gedrueckterGriff = marker; // (siehe bleibtStehen)
     });
     el.addEventListener("pointerup", (e) => {
       if (start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) >= ziehenAb) {
@@ -1629,7 +1764,7 @@ export function initEditor(map, optionen = {}) {
         nachziehen: (ausser) => {
           etikettNachziehen(obj);
           if (rand !== ausser) rand.setLngLat(radiusPunkt(obj.center, obj.radius));
-          if (mitte !== ausser) {
+          if (!bleibtStehen(mitte, ausser)) {
             mitteBei = etikettAufObjekt(obj.center, mitte.getElement(), kreisRahmen());
             mitte.setLngLat(mitteBei);
           }
@@ -1754,8 +1889,8 @@ export function initEditor(map, optionen = {}) {
       etikettNachziehen(obj); // (zuerst: die Lage bei Linien hängt von der Größe ab)
       satz.ecken.forEach((g, i) => g !== ausser && g.setLngLat(ring[i]));
       satz.zwischen.forEach((g, i) => g !== ausser && g.setLngLat(lageZwischen(i)));
-      if (satz.verschieben !== ausser) setzeVerschieben(lageVerschieben());
-      if (satz.dreh && satz.dreh !== ausser) setzeDreh(drehLage(ring));
+      if (!bleibtStehen(satz.verschieben, ausser)) setzeVerschieben(lageVerschieben());
+      if (satz.dreh && !bleibtStehen(satz.dreh, ausser)) setzeDreh(drehLage(ring));
     };
     griffSatz = satz;
 
@@ -2251,15 +2386,23 @@ export function initEditor(map, optionen = {}) {
 
     // Fläche frei zeichnen: Ein Tipp (fast) auf die erste Ecke schließt die
     // Fläche – wie „Fläche fertig“ (ab drei Ecken; wie nah, steht bei
-    // ERSTE_ECKE_PX). Ein Tipp weiter daneben setzt eine weitere Ecke.
+    // ERSTE_ECKE_PX). Ein Tipp weiter daneben setzt eine weitere Ecke – außer
+    // er liegt noch höchstens GLEICHE_STELLE_PX neben der ersten Ecke (bei
+    // einer schmalen Fläche): Dann zählt er nicht, und die Leiste sagt, was
+    // hilft.
     if (modus === "frei" && punkte.length >= 3) {
       const a = map.project(punkte[0]);
-      if (Math.hypot(a.x - e.point.x, a.y - e.point.y) <= fangRadiusErsteEcke()) {
+      const abstand = Math.hypot(a.x - e.point.x, a.y - e.point.y);
+      if (abstand <= fangRadiusErsteEcke()) {
         // Ein Doppeltipp darauf soll danach weder etwas auswählen noch die
         // Karte zoomen (siehe DOPPELKLICK_MS).
         letzteSetzung = tippZeit(e.originalEvent);
         merkeErstenKlick(e.originalEvent);
         zeichnungFertig();
+        return;
+      }
+      if (abstand <= GLEICHE_STELLE_PX) {
+        hint.textContent = HINWEIS_ZU_NAH_ERSTE_ECKE;
         return;
       }
     }

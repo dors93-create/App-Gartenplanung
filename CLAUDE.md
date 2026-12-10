@@ -65,11 +65,14 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   eine frei gezeichnete Fläche (wie „Fläche fertig“) – am Handy auch einer
   bis 12 Bildpunkte daneben, mit der Maus nur ein Klick auf den Punkt selbst
   (bis 9 Bildpunkte; ab drei Ecken ist der erste Punkt dafür etwas größer
-  gezeichnet). Bei einer schmalen Fläche (ein Weg, ein Hochbeet), deren Ecken
-  auf dem Bildschirm dicht beieinander liegen, schrumpft dieser Bereich auf
-  die Hälfte des kürzesten Abstands zweier Ecken: Ein Tipp knapp neben der
-  ersten Ecke setzt dann die nächste Ecke, statt still ein Dreieck zu
-  schließen (der erste Punkt ist dann nicht größer gezeichnet). Bei einer
+  gezeichnet). Bei einer schmalen Fläche (ein Weg, ein Hochbeet) schrumpft
+  dieser Bereich auf ihre mittlere Breite auf dem Bildschirm (doppelte
+  Fläche durch Umfang): Ein Tipp knapp neben der ersten Ecke setzt dann die
+  nächste Ecke, statt still ein Dreieck zu schließen (der erste Punkt ist
+  dann nicht größer gezeichnet); liegt er ganz nah daneben (bis 6
+  Bildpunkte), zählt er gar nicht, und die Leiste sagt, was hilft („Fläche
+  fertig“ oder hineinzoomen). Eine einzelne kurze Seite – ein Absatz an der
+  Terrasse, ein Versatz am Haus – macht eine Fläche nicht schmal. Bei einer
   Linie ist ein Tipp auf den ersten Punkt ein weiterer Punkt – ein Zaun darf
   rundherum gehen. Was keine Fläche ergibt,
   wird nicht angelegt – ein „Rechteck“ aus zwei Tipps auf gleicher Höhe, eine
@@ -84,7 +87,9 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Platz. Tippt man in diesem Moment woanders hin (ein Objekt, einen Typ) oder
   dreht das Handy, stehen sie sofort wieder direkt über der Leiste – sie
   schweben nie mitten über der Karte, und ein Tipp dorthin gilt dem, was auf
-  der Karte liegt. Auch die Pfeile am Rand der Typen-Reihe zählen jeden Tipp. Ein
+  der Karte liegt. Gleiten sie dabei unter einen Finger, der noch aufliegt
+  (oder eine gedrückte Maustaste), nehmen sie diesen Tipp nicht an – er gilt
+  der Karte. Auch die Pfeile am Rand der Typen-Reihe zählen jeden Tipp. Ein
   Doppelklick auf einen Griff zoomt die Karte nicht (und hebt die Wahl einer
   eben angetippten Ecke nicht gleich wieder auf). Als Doppelklick gilt ein
   zweiter Klick binnen 0,5 s und höchstens 12 Bildpunkte neben dem ersten.
@@ -92,7 +97,9 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Ecken verschieben (ein Rechteck bleibt dabei ein Rechteck), an den kleinen
   Punkten zwischen zwei Ecken eine neue Ecke herausziehen, eine Ecke antippen
   und „Ecke löschen“ (ein Griff folgt dem Finger erst ab etwa 8 Bildpunkten,
-  der Maus ab 3 – ein Tipp mit leicht verrutschtem Finger bleibt ein Tipp),
+  der Maus ab 3 – ein Tipp mit leicht verrutschtem Finger bleibt ein Tipp;
+  ein Griff, auf dem ein Finger ruht, rückt nicht weg, und das Objekt folgt
+  beim Ziehen danach genau dem Finger),
   bei Bäumen den Radius ändern, eine Fläche am Pfeil über
   ihr drehen (ist darüber kein Platz, steht der Pfeil darunter; ändern Leiste
   oder Flächenbilanz ihre Höhe, rückt er mit). Nach „Ecke löschen“ bleibt der
@@ -419,7 +426,9 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   12 m × 30 m), das als Garten im Speicher liegt: Rückgängig und Wiederholen
   (Knöpfe und Tastatur, auch zweimal schnell, während die Leiste ihre Höhe
   ändert; wer danach gleich woanders hintippt oder das Handy dreht, findet
-  die runden Knöpfe gleich wieder über der Leiste), Bäume
+  die runden Knöpfe gleich wieder über der Leiste; ein Tipp oder Klick mit
+  etwas Dauer dort, wohin sie gerade gleiten, gilt der Karte; eine dabei
+  festgehaltene Pille zieht ihr Objekt genau mit), Bäume
   nacheinander (die Größe des nächsten Baums auch nach „Rückgängig“), Drehen
   (ein kleiner Zug dreht wenig – auch nachdem Leiste oder Flächenbilanz ihre
   Höhe geändert haben), Rechtecke (auch auf gedrehter Karte), neue Ecken und
@@ -434,9 +443,11 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Rand-Griff); Ecken löschen ohne Versehen (zweites Entf, Doppelklick,
   festgehaltene Taste); Doppelklicks aus Gewohnheit auf Knöpfe, auf die
   Pfeile der Typen-Reihe und auf Griffe (die Karte zoomt nicht); eine Fläche
-  an ihrer ersten Ecke schließen (am Handy auch knapp daneben – bei einem
-  schmalen Weg oder Beet ist ein Tipp knapp daneben dagegen die nächste
-  Ecke); Formen ohne
+  an ihrer ersten Ecke schließen (am Handy auch knapp daneben, auch bei
+  einer L-förmigen Terrasse, einem Haus mit Versatz und einem kleinen Beet –
+  bei einem schmalen Weg oder Beet ist ein Tipp knapp daneben dagegen die
+  nächste Ecke, am kleinsten Handy ganz nah daneben ein Hinweis statt eines
+  stillen Dreiecks); Formen ohne
   Fläche und Tipps zu nah an der vorigen Ecke (mit Hinweis); was ein Tipp
   neben einer Linie wählt; „Automatisch erfassen“, während schon gezeichnet
   wird (die Antwort des Katasters ist dabei nachgestellt); ein Zaun an jeder
