@@ -44,26 +44,48 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   „über Kreuz“ angetippt, verbindet der Editor sie der Reihe nach (mit
   Hinweis). Bäume als Kreis (Mittelpunkt + Radius): Das Werkzeug bleibt
   gewählt, jeder Tipp setzt den nächsten Baum, so groß wie der zuletzt
-  gesetzte; „Fertig“ beendet das Setzen. Zaun und Hecke als Linie: Punkte
-  antippen, „Linie fertig“ (Speicherform `art: "linie"`, offene Punktfolge).
+  gesetzte (auch nach „Rückgängig“); „Fertig“ beendet das Setzen. In einer
+  engen Reihe zählt jeder Tipp – auch einer auf den Griffen des eben
+  gesetzten Baums. Zaun und Hecke als Linie: Punkte antippen, „Linie fertig“
+  (Speicherform `art: "linie"`, offene Punktfolge).
+- Beim Zeichnen zoomt ein Doppeltipp die Karte nicht; ein Tipp (fast) auf den
+  zuletzt gesetzten Punkt oder Baum zählt nicht (ein versehentlicher
+  Doppeltipp setzt also nichts doppelt). Was keine Fläche ergibt, wird nicht
+  angelegt – ein „Rechteck“ aus zwei Tipps auf gleicher Höhe, eine Fläche aus
+  Ecken auf einer Linie; die Leiste sagt dann, was zu tun ist.
 - Bearbeiten: Objekt antippen → ziehbare Griffe als native MapLibre-Marker:
   Ecken verschieben (ein Rechteck bleibt dabei ein Rechteck), an den kleinen
   Punkten zwischen zwei Ecken eine neue Ecke herausziehen, eine Ecke antippen
   und „Ecke löschen“, bei Bäumen den Radius ändern, eine Fläche am Pfeil über
-  ihr drehen. Das Etikett mit Fläche, Durchmesser oder Länge ist zugleich der
-  Griff zum Verschieben (eine „Pille“). Eine Linie trifft auch ein Tipp knapp
-  daneben. Rote Knöpfe für Abbrechen/Löschen.
+  ihr drehen (ist darüber kein Platz, steht der Pfeil darunter). Nach „Ecke
+  löschen“ bleibt der Knopf ausgegraut an seinem Platz, bis die nächste Ecke
+  angetippt ist: Ein zweiter Klick oder ein zweites Entf löscht nie die ganze
+  Fläche. Das Etikett mit Fläche, Durchmesser oder Länge ist zugleich der
+  Griff zum Verschieben (eine „Pille“); bei einer Linie steht es neben ihr –
+  bei einer geraden zur Mitte des Grundstücks hin (ein Zaun an der Grenze hat
+  es innen) –, aber nie unter der Werkzeugleiste, den runden Knöpfen oder der
+  Flächenbilanz: Ist dort kein Platz, kommt es auf die andere Seite. Eine
+  Linie trifft auch ein Tipp knapp daneben – liegt
+  dort ein Beet oder Baum, gilt dieser, außer der Tipp trifft die Linie fast
+  genau. Rote Knöpfe für Abbrechen/Löschen.
 - Typ und Name: Beim Bearbeiten steht in der Leiste eine Zeile, in der sich
   der Typ umstellen lässt (innerhalb derselben Art: aus der Terrasse wird ein
   Weg, aus der Hecke ein Zaun) und das Objekt einen Namen bekommt (höchstens
   40 Zeichen, gespeichert als `name`). Der Name steht dann auf dem Etikett,
-  z. B. „Kräuterbeet · 12 m²“.
+  z. B. „Kräuterbeet · 12 m²“ – ein langer gekürzt auf 20 Zeichen („…“).
+  Enter speichert den Namen; am Rechner bleibt man dabei im Feld (die
+  Rücktaste wirkt dann weiter auf den Namen, nicht auf das Objekt), am Handy
+  geht die Tastatur zu. Gespeichert wird der Name auch, wenn man das Feld gar
+  nicht verlässt – etwa beim Anfassen eines Griffs, beim Neuladen der Seite
+  oder beim Wechsel in eine andere App.
 - Rückgängig und Wiederholen: zwei runde Knöpfe über der Werkzeugleiste, am
   Rechner auch Strg + Z und Strg + Y. Mitten im Zeichnen nimmt „Rückgängig“
   den letzten Punkt zurück. Jeder Stand ist der ganze Plan als Text
   (`src/verlauf.js`); mit jedem Öffnen des Editors beginnt der Verlauf neu.
   Weitere Tasten: Esc beendet Zeichnen oder Bearbeiten, Entf löscht das
-  ausgewählte Objekt – oder die angetippte Ecke.
+  ausgewählte Objekt – oder die angetippte Ecke (eine festgehaltene Taste nur
+  einmal). Die Tasten wirken auch, solange das Auswahlfeld für den Typ aktiv
+  ist – nur im Namensfeld gelten sie dem Text.
 - „Restfläche als Rasen": füllt den noch freien Teil des Grundstücks
   (Grundstück minus alle anderen Flächen) mit Rasen – und dieser „Rest-Rasen“
   rechnet mit: Sobald etwas eingezeichnet, verschoben oder gelöscht wird,
@@ -80,7 +102,14 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   nicht. Am Handy ist die Karte zugeklappt (ein Tipp auf den Kopf klappt sie
   auf); im Querformat steht sie schmal in der linken Ecke, damit das
   Grundstück daneben Platz hat. Wird das Handy gedreht, passt die Karte das
-  Grundstück neu ein – außer man hat die Karte inzwischen selbst verschoben.
+  Grundstück neu ein – außer man hat die Karte inzwischen selbst verschoben
+  (das gilt für Gärten aus der Liste wie nach „Garten erfassen“). Beim
+  Einpassen bleibt unten so viel frei, wie die Werkzeugleiste beim Bearbeiten
+  braucht (mit der Zeile „Typ / Name“) – so liegt auch ein Objekt am unteren
+  Rand des Grundstücks nicht unter der Leiste. Ausnahme, noch offen: Im
+  Querformat am Handy ist die Leiste beim Bearbeiten dafür zu hoch; sie
+  verdeckt dann den Süden des Grundstücks (kommt mit der Überarbeitung der
+  Handy-Bedienung; der Test `zeichnen` vermerkt es als „HINWEIS (offen)“).
 - Stapelfolge: Objekte liegen nach Typ übereinander (Rasen unten, Bäume oben –
   `rang` in `TYPEN`). Liegen unter einem Tipp mehrere Objekte, wird das
   kleinste gewählt; so bleibt ein Baum oder Beet auf dem Rasen erreichbar.
@@ -121,6 +150,12 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
 - Pläne aus der ersten Version (Schlüssel `gruenriss:plan:…`) werden beim
   Start einmalig übernommen; das Original bleibt im Archiv
   (`gruenriss:archiv:…`). Logik und Speicherformat: `src/gaerten.js`.
+- Das Speicherformat hat eine Versionsnummer (`version`), jetzt 3 – seit es
+  Zaun und Hecke (Linien) und Namen an den Objekten gibt. Gärten und Dateien
+  der Version 2 werden weiter gelesen, gespeichert wird immer Version 3. So
+  lehnt eine ältere Fassung der App (etwa in einem Browserfenster, das seit
+  dem letzten Update offen ist) einen neueren Garten ab, statt Zaun und Hecke
+  stillschweigend wegzulassen.
 
 **Schritt 3b ist begonnen – Automatische Bestandsaufnahme:**
 
@@ -313,8 +348,14 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Wiederholen (Knöpfe und Tastatur), Bäume nacheinander, Drehen, Rechtecke
   (auch auf gedrehter Karte), neue Ecken und Ecken löschen, über Kreuz
   Gezeichnetes (auch aus Gärten von früher), Typ und Name (ein Name geht
-  nicht verloren, wenn das Feld nicht verlassen wird), Zaun und Hecke; am
-  Handy Größen, Lage und Eingabe – und das Drehen des Handys.
+  nicht verloren, wenn das Feld nicht verlassen wird – auch nicht beim
+  Neuladen oder Wechsel in eine andere App; lange Namen gekürzt), Zaun und
+  Hecke (auch mit neuem Typ oder langem Namen genau verschieben); Bäume in
+  enger Reihe und mit Doppeltipp, Ecken löschen ohne Versehen (zweites Entf,
+  Doppelklick, festgehaltene Taste), Formen ohne Fläche, was ein Tipp neben
+  einer Linie wählt; ein Zaun an jeder Grundstücksgrenze (Desktop, Handy
+  hochkant und quer); am Handy Größen, Lage und Eingabe, die höhere Leiste
+  beim Bearbeiten – und das Drehen des Handys.
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
   gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, weder
   Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche

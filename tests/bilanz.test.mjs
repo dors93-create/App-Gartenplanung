@@ -336,6 +336,10 @@ let laengen = b.linienLaengen([zaunA, baum(5, 5), hecke, zaunB, mauer]);
 pruefe("Längen je Linien-Typ zusammengezählt: Hecke 20 m, Zaun 62 m, Mauer 5 m", laengen.length === 3 && etwa(laengen.find((l) => l.typ === "zaun").meter, 62, 0.1) && etwa(laengen.find((l) => l.typ === "hecke").meter, 20, 0.1) && etwa(laengen.find((l) => l.typ === "mauer").meter, 5, 0.1), JSON.stringify(laengen));
 pruefe("… in der Reihenfolge der Typen (Hecke vor Zaun), Unbekanntes dahinter – mit Namen", laengen.map((l) => l.typ + ":" + l.name).join() === "hecke:Hecke,zaun:Zaun,mauer:mauer");
 pruefe("… ohne Linien eine leere Liste", gleich(b.linienLaengen([baum(5, 5), flaeche("haus", rechteck(0, 0, 10, 10))]), []) && gleich(b.linienLaengen([]), []));
+// Ein unbekannter Typ, der zufällig wie ein eingebauter Name von JavaScript
+// heißt (aus einer fremden Datei), ist ein unbekannter Typ wie jeder andere.
+laengen = b.linienLaengen([linie("constructor", [[0, 0], [7, 0]]), zaunA, linie("toString", [[0, 0], [0, 3]])]);
+pruefe("… auch unbekannte Typen namens „constructor“ oder „toString“ stehen mit ihrem Kürzel da (nicht als Programmcode)", laengen.map((l) => l.typ + ":" + l.name).join() === "zaun:Zaun,constructor:constructor,toString:toString" && laengen.every((l) => typeof l.name === "string") && etwa(laengen[1].meter, 7, 0.1), JSON.stringify(laengen));
 const ohneLinien = b.berechneBilanz(GRUNDSTUECK, [flaeche("haus", rechteck(0, 0, 10, 10))], 1000);
 const mitLinien = b.berechneBilanz(GRUNDSTUECK, [flaeche("haus", rechteck(0, 0, 10, 10)), zaunA, hecke], 1000);
 pruefe("Linien ändern die Flächenbilanz nicht – sie stehen nur mit ihrer Länge dabei", gleich(ohneLinien.teile, mitLinien.teile) && gleich(ohneLinien.linien, []) && mitLinien.linien.length === 2 && etwa(mitLinien.linien[1].meter, 30, 0.1), kurz(mitLinien));

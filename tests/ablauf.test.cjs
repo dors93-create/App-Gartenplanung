@@ -135,7 +135,8 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   pruefe('1 Editor: Bedienfeld darunter ist wirklich versteckt', !(await sichtbar('#gp-panel')));
   pruefe('1 Editor: Formumschalter ohne gewählten Typ versteckt', !(await sichtbar('#ed-form')));
   const chips = await page.evaluate(() => { const box = document.getElementById('ed-toolbar').getBoundingClientRect(); return [...document.querySelectorAll('.chip')].map((c) => { const r = c.getBoundingClientRect(); return { t: c.innerText.trim(), ganz: r.left >= box.left && r.right <= box.right && r.width > 0 }; }); });
-  pruefe('6 Desktop: alle 11 Typen vollständig sichtbar', chips.length === 11 && chips.every((c) => c.ganz), chips.filter((c) => !c.ganz).map((c) => c.t).join(', ') || 'alle sichtbar');
+  // 13 Typen: elf Flächen und Bäume, dazu die Linien Hecke und Zaun.
+  pruefe('6 Desktop: alle 13 Typen vollständig sichtbar', chips.length === 13 && chips.every((c) => c.ganz), chips.filter((c) => !c.ganz).map((c) => c.t).join(', ') || `alle ${chips.length} sichtbar`);
   await page.screenshot({ path: 'd2-editor.png' });
 
   await page.click('#ed-auto'); await page.waitForTimeout(5000);

@@ -256,8 +256,8 @@ pruefe("doppelt genanntes Flurstück zählt nur einmal (sonst stimmte die Fläch
 garten = g.bereinigeGarten(rohGarten({ flurstuecke: [{ id: "A", info: 5, lage: null, amtlicheFlaeche: "201", ring25832: ring, ringLngLat: ringLL, fremd: true }] }));
 pruefe("unbrauchbare Angaben eines Flurstücks werden geleert, Fremdes fällt weg", gleich(garten.flurstuecke[0], { id: "A", info: "", lage: "", amtlicheFlaeche: null, ring25832: ring }));
 garten = g.bereinigeGarten({ format: "gruenriss-garten", version: 1, flurstuecke: [{ id: "A" }] });
-pruefe("fehlende Angaben eines Gartens werden ergänzt (Name, Kennung, Datum, leerer Plan)", garten !== null && garten.name === "Mein Garten" && /^g-/.test(garten.id) && garten.version === 2 && typeof garten.geaendert === "number" && gleich(garten.objekte, []) && garten.verworfen === 0);
-pruefe("kein Garten: fremdes Format, neuere Version, Version fehlt, gar kein Objekt", g.bereinigeGarten(rohGarten({ format: "anderes" })) === null && g.bereinigeGarten(rohGarten({ version: 3 })) === null && g.bereinigeGarten(rohGarten({ version: "2" })) === null && g.bereinigeGarten(null) === null && g.bereinigeGarten([rohGarten()]) === null && g.bereinigeGarten("Garten") === null);
+pruefe("fehlende Angaben eines Gartens werden ergänzt (Name, Kennung, Datum, leerer Plan)", garten !== null && garten.name === "Mein Garten" && /^g-/.test(garten.id) && garten.version === 3 && typeof garten.geaendert === "number" && gleich(garten.objekte, []) && garten.verworfen === 0);
+pruefe("kein Garten: fremdes Format, neuere Version, Version fehlt, gar kein Objekt", g.bereinigeGarten(rohGarten({ format: "anderes" })) === null && g.bereinigeGarten(rohGarten({ version: 4 })) === null && g.bereinigeGarten(rohGarten({ version: "2" })) === null && g.bereinigeGarten(null) === null && g.bereinigeGarten([rohGarten()]) === null && g.bereinigeGarten("Garten") === null);
 pruefe("Name wird gekürzt (80 Zeichen) und von Leerzeichen am Rand befreit", g.bereinigeGarten(rohGarten({ name: "  " + "N".repeat(90) })).name === "N".repeat(80) && g.bereinigeGarten(rohGarten({ name: "   " })).name === "Mein Garten" && g.bereinigeGarten(rohGarten({ name: 5 })).name === "Mein Garten");
 
 // -------------------------------------------------------------------------
@@ -386,12 +386,26 @@ pruefe("in der Datei steht kein Feld „verworfen“; das Lesen einer Datei schr
 const reich = rohGarten({ id: "g-reich", name: "Großer Garten", geaendert: 1234567890123, flurstuecke: [flurstueck("A", { info: "Flur 26", lage: "Mozartstraße 3", amtlicheFlaeche: 2149 }), flurstueck("B", { ring25832: null })], objekte: [flaeche(ringLL, { id: "h", typ: "haus" }), flaeche(undefined, { id: "r", typ: "rasen", multi: [[ringLL, ringLL], [ringLL]] }), kreis({ id: "b" })] });
 delete reich.objekte[1].coords;
 const reichZurueck = g.ausDateiText(g.alsDateiText(g.bereinigeGarten(reich))).garten;
-pruefe("… auch mit mehreren Flurstücken, zusammengesetzter Fläche und Baum", gleich(reichZurueck, { ...reich, verworfen: 0 }), JSON.stringify(reichZurueck));
+// (reich ist ein Garten der Version 2; zurück kommt er als aktuelle Version 3)
+pruefe("… auch mit mehreren Flurstücken, zusammengesetzter Fläche und Baum", gleich(reichZurueck, { ...reich, version: 3, verworfen: 0 }), JSON.stringify(reichZurueck));
 const ohneId = rohGarten();
 delete ohneId.id;
 pruefe("Datei ohne Kennung wird abgelehnt (sonst entstünde bei jedem Laden ein weiterer Garten)", g.ausDateiText(JSON.stringify(ohneId)).fehler === "Die Datei enthält keinen lesbaren Garten." && !g.ausDateiText(JSON.stringify(ohneId)).garten && /keinen lesbaren Garten/.test(g.ausDateiText(JSON.stringify(rohGarten({ id: "" }))).fehler) && /keinen lesbaren Garten/.test(g.ausDateiText(JSON.stringify(rohGarten({ id: 7 }))).fehler));
 pruefe("Datei mit Kennung wird ein Garten mit genau dieser Kennung", g.ausDateiText(JSON.stringify(rohGarten({ id: "g-meiner" }))).garten.id === "g-meiner" && !g.ausDateiText(JSON.stringify(rohGarten({ id: "g-meiner" }))).fehler);
-pruefe("Datei aus einer neueren Version wird mit Meldung abgelehnt", /neueren Version/.test(g.ausDateiText(JSON.stringify(rohGarten({ version: 3 }))).fehler) && !g.ausDateiText(JSON.stringify(rohGarten({ version: 3 }))).garten && /neueren Version/.test(g.ausDateiText(JSON.stringify({ format: "gruenriss-garten", version: 3 })).fehler));
+pruefe("Datei aus einer neueren Version wird mit Meldung abgelehnt", /neueren Version/.test(g.ausDateiText(JSON.stringify(rohGarten({ version: 4 }))).fehler) && !g.ausDateiText(JSON.stringify(rohGarten({ version: 4 }))).garten && /neueren Version/.test(g.ausDateiText(JSON.stringify({ format: "gruenriss-garten", version: 4 })).fehler));
+// Version 3 kam mit Zaun und Hecke. Ältere Gärten und Dateien (Version 2)
+// werden weiter gelesen – gespeichert wird immer Version 3, damit eine ältere
+// Fassung von Grünriss einen Garten mit Linien ablehnt, statt die Linien
+// stillschweigend wegzulassen.
+const mitZaun = rohGarten({ id: "g-zaun", objekte: [{ id: "z", typ: "zaun", art: "linie", coords: [[8.28, 51.84], [8.2802, 51.84]] }] });
+const ausV2 = g.ausDateiText(JSON.stringify(mitZaun));
+pruefe("Garten und Datei der Version 2 werden weiter gelesen (samt Linie)", !!g.bereinigeGarten(mitZaun) && !!ausV2.garten && ausV2.garten.objekte.length === 1 && ausV2.garten.objekte[0].art === "linie", JSON.stringify(ausV2.fehler || ""));
+pruefe("… gespeichert und gesichert wird als Version 3", g.speichereGarten(ausV2.garten) === true && JSON.parse(speicher.get(GARTEN + "g-zaun")).version === 3 && JSON.parse(g.alsDateiText(ausV2.garten)).version === 3);
+g.loescheGarten("g-zaun");
+// Linie und Baum mit Namen: als Datei sichern und wieder laden.
+const mitNamen = rohGarten({ id: "g-namen", objekte: [{ id: "h", typ: "hecke", art: "linie", coords: [[8.28, 51.84], [8.2802, 51.8401], [8.2804, 51.84]], name: "Thujahecke" }, { id: "b", typ: "baum", art: "kreis", center: [8.2801, 51.8401], radius: 2.5, name: "Apfelbaum" }] });
+const namenZurueck = g.ausDateiText(g.alsDateiText(g.bereinigeGarten(mitNamen))).garten;
+pruefe("Hecke und Baum mit Namen: als Datei gesichert und wieder geladen – dieselben Objekte samt Namen", !!namenZurueck && gleich(namenZurueck.objekte, mitNamen.objekte) && namenZurueck.version === 3, JSON.stringify(namenZurueck && namenZurueck.objekte));
 pruefe("kaputter Text wird mit Meldung abgelehnt", /nicht lesen/.test(g.ausDateiText("kein json").fehler) && /nicht lesen/.test(g.ausDateiText(text.slice(0, text.length / 2)).fehler) && /nicht lesen/.test(g.ausDateiText("").fehler));
 pruefe("fremde Datei wird mit Meldung abgelehnt", /keine Garten-Datei/.test(g.ausDateiText('{"a":1}').fehler) && /keine Garten-Datei/.test(g.ausDateiText("[1,2]").fehler) && /keine Garten-Datei/.test(g.ausDateiText("null").fehler) && /keine Garten-Datei/.test(g.ausDateiText('"Garten"').fehler));
 pruefe("Datei ohne brauchbares Flurstück oder ohne Versionsangabe enthält keinen lesbaren Garten", /keinen lesbaren Garten/.test(g.ausDateiText(JSON.stringify({ format: "gruenriss-garten", version: 2 })).fehler) && /keinen lesbaren Garten/.test(g.ausDateiText(JSON.stringify(rohGarten({ flurstuecke: [] }))).fehler) && /keinen lesbaren Garten/.test(g.ausDateiText(JSON.stringify(rohGarten({ version: undefined }))).fehler));
@@ -434,7 +448,7 @@ pruefe("löschen entfernt den Garten", g.ladeGarten(neu.id) === null);
 // -------------------------------------------------------------------------
 pruefe("findeGartenFuer gibt es nicht mehr (ersetzt durch sucheGaertenFuer)", !("findeGartenFuer" in g) && typeof g.sucheGaertenFuer === "function");
 const erwartet = ["alleGaerten", "alsDateiText", "alsGespeichertesFlurstueck", "ausDateiText", "bereinigeGarten", "dateiName", "flaecheVon", "freierName", "ladeGarten", "loescheGarten", "neuerGarten", "pruefeObjekte", "speichereGarten", "sucheGaertenFuer", "uebernehmeAltePlaene"];
-pruefe("alle Funktionen, die die Oberfläche braucht, sind vorhanden", erwartet.every((name) => typeof g[name] === "function") && g.FORMAT_NAME === "gruenriss-garten" && g.FORMAT_VERSION === 2, erwartet.filter((name) => typeof g[name] !== "function").join(", "));
+pruefe("alle Funktionen, die die Oberfläche braucht, sind vorhanden", erwartet.every((name) => typeof g[name] === "function") && g.FORMAT_NAME === "gruenriss-garten" && g.FORMAT_VERSION === 3, erwartet.filter((name) => typeof g[name] !== "function").join(", "));
 
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);
 process.exit(bad ? 1 : 0);

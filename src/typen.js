@@ -40,9 +40,15 @@ export const TYPEN = {
   zaun: { name: "Zaun", art: "linie", rang: 6, gruppe: null, farbe: "#7a5a3c", rand: "#5b422b", breite: 3 },
 };
 
-// Kennen wir den Typ dieses Objekts? (Aus einer fremden Datei kann auch ein
-// unbekannter kommen.)
-const istBekannt = (o) => Object.prototype.hasOwnProperty.call(TYPEN, o.typ);
+// Kennen wir diesen Typ? (Aus einer fremden Datei kann auch ein unbekannter
+// kommen.) Gefragt wird nur nach den Typen oben in der Liste – ein Kürzel wie
+// „constructor“ ist zwar jedem JavaScript-Objekt bekannt, aber kein Typ.
+export const istBekannterTyp = (typ) => Object.prototype.hasOwnProperty.call(TYPEN, typ);
+const istBekannt = (o) => istBekannterTyp(o.typ);
+
+// Der Name eines Typs, z. B. „Terrasse“. Ein unbekannter Typ heißt so, wie
+// er in der Datei steht.
+export const typNameVon = (typ) => (istBekannterTyp(typ) ? TYPEN[typ].name : String(typ));
 
 // Rang eines Objekts (unbekannte Typen landen in der Mitte).
 export const rangVon = (o) => (istBekannt(o) ? TYPEN[o.typ].rang : 2);

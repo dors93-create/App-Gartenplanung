@@ -209,7 +209,8 @@ async function suchAttrappe(page, protokoll) {
     if (!/Flurstück gewählt/.test(await text('#gp-text'))) { await page.waitForTimeout(700); await page.mouse.click(klick[0], klick[1] + 40); await page.waitForTimeout(3500); }
     await page.click('#gp-aktion'); await page.waitForTimeout(700); await page.click('#gp-aktion'); await page.waitForTimeout(600);
     const chips = await page.evaluate(() => { const box = document.getElementById('ed-toolbar').getBoundingClientRect(); return [...document.querySelectorAll('.chip')].filter((c) => { const r = c.getBoundingClientRect(); return r.width > 0 && r.left >= box.left && r.right <= box.right; }).length; });
-    pruefe(`Typen: Desktop-Fenster ${w}x${h} zeigt alle 11`, chips === 11, 'sichtbar: ' + chips);
+    // 13 Typen: elf Flächen und Bäume, dazu die Linien Hecke und Zaun.
+    pruefe(`Typen: Desktop-Fenster ${w}x${h} zeigt alle 13`, chips === 13, 'sichtbar: ' + chips);
     await page.screenshot({ path: `n2-fenster-${w}x${h}.png` });
     await page.click('#ed-close'); await page.waitForTimeout(300);
   }
@@ -242,7 +243,8 @@ async function suchAttrappe(page, protokoll) {
   await p.tap('#gp-aktion'); await p.waitForTimeout(700); await p.tap('#gp-aktion'); await p.waitForTimeout(700);
   const pfeil = () => p.evaluate(() => { const c = document.getElementById('ed-chips'); const a = getComputedStyle(c, '::after'); const b = getComputedStyle(c, '::before'); return { rechts: a.display !== 'none' ? a.content : '-', links: b.display !== 'none' ? b.content : '-', scrollWidth: c.scrollWidth, scrollLeft: Math.round(c.scrollLeft) }; });
   const start = await pfeil();
-  pruefe('Handy: am Anfang der Reihe steht rechts der Pfeil, links keiner', /›/.test(start.rechts) && start.links === '-' && start.scrollWidth === 1083, JSON.stringify(start));
+  // (1264 px: alle 13 Typen in einer Reihe – breiter als das Handy, also wischbar.)
+  pruefe('Handy: am Anfang der Reihe steht rechts der Pfeil, links keiner', /›/.test(start.rechts) && start.links === '-' && start.scrollWidth === 1264, JSON.stringify(start));
   // Zeichnung beginnen, dann auf den rechten Pfeil tippen: blättert, wählt nichts, Zeichnung bleibt
   await p.tap('.chip[data-typ="haus"]'); await p.waitForTimeout(400);
   for (const [dx, dy] of [[40, -150], [90, -150], [90, -110]]) { await p.touchscreen.tap(vp.width / 2 + dx, vp.height / 2 + dy); await p.waitForTimeout(700); }
@@ -258,8 +260,8 @@ async function suchAttrappe(page, protokoll) {
   await p.evaluate(() => { const c = document.getElementById('ed-chips'); c.scrollLeft = c.scrollWidth; }); await p.waitForTimeout(400);
   const ende = await pfeil();
   pruefe('Handy: am Ende steht nur links der Pfeil', ende.rechts === '-' && /‹/.test(ende.links), JSON.stringify(ende));
-  await p.tap('.chip[data-typ="baum"]'); await p.waitForTimeout(600);
-  pruefe('Handy: letzter Chip am rechten Rand lässt sich antippen (Baum aktiv)', await p.evaluate(() => document.querySelector('.chip[data-typ="baum"]').classList.contains('is-active')));
+  await p.tap('.chip[data-typ="zaun"]'); await p.waitForTimeout(600);
+  pruefe('Handy: letzter Chip am rechten Rand lässt sich antippen (Zaun aktiv)', await p.evaluate(() => document.querySelector('#ed-chips .chip:last-child').dataset.typ === 'zaun' && document.querySelector('.chip[data-typ="zaun"]').classList.contains('is-active')));
   await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(600);
   const quer = await p.evaluate(() => getComputedStyle(document.getElementById('ed-chips')).flexWrap);
   pruefe('Handy quer: weiterhin eine wischbare Reihe', quer === 'nowrap', quer);

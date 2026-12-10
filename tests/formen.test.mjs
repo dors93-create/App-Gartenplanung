@@ -86,6 +86,12 @@ pruefe("Richtung: Osten ist 0°, Norden 90°, Westen 180°", etwa(grad(f.richtun
   pruefe("… seine erste Seite liegt waagerecht auf dem Bildschirm (30° von Osten nach Süden)", etwa(Math.abs(ersteSeite), 30, 0.01) || etwa(Math.abs(ersteSeite), 150, 0.01), z(ersteSeite, 2) + "°");
   const rueckwaerts = f.rechteckAus(c, a);
   pruefe("… von rechts oben nach links unten gezogen entsteht dasselbe Rechteck", f.istRechteck(rueckwaerts) && etwa(m.ringFlaeche(rueckwaerts), m.ringFlaeche(r), 0.001) && gleich(rueckwaerts[0], c) && gleich(rueckwaerts[2], a), z(m.ringFlaeche(rueckwaerts)) + " m²");
+  // Liegen beide Tipps auf gleicher Höhe (oder aufeinander), hat das Rechteck
+  // keine Fläche. Der Editor lässt einen solchen zweiten Tipp deshalb gar
+  // nicht erst zu; rechnen lässt es sich trotzdem – ohne Fehlwerte.
+  const flach = f.rechteckAus(a, [c[0], a[1]]);
+  const aufeinander = f.rechteckAus(a, a);
+  pruefe("… liegen beide Tipps auf gleicher Höhe oder aufeinander: ein Rechteck ohne Fläche, aber ohne Fehlwerte", [flach, aufeinander].every((q) => q.length === 5 && q.flat().every(Number.isFinite) && m.ringFlaeche(q) < 0.01), z(m.ringFlaeche(flach)) + " / " + z(m.ringFlaeche(aufeinander)) + " m²");
 }
 pruefe("Kein Rechteck: Dreieck, schiefes Viereck, Raute, Fünfeck, Unsinn", !f.istRechteck(ring([0, 0], [5, 0], [0, 5])) && !f.istRechteck(ring([0, 0], [8, 0], [9, 6], [0, 6])) && !f.istRechteck(ring([0, 0], [4, 3], [0, 6], [-4, 3])) && !f.istRechteck(haus) && !f.istRechteck(null) && !f.istRechteck([]));
 pruefe("Ein gedrehtes Rechteck ist ein Rechteck – ein um 5 cm verzogenes nicht", f.istRechteck(f.drehe(ring([0, 0], [8, 0], [8, 6], [0, 6]), punkt(4, 3), 0.7)) && !f.istRechteck(ring([0, 0], [8, 0], [8.05, 6], [0, 6])));
@@ -165,6 +171,12 @@ pruefe("Ein gedrehtes Rechteck ist ein Rechteck – ein um 5 cm verzogenes nicht
   // Doppelt angetippte Ecke (Doppeltipp): bringt nichts durcheinander.
   const doppelt = [punkt(0, 4), punkt(10, 4), punkt(10, 4), punkt(0, 0), punkt(10, 0)];
   pruefe("Eine doppelt angetippte Ecke stört nicht", kreuzungen(f.entwirre(doppelt)) === 0 && f.entwirre(doppelt).length === 5);
+  // Alle Ecken auf einer Linie (auch durcheinander angetippt): Entwirren hält
+  // an, alle Ecken bleiben – eine Fläche wird es trotzdem nicht (der Editor
+  // meldet das, siehe „Fläche fertig“).
+  const aufEinerLinie = [punkt(0, 0), punkt(10, 0), punkt(5, 0), punkt(2, 0)];
+  const geordnet = f.entwirre(aufEinerLinie);
+  pruefe("Ecken auf einer Linie: Entwirren hält an, alle Ecken bleiben, die Fläche bleibt null", geordnet.length === 4 && aufEinerLinie.every((p) => geordnet.some((q) => gleich(p, q))) && m.ringFlaeche(alsRing(geordnet)) < 0.01, z(m.ringFlaeche(alsRing(geordnet))) + " m²");
 }
 
 // -------------------------------------------------------------------------

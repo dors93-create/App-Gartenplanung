@@ -7,9 +7,9 @@
 //
 //   gruenriss:garten:<id>   der Garten selbst (Aufbau siehe unten)
 //
-// Aufbau eines Gartens (FORMAT_VERSION 2):
+// Aufbau eines Gartens (FORMAT_VERSION 3):
 //   {
-//     format: "gruenriss-garten", version: 2,
+//     format: "gruenriss-garten", version: 3,
 //     id, name, geaendert (Zeitstempel in Millisekunden),
 //     flurstuecke: [{ id, info, lage, amtlicheFlaeche, ring25832 }],
 //     objekte: [ … so, wie der Editor sie anlegt … ]
@@ -35,7 +35,16 @@
 // =========================================================================
 
 export const FORMAT_NAME = "gruenriss-garten";
-export const FORMAT_VERSION = 2;
+// Die Versionen des Formats:
+//   2  Gärten mit Flächen und Bäumen
+//   3  dazu Linien (Zaun, Hecke) und Namen an den Objekten
+// Gelesen wird jede Version bis zur aktuellen; gespeichert wird immer die
+// aktuelle. Wozu die neue Nummer? Eine ältere Fassung von Grünriss – etwa in
+// einem Browserfenster, das seit dem letzten Update offen ist – kennt keine
+// Linien: Sie ließe sie beim Lesen weg und hätte sie beim nächsten Speichern
+// verloren. Einen Garten mit höherer Nummer lehnt sie dagegen ab und lässt
+// ihn unverändert.
+export const FORMAT_VERSION = 3;
 
 const PRAEFIX = "gruenriss:garten:";
 const PRAEFIX_ALT = "gruenriss:plan:"; // Pläne der ersten Version

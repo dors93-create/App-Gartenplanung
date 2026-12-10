@@ -738,14 +738,15 @@ function passeKarteEin(parcels) {
 
   const breite = map.getContainer().clientWidth;
   const hoehe = map.getContainer().clientHeight;
-  const leiste = document.getElementById("ed-toolbar");
 
   // Diese Ränder des Bilds bleiben in jedem Fall frei – unten so viel, wie
   // die Werkzeugleiste braucht, samt den beiden runden Knöpfen („Rückgängig“,
-  // „Wiederholen“), die über ihrer rechten Ecke schweben (gut 50 px).
+  // „Wiederholen“), die über ihrer rechten Ecke schweben (gut 50 px). Höchstens
+  // aber gut die Hälfte des Bilds – sonst bliebe für das Grundstück kaum
+  // Platz (Handy im Querformat).
   const raender = {
     top: 40,
-    bottom: Math.min((leiste ? leiste.offsetHeight : 0) + 60, hoehe * 0.55),
+    bottom: Math.min(leistenHoeheBeimBearbeiten() + 60, hoehe * 0.55),
     left: 30,
     right: 30,
   };
@@ -780,6 +781,23 @@ function passeKarteEin(parcels) {
   // Passt das Grundstück gar nicht aufs Bild, wenigstens seine Mitte zeigen.
   map.jumpTo(kamera || { center: rahmen.getCenter(), zoom: ADDRESS_ZOOM });
   eingepasst = parcels;
+}
+
+// Wie hoch die Werkzeugleiste des Editors wird, sobald ein Objekt ausgewählt
+// ist: Dann kommt die Zeile „Typ / Name“ dazu. So viel Platz bekommt sie beim
+// Einpassen gleich – sonst lägen die Griffe eines Objekts am unteren Rand des
+// Grundstücks beim Bearbeiten unter der Leiste. (Gemessen wird mit der Zeile,
+// die dafür kurz eingeblendet wird. Der Browser zeichnet dazwischen nicht –
+// zu sehen ist davon nichts.)
+function leistenHoeheBeimBearbeiten() {
+  const leiste = document.getElementById("ed-toolbar");
+  if (!leiste) return 0;
+  const zeile = document.getElementById("ed-eigenschaften");
+  const warVersteckt = !!zeile && zeile.hidden;
+  if (warVersteckt) zeile.hidden = false;
+  const hoehe = leiste.offsetHeight;
+  if (warVersteckt) zeile.hidden = true;
+  return hoehe;
 }
 
 // Wird das Handy gedreht (oder das Fenster größer oder kleiner), passt die
@@ -911,6 +929,11 @@ async function oeffneGarten(id) {
 function starteEditor(parcels, garten, gleichSpeichern = false) {
   gaertenOffen = false;
   editor.starten(parcels, garten, gleichSpeichern);
+  // Die Karte bleibt, wo sie ist (dort hat man eben das Grundstück
+  // gewählt). Wird das Handy aber gedreht, bevor man sie selbst bewegt,
+  // passt sie das Grundstück neu ein – wie bei einem Garten aus der Liste
+  // (siehe passeKarteEin).
+  eingepasst = parcels;
 }
 
 // „1 Flurstück“ bzw. „3 Flurstücke“.

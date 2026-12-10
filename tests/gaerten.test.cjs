@@ -333,7 +333,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
       verzeiheAussetzer(page); await page.waitForTimeout(2000);
     }
     let g = await page.gaerten();
-    pruefe('B Mit dem ersten Objekt wird der Garten gespeichert (Name = amtliche Lage, Umriss, Objekte)', g.length === 1 && g[0].format === 'gruenriss-garten' && g[0].version === 2 && g[0].name === 'Mozartstraße 3' && g[0].flurstuecke.length === 1 && g[0].flurstuecke[0].id === ID_A && g[0].flurstuecke[0].ring25832.length >= 4 && g[0].flurstuecke[0].amtlicheFlaeche === 2149 && g[0].objekte.length === 8, g.length ? `${g[0].name} | ${g[0].objekte.length} Objekte | amtlich ${g[0].flurstuecke[0].amtlicheFlaeche} m²` : 'kein Garten');
+    pruefe('B Mit dem ersten Objekt wird der Garten gespeichert (Name = amtliche Lage, Umriss, Objekte)', g.length === 1 && g[0].format === 'gruenriss-garten' && g[0].version === 3 && g[0].name === 'Mozartstraße 3' && g[0].flurstuecke.length === 1 && g[0].flurstuecke[0].id === ID_A && g[0].flurstuecke[0].ring25832.length >= 4 && g[0].flurstuecke[0].amtlicheFlaeche === 2149 && g[0].objekte.length === 8, g.length ? `${g[0].name} | ${g[0].objekte.length} Objekte | amtlich ${g[0].flurstuecke[0].amtlicheFlaeche} m²` : 'kein Garten');
     pruefe('B Alte Schlüssel werden nicht mehr geschrieben', (await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('gruenriss:plan:')).length)) === 0);
     const gartenName = g[0].name;
     await setzeBaum(page);
@@ -835,7 +835,10 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
       const imEintrag = stelle[0] > r.x && stelle[0] < r.x + r.width && stelle[1] > r.y && stelle[1] < r.y + r.height;
       await p.touchscreen.tap(stelle[0], stelle[1]); await warte(120); await p.touchscreen.tap(stelle[0], stelle[1]);
       await p.warteAufEditor(); await p.waitForTimeout(800);
-      pruefe('N Handy: Doppeltipp auf den Listeneintrag öffnet den Garten, ohne zu zoomen und ohne ein Objekt auszuwählen', imEintrag && (await p.sichtbar('#ed-toolbar')) && gleicheLage(einfach, await p.etiketten()) && (await p.anzahl('.ed-griff')) === 0 && !(await p.sichtbar('#ed-delete')), `Griffe ${await p.anzahl('.ed-griff')}, „Löschen“ sichtbar: ${await p.sichtbar('#ed-delete')}`);
+      const doppelt = await p.etiketten();
+      // (Bei einer Abweichung nennt die Meldung die erste verschobene Beschriftung.)
+      const erste = doppelt.findIndex((q, i) => !einfach[i] || Math.abs(q[0] - einfach[i][0]) > 1 || Math.abs(q[1] - einfach[i][1]) > 1);
+      pruefe('N Handy: Doppeltipp auf den Listeneintrag öffnet den Garten, ohne zu zoomen und ohne ein Objekt auszuwählen', imEintrag && (await p.sichtbar('#ed-toolbar')) && gleicheLage(einfach, doppelt) && (await p.anzahl('.ed-griff')) === 0 && !(await p.sichtbar('#ed-delete')), `im Eintrag: ${imEintrag}, Etiketten ${einfach.length} / ${doppelt.length}${erste >= 0 ? `, Nr. ${erste + 1}: ${einfach[erste]} / ${doppelt[erste]}` : ', gleiche Lage'}, Griffe ${await p.anzahl('.ed-griff')}, „Löschen“ sichtbar: ${await p.sichtbar('#ed-delete')}`);
     }
 
     // ---- Rückfrage am Handy: nur eines der beiden Flurstücke gewählt ----
@@ -852,17 +855,53 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     pruefe('N Handy: „Garten unverändert öffnen“ zeigt den Garten mit seinen beiden Flurstücken, Speicher unverändert', (await p.sichtbar('#ed-toolbar')) && !(await p.frage()).offen && (await p.seiten()) === 16 && (await p.objekte()) === 10 && (await p.speicher()) === vorher, `Seiten ${await p.seiten()}, Objekte ${await p.objekte()}`);
     await p.screenshot({ path: 'g6-handy-nach-rueckfrage.png' });
 
+    // ---- Nach „Garten erfassen“ das Handy drehen ----
+    // Wer das Handy dreht, bevor er die Karte selbst bewegt hat, bekommt das
+    // Grundstück neu eingepasst – auch bei einem Garten, der über „Garten
+    // erfassen“ geöffnet wurde (früher nur bei einem aus der Liste).
+    const lageDerSeiten = () => p.evaluate(() => {
+      const rahmen = (s) => { const e = document.querySelector(s); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; };
+      const leiste = rahmen('#ed-toolbar'); const bilanz = rahmen('#bilanz');
+      const ueber = (a, b) => !!a && !!b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const seiten = [...document.querySelectorAll('.masslabel:not(.masslabel--wert):not(.masslabel--flaeche)')].map((m) => m.getBoundingClientRect());
+      return { seiten: seiten.length, ausserhalb: seiten.filter((q) => q.left < 0 || q.top < 0 || q.right > innerWidth || q.bottom > innerHeight).length, unterLeiste: seiten.filter((q) => ueber(q, leiste)).length, unterBilanz: seiten.filter((q) => ueber(q, bilanz)).length };
+    });
+    await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(1200);
+    const gedrehtQuer = await lageDerSeiten();
+    await p.screenshot({ path: 'g6b-handy-quer-nach-erfassen.png' });
+    await p.setViewportSize({ width: bild.width, height: bild.height }); await p.waitForTimeout(1200);
+    const gedrehtHoch = await lageDerSeiten();
+    pruefe('N Handy: Nach „Garten erfassen“ quer und wieder hochkant gedreht – das Grundstück wird jedes Mal neu eingepasst (ganz im Bild, nicht unter Leiste oder Bilanz)', [gedrehtQuer, gedrehtHoch].every((l) => l.seiten === 16 && l.ausserhalb === 0 && l.unterLeiste === 0 && l.unterBilanz === 0), JSON.stringify({ quer: gedrehtQuer, hoch: gedrehtHoch }));
+
     // ---- Handy quer: Die Liste liegt dort, wo gleich die Werkzeugleiste erscheint ----
     // Der zweite Tipp eines Doppeltipps träfe dort einen Knopf der Leiste
-    // (z. B. „Schließen“). Er kommt erst an, wenn die Karte den Garten
-    // gezeichnet hat – und darf trotzdem nicht zählen.
+    // (einen Typ oder „Schließen“). Er kommt erst an, wenn die Karte den Garten
+    // gezeichnet hat – und darf trotzdem nicht zählen. Welche Knöpfe unter der
+    // Liste liegen, hängt vom Aufbau der Leiste ab – darum wird es gemessen:
+    // „Schließen“ zuerst (das wäre am ärgerlichsten), dann die Typen der Reihe
+    // nach, und zwar nur die ganz sichtbaren (nicht unter den Blätter-Pfeilen
+    // am Rand der Reihe); höchstens zwei Stellen.
     await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(600);
-    const knoepfe = [['„Haus“', await p.mitte('.chip[data-typ="haus"]')], ['„Schließen“', await p.mitte('#ed-close')]];
+    const kandidaten = await p.evaluate(() => {
+      const reihe = document.getElementById('ed-chips').getBoundingClientRect();
+      const mitte = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]; };
+      const liste = [];
+      const zu = document.getElementById('ed-close');
+      if (zu.getClientRects().length) liste.push(['„Schließen“', mitte(zu)]);
+      for (const c of document.querySelectorAll('#ed-chips .chip')) {
+        const r = c.getBoundingClientRect();
+        if (r.left >= reihe.left + 30 && r.right <= reihe.right - 30) liste.push([`„${c.textContent.trim()}“`, mitte(c)]);
+      }
+      return liste;
+    });
     await p.reload(); await p.waitForTimeout(1500);
+    const knoepfe = [];
+    for (const [name, [x, y]] of kandidaten) {
+      // Nur Stellen, an denen in der Liste etwas liegt, das den Garten öffnet.
+      if (knoepfe.length < 2 && (await p.evaluate(([px, py]) => { const e = document.elementFromPoint(px, py); return !!e && !!e.closest('.garten__oeffnen, .garten__aktion--weiter'); }, [x, y]))) knoepfe.push([name, [x, y]]);
+    }
     const ergebnis = [];
     for (const [name, [x, y]] of knoepfe) {
-      // Nur Stellen, an denen in der Liste etwas liegt, das den Garten öffnet.
-      if (!(await p.evaluate(([px, py]) => { const e = document.elementFromPoint(px, py); return !!e && !!e.closest('.garten__oeffnen, .garten__aktion--weiter'); }, [x, y]))) continue;
       await p.touchscreen.tap(x, y); await warte(120); await p.touchscreen.tap(x, y);
       await p.warteAufEditor(); await p.waitForTimeout(800);
       ergebnis.push({ name, offen: await p.sichtbar('#ed-toolbar'), werkzeug: await p.evaluate(() => (document.querySelector('.chip.is-active') || { dataset: {} }).dataset.typ || '') });

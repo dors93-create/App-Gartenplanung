@@ -35,7 +35,7 @@
 // =========================================================================
 
 import polygonClipping from "polygon-clipping";
-import { GRUPPEN, TYPEN, gruppeVon, rangVon } from "./typen.js";
+import { GRUPPEN, TYPEN, gruppeVon, rangVon, typNameVon } from "./typen.js";
 // Längen von Zaun und Hecke: gemessen wie die Etiketten auf der Karte.
 import { linienLaenge } from "./messen.js";
 
@@ -296,7 +296,7 @@ export function linienLaengen(objekte) {
   const platz = (typ) => (reihenfolge.includes(typ) ? reihenfolge.indexOf(typ) : reihenfolge.length);
   return [...summen.keys()]
     .sort((a, b) => platz(a) - platz(b))
-    .map((typ) => ({ typ, name: TYPEN[typ] ? TYPEN[typ].name : typ, meter: summen.get(typ) }));
+    .map((typ) => ({ typ, name: typNameVon(typ), meter: summen.get(typ) }));
 }
 
 // Misst, wie viel vom Grundstück jede Gruppe bedeckt. Rückgabe: je Gruppe die
