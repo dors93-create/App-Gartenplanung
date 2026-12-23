@@ -38,6 +38,18 @@ function nachUtm(p) {
   return [p[0] * 111320 * Math.cos((p[1] * Math.PI) / 180), p[1] * 111320];
 }
 
+// Der umgekehrte Weg: Punkt [ostwert, nordwert] in Metern (UTM32, EPSG:25832)
+// -> [lng, lat] in Grad für die Karte. Gebraucht, wo Formen in Metern
+// entstehen und auf die Karte sollen – etwa die Funde des Höhenmodells
+// (vorschlaege.js). Es ist genau dieselbe Umrechnung wie
+// proj4("EPSG:25832", "EPSG:4326", [ost, nord]) in bestand.js (dort steht
+// sie bisher als eigene Zeile), nur mit dem einmal angelegten Umrechner von
+// oben – schneller bei vielen Punkten.
+export function nachLngLat(p) {
+  const [lng, lat] = umrechner.inverse([p[0], p[1]]);
+  return [lng, lat];
+}
+
 // Abstand zweier Punkte [lng,lat] in Metern.
 export function abstandMeter(a, b) {
   const [e1, n1] = nachUtm(a);

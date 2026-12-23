@@ -1,0 +1,10 @@
+GetFeatureInfo results:
+
+Layer 'nw_ndom_info'
+  Feature 13683: 
+    Rechtswert = '373000'
+    Hochwert = '5757000'
+    BEZEICHNER = '32373_5757'
+    Kachelname = 'ndom50_32373_5757_1_nw_2024'
+    Aufnahmedatum DGM = '2024-03-10'
+    Aufnahmedatum bDOM = '2024-06-29'
