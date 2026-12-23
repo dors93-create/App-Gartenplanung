@@ -1005,7 +1005,9 @@ body {
   overflow-wrap: anywhere;
 }
 
-.bilanz__flaeche {
+/* Die zweite Zeile des Kopfs: die Grundstücksfläche (davor, wenn nötig, der
+   Vermerk zum Sommerbild – siehe unten bei der Luftbild-Zeile). */
+.bilanz__unterzeile {
   font-size: 13px;
   line-height: 1.3;
   color: var(--text-muted);
@@ -1044,14 +1046,15 @@ body {
 .bilanz__luftbild {
   flex: none;
   display: flex;
-  flex-wrap: wrap; /* der Hinweis (falls einer da ist) steht in einer eigenen Zeile */
   align-items: center;
-  column-gap: 8px;
-  row-gap: 2px;
+  gap: 8px;
   /* So hoch wie mit dem Knopf „Sommerbild“ (gut 30 Bildpunkte plus Abstand
      unten) – auch solange das Flugdatum noch abgefragt wird. So ändert die
      Karte ihre Höhe nicht, wenn die Antwort kommt: Das Grundstück ist dann
-     ja schon passend zu ihr eingepasst. */
+     ja schon passend zu ihr eingepasst. Auch eine Meldung nach einem Tipp
+     auf „Sommerbild“ („kein Sommerbild“) steht deshalb nicht in einer
+     eigenen Zeile darunter, sondern hinten im Text – neben dem Knopf hat er
+     Platz für zwei Zeilen. */
   min-height: 40px;
   padding: 0 14px 8px;
   font-size: 12px;
@@ -1061,12 +1064,6 @@ body {
 .bilanz__luftbild-text {
   flex: 1;
   min-width: 0; /* ein langer Text bricht um, statt die Karte zu sprengen */
-}
-/* Ein Hinweis nach einem Tipp auf „Sommerbild“ („kein Sommerbild“, „gerade
-   nicht abrufbar“): eine eigene Zeile unter Datum und Knopf. */
-.bilanz__luftbild-hinweis {
-  flex: 1 0 100%;
-  color: var(--text);
 }
 .bilanz__luftbild-knopf {
   flex: none;
@@ -1101,6 +1098,28 @@ body {
 .bilanz__luftbild-knopf:focus-visible {
   outline: 2px solid var(--accent-strong);
   outline-offset: 1px;
+}
+
+/* Zugeklappt fehlt die Luftbild-Zeile. Ist gerade das Sommerbild aus dem
+   Archiv zu sehen, sagt es deshalb der Kopf: „Sommerbild 2024 · 2.146 m²“ –
+   ohne die amtliche Fläche, damit die Zeile nicht länger wird; umbrechen
+   kann sie dann auch nicht. So behält die Karte ihre Höhe. (Die Klasse
+   „zeigt-sommerbild“ und den Text des Vermerks setzt luftbildzeile.js,
+   „ist-zugeklappt“ bilanzkarte.js.) */
+.bilanz__vermerk {
+  display: none;
+  color: var(--text);
+}
+.bilanz.ist-zugeklappt.zeigt-sommerbild .bilanz__vermerk {
+  display: inline;
+}
+.bilanz.ist-zugeklappt.zeigt-sommerbild .bilanz__amtlich {
+  display: none;
+}
+.bilanz.ist-zugeklappt.zeigt-sommerbild .bilanz__unterzeile {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Einzelheiten: Balken, Liste, Bäume */
@@ -1224,6 +1243,15 @@ body {
   .bilanz:not(.ist-zugeklappt) .bilanz__kopf {
     grid-column: 1;
     grid-row: 1;
+  }
+  /* Neben der Luftbild-Zeile bleibt dem Kopf gut die halbe Breite. Ein
+     langer Gartenname bricht darum nicht um, sondern endet mit „…“: Eine
+     zweite Zeile im Kopf nähme den Einzelheiten die Höhe weg – „Noch offen“
+     und die Bäume wären dann nur durch Rollen zu sehen. */
+  .bilanz:not(.ist-zugeklappt) .bilanz__name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .bilanz:not(.ist-zugeklappt) .bilanz__luftbild {
     grid-column: 2;

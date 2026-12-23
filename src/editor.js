@@ -276,11 +276,14 @@ const HINWEIS_AUF_EINER_LINIE = "Die Ecken liegen auf einer Linie – tippe noch
 // höchstens vier Typen, die häufigsten zuerst (bei Gleichstand in der Folge
 // unten) – so bleibt der Hinweis kurz.
 // Was danach mit dem Rest des Grundstücks geht: Wer „Rasen“ wählt, findet
-// dort den Knopf „Restfläche als Rasen“.
+// dort den Knopf „Restfläche als Rasen“. Gibt es aber schon einen Rest-Rasen
+// (angelegt, während die Antwort des Katasters noch unterwegs war), ist
+// nichts mehr offen: Er spart die Gebäude von selbst aus („mitRestRasen“).
 const HINWEIS_REST_OFFEN = "Der Rest ist noch offen – für Rasen „Rasen“ wählen.";
+const HINWEIS_REST_RASEN_SPART_AUS = "Der Rest-Rasen spart sie aus.";
 const HINWEIS_KEINE_GEBAEUDE = "Keine Gebäude im Kataster gefunden – jetzt selbst einzeichnen.";
 const FOLGE_GEBAEUDE = ["haus", "garage", "gartenhaus", "carport", "ueberdachung", "gewaechshaus"];
-function hinweisKataster(typen) {
+function hinweisKataster(typen, mitRestRasen = false) {
   if (typen.length === 0) return HINWEIS_KEINE_GEBAEUDE;
   const anzahl = new Map();
   typen.forEach((t) => anzahl.set(t, (anzahl.get(t) || 0) + 1));
@@ -293,10 +296,11 @@ function hinweisKataster(typen) {
     `${typen.length} Gebäude aus dem Kataster übernommen: ` +
     namen.join(", ") +
     (sortiert.length > 4 ? " u. a. " : ". ") +
-    HINWEIS_REST_OFFEN
+    (mitRestRasen ? HINWEIS_REST_RASEN_SPART_AUS : HINWEIS_REST_OFFEN)
   );
 }
-// Der längste dieser Hinweise (für platzFuerLeiste).
+// Der längste dieser Hinweise (für platzFuerLeiste) – ohne Rest-Rasen: „Der
+// Rest ist noch offen …“ ist länger als „Der Rest-Rasen spart sie aus.“
 const HINWEIS_KATASTER_LANG = hinweisKataster(
   ["ueberdachung", "gewaechshaus", "gartenhaus", "carport", "garage"].flatMap((t, i) => Array(6 - i).fill(t)),
 );
@@ -1571,6 +1575,7 @@ export function initEditor(map, optionen = {}) {
   // Ein Etikett an einen Punkt der Karte setzen. „versatz“ (freiwillig)
   // rückt es ein Stück zur Seite: eine Funktion, die aus Breite und Höhe des
   // Etiketts den Versatz in Bildpunkten berechnet ([rechts, unten]).
+  // Rückgabe: das Etikett (das HTML-Element).
   function massEtikett(lngLat, text, klasse, versatz) {
     const el = document.createElement("div");
     el.className = "masslabel " + (klasse || "");
@@ -1579,6 +1584,7 @@ export function initEditor(map, optionen = {}) {
     // (Erst jetzt, auf der Karte, hat das Etikett seine Größe.)
     if (versatz) marker.setOffset(versatz(el.offsetWidth, el.offsetHeight));
     massMarker.push(marker);
+    return el;
   }
 
   // Versatz für ein Etikett, das in Richtung (nx, ny) – auf dem Bildschirm,
@@ -1702,14 +1708,15 @@ export function initEditor(map, optionen = {}) {
   // dem Typ (oder dem Namen) davor, damit sie nicht wie eine Seite des
   // Grundstücks aussieht. Auch Gebäude (Haus, Garage, Carport …) nennen ihren
   // Typ, wenn sie keinen Namen haben („Garage · 36 m²“): Auf dem Luftbild
-  // sehen ihre Farben einander zum Verwechseln ähnlich.
-  function etikettText(o) {
+  // sehen ihre Farben einander zum Verwechseln ähnlich. Das aber nur, solange
+  // Platz ist (siehe typNurMitPlatz) – „nurZahl“: der Text ohne den Typ.
+  function etikettText(o, nurZahl = false) {
     if (o.art === "kreis") return mitName(o, "⌀ " + fMeter(o.radius * 2));
     if (o.art === "linie") {
       return `${o.name ? kurzName(o.name) : typName(o)} · ${fMeter(linienLaenge(o.coords))}`;
     }
     const flaeche = fQm(objektFlaeche(o));
-    if (!o.name && gruppeVon(o) === "bebaut") return `${typName(o)} · ${flaeche}`;
+    if (!o.name && gruppeVon(o) === "bebaut" && !nurZahl) return `${typName(o)} · ${flaeche}`;
     return mitName(o, flaeche);
   }
 
@@ -1800,7 +1807,15 @@ export function initEditor(map, optionen = {}) {
             groesster = p[0];
           }
         });
-        massEtikett(ringMitte(groesster), etikettText(o), "masslabel--wert");
+        const el = massEtikett(ringMitte(groesster), etikettText(o), "masslabel--wert");
+        // Ein Gebäude ohne Namen nennt seinen Typ nur, solange dafür Platz
+        // ist. Sein Etikett merkt sich deshalb beide Texte: mit Typ und nur
+        // die Zahl (siehe typNurMitPlatz).
+        const nurZahl = etikettText(o, true);
+        if (nurZahl !== el.textContent) {
+          el.dataset.mitTyp = el.textContent;
+          el.dataset.nurZahl = nurZahl;
+        }
       }
 
       // Seitenlängen nur für das ausgewählte Objekt (sonst zu unruhig). Neben
@@ -1808,6 +1823,61 @@ export function initEditor(map, optionen = {}) {
       // anderen zusammengesetzten Flächen, siehe griffeZeigen).
       if (gewaehlt) polys.forEach((p) => seitenEtiketten(p[0], !o.multi));
     });
+    typNurMitPlatz();
+  }
+
+  // Gebäude ohne Namen nennen auf ihrem Etikett den Typ („Garage · 36 m²“,
+  // siehe etikettText). Das macht das Etikett zwei- bis viermal so breit.
+  // Kleine Gebäude stehen aber oft dicht beieinander – die Garage am Haus –,
+  // und am Handy lägen ihre langen Etiketten dann übereinander: Das obere
+  // verdeckte Typ und Zahl des unteren. Deshalb steht der Typ nur dort, wo
+  // das Etikett mit ihm kein anderes Werte-Etikett überdeckt (das eines
+  // anderen Objekts oder die Pille des ausgewählten); sonst steht dort nur
+  // die Zahl. Die Pille selbst behält immer ihren vollen Text. (Das grüne
+  // Etikett mit der Fläche des Grundstücks zählt hier nicht: Die Etiketten
+  // der Objekte liegen über ihm. Ebenso wenig zählen die Seitenlängen des
+  // ausgewählten Objekts und die des Grundstücks: Sonst wechselte etwa das
+  // Etikett einer Garage am Haus bei jedem Antippen des Hauses – und beim
+  // Ziehen – zwischen „Garage · 18 m²“ und „18 m²“, und auch die Zahl allein
+  // läge dort noch auf der Seitenlänge des Hauses.)
+  // Geprüft wird an den fertigen Etiketten, in drei Schritten – so rechnet
+  // der Browser die Lage der Etiketten nur einmal neu aus, statt nach jedem
+  // einzelnen Etikett wieder:
+  //   1. Alle Gebäude-Etiketten bekommen ihren Text mit Typ.
+  //   2. Die Rahmen aller Werte-Etiketten werden gelesen.
+  //   3. Wo ein Gebäude-Etikett ein anderes überdeckt, steht nur die Zahl.
+  // Das geschieht jedes Mal, wenn die Etiketten neu gesetzt werden (siehe
+  // aktualisiereMasse), und nach dem Zoomen, Drehen oder Kippen der Karte:
+  // Dann rücken die Etiketten näher zusammen oder weiter auseinander. (Beim
+  // bloßen Verschieben bleiben ihre Abstände gleich.)
+  function typNurMitPlatz() {
+    const werte = massMarker
+      .map((m) => m.getElement())
+      .filter((el) => el.classList.contains("masslabel--wert"));
+    const gebaeude = werte.filter((el) => el.dataset.mitTyp);
+    if (gebaeude.length === 0) return;
+    // 1. Alle mit Typ …
+    gebaeude.forEach((el) => {
+      if (el.textContent !== el.dataset.mitTyp) el.textContent = el.dataset.mitTyp;
+    });
+    // 2. … die Rahmen lesen (dazu den der Pille) …
+    if (etikettGriff) werte.push(etikettGriff);
+    const rahmen = new Map(werte.map((el) => [el, el.getBoundingClientRect()]));
+    // 3. … und kürzen, was ein anderes überdeckt.
+    gebaeude.forEach((el) => {
+      const ueberdeckt = werte.some(
+        (anderes) => anderes !== el && ueberdecken(rahmen.get(el), rahmen.get(anderes)),
+      );
+      if (ueberdeckt) el.textContent = el.dataset.nurZahl;
+    });
+  }
+
+  // Überdecken sich zwei Rahmen (wie getBoundingClientRect sie liefert)? Ein
+  // leerer Rahmen – das Element ist nicht zu sehen – überdeckt nichts.
+  function ueberdecken(a, b) {
+    const leer = (r) => r.width <= 0 || r.height <= 0;
+    if (leer(a) || leer(b)) return false;
+    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   }
 
   // -----------------------------------------------------------------------
@@ -2301,6 +2371,16 @@ export function initEditor(map, optionen = {}) {
     griffSatz.nachziehen(null);
     aktualisiereMasse();
   });
+
+  // Nach dem Zoomen, Drehen oder Kippen der Karte stehen die Etiketten näher
+  // beieinander oder weiter auseinander: Ob ein Gebäude Platz für seinen Typ
+  // hat, wird dann neu entschieden (siehe typNurMitPlatz). Das gilt auch,
+  // wenn der Editor geschlossen ist – die Etiketten bleiben ja stehen. Und
+  // es gilt beim Öffnen eines Gartens aus der Liste: Dort entstehen die
+  // Etiketten, bevor die Karte auf das Grundstück springt.
+  map.on("zoomend", typNurMitPlatz);
+  map.on("rotateend", typNurMitPlatz);
+  map.on("pitchend", typNurMitPlatz);
 
   // Dasselbe, wenn die Werkzeugleiste ihre Größe ändert (ein anderer
   // Hinweis, ein Knopf mehr oder weniger – etwa nach dem Antippen einer Ecke)
@@ -2956,12 +3036,16 @@ export function initEditor(map, optionen = {}) {
       });
       // Hat jemand schon einen Rest-Rasen angelegt, während die Antwort des
       // Katasters noch unterwegs war, passt er sich beim Speichern gleich an
-      // die Gebäude an (siehe fuehreNach).
+      // die Gebäude an (siehe fuehreNach) – dann ist nichts mehr offen, und
+      // der Hinweis sagt das.
       // Gespeichert wird nur, wenn wirklich Gebäude dazukamen: Ein Garten
       // ohne jedes Objekt soll nicht in „Meine Gärten“ landen (und ein
       // gespeicherter nicht ohne Änderung neu geschrieben werden).
       if (gebaeude.length > 0) speichere();
-      einmalHinweis = hinweisKataster(gebaeude.map((g) => g.typ));
+      einmalHinweis = hinweisKataster(
+        gebaeude.map((g) => g.typ),
+        objekte.some(istRestRasen),
+      );
       // Neu zeichnen und bemaßen. Hat inzwischen jemand angefangen zu
       // zeichnen (die Antwort des Katasters kann dauern), bleibt das Werkzeug
       // samt der gesetzten Punkte, wie es ist.

@@ -86,6 +86,16 @@ const ohneGroesstes = (werte) => { const liste = flaechen(werte).map((w) => zahl
 const etwa = (a, b, spiel = 1) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= spiel;
 // Überlappen sich zwei Rechtecke { l, o, r, u }?
 const ueberlappt = (a, b) => !!a && !!b && a.l < b.r && b.l < a.r && a.o < b.u && b.o < a.u;
+// Die Regel für die Etiketten der Gebäude ohne Namen (siehe typNurMitPlatz in
+// src/editor.js): mit Typ („Garage · 62 m²“), solange das Etikett so kein
+// anderes Werte-Etikett überdeckt – sonst nur die Zahl („62 m²“). Verglichen
+// wird wie in der App: alle Gebäude mit ihrem Typ. „etiketten“: aus
+// page.werteRahmen. Rückgabe: die Etiketten, auf denen etwas anderes steht
+// (leer = alle richtig).
+const gegenTypRegel = (etiketten) => etiketten.filter((e) => e.mitTyp).map((e) => {
+  const ueberdeckt = etiketten.some((a) => a !== e && ueberlappt(e.lang, a.lang));
+  return { ist: e.text, soll: ueberdeckt ? e.nurZahl : e.mitTyp };
+}).filter((e) => e.ist !== e.soll).map((e) => `„${e.ist}“ statt „${e.soll}“`);
 
 // Die Flächenbilanz in Kurzform (für die Ausgabe) und ihre Summen.
 const kurz = (b) => `${b.name} | ${b.flaeche} | ${b.zeilen.map((z) => `${z.name} ${z.qm} ${z.prozent}`).join(', ')}${b.baeume ? ' | ' + b.baeume : ''}${b.hinweis ? ' | Hinweis: ' + b.hinweis : ''}`;
@@ -169,6 +179,21 @@ async function neueSeite(browser, optionen = {}) {
   page.rahmen = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { l: Math.round(r.left), o: Math.round(r.top), r: Math.round(r.right), u: Math.round(r.bottom), b: Math.round(r.width), h: Math.round(r.height) }; }, sel);
   // Die Etiketten der Objekte auf der Karte (Fläche bzw. Durchmesser): Text und Lage.
   page.werte = () => page.evaluate(() => [...document.querySelectorAll('.masslabel--wert')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; }));
+  // Dieselben Etiketten (samt der Pille) mit ihrem Rahmen { l, o, r, u }. Das
+  // Etikett eines Gebäudes ohne Namen kennt beide Texte: mit Typ
+  // („data-mit-typ“) und nur die Zahl („data-nur-zahl“). Für diese Etiketten
+  // steht dazu der Rahmen, den sie MIT Typ hätten („lang“) – gemessen an
+  // einer unsichtbaren Kopie an derselben Stelle. (Bei allen anderen ist
+  // „lang“ der Rahmen, wie er ist.)
+  page.werteRahmen = () => page.evaluate(() => [...document.querySelectorAll('.masslabel--wert')].filter((e) => e.getClientRects().length).map((e) => {
+    const rahmen = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, o: r.top, r: r.right, u: r.bottom }; };
+    let lang = rahmen(e);
+    if (e.dataset.mitTyp) {
+      const kopie = e.cloneNode(false); kopie.textContent = e.dataset.mitTyp; kopie.style.visibility = 'hidden';
+      e.parentNode.appendChild(kopie); lang = rahmen(kopie); kopie.remove();
+    }
+    return { text: e.textContent, mitTyp: e.dataset.mitTyp || '', nurZahl: e.dataset.nurZahl || '', rahmen: rahmen(e), lang };
+  }));
   // Die Seitenlängen auf der Karte: die Maße des Grundstücks und – für das
   // ausgewählte Objekt – die seiner Seiten. Text und Lage.
   page.seiten = () => page.evaluate(() => [...document.querySelectorAll('.masslabel')].filter((e) => !e.classList.contains('masslabel--wert') && !e.classList.contains('masslabel--flaeche') && e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; }));
@@ -673,9 +698,20 @@ async function loescheEineFlaeche(page) {
     vorher = await page.speicher();
     await page.click('.garten__oeffnen:has-text("Weit weg")'); await page.warteAufEditor(); await page.waitForTimeout(500);
     werte = await page.werte(); b = await page.bilanz();
-    // (Gebäude nennen dabei ihren Typ: „Garage · 62 m²“.)
-    const nurZahlen = werte.every((w) => /^(?:[A-Za-zÄÖÜäöüß]+ · )?(⌀ )?\d[\d.,]* m²?$/.test(w.text));
-    pruefe('M1 Garten mit einem Baum und einem Beet am anderen Ende der Welt: Er öffnet sich; jedes der 10 Etiketten trägt eine Zahl (Gebäude dazu ihren Typ), der Baum seinen Durchmesser', (await page.sichtbar('#ed-toolbar')) && werte.length === 10 && nurZahlen && werte.some((w) => w.text === '⌀ 6 m'), werte.map((w) => w.text).join(', '));
+    // Die 7 Gebäude kennen ihren Typ – genau die Typen, die im Garten stehen
+    // – und nennen ihn vor der Fläche („Garage · 62 m²“), wo das Etikett so
+    // kein anderes überdeckt; sonst steht dort nur die Zahl (am Desktop etwa
+    // beim Carport, der dicht am Gartenhaus steht). Rest-Rasen, Beet und Baum
+    // zeigen nur ihre Zahl.
+    const TYPNAME = { haus: 'Haus', garage: 'Garage', carport: 'Carport', ueberdachung: 'Überdachung', gartenhaus: 'Gartenhaus', gewaechshaus: 'Gewächshaus' };
+    const typenImGarten = haeuser.map((o) => TYPNAME[o.typ]).sort();
+    const etiketten = await page.werteRahmen();
+    const gebaeude = etiketten.filter((e) => e.mitTyp);
+    const typenAufEtiketten = gebaeude.map((e) => /^(\S+) · \d[\d.,]* m²$/.exec(e.mitTyp)).filter(Boolean).map((t) => t[1]).sort();
+    const regel = gegenTypRegel(etiketten);
+    const uebrige = etiketten.filter((e) => !e.mitTyp);
+    const nurZahl = uebrige.filter((e) => /^(⌀ )?\d[\d.,]* m²?$/.test(e.text));
+    pruefe('M1 Garten mit einem Baum und einem Beet am anderen Ende der Welt: Er öffnet sich; jedes der 10 Etiketten trägt eine Zahl – die 7 Gebäude kennen dazu ihren Typ (genau die Typen im Garten) und nennen ihn, wo ihr Etikett so kein anderes überdeckt (sonst nur die Zahl); Rest-Rasen, Beet und Baum nur die Zahl, der Baum seinen Durchmesser', (await page.sichtbar('#ed-toolbar')) && werte.length === 10 && etiketten.length === 10 && haeuser.length === 7 && gebaeude.length === 7 && JSON.stringify(typenAufEtiketten) === JSON.stringify(typenImGarten) && regel.length === 0 && uebrige.length === 3 && nurZahl.length === 3 && werte.some((w) => w.text === '⌀ 6 m'), werte.map((w) => w.text).join(', ') + ' | Typen im Garten: ' + typenImGarten.join(', ') + (regel.length ? ' | gegen die Regel: ' + regel.join(', ') : ''));
     pruefe('B2 … die Bilanz zählt den Baum und nur, was auf dem Grundstück liegt (Bebaut und Grün, zusammen 2.146 m²); das Öffnen schreibt nichts', b.name === 'Weit weg' && namen(b) === 'Bebaut – Grün' && etwa(qmVon(b, 'bebaut'), bebautAuto) && summeQm(b) === 2146 && summeProzent(b) === 100 && b.baeume === '1 Baum' && (await page.speicher()) === vorher, kurz(b));
   });
 
@@ -754,8 +790,12 @@ async function loescheEineFlaeche(page) {
     pruefe('R1 Während die Gebäude noch gesucht werden: „Restfläche als Rasen“ legt den Rest-Rasen über das ganze Grundstück', g.objekte.length === 1 && restVon(g).length === 1 && namen(b) === 'Grün' && qmVon(b, 'gruen') === 2146, kurz(b));
     await page.waitForFunction(() => /übernommen|gefunden|nicht möglich/.test(document.getElementById('ed-hint').textContent)); await page.waitForTimeout(500);
     page.katasterWarteMs = 0;
+    const hinweis = await page.text('#ed-hint');
     b = await page.bilanz(); g = (await page.gaerten())[0];
     pruefe('R1 Dann kommen die Gebäude: Es bleibt bei EINEM Rest-Rasen (demselben) – und er spart die Gebäude aus', g.objekte.length === 8 && gebaeudeAusKataster(g).length === 7 && g.objekte.filter((o) => o.typ === 'rasen').length === 1 && restVon(g).length === 1 && groesstes(await page.werte()) === rasenAuto, g.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
+    // Offen ist dann nichts mehr – die Leiste rät also nicht, „Rasen“ zu wählen
+    // (dort gäbe es jetzt keinen Knopf „Restfläche als Rasen“).
+    pruefe('R1 … die Leiste nennt die Gebäude und sagt: „Der Rest-Rasen spart sie aus.“ (nicht „Der Rest ist noch offen …“)', /^7 Gebäude aus dem Kataster übernommen: .+\. Der Rest-Rasen spart sie aus\.$/.test(hinweis), hinweis);
     pruefe('B6 … die Bilanz zeigt dasselbe wie nach „Automatisch erfassen“ und „Restfläche als Rasen“: Bebaut und Grün', namen(b) === 'Bebaut – Grün' && qmVon(b, 'bebaut') === bebautAuto && summeQm(b) === 2146 && summeProzent(b) === 100, kurz(b));
 
     // ---- Über Kreuz angetippt: Die Ecken werden der Reihe nach verbunden ----
