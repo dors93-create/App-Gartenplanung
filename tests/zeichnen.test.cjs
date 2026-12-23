@@ -86,7 +86,12 @@
 //      neben ihrem Kopf.
 //   V  „Automatisch erfassen“: Die Antwort des Katasters kommt erst, während
 //      schon gezeichnet wird – die Zeichnung bleibt (Antwort nachgestellt).
-//      Kennt das Kataster keine Gebäude, wird nichts gespeichert.
+//      Kennt das Kataster keine Gebäude, wird nichts gespeichert. Dazu die
+//      Gebäude mit Rand (bestand.js direkt gerufen, das Kataster wertet den
+//      Rahmen der Anfrage aus): Ein eigener Schuppen an der Wand des
+//      Nachbarhauses bleibt ein Gartenhaus – mit und ohne Rand, auch an
+//      einer schrägen Grenze; eine Garagenreihe über die Grenze erkennt der
+//      Rand.
 //   H  Dasselbe am Handy: Größen, Lage, Eingabe; Bäume in enger Reihe; ein
 //      Zaun an der Grundstücksgrenze; die höhere Leiste beim Bearbeiten
 //      verdeckt das Grundstück nicht; die aufgeklappte Flächenbilanz
@@ -120,7 +125,7 @@
 //      Karte selbst verschoben. Quer: ein Zaun an der Grundstücksgrenze.
 //
 // Der Test braucht kein Netz: Luftbild und Kataster sind blockiert, die
-// Adresssuche ist nachgestellt (ebenso die eine Antwort des Katasters in
+// Adresssuche ist nachgestellt (ebenso die Antworten des Katasters in
 // Teil V). Geprüft wird an einem erfundenen Grundstück (40 m × 30 m, in
 // Teil A auch 30 m × 30 m, 7 m × 30 m und 12 m × 30 m), das vorab als Garten im
 // Speicher liegt und aus „Meine Gärten“ geöffnet wird – das Kataster wird
@@ -3690,6 +3695,68 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.waitForTimeout(300);
     const k2 = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('gruenriss:garten:')));
     pruefe('V5 … und ein noch nicht gespeicherter Garten wird dabei nicht angelegt (kein leerer Garten in „Meine Gärten“)', k2.length === 0, JSON.stringify(k2));
+  });
+
+  // =======================================================================
+  // Teil 56: Gebäude aus dem Kataster mit Rand – bestand.js direkt gerufen
+  // (Desktop)
+  // =======================================================================
+  await teil(56, 'Gebäude aus dem Kataster mit Rand: Schuppen am Nachbarhaus, Garagenreihe über die Grenze (Desktop)', {}, async (page) => {
+    // Gerufen werden holeGebaeude (mit 15 m Rand, so fragt künftig der
+    // Editor für die Vorschläge) und erfasseGebaeude (ohne Rand, wie
+    // „Automatisch erfassen“ in Schritt 1) – direkt, im Browser, denn das
+    // Lesen der Antwort braucht ihn. Das Kataster ist nachgestellt und wertet
+    // den Rahmen der Anfrage aus (BBOX): Es liefert jedes Gebäude, das in
+    // ihn hineinreicht – so wie der echte Dienst.
+    // Auf dem Grundstück (40 m × 30 m): das eigene Haus, ein Schuppen
+    // (Funktion unbestimmt) innen an der Ostgrenze und ein Gebäude im Maß
+    // einer Garage (3 m × 6 m, Funktion unbestimmt) an der Südgrenze. Je
+    // 0,2 m jenseits der Grenze: das Haus des Nachbarn (an der Wand des
+    // Schuppens) und seine Garage (gleiches Maß).
+    const UNBESTIMMT = 'Nach Quellenlage nicht zu spezifizieren';
+    const welt = [
+      { oid: 'HAUS', funktion: 'Wohngebäude', x0: 5, y0: 5, x1: 15, y1: 13 },
+      { oid: 'SCHUPPEN', funktion: UNBESTIMMT, x0: 37.5, y0: 20, x1: 40, y1: 23 },
+      { oid: 'GARAGENMASS', funktion: UNBESTIMMT, x0: 20, y0: 0, x1: 23, y1: 6 },
+      { oid: 'NACHBARHAUS', funktion: 'Wohngebäude', x0: 40.2, y0: 17, x1: 50, y1: 27 },
+      { oid: 'NACHBARGARAGE', funktion: 'Gebäude zum Parken', x0: 20, y0: -6.2, x1: 23, y1: -0.2 },
+    ];
+    // Die Rahmen der Anfragen, in Metern auf dem Grundstück (west, süd, ost, nord)
+    const rahmen = [];
+    await page.route('**/www.wfs.nrw.de/**', (r) => {
+      const [w, s, o, n] = new URL(r.request().url()).searchParams.get('BBOX').split(',').slice(0, 4).map(Number);
+      rahmen.push([w - OST0, s - NORD0, o - OST0, n - NORD0].map((z) => Math.round(z * 100) / 100).join(','));
+      const drin = welt.filter((g) => OST0 + g.x1 >= w && OST0 + g.x0 <= o && NORD0 + g.y1 >= s && NORD0 + g.y0 <= n);
+      r.fulfill({ status: 200, contentType: 'text/xml', body:
+        '<?xml version="1.0"?><wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:ave="urn:ave">' +
+        drin.map((g) => gebaeudeGml(`<ave:oid>${g.oid}</ave:oid><ave:aktualit>2024-10-15Z</ave:aktualit><ave:gebnutzbez>Gebäude</ave:gebnutzbez><ave:funktion>${g.funktion}</ave:funktion>`, g.x0, g.y0, g.x1, g.y1)).join('') +
+        '</wfs:FeatureCollection>' });
+    });
+    // Ein Flurstück so, wie die App es kennt: Umriss in Metern (UTM) und in
+    // Länge und Breite (Ecken in Metern auf dem Grundstück)
+    const flurstueck = (id, ecken) => ({ id, ring25832: ecken.map(([x, y]) => [OST0 + x, NORD0 + y]), ringLngLat: ecken.map(lngLat) });
+    const GERADE = flurstueck('TEST-0001', [[0, 0], [40, 0], [40, 30], [0, 30], [0, 0]]);
+    // Dasselbe Grundstück mit schräger Ostgrenze (die Nordostecke 1,5 m
+    // weiter östlich): Sein Rechteck reicht schon ohne Rand über die Wand
+    // des Nachbarhauses.
+    const SCHRAEG = flurstueck('TEST-0005', [[0, 0], [40, 0], [41.5, 30], [0, 30], [0, 0]]);
+    await page.goto(URL_APP); await page.waitForTimeout(800);
+    // Ruft eine Funktion aus bestand.js. Rückgabe: je Gebäude (nach seiner
+    // Kennung) sein Typ, dahinter „nebenan“, wenn es nicht auf dem
+    // Grundstück steht.
+    const modul = new URL('src/bestand.js', URL_APP).href;
+    const rufe = (funktion, parcels, optionen) => page.evaluate(async ({ modul, funktion, parcels, optionen }) => {
+      const bestand = await import(modul);
+      const liste = await bestand[funktion](parcels, optionen);
+      return Object.fromEntries(liste.map((g) => [g.herkunft.kennung, g.typ + (g.imGrundstueck === false ? ' nebenan' : '')]));
+    }, { modul, funktion, parcels, optionen });
+    const mitRand = await rufe('holeGebaeude', [GERADE], { rand: 15 });
+    const ohneRand = await rufe('erfasseGebaeude', [GERADE]);
+    const schraeg = await rufe('erfasseGebaeude', [SCHRAEG]);
+    const kennungen = (gebaeude) => Object.keys(gebaeude).sort().join(', ');
+    pruefe('V6 Gebäude mit Rand: holeGebaeude fragt das Kataster einmal – mit einem Rahmen 15 m größer als das Grundstück (auf ganze Meter gerundet) – und liefert alle Gebäude darin, auch die der Nachbarn; erfasseGebaeude fragt genau das Rechteck um das Grundstück (wie in Schritt 1) und liefert nur die eigenen', rahmen.join(' | ') === '-15,-15,55,45 | 0,0,40,30 | 0,0,41.5,30' && kennungen(mitRand) === 'GARAGENMASS, HAUS, NACHBARGARAGE, NACHBARHAUS, SCHUPPEN' && kennungen(ohneRand) === 'GARAGENMASS, HAUS, SCHUPPEN' && kennungen(schraeg) === 'GARAGENMASS, HAUS, SCHUPPEN' && mitRand.HAUS === 'haus' && ohneRand.HAUS === 'haus', rahmen.join(' | ') + ' ' + JSON.stringify({ mitRand, ohneRand, schraeg }));
+    pruefe('V7 Ein eigener Schuppen an der Wand des Nachbarhauses (0,2 m hinter der Grenze) bleibt ein Gartenhaus – mit Rand (das Nachbarhaus kommt dabei mit: ein Haus, nicht auf dem Grundstück) und ohne, auch an einer schrägen Grenze, deren Rechteck das Nachbarhaus schon ohne Rand erfasst', mitRand.SCHUPPEN === 'gartenhaus' && mitRand.NACHBARHAUS === 'haus nebenan' && ohneRand.SCHUPPEN === 'gartenhaus' && schraeg.SCHUPPEN === 'gartenhaus', JSON.stringify({ mitRand: mitRand.SCHUPPEN, ohneRand: ohneRand.SCHUPPEN, schraeg: schraeg.SCHUPPEN }));
+    pruefe('V8 Eine Garagenreihe über die Grenze erkennt der Rand: Neben der Garage des Nachbarn wird das eigene Gebäude im Garagenmaß eine Garage – ohne Rand (wie in Schritt 1) bleibt es ein Gartenhaus', mitRand.GARAGENMASS === 'garage' && mitRand.NACHBARGARAGE === 'garage nebenan' && ohneRand.GARAGENMASS === 'gartenhaus', JSON.stringify({ mitRand: mitRand.GARAGENMASS, ohneRand: ohneRand.GARAGENMASS }));
   });
 
   const bad = ergebnisse.filter((e) => !e.ok);

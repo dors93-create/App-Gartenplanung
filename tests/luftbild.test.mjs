@@ -95,6 +95,24 @@ const anbau = B.typenMitNachbarn([geb("Wohngebäude", rechteck(0, 0, 10, 12)), g
 pruefe("… an ein Haus angebaut: gehört zum Haus (ein ausdrücklich genanntes Gartenhaus bleibt eines, ein frei stehendes auch)", gleich(anbau, ["haus", "haus", "gartenhaus", "gartenhaus"]), JSON.stringify(anbau));
 const ecke = B.typenMitNachbarn([geb("Wohngebäude", rechteck(0, 0, 10, 12)), geb(WG, rechteck(10.5, 12.5, 3, 3))]);
 pruefe("… nur über Eck in einem halben Meter Abstand: kein Anbau – ein Gartenhaus", gleich(ecke, ["haus", "gartenhaus"]), JSON.stringify(ecke));
+// Wo steht ein Gebäude – auf dem Grundstück oder daneben? (So gibt es
+// holeGebaeude in bestand.js mit.) Ein Grundstück von 40 m × 30 m: das
+// eigene Haus, ein Schuppen (Funktion unbestimmt) innen an der Ostgrenze und
+// das Haus des Nachbarn 0,2 m hinter der Grenze – mit einem Rand um das
+// Grundstück liefert das Kataster es mit.
+const UN = "Nach Quellenlage nicht zu spezifizieren";
+const eigen = (g) => ({ ...g, imGrundstueck: true });
+const fremd = (g) => ({ ...g, imGrundstueck: false });
+const eigenesHaus = eigen(geb("Wohngebäude", rechteck(5, 5, 10, 8)));
+const schuppen = eigen(geb(UN, rechteck(37.5, 20, 2.5, 3)));
+const nachbarhaus = fremd(geb("Wohngebäude", rechteck(40.2, 17, 9.8, 10)));
+const amNachbarhaus = B.typenMitNachbarn([eigenesHaus, schuppen, nachbarhaus]);
+const ohneNachbarhaus = B.typenMitNachbarn([eigenesHaus, schuppen]);
+pruefe("… an das Haus des Nachbarn gebaut (jenseits der Grundstücksgrenze): kein Anbau – der eigene Schuppen bleibt ein Gartenhaus, genau wie ohne das Nachbarhaus in der Antwort (der Typ hängt nicht am Rahmen der Anfrage)", gleich(amNachbarhaus, ["haus", "gartenhaus", "haus"]) && gleich(ohneNachbarhaus, ["haus", "gartenhaus"]), JSON.stringify({ amNachbarhaus, ohneNachbarhaus }));
+const beiderseits = B.typenMitNachbarn([eigen(geb("Wohngebäude", rechteck(0, 0, 10, 12))), eigen(geb(UN, rechteck(10, 2, 3, 4))), fremd(geb("Wohngebäude", rechteck(20, 0, 10, 12))), fremd(geb(UN, rechteck(30, 2, 3, 4)))]);
+pruefe("… an das eigene Haus gebaut bleibt es ein Anbau (ein Haus) – ebenso beim Nachbarn an dessen Haus", gleich(beiderseits, ["haus", "haus", "haus", "haus"]), JSON.stringify(beiderseits));
+const reiheUeberGrenze = B.typenMitNachbarn([eigen(geb(WG, rechteck(0, 0, 3, 6))), fremd(geb("Gebäude zum Parken", rechteck(3.1, 0, 3, 6)))]);
+pruefe("… eine Garagenreihe darf über die Grenze gehen: neben der Garage des Nachbarn (gleiches Maß) eine Garage", gleich(reiheUeberGrenze, ["garage", "garage"]), JSON.stringify(reiheUeberGrenze));
 // Eine echte Garagenreihe aus Bonn (Geobasis NRW, dl-de/zero-2-0): neun
 // „Gebäude für Wirtschaft oder Gewerbe“ von je etwa 3 m × 6,1 m, schräg zum
 // Gitter, in zwei Gruppen. Koordinaten ab einer Ecke der ersten Garage.

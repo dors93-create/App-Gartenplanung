@@ -1,10 +1,23 @@
 // =========================================================================
-// Grünriss – Automatische Bestandsaufnahme (Schritt 3b, Teil 1)
+// Grünriss – Automatische Bestandsaufnahme: Gebäude aus dem Kataster
+// (Schritt 3b, Teil 1)
 // -------------------------------------------------------------------------
 // Holt die amtlichen Gebäude (ALKIS) für die gewählten Flurstücke.
 // Datenquelle: WFS „wfs_nw_alkis_vereinfacht", Objektart `ave:GebaeudeBauwerk`
 // (über CI-Test bestätigt). Liefert GML (XML) in EPSG:25832; wir lesen die
 // Außenringe und rechnen mit proj4 nach Lat/Lon für die Karte um.
+//
+// Zwei Wege hinein, jeder mit genau einer Anfrage beim Kataster:
+//  - erfasseGebaeude(parcels): die Gebäude auf dem Grundstück, so wie sie
+//    als Objekte in den Garten kommen („Automatisch erfassen“).
+//  - holeGebaeude(parcels, { rand }): ALLE Gebäude im Rahmen um die
+//    Flurstücke, auf Wunsch mit einem Rand drumherum – auch die der
+//    Nachbarn, jedes mit dem Vermerk, ob es auf dem Grundstück steht.
+//    Das brauchen die Vorschläge aus dem Höhenmodell (Bäume, Hecken,
+//    Gartenhäuser): Die Erkennung muss wissen, wo Gebäude stehen – auch
+//    nebenan –, sonst hielte sie ein Dach für eine Baumkrone.
+// Das Lesen der Antwort braucht den DOMParser des Browsers; geprüft wird es
+// darum in den Browser-Tests (etwa `zeichnen` und `rasen-bilanz`).
 //
 // Zu jedem Gebäude nennt das Kataster seine Funktion, etwa „Wohngebäude“,
 // „Gebäude zum Parken“ (Garage), „Carport“, „Überdachung“ oder „Gebäude zur
@@ -14,8 +27,9 @@
 // („aktualit“) und die Kennung des Gebäudes – beides merkt sich das Objekt
 // als „herkunft“.
 //
-// Bewusst nur die zuverlässigen amtlichen Gebäude – die unsichere
-// Luftbild-Analyse (Terrasse/Bäume) kommt als eigener, späterer Teil.
+// Hier stehen nur die zuverlässigen amtlichen Gebäude. Bäume, Hecken und
+// Gartenhäuser, die das Kataster nicht kennt, werden im Höhenmodell
+// gesucht – nicht in dieser Datei.
 // =========================================================================
 
 import proj4 from "proj4";
@@ -58,6 +72,13 @@ const UNBESTIMMT = /nicht zu spezifizieren|Wirtschaft oder Gewerbe|Land- und For
 const KLEINES_GEBAEUDE_QM = 25;
 const WINZIG_QM = 3;
 
+// Liegt ein Gebäude unter der Erde (etwa eine Tiefgarage)? Das sagt das
+// Kataster in „rellage“: „Unter der Erdoberfläche“. Im Garten sieht man so
+// ein Gebäude nicht – und im Höhenmodell auch nicht.
+function istUnterirdisch(lage = "") {
+  return /unter der Erd/i.test(lage);
+}
+
 // Der Typ für ein Gebäude aus dem Kataster – oder null, wenn es nicht in den
 // Garten gehört:
 //  - Bauteile („gebnutzbez“ = „Bauteil“) liegen im Umriss ihres Gebäudes
@@ -66,7 +87,7 @@ const WINZIG_QM = 3;
 // angaben: { funktion, art (gebnutzbez), lage (rellage), flaeche (m²) }
 export function typFuerGebaeude({ funktion = "", art = "", lage = "", flaeche = 0 } = {}) {
   if (/^Bauteil$/i.test(art.trim())) return null;
-  if (/unter der Erd/i.test(lage)) return null;
+  if (istUnterirdisch(lage)) return null;
   const f = funktion.trim();
   const treffer = TYP_NACH_FUNKTION.find(([muster]) => muster.test(f));
   if (treffer) return treffer[1];
@@ -81,17 +102,30 @@ export function typFuerGebaeude({ funktion = "", art = "", lage = "", flaeche = 
 // Gartenhaus:
 //  - Ist es an ein Haus angebaut (eine gemeinsame Wand), gehört es zum
 //    Haus – ein Anbau, ein Windfang, ein Abstellraum. → Haus
+//    Das Haus muss dafür auf derselben Seite der Grundstücksgrenze stehen:
+//    Ein Schuppen auf dem eigenen Grundstück, der an die Wand des
+//    Nachbarhauses gebaut ist, gehört nicht zum Haus des Nachbarn – er
+//    bleibt ein Gartenhaus. (Sonst hinge sein Typ davon ab, ob das
+//    Nachbarhaus zufällig im Rahmen der Anfrage liegt: mit einem Rand
+//    drumherum fast immer, ohne Rand nur bei einer schrägen Grenze.)
 //  - Steht es in einer Reihe mit Garagen – gleich große Rechtecke von etwa
 //    3 m × 6 m, Wand an Wand –, ist es eine Garage. (Ein einzelnes Gebäude
 //    dieser Größe kann auch ein großes Gartenhaus sein: Erst die Reihe
-//    zeigt die Garage.) → Garage
+//    zeigt die Garage.) Die Reihe darf über die Grenze gehen. → Garage
 //  - Sonst bleibt es ein Gartenhaus.
-// gebaeude: Liste von { funktion, art, lage, flaeche, ring25832 } (alle
-// gelesenen Gebäude, auch die der Nachbarn – eine Garagenreihe endet nicht
-// an der Grundstücksgrenze). Rückgabe: der Typ je Gebäude (oder null).
+// gebaeude: Liste von { funktion, art, lage, flaeche, ring25832,
+// imGrundstueck } (alle gelesenen Gebäude, auch die der Nachbarn – eine
+// Garagenreihe endet nicht an der Grundstücksgrenze). imGrundstueck sagt,
+// ob das Gebäude auf dem Grundstück steht; fehlt es, gilt: nein (stehen alle
+// ohne diese Angabe da, zählt also jedes angebaute Haus).
+// Rückgabe: der Typ je Gebäude (oder null).
 // -------------------------------------------------------------------------
 // Wie nah zwei Gebäude sein müssen, damit sie als „Wand an Wand“ gelten (m).
 const BERUEHRT_M = 0.3;
+
+// Stehen zwei Gebäude auf derselben Seite der Grundstücksgrenze – beide auf
+// dem Grundstück oder beide daneben?
+const gleicheSeite = (a, b) => Boolean(a.imGrundstueck) === Boolean(b.imGrundstueck);
 
 export function typenMitNachbarn(gebaeude) {
   const grundtyp = gebaeude.map((g) => typFuerGebaeude(g));
@@ -102,7 +136,7 @@ export function typenMitNachbarn(gebaeude) {
     const nachbarn = gebaeude
       .map((h, j) => ({ h, typ: grundtyp[j], j }))
       .filter(({ h, typ, j }) => j !== i && typ && beruehren(g.ring25832, h.ring25832));
-    if (nachbarn.some(({ typ }) => typ === "haus")) return "haus";
+    if (nachbarn.some(({ h, typ }) => typ === "haus" && gleicheSeite(g, h))) return "haus";
     const inGaragenreihe = nachbarn.some(
       ({ h, typ }) =>
         (typ === "garage" || typ === "gartenhaus") &&
@@ -177,6 +211,27 @@ function bbox25832(parcels) {
     }),
   );
   return [minE, minN, maxE, maxN];
+}
+
+// Der Rahmen, für den wir das Kataster fragen: das Rechteck um die
+// Flurstücke, auf jeder Seite um „rand“ Meter größer (EPSG:25832).
+// Rückgabe: [west, süd, ost, nord] – oder null, wenn kein Flurstück einen
+// Umriss hat (dann gibt es nichts zu fragen).
+//  - Ohne Rand (so fragt erfasseGebaeude) ist es genau das Rechteck um die
+//    Flurstücke: „Automatisch erfassen“ stellt dieselbe Anfrage wie bisher.
+//  - Mit Rand runden wir nach außen auf ganze Meter: So rechnet auch der
+//    Rahmen des Höhengitters (hoehen.js). Die Gebäude decken damit das
+//    ganze Gitter ab, und die Zahlen in der Adresse bleiben kurz.
+function rahmenUmFlurstuecke(parcels, rand) {
+  const [west, sued, ost, nord] = bbox25832(parcels);
+  if (![west, sued, ost, nord].every(Number.isFinite)) return null;
+  if (rand === 0) return [west, sued, ost, nord];
+  return [
+    Math.floor(west - rand),
+    Math.floor(sued - rand),
+    Math.ceil(ost + rand),
+    Math.ceil(nord + rand),
+  ];
 }
 
 // Fläche eines Rings in Metern (EPSG:25832) – Gaußsche Trapezformel.
@@ -257,18 +312,12 @@ function leseGebaeude(xmlText) {
   return gebaeude;
 }
 
-// -------------------------------------------------------------------------
-// Gebäude für die gewählten Flurstücke holen.
-// Rückgabe: Liste von { ring, typ, herkunft } – ring: [[lng,lat], …]
-// (geschlossen), typ: siehe typFuerGebaeude, herkunft: { quelle: "kataster",
-// stand, kennung, art } (siehe gaerten.js). Nur Gebäude innerhalb des
-// Grundstücks (Nachbargebäude aus der Bbox werden herausgefiltert).
-// -------------------------------------------------------------------------
-export async function erfasseGebaeude(parcels) {
-  if (!parcels || !parcels.length) return [];
-
-  const [minE, minN, maxE, maxN] = bbox25832(parcels);
-  const bbox = `${minE},${minN},${maxE},${maxN},urn:ogc:def:crs:EPSG::25832`;
+// Das Kataster nach allen Gebäuden in einem Rahmen fragen (höchstens 500)
+// und die Antwort als Text liefern. Hängt der Dienst, bricht die Anfrage
+// nach WARTEZEIT_MS ab; dann – oder wenn der Dienst einen Fehler meldet –
+// gibt es einen Fehler statt einer Antwort.
+async function frageKataster([west, sued, ost, nord]) {
+  const bbox = `${west},${sued},${ost},${nord},urn:ogc:def:crs:EPSG::25832`;
   const url =
     `${WFS_URL}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature` +
     `&TYPENAMES=ave:GebaeudeBauwerk&COUNT=500` +
@@ -276,32 +325,106 @@ export async function erfasseGebaeude(parcels) {
 
   const abbruch = new AbortController();
   const uhr = setTimeout(() => abbruch.abort(), WARTEZEIT_MS);
-  let text;
   try {
     const antwort = await fetch(url, { signal: abbruch.signal });
     if (!antwort.ok) throw new Error("WFS-Status " + antwort.status);
-    text = await antwort.text();
+    return await antwort.text();
   } finally {
     clearTimeout(uhr);
   }
-  const gebaeude = leseGebaeude(text);
+}
+
+// Die Herkunft eines Gebäudes, so wie sich das Objekt im Garten sie merkt
+// (siehe gaerten.js): { quelle: "kataster", stand, kennung, art } – „art“
+// ist die Funktion laut Kataster. Stand, Kennung und Art nur, wenn das
+// Kataster sie nennt.
+function herkunftVon(g) {
+  const herkunft = { quelle: "kataster" };
+  if (g.stand) herkunft.stand = g.stand;
+  if (g.kennung) herkunft.kennung = g.kennung;
+  if (g.funktion) herkunft.art = g.funktion;
+  return herkunft;
+}
+
+// Liegt die Mitte eines Gebäudes (Ring in Lat/Lon) in einem der Flurstücke?
+function mitteImGrundstueck(ring, grenzen) {
+  const c = mitte(ring);
+  return grenzen.some((grenze) => punktImRing(c, grenze));
+}
+
+// -------------------------------------------------------------------------
+// ALLE Gebäude im Rahmen um die Flurstücke holen – auf Wunsch mit einem
+// Rand drumherum (in Metern), also auch die der Nachbarn. Eine Anfrage beim
+// Kataster, wie bei erfasseGebaeude, nur mit größerem Rahmen; mehr als 500
+// Gebäude liefert der Dienst dabei nicht.
+// (Für die Vorschläge aus dem Höhenmodell fragt der Editor mit 15 m Rand:
+// Die Erkennung muss wissen, wo Gebäude stehen – auch nebenan –, sonst
+// hielte sie ein Dach für eine Baumkrone.)
+//
+// Rückgabe: je gelesener Teilfläche ein Eintrag (ein Gebäude kann aus
+// mehreren bestehen)
+//   { ring, ring25832, typ, herkunft, imGrundstueck, unterirdisch }
+//  - ring: der Umriss in Lat/Lon, [[lng, lat], …], geschlossen – für die
+//    Karte
+//  - ring25832: derselbe Umriss in UTM-Metern (EPSG:25832) – zum Rechnen
+//  - typ: der Typ im Garten (siehe typFuerGebaeude und typenMitNachbarn)
+//    oder null für Bauteile, Unterirdisches und Winziges. Bestimmt mit
+//    Blick auf ALLE gelesenen Gebäude: Mit Rand sieht die App mehr Nachbarn
+//    – etwa eine Garagenreihe, die hinter der Grenze weitergeht. Ein
+//    Nachbarhaus macht dagegen aus einem eigenen Schuppen, der an seine
+//    Wand gebaut ist, kein Haus (siehe typenMitNachbarn) – mit und ohne
+//    Rand.
+//  - herkunft: { quelle: "kataster", stand, kennung, art } (siehe
+//    herkunftVon)
+//  - imGrundstueck: true, wenn die Mitte des Gebäudes in einem der
+//    Flurstücke liegt
+//  - unterirdisch: true, wenn das Kataster es unter der Erdoberfläche führt
+//    (eine Tiefgarage) – im Höhenmodell ist es nicht zu sehen
+// Die Gebäude für den Garten sind die mit imGrundstueck und einem Typ – so
+// filtert erfasseGebaeude.
+// Wirft einen Fehler, wenn der Dienst nicht (rechtzeitig) antwortet.
+// -------------------------------------------------------------------------
+export async function holeGebaeude(parcels, { rand = 0 } = {}) {
+  if (!parcels || !parcels.length) return [];
+  // Ein Rand ist eine Zahl von Metern über 0 – alles andere heißt: kein Rand.
+  const r = Number.isFinite(rand) && rand > 0 ? rand : 0;
+  const rahmen = rahmenUmFlurstuecke(parcels, r);
+  if (!rahmen) return [];
+
+  const gebaeude = leseGebaeude(await frageKataster(rahmen));
+
+  // Welche Gebäude stehen auf dem Grundstück? Das braucht schon die
+  // Bestimmung der Typen: Ein Anbau gehört nur zu einem Haus auf derselben
+  // Seite der Grenze. (Die Grenzen der Flurstücke in Lat/Lon – wie die Ringe
+  // der Gebäude.)
+  const grenzen = parcels.filter((p) => p.ringLngLat).map((p) => p.ringLngLat);
+  for (const g of gebaeude) g.imGrundstueck = mitteImGrundstueck(g.ring, grenzen);
 
   // Die Typen – mit Blick auf alle gelesenen Gebäude, auch die der Nachbarn.
   const typen = typenMitNachbarn(gebaeude);
 
-  // Nur Gebäude behalten, deren Mittelpunkt in einem der Flurstücke liegt.
-  const grenzen = parcels.filter((p) => p.ringLngLat).map((p) => p.ringLngLat);
-  const ergebnis = [];
-  for (const [i, g] of gebaeude.entries()) {
-    const c = mitte(g.ring);
-    if (!grenzen.some((grenze) => punktImRing(c, grenze))) continue;
-    const typ = typen[i];
-    if (!typ) continue;
-    const herkunft = { quelle: "kataster" };
-    if (g.stand) herkunft.stand = g.stand;
-    if (g.kennung) herkunft.kennung = g.kennung;
-    if (g.funktion) herkunft.art = g.funktion;
-    ergebnis.push({ ring: g.ring, typ, herkunft });
-  }
-  return ergebnis;
+  return gebaeude.map((g, i) => ({
+    ring: g.ring,
+    ring25832: g.ring25832,
+    typ: typen[i],
+    herkunft: herkunftVon(g),
+    imGrundstueck: g.imGrundstueck,
+    unterirdisch: istUnterirdisch(g.lage),
+  }));
+}
+
+// -------------------------------------------------------------------------
+// Die Gebäude auf dem Grundstück, so wie sie in den Garten kommen
+// („Automatisch erfassen“).
+// Rückgabe: Liste von { ring, typ, herkunft } (wie bei holeGebaeude) – nur
+// Gebäude, deren Mitte in einem der Flurstücke liegt und die in den Garten
+// gehören (Typ nicht null). Gefragt wird genau das Rechteck um die
+// Flurstücke, ohne Rand: Gebäude der Nachbarn, die hineinragen, helfen nur
+// beim Bestimmen der Typen.
+// -------------------------------------------------------------------------
+export async function erfasseGebaeude(parcels) {
+  const alle = await holeGebaeude(parcels);
+  return alle
+    .filter((g) => g.imGrundstueck && g.typ)
+    .map(({ ring, typ, herkunft }) => ({ ring, typ, herkunft }));
 }

@@ -37,7 +37,7 @@ import {
   speichereGarten,
   loescheGarten,
   neuerGarten,
-  alsGespeichertesFlurstueck,
+  setzeFlurstuecke,
   sucheGaertenFuer,
   freierName,
   flaecheVon,
@@ -673,11 +673,13 @@ function gleicheFlurstuecke(garten, parcels) {
 
 // Bringt die gespeicherten Flurstücke eines Gartens auf den Stand der
 // übergebenen (Umriss, Lage, amtliche Fläche) und ersetzt einen Platzhalter-
-// Namen durch die Lagebezeichnung. Gespeichert wird nur, wenn sich dabei
-// etwas geändert hat.
+// Namen durch die Lagebezeichnung. Sind es andere Flurstücke als bisher (der
+// Garten wird auf diese Auswahl umgestellt), fallen dabei seine offenen
+// Vorschläge weg; was schon beantwortet ist, bleibt (siehe setzeFlurstuecke
+// in gaerten.js). Gespeichert wird nur, wenn sich dabei etwas geändert hat.
 function aktualisiereFlurstuecke(garten, parcels) {
   const vorher = JSON.stringify(garten.flurstuecke) + garten.name;
-  garten.flurstuecke = parcels.map(alsGespeichertesFlurstueck);
+  setzeFlurstuecke(garten, parcels);
   const lage = lageVon(parcels);
   if (lage && istPlatzhalter(garten.name)) {
     garten.name = freierName(lage, garten.id);
@@ -1088,7 +1090,9 @@ async function oeffneEditorFuer(parcels) {
     const vorhanden = teilweise[0];
     const antwort = await frage(frageZuUeberschneidung(vorhanden, parcels));
     if (antwort === "umstellen") {
-      aktualisiereFlurstuecke(vorhanden, parcels); // speichert die neue Auswahl
+      // Speichert die neue Auswahl. Offene Vorschläge gehören zum alten
+      // Grundstück und fallen dabei weg (Erledigtes bleibt).
+      aktualisiereFlurstuecke(vorhanden, parcels);
       // Mit den Flurstücken ändert sich die freie Fläche: Der Rest-Rasen
       // passt sich an – und wird gleich in seiner neuen Form gespeichert.
       starteEditor(parcels, vorhanden, true);
