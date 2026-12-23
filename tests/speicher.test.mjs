@@ -419,7 +419,7 @@ pruefe("Hecke und Baum mit Namen: als Datei gesichert und wieder geladen – die
   const zurueck = mitHerkunft && g.ausDateiText(g.alsDateiText(mitHerkunft)).garten;
   pruefe("Garage und Überdachung mit Herkunft: gelesen, als Datei gesichert und wieder geladen – alles bleibt", !!zurueck && gleich(zurueck.objekte, mitHerkunft.objekte) && zurueck.objekte[0].typ === "garage" && gleich(zurueck.objekte[0].herkunft, herkunft) && gleich(zurueck.objekte[1].herkunft, { quelle: "kataster" }), JSON.stringify(zurueck && zurueck.objekte));
   const geprueft = g.pruefeObjekte([
-    gebaeude("a", "haus", { quelle: "luftbild", stand: "2024-10-15" }), // unbekannte Quelle
+    gebaeude("a", "haus", { quelle: "nachbar", stand: "2024-10-15" }), // unbekannte Quelle
     gebaeude("b", "haus", "kataster"), // kein Objekt
     gebaeude("c", "haus", { quelle: "kataster", stand: "15.10.2024", kennung: "", art: "x".repeat(81) }), // falsches Datum, leere Kennung, zu lange Art
     gebaeude("d", "haus", { quelle: "kataster", stand: "2024-10-15", kennung: " DENW1 ", art: " Wohngebäude ", mehr: "weg" }),
@@ -428,6 +428,16 @@ pruefe("Hecke und Baum mit Namen: als Datei gesichert und wieder geladen – die
   const h = Object.fromEntries(geprueft.objekte.map((o) => [o.id, o.herkunft]));
   pruefe("unbrauchbare Herkunft fällt weg (fremde Quelle, kein Objekt, null) – das Objekt bleibt", geprueft.objekte.length === 5 && geprueft.verworfen === 0 && h.a === undefined && h.b === undefined && h.e === undefined, JSON.stringify(h));
   pruefe("… fehlerhafte Einzelangaben fallen weg, der Rest bleibt (getrimmt, ohne fremde Felder)", gleich(h.c, { quelle: "kataster" }) && gleich(h.d, { quelle: "kataster", stand: "2024-10-15", kennung: "DENW1", art: "Wohngebäude" }), JSON.stringify({ c: h.c, d: h.d }));
+  // Schon vorbereitet: Höhenmodell und Luftbild als Quelle, eine Höhe am Objekt.
+  const baum = (id, mehr) => ({ id, typ: "baum", art: "kreis", center: [8.28, 51.84], radius: 3, ...mehr });
+  const vorbereitet = g.pruefeObjekte([
+    baum("t1", { hoehe: 9.5, herkunft: { quelle: "hoehenmodell", stand: "2024-06-25" } }),
+    baum("t2", { hoehe: 0 }), baum("t3", { hoehe: -2 }), baum("t4", { hoehe: 101 }), baum("t5", { hoehe: "9" }), baum("t6", { hoehe: null }),
+    gebaeude("l1", "rasen", { quelle: "luftbild" }),
+  ]);
+  const v = Object.fromEntries(vorbereitet.objekte.map((o) => [o.id, o]));
+  pruefe("Höhenmodell und Luftbild gelten als Quelle; eine Höhe bleibt erhalten", gleich(v.t1.herkunft, { quelle: "hoehenmodell", stand: "2024-06-25" }) && v.t1.hoehe === 9.5 && gleich(v.l1.herkunft, { quelle: "luftbild" }), JSON.stringify([v.t1, v.l1]));
+  pruefe("… eine unbrauchbare Höhe (0, negativ, über 100 m, Text, null) fällt weg – das Objekt bleibt", vorbereitet.objekte.length === 7 && ["t2", "t3", "t4", "t5", "t6"].every((id) => v[id] && !("hoehe" in v[id])), JSON.stringify(["t2", "t3", "t4", "t5", "t6"].map((id) => v[id])));
 }
 pruefe("kaputter Text wird mit Meldung abgelehnt", /nicht lesen/.test(g.ausDateiText("kein json").fehler) && /nicht lesen/.test(g.ausDateiText(text.slice(0, text.length / 2)).fehler) && /nicht lesen/.test(g.ausDateiText("").fehler));
 pruefe("fremde Datei wird mit Meldung abgelehnt", /keine Garten-Datei/.test(g.ausDateiText('{"a":1}').fehler) && /keine Garten-Datei/.test(g.ausDateiText("[1,2]").fehler) && /keine Garten-Datei/.test(g.ausDateiText("null").fehler) && /keine Garten-Datei/.test(g.ausDateiText('"Garten"').fehler));

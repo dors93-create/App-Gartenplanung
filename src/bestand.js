@@ -9,8 +9,10 @@
 // Zu jedem Gebäude nennt das Kataster seine Funktion, etwa „Wohngebäude“,
 // „Gebäude zum Parken“ (Garage), „Carport“, „Überdachung“ oder „Gebäude zur
 // Freizeitgestaltung“ (meist ein Gartenhaus). Daraus wird der Typ im Garten
-// (siehe typFuerGebaeude). Dazu das Datum der Daten („aktualit“) und die
-// Kennung des Gebäudes – beides merkt sich das Objekt als „herkunft“.
+// (siehe typFuerGebaeude). Sagt die Funktion nichts Genaues, helfen Größe,
+// Form und Nachbarn (siehe typenMitNachbarn). Dazu das Datum der Daten
+// („aktualit“) und die Kennung des Gebäudes – beides merkt sich das Objekt
+// als „herkunft“.
 //
 // Bewusst nur die zuverlässigen amtlichen Gebäude – die unsichere
 // Luftbild-Analyse (Terrasse/Bäume) kommt als eigener, späterer Teil.
@@ -26,6 +28,11 @@ const nachLngLat = (e, n) => proj4("EPSG:25832", "EPSG:4326", [e, n]);
 
 const WFS_URL = "https://www.wfs.nrw.de/geobasis/wfs_nw_alkis_vereinfacht";
 
+// So lange (Millisekunden) warten wir höchstens auf das Kataster. Hängt der
+// Dienst, endet die Abfrage mit der Meldung „nicht möglich“ – statt dass
+// „Erfasse amtliche Gebäude …“ stehen bleibt und der Knopf gesperrt.
+const WARTEZEIT_MS = 20000;
+
 // -------------------------------------------------------------------------
 // Vom Kataster zum Typ im Garten
 // -------------------------------------------------------------------------
@@ -40,13 +47,16 @@ const TYP_NACH_FUNKTION = [
   [/Freizeitgestaltung|Gartenhaus|Laube|Schuppen/i, "gartenhaus"],
 ];
 // Manche Funktionen sagen nicht, was das Gebäude ist („Nach Quellenlage
-// nicht zu spezifizieren“, „Gebäude für Wirtschaft oder Gewerbe“,
-// „Sonstiges“). Im Garten ist ein kleines solches Gebäude fast immer ein
-// Schuppen oder Gartenhaus – darum wird es bis zu dieser Größe (m²) ein
-// Gartenhaus, darüber ein Haus. (In Stichproben aus Wohngebieten waren diese
-// Gebäude oft nur 5 bis 25 m² groß.)
-const UNBESTIMMT = /nicht zu spezifizieren|Wirtschaft oder Gewerbe|^Sonstiges$/i;
+// nicht zu spezifizieren“, „Gebäude für Wirtschaft oder Gewerbe“, „Gebäude
+// für Land- und Forstwirtschaft“, „Sonstiges“). Im Garten ist ein kleines
+// solches Gebäude meist ein Schuppen oder Gartenhaus – darum wird es bis zu
+// dieser Größe (m²) ein Gartenhaus, darüber ein Haus. (In Stichproben aus
+// Wohngebieten waren diese Gebäude oft nur 5 bis 25 m² groß.) Ganz kleine
+// (unter 3 m², etwa ein Schacht oder ein Sockel) lässt die App weg.
+// Ausnahmen über die Nachbarn: siehe typenMitNachbarn.
+const UNBESTIMMT = /nicht zu spezifizieren|Wirtschaft oder Gewerbe|Land- und Forstwirtschaft|^Sonstiges$/i;
 const KLEINES_GEBAEUDE_QM = 25;
+const WINZIG_QM = 3;
 
 // Der Typ für ein Gebäude aus dem Kataster – oder null, wenn es nicht in den
 // Garten gehört:
@@ -60,8 +70,96 @@ export function typFuerGebaeude({ funktion = "", art = "", lage = "", flaeche = 
   const f = funktion.trim();
   const treffer = TYP_NACH_FUNKTION.find(([muster]) => muster.test(f));
   if (treffer) return treffer[1];
+  if (UNBESTIMMT.test(f) && flaeche > 0 && flaeche < WINZIG_QM) return null;
   if (UNBESTIMMT.test(f) && flaeche > 0 && flaeche <= KLEINES_GEBAEUDE_QM) return "gartenhaus";
   return "haus";
+}
+
+// -------------------------------------------------------------------------
+// Mit Blick auf die Nachbarn: Ein kleines Gebäude, über das die Funktion
+// nichts sagt (oben zum Gartenhaus geworden), ist nicht immer ein
+// Gartenhaus:
+//  - Ist es an ein Haus angebaut (eine gemeinsame Wand), gehört es zum
+//    Haus – ein Anbau, ein Windfang, ein Abstellraum. → Haus
+//  - Steht es in einer Reihe mit Garagen – gleich große Rechtecke von etwa
+//    3 m × 6 m, Wand an Wand –, ist es eine Garage. (Ein einzelnes Gebäude
+//    dieser Größe kann auch ein großes Gartenhaus sein: Erst die Reihe
+//    zeigt die Garage.) → Garage
+//  - Sonst bleibt es ein Gartenhaus.
+// gebaeude: Liste von { funktion, art, lage, flaeche, ring25832 } (alle
+// gelesenen Gebäude, auch die der Nachbarn – eine Garagenreihe endet nicht
+// an der Grundstücksgrenze). Rückgabe: der Typ je Gebäude (oder null).
+// -------------------------------------------------------------------------
+// Wie nah zwei Gebäude sein müssen, damit sie als „Wand an Wand“ gelten (m).
+const BERUEHRT_M = 0.3;
+
+export function typenMitNachbarn(gebaeude) {
+  const grundtyp = gebaeude.map((g) => typFuerGebaeude(g));
+  return gebaeude.map((g, i) => {
+    if (grundtyp[i] !== "gartenhaus" || !UNBESTIMMT.test((g.funktion || "").trim())) {
+      return grundtyp[i];
+    }
+    const nachbarn = gebaeude
+      .map((h, j) => ({ h, typ: grundtyp[j], j }))
+      .filter(({ h, typ, j }) => j !== i && typ && beruehren(g.ring25832, h.ring25832));
+    if (nachbarn.some(({ typ }) => typ === "haus")) return "haus";
+    const inGaragenreihe = nachbarn.some(
+      ({ h, typ }) =>
+        (typ === "garage" || typ === "gartenhaus") &&
+        hatGaragenmass(g) &&
+        hatGaragenmass(h) &&
+        Math.max(g.flaeche, h.flaeche) <= 1.5 * Math.min(g.flaeche, h.flaeche),
+    );
+    return inGaragenreihe ? "garage" : "gartenhaus";
+  });
+}
+
+// Kürzester Abstand eines Punkts zu einer Strecke (alles in Metern).
+function abstandZurStrecke([px, py], [ax, ay], [bx, by]) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+// Berühren sich zwei Gebäude – liegt eine Ecke des einen (fast) auf dem Rand
+// des anderen? (Bei einer gemeinsamen Wand ist das immer so.)
+function beruehren(a, b) {
+  if (!a || !b) return false;
+  const eckeAmRand = (p, q) =>
+    p.some((punkt) => q.some((ecke, k) => k > 0 && abstandZurStrecke(punkt, q[k - 1], ecke) <= BERUEHRT_M));
+  return eckeAmRand(a, b) || eckeAmRand(b, a);
+}
+
+// Hat ein Gebäude das Maß einer Garage – ein Rechteck von etwa 2,3 bis
+// 4,5 m Breite und 4,8 bis 8 m Länge? Gemessen längs seiner längsten Seite.
+function hatGaragenmass(g) {
+  const ring = g.ring25832 || [];
+  let laengste = 0;
+  let ux = 1;
+  let uy = 0;
+  for (let k = 1; k < ring.length; k++) {
+    const dx = ring[k][0] - ring[k - 1][0];
+    const dy = ring[k][1] - ring[k - 1][1];
+    const l = Math.hypot(dx, dy);
+    if (l > laengste) [laengste, ux, uy] = [l, dx / l, dy / l];
+  }
+  if (!laengste) return false;
+  // Ausdehnung längs dieser Seite und quer dazu (vom ersten Punkt aus
+  // gerechnet: so bleiben die Zahlen klein und genau).
+  const [x0, y0] = ring[0];
+  let minL = 0, maxL = 0, minQ = 0, maxQ = 0;
+  for (const [x, y] of ring) {
+    const l = (x - x0) * ux + (y - y0) * uy;
+    const q = -(x - x0) * uy + (y - y0) * ux;
+    minL = Math.min(minL, l); maxL = Math.max(maxL, l);
+    minQ = Math.min(minQ, q); maxQ = Math.max(maxQ, q);
+  }
+  const kurz = Math.min(maxL - minL, maxQ - minQ);
+  const lang = Math.max(maxL - minL, maxQ - minQ);
+  const rechteckig = g.flaeche >= 0.85 * kurz * lang;
+  return rechteckig && kurz >= 2.3 && kurz <= 4.5 && lang >= 4.8 && lang <= 8;
 }
 
 // Umschließendes Rechteck (Bbox) der Flurstücke in EPSG:25832.
@@ -150,6 +248,7 @@ function leseGebaeude(xmlText) {
       gebaeude.push({
         ...angaben,
         ring: ring25832.map(([e, n]) => nachLngLat(e, n)),
+        ring25832,
         // In Metern gerechnet – so genau wie das Kataster selbst.
         flaeche: flaecheInMetern(ring25832),
       });
@@ -175,17 +274,28 @@ export async function erfasseGebaeude(parcels) {
     `&TYPENAMES=ave:GebaeudeBauwerk&COUNT=500` +
     `&SRSNAME=urn:ogc:def:crs:EPSG::25832&BBOX=${bbox}`;
 
-  const antwort = await fetch(url);
-  if (!antwort.ok) throw new Error("WFS-Status " + antwort.status);
-  const gebaeude = leseGebaeude(await antwort.text());
+  const abbruch = new AbortController();
+  const uhr = setTimeout(() => abbruch.abort(), WARTEZEIT_MS);
+  let text;
+  try {
+    const antwort = await fetch(url, { signal: abbruch.signal });
+    if (!antwort.ok) throw new Error("WFS-Status " + antwort.status);
+    text = await antwort.text();
+  } finally {
+    clearTimeout(uhr);
+  }
+  const gebaeude = leseGebaeude(text);
+
+  // Die Typen – mit Blick auf alle gelesenen Gebäude, auch die der Nachbarn.
+  const typen = typenMitNachbarn(gebaeude);
 
   // Nur Gebäude behalten, deren Mittelpunkt in einem der Flurstücke liegt.
   const grenzen = parcels.filter((p) => p.ringLngLat).map((p) => p.ringLngLat);
   const ergebnis = [];
-  for (const g of gebaeude) {
+  for (const [i, g] of gebaeude.entries()) {
     const c = mitte(g.ring);
     if (!grenzen.some((grenze) => punktImRing(c, grenze))) continue;
-    const typ = typFuerGebaeude(g);
+    const typ = typen[i];
     if (!typ) continue;
     const herkunft = { quelle: "kataster" };
     if (g.stand) herkunft.stand = g.stand;

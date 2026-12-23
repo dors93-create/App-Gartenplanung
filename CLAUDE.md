@@ -247,7 +247,8 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   `rang` in `TYPEN`). Liegen unter einem Tipp mehrere Objekte, wird das
   kleinste gewählt; so bleibt ein Baum oder Beet auf dem Rasen erreichbar.
 - Bemaßung: je Objekt die Fläche (m², bei Bäumen der Durchmesser, bei
-  Linien die Länge); für das ausgewählte Objekt zusätzlich die Seitenlängen
+  Linien die Länge; bei Gebäuden ohne Namen steht ihr Typ davor, „Garage ·
+  36 m²“ – ihre Farben sind auf dem Luftbild kaum zu unterscheiden); für das ausgewählte Objekt zusätzlich die Seitenlängen
   bzw. die Länge jedes Abschnitts – außen neben der Seite, damit die Griffe
   frei bleiben (beim Rest-Rasen, der keine Griffe hat, auf der Seite wie beim
   Grundstück). Gemessen wird wie beim
@@ -286,7 +287,9 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
 - Das Speicherformat hat eine Versionsnummer (`version`), jetzt 4 – seit es
   die Typen Garage und Überdachung gibt und Objekte ihre Herkunft tragen
   (Gebäude aus dem Kataster: `herkunft: { quelle: "kataster", stand,
-  kennung, art }`). Version 3 brachte Zaun und Hecke (Linien) und Namen an
+  kennung, art }`). Vorbereitet sind schon die Quellen „hoehenmodell“ und
+  „luftbild“ und eine Höhe am Objekt (`hoehe` in m) – für die nächsten
+  Schritte, ohne neue Versionsnummer. Version 3 brachte Zaun und Hecke (Linien) und Namen an
   den Objekten. Gärten und Dateien der Versionen 2 und 3 werden weiter
   gelesen, gespeichert wird immer Version 4. So lehnt eine ältere Fassung der
   App (etwa in einem Browserfenster, das seit dem letzten Update offen ist)
@@ -302,33 +305,53 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Objektart `ave:GebaeudeBauwerk`) kommen mit ihrer Art in den Garten – aus
   der Funktion, die das Kataster nennt: „Gebäude zum Parken“ wird eine
   Garage, „Carport“ ein Carport, „Überdachung“ eine Überdachung, „Gebäude
-  zur Freizeitgestaltung“ ein Gartenhaus, alles andere ein Haus (ein kleines
-  Gebäude ohne genaue Funktion, bis 25 m², ein Gartenhaus). Bauteile (sie
-  liegen im Umriss ihres Gebäudes) und Unterirdisches (Tiefgarage) bleiben
-  weg. Jedes Gebäude merkt sich seine Herkunft: Stand der Daten, Kennung
-  und amtliche Bezeichnung. Die Leiste sagt, was übernommen wurde („3 Gebäude
-  aus dem Kataster übernommen: Haus, Garage, Gartenhaus. Der Rest ist noch
-  offen.“). Den Rest füllt die App nicht mehr ungefragt mit Rasen – ob dort
-  Rasen, eine Einfahrt oder eine Terrasse liegt, weiß das Kataster nicht; er
-  bleibt „noch offen“ (Rasen: „Restfläche als Rasen“). Alles bleibt
-  editierbar. Kommt die Antwort des Katasters erst, während schon gezeichnet
-  wird, bleibt die angefangene Zeichnung; „Rückgängig“ nimmt alle Gebäude in
-  einem Schritt zurück.
+  zur Freizeitgestaltung“ ein Gartenhaus, alles andere ein Haus. Sagt die
+  Funktion nichts Genaues („Nach Quellenlage nicht zu spezifizieren“,
+  „Gebäude für Wirtschaft oder Gewerbe“, „… Land- und Forstwirtschaft“,
+  „Sonstiges“), helfen Größe und Nachbarn: Bis 25 m² wird es ein
+  Gartenhaus – an ein Haus angebaut aber ein Haus, in einer Reihe gleich
+  großer Rechtecke von etwa 3 m × 6 m eine Garage (eine Garagenzeile); unter
+  3 m² bleibt es weg (`typenMitNachbarn`). Bauteile (sie liegen im Umriss
+  ihres Gebäudes) und Unterirdisches (Tiefgarage) bleiben weg. Jedes Gebäude
+  merkt sich seine Herkunft: Stand der Daten, Kennung und amtliche
+  Bezeichnung. Die Leiste sagt, was übernommen wurde und was mit dem Rest
+  geht („3 Gebäude aus dem Kataster übernommen: Haus, Garage, Gartenhaus.
+  Der Rest ist noch offen – für Rasen „Rasen“ wählen.“). Den Rest füllt die
+  App nicht mehr ungefragt mit Rasen – ob dort Rasen, eine Einfahrt oder eine
+  Terrasse liegt, weiß das Kataster nicht; er bleibt „noch offen“ (Rasen:
+  „Restfläche als Rasen“). Kennt das Kataster keine Gebäude, wird nichts
+  gespeichert (kein leerer Garten in „Meine Gärten“). Antwortet es nicht
+  binnen 20 Sekunden, sagt die Leiste das. Alles bleibt editierbar. Kommt die
+  Antwort des Katasters erst, während schon gezeichnet wird, bleibt die
+  angefangene Zeichnung; „Rückgängig“ nimmt alle Gebäude in einem Schritt
+  zurück.
 - Garage und Überdachung stehen nicht in der Reihe der Typen zum Zeichnen
   (sie kommen meist aus dem Kataster), sind aber beim Bearbeiten in der Zeile
   „Typ“ wählbar.
 - Flugdatum des Luftbilds: Oben in der Flächenbilanz steht, von wann das
   Luftbild ist („Luftbild vom 27.02.2026 · ohne Laub“) – die Auskunft gibt
   der Luftbild-Dienst (Ebene `nw_dop_utm_info`). Ist das Bild nicht im
-  Sommer aufgenommen, holt ein Knopf „Sommerbild“ das jüngste Luftbild aus
-  Mai bis September aus dem Archiv des Landes auf die Karte (WMS
-  `wms_nw_hist_dop`, Ebene `nw_hist_dop_<Jahr>`); „Aktuelles Luftbild“ und
-  das Schließen des Editors zeigen wieder das aktuelle. Gefragt wird das
-  Archiv erst beim ersten Tipp; die Antworten merkt sich die App je
-  Luftbild-Kachel (1 km × 1 km). Antwortet der Dienst nicht, sagt die Zeile
-  das. Rechnen in `src/luftbild.js`, Anzeige in `src/luftbildzeile.js`.
-- Logik in `src/bestand.js` (WFS-Abruf, GML auslesen, Typ aus der Funktion,
-  EPSG:25832 → Lat/Lon).
+  Sommer aufgenommen, legt ein Knopf „Sommerbild“ das jüngste Luftbild aus
+  Mai bis September aus dem Archiv des Landes über das aktuelle (WMS
+  `wms_nw_hist_dop`, Ebene `nw_hist_dop_<Jahr>`, auf der Karte eine eigene
+  Ebene direkt über dem Luftbild); ein zweiter Tipp und das Schließen des
+  Editors nehmen es wieder weg – auch Kacheln, die noch laden. Der Knopf
+  heißt immer „Sommerbild“; ist es zu sehen, trägt er einen grünen Rand
+  (für Vorlese-Programme: gedrückt). Gefragt wird das Archiv erst beim
+  ersten Tipp; die Antworten merkt sich die App je Luftbild-Kachel
+  (1 km × 1 km) – nur echte Antworten, keine Fehlermeldung des Dienstes.
+  Antwortet der Dienst nicht, sagt die Zeile das; gibt es kein Sommerbild
+  oder antwortet das Archiv nicht, steht das als Hinweis darunter (das Datum
+  bleibt stehen, bei „kein Sommerbild“ ist der Knopf ausgegraut). Datum und
+  Laub brechen nicht mittendurch um. Die Zeile ist von Anfang an so hoch wie
+  mit Knopf: Die Flächenbilanz wächst nicht, wenn die Antwort kommt. Die
+  Zeile steht nur in der aufgeklappten Flächenbilanz – am Handy
+  also nach einem Tipp auf ihren Kopf; zugeklappt bliebe sonst weniger Platz
+  für das Grundstück. Im Querformat steht sie rechts neben dem Kopf, damit
+  alle Gruppen ohne Rollen zu lesen sind. Rechnen in `src/luftbild.js`,
+  Anzeige in `src/luftbildzeile.js`.
+- Logik in `src/bestand.js` (WFS-Abruf, GML auslesen, Typ aus Funktion,
+  Größe und Nachbarn, EPSG:25832 → Lat/Lon).
 
 **Geplant (jeweils als eigener, späterer Schritt):**
 
@@ -567,11 +590,15 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Fläche und Tipps zu nah an der vorigen Ecke (mit Hinweis); was ein Tipp
   neben einer Linie wählt; „Automatisch erfassen“, während schon gezeichnet
   wird (die Antwort des Katasters ist dabei nachgestellt – eine Garage mit
-  ihrer Herkunft, ein Bauteil, das wegbleibt); die Zeile mit dem Flugdatum
-  des Luftbilds und der Knopf „Sommerbild“ (die Antworten des
-  Luftbild-Dienstes sind nachgestellt: Datum und Laub, an und aus, beim
-  Schließen wieder das aktuelle Luftbild, Antworten gemerkt, Dienst nicht
-  erreichbar, kein Sommerbild im Archiv, am Handy); ein Zaun an jeder
+  ihrer Herkunft, ein Bauteil, das wegbleibt – und ohne Gebäude wird nichts
+  gespeichert); die Zeile mit dem Flugdatum des Luftbilds und der Knopf
+  „Sommerbild“ (die Antworten des Luftbild-Dienstes sind nachgestellt, die
+  Kacheln einfarbig, so dass ein Bildschirmfoto zeigt, welches Bild die
+  Karte zeigt: Datum und Laub, an und aus – auch, solange die Kacheln des
+  Sommerbilds noch laden –, beim Schließen wieder das aktuelle Luftbild,
+  Antworten gemerkt, Dienst nicht erreichbar oder mit Fehlermeldung, kein
+  Sommerbild im Archiv, gleiche Höhe vor und nach der Antwort, am Handy erst
+  aufgeklappt, quer neben dem Kopf); ein Zaun an jeder
   Grundstücksgrenze (Desktop, Handy hochkant und quer); die Griffe eines
   Objekts am Südrand liegen frei (am Desktop in drei Fenstergrößen, am
   Handy; auch bei einem schmalen Grundstück, das größer zu sehen ist – ein

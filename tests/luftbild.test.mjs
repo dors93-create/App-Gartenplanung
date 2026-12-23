@@ -76,6 +76,35 @@ pruefe("Kataster: Gebäude zur Freizeitgestaltung -> Gartenhaus, Gewächshaus ->
 pruefe("Kataster: unbestimmte Funktion – bis 25 m² ein Gartenhaus, darüber ein Haus", typ("Gebäude für Wirtschaft oder Gewerbe", { flaeche: 12.4 }) === "gartenhaus" && typ("Nach Quellenlage nicht zu spezifizieren", { flaeche: 25 }) === "gartenhaus" && typ("Nach Quellenlage nicht zu spezifizieren", { flaeche: 25.1 }) === "haus" && typ("Gebäude für Wirtschaft oder Gewerbe", { flaeche: 140 }) === "haus" && typ("Sonstiges", { art: "Sonstiges Bauwerk oder sonstige Einrichtung", flaeche: 6 }) === "gartenhaus");
 pruefe("Kataster: Bauteile (liegen im Gebäude) und Unterirdisches (Tiefgarage) kommen nicht in den Garten", typ("Sonstiges", { art: "Bauteil" }) === null && typ("Tiefgarage", { art: "Bauteil", lage: "Unter der Erdoberfläche" }) === null && typ("Gebäude zum Parken", { lage: "Unter der Erdoberfläche" }) === null);
 pruefe("Kataster: ohne Angaben ein Haus", B.typFuerGebaeude({}) === "haus" && B.typFuerGebaeude() === "haus");
+pruefe("Kataster: unbestimmte Funktion unter 3 m² (ein Schacht, ein Sockel) bleibt weg; Land- und Forstwirtschaft zählt als unbestimmt", typ("Sonstiges", { art: "Sonstiges Bauwerk oder sonstige Einrichtung", flaeche: 0.9 }) === null && typ("Gebäude für Wirtschaft oder Gewerbe", { flaeche: 2.9 }) === null && typ("Gebäude für Wirtschaft oder Gewerbe", { flaeche: 3 }) === "gartenhaus" && typ("Carport", { flaeche: 1 }) === "carport" && typ("Gebäude für Land- und Forstwirtschaft", { flaeche: 18.7 }) === "gartenhaus" && typ("Gebäude für Land- und Forstwirtschaft", { flaeche: 300 }) === "haus");
+
+// --- … mit Blick auf die Nachbarn ---------------------------------------------
+// Ein Rechteck (b × t Meter) mit der Ecke unten links bei (x, y), in Metern
+// – so, wie es das Kataster liefert (EPSG:25832).
+const O = 399000, N = 5757000;
+const rechteck = (x, y, b, t) => [[O + x, N + y], [O + x + b, N + y], [O + x + b, N + y + t], [O + x, N + y + t], [O + x, N + y]];
+const geb = (funktion, ring) => ({ funktion, art: "Gebäude", ring25832: ring, flaeche: Math.abs(ring.slice(1).reduce((s, q, k) => s + ring[k][0] * q[1] - q[0] * ring[k][1], 0)) / 2 });
+const WG = "Gebäude für Wirtschaft oder Gewerbe";
+const reihe = B.typenMitNachbarn([geb(WG, rechteck(0, 0, 3, 6)), geb(WG, rechteck(3, 0, 3.2, 6)), geb(WG, rechteck(6.2, 0, 2.9, 6.1))]);
+pruefe("Nachbarn: drei gleich große Rechtecke um 3 m × 6 m, Wand an Wand – eine Garagenreihe", gleich(reihe, ["garage", "garage", "garage"]), JSON.stringify(reihe));
+const einzeln = B.typenMitNachbarn([geb(WG, rechteck(0, 0, 3, 6)), geb("Wohngebäude", rechteck(20, 0, 10, 12))]);
+pruefe("… ein einzelnes Rechteck dieser Größe, frei stehend: ein Gartenhaus (es könnte ein großes sein)", gleich(einzeln, ["gartenhaus", "haus"]), JSON.stringify(einzeln));
+const neben = B.typenMitNachbarn([geb(WG, rechteck(0, 0, 3, 6)), geb("Gebäude zum Parken", rechteck(3.1, 0, 3, 6))]);
+pruefe("… neben einer Garage gleichen Maßes (bis 30 cm Fuge): auch eine Garage", gleich(neben, ["garage", "garage"]), JSON.stringify(neben));
+const anbau = B.typenMitNachbarn([geb("Wohngebäude", rechteck(0, 0, 10, 12)), geb("Nach Quellenlage nicht zu spezifizieren", rechteck(10, 2, 3, 4)), geb("Gebäude zur Freizeitgestaltung", rechteck(-3, 0, 3, 3)), geb(WG, rechteck(0, 20, 4, 5))]);
+pruefe("… an ein Haus angebaut: gehört zum Haus (ein ausdrücklich genanntes Gartenhaus bleibt eines, ein frei stehendes auch)", gleich(anbau, ["haus", "haus", "gartenhaus", "gartenhaus"]), JSON.stringify(anbau));
+const ecke = B.typenMitNachbarn([geb("Wohngebäude", rechteck(0, 0, 10, 12)), geb(WG, rechteck(10.5, 12.5, 3, 3))]);
+pruefe("… nur über Eck in einem halben Meter Abstand: kein Anbau – ein Gartenhaus", gleich(ecke, ["haus", "gartenhaus"]), JSON.stringify(ecke));
+// Eine echte Garagenreihe aus Bonn (Geobasis NRW, dl-de/zero-2-0): neun
+// „Gebäude für Wirtschaft oder Gewerbe“ von je etwa 3 m × 6,1 m, schräg zum
+// Gitter, in zwei Gruppen. Koordinaten ab einer Ecke der ersten Garage.
+const BONN_REIHE = [
+  [[0,0],[1.34,-2.92],[6.9,-0.37],[5.56,2.55]], [[2.6,-5.68],[4.01,-8.76],[9.57,-6.22],[8.16,-3.14]], [[-1.39,3.05],[0,0],[5.56,2.55],[4.17,5.59]],
+  [[10.82,-28.59],[12.08,-31.23],[17.58,-28.61],[16.32,-25.97]], [[1.34,-2.92],[2.6,-5.68],[8.16,-3.14],[6.9,-0.37]], [[8.18,-23.05],[9.52,-25.87],[15.02,-23.25],[13.67,-20.42]],
+  [[14.62,-36.56],[15.92,-39.29],[21.42,-36.67],[20.12,-33.93]], [[9.52,-25.87],[10.82,-28.59],[16.32,-25.97],[15.02,-23.25]], [[13.36,-33.92],[14.62,-36.56],[20.12,-33.93],[18.86,-31.3]],
+].map((ecken) => geb(WG, [...ecken, ecken[0]].map(([x, y]) => [361859.25 + x, 5620222.31 + y])));
+const bonn = B.typenMitNachbarn(BONN_REIHE);
+pruefe("… die echte Garagenreihe aus Bonn: alle neun werden Garagen", bonn.length === 9 && bonn.every((t) => t === "garage"), JSON.stringify(bonn));
 
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);
 process.exit(bad ? 1 : 0);

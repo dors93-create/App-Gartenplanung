@@ -105,11 +105,12 @@
         </svg>
       </button>
       <!-- Von wann das Luftbild ist – und ein Knopf, der das jüngste
-           belaubte Luftbild aus dem Archiv zeigt (src/luftbildzeile.js).
-           Die Zeile gehört nicht zu den Einzelheiten: Sie ist immer zu sehen,
-           auch wenn die Karte zugeklappt ist. -->
+           belaubte Luftbild aus dem Archiv darüberlegt (src/luftbildzeile.js).
+           Die Zeile gehört nicht zu den Einzelheiten; sie steht nur in der
+           aufgeklappten Karte. Text und Hinweis werden Vorlese-Programmen
+           angesagt, wenn sie sich ändern (role="status"). -->
       <div id="luftbild" class="bilanz__luftbild" hidden>
-        <span id="luftbild-text" class="bilanz__luftbild-text"></span>
+        <span id="luftbild-text" class="bilanz__luftbild-text" role="status"></span>
         <button
           id="luftbild-sommer"
           class="bilanz__luftbild-knopf"
@@ -119,6 +120,7 @@
         >
           Sommerbild
         </button>
+        <span id="luftbild-hinweis" class="bilanz__luftbild-hinweis" role="status" hidden></span>
       </div>
       <div id="bilanz-details" class="bilanz__details">
         <!-- schmaler Balken: je Gruppe ein Stück, so breit wie ihr Anteil -->

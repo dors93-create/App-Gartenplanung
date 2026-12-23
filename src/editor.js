@@ -52,7 +52,7 @@ import polygonClipping from "polygon-clipping";
 import { erfasseGebaeude } from "./bestand.js";
 import { speichereGarten } from "./gaerten.js";
 // Objekt-Typen (Name, Art, Farben) und ihre Stapelfolge („rang“).
-import { TYPEN, istBekannterTyp, rangVon, typNameVon } from "./typen.js";
+import { TYPEN, gruppeVon, istBekannterTyp, rangVon, typNameVon } from "./typen.js";
 // Rest-Rasen: freie Fläche berechnen, nachführen, ältere Gärten umstellen.
 import {
   freieFlaeche,
@@ -275,12 +275,13 @@ const HINWEIS_AUF_EINER_LINIE = "Die Ecken liegen auf einer Linie – tippe noch
 // „typen“ ist eine Liste von Typ-Kürzeln (eines je Gebäude). Genannt werden
 // höchstens vier Typen, die häufigsten zuerst (bei Gleichstand in der Folge
 // unten) – so bleibt der Hinweis kurz.
-const HINWEIS_REST_OFFEN = "Der Rest ist noch offen.";
+// Was danach mit dem Rest des Grundstücks geht: Wer „Rasen“ wählt, findet
+// dort den Knopf „Restfläche als Rasen“.
+const HINWEIS_REST_OFFEN = "Der Rest ist noch offen – für Rasen „Rasen“ wählen.";
+const HINWEIS_KEINE_GEBAEUDE = "Keine Gebäude im Kataster gefunden – jetzt selbst einzeichnen.";
 const FOLGE_GEBAEUDE = ["haus", "garage", "gartenhaus", "carport", "ueberdachung", "gewaechshaus"];
 function hinweisKataster(typen) {
-  if (typen.length === 0) {
-    return "Keine Gebäude im Kataster gefunden – jetzt selbst einzeichnen.";
-  }
+  if (typen.length === 0) return HINWEIS_KEINE_GEBAEUDE;
   const anzahl = new Map();
   typen.forEach((t) => anzahl.set(t, (anzahl.get(t) || 0) + 1));
   const platz = (t) => (FOLGE_GEBAEUDE.includes(t) ? FOLGE_GEBAEUDE.indexOf(t) : FOLGE_GEBAEUDE.length);
@@ -1480,8 +1481,11 @@ export function initEditor(map, optionen = {}) {
       },
       // Bäume setzen, sobald einer steht:
       { knoepfe: [btnConfirm, btnDelete], hinweise: [HINWEIS_BAEUME_WEITER, HINWEIS_DOPPELTIPP_BAUM] },
-      // Ein leerer Plan – und gleich nach „Automatisch erfassen“:
-      { knoepfe: [btnAuto], hinweise: [HINWEIS_NEUTRAL, HINWEIS_KATASTER_LANG] },
+      // Ein leerer Plan (auch, wenn das Kataster keine Gebäude kennt) – und
+      // gleich nach „Automatisch erfassen“: Dann ist der Plan nicht mehr
+      // leer, der Knopf also weg.
+      { knoepfe: [btnAuto], hinweise: [HINWEIS_NEUTRAL, HINWEIS_KEINE_GEBAEUDE] },
+      { knoepfe: [], hinweise: [HINWEIS_KATASTER_LANG] },
     ];
     // Alles, was dabei ein- und ausgeblendet wird – und wie es jetzt ist.
     const alle = [
@@ -1696,13 +1700,17 @@ export function initEditor(map, optionen = {}) {
   // Der Text auf dem Etikett eines Objekts: bei einem Baum der Durchmesser,
   // bei einer Fläche die Fläche, bei einer Linie (Zaun, Hecke) die Länge – mit
   // dem Typ (oder dem Namen) davor, damit sie nicht wie eine Seite des
-  // Grundstücks aussieht.
+  // Grundstücks aussieht. Auch Gebäude (Haus, Garage, Carport …) nennen ihren
+  // Typ, wenn sie keinen Namen haben („Garage · 36 m²“): Auf dem Luftbild
+  // sehen ihre Farben einander zum Verwechseln ähnlich.
   function etikettText(o) {
     if (o.art === "kreis") return mitName(o, "⌀ " + fMeter(o.radius * 2));
     if (o.art === "linie") {
       return `${o.name ? kurzName(o.name) : typName(o)} · ${fMeter(linienLaenge(o.coords))}`;
     }
-    return mitName(o, fQm(objektFlaeche(o)));
+    const flaeche = fQm(objektFlaeche(o));
+    if (!o.name && gruppeVon(o) === "bebaut") return `${typName(o)} · ${flaeche}`;
+    return mitName(o, flaeche);
   }
 
   // Die Seitenlängen einer Punktfolge als Etiketten – je neben der Mitte
@@ -2949,8 +2957,10 @@ export function initEditor(map, optionen = {}) {
       // Hat jemand schon einen Rest-Rasen angelegt, während die Antwort des
       // Katasters noch unterwegs war, passt er sich beim Speichern gleich an
       // die Gebäude an (siehe fuehreNach).
-
-      speichere();
+      // Gespeichert wird nur, wenn wirklich Gebäude dazukamen: Ein Garten
+      // ohne jedes Objekt soll nicht in „Meine Gärten“ landen (und ein
+      // gespeicherter nicht ohne Änderung neu geschrieben werden).
+      if (gebaeude.length > 0) speichere();
       einmalHinweis = hinweisKataster(gebaeude.map((g) => g.typ));
       // Neu zeichnen und bemaßen. Hat inzwischen jemand angefangen zu
       // zeichnen (die Antwort des Katasters kann dauern), bleibt das Werkzeug

@@ -75,6 +75,11 @@ const DOP_WMS_URL =
   "&CRS=EPSG:3857&BBOX={bbox-epsg-3857}" +
   "&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg&BGCOLOR=0xF5F6F7";
 
+// Pflicht-Quellenangabe für die Luftbilder (Geobasisdaten NRW) – auch für
+// das Sommerbild aus dem Archiv.
+const DOP_QUELLENANGABE =
+  '© <a href="https://www.geoportal.nrw" target="_blank" rel="noopener">Geobasis NRW</a> (DOP)';
+
 // Dieselben Luftbilder als Auskunft (Flugdatum, siehe luftbildzeile.js) und
 // das Archiv der Luftbilder des Landes (historische DOP, je Jahrgang eine
 // Ebene „nw_hist_dop_<Jahr>“): Aus ihm kommt das „Sommerbild“ – das jüngste
@@ -154,8 +159,7 @@ const map = new maplibregl.Map({
         tiles: [DOP_WMS_URL],
         tileSize: 256,
         // Pflicht-Quellenangabe für die NRW-Geobasisdaten.
-        attribution:
-          '© <a href="https://www.geoportal.nrw" target="_blank" rel="noopener">Geobasis NRW</a> (DOP)',
+        attribution: DOP_QUELLENANGABE,
       },
     },
     layers: [
@@ -189,8 +193,8 @@ const karteBereit = new Promise((weiter) => map.once("styledata", weiter));
 // Die Luftbild-Zeile in der Flächenbilanz: Der Editor zeigt sie beim Öffnen
 // eines Gartens und nimmt sie beim Schließen zurück.
 const luftbildZeile = initLuftbildZeile(map, {
-  quelle: "nrw-dop",
-  kachelnAktuell: DOP_WMS_URL,
+  ebene: "nrw-dop",
+  quellenangabe: DOP_QUELLENANGABE,
   kachelnArchiv: dopArchivKacheln,
   infoAktuell: DOP_INFO_URL,
   infoArchiv: DOP_ARCHIV_URL,

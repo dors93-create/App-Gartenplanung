@@ -77,12 +77,16 @@
 //      Knopf unter ihm, und der Tipp zählt.
 //   J  Die Zeile mit dem Flugdatum des Luftbilds in der Flächenbilanz und der
 //      Knopf „Sommerbild“ (die Antworten des Luftbild-Dienstes sind
-//      nachgestellt): Datum und Laub, Sommerbild an und aus, beim Schließen
+//      nachgestellt, die Kacheln einfarbig): Datum und Laub, Sommerbild an
+//      und aus (auch, solange seine Kacheln noch laden), beim Schließen
 //      wieder das aktuelle Luftbild, Antworten gemerkt, Dienst nicht
-//      erreichbar, kein Sommerbild im Archiv; am Handy in der zugeklappten
-//      Flächenbilanz.
+//      erreichbar oder mit Fehlermeldung, kein Sommerbild im Archiv (das
+//      Datum bleibt stehen), die Höhe der Zeile; am Handy erst in der
+//      aufgeklappten Flächenbilanz (zugeklappt bleibt sie niedrig), quer
+//      neben ihrem Kopf.
 //   V  „Automatisch erfassen“: Die Antwort des Katasters kommt erst, während
 //      schon gezeichnet wird – die Zeichnung bleibt (Antwort nachgestellt).
+//      Kennt das Kataster keine Gebäude, wird nichts gespeichert.
 //   H  Dasselbe am Handy: Größen, Lage, Eingabe; Bäume in enger Reihe; ein
 //      Zaun an der Grundstücksgrenze; die höhere Leiste beim Bearbeiten
 //      verdeckt das Grundstück nicht; die aufgeklappte Flächenbilanz
@@ -1670,7 +1674,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.waitForFunction(() => /Gebäude aus dem Kataster übernommen/.test(document.getElementById('ed-hint').textContent), null, { timeout: 8000 });
     const typen = async () => (await page.garten()).objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', ');
     const v1b = { typen: await typen(), hinweis: await page.hinweis(), herkunft: (await page.garten()).objekte.map((o) => o.herkunft), chip: await page.chip(), punktZurueck: (await page.knopf('#ed-undo')).da, abbrechen: (await page.knopf('#ed-cancel')).da };
-    pruefe('V1 „Automatisch erfassen“, dann gleich eine Terrasse angefangen (2 Ecken), während die Antwort noch unterwegs ist: Sie bringt die Garage mit ihrer Herkunft (das Bauteil in ihr nicht, und keinen Rasen) – das Werkzeug bleibt, samt der beiden Ecken', v1.objekte === 0 && v1.hinweis === '2 Punkt(e) – weiter tippen oder „Fläche fertig“.' && v1b.typen === 'garage' && v1b.hinweis === '1 Gebäude aus dem Kataster übernommen: Garage. Der Rest ist noch offen.' && JSON.stringify(v1b.herkunft) === JSON.stringify([{ quelle: 'kataster', stand: '2024-10-15', kennung: 'DENWTEST0000GARAGE', art: 'Gebäude zum Parken' }]) && v1b.chip === 'terrasse' && v1b.punktZurueck && v1b.abbrechen, JSON.stringify({ v1, v1b }));
+    pruefe('V1 „Automatisch erfassen“, dann gleich eine Terrasse angefangen (2 Ecken), während die Antwort noch unterwegs ist: Sie bringt die Garage mit ihrer Herkunft (das Bauteil in ihr nicht, und keinen Rasen) – das Werkzeug bleibt, samt der beiden Ecken', v1.objekte === 0 && v1.hinweis === '2 Punkt(e) – weiter tippen oder „Fläche fertig“.' && v1b.typen === 'garage' && v1b.hinweis === '1 Gebäude aus dem Kataster übernommen: Garage. Der Rest ist noch offen – für Rasen „Rasen“ wählen.' && JSON.stringify(v1b.herkunft) === JSON.stringify([{ quelle: 'kataster', stand: '2024-10-15', kennung: 'DENWTEST0000GARAGE', art: 'Gebäude zum Parken' }]) && v1b.chip === 'terrasse' && v1b.punktZurueck && v1b.abbrechen, JSON.stringify({ v1, v1b }));
     await page.tippeMeter(30, 26); await page.waitForTimeout(300);
     const v2hinweis = await page.hinweis();
     await page.tippe('#ed-finish'); await page.waitForTimeout(500);
@@ -3480,65 +3484,129 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   // LUFTBILD_INFO und ARCHIV_INFO); die Kacheln selbst bleiben blockiert –
   // gezählt wird, welche Ebene die Karte anfragt.
   // =======================================================================
+  // Die Luftbild-Kacheln sind nachgestellt: je eine Farbe – Rot für das
+  // aktuelle Luftbild, Blau für das Sommerbild aus dem Archiv. So zeigt ein
+  // Bildschirmfoto, welches Bild die Karte im Grundstück gerade zeigt.
+  const KACHEL_AKTUELL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4YWMDAAMQAUEiFmcFAAAAAElFTkSuQmCC', 'base64');
+  const KACHEL_ARCHIV = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOwsTkBAAH4AUE+E+0vAAAAAElFTkSuQmCC', 'base64');
   const luftbildDienst = async (page) => {
-    const dienst = { aktuell: 0, archiv: 0, kacheln: [], antwortAktuell: LUFTBILD_INFO('05.03.2026'), antwortArchiv: ARCHIV_INFO(['2024-06-25', '2022-02-28', '2020-05-21']) };
+    const dienst = { aktuell: 0, archiv: 0, kacheln: [], antwortAktuell: LUFTBILD_INFO('05.03.2026'), antwortArchiv: ARCHIV_INFO(['2024-06-25', '2022-02-28', '2020-05-21']), archivKachelnWarten: 0, infoWarten: 0 };
     const gml = (r, body) => (body === null ? r.abort() : r.fulfill({ status: 200, contentType: 'application/vnd.ogc.gml; charset=UTF-8', headers: { 'access-control-allow-origin': '*' }, body }));
     await page.route('**/www.wms.nrw.de/**', async (r) => {
       const u = new URL(r.request().url());
       const anfrage = u.searchParams.get('REQUEST');
       const ebene = u.searchParams.get('QUERY_LAYERS');
+      if (anfrage === 'GetFeatureInfo' && dienst.infoWarten) await new Promise((weiter) => setTimeout(weiter, dienst.infoWarten));
       if (anfrage === 'GetFeatureInfo' && ebene === 'nw_dop_utm_info') { dienst.aktuell++; return gml(r, dienst.antwortAktuell); }
       if (anfrage === 'GetFeatureInfo' && ebene === 'nw_hist_dop_info') { dienst.archiv++; return gml(r, dienst.antwortArchiv); }
-      if (anfrage === 'GetMap') dienst.kacheln.push(u.searchParams.get('LAYERS'));
+      if (anfrage === 'GetMap') {
+        const kachel = u.searchParams.get('LAYERS');
+        dienst.kacheln.push(kachel);
+        const archiv = kachel.startsWith('nw_hist_dop_');
+        if (archiv && dienst.archivKachelnWarten) await new Promise((weiter) => setTimeout(weiter, dienst.archivKachelnWarten));
+        // (Hat die Karte die Kachel inzwischen abgebrochen, gibt es nichts mehr zu antworten.)
+        return r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: archiv ? KACHEL_ARCHIV : KACHEL_AKTUELL }).catch(() => {});
+      }
       return r.abort();
     });
     return dienst;
   };
-  // Die Zeile in Kurzform: Text, Knopf (zu sehen? Beschriftung, gedrückt?).
+  // Die Zeile in Kurzform: Text (geschützte Leerzeichen als gewöhnliche),
+  // Hinweis darunter, Knopf (zu sehen? Beschriftung, gedrückt, ausgegraut?).
   const zeileLuftbild = (page) => page.evaluate(() => {
     const k = document.getElementById('luftbild-sommer');
-    return { text: document.getElementById('luftbild-text').textContent, knopf: k.getClientRects().length ? k.textContent.trim() : null, gedrueckt: k.getAttribute('aria-pressed') };
+    const h = document.getElementById('luftbild-hinweis');
+    const roh = document.getElementById('luftbild-text').textContent;
+    return { text: roh.replace(/\u00a0/g, ' '), roh, hinweis: h.getClientRects().length ? h.textContent : null, knopf: k.getClientRects().length ? k.textContent.trim() : null, gedrueckt: k.getAttribute('aria-pressed'), aus: k.getAttribute('aria-disabled') === 'true' };
   });
-  const warteAufText = (page, muster) => page.waitForFunction((m) => new RegExp(m).test(document.getElementById('luftbild-text').textContent), muster.source, { timeout: 8000 });
+  const warteAufText = (page, muster, sel = '#luftbild-text') => page.waitForFunction(({ m, sel }) => new RegExp(m).test(document.querySelector(sel).textContent.replace(/\u00a0/g, ' ')), { m: muster.source, sel }, { timeout: 8000 });
   // Welche Ebenen hat die Karte seit dem letzten Aufräumen angefragt?
   const ebenen = (dienst) => [...new Set(dienst.kacheln)].join(', ');
+  // Welches Luftbild zeigt die Karte im Grundstück? Aus einem Bildschirmfoto,
+  // an vier Stellen (je ein Viertel von den Rändern): „aktuell“ (rot),
+  // „sommer“ (blau) oder „keins“ – oder alle vier, wenn sie sich unterscheiden.
+  const kartenbild = async (page) => {
+    const stellen = [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]].map(([a, b]) => page.px(BREITE * a, TIEFE * b).map(Math.round));
+    const foto = (await page.screenshot()).toString('base64');
+    return page.evaluate(async ({ b64, stellen }) => {
+      const bild = new Image(); bild.src = 'data:image/png;base64,' + b64; await bild.decode();
+      const flaeche = document.createElement('canvas'); flaeche.width = bild.width; flaeche.height = bild.height;
+      const stift = flaeche.getContext('2d'); stift.drawImage(bild, 0, 0);
+      const art = stellen.map(([x, y]) => { const [r, , b] = stift.getImageData(x, y, 1, 1).data; return r - b > 60 ? 'aktuell' : b - r > 60 ? 'sommer' : 'keins'; });
+      return art.every((x) => x === art[0]) ? art[0] : art.join('/');
+    }, { b64: foto, stellen });
+  };
+  // … bis die Karte das erwartete Bild zeigt (höchstens 4 Sekunden).
+  const warteAufKartenbild = async (page, erwartet) => {
+    let bild = '';
+    for (let i = 0; i < 16; i++) { bild = await kartenbild(page); if (bild === erwartet) break; await page.waitForTimeout(250); }
+    return bild;
+  };
 
   await teil(52, 'Luftbild-Zeile: Flugdatum und Sommerbild (Desktop)', {}, async (page) => {
     const dienst = await luftbildDienst(page);
+    // Die Antwort kommt erst nach einer Weile: Wie hoch ist die Karte vorher?
+    dienst.infoWarten = 2500;
     await oeffneGarten(page);
+    const hoehe = () => page.evaluate(() => ({ text: document.getElementById('luftbild-text').textContent, zeile: document.getElementById('luftbild').getBoundingClientRect().height, karteUnten: document.getElementById('bilanz').getBoundingClientRect().bottom }));
+    const vorher = await hoehe();
     await warteAufText(page, /Luftbild vom/);
-    const j1 = { ...(await zeileLuftbild(page)), aktuell: dienst.aktuell, archiv: dienst.archiv, imKopf: await page.evaluate(() => document.getElementById('bilanz').contains(document.getElementById('luftbild')) && !document.getElementById('bilanz-details').contains(document.getElementById('luftbild'))) };
-    pruefe('J1 Beim Öffnen steht oben in der Flächenbilanz „Luftbild vom 05.03.2026 · ohne Laub“ und ein Knopf „Sommerbild“ – das Archiv ist noch nicht gefragt', j1.text === 'Luftbild vom 05.03.2026 · ohne Laub' && j1.knopf === 'Sommerbild' && j1.gedrueckt === 'false' && j1.aktuell === 1 && j1.archiv === 0 && j1.imKopf, JSON.stringify(j1));
+    dienst.infoWarten = 0;
+    const nachher = await hoehe();
+    pruefe('J1c Schon während das Flugdatum abgefragt wird, ist die Zeile so hoch wie mit Knopf: Die Flächenbilanz ändert ihre Höhe nicht, wenn das Datum kommt', /wird abgefragt/.test(vorher.text) && Math.abs(vorher.zeile - nachher.zeile) < 0.5 && Math.abs(vorher.karteUnten - nachher.karteUnten) < 0.5 && nachher.zeile >= 39.5, JSON.stringify({ vorher, nachher }));
+    const j1 = { ...(await zeileLuftbild(page)), aktuell: dienst.aktuell, archiv: dienst.archiv, karte: await warteAufKartenbild(page, 'aktuell'), imKopf: await page.evaluate(() => document.getElementById('bilanz').contains(document.getElementById('luftbild')) && !document.getElementById('bilanz-details').contains(document.getElementById('luftbild'))) };
+    pruefe('J1 Beim Öffnen steht oben in der Flächenbilanz „Luftbild vom 05.03.2026 · ohne Laub“ und ein Knopf „Sommerbild“; die Karte zeigt das aktuelle Luftbild – das Archiv ist noch nicht gefragt', j1.text === 'Luftbild vom 05.03.2026 · ohne Laub' && j1.knopf === 'Sommerbild' && j1.gedrueckt === 'false' && !j1.aus && j1.hinweis === null && j1.aktuell === 1 && j1.archiv === 0 && j1.karte === 'aktuell' && j1.imKopf, JSON.stringify(j1));
+    pruefe('J1b … „05.03.2026 · ohne Laub“ bricht nicht mittendurch um (geschützte Leerzeichen) – höchstens nach „Luftbild vom“', j1.roh === 'Luftbild vom 05.03.2026\u00a0·\u00a0ohne\u00a0Laub', JSON.stringify(j1.roh));
 
     dienst.kacheln.length = 0;
     await page.tippe('#luftbild-sommer');
-    await warteAufText(page, /^Sommerbild vom/); await page.waitForTimeout(800);
-    const j2 = { ...(await zeileLuftbild(page)), archiv: dienst.archiv, ebenen: ebenen(dienst) };
-    pruefe('J2 „Sommerbild“: Die Karte zeigt das jüngste Sommerbild (25.06.2024, Ebene nw_hist_dop_2024), der Knopf heißt jetzt „Aktuelles Luftbild“', j2.text === 'Sommerbild vom 25.06.2024 · mit Laub' && j2.knopf === 'Aktuelles Luftbild' && j2.gedrueckt === 'true' && j2.archiv === 1 && j2.ebenen === 'nw_hist_dop_2024', JSON.stringify(j2));
+    await warteAufText(page, /^Sommerbild vom/);
+    const j2 = { ...(await zeileLuftbild(page)), karte: await warteAufKartenbild(page, 'sommer'), archiv: dienst.archiv, ebenen: ebenen(dienst) };
+    pruefe('J2 „Sommerbild“: Die Karte zeigt das jüngste Sommerbild (25.06.2024, Ebene nw_hist_dop_2024); der Knopf heißt weiter „Sommerbild“ und ist gedrückt – das aktuelle Luftbild wird dafür nicht neu geladen', j2.text === 'Sommerbild vom 25.06.2024 · mit Laub' && j2.knopf === 'Sommerbild' && j2.gedrueckt === 'true' && j2.karte === 'sommer' && j2.archiv === 1 && j2.ebenen === 'nw_hist_dop_2024', JSON.stringify(j2));
 
     dienst.kacheln.length = 0;
-    await page.tippe('#luftbild-sommer'); await page.waitForTimeout(800);
-    const j3 = { ...(await zeileLuftbild(page)), ebenen: ebenen(dienst) };
-    pruefe('J3 „Aktuelles Luftbild“: wieder das Bild vom 05.03.2026 (Ebene nw_dop_rgb), der Knopf heißt wieder „Sommerbild“', j3.text === j1.text && j3.knopf === 'Sommerbild' && j3.gedrueckt === 'false' && j3.ebenen === 'nw_dop_rgb', JSON.stringify(j3));
+    await page.tippe('#luftbild-sommer');
+    const j3 = { ...(await zeileLuftbild(page)), karte: await warteAufKartenbild(page, 'aktuell'), ebenen: ebenen(dienst) };
+    pruefe('J3 Noch ein Tipp: wieder das Bild vom 05.03.2026 – sofort, ohne eine Kachel neu zu laden; der Knopf ist nicht mehr gedrückt', j3.text === j1.text && j3.knopf === 'Sommerbild' && j3.gedrueckt === 'false' && j3.karte === 'aktuell' && j3.ebenen === '', JSON.stringify(j3));
 
-    await page.tippe('#luftbild-sommer'); await warteAufText(page, /^Sommerbild vom/); await page.waitForTimeout(500);
+    // Ein- und gleich wieder ausgeschaltet, während die Kacheln des
+    // Sommerbilds noch unterwegs sind: Kommen sie danach an, bleibt die Karte
+    // trotzdem beim aktuellen Luftbild (früher konnten sie stehen bleiben).
+    dienst.archivKachelnWarten = 1500;
+    await page.tippe('#luftbild-sommer'); await warteAufText(page, /^Sommerbild vom/);
+    await page.tippe('#luftbild-sommer'); await page.waitForTimeout(2500);
+    const j3b = { ...(await zeileLuftbild(page)), karte: await kartenbild(page) };
+    pruefe('J3b Sommerbild an und gleich wieder aus, solange seine Kacheln noch laden: Die Karte zeigt danach das aktuelle Luftbild, so wie die Zeile sagt', j3b.text === j1.text && j3b.gedrueckt === 'false' && j3b.karte === 'aktuell', JSON.stringify(j3b));
+    dienst.archivKachelnWarten = 0;
+
+    await page.tippe('#luftbild-sommer'); await warteAufText(page, /^Sommerbild vom/);
+    const anVorSchliessen = await warteAufKartenbild(page, 'sommer');
     const archivNochmal = dienst.archiv;
-    dienst.kacheln.length = 0;
-    await page.tippe('#ed-close'); await page.waitForTimeout(900);
-    pruefe('J4 Ein zweites Mal „Sommerbild“ fragt das Archiv nicht neu; beim Schließen des Editors zeigt die Karte wieder das aktuelle Luftbild', archivNochmal === 1 && ebenen(dienst) === 'nw_dop_rgb', `Archiv gefragt: ${archivNochmal} | Ebenen nach dem Schließen: ${ebenen(dienst)}`);
+    await page.tippe('#ed-close'); await page.waitForTimeout(600);
+    const nachSchliessen = await warteAufKartenbild(page, 'aktuell');
+    pruefe('J4 Ein zweites Mal „Sommerbild“ fragt das Archiv nicht neu; beim Schließen des Editors zeigt die Karte wieder das aktuelle Luftbild', archivNochmal === 1 && anVorSchliessen === 'sommer' && nachSchliessen === 'aktuell', `Archiv gefragt: ${archivNochmal} | vor dem Schließen: ${anVorSchliessen} | danach: ${nachSchliessen}`);
 
     await page.tippe('#gp-aktion'); await page.warteAufEditor();
     const j5 = { ...(await zeileLuftbild(page)), aktuell: dienst.aktuell };
     pruefe('J5 Derselbe Garten noch einmal geöffnet: Datum und Knopf stehen gleich da – ohne neue Anfrage', j5.text === j1.text && j5.knopf === 'Sommerbild' && j5.gedrueckt === 'false' && j5.aktuell === 1, JSON.stringify(j5));
   });
 
-  await teil(53, 'Luftbild-Zeile: Dienst nicht erreichbar, schon ein Sommerbild, kein Sommerbild im Archiv (Desktop)', {}, async (page) => {
+  await teil(53, 'Luftbild-Zeile: Dienst nicht erreichbar, Fehlermeldung, schon ein Sommerbild, kein Sommerbild im Archiv (Desktop)', {}, async (page) => {
     const dienst = await luftbildDienst(page);
     // a) Der Dienst antwortet nicht
     dienst.antwortAktuell = null;
     await oeffneGarten(page);
     await warteAufText(page, /nicht abrufbar/);
     const a = await zeileLuftbild(page);
+    // a2) Der Dienst meldet einen Fehler (als Text, mit Status 200) – das
+    //     zählt nicht als Antwort: Beim nächsten Öffnen fragt die App neu.
+    dienst.antwortAktuell = '<?xml version="1.0" encoding="UTF-8"?><ServiceExceptionReport version="1.3.0"><ServiceException code="InternalError">msWMSFeatureInfo(): Fehler</ServiceException></ServiceExceptionReport>';
+    await oeffneGarten(page); await warteAufText(page, /nicht abrufbar/);
+    const a2 = { ...(await zeileLuftbild(page)), aktuell: dienst.aktuell };
+    dienst.antwortAktuell = LUFTBILD_INFO('05.03.2026');
+    await page.tippe('#ed-close'); await page.waitForTimeout(500);
+    await page.tippe('#gp-aktion'); await page.warteAufEditor(); await warteAufText(page, /Luftbild vom/);
+    const a3 = { ...(await zeileLuftbild(page)), aktuell: dienst.aktuell };
     // b) Das aktuelle Luftbild ist ein Sommerbild
     dienst.antwortAktuell = LUFTBILD_INFO('12.06.2026');
     await oeffneGarten(page); await warteAufText(page, /Luftbild vom/);
@@ -3548,32 +3616,80 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     dienst.antwortArchiv = ARCHIV_INFO(['2022-02-28', '2017-03-25']);
     await oeffneGarten(page); await warteAufText(page, /Luftbild vom/);
     const c1 = await zeileLuftbild(page);
-    await page.tippe('#luftbild-sommer'); await warteAufText(page, /kein Sommerbild/);
-    const c2 = await zeileLuftbild(page);
-    // d) Das Archiv antwortet nicht
+    await page.tippe('#luftbild-sommer'); await warteAufText(page, /kein Sommerbild/, '#luftbild-hinweis');
+    const c2 = { ...(await zeileLuftbild(page)), fokus: await page.evaluate(() => document.activeElement && document.activeElement.id), archiv: dienst.archiv };
+    // (Ein Tipp auf die Stelle: Playwright selbst wartete, bis der Knopf
+    // nicht mehr ausgegraut ist.)
+    const knopfC = await page.rahmen('#luftbild-sommer');
+    await page.tippeAuf(knopfC.l + knopfC.b / 2, knopfC.o + knopfC.h / 2); await page.waitForTimeout(400);
+    const c3 = { ...(await zeileLuftbild(page)), archiv: dienst.archiv };
+    // d) Das Archiv antwortet nicht – dann doch, beim nächsten Versuch
     dienst.antwortArchiv = null;
     await oeffneGarten(page); await warteAufText(page, /Luftbild vom/);
-    await page.tippe('#luftbild-sommer'); await warteAufText(page, /gerade nicht abrufbar/);
-    const d = { ...(await zeileLuftbild(page)), knopfAn: (await page.knopf('#luftbild-sommer')).an };
-    pruefe('J6 Antwortet der Dienst nicht: „Luftbild: Flugdatum nicht abrufbar“, kein Knopf', a.text === 'Luftbild: Flugdatum nicht abrufbar' && a.knopf === null, JSON.stringify(a));
+    await page.tippe('#luftbild-sommer'); await warteAufText(page, /gerade nicht abrufbar/, '#luftbild-hinweis');
+    const d = await zeileLuftbild(page);
+    dienst.antwortArchiv = ARCHIV_INFO(['2024-06-25']);
+    await page.tippe('#luftbild-sommer'); await warteAufText(page, /^Sommerbild vom/);
+    const d2 = await zeileLuftbild(page);
+    pruefe('J6 Antwortet der Dienst nicht: „Luftbild: Flugdatum nicht abrufbar“, kein Knopf', a.text === 'Luftbild: Flugdatum nicht abrufbar' && a.knopf === null && a.hinweis === null, JSON.stringify(a));
+    pruefe('J6b Meldet der Dienst einen Fehler (mit Status 200): ebenso „nicht abrufbar“ – und beim nächsten Öffnen fragt die App neu und zeigt das Datum', a2.text === 'Luftbild: Flugdatum nicht abrufbar' && a2.knopf === null && a3.text === 'Luftbild vom 05.03.2026 · ohne Laub' && a3.knopf === 'Sommerbild' && a3.aktuell === a2.aktuell + 1, JSON.stringify({ a2, a3 }));
     pruefe('J7 Ist das aktuelle Luftbild im Sommer aufgenommen: „Luftbild vom 12.06.2026 · mit Laub“ – ohne Knopf „Sommerbild“', b.text === 'Luftbild vom 12.06.2026 · mit Laub' && b.knopf === null, JSON.stringify(b));
-    pruefe('J8 Im April steht nichts zum Laub; gibt es im Archiv kein Sommerbild, sagt die Zeile das, und der Knopf verschwindet', c1.text === 'Luftbild vom 07.04.2026' && c1.knopf === 'Sommerbild' && c2.text === 'Für diese Stelle gibt es kein Sommerbild.' && c2.knopf === null, JSON.stringify({ c1, c2 }));
-    pruefe('J9 Antwortet das Archiv nicht: „Sommerbild gerade nicht abrufbar.“ – der Knopf bleibt für einen neuen Versuch', d.text === 'Sommerbild gerade nicht abrufbar.' && d.knopf === 'Sommerbild' && d.gedrueckt === 'false' && d.knopfAn, JSON.stringify(d));
+    pruefe('J8 Im April steht nichts zum Laub; gibt es im Archiv kein Sommerbild, sagt ein Hinweis das – das Datum bleibt stehen, der Knopf bleibt ausgegraut da (mit dem Fokus)', c1.text === 'Luftbild vom 07.04.2026' && c1.knopf === 'Sommerbild' && c2.text === 'Luftbild vom 07.04.2026' && c2.hinweis === 'Für diese Stelle gibt es kein Sommerbild.' && c2.knopf === 'Sommerbild' && c2.aus && c2.gedrueckt === 'false' && c2.fokus === 'luftbild-sommer', JSON.stringify({ c1, c2 }));
+    pruefe('J8b … ein weiterer Tipp auf den ausgegrauten Knopf tut nichts (keine neue Anfrage)', c3.archiv === c2.archiv && c3.hinweis === c2.hinweis && c3.aus, JSON.stringify(c3));
+    pruefe('J9 Antwortet das Archiv nicht: der Hinweis „Sommerbild gerade nicht abrufbar.“ – das Datum bleibt, der Knopf bleibt für einen neuen Versuch; der klappt dann', d.text === 'Luftbild vom 07.04.2026' && d.hinweis === 'Sommerbild gerade nicht abrufbar.' && d.knopf === 'Sommerbild' && d.gedrueckt === 'false' && !d.aus && d2.text === 'Sommerbild vom 25.06.2024 · mit Laub' && d2.hinweis === null && d2.gedrueckt === 'true', JSON.stringify({ d, d2 }));
   });
 
-  await teil(54, 'Luftbild-Zeile in der zugeklappten Flächenbilanz (Handy)', { ...devices['iPhone 13'], deviceScaleFactor: 1 }, async (page) => {
+  await teil(54, 'Luftbild-Zeile am Handy: zugeklappt verborgen, aufgeklappt da – quer neben dem Kopf', { ...devices['iPhone 13'], deviceScaleFactor: 1 }, async (page) => {
     const dienst = await luftbildDienst(page);
     await oeffneGarten(page);
-    await warteAufText(page, /Luftbild vom/);
-    const lage = await page.evaluate(() => {
+    await page.waitForTimeout(600); // die Antwort des Dienstes ist da
+    const r = (sel) => page.rahmen(sel);
+    const [, obenGrundstueck] = page.px(BREITE / 2, TIEFE);
+    const zu = { karte: await r('#bilanz'), zeile: await r('#luftbild'), zugeklappt: await page.evaluate(() => document.getElementById('bilanz-details').hidden) };
+    pruefe('J10 Handy hochkant: In der zugeklappten Flächenbilanz steht die Luftbild-Zeile nicht – die Karte bleibt so niedrig wie ihr Kopf (56 Bildpunkte), das Grundstück liegt darunter', zu.zugeklappt && zu.zeile === null && !!zu.karte && zu.karte.h <= 58 && zu.karte.u <= obenGrundstueck + 1, JSON.stringify({ ...zu, obenGrundstueck: Math.round(obenGrundstueck) }));
+    await page.tippe('#bilanz-kopf'); await page.waitForTimeout(400);
+    const auf = await page.evaluate(() => {
       const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, o: b.top, r: b.right, u: b.bottom }; };
       const zeile = document.getElementById('luftbild');
-      return { karte: r(document.getElementById('bilanz')), zeile: r(zeile), knopf: r(document.getElementById('luftbild-sommer')), zugeklappt: document.getElementById('bilanz-details').hidden, passt: zeile.scrollWidth <= zeile.clientWidth };
+      return { kopf: r(document.getElementById('bilanz-kopf')), zeile: r(zeile), knopf: r(document.getElementById('luftbild-sommer')), karte: r(document.getElementById('bilanz')), text: document.getElementById('luftbild-text').textContent.replace(/\u00a0/g, ' '), passt: zeile.scrollWidth <= zeile.clientWidth };
     });
-    const [, obenGrundstueck] = page.px(BREITE / 2, TIEFE);
-    pruefe('J10 Handy: Die Zeile steht auch in der zugeklappten Flächenbilanz ganz in ihr (nichts ragt hinaus), der Knopf ist mindestens 30 Bildpunkte hoch – und das Grundstück liegt darunter, nicht von der Karte verdeckt', lage.zugeklappt && lage.passt && lage.zeile.o >= lage.karte.o && lage.zeile.u <= lage.karte.u + 0.5 && lage.knopf.r <= lage.karte.r && lage.knopf.u - lage.knopf.o >= 30 && lage.karte.u <= obenGrundstueck + 1, JSON.stringify({ ...lage, obenGrundstueck: Math.round(obenGrundstueck) }));
+    pruefe('J11 Handy hochkant, aufgeklappt: Die Zeile steht unter dem Kopf („Luftbild vom 05.03.2026 · ohne Laub“), ganz in der Karte; der Knopf ist mindestens 30 Bildpunkte hoch', auf.text === 'Luftbild vom 05.03.2026 · ohne Laub' && auf.zeile.o >= auf.kopf.u - 0.5 && auf.passt && auf.knopf.r <= auf.karte.r && auf.zeile.u <= auf.karte.u + 0.5 && auf.knopf.u - auf.knopf.o >= 30, JSON.stringify(auf));
     await page.tippe('#luftbild-sommer'); await warteAufText(page, /^Sommerbild vom/);
-    pruefe('J11 Handy: Ein Tipp auf „Sommerbild“ wirkt', (await zeileLuftbild(page)).knopf === 'Aktuelles Luftbild' && dienst.archiv === 1, JSON.stringify(await zeileLuftbild(page)));
+    const nachTipp = await zeileLuftbild(page);
+    pruefe('J12 Handy: Ein Tipp auf „Sommerbild“ wirkt', nachTipp.knopf === 'Sommerbild' && nachTipp.gedrueckt === 'true' && dienst.archiv === 1, JSON.stringify(nachTipp));
+    // Querformat: Die aufgeklappte Karte ist breit, aber niedrig – die Zeile
+    // steht rechts neben dem Kopf, damit alle fünf Gruppen ohne Rollen passen.
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(900);
+    const quer = await page.evaluate(() => {
+      const r = (e) => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), o: Math.round(b.top), r: Math.round(b.right), u: Math.round(b.bottom) }; };
+      const zeile = document.getElementById('luftbild');
+      return { aufgeklappt: !document.getElementById('bilanz-details').hidden, kopf: r(document.getElementById('bilanz-kopf')), zeile: r(zeile), karte: r(document.getElementById('bilanz')), passt: zeile.scrollWidth <= zeile.clientWidth };
+    });
+    pruefe('J13 Handy quer, aufgeklappt: Die Zeile steht rechts neben dem Kopf (in seiner Höhe), ganz in der Karte', quer.aufgeklappt && quer.zeile.l >= quer.kopf.r - 1 && quer.zeile.o >= quer.kopf.o - 1 && quer.zeile.u <= quer.kopf.u + 1 && quer.zeile.r <= quer.karte.r && quer.passt, JSON.stringify(quer));
+  });
+
+  await teil(55, '„Automatisch erfassen“ ohne Gebäude im Kataster (Desktop)', {}, async (page) => {
+    // Das Kataster kennt hier nur ein Bauteil (es zählt nicht als Gebäude).
+    await page.route('**/www.wfs.nrw.de/**', (r) => r.fulfill({ status: 200, contentType: 'text/xml', body:
+      '<?xml version="1.0"?><wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:ave="urn:ave">' +
+      gebaeudeGml('<ave:oid>DENWTEST0000BAUTEIL</ave:oid><ave:gebnutzbez>Bauteil</ave:gebnutzbez><ave:funktion>Sonstiges</ave:funktion>', 6, 6, 9, 9) +
+      '</wfs:FeatureCollection>' }));
+    await oeffneGarten(page);
+    const roh = () => page.evaluate(() => localStorage.getItem('gruenriss:garten:g-probe'));
+    const vorher = await roh();
+    await page.tippe('#ed-auto');
+    await page.waitForFunction(() => /Keine Gebäude/.test(document.getElementById('ed-hint').textContent), null, { timeout: 8000 });
+    const nachher = await roh();
+    const k1 = { hinweis: await page.hinweis(), gleich: nachher === vorher, knopf: (await page.knopf('#ed-auto')).da, verlauf: await page.verlauf() };
+    pruefe('V4 Kennt das Kataster keine Gebäude: „Keine Gebäude im Kataster gefunden – jetzt selbst einzeichnen.“ – der gespeicherte Garten bleibt, wie er war (nicht neu geschrieben, keine neue Versionsnummer), nichts zum Zurücknehmen', k1.hinweis === 'Keine Gebäude im Kataster gefunden – jetzt selbst einzeichnen.' && k1.gleich && k1.knopf && k1.verlauf === 'aus/aus', JSON.stringify(k1));
+    // Ein Garten, der noch nicht gespeichert ist (so wie gleich nach „Garten
+    // erfassen“): Auch dann landet er nicht leer in „Meine Gärten“.
+    await page.evaluate(() => localStorage.removeItem('gruenriss:garten:g-probe'));
+    await page.tippe('#ed-auto');
+    await page.waitForFunction(() => /Keine Gebäude/.test(document.getElementById('ed-hint').textContent), null, { timeout: 8000 });
+    await page.waitForTimeout(300);
+    const k2 = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('gruenriss:garten:')));
+    pruefe('V5 … und ein noch nicht gespeicherter Garten wird dabei nicht angelegt (kein leerer Garten in „Meine Gärten“)', k2.length === 0, JSON.stringify(k2));
   });
 
   const bad = ergebnisse.filter((e) => !e.ok);

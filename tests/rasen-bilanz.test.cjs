@@ -402,7 +402,7 @@ async function loescheEineFlaeche(page) {
     }
     let werte = await page.werte(); b = await page.bilanz(); let g = (await page.gaerten())[0];
     const ausKataster = gebaeudeAusKataster(g);
-    pruefe('R1 „Automatisch erfassen“: die 7 Gebäude aus dem Kataster – jedes mit seiner Art und Herkunft (Stand, Kennung, amtliche Bezeichnung), kein Rasen', werte.length === 7 && g.objekte.length === 7 && ausKataster.length === 7 && ausKataster.every((o) => TYPEN_BEBAUT.includes(o.typ) && /^\d{4}-\d{2}-\d{2}$/.test(o.herkunft.stand) && !!o.herkunft.kennung && !!o.herkunft.art) && !g.objekte.some((o) => o.typ === 'rasen') && /^7 Gebäude aus dem Kataster übernommen: .+\. Der Rest ist noch offen\.$/.test(await page.text('#ed-hint')), (await page.text('#ed-hint')) + ' | ' + ausKataster.map((o) => `${o.typ} (${o.herkunft.art})`).join(', '));
+    pruefe('R1 „Automatisch erfassen“: die 7 Gebäude aus dem Kataster – jedes mit seiner Art und Herkunft (Stand, Kennung, amtliche Bezeichnung), kein Rasen', werte.length === 7 && g.objekte.length === 7 && ausKataster.length === 7 && ausKataster.every((o) => TYPEN_BEBAUT.includes(o.typ) && /^\d{4}-\d{2}-\d{2}$/.test(o.herkunft.stand) && !!o.herkunft.kennung && !!o.herkunft.art) && !g.objekte.some((o) => o.typ === 'rasen') && /^7 Gebäude aus dem Kataster übernommen: .+\. Der Rest ist noch offen – für Rasen „Rasen“ wählen\.$/.test(await page.text('#ed-hint')), (await page.text('#ed-hint')) + ' | ' + ausKataster.map((o) => `${o.typ} (${o.herkunft.art})`).join(', '));
     pruefe('B1 Bilanz danach: „Bebaut“ und „Noch offen“ – der Rest wird nicht ungefragt Rasen', namen(b) === 'Bebaut – Noch offen' && summeQm(b) === 2146 && summeProzent(b) === 100, kurz(b));
     // Den Rasen legt man selbst an: „Rasen“ wählen, dann „Restfläche als Rasen“.
     await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
@@ -673,8 +673,9 @@ async function loescheEineFlaeche(page) {
     vorher = await page.speicher();
     await page.click('.garten__oeffnen:has-text("Weit weg")'); await page.warteAufEditor(); await page.waitForTimeout(500);
     werte = await page.werte(); b = await page.bilanz();
-    const nurZahlen = werte.every((w) => /^(⌀ )?\d[\d.,]* m²?$/.test(w.text));
-    pruefe('M1 Garten mit einem Baum und einem Beet am anderen Ende der Welt: Er öffnet sich; jedes der 10 Etiketten trägt eine Zahl, der Baum seinen Durchmesser', (await page.sichtbar('#ed-toolbar')) && werte.length === 10 && nurZahlen && werte.some((w) => w.text === '⌀ 6 m'), werte.map((w) => w.text).join(', '));
+    // (Gebäude nennen dabei ihren Typ: „Garage · 62 m²“.)
+    const nurZahlen = werte.every((w) => /^(?:[A-Za-zÄÖÜäöüß]+ · )?(⌀ )?\d[\d.,]* m²?$/.test(w.text));
+    pruefe('M1 Garten mit einem Baum und einem Beet am anderen Ende der Welt: Er öffnet sich; jedes der 10 Etiketten trägt eine Zahl (Gebäude dazu ihren Typ), der Baum seinen Durchmesser', (await page.sichtbar('#ed-toolbar')) && werte.length === 10 && nurZahlen && werte.some((w) => w.text === '⌀ 6 m'), werte.map((w) => w.text).join(', '));
     pruefe('B2 … die Bilanz zählt den Baum und nur, was auf dem Grundstück liegt (Bebaut und Grün, zusammen 2.146 m²); das Öffnen schreibt nichts', b.name === 'Weit weg' && namen(b) === 'Bebaut – Grün' && etwa(qmVon(b, 'bebaut'), bebautAuto) && summeQm(b) === 2146 && summeProzent(b) === 100 && b.baeume === '1 Baum' && (await page.speicher()) === vorher, kurz(b));
   });
 

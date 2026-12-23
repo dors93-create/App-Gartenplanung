@@ -20,12 +20,14 @@
 //   Fläche  { art: "flaeche", coords: Ring }  (der Rest-Rasen: multi statt coords)
 //   Baum    { art: "kreis", center: Punkt, radius: Meter }
 //   Linie   { art: "linie", coords: Punktfolge }  (Zaun, Hecke; offen)
-// Dazu kann es einen Namen tragen (name, z. B. „Kräuterbeet“) und – wenn
-// es nicht von Hand gezeichnet, sondern übernommen wurde – seine Herkunft:
+// Dazu kann es einen Namen tragen (name, z. B. „Kräuterbeet“), eine Höhe in
+// Metern (hoehe, z. B. bei Bäumen und Hecken) und – wenn es nicht von Hand
+// gezeichnet, sondern übernommen wurde – seine Herkunft:
 //   herkunft: { quelle: "kataster", stand: "2024-10-15",
 //               kennung: "DENW…", art: "Gebäude zum Parken" }
 // (quelle = woher es stammt, stand = Datum der Daten dort, kennung = die
 // Nummer des Objekts dort, art = wie es dort heißt; nur quelle ist Pflicht).
+// Quellen sind das Kataster, das Höhenmodell und das Luftbild des Landes.
 //
 // Dieselbe Form hat auch die Datei, die „Als Datei sichern“ erzeugt.
 //
@@ -74,8 +76,13 @@ const NAME_MAX = 80; // Zeichen – so lang darf der Name eines Gartens sein
 const OBJEKTNAME_MAX = 40; // Zeichen – so lang darf der Name eines Objekts sein
 const HERKUNFT_TEXT_MAX = 80; // Zeichen – Kennung und Bezeichnung der Herkunft
 
-// Woher ein übernommenes Objekt stammen kann (siehe „herkunft“ oben).
-const QUELLEN = ["kataster"];
+// Woher ein übernommenes Objekt stammen kann (siehe „herkunft“ oben). Das
+// Höhenmodell und das Luftbild stehen schon hier, obwohl die App sie noch
+// nicht nutzt: So muss das Speicherformat für sie nicht noch einmal eine
+// neue Nummer bekommen.
+const QUELLEN = ["kataster", "hoehenmodell", "luftbild"];
+// Höhe eines Objekts in Metern: mehr ist kein Baum und kein Haus im Garten.
+const HOEHE_MAX = 100;
 
 // -------------------------------------------------------------------------
 // Zugriff auf den Speicher des Browsers. Er kann fehlen oder voll sein
@@ -178,6 +185,13 @@ function mitSauberemNamen(o) {
 const istDatum = (t) => typeof t === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t);
 const istKurzerText = (t) =>
   typeof t === "string" && t.trim() !== "" && t.length <= HERKUNFT_TEXT_MAX;
+// Die Höhe ist freiwillig; gilt nur als Zahl über 0 bis HOEHE_MAX.
+function mitSaubererHoehe(o) {
+  if (!o || !("hoehe" in o)) return o;
+  const { hoehe, ...ohne } = o;
+  return istZahl(hoehe) && hoehe > 0 && hoehe <= HOEHE_MAX ? { ...ohne, hoehe } : ohne;
+}
+
 function mitSaubererHerkunft(o) {
   if (!o) return o;
   const { herkunft, ...ohne } = o;
@@ -215,11 +229,11 @@ const istRing25832 = (r) =>
 // Ein einzelnes Objekt prüfen. Rückgabe: das (ggf. umgewandelte) Objekt
 // oder null, wenn es nicht zu gebrauchen ist.
 function bereinigeObjekt(o) {
-  return mitSaubererHerkunft(mitSauberemNamen(bereinigeForm(o)));
+  return mitSaubererHoehe(mitSaubererHerkunft(mitSauberemNamen(bereinigeForm(o))));
 }
 
-// Typ, Kennung und Form eines Objekts prüfen (Name und Herkunft prüfen
-// mitSauberemNamen und mitSaubererHerkunft).
+// Typ, Kennung und Form eines Objekts prüfen (Name, Herkunft und Höhe prüfen
+// mitSauberemNamen, mitSaubererHerkunft und mitSaubererHoehe).
 function bereinigeForm(o) {
   if (!o || typeof o !== "object" || typeof o.typ !== "string") return null;
   const id = typeof o.id === "string" && o.id ? o.id : zufall();
