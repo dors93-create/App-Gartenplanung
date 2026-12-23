@@ -333,7 +333,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
       verzeiheAussetzer(page); await page.waitForTimeout(2000);
     }
     let g = await page.gaerten();
-    pruefe('B Mit dem ersten Objekt wird der Garten gespeichert (Name = amtliche Lage, Umriss, Objekte – die 7 Gebäude aus dem Kataster)', g.length === 1 && g[0].format === 'gruenriss-garten' && g[0].version === 4 && g[0].name === 'Mozartstraße 3' && g[0].flurstuecke.length === 1 && g[0].flurstuecke[0].id === ID_A && g[0].flurstuecke[0].ring25832.length >= 4 && g[0].flurstuecke[0].amtlicheFlaeche === 2149 && g[0].objekte.length === 7 && g[0].objekte.every((o) => o.herkunft && o.herkunft.quelle === 'kataster'), g.length ? `${g[0].name} | ${g[0].objekte.length} Objekte | amtlich ${g[0].flurstuecke[0].amtlicheFlaeche} m²` : 'kein Garten');
+    pruefe('B Mit dem ersten Objekt wird der Garten gespeichert (Name = amtliche Lage, Umriss, Objekte – die 7 Gebäude aus dem Kataster)', g.length === 1 && g[0].format === 'gruenriss-garten' && g[0].version === 5 && g[0].name === 'Mozartstraße 3' && g[0].flurstuecke.length === 1 && g[0].flurstuecke[0].id === ID_A && g[0].flurstuecke[0].ring25832.length >= 4 && g[0].flurstuecke[0].amtlicheFlaeche === 2149 && g[0].objekte.length === 7 && g[0].objekte.every((o) => o.herkunft && o.herkunft.quelle === 'kataster'), g.length ? `${g[0].name} | ${g[0].objekte.length} Objekte | amtlich ${g[0].flurstuecke[0].amtlicheFlaeche} m²` : 'kein Garten');
     // Den Rasen legt man selbst an („Automatisch erfassen“ lässt den Rest offen).
     await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
     await page.click('#ed-rest'); await page.waitForTimeout(500);

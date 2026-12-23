@@ -5,7 +5,12 @@
 // Übernahme alter Pläne (auch nach einem gescheiterten Versuch), Speichern und
 // Wiederfinden, Prüfung von Objekten und Flurstücken, die Suche nach dem
 // passenden Garten, eindeutige Namen, beschädigte Einträge, Sichern und Laden
-// als Datei, voller oder gesperrter Speicher.
+// als Datei, voller oder gesperrter Speicher – und das Speicherformat 5:
+// Vorschläge im Garten (offen und erledigt – auch so, wie vorschlaege.js sie
+// liefert: mit Ort, die Quelle vielleicht nur in der Herkunft des Objekts),
+// Höhe und Breite an Objekten, Herkunft aus dem Höhenmodell (auch grob),
+// Versionen 2 bis 6, Umstellen eines Gartens auf andere Flurstücke (auch
+// auf gleich viele, aber andere).
 // Aufruf: npm test
 // =========================================================================
 import { isDeepStrictEqual as gleich } from "node:util";
@@ -256,8 +261,8 @@ pruefe("doppelt genanntes Flurstück zählt nur einmal (sonst stimmte die Fläch
 garten = g.bereinigeGarten(rohGarten({ flurstuecke: [{ id: "A", info: 5, lage: null, amtlicheFlaeche: "201", ring25832: ring, ringLngLat: ringLL, fremd: true }] }));
 pruefe("unbrauchbare Angaben eines Flurstücks werden geleert, Fremdes fällt weg", gleich(garten.flurstuecke[0], { id: "A", info: "", lage: "", amtlicheFlaeche: null, ring25832: ring }));
 garten = g.bereinigeGarten({ format: "gruenriss-garten", version: 1, flurstuecke: [{ id: "A" }] });
-pruefe("fehlende Angaben eines Gartens werden ergänzt (Name, Kennung, Datum, leerer Plan)", garten !== null && garten.name === "Mein Garten" && /^g-/.test(garten.id) && garten.version === 4 && typeof garten.geaendert === "number" && gleich(garten.objekte, []) && garten.verworfen === 0);
-pruefe("kein Garten: fremdes Format, neuere Version, Version fehlt, gar kein Objekt", g.bereinigeGarten(rohGarten({ format: "anderes" })) === null && g.bereinigeGarten(rohGarten({ version: 5 })) === null && g.bereinigeGarten(rohGarten({ version: "2" })) === null && g.bereinigeGarten(null) === null && g.bereinigeGarten([rohGarten()]) === null && g.bereinigeGarten("Garten") === null);
+pruefe("fehlende Angaben eines Gartens werden ergänzt (Name, Kennung, Datum, leerer Plan)", garten !== null && garten.name === "Mein Garten" && /^g-/.test(garten.id) && garten.version === 5 && typeof garten.geaendert === "number" && gleich(garten.objekte, []) && garten.verworfen === 0);
+pruefe("kein Garten: fremdes Format, neuere Version, Version fehlt, gar kein Objekt", g.bereinigeGarten(rohGarten({ format: "anderes" })) === null && g.bereinigeGarten(rohGarten({ version: 6 })) === null && g.bereinigeGarten(rohGarten({ version: "2" })) === null && g.bereinigeGarten(null) === null && g.bereinigeGarten([rohGarten()]) === null && g.bereinigeGarten("Garten") === null);
 pruefe("Name wird gekürzt (80 Zeichen) und von Leerzeichen am Rand befreit", g.bereinigeGarten(rohGarten({ name: "  " + "N".repeat(90) })).name === "N".repeat(80) && g.bereinigeGarten(rohGarten({ name: "   " })).name === "Mein Garten" && g.bereinigeGarten(rohGarten({ name: 5 })).name === "Mein Garten");
 
 // -------------------------------------------------------------------------
@@ -386,26 +391,26 @@ pruefe("in der Datei steht kein Feld „verworfen“; das Lesen einer Datei schr
 const reich = rohGarten({ id: "g-reich", name: "Großer Garten", geaendert: 1234567890123, flurstuecke: [flurstueck("A", { info: "Flur 26", lage: "Mozartstraße 3", amtlicheFlaeche: 2149 }), flurstueck("B", { ring25832: null })], objekte: [flaeche(ringLL, { id: "h", typ: "haus" }), flaeche(undefined, { id: "r", typ: "rasen", multi: [[ringLL, ringLL], [ringLL]] }), kreis({ id: "b" })] });
 delete reich.objekte[1].coords;
 const reichZurueck = g.ausDateiText(g.alsDateiText(g.bereinigeGarten(reich))).garten;
-// (reich ist ein Garten der Version 2; zurück kommt er als aktuelle Version 4)
-pruefe("… auch mit mehreren Flurstücken, zusammengesetzter Fläche und Baum", gleich(reichZurueck, { ...reich, version: 4, verworfen: 0 }), JSON.stringify(reichZurueck));
+// (reich ist ein Garten der Version 2; zurück kommt er als aktuelle Version 5)
+pruefe("… auch mit mehreren Flurstücken, zusammengesetzter Fläche und Baum", gleich(reichZurueck, { ...reich, version: 5, verworfen: 0 }), JSON.stringify(reichZurueck));
 const ohneId = rohGarten();
 delete ohneId.id;
 pruefe("Datei ohne Kennung wird abgelehnt (sonst entstünde bei jedem Laden ein weiterer Garten)", g.ausDateiText(JSON.stringify(ohneId)).fehler === "Die Datei enthält keinen lesbaren Garten." && !g.ausDateiText(JSON.stringify(ohneId)).garten && /keinen lesbaren Garten/.test(g.ausDateiText(JSON.stringify(rohGarten({ id: "" }))).fehler) && /keinen lesbaren Garten/.test(g.ausDateiText(JSON.stringify(rohGarten({ id: 7 }))).fehler));
 pruefe("Datei mit Kennung wird ein Garten mit genau dieser Kennung", g.ausDateiText(JSON.stringify(rohGarten({ id: "g-meiner" }))).garten.id === "g-meiner" && !g.ausDateiText(JSON.stringify(rohGarten({ id: "g-meiner" }))).fehler);
-pruefe("Datei aus einer neueren Version wird mit Meldung abgelehnt", /neueren Version/.test(g.ausDateiText(JSON.stringify(rohGarten({ version: 5 }))).fehler) && !g.ausDateiText(JSON.stringify(rohGarten({ version: 5 }))).garten && /neueren Version/.test(g.ausDateiText(JSON.stringify({ format: "gruenriss-garten", version: 5 })).fehler));
+pruefe("Datei aus einer neueren Version wird mit Meldung abgelehnt", /neueren Version/.test(g.ausDateiText(JSON.stringify(rohGarten({ version: 6 }))).fehler) && !g.ausDateiText(JSON.stringify(rohGarten({ version: 6 }))).garten && /neueren Version/.test(g.ausDateiText(JSON.stringify({ format: "gruenriss-garten", version: 6 })).fehler));
 // Version 3 kam mit Zaun und Hecke. Ältere Gärten und Dateien (Version 2)
-// werden weiter gelesen – gespeichert wird immer die aktuelle Version (4), damit eine ältere
+// werden weiter gelesen – gespeichert wird immer die aktuelle Version (5), damit eine ältere
 // Fassung von Grünriss einen Garten mit Linien ablehnt, statt die Linien
 // stillschweigend wegzulassen.
 const mitZaun = rohGarten({ id: "g-zaun", objekte: [{ id: "z", typ: "zaun", art: "linie", coords: [[8.28, 51.84], [8.2802, 51.84]] }] });
 const ausV2 = g.ausDateiText(JSON.stringify(mitZaun));
 pruefe("Garten und Datei der Version 2 werden weiter gelesen (samt Linie)", !!g.bereinigeGarten(mitZaun) && !!ausV2.garten && ausV2.garten.objekte.length === 1 && ausV2.garten.objekte[0].art === "linie", JSON.stringify(ausV2.fehler || ""));
-pruefe("… gespeichert und gesichert wird als Version 4", g.speichereGarten(ausV2.garten) === true && JSON.parse(speicher.get(GARTEN + "g-zaun")).version === 4 && JSON.parse(g.alsDateiText(ausV2.garten)).version === 4);
+pruefe("… gespeichert und gesichert wird als Version 5", g.speichereGarten(ausV2.garten) === true && JSON.parse(speicher.get(GARTEN + "g-zaun")).version === 5 && JSON.parse(g.alsDateiText(ausV2.garten)).version === 5);
 g.loescheGarten("g-zaun");
 // Linie und Baum mit Namen: als Datei sichern und wieder laden.
 const mitNamen = rohGarten({ id: "g-namen", objekte: [{ id: "h", typ: "hecke", art: "linie", coords: [[8.28, 51.84], [8.2802, 51.8401], [8.2804, 51.84]], name: "Thujahecke" }, { id: "b", typ: "baum", art: "kreis", center: [8.2801, 51.8401], radius: 2.5, name: "Apfelbaum" }] });
 const namenZurueck = g.ausDateiText(g.alsDateiText(g.bereinigeGarten(mitNamen))).garten;
-pruefe("Hecke und Baum mit Namen: als Datei gesichert und wieder geladen – dieselben Objekte samt Namen", !!namenZurueck && gleich(namenZurueck.objekte, mitNamen.objekte) && namenZurueck.version === 4, JSON.stringify(namenZurueck && namenZurueck.objekte));
+pruefe("Hecke und Baum mit Namen: als Datei gesichert und wieder geladen – dieselben Objekte samt Namen", !!namenZurueck && gleich(namenZurueck.objekte, mitNamen.objekte) && namenZurueck.version === 5, JSON.stringify(namenZurueck && namenZurueck.objekte));
 
 // Version 4 kam mit Garage, Überdachung und der Herkunft der Objekte (Gebäude
 // aus dem Kataster). Gärten der Version 3 werden weiter gelesen.
@@ -414,7 +419,7 @@ pruefe("Hecke und Baum mit Namen: als Datei gesichert und wieder geladen – die
   const herkunft = { quelle: "kataster", stand: "2024-10-15", kennung: "DENW36AL1000K6mQBL", art: "Gebäude zum Parken" };
   const v3 = rohGarten({ version: 3, id: "g-v3", objekte: [gebaeude("h", "haus")] });
   const gelesenV3 = g.bereinigeGarten(v3);
-  pruefe("Garten der Version 3 wird weiter gelesen – zurück kommt er als Version 4", !!gelesenV3 && gelesenV3.version === 4 && gelesenV3.objekte.length === 1 && !("herkunft" in gelesenV3.objekte[0]), JSON.stringify(gelesenV3 && gelesenV3.objekte));
+  pruefe("Garten der Version 3 wird weiter gelesen – zurück kommt er als Version 5", !!gelesenV3 && gelesenV3.version === 5 && gelesenV3.objekte.length === 1 && !("herkunft" in gelesenV3.objekte[0]), JSON.stringify(gelesenV3 && gelesenV3.objekte));
   const mitHerkunft = g.bereinigeGarten(rohGarten({ version: 4, id: "g-v4", objekte: [gebaeude("ga", "garage", herkunft), gebaeude("ue", "ueberdachung", { quelle: "kataster" })] }));
   const zurueck = mitHerkunft && g.ausDateiText(g.alsDateiText(mitHerkunft)).garten;
   pruefe("Garage und Überdachung mit Herkunft: gelesen, als Datei gesichert und wieder geladen – alles bleibt", !!zurueck && gleich(zurueck.objekte, mitHerkunft.objekte) && zurueck.objekte[0].typ === "garage" && gleich(zurueck.objekte[0].herkunft, herkunft) && gleich(zurueck.objekte[1].herkunft, { quelle: "kataster" }), JSON.stringify(zurueck && zurueck.objekte));
@@ -477,11 +482,176 @@ g.loescheGarten(neu.id);
 pruefe("löschen entfernt den Garten", g.ladeGarten(neu.id) === null);
 
 // -------------------------------------------------------------------------
+// Version 5: Vorschläge im Garten, Breite einer Hecke, Herkunft aus dem
+// Höhenmodell (auch „grob“), Umstellen auf andere Flurstücke
+// -------------------------------------------------------------------------
+{
+  speicher.clear();
+  // Die Herkunft aus dem Höhenmodell – fein (Normalfall) und grob (Rückfall)
+  const HM = { quelle: "hoehenmodell", stand: "2024-06-29" };
+  const HM_GROB = { ...HM, genau: "grob" };
+  // Baum, Hecke und Gartenhaus, wie „Stimmt“ sie in den Plan legt
+  const baumHM = { id: "t", typ: "baum", art: "kreis", center: [8.28, 51.84], radius: 3.8, hoehe: 7, herkunft: HM };
+  const heckeHM = { id: "h", typ: "hecke", art: "linie", coords: [[8.28, 51.84], [8.2801, 51.8401]], hoehe: 1.9, breite: 1.3, herkunft: HM };
+  const hausHM = { id: "g", typ: "gartenhaus", art: "flaeche", coords: ringLL, hoehe: 7.5, herkunft: HM_GROB };
+  // Offene und erledigte Vorschläge wie im Bauplan (Abschnitt 3.2) – der Baum
+  // dazu mit seinem Ort (der Kreismitte), wie ihn Abschnitt 4.4 nennt
+  const offenerBaum = { id: "v-1", rang: 1, quelle: "hoehenmodell", sicherheit: 0.89, merkmale: ["an-grenze"], objekt: { typ: "baum", art: "kreis", center: [8.2802, 51.8402], radius: 3.8, hoehe: 7, herkunft: HM }, ort: [8.2802, 51.8402] };
+  const offeneHecke = { id: "v-2", rang: 2, quelle: "hoehenmodell", sicherheit: 0.7, merkmale: ["grenze"], objekt: { typ: "hecke", art: "linie", coords: [[8.2803, 51.84], [8.2803, 51.8402]], hoehe: 1.8, breite: 1.2, herkunft: HM } };
+  const offeneGarage = { id: "v-3", rang: 3, quelle: "kataster", sicherheit: 1, merkmale: [], objekt: { typ: "garage", art: "flaeche", coords: ringLL, herkunft: { quelle: "kataster", stand: "2024-10-15", kennung: "DENW36AL1000K6mQBL", art: "Garage" } } };
+  const erledigtBaum = { typ: "baum", ort: [8.2801, 51.8401], antwort: "gibt-es-nicht", stand: "2024-06-29" };
+  const erledigtHecke = { typ: "hecke", ort: [8.2804, 51.8403], antwort: "stimmt", stand: "2024-06-29" };
+  const VORSCHLAEGE = { stand: "2024-06-29", genau: "fein", offen: [offenerBaum, offeneHecke, offeneGarage], erledigt: [erledigtBaum, erledigtHecke] };
+  const v5 = (mehr = {}) => rohGarten({ version: 5, id: "g-v5", objekte: [baumHM, heckeHM, hausHM], vorschlaege: VORSCHLAEGE, ...mehr });
+  // Nur die offenen bzw. nur die erledigten Vorschläge prüfen lassen
+  const offenMit = (...liste) => g.bereinigeVorschlaege({ offen: liste }).offen;
+  const erledigtMit = (...liste) => g.bereinigeVorschlaege({ erledigt: liste }).erledigt;
+  // Ein Objekt ohne seine Herkunft (dann sagt nur noch der Vorschlag selbst,
+  // woher er stammt)
+  const ohneHerkunft = ({ herkunft, ...rest }) => rest;
+
+  // --- Versionen: 5 wird geschrieben, 2 bis 4 werden gelesen, 6 wird abgelehnt
+  const neu5 = g.neuerGarten([flurstueck("A")], "Neu");
+  neu5.objekte.push(kreis());
+  pruefe("Version 5 wird geschrieben: ein neuer Garten, im Speicher und in der Datei", g.FORMAT_VERSION === 5 && neu5.version === 5 && g.speichereGarten(neu5) === true && JSON.parse(speicher.get(GARTEN + neu5.id)).version === 5 && JSON.parse(g.alsDateiText(neu5)).version === 5);
+  [2, 3, 4].forEach((version) => lege("g-alt" + version, ["A"], 1000 + version, { version, objekte: [kreis()] }));
+  const ausDateien = [2, 3, 4].map((version) => g.ausDateiText(JSON.stringify(rohGarten({ version, id: "g-datei" + version, objekte: [kreis()] }))));
+  pruefe("Gärten der Versionen 2, 3 und 4 werden weiter gelesen – aus dem Speicher und aus einer Datei; zurück kommen sie als Version 5", [2, 3, 4].every((version) => { const garten = g.ladeGarten("g-alt" + version); return garten && garten.version === 5 && garten.objekte.length === 1; }) && ausDateien.every((d) => d.garten && !d.fehler && d.garten.version === 5 && d.garten.objekte.length === 1), JSON.stringify(ausDateien.map((d) => d.fehler || d.garten.version)));
+  const v6 = JSON.stringify(rohGarten({ version: 6, id: "g-v6", name: "Aus der Zukunft" }));
+  speicher.set(GARTEN + "g-v6", v6);
+  pruefe("Version 6 wird abgelehnt: im Speicher übersprungen – der Eintrag bleibt unberührt liegen", g.ladeGarten("g-v6") === null && !g.alleGaerten().some((x) => x.id === "g-v6") && g.alleGaerten().length === 4 && speicher.get(GARTEN + "g-v6") === v6 && g.bereinigeGarten(JSON.parse(v6)) === null);
+  pruefe("… und als Datei mit Meldung", /neueren Version/.test(g.ausDateiText(v6).fehler) && !g.ausDateiText(v6).garten);
+
+  // --- Objekte: Herkunft aus dem Höhenmodell, Höhe, Breite
+  pruefe("Baum, Hecke und Gartenhaus aus dem Höhenmodell (mit Höhe, Breite und Herkunft) bleiben, wie sie sind", gleich(g.pruefeObjekte([baumHM, heckeHM, hausHM]), { objekte: [baumHM, heckeHM, hausHM], verworfen: 0 }));
+  const herkunftVon = (herkunft) => g.pruefeObjekte([{ ...baumHM, herkunft }]).objekte[0].herkunft;
+  pruefe("Herkunft aus dem Höhenmodell bleibt – auch mit „genau: grob“ (Rückfall auf grobe Höhenklassen)", gleich(herkunftVon(HM), HM) && gleich(herkunftVon(HM_GROB), HM_GROB), JSON.stringify(herkunftVon(HM_GROB)));
+  pruefe("… „genau“ gilt nur als „grob“: alles andere fällt weg, die Herkunft bleibt", ["fein", "Grob", 1, null, true, { grob: 1 }].every((genau) => gleich(herkunftVon({ ...HM, genau }), HM)));
+  const hoeheVon = (hoehe) => g.pruefeObjekte([{ ...baumHM, hoehe }]).objekte[0].hoehe;
+  pruefe("Höhe: über 0 bis 100 m bleibt (auch 0,1 und genau 100), sonst fällt sie weg – das Objekt bleibt", hoeheVon(7) === 7 && hoeheVon(0.1) === 0.1 && hoeheVon(100) === 100 && [0, -1, 100.5, "7", null, NaN, Infinity, [7]].every((hoehe) => hoeheVon(hoehe) === undefined));
+  const mitBreite = (o, breite) => g.pruefeObjekte([{ ...o, breite }]).objekte[0];
+  pruefe("Breite einer Hecke: über 0 bis 20 m bleibt (auch 0,1 und genau 20), sonst fällt sie weg – die Hecke bleibt", mitBreite(heckeHM, 1.3).breite === 1.3 && mitBreite(heckeHM, 0.1).breite === 0.1 && mitBreite(heckeHM, 20).breite === 20 && [0, -1.3, 20.5, "1.3", null, NaN, Infinity].every((breite) => { const o = mitBreite(heckeHM, breite); return o && !("breite" in o) && o.hoehe === 1.9; }));
+  pruefe("… am Zaun (auch eine Linie, etwa nach dem Umstellen des Typs) bleibt sie; an einem Baum oder einer Fläche hat sie keine Bedeutung und fällt weg", mitBreite({ ...heckeHM, typ: "zaun" }, 1.3).breite === 1.3 && !("breite" in mitBreite(baumHM, 2)) && !("breite" in mitBreite(hausHM, 2)) && mitBreite(hausHM, 2).hoehe === 7.5);
+
+  // --- Vorschläge: gelesen, gesichert, gespeichert
+  const garten5 = g.bereinigeGarten(v5());
+  pruefe("Vorschläge: ein Garten mit offenen und erledigten Vorschlägen wird genau so gelesen, wie er gespeichert ist", !!garten5 && gleich(garten5.vorschlaege, VORSCHLAEGE) && gleich(garten5.objekte, [baumHM, heckeHM, hausHM]) && garten5.verworfen === 0, JSON.stringify(garten5 && garten5.vorschlaege));
+  const text5 = g.alsDateiText(garten5);
+  const zurueck5 = g.ausDateiText(text5);
+  pruefe("… als Datei gesichert und wieder geladen bleibt alles: Objekte mit Höhe, Breite und Herkunft, Vorschläge offen und erledigt – auch Zeichen für Zeichen", !zurueck5.fehler && gleich(zurueck5.garten, garten5) && g.alsDateiText(zurueck5.garten) === text5 && gleich(JSON.parse(text5).vorschlaege, VORSCHLAEGE) && JSON.parse(text5).version === 5 && !text5.includes("verworfen"));
+  pruefe("… ebenso im Speicher: gespeichert und wieder gelesen ist er derselbe", g.speichereGarten(garten5) === true && gleich(g.ladeGarten("g-v5"), garten5) && gleich(JSON.parse(speicher.get(GARTEN + "g-v5")).vorschlaege, VORSCHLAEGE));
+  const ohne = g.bereinigeGarten(rohGarten({ version: 5, id: "g-ohne", objekte: [kreis()] }));
+  const neuOhne = g.neuerGarten([flurstueck("B")], "Ohne Vorschläge");
+  neuOhne.objekte.push(kreis());
+  g.speichereGarten(neuOhne);
+  pruefe("fehlen die Vorschläge, bleibt das Feld weg: beim Lesen, in der Datei und im Speicher – auch ein neuer Garten hat keins (in ihm wurde nie gesucht)", !("vorschlaege" in ohne) && !g.alsDateiText(ohne).includes("vorschlaege") && !("vorschlaege" in g.neuerGarten([flurstueck("B")], "x")) && !speicher.get(GARTEN + neuOhne.id).includes("vorschlaege") && !("vorschlaege" in g.ladeGarten(neuOhne.id)));
+  pruefe("… auch, wenn es am Garten auf „nichts“ steht (null oder undefined)", !g.alsDateiText({ ...ohne, vorschlaege: null }).includes("vorschlaege") && !g.alsDateiText({ ...ohne, vorschlaege: undefined }).includes("vorschlaege"));
+
+  // --- Vorschläge: Unlesbares fällt still weg
+  pruefe("Vorschläge, die gar kein Objekt sind (Text, Zahl, Liste, null, ja), fallen still weg – der Garten bleibt, nichts gilt als verworfen", ["kaputt", 7, [offenerBaum], null, true].every((vorschlaege) => { const garten = g.bereinigeGarten(rohGarten({ version: 5, vorschlaege })); return garten && !("vorschlaege" in garten) && garten.verworfen === 0; }));
+  const kaputte = [
+    { ...offeneHecke, id: undefined }, { ...offeneHecke, id: "" }, { ...offeneHecke, id: "   " }, { ...offeneHecke, id: "x".repeat(81) }, { ...offeneHecke, id: 7 },
+    { ...offeneHecke, id: "r0", rang: 0 }, { ...offeneHecke, id: "r1", rang: -1 }, { ...offeneHecke, id: "r2", rang: 1.5 }, { ...offeneHecke, id: "r3", rang: "2" }, { ...offeneHecke, id: "r4", rang: undefined },
+    // ohne Quelle: weder am Vorschlag (fehlt oder unbekannt) noch in der
+    // Herkunft seines Objekts (fehlt oder unbekannt)
+    { ...offeneHecke, id: "q1", quelle: "nachbar", objekt: ohneHerkunft(offeneHecke.objekt) }, { ...offeneHecke, id: "q2", quelle: undefined, objekt: ohneHerkunft(offeneHecke.objekt) },
+    { ...offeneHecke, id: "q3", quelle: undefined, objekt: { ...offeneHecke.objekt, herkunft: { quelle: "nachbar", stand: "2024-06-29" } } },
+    { ...offeneHecke, id: "o1", objekt: { ...offeneHecke.objekt, coords: [[8.28, 51.84]] } }, { ...offenerBaum, id: "o2", objekt: { ...offenerBaum.objekt, radius: 0 } }, { ...offenerBaum, id: "o3", objekt: { ...offenerBaum.objekt, center: [8.28, 95] } }, { ...offenerBaum, id: "o4", objekt: undefined }, { ...offenerBaum, id: "o5", objekt: "Baum" },
+    null, "v-9", 7, [offenerBaum],
+  ];
+  const mitKaputten = g.ausDateiText(JSON.stringify(v5({ vorschlaege: { ...VORSCHLAEGE, offen: [offenerBaum, ...kaputte, offeneGarage] } })));
+  pruefe("unlesbare offene Vorschläge fallen still weg (ohne brauchbare Kennung, mit falschem Rang, ohne Quelle – weder am Vorschlag noch in der Herkunft seines Objekts – oder mit unbrauchbarem Objekt) – die übrigen bleiben in ihrer Reihenfolge", !!mitKaputten.garten && !mitKaputten.fehler && kennungen(mitKaputten.garten.vorschlaege.offen) === "v-1,v-3", JSON.stringify(mitKaputten.fehler || kennungen(mitKaputten.garten.vorschlaege.offen)));
+  pruefe("… „verworfen“ zählt weiter nur Objekte (hier keines)", mitKaputten.garten.verworfen === 0 && mitKaputten.garten.objekte.length === 3);
+  pruefe("… eine Kennung mit genau 80 Zeichen ist noch kurz genug", offenMit({ ...offeneHecke, id: "k".repeat(80) }).length === 1);
+  speicher.set(GARTEN + "g-kaputt", JSON.stringify(v5({ id: "g-kaputt", vorschlaege: { stand: "gestern", genau: "mittel", offen: [...kaputte, offenerBaum], erledigt: "nichts" } })));
+  vorher = abbild();
+  const geoeffnet = g.ladeGarten("g-kaputt");
+  pruefe("beschädigte Vorschläge im Speicher: Der Garten öffnet sich mit dem Lesbaren, und das Lesen allein ändert nichts am Speicher", !!geoeffnet && gleich(geoeffnet.vorschlaege, { offen: [offenerBaum], erledigt: [] }) && geoeffnet.objekte.length === 3 && abbild() === vorher, JSON.stringify(geoeffnet && geoeffnet.vorschlaege));
+  const sicherheiten = offenMit(...[0, 1, 0.42, 1.2, -0.1, "0.8", undefined, NaN, null].map((sicherheit, i) => ({ ...offenerBaum, id: "s" + i, sicherheit }))).map((v) => v.sicherheit);
+  pruefe("Sicherheit: eine Zahl von 0 bis 1 bleibt (auch genau 0 und 1), sonst gilt 0,5", gleich(sicherheiten, [0, 1, 0.42, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]), JSON.stringify(sicherheiten));
+  const merkmaleVon = (merkmale) => offenMit({ ...offenerBaum, merkmale })[0].merkmale;
+  pruefe("Merkmale: nur bekannte, jedes einmal, in ihrer Reihenfolge; keine Liste heißt keine Merkmale", gleich(merkmaleVon(["am-haus", "laenglich", "rund", 7, "am-haus", null, "nachbar", "Flach"]), ["am-haus", "laenglich", "nachbar"]) && gleich(merkmaleVon("nachbar"), []) && gleich(merkmaleVon(undefined), []) && gleich(merkmaleVon({ 0: "nachbar" }), []), JSON.stringify(merkmaleVon(["am-haus", "laenglich", "rund", 7, "am-haus", null, "nachbar", "Flach"])));
+  pruefe("… bekannt sind genau die zehn Kennwörter der Erkennung (VORSCHLAG_MERKMALE) – sie alle bleiben", gleich(g.VORSCHLAG_MERKMALE, ["nachbar", "an-grenze", "am-haus", "laenglich", "flach", "eckig", "innen", "grenze", "aussen", "anbau"]) && gleich(merkmaleVon(g.VORSCHLAG_MERKMALE), g.VORSCHLAG_MERKMALE));
+  const [mitNamenUndKennung] = offenMit({ ...offenerBaum, objekt: { id: "o-7", name: "Apfelbaum", ...offenerBaum.objekt, hoehe: 101, breite: 2, herkunft: { quelle: "hoehenmodell", stand: "29.06.2024", genau: "fein", mehr: 1 } } });
+  pruefe("das Objekt eines Vorschlags wird geprüft wie jedes Objekt – ohne Kennung (die bekommt es erst mit „Stimmt“) und ohne Namen", gleich(mitNamenUndKennung.objekt, { typ: "baum", art: "kreis", center: [8.2802, 51.8402], radius: 3.8, herkunft: { quelle: "hoehenmodell" } }), JSON.stringify(mitNamenUndKennung.objekt));
+  pruefe("… ein Objekt ohne Kennung bekommt beim Lesen auch keine (sonst ergäbe jedes Lesen eine andere)", !("id" in offenMit(offenerBaum)[0].objekt) && gleich(offenMit(offenerBaum), offenMit(offenerBaum)));
+  pruefe("jede Kennung eines Vorschlags nur einmal: ein zweiter mit derselben Kennung fällt weg", kennungen(offenMit(offenerBaum, { ...offeneHecke, id: "v-1" }, offeneGarage)) === "v-1,v-3" && offenMit(offenerBaum, { ...offeneHecke, id: "v-1" })[0].objekt.typ === "baum");
+  const viele = offenMit(...Array.from({ length: 250 }, (_, i) => ({ ...offenerBaum, id: "n" + i, rang: i + 1 })));
+  pruefe("höchstens 200 offene Vorschläge – die vorderen bleiben (die Liste beginnt mit den sichersten)", viele.length === 200 && viele[0].id === "n0" && viele[199].id === "n199", String(viele.length));
+  const erledigte = erledigtMit(
+    erledigtBaum,
+    { ...erledigtBaum, typ: "mauer" }, { ...erledigtBaum, typ: "constructor" }, { ...erledigtBaum, typ: undefined },
+    { ...erledigtBaum, ort: [181, 51.84] }, { ...erledigtBaum, ort: [8.28] }, { ...erledigtBaum, ort: "8.28, 51.84" }, { ...erledigtBaum, ort: undefined },
+    { ...erledigtBaum, antwort: "vielleicht" }, { ...erledigtBaum, antwort: "aendern" }, { ...erledigtBaum, antwort: undefined },
+    null, "erledigt", 7,
+    erledigtHecke,
+    { typ: "gartenhaus", ort: [8.2805, 51.8404], antwort: "geaendert", stand: "2024-06-29" },
+  );
+  pruefe("erledigte Vorschläge brauchen einen bekannten Typ, einen Punkt als Ort und eine der drei Antworten – sonst fallen sie still weg", erledigte.length === 3 && gleich(erledigte[0], erledigtBaum) && gleich(erledigte[1], erledigtHecke) && erledigte[2].antwort === "geaendert", JSON.stringify(erledigte));
+  const [ohneStand] = erledigtMit({ ...erledigtBaum, stand: "29.06.2024", ort: [8.2801, 51.8401, 70], mehr: "weg" });
+  pruefe("… ein Stand, der kein Datum ist, fällt weg – der Eintrag bleibt (ohne fremde Angaben, der Ort ohne Zusätze)", gleich(ohneStand, { typ: "baum", ort: [8.2801, 51.8401], antwort: "gibt-es-nicht" }), JSON.stringify(ohneStand));
+  const lange = erledigtMit(...Array.from({ length: 1100 }, (_, i) => ({ ...erledigtBaum, ort: [8 + i / 10000, 51.84] })));
+  pruefe("höchstens 1.000 erledigte Vorschläge – die hinteren bleiben (neue Antworten kommen ans Ende, so bleiben die neuesten)", lange.length === 1000 && lange[0].ort[0] === 8 + 100 / 10000 && lange[999].ort[0] === 8 + 1099 / 10000, String(lange.length));
+  pruefe("Stand und Genauigkeit der Suche: nur ein Datum bzw. „fein“ oder „grob“, sonst fallen sie weg; fehlen die Listen, sind sie leer", gleich(g.bereinigeVorschlaege({ stand: "2024-6-29", genau: "mittel" }), { offen: [], erledigt: [] }) && gleich(g.bereinigeVorschlaege({ stand: "2024-06-29", genau: "grob", offen: "x", erledigt: { 0: erledigtBaum } }), { stand: "2024-06-29", genau: "grob", offen: [], erledigt: [] }) && gleich(g.bereinigeVorschlaege({}), { offen: [], erledigt: [] }) && g.bereinigeVorschlaege(undefined) === null && g.bereinigeVorschlaege([]) === null);
+  const roh = JSON.stringify(v5({ vorschlaege: { ...VORSCHLAEGE, offen: [offenerBaum, ...kaputte], erledigt: [erledigtBaum, { ...erledigtBaum, stand: "gestern" }] } }));
+  const daten = JSON.parse(roh);
+  g.bereinigeGarten(daten);
+  pruefe("das Prüfen ändert die übergebenen Daten nicht", JSON.stringify(daten) === roh);
+
+  // --- Vorschläge so, wie vorschlaege.js sie liefert (Bauplan 4.4): mit
+  // ihrem Ort – und vielleicht ohne eigene Quelle (dann steht sie nur in der
+  // Herkunft des Objekts)
+  const ort44 = [8.2806, 51.8406];
+  const nach44 = { id: "v-4", rang: 4, sicherheit: 0.66, merkmale: ["laenglich"], ort: ort44, objekt: { typ: "baum", art: "kreis", center: ort44, radius: 2.5, hoehe: 6.5, herkunft: HM } };
+  const erwartet44 = { ...nach44, quelle: "hoehenmodell" };
+  const garten44 = g.bereinigeGarten(v5({ id: "g-44", vorschlaege: { stand: "2024-06-29", genau: "fein", offen: [nach44], erledigt: [] } }));
+  g.speichereGarten(garten44);
+  const neuGeladen44 = g.ladeGarten("g-44");
+  const ausDatei44 = g.ausDateiText(g.alsDateiText(garten44)).garten;
+  pruefe("ein Vorschlag, wie der Bauplan (4.4) ihn beschreibt – mit Ort, ohne eigene Quelle –, übersteht Speichern und Neuladen und das Laden aus einer Datei: Er bleibt samt Ort, als Quelle gilt die Herkunft seines Objekts", gleich(neuGeladen44.vorschlaege.offen, [erwartet44]) && gleich(ausDatei44.vorschlaege.offen, [erwartet44]), JSON.stringify(neuGeladen44.vorschlaege.offen));
+  // Nach dem Neuladen „Gibt es nicht“: Der erledigte Eintrag nimmt den Ort
+  // des Vorschlags. (Fehlt der Vorschlag, bleibt der Eintrag leer – dann
+  // scheitert die Prüfung, statt dass der Test abbricht.)
+  const [v44 = { objekt: {} }] = neuGeladen44.vorschlaege.offen;
+  neuGeladen44.vorschlaege = { ...neuGeladen44.vorschlaege, offen: [], erledigt: [{ typ: v44.objekt.typ, ort: v44.ort, antwort: "gibt-es-nicht", stand: "2024-06-29" }] };
+  g.speichereGarten(neuGeladen44);
+  pruefe("… so beantwortet („Gibt es nicht“), bleibt die Antwort auch über das nächste Neuladen erhalten – Verworfenes kommt nicht wieder", gleich(g.ladeGarten("g-44").vorschlaege.erledigt, [{ typ: "baum", ort: ort44, antwort: "gibt-es-nicht", stand: "2024-06-29" }]), JSON.stringify(g.ladeGarten("g-44").vorschlaege.erledigt));
+  const quelleVon = (vorschlag) => (offenMit(vorschlag)[0] || {}).quelle;
+  pruefe("Quelle: eine bekannte am Vorschlag bleibt; fehlt sie oder ist sie unbekannt, gilt die Herkunft seines Objekts (Höhenmodell bzw. Kataster); fehlt auch die, fällt der Vorschlag still weg", quelleVon(offenerBaum) === "hoehenmodell" && quelleVon(offeneGarage) === "kataster" && quelleVon({ ...offenerBaum, quelle: "nachbar" }) === "hoehenmodell" && quelleVon({ ...offeneGarage, quelle: undefined }) === "kataster" && offenMit({ ...offenerBaum, quelle: undefined, objekt: ohneHerkunft(offenerBaum.objekt) }).length === 0);
+  const mitOrt = (ort) => offenMit({ ...offenerBaum, ort })[0];
+  pruefe("Ort: ein Punkt [Länge, Breite] bleibt (ohne Zusätze); alles andere fällt weg – der Vorschlag bleibt", gleich((mitOrt([8.2802, 51.8402, 70]) || {}).ort, [8.2802, 51.8402]) && [[181, 51.84], [8.28, 95], [8.28], "8.2802, 51.8402", { lng: 8.28, lat: 51.84 }, [451000, 5744000], null, undefined].every((ort) => { const v = mitOrt(ort); return !!v && v.id === "v-1" && !("ort" in v); }));
+  const [mitSeite = {}] = offenMit({ ...offeneHecke, seite: "grenze", begruendung: "Hecke an der Grenze", lauf: 2 });
+  pruefe("… mehr merkt sich ein Vorschlag nicht: Kennung, Rang, Quelle, Sicherheit, Merkmale, Objekt und Ort – was sonst an ihm hängt (etwa „seite“ einer Hecke, dafür gibt es das Merkmal), fehlt nach dem Lesen", gleich(Object.keys(mitSeite).sort(), ["id", "merkmale", "objekt", "quelle", "rang", "sicherheit"]) && gleich(Object.keys(offenMit(offenerBaum)[0] || {}).sort(), ["id", "merkmale", "objekt", "ort", "quelle", "rang", "sicherheit"]) && gleich(mitSeite.merkmale, ["grenze"]), JSON.stringify(Object.keys(mitSeite)));
+
+  // --- Umstellen auf andere Flurstücke (setzeFlurstuecke, aufgerufen von main.js)
+  const umzug = g.bereinigeGarten(v5({ id: "g-umzug" }));
+  g.setzeFlurstuecke(umzug, [{ id: "A", info: "Flur 26", lage: "Mozartstraße 3", amtlicheFlaeche: 200, ring25832: ring, ringLngLat: ringLL }]);
+  pruefe("dieselben Flurstücke neu gesetzt (Umriss und Angaben frisch vom Kataster, wie beim Öffnen): die offenen Vorschläge bleiben", gleich(umzug.vorschlaege, VORSCHLAEGE) && umzug.flurstuecke.length === 1 && umzug.flurstuecke[0].lage === "Mozartstraße 3" && !("ringLngLat" in umzug.flurstuecke[0]));
+  g.setzeFlurstuecke(umzug, [flurstueck("A"), flurstueck("B", { ring25832: ring2 })]);
+  pruefe("Garten auf andere Flurstücke umgestellt: die offenen Vorschläge fallen weg, die erledigten bleiben (samt Stand und Genauigkeit)", kennungen(umzug.flurstuecke) === "A,B" && gleich(umzug.vorschlaege, { ...VORSCHLAEGE, offen: [] }), JSON.stringify(umzug.vorschlaege));
+  pruefe("… so wird er auch gespeichert (die Objekte bleiben)", g.speichereGarten(umzug) === true && gleich(g.ladeGarten("g-umzug").vorschlaege, { ...VORSCHLAEGE, offen: [] }) && g.ladeGarten("g-umzug").objekte.length === 3);
+  const umzug2 = g.bereinigeGarten(v5({ flurstuecke: [flurstueck("A"), flurstueck("B")] }));
+  g.setzeFlurstuecke(umzug2, [flurstueck("B"), flurstueck("A")]);
+  pruefe("… dieselben Flurstücke in anderer Reihenfolge sind kein Umstellen: die offenen Vorschläge bleiben", gleich(umzug2.vorschlaege, VORSCHLAEGE));
+  g.setzeFlurstuecke(umzug2, [flurstueck("B")]);
+  pruefe("… ein Flurstück weniger ist auch ein Umstellen", gleich(umzug2.vorschlaege.offen, []) && umzug2.vorschlaege.erledigt.length === 2 && kennungen(umzug2.flurstuecke) === "B");
+  // Gleich viele Flurstücke, aber eines getauscht – so kommt es zur Rückfrage
+  // „Garten auf diese Auswahl umstellen“ (die Auswahl überschneidet sich mit
+  // dem Garten nur zum Teil).
+  const umzug3 = g.bereinigeGarten(v5({ id: "g-umzug3", flurstuecke: [flurstueck("A"), flurstueck("B")] }));
+  g.setzeFlurstuecke(umzug3, [flurstueck("A"), flurstueck("C")]);
+  pruefe("… gleich viele, aber andere Flurstücke (A und B → A und C) sind auch ein Umstellen: die offenen Vorschläge fallen weg, die erledigten bleiben (samt Stand und Genauigkeit)", kennungen(umzug3.flurstuecke) === "A,C" && gleich(umzug3.vorschlaege, { ...VORSCHLAEGE, offen: [] }) && umzug3.objekte.length === 3, JSON.stringify(umzug3.vorschlaege));
+  const ohneVorschlaege = g.bereinigeGarten(rohGarten({ version: 5 }));
+  g.setzeFlurstuecke(ohneVorschlaege, [flurstueck("B")]);
+  pruefe("… ein Garten ohne Vorschläge bekommt beim Umstellen keine", !("vorschlaege" in ohneVorschlaege) && kennungen(ohneVorschlaege.flurstuecke) === "B");
+}
+
+// -------------------------------------------------------------------------
 // Was der Baustein nach außen anbietet
 // -------------------------------------------------------------------------
 pruefe("findeGartenFuer gibt es nicht mehr (ersetzt durch sucheGaertenFuer)", !("findeGartenFuer" in g) && typeof g.sucheGaertenFuer === "function");
-const erwartet = ["alleGaerten", "alsDateiText", "alsGespeichertesFlurstueck", "ausDateiText", "bereinigeGarten", "dateiName", "flaecheVon", "freierName", "ladeGarten", "loescheGarten", "neuerGarten", "pruefeObjekte", "speichereGarten", "sucheGaertenFuer", "uebernehmeAltePlaene"];
-pruefe("alle Funktionen, die die Oberfläche braucht, sind vorhanden", erwartet.every((name) => typeof g[name] === "function") && g.FORMAT_NAME === "gruenriss-garten" && g.FORMAT_VERSION === 4, erwartet.filter((name) => typeof g[name] !== "function").join(", "));
+const erwartet = ["alleGaerten", "alsDateiText", "alsGespeichertesFlurstueck", "ausDateiText", "bereinigeGarten", "bereinigeVorschlaege", "dateiName", "flaecheVon", "freierName", "ladeGarten", "loescheGarten", "neuerGarten", "pruefeObjekte", "setzeFlurstuecke", "speichereGarten", "sucheGaertenFuer", "uebernehmeAltePlaene"];
+pruefe("alle Funktionen, die die Oberfläche braucht, sind vorhanden", erwartet.every((name) => typeof g[name] === "function") && g.FORMAT_NAME === "gruenriss-garten" && g.FORMAT_VERSION === 5 && Array.isArray(g.VORSCHLAG_MERKMALE), erwartet.filter((name) => typeof g[name] !== "function").join(", "));
 
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);
 process.exit(bad ? 1 : 0);

@@ -2,17 +2,19 @@
 // Grünriss – Meine Gärten (Speichern und Wiederfinden)
 // -------------------------------------------------------------------------
 // Ein „Garten“ ist alles, was zu einem Plan gehört: sein Name, die gewählten
-// Flurstücke (mit Umriss) und die eingezeichneten Objekte. Jeder Garten liegt
-// als eigener Eintrag im Speicher des Browsers (localStorage):
+// Flurstücke (mit Umriss), die eingezeichneten Objekte und – sobald einmal
+// automatisch gesucht wurde – die Vorschläge, die noch zu prüfen sind. Jeder
+// Garten liegt als eigener Eintrag im Speicher des Browsers (localStorage):
 //
 //   gruenriss:garten:<id>   der Garten selbst (Aufbau siehe unten)
 //
-// Aufbau eines Gartens (FORMAT_VERSION 4):
+// Aufbau eines Gartens (FORMAT_VERSION 5):
 //   {
-//     format: "gruenriss-garten", version: 4,
+//     format: "gruenriss-garten", version: 5,
 //     id, name, geaendert (Zeitstempel in Millisekunden),
 //     flurstuecke: [{ id, info, lage, amtlicheFlaeche, ring25832 }],
-//     objekte: [ … so, wie der Editor sie anlegt … ]
+//     objekte: [ … so, wie der Editor sie anlegt … ],
+//     vorschlaege: { … }  (nur, wenn schon einmal gesucht wurde; siehe unten)
 //   }
 //
 // Ein Objekt hat einen Typ (siehe typen.js), eine Art und – je nach Art –
@@ -21,13 +23,49 @@
 //   Baum    { art: "kreis", center: Punkt, radius: Meter }
 //   Linie   { art: "linie", coords: Punktfolge }  (Zaun, Hecke; offen)
 // Dazu kann es einen Namen tragen (name, z. B. „Kräuterbeet“), eine Höhe in
-// Metern (hoehe, z. B. bei Bäumen und Hecken) und – wenn es nicht von Hand
-// gezeichnet, sondern übernommen wurde – seine Herkunft:
+// Metern (hoehe: beim Baum die höchste Stelle der Krone, bei der Hecke ihre
+// typische Höhe, beim Gartenhaus das Dach), als Linie eine Breite in Metern
+// (breite: wie breit die Hecke ist – nicht zu verwechseln mit der
+// Strichbreite in typen.js, die in Bildpunkten zählt) und – wenn es nicht
+// von Hand gezeichnet, sondern übernommen wurde – seine Herkunft:
 //   herkunft: { quelle: "kataster", stand: "2024-10-15",
 //               kennung: "DENW…", art: "Gebäude zum Parken" }
+//   herkunft: { quelle: "hoehenmodell", stand: "2024-06-29", genau: "grob" }
 // (quelle = woher es stammt, stand = Datum der Daten dort, kennung = die
-// Nummer des Objekts dort, art = wie es dort heißt; nur quelle ist Pflicht).
+// Nummer des Objekts dort, art = wie es dort heißt; genau: "grob" heißt, das
+// Höhenmodell lieferte nur grobe Höhenklassen wie „5 bis 10 m“ – die Höhe
+// ist dann die Mitte der Klasse. Nur quelle ist Pflicht.)
 // Quellen sind das Kataster, das Höhenmodell und das Luftbild des Landes.
+//
+// Vorschläge (seit Version 5): Was die automatische Bestandsaufnahme im
+// Höhenmodell findet (Bäume, Hecken, Gartenhäuser) – beim „Automatisch
+// ergänzen“ auch Gebäude aus dem Kataster, die im Plan noch fehlen –, kommt
+// nicht gleich in den Plan. Es wartet als Vorschlag, bis es geprüft ist
+// („Stimmt“, „Ändern“, „Gibt es nicht“). Vorschläge sind keine Objekte:
+// Flächenbilanz, Rest-Rasen und Etiketten bekommen sie gar nicht zu sehen.
+//   vorschlaege: {
+//     stand: "2024-06-29",        Datum der Daten, in denen gesucht wurde
+//     genau: "fein" oder "grob",  wie genau die Höhen dabei waren
+//     offen: [{ id, rang, quelle, sicherheit, merkmale, objekt, ort }],
+//     erledigt: [{ typ, ort, antwort, stand }]
+//   }
+//   offen     noch zu prüfen. rang ist die Nummer auf der Karte (1 = der
+//             sicherste), quelle sagt, woher der Vorschlag stammt (fehlt
+//             sie, gilt die Herkunft seines Objekts), sicherheit ist eine
+//             Zahl von 0 bis 1, merkmale sind Kennwörter aus
+//             VORSCHLAG_MERKMALE, objekt ist genau das Objekt, das „Stimmt“
+//             in den Plan legt (eine Kennung bekommt es erst dabei, einen
+//             Namen hat es nicht), ort ein Punkt [Länge, Breite] – etwa die
+//             Kreismitte (freiwillig).
+//   erledigt  schon beantwortet: Typ, Ort (ein Punkt [Länge, Breite]),
+//             Antwort („stimmt“, „geaendert“ oder „gibt-es-nicht“) und
+//             Stand. Daran erkennt eine neue Suche, was nicht wiederkommen
+//             soll.
+// Mehr als diese Angaben merkt sich ein Vorschlag nicht: Was sonst an ihm
+// hängt (etwa „seite“ bei einer Hecke – dafür gibt es die Merkmale „innen“,
+// „grenze“ und „aussen“), fehlt nach dem Neuladen und in der Datei. Texte
+// und Antworten dürfen sich darum nur auf diese Angaben stützen.
+// Fehlt das Feld, wurde nie gesucht – so bei allen Gärten bis Version 4.
 //
 // Dieselbe Form hat auch die Datei, die „Als Datei sichern“ erzeugt.
 //
@@ -41,25 +79,33 @@
 // wird: Ein beschädigter Eintrag darf die App nicht blockieren.
 // =========================================================================
 
+// Welche Objekt-Typen es gibt (für die erledigten Vorschläge, siehe oben).
+import { istBekannterTyp } from "./typen.js";
+
 export const FORMAT_NAME = "gruenriss-garten";
 // Die Versionen des Formats:
 //   2  Gärten mit Flächen und Bäumen
 //   3  dazu Linien (Zaun, Hecke) und Namen an den Objekten
 //   4  dazu die Typen Garage und Überdachung und die Herkunft der Objekte
 //      (Gebäude aus dem Kataster)
+//   5  dazu die Vorschläge im Garten (vorschlaege), die Breite einer Hecke
+//      und in der Herkunft die Angabe „genau“ (Bäume, Hecken und
+//      Gartenhäuser aus dem Höhenmodell)
 // Gelesen wird jede Version bis zur aktuellen; gespeichert wird immer die
 // aktuelle. Wozu die neue Nummer? Eine ältere Fassung von Grünriss – etwa in
 // einem Browserfenster, das seit dem letzten Update offen ist – kennt keine
 // Linien: Sie ließe sie beim Lesen weg und hätte sie beim nächsten Speichern
 // verloren. (Ebenso kennt eine Fassung vor Version 4 keine Garage: Sie
-// zeigte sie unter ihrem Kürzel und zählte sie in der Flächenbilanz falsch.)
+// zeigte sie unter ihrem Kürzel und zählte sie in der Flächenbilanz falsch.
+// Und eine Fassung mit Version 4 ließe die Vorschläge und die Angabe
+// „genau“ still fallen – sie übernimmt nur die Felder, die sie kennt.)
 // Einen Garten mit höherer Nummer lehnt sie dagegen beim Lesen ab
 // und lässt ihn unverändert. Das schützt aber nur beim Öffnen: Hat ein altes
 // Fenster den Garten schon im Editor, speichert es bei seiner nächsten
 // Änderung die eigene Kopie und überschreibt den neueren Stand – so wie sich
 // zwei offene Fenster auch sonst gegenseitig überschreiben (speichereGarten
 // liest vor dem Schreiben nicht nach).
-export const FORMAT_VERSION = 4;
+export const FORMAT_VERSION = 5;
 
 const PRAEFIX = "gruenriss:garten:";
 const PRAEFIX_ALT = "gruenriss:plan:"; // Pläne der ersten Version
@@ -74,15 +120,51 @@ const RADIUS_MAX = 500; // Meter – größer ist kein Baum und kein Garten
 const KENNZEICHEN_MAX = 100; // Zeichen – ein Flurstückskennzeichen hat 20
 const NAME_MAX = 80; // Zeichen – so lang darf der Name eines Gartens sein
 const OBJEKTNAME_MAX = 40; // Zeichen – so lang darf der Name eines Objekts sein
-const HERKUNFT_TEXT_MAX = 80; // Zeichen – Kennung und Bezeichnung der Herkunft
+// Zeichen – Kennung und Bezeichnung der Herkunft, Kennung eines Vorschlags
+const HERKUNFT_TEXT_MAX = 80;
 
-// Woher ein übernommenes Objekt stammen kann (siehe „herkunft“ oben). Das
-// Höhenmodell und das Luftbild stehen schon hier, obwohl die App sie noch
-// nicht nutzt: So muss das Speicherformat für sie nicht noch einmal eine
-// neue Nummer bekommen.
+// Woher ein übernommenes Objekt (oder ein Vorschlag) stammen kann – siehe
+// „herkunft“ oben. Aus dem Kataster kommen Gebäude, aus dem Höhenmodell
+// Bäume, Hecken und Gartenhäuser. Das Luftbild steht schon hier, obwohl die
+// App es noch nicht als Quelle nutzt: So geht eine solche Herkunft beim
+// Lesen nicht verloren.
 const QUELLEN = ["kataster", "hoehenmodell", "luftbild"];
 // Höhe eines Objekts in Metern: mehr ist kein Baum und kein Haus im Garten.
 const HOEHE_MAX = 100;
+// Breite einer Hecke in Metern: breiter ist keine Hecke mehr.
+const BREITE_MAX = 20;
+
+// Woran die Erkennung einen Vorschlag festmacht – feste Kennwörter (die
+// Worte dazu, die die Prüf-Karte zeigt, stehen in vorschlaege.js). Was nicht
+// in dieser Liste steht, fällt beim Lesen weg.
+export const VORSCHLAG_MERKMALE = [
+  // beim Baum
+  "nachbar", // die höchste Stelle der Krone liegt jenseits der Grenze
+  "an-grenze", // … höchstens 1 m von der Grenze
+  "am-haus", // er steht dicht am Haus
+  "laenglich", // länglich – vielleicht mehrere Bäume
+  "flach", // oben flach – vielleicht ein Dach
+  "eckig", // eckig – vielleicht ein Gebäude
+  // bei der Hecke: wo sie verläuft
+  "innen", // im Garten
+  "grenze", // auf der Grundstücksgrenze
+  "aussen", // beim Nachbarn
+  // beim Gartenhaus
+  "anbau", // es steht am Gebäude
+];
+// Wie genau die Höhen bei der Suche waren: „fein“ (die echten Höhen) oder
+// „grob“ (im Rückfall nur Höhenklassen wie „5 bis 10 m“).
+const GENAUIGKEITEN = ["fein", "grob"];
+// Die Antworten der Prüfung, die sich ein Garten merkt („Ändern“ zählt als
+// „geaendert“, „Gibt es nicht“ als „gibt-es-nicht“).
+const ANTWORTEN = ["stimmt", "geaendert", "gibt-es-nicht"];
+// So viele Vorschläge hält ein Garten höchstens bereit (offen) bzw. merkt
+// er sich als beantwortet (erledigt). Eine Suche bringt etwa 30 – was
+// darüber liegt, ist ein Fehler in den Daten.
+const OFFEN_MAX = 200;
+const ERLEDIGT_MAX = 1000;
+// Sicherheit eines Vorschlags, wenn keine brauchbare angegeben ist.
+const SICHERHEIT_UNBEKANNT = 0.5;
 
 // -------------------------------------------------------------------------
 // Zugriff auf den Speicher des Browsers. Er kann fehlen oder voll sein
@@ -192,6 +274,18 @@ function mitSaubererHoehe(o) {
   return istZahl(hoehe) && hoehe > 0 && hoehe <= HOEHE_MAX ? { ...ohne, hoehe } : ohne;
 }
 
+// Die Breite (in Metern) ist freiwillig und gilt nur an einer Linie – wie
+// breit die Hecke ist; wird sie zum Zaun umgestellt, bleibt sie. Gültig ist
+// eine Zahl über 0 bis BREITE_MAX. An einer Fläche oder einem Baum hat eine
+// Breite keine Bedeutung und fällt weg.
+function mitSaubererBreite(o) {
+  if (!o || !("breite" in o)) return o;
+  const { breite, ...ohne } = o;
+  const gut =
+    o.art === "linie" && istZahl(breite) && breite > 0 && breite <= BREITE_MAX;
+  return gut ? { ...ohne, breite } : ohne;
+}
+
 function mitSaubererHerkunft(o) {
   if (!o) return o;
   const { herkunft, ...ohne } = o;
@@ -202,6 +296,9 @@ function mitSaubererHerkunft(o) {
   if (istDatum(herkunft.stand)) sauber.stand = herkunft.stand;
   if (istKurzerText(herkunft.kennung)) sauber.kennung = herkunft.kennung.trim();
   if (istKurzerText(herkunft.art)) sauber.art = herkunft.art.trim();
+  // „grob“: Das Höhenmodell lieferte nur grobe Höhenklassen (Rückfall).
+  // Fein ist der Normalfall und wird nicht eigens vermerkt.
+  if (herkunft.genau === "grob") sauber.genau = "grob";
   return { ...ohne, herkunft: sauber };
 }
 
@@ -229,11 +326,14 @@ const istRing25832 = (r) =>
 // Ein einzelnes Objekt prüfen. Rückgabe: das (ggf. umgewandelte) Objekt
 // oder null, wenn es nicht zu gebrauchen ist.
 function bereinigeObjekt(o) {
-  return mitSaubererHoehe(mitSaubererHerkunft(mitSauberemNamen(bereinigeForm(o))));
+  return mitSaubererBreite(
+    mitSaubererHoehe(mitSaubererHerkunft(mitSauberemNamen(bereinigeForm(o)))),
+  );
 }
 
-// Typ, Kennung und Form eines Objekts prüfen (Name, Herkunft und Höhe prüfen
-// mitSauberemNamen, mitSaubererHerkunft und mitSaubererHoehe).
+// Typ, Kennung und Form eines Objekts prüfen (Name, Herkunft, Höhe und
+// Breite prüfen mitSauberemNamen, mitSaubererHerkunft, mitSaubererHoehe und
+// mitSaubererBreite).
 function bereinigeForm(o) {
   if (!o || typeof o !== "object" || typeof o.typ !== "string") return null;
   const id = typeof o.id === "string" && o.id ? o.id : zufall();
@@ -302,6 +402,103 @@ export function pruefeObjekte(liste) {
   return { objekte, verworfen };
 }
 
+// -------------------------------------------------------------------------
+// Vorschläge prüfen (Aufbau siehe oben, „Vorschläge“). Ein unlesbarer
+// Vorschlag fällt still weg: Er ist nicht von Hand gezeichnet, und gesucht
+// werden kann jederzeit neu. Darum wird er auch nicht gemeldet – „verworfen“
+// zählt weiterhin nur Objekte.
+// -------------------------------------------------------------------------
+
+// Ein offener Vorschlag. Rückgabe: der saubere Vorschlag oder null.
+// Er behält genau die Angaben, die oben unter „Vorschläge“ stehen (id, rang,
+// quelle, sicherheit, merkmale, objekt und ort); alles andere fällt weg.
+function bereinigeVorschlag(v) {
+  if (!v || typeof v !== "object") return null;
+  // Kennung (ein kurzer Text) und Rang (die Nummer auf der Karte: eine ganze
+  // Zahl ab 1) braucht er …
+  if (!istKurzerText(v.id)) return null;
+  if (!Number.isInteger(v.rang) || v.rang < 1) return null;
+  // … und ein Objekt, das sich so prüfen lässt wie jedes andere.
+  const gut = bereinigeObjekt(v.objekt);
+  if (!gut) return null;
+  // Eine Kennung bekommt das Objekt erst mit „Stimmt“ (bereinigeObjekt hat
+  // ihm eine gegeben), und einen Namen hat ein Vorschlag nicht.
+  const { id, name, ...objekt } = gut;
+
+  // Woher der Vorschlag stammt: Fehlt die Quelle am Vorschlag oder ist sie
+  // unbekannt, gilt die Herkunft seines Objekts (bereinigeObjekt hat sie
+  // schon geprüft) – ein Baum aus dem Höhenmodell trägt sie dort ohnehin.
+  // Nur wenn beides fehlt, ist der Vorschlag nicht zu gebrauchen.
+  const quelle = QUELLEN.includes(v.quelle)
+    ? v.quelle
+    : objekt.herkunft && objekt.herkunft.quelle;
+  if (!quelle) return null;
+
+  const sicher = istZahl(v.sicherheit) && v.sicherheit >= 0 && v.sicherheit <= 1;
+  // Merkmale: nur bekannte, jedes einmal, in ihrer Reihenfolge.
+  const merkmale = Array.isArray(v.merkmale)
+    ? [...new Set(v.merkmale)].filter((m) => VORSCHLAG_MERKMALE.includes(m))
+    : [];
+  const sauber = {
+    id: v.id,
+    rang: v.rang,
+    quelle,
+    sicherheit: sicher ? v.sicherheit : SICHERHEIT_UNBEKANNT,
+    merkmale,
+    objekt,
+  };
+  // Der Ort ist freiwillig: ein Punkt [Länge, Breite] (ohne Zusätze). Ist
+  // er keiner, fällt er weg – der Vorschlag bleibt.
+  if (istPunkt(v.ort)) sauber.ort = [v.ort[0], v.ort[1]];
+  return sauber;
+}
+
+// Ein beantworteter Vorschlag. Rückgabe: der saubere Eintrag oder null.
+// Typ (ein bekannter), Ort (ein Punkt) und Antwort braucht er. Ein Stand,
+// der kein Datum ist, fällt weg – der Eintrag bleibt.
+function bereinigeErledigt(e) {
+  if (!e || typeof e !== "object") return null;
+  if (!istBekannterTyp(e.typ) || !istPunkt(e.ort)) return null;
+  if (!ANTWORTEN.includes(e.antwort)) return null;
+  const sauber = { typ: e.typ, ort: [e.ort[0], e.ort[1]], antwort: e.antwort };
+  if (istDatum(e.stand)) sauber.stand = e.stand;
+  return sauber;
+}
+
+// Die Vorschläge eines Gartens prüfen. Rückgabe: die sauberen Vorschläge,
+// immer mit den Listen „offen“ und „erledigt“ (vielleicht leer) – oder null,
+// wenn das Feld fehlt oder gar kein Objekt ist. Dann wurde nie gesucht, und
+// das Feld bleibt am Garten weg.
+export function bereinigeVorschlaege(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const sauber = {};
+  // Stand und Genauigkeit der Suche: Was kein Datum bzw. weder „fein“ noch
+  // „grob“ ist, fällt weg.
+  if (istDatum(v.stand)) sauber.stand = v.stand;
+  if (GENAUIGKEITEN.includes(v.genau)) sauber.genau = v.genau;
+
+  // Offen: Jede Kennung zählt nur einmal (eine Antwort träfe sonst mehrere
+  // Vorschläge). Höchstens OFFEN_MAX – die vorderen, denn die Liste beginnt
+  // mit den sichersten.
+  const offen = [];
+  const kennungen = new Set();
+  (Array.isArray(v.offen) ? v.offen : []).forEach((roh) => {
+    const vorschlag = bereinigeVorschlag(roh);
+    if (!vorschlag || kennungen.has(vorschlag.id)) return;
+    kennungen.add(vorschlag.id);
+    offen.push(vorschlag);
+  });
+  sauber.offen = offen.slice(0, OFFEN_MAX);
+
+  // Erledigt: höchstens ERLEDIGT_MAX – die hinteren, denn neue Antworten
+  // kommen ans Ende der Liste (so bleiben die neuesten).
+  sauber.erledigt = (Array.isArray(v.erledigt) ? v.erledigt : [])
+    .map(bereinigeErledigt)
+    .filter(Boolean)
+    .slice(-ERLEDIGT_MAX);
+  return sauber;
+}
+
 // Ein gespeichertes Flurstück prüfen. Der Umriss (ring25832) darf fehlen –
 // bei übernommenen alten Plänen wird er beim Öffnen vom Kataster nachgeladen.
 function bereinigeFlurstueck(f) {
@@ -322,7 +519,8 @@ function bereinigeFlurstueck(f) {
 
 // Macht aus gelesenen Daten einen gültigen Garten – oder null, wenn sie
 // keiner sind. Das Zusatzfeld „verworfen“ nennt die Zahl unlesbarer Objekte;
-// es wird nicht mitgespeichert.
+// es wird nicht mitgespeichert. Die Vorschläge kommen mit, wenn es welche
+// gibt (siehe bereinigeVorschlaege).
 export function bereinigeGarten(daten) {
   if (!daten || typeof daten !== "object" || Array.isArray(daten)) return null;
   if (daten.format !== FORMAT_NAME) return null;
@@ -346,7 +544,7 @@ export function bereinigeGarten(daten) {
       ? daten.name.trim().slice(0, NAME_MAX)
       : "Mein Garten";
 
-  return {
+  const garten = {
     format: FORMAT_NAME,
     version: FORMAT_VERSION,
     id: typeof daten.id === "string" && daten.id ? daten.id : "g-" + zufall(),
@@ -356,13 +554,18 @@ export function bereinigeGarten(daten) {
     objekte,
     verworfen,
   };
+  const vorschlaege = bereinigeVorschlaege(daten.vorschlaege);
+  if (vorschlaege) garten.vorschlaege = vorschlaege;
+  return garten;
 }
 
-// Die Form, in der ein Garten gespeichert und als Datei ausgegeben wird
-// (ohne das Zusatzfeld „verworfen“).
+// Die Form, in der ein Garten gespeichert und als Datei ausgegeben wird:
+// ohne das Zusatzfeld „verworfen“ – und ohne „vorschlaege“, solange es
+// keine gibt (das Feld fehlt dann, wie bei einem Garten, in dem nie gesucht
+// wurde). So steht ein Garten immer gleich im Speicher und in der Datei.
 function zumSpeichern(garten) {
-  const { verworfen, ...rest } = garten;
-  return rest;
+  const { verworfen, vorschlaege, ...rest } = garten;
+  return vorschlaege ? { ...rest, vorschlaege } : rest;
 }
 
 // -------------------------------------------------------------------------
@@ -411,7 +614,10 @@ export function loescheGarten(id) {
 }
 
 // Legt einen neuen, leeren Garten für die gewählten Flurstücke an (noch nicht
-// gespeichert – das übernimmt speichereGarten).
+// gespeichert – das übernimmt speichereGarten). Vorschläge hat er noch
+// keine: Das Feld „vorschlaege“ fehlt, denn gesucht wurde in ihm noch nie.
+// Der Editor setzt es mit der ersten Suche; speichereGarten schreibt es
+// dann mit (auch in die Datei von „Als Datei sichern“).
 export function neuerGarten(flurstuecke, name) {
   return {
     format: FORMAT_NAME,
@@ -435,6 +641,28 @@ export function alsGespeichertesFlurstueck(f) {
     amtlicheFlaeche: f.amtlicheFlaeche,
     ring25832: f.ring25832,
   });
+}
+
+// Setzt die Flurstücke eines Gartens neu – so, wie sie gespeichert werden
+// (alsGespeichertesFlurstueck). Das geschieht beim Öffnen (Umriss und Lage
+// kommen frisch vom Kataster) und beim Umstellen eines Gartens auf eine
+// andere Auswahl („Garten auf diese Auswahl umstellen“, siehe main.js).
+//
+// Sind es dabei andere Flurstücke als bisher (die Reihenfolge zählt nicht),
+// gehören die offenen Vorschläge zum alten Grundstück: Sie fallen weg –
+// gesucht werden kann jederzeit neu. Was schon beantwortet ist (erledigt),
+// bleibt: Es soll auch auf dem neuen Grundstück nicht wiederkommen.
+// Gespeichert wird hier nichts (das übernimmt speichereGarten).
+export function setzeFlurstuecke(garten, flurstuecke) {
+  const kennungen = (liste) => new Set(liste.filter(Boolean).map((f) => f.id));
+  const vorher = kennungen(garten.flurstuecke);
+  garten.flurstuecke = flurstuecke.map(alsGespeichertesFlurstueck).filter(Boolean);
+  const nachher = kennungen(garten.flurstuecke);
+  const andere =
+    vorher.size !== nachher.size || [...vorher].some((id) => !nachher.has(id));
+  if (andere && garten.vorschlaege) {
+    garten.vorschlaege = { ...garten.vorschlaege, offen: [] };
+  }
 }
 
 // Vergleicht die gewählten Flurstücke mit allen gespeicherten Gärten.
