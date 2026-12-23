@@ -505,15 +505,16 @@ await teil("Teil 8b (Kette im Normalfall)", async () => {
   pruefe("… nichts im Haus des Katasters (weder Mitte noch Spitze eines Baums)", e.baeume.every((b) => !imRing(b.mitte, HAUS.ring25832) && !imRing(b.spitze, HAUS.ring25832)));
 
   const kandidaten = V.ausErkennung(e, { stand: STANDDATUM, genau: GITTER.genau });
-  pruefe("Vorschläge: 5 Kandidaten – der Nachbarbaum (Stamm 4 m jenseits) fällt weg", kandidaten.length === 5 && !kandidaten.some((k) => abstand(vonLngLat(k.ort), N.wo("nachbarbaum")) < 3), `${kandidaten.length} Kandidaten`);
+  pruefe("Vorschläge: 6 Kandidaten – auch der Nachbarbaum (Stamm 4 m jenseits): Seine Krone ragt herein", kandidaten.length === 6 && kandidaten.filter((k) => abstand(vonLngLat(k.ort), N.wo("nachbarbaum")) < 0.5).length === 1, `${kandidaten.length} Kandidaten`);
   const offen = V.ordne(kandidaten, { objekte: [alsPlanObjekt(HAUS, "haus")], erledigt: [], stand: STANDDATUM });
   const funde = abweichungen(offen, N.ERWARTET.fein, GITTER.genau);
   pruefe("… genau die Liste ERWARTET.fein: Nummern, Runden, Typen, Merkmale, Höhen, Titel, Begründungen, Stand und Lage", funde.length === 0, funde.join(" | ") || offen.map((v) => `${v.rang} ${V.titel(v)}`).join(" | "));
   pruefe("… jedes Objekt mit Herkunft „hoehenmodell“ und Stand 2024-06-29 (ohne „genau“)", offen.every((v) => gleich(v.objekt.herkunft, { quelle: "hoehenmodell", stand: "2024-06-29" })));
   const l1 = V.ladung(offen);
   const rang = (ids, liste = offen) => ids.map((id) => liste.find((v) => v.id === id).rang);
-  pruefe("… Runde 1: die beiden eigenen Bäume und die Hecke (Nummern 1 bis 3, „Alle 3 übernehmen“)", l1.runde === 1 && gleich(rang(l1.ids), [1, 2, 3]) && V.KNOEPFE.alle(l1.ids.length) === "Alle 3 übernehmen" && V.status("start", { gesamt: offen.length }) === "5 Vorschläge – zählen erst nach „Stimmt“");
-  // „Alle 3 übernehmen“: danach Runde 2 mit dem Grenzbaum und dem Häuschen
+  pruefe("… Runde 1: die beiden eigenen Bäume und die Hecke (Nummern 1 bis 3, „Alle 3 übernehmen“)", l1.runde === 1 && gleich(rang(l1.ids), [1, 2, 3]) && V.KNOEPFE.alle(l1.ids.length) === "Alle 3 übernehmen" && V.status("start", { gesamt: offen.length }) === "6 Vorschläge – zählen erst nach „Stimmt“");
+  // „Alle 3 übernehmen“: danach Runde 2 mit dem Grenzbaum, dem Nachbarbaum und
+  // dem Häuschen
   let zustand = { stand: STANDDATUM, genau: GITTER.genau, offen, erledigt: [] };
   const plan = [alsPlanObjekt(HAUS, "haus")];
   for (const id of l1.ids) {
@@ -523,11 +524,11 @@ await teil("Teil 8b (Kette im Normalfall)", async () => {
   // (Kein entfallenDurch: Übernommenes ist nicht von Hand gezeichnet – siehe
   // dort in vorschlaege.js.)
   const l2 = V.ladung(zustand.offen);
-  pruefe("… nach „Alle 3 übernehmen“: Runde 2 mit dem Grenzbaum und dem Häuschen (Nummern 4 und 5)", l2.runde === 2 && gleich(rang(l2.ids), [4, 5]) && gleich(l2.ids.map((id) => offen.find((v) => v.id === id).objekt.typ), ["baum", "gartenhaus"]) && V.status("runde2", { nummer: 4, gesamt: V.gesamtzahl(zustand.offen) }) === "Weitere, etwas unsicherer · Vorschlag 4 von 5");
+  pruefe("… nach „Alle 3 übernehmen“: Runde 2 mit dem Grenzbaum, dem Nachbarbaum und dem Häuschen (Nummern 4 bis 6)", l2.runde === 2 && gleich(rang(l2.ids), [4, 5, 6]) && gleich(l2.ids.map((id) => offen.find((v) => v.id === id).objekt.typ), ["baum", "baum", "gartenhaus"]) && V.status("runde2", { nummer: 4, gesamt: V.gesamtzahl(zustand.offen) }) === "Weitere, etwas unsicherer · Vorschlag 4 von 6");
   // „Automatisch ergänzen“ danach: Übernommenes liegt im Plan – nichts
   // davon kommt doppelt.
   const nochmal = V.ordne(V.ausErkennung(E.erkenne({ gitter: GITTER, grundstueck: [N.GRUNDSTUECK_RING], gebaeude: [HAUS.ring25832] }), { stand: STANDDATUM, genau: "fein" }), { objekte: plan, erledigt: zustand.erledigt, stand: STANDDATUM });
-  pruefe("… „Automatisch ergänzen“ danach: nur noch Grenzbaum und Häuschen (das Übernommene liegt im Plan)", gleich(nochmal.map((v) => v.objekt.typ), ["baum", "gartenhaus"]) && nochmal[0].merkmale.includes("nachbar"), JSON.stringify(nochmal.map((v) => [v.objekt.typ, v.merkmale])));
+  pruefe("… „Automatisch ergänzen“ danach: nur noch Grenzbaum, Nachbarbaum und Häuschen (das Übernommene liegt im Plan)", gleich(nochmal.map((v) => [v.objekt.typ, v.merkmale]), [["baum", ["nachbar", "an-grenze"]], ["baum", ["nachbar"]], ["gartenhaus", []]]), JSON.stringify(nochmal.map((v) => [v.objekt.typ, v.merkmale])));
 });
 
 // --- Rückfall: der Dienst nimmt den Farbstil nicht an ---

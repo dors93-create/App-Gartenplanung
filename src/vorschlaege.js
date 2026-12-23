@@ -82,7 +82,11 @@ import { TYPEN, gruppeVon, istBekannterTyp, typNameVon } from "./typen.js";
 
 // Ab dieser Sicherheit ist ein Fund aus dem Höhenmodell sicher genug für
 // Runde 1 – die Runde mit „Alle übernehmen“. (In der Sichtprüfung war jeder
-// Vorschlag ab 0,6 plausibel, Bauplan Abschnitt 1.)
+// Vorschlag ab 0,6 plausibel, Bauplan Abschnitt 1.) Was ebenso gut etwas
+// anderes sein kann – der abgetrennte Baum einer verwachsenen Krone, ein
+// Stück Hecke, das auch ein Auto sein kann –, hält die Erkennung darunter
+// (STANDARD.zweifelMax in erkennung.js); tests/vorschlaege.test.mjs prüft,
+// dass es dabei bleibt.
 export const SICHER_AB = 0.6;
 
 // So viele Vorschläge stehen höchstens auf einmal auf der Karte – eine
@@ -127,6 +131,16 @@ const BREITE_MAX = 20;
 // Bei der Hecke wird ihre Linie in Stücken von höchstens so viel Metern
 // abgeschritten (siehe linieDaneben).
 const PROBE_M = 0.25;
+
+// Ein „Nachbarbaum“ mit einem dieser Merkmale ist meist ein Stück des
+// Nachbarhauses – Dachkante, Anbau, Schuppen –, kein Baum: Im Probegarten
+// (siehe erkennung.js, STANDARD) war genau so einer (am-haus, weiter als
+// 1 m jenseits der Grenze) keiner. Er wird nicht vorgeschlagen (siehe
+// ausErkennung). Steht der Stamm aber auf der Grenze (höchstens 1 m
+// jenseits, „an-grenze“), bleibt es wie bisher: Dann kann es auch ein
+// eigener Baum sein, und Bäume stehen oft dicht am Haus – in Coesfeld ein
+// echter Baum an der Garage des Nachbarn.
+const NACHBAR_EHER_HAUS = ["am-haus", "eckig", "flach"];
 
 // -------------------------------------------------------------------------
 // 2. Kleine Hilfen
@@ -285,9 +299,19 @@ export function ortVon(objekt) {
 //   stand       Datum der Höhen, z. B. "2024-06-29" (fehlt es: ohne Datum)
 //   genau       "fein" oder "grob" (Rückfall). Fehlt die Angabe, zählt der
 //               Hinweis „grob“ der Erkennung.
-// Nachbarbäume (die höchste Stelle liegt außerhalb des Grundstücks) fallen
-// weg – außer ihr Stamm steht höchstens 1 m jenseits der Grenze: Dann
-// tragen sie „nachbar“ und „an-grenze“ und kommen mit Hinweis (in Runde 2).
+// Nachbarbäume (die höchste Stelle – dort steht meist der Stamm – liegt
+// außerhalb des Grundstücks, Merkmal „nachbar“) werden vorgeschlagen, wenn
+// ihre Krone hereinragt: mindestens STANDARD.nachbarMinFlaeche m² (1 m²)
+// im Grundstück. So ist es entschieden (Frage F1, geändert nach der Probe an
+// einem echten Garten): Die Kronen der Nachbarn liegen mit auf dem Garten.
+// Sie kommen in Runde 2 (nie über „Alle übernehmen“) und behalten ihr
+// Merkmal „nachbar“ – steht der Stamm höchstens 1 m jenseits, dazu
+// „an-grenze“ (dann kann es auch ein eigener Baum sein). Keinen
+// Vorschlag gibt es, wenn die Krone nicht hereinragt, und für „Nachbarbäume“
+// weiter als 1 m jenseits mit einem der Merkmale aus NACHBAR_EHER_HAUS
+// (meist ein Stück des Nachbarhauses). Wie ein bestätigter Nachbarbaum im
+// Plan gespeichert und gezeigt wird, ist noch offen – darum bekommt das
+// Objekt kein eigenes Kennzeichen, nur der Vorschlag das Merkmal.
 // Im Rückfall ist die Höhe die Mitte der groben Klasse (so liefert sie die
 // Erkennung); die Herkunft trägt dann genau: "grob".
 export function ausErkennung(ergebnis, optionen) {
@@ -311,8 +335,13 @@ export function ausErkennung(ergebnis, optionen) {
   for (const b of liste(e.baeume)) {
     if (!b || !istPunkt(b.mitte) || !(Number.isFinite(b.radius) && b.radius > 0)) continue;
     const merkmale = nurBekannte(b.merkmale, MERKMALE_JE_TYP.baum);
-    // Nachbarbaum mit dem Stamm weiter als 1 m jenseits der Grenze: keiner.
-    if (merkmale.includes("nachbar") && !merkmale.includes("an-grenze")) continue;
+    // Nachbarbaum: nur, wenn seine Krone hereinragt – und, steht er weiter
+    // als 1 m jenseits der Grenze, nicht, wenn er eher ein Stück des
+    // Nachbarhauses ist.
+    if (merkmale.includes("nachbar")) {
+      if (!(b.imGrundstueck >= STANDARD.nachbarMinFlaeche)) continue;
+      if (!merkmale.includes("an-grenze") && NACHBAR_EHER_HAUS.some((m) => merkmale.includes(m))) continue;
+    }
     const center = nachLngLat(b.mitte);
     kandidaten.push({
       quelle: "hoehenmodell",
@@ -551,8 +580,9 @@ export function ordne(kandidaten, optionen) {
 // -------------------------------------------------------------------------
 // Kommt ein Vorschlag für Runde 1 in Frage? Alles aus dem Kataster – und
 // aus dem Höhenmodell, was mindestens SICHER_AB sicher ist, außer
-// Gartenhäusern, möglichen Nachbarbäumen und Hecken beim Nachbarn (die sind
-// zu unsicher für „Alle übernehmen“; Bauplan E4).
+// Gartenhäusern, Nachbarbäumen (auf der Grenze oder jenseits, Merkmal
+// „nachbar“) und Hecken beim Nachbarn (die sind zu unsicher für „Alle
+// übernehmen“; Bauplan E4).
 function kommtInRunde1(v) {
   if (v.quelle === "kataster") return true;
   const typ = v.objekt.typ;
@@ -768,6 +798,9 @@ const BAUM_FOLGE = ["nachbar", "am-haus", "laenglich", "flach", "eckig", "an-gre
 
 // Die Begründung – höchstens zwei Zeilen in der Prüf-Karte:
 //   „Krone rund 7,5 m breit. Inzwischen gefällt? Dann „Gibt es nicht“.“
+//   „Krone rund 7 m breit, ragt vom Nachbarn herein.“ (Nachbarbaum; steht
+//   er auf der Grenze: „…, steht auf der Grenze – vielleicht ein
+//   Nachbarbaum.“)
 //   „Rund 6,5 m lang und 1,5 m breit, an der Grenze. Auch Sichtschutz …“
 //   „Etwa 5,5 × 3 m, nicht im Kataster. Auch Carport oder Wintergarten …“
 //   „Steht so im Kataster, fehlt aber noch im Plan.“
@@ -783,7 +816,12 @@ export function begruendung(v) {
     const krone = `Krone rund ${zahl(mass(2 * o.radius))} m breit`;
     switch (BAUM_FOLGE.find((w) => m.includes(w))) {
       case "nachbar":
-        return `${krone}, steht auf der Grenze – vielleicht ein Nachbarbaum.`;
+        // Stamm höchstens 1 m jenseits der Grenze: vielleicht auch ein
+        // eigener Baum. Weiter draußen steht er beim Nachbarn, und seine
+        // Krone ragt herein (sonst gäbe es keinen Vorschlag).
+        return m.includes("an-grenze")
+          ? `${krone}, steht auf der Grenze – vielleicht ein Nachbarbaum.`
+          : `${krone}, ragt vom Nachbarn herein.`;
       case "am-haus":
         return `${krone}. Dicht am Haus – die Krone kann mit dem Dach verschmolzen sein.`;
       case "laenglich":
@@ -1029,7 +1067,9 @@ function baueLaengsteTexte() {
     titel: einmal(titelListe),
     stand: MONATE.map((_, i) => `Stand ${standKurz(`2024-${String(i + 1).padStart(2, "0")}-15`)}`),
     begruendung: einmal([
-      ...[[], ...BAUM_FOLGE.map((w) => [w])].map((m) => begruendung(baum(m))),
+      // jedes Merkmal für sich – und der Nachbarbaum auf der Grenze (er hat
+      // einen eigenen Text)
+      ...[[], ...BAUM_FOLGE.map((w) => [w]), ["nachbar", "an-grenze"]].map((m) => begruendung(baum(m))),
       ...[[], ...SEITEN.map((w) => [w])].map((m) => begruendung(hecke(m))),
       begruendung(haeuschen([])),
       begruendung(haeuschen(["anbau"])),

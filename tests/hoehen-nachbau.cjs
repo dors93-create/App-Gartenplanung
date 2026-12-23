@@ -551,16 +551,18 @@ function wo(teil) {
 //   titel, begruendung, stand      die Texte der Prüf-Karte
 // Was das Höhenmodell zeigt, ist nicht ganz die Form: Spitzes und Schmales
 // wird weich und niedriger. Der Kegel (6 m) zeigt sich gut 4,5 m hoch, die
-// Hecke (1,8 m hoch, 1,2 m breit) gut 1,3 m hoch und gut 1,3 m breit, das
+// Hecke (1,8 m hoch, 1,2 m breit, 18 m lang) gut 1,3 m hoch, gut 1,3 m
+// breit und 17,5 m lang (ihre weichen Enden werden weiterverfolgt), das
 // Häuschen (2,4 m) gut 2,3 m hoch. (Das ist Absicht – so prüfen es auch die
 // künstlichen Gärten in tests/erkennung.test.mjs: Gemeldet wird, was das
 // Höhenmodell zeigt.) Unter 3 m nennt ein Vorschlag die Obergrenze seiner
 // 0,1-m-Stufe (erkennung.js, hoeheGerundet): Die Hecke in der Stufe 1,30 bis
 // 1,39 m heißt „etwa 1,4 m“, das Häuschen in der Stufe 2,30 bis 2,39 m
 // „etwa 2,4 m“. Maße in der Begründung sind auf 0,5 m gerundet.
-// Der Nachbarbaum fehlt in allen Listen: Die Erkennung findet ihn (Merkmal
-// „nachbar“), aber sein Stamm steht weiter als 1 m jenseits der Grenze
-// (Bauplan E5).
+// Der Nachbarbaum (Stamm 4 m jenseits der Südgrenze) kommt in Runde 2: Seine
+// Krone ragt gut 4 m² herein, und solche Nachbarbäume werden vorgeschlagen
+// (Frage F1, geändert nach der Probe an einem echten Garten) –
+// mit dem Merkmal „nachbar“ und dem Text „… ragt vom Nachbarn herein.“
 const JUNI = 'Stand Juni 2024';
 const GEFAELLT = ' Inzwischen gefällt? Dann „Gibt es nicht“.';
 const ERWARTET = {
@@ -568,10 +570,11 @@ const ERWARTET = {
   // aus dem Kataster ist dann schon ein Objekt des Plans.
   fein: [
     { rang: 1, runde: 1, teil: 'kuppelBaum', quelle: 'hoehenmodell', typ: 'baum', merkmale: [], hoehe: 8, titel: 'Baum, etwa 8 m hoch', begruendung: 'Krone rund 6,5 m breit.' + GEFAELLT, stand: JUNI },
-    { rang: 2, runde: 1, teil: 'hecke', quelle: 'hoehenmodell', typ: 'hecke', merkmale: ['innen'], hoehe: 1.4, titel: 'Hecke, etwa 1,4 m hoch', begruendung: 'Rund 16,5 m lang und 1,5 m breit, an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer möglich.', stand: JUNI },
+    { rang: 2, runde: 1, teil: 'hecke', quelle: 'hoehenmodell', typ: 'hecke', merkmale: ['innen'], hoehe: 1.4, titel: 'Hecke, etwa 1,4 m hoch', begruendung: 'Rund 17,5 m lang und 1,5 m breit, an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer möglich.', stand: JUNI },
     { rang: 3, runde: 1, teil: 'kegelBaum', quelle: 'hoehenmodell', typ: 'baum', merkmale: [], hoehe: 4.5, titel: 'Baum, etwa 4,5 m hoch', begruendung: 'Krone rund 4 m breit.' + GEFAELLT, stand: JUNI },
     { rang: 4, runde: 2, teil: 'grenzbaum', quelle: 'hoehenmodell', typ: 'baum', merkmale: ['nachbar', 'an-grenze'], hoehe: 8, titel: 'Baum, etwa 8 m hoch', begruendung: 'Krone rund 5,5 m breit, steht auf der Grenze – vielleicht ein Nachbarbaum.', stand: JUNI },
-    { rang: 5, runde: 2, teil: 'haeuschen', quelle: 'hoehenmodell', typ: 'gartenhaus', merkmale: [], hoehe: 2.4, titel: 'Gartenhaus, etwa 2,4 m hoch', begruendung: 'Etwa 3 × 2,5 m, nicht im Kataster. Auch Carport oder Wintergarten möglich.', stand: JUNI },
+    { rang: 5, runde: 2, teil: 'nachbarbaum', quelle: 'hoehenmodell', typ: 'baum', merkmale: ['nachbar'], hoehe: 9, titel: 'Baum, etwa 9 m hoch', begruendung: 'Krone rund 9,5 m breit, ragt vom Nachbarn herein.', stand: JUNI },
+    { rang: 6, runde: 2, teil: 'haeuschen', quelle: 'hoehenmodell', typ: 'gartenhaus', merkmale: [], hoehe: 2.4, titel: 'Gartenhaus, etwa 2,4 m hoch', begruendung: 'Etwa 3 × 2,5 m, nicht im Kataster. Auch Carport oder Wintergarten möglich.', stand: JUNI },
   ],
   // Dasselbe im Rückfall (Betriebsart „nur-standard“): Höhen als Spannen,
   // die Sicherheit etwas geringer – der Kegel-Baum rückt in Runde 2.
@@ -579,8 +582,9 @@ const ERWARTET = {
     { rang: 1, runde: 1, teil: 'kuppelBaum', quelle: 'hoehenmodell', typ: 'baum', merkmale: [], hoehe: 7.5, titel: 'Baum, 5 bis 10 m hoch', begruendung: 'Krone rund 7 m breit.' + GEFAELLT, stand: JUNI },
     { rang: 2, runde: 1, teil: 'hecke', quelle: 'hoehenmodell', typ: 'hecke', merkmale: ['innen'], hoehe: 1.25, titel: 'Hecke, 1 bis 1,5 m hoch', begruendung: 'Rund 16,5 m lang und 1 m breit, an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer möglich.', stand: JUNI },
     { rang: 3, runde: 2, teil: 'grenzbaum', quelle: 'hoehenmodell', typ: 'baum', merkmale: ['nachbar', 'an-grenze'], hoehe: 7.5, titel: 'Baum, 5 bis 10 m hoch', begruendung: 'Krone rund 5,5 m breit, steht auf der Grenze – vielleicht ein Nachbarbaum.', stand: JUNI },
-    { rang: 4, runde: 2, teil: 'kegelBaum', quelle: 'hoehenmodell', typ: 'baum', merkmale: [], hoehe: 4, titel: 'Baum, 3 bis 5 m hoch', begruendung: 'Krone rund 4 m breit.' + GEFAELLT, stand: JUNI },
-    { rang: 5, runde: 2, teil: 'haeuschen', quelle: 'hoehenmodell', typ: 'gartenhaus', merkmale: [], hoehe: 2.25, titel: 'Gartenhaus, 1,5 bis 3 m hoch', begruendung: 'Etwa 3 × 2,5 m, nicht im Kataster. Auch Carport oder Wintergarten möglich.', stand: JUNI },
+    { rang: 4, runde: 2, teil: 'nachbarbaum', quelle: 'hoehenmodell', typ: 'baum', merkmale: ['nachbar'], hoehe: 7.5, titel: 'Baum, 5 bis 10 m hoch', begruendung: 'Krone rund 10 m breit, ragt vom Nachbarn herein.', stand: JUNI },
+    { rang: 5, runde: 2, teil: 'kegelBaum', quelle: 'hoehenmodell', typ: 'baum', merkmale: [], hoehe: 4, titel: 'Baum, 3 bis 5 m hoch', begruendung: 'Krone rund 4 m breit.' + GEFAELLT, stand: JUNI },
+    { rang: 6, runde: 2, teil: 'haeuschen', quelle: 'hoehenmodell', typ: 'gartenhaus', merkmale: [], hoehe: 2.25, titel: 'Gartenhaus, 1,5 bis 3 m hoch', begruendung: 'Etwa 3 × 2,5 m, nicht im Kataster. Auch Carport oder Wintergarten möglich.', stand: JUNI },
   ],
   // „Automatisch ergänzen“ (Betriebsart „fein“, Kataster mit Garage) in
   // einem Garten, in dem das Haus schon liegt und noch nichts beantwortet
@@ -588,10 +592,11 @@ const ERWARTET = {
   ergaenzen: [
     { rang: 1, runde: 1, teil: 'garage', quelle: 'kataster', typ: 'garage', merkmale: [], hoehe: null, titel: 'Garage laut Kataster', begruendung: 'Steht so im Kataster, fehlt aber noch im Plan.', stand: 'Stand Okt. 2024' },
     { rang: 2, runde: 1, teil: 'kuppelBaum', quelle: 'hoehenmodell', typ: 'baum', merkmale: [], hoehe: 8, titel: 'Baum, etwa 8 m hoch', begruendung: 'Krone rund 6,5 m breit.' + GEFAELLT, stand: JUNI },
-    { rang: 3, runde: 1, teil: 'hecke', quelle: 'hoehenmodell', typ: 'hecke', merkmale: ['innen'], hoehe: 1.4, titel: 'Hecke, etwa 1,4 m hoch', begruendung: 'Rund 16,5 m lang und 1,5 m breit, an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer möglich.', stand: JUNI },
+    { rang: 3, runde: 1, teil: 'hecke', quelle: 'hoehenmodell', typ: 'hecke', merkmale: ['innen'], hoehe: 1.4, titel: 'Hecke, etwa 1,4 m hoch', begruendung: 'Rund 17,5 m lang und 1,5 m breit, an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer möglich.', stand: JUNI },
     { rang: 4, runde: 1, teil: 'kegelBaum', quelle: 'hoehenmodell', typ: 'baum', merkmale: [], hoehe: 4.5, titel: 'Baum, etwa 4,5 m hoch', begruendung: 'Krone rund 4 m breit.' + GEFAELLT, stand: JUNI },
     { rang: 5, runde: 2, teil: 'grenzbaum', quelle: 'hoehenmodell', typ: 'baum', merkmale: ['nachbar', 'an-grenze'], hoehe: 8, titel: 'Baum, etwa 8 m hoch', begruendung: 'Krone rund 5,5 m breit, steht auf der Grenze – vielleicht ein Nachbarbaum.', stand: JUNI },
-    { rang: 6, runde: 2, teil: 'haeuschen', quelle: 'hoehenmodell', typ: 'gartenhaus', merkmale: [], hoehe: 2.4, titel: 'Gartenhaus, etwa 2,4 m hoch', begruendung: 'Etwa 3 × 2,5 m, nicht im Kataster. Auch Carport oder Wintergarten möglich.', stand: JUNI },
+    { rang: 6, runde: 2, teil: 'nachbarbaum', quelle: 'hoehenmodell', typ: 'baum', merkmale: ['nachbar'], hoehe: 9, titel: 'Baum, etwa 9 m hoch', begruendung: 'Krone rund 9,5 m breit, ragt vom Nachbarn herein.', stand: JUNI },
+    { rang: 7, runde: 2, teil: 'haeuschen', quelle: 'hoehenmodell', typ: 'gartenhaus', merkmale: [], hoehe: 2.4, titel: 'Gartenhaus, etwa 2,4 m hoch', begruendung: 'Etwa 3 × 2,5 m, nicht im Kataster. Auch Carport oder Wintergarten möglich.', stand: JUNI },
   ],
 };
 

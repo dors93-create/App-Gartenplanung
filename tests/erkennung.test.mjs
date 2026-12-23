@@ -8,9 +8,17 @@
 // 1. Künstliche Gärten (tests/kuenstlich.mjs): Formen wie Kegel, Kuppel,
 //    Quader und Haus, weichgezeichnet wie das echte Höhenmodell und auf die
 //    Stufen von hoehen.js gerundet. Geprüft: ein Kegel-Baum (Nadelbaum), ein
-//    Laubbaum, zwei sich berührende Kronen, ein Baum mit zwei Buckeln,
-//    Bäume an und jenseits der Grenze, jedes Merkmal einzeln, Hecken an der
-//    Grenze (innen, auf der Grenze, beim Nachbarn, über Eck), ein Schuppen
+//    Laubbaum, zwei sich berührende Kronen, ein Baum mit zwei Buckeln, zwei
+//    verwachsene Kronen mit deutlicher Senke (zwei Bäume – der abgetrennte
+//    nie in Runde 1, auch nicht nahe der Schwelle und unter Messrauschen),
+//    eine Krone an Zellen ohne Höhe (nicht geteilt) und große, unregelmäßige
+//    Kronen (je ein Baum), Bäume an und jenseits der Grenze, jedes Merkmal
+//    einzeln, Hecken an der Grenze (innen, auf der Grenze, beim Nachbarn,
+//    über Eck), eine Hecke, die stellenweise niedriger ist oder kurz fehlt
+//    (eine lange Hecke), kurze geschnittene Hecken (bleiben), Autos (nie
+//    eine lange Hecke, nie in Runde 1, verlängern keine Hecke), Konifere und
+//    Strauch hinter einer Hecke (verlängern sie nicht), ein kleiner Baum in
+//    der Hecke und eine Mauer am Haus (keine Hecke), ein Schuppen
 //    (auch als Anbau), Häuser mit und ohne Eintrag im Kataster (ein Haus,
 //    das dort fehlt, wird immer ein Vorschlag), das Runden der Höhen (jede
 //    0,1-m-Stufe eine eigene Zahl), der Rückfall
@@ -20,9 +28,11 @@
 // 2. Echte Höhen der Live-Probe vom 23.12.2026 (tests/daten/hoehen/) mit
 //    dem Kataster-Auszug tests/daten/erkennung/coesfeld_kataster.json:
 //    Bild A mit Flurstück 13, dem Beispielgarten der Attrappe (4 bis 6
-//    eigene Bäume, eine Hecke, kein Baum in einem Gebäude, die Rechenzeit),
-//    und das Standardbild D (Rückfall) gegen das feine Bild B derselben
-//    Stelle.
+//    eigene Bäume, eine Hecke, kein Baum in einem Gebäude, die Rechenzeit;
+//    im ganzen Block teilt die Trennung keine Krone – auch nicht, wenn das
+//    Bild knapp neben einer Krone endet; unter Messrauschen kommt kein
+//    abgetrennter Baum in Runde 1), und das Standardbild D (Rückfall) gegen
+//    das feine Bild B derselben Stelle.
 // Aufruf: npm test (oder node tests/erkennung.test.mjs)
 // =========================================================================
 import fs from "node:fs";
@@ -34,7 +44,7 @@ const K = await import(new URL("./kuenstlich.mjs", import.meta.url).href);
 // Nur für eine Frage: In welche Runde kommt ein Fund? (Die Runden macht
 // vorschlaege.js.)
 const V = await import(new URL("../src/vorschlaege.js", import.meta.url).href);
-const { OST0, NORD0, P, zurueck, rechteck, GRUNDSTUECK, kegel, kuppel, ellipse, quader, haus, garten, abstand } = K;
+const { OST0, NORD0, P, zurueck, rechteck, GRUNDSTUECK, kegel, kuppel, ellipse, quader, haus, auto, garten, abstand, zufallsfolge, verrausche } = K;
 
 let ok = 0, bad = 0;
 const pruefe = (name, bedingung, detail = "") => { bedingung ? ok++ : bad++; console.log((bedingung ? "OK    " : "FEHLER") + " " + name + (detail ? "  -> " + detail : "")); };
@@ -89,14 +99,19 @@ function alsBild(gitter) {
 }
 
 // -------------------------------------------------------------------------
-// Die Schwellen: unverändert aus dem Entwurf
+// Die Schwellen: wie im Entwurf – dazu die nachgeschärften (Kronen trennen,
+// Hecken weiterverfolgen und vor etwas Höherem oder einem Auto beenden,
+// Zweifelhaftes nie in Runde 1)
 // -------------------------------------------------------------------------
-pruefe("Schwellen (STANDARD) wie im Entwurf: unverändert", gleich(E.STANDARD, {
+pruefe("Schwellen (STANDARD) wie im Entwurf, dazu die nachgeschärften (trenn…, heckeFolge…, heckeLuecke, heckeHoeher…, heckeAuto…, zweifelMax)", gleich(E.STANDARD, {
   baumMinHoehe: 3, baumKroneAnteil: 0.4, baumKroneMin: 1.5, baumAnstieg: 0.3, baumVerschmelzen: 0.8, baumMinFlaeche: 2.5, baumAbstandHaus: 1.0, nachbarMinFlaeche: 1,
+  trennAbstand: 2.5, trennAnteil: 0.65, trennMinHoehe: 5, trennSenke: 0.5,
   heckeMinHoehe: 1.0, heckeMaxHoehe: 6.5, heckeMaxBreite: 3.5, heckeMinLaenge: 3, heckeAussen: 2.0, heckeInnen: 5.0, heckeAbstandHaus: 0.75,
+  heckeFolgeHoehe: 0.6, heckeFolgeBreite: 2.0, heckeLuecke: 2.0, heckeHoeherPlus: 1.0, heckeHoeherFaktor: 1.5,
+  heckeAutoMinLaenge: 2.5, heckeAutoLaenge: 5.5, heckeAutoHoehe: 1.6, heckeAutoBreiteJeHoehe: 0.8, heckeAutoBreiteUnten: 1.5,
   hausMinHoehe: 1.8, hausMaxHoehe: 5.0, hausMinFlaeche: 3, hausMaxFlaeche: 40, hausAbstandKataster: 0.75,
-  minSicherheit: 0.3, randEmpfohlen: 8,
-}));
+  minSicherheit: 0.3, randEmpfohlen: 8, zweifelMax: 0.55,
+}), JSON.stringify(E.STANDARD));
 
 // -------------------------------------------------------------------------
 // Bäume
@@ -135,6 +150,77 @@ pruefe("Schwellen (STANDARD) wie im Entwurf: unverändert", gleich(E.STANDARD, {
   // Ein Baum mit zwei Buckeln (Krone 8 m breit, ein zweiter Gipfel 2,2 m neben der Spitze)
   const erg = erkenne(garten([kuppel(25, 25, 10, 4, 3), kuppel(27.2, 25, 9.7, 1.6, 8.5)]));
   pruefe("Ein Baum mit zwei Buckeln bleibt ein Baum", erg.baeume.length === 1, `${erg.baeume.length} Bäume: ${JSON.stringify(erg.baeume.map((b) => [b.hoehe, b.radius]))}`);
+}
+{
+  // Zwei Bäume in einer Krone trennen (findeBaeume, Schritt 3b): Stehen zwei
+  // Bäume dicht nebeneinander, verwachsen ihre Kronen im Höhenmodell zu
+  // einer. Hier zwei Laubbäume, 13 und 12 m hoch, Kronen je 5 m breit
+  // (Kronenansatz 4 m), die Stämme 3,5 m auseinander: Zwischen den Spitzen
+  // liegt eine Senke von gut 1 m.
+  const formen = [kuppel(23, 25, 13, 2.5, 4), kuppel(26.5, 25, 12, 2.5, 4)];
+  const zwei = erkenne(garten(formen));
+  const ohneTrennung = E.erkenne(garten(formen), { trennSenke: Infinity });
+  const [a, b] = [...zwei.baeume].sort((p, q) => q.hoehe - p.hoehe);
+  pruefe("Zwei verwachsene Kronen mit deutlicher Senke (13 und 12 m hoch, Stämme 3,5 m auseinander): zwei Bäume – ohne die Trennung wäre es einer", zwei.baeume.length === 2 && ohneTrennung.baeume.length === 1, `${zwei.baeume.length} Bäume, ohne Trennung ${ohneTrennung.baeume.length}: ${JSON.stringify(zwei.baeume.map((t) => [zurueck(t.spitze).map((v) => +v.toFixed(1)), t.hoehe, t.radius]))}`);
+  pruefe("… jeder an seiner Stelle (Spitze auf 0,5 m genau), 13 und 12 m hoch, Kronenradius je 2,5 m ± 0,6 m, keine Merkmale", a && b && abstand(a.spitze, 23, 25) <= 0.5 && abstand(b.spitze, 26.5, 25) <= 0.5 && a.hoehe === 13 && b.hoehe === 12 && etwa(a.radius, 2.5, 0.6) && etwa(b.radius, 2.5, 0.6) && gleich(a.merkmale, []) && gleich(b.merkmale, []), JSON.stringify(zwei.baeume.map((t) => [zurueck(t.spitze).map((v) => +v.toFixed(2)), t.hoehe, t.radius, t.merkmale])));
+  // Ob dort wirklich zwei Bäume stehen, entscheidet das Höhenmodell nicht
+  // verlässlich (siehe unten, Messrauschen): Der abgetrennte, niedrigere Baum
+  // ist nie sicherer als zweifelMax – er kommt einzeln zum Prüfen, nie über
+  // „Alle übernehmen“. Der höhere bleibt sicher.
+  const ohneDeckel = E.erkenne(garten(formen), { zweifelMax: 1 }).baeume.find((t) => t.hoehe === 12);
+  pruefe("… der abgetrennte (12 m) nie in Runde 1: Sicherheit höchstens zweifelMax (0,55, unter 0,6) – ohne diesen Deckel wäre er so sicher wie der höhere; der höhere (13 m) bleibt in Runde 1", a && b && a.sicherheit >= V.SICHER_AB && b.sicherheit <= E.STANDARD.zweifelMax && E.STANDARD.zweifelMax < V.SICHER_AB && ohneDeckel && ohneDeckel.sicherheit >= V.SICHER_AB, a && b && `13 m: ${a.sicherheit}, 12 m: ${b.sicherheit} (ohne Deckel ${ohneDeckel && ohneDeckel.sicherheit})`);
+  // Eine Krone, an der Zellen ohne Höhe liegen (eine Lücke im Höhenmodell),
+  // ist angeschnitten: Ihr fehlt ein Stück, und die Trennung könnte sich
+  // dort verrechnen. Sie wird nicht geteilt. Hier dasselbe Paar, links neben
+  // der Krone des 13 m hohen Baums ein Streifen ohne Höhen (1 m breit).
+  const mitLuecke = garten(formen);
+  const werte = Float32Array.from(mitLuecke.gitter.werte);
+  for (let j = 0; j < mitLuecke.gitter.zeilen; j++) for (let i = 0; i < mitLuecke.gitter.spalten; i++) {
+    const x = (i + 0.5) * K.ZELLE, y = K.HOEHE_M - (j + 0.5) * K.ZELLE;
+    if (x >= 19.5 && x <= 20.5 && y >= 23.5 && y <= 26.5) werte[j * mitLuecke.gitter.spalten + i] = NaN;
+  }
+  const luecke = erkenne({ ...mitLuecke, gitter: { ...mitLuecke.gitter, werte } });
+  pruefe("Dasselbe Paar, an der Krone eine Lücke im Höhenmodell (Zellen ohne Höhe): nicht geteilt – ein Baum", luecke.baeume.length === 1, JSON.stringify(luecke.baeume.map((t) => [zurueck(t.spitze).map((v) => +v.toFixed(1)), t.hoehe, t.radius])));
+}
+{
+  // Nahe an den Schwellen der Trennung (so knapp wie das bestätigte Paar im
+  // Probegarten): zwei künstliche Bäume, 13 und 12,5 m hoch, Kronenansatz
+  // 5 m, ihre Spitzen 2,7 m auseinander (schräg im Raster), dazwischen gut
+  // 0,5 m Senke.
+  // Ohne Rauschen werden es zwei Bäume; der abgetrennte kommt in Runde 2.
+  const paar = garten([kuppel(25 - 1.275, 25 - 0.525, 13, 2.25, 5), kuppel(25 + 1.275, 25 + 0.525, 12.5, 2.25, 5)]);
+  const runde1 = (e) => e.baeume.filter((t) => !hat(t, "nachbar") && t.sicherheit >= V.SICHER_AB);
+  const ohne = erkenne(paar);
+  const hoch = ohne.baeume.find((t) => t.hoehe === 13);
+  pruefe("Zwei Bäume nahe an den Schwellen der Trennung (Spitzen 2,7 m auseinander, gut 0,5 m Senke): zwei Bäume – in Runde 1 nur der höhere (13 m), der abgetrennte darunter", ohne.baeume.length === 2 && runde1(ohne).length === 1 && runde1(ohne)[0] === hoch && ohne.baeume.every((t) => t === hoch || t.sicherheit <= E.STANDARD.zweifelMax), JSON.stringify(ohne.baeume.map((t) => [t.hoehe, t.sicherheit])));
+  // Leichtes Messrauschen (siehe verrausche in kuenstlich.mjs: eine zufällige
+  // Höhe in der Stufe jeder Zelle, Streuung 0,05 m) kippt die Trennung: mal
+  // zwei Bäume, mal einer. Was in Runde 1 kommt, bleibt aber gleich – genau
+  // der höhere Baum, in jedem Lauf. (Feste Zufallsfolge: 20 Läufe, jedes Mal
+  // dieselben.)
+  const zufall = zufallsfolge(1);
+  let geteilt = 0;
+  const abweichend = [];
+  for (let lauf = 1; lauf <= 20; lauf++) {
+    const e = E.erkenne({ ...paar, gitter: verrausche(paar.gitter, 0.05, zufall) });
+    if (e.baeume.length >= 2) geteilt++;
+    const r1 = runde1(e);
+    if (r1.length !== 1 || !(abstand(r1[0].spitze, 25 - 1.275, 25 - 0.525) <= 1)) abweichend.push(`Lauf ${lauf}: ${JSON.stringify(e.baeume.map((t) => [t.hoehe, t.sicherheit]))}`);
+  }
+  pruefe(`… unter leichtem Messrauschen (20 Läufe, feste Zufallsfolge): mal geteilt, mal nicht (geteilt in ${geteilt} von 20) – in Runde 1 aber jedes Mal genau der höhere Baum`, geteilt > 0 && geteilt < 20 && abweichend.length === 0, abweichend.slice(0, 3).join(" · "));
+}
+{
+  // Eine große, unregelmäßige Krone bleibt ein Baum. (a) Zwei Buckel weit
+  // auseinander, aber ohne Senke dazwischen: zwei Kuppeln, 12 und 11,8 m
+  // hoch, Kronen je 6 m breit, 3,5 m auseinander – so hoch verwachsen
+  // (Kronenansatz 9 m), dass die Krone dazwischen kaum einsinkt.
+  const flach = erkenne(garten([kuppel(23.25, 25, 12, 3, 9), kuppel(26.75, 25, 11.8, 3, 9)]));
+  pruefe("Eine unregelmäßige Krone mit flacher Senke (zwei Buckel 3,5 m auseinander, dazwischen kaum tiefer): ein Baum", flach.baeume.length === 1, JSON.stringify(flach.baeume.map((t) => [t.hoehe, t.radius, t.merkmale])));
+  // (b) Eine große Krone (13 m breit, 11 m hoch) mit zwei Buckeln von gut
+  // 12 m, 3 m auseinander: Dazwischen sinkt sie gut 0,5 m ein – aber beide
+  // Buckel liegen nah an der Mitte der großen Krone.
+  const gross = erkenne(garten([kuppel(25, 25, 11, 6.5, 4), kuppel(23.5, 25, 12, 1.5, 10.2), kuppel(26.5, 25, 11.8, 1.5, 10.2)]));
+  pruefe("… eine große Krone mit zwei Buckeln nah ihrer Mitte (Senke gut 0,5 m): ein Baum", gross.baeume.length === 1 && etwa(gross.baeume[0].radius, 6.5, 1), JSON.stringify(gross.baeume.map((t) => [t.hoehe, t.radius, t.merkmale])));
 }
 {
   // Nachbarbaum: Spitze 2 m außerhalb der Westgrenze (x = 10), Krone 8 m breit
@@ -212,6 +298,157 @@ pruefe("Schwellen (STANDARD) wie im Entwurf: unverändert", gleich(E.STANDARD, {
   // Mitten im Garten liegt kein Grenzstreifen – ein Wall dort ist keine Grenzhecke
   const erg = erkenne(garten([quader(30, 25, 12, 1, 2)]));
   pruefe("Wall mitten im Garten: keine Hecke an der Grenze", erg.hecken.length === 0, `${erg.hecken.length}`);
+}
+{
+  // Hecken weiterverfolgen (verfolgeHecken): eine Hecke an der Südgrenze
+  // (y = 10, Mitte 0,8 m innen, 1,2 m breit) – 6 m lang 1,8 m hoch, dann
+  // 6 m nur 1 m hoch (jung oder frisch geschnitten; im Höhenmodell gut
+  // 0,7 m), eine Lücke von 0,75 m (im Höhenmodell gut 1,5 m) und noch einmal
+  // 5 m mit 1 m Höhe. Ganz von x = 12 bis x = 29,75.
+  const formen = [quader(15, 10.8, 6, 1.2, 1.8), quader(21, 10.8, 6, 1.2, 1), quader(27.25, 10.8, 5, 1.2, 1)];
+  const erg = erkenne(garten(formen));
+  const hk = erg.hecken[0];
+  const linie = hk && hk.linie.map(zurueck);
+  pruefe("Hecke mit niedrigem Stück und kleiner Lücke: EINE lange Hecke über alle drei Stücke (rund 17,5 m, ± 1,5 m)", erg.hecken.length === 1 && etwa(hk.laenge, 17.5, 1.5) && linie.every(([x, y]) => etwa(y, 10.8, 0.4)) && Math.min(...linie.map((p) => p[0])) <= 13 && Math.max(...linie.map((p) => p[0])) >= 28.5, JSON.stringify(erg.hecken.map((h) => [h.laenge, h.hoehe, h.breite, h.linie.map(zurueck).map((p) => p.map((v) => +v.toFixed(1)))])));
+  // So viel fand die Erkennung, bevor sie Hecken weiterverfolgte: nur das
+  // hohe Stück.
+  const ohneFolgen = E.erkenne(garten(formen), { heckeFolgeHoehe: E.STANDARD.heckeMinHoehe, heckeLuecke: 1 });
+  pruefe("… ohne das Weiterverfolgen nur das hohe Stück (höchstens 7,5 m)", ohneFolgen.hecken.length === 1 && ohneFolgen.hecken[0].laenge <= 7.5, JSON.stringify(ohneFolgen.hecken.map((h) => h.laenge)));
+  pruefe("… meist niedriger als 1 m: etwas unsicherer – nicht in Runde 1 (unter 0,6)", hk && hk.hoehe < 1 && hk.sicherheit < V.SICHER_AB, hk && `${hk.hoehe} m, Sicherheit ${hk.sicherheit}`);
+  // Eine Hecke beginnt nur, wo sie deutlich ist: Dieselbe Hecke überall nur
+  // 1 m hoch ist keine.
+  const niedrig = erkenne(garten([quader(21, 10.8, 18, 1.2, 1)]));
+  pruefe("… dieselbe Hecke überall nur 1 m hoch (im Höhenmodell gut 0,7 m): keine Hecke – sie beginnt nur, wo sie deutlich ist", niedrig.hecken.length === 0, JSON.stringify(niedrig.hecken.map((h) => h.laenge)));
+  // Weiterverfolgt wird nur, solange sie schmal bleibt: Ein breites, flaches
+  // Beet (4 m breit, 0,7 m hoch, 8 m lang) genau in der Flucht der Hecke
+  // verlängert sie nicht. Gegenprobe: Ohne diese Grenze (heckeFolgeBreite)
+  // liefe sie über das ganze Beet. (Ein Beet von 6 m Länge hielte auch die
+  // Auto-Regel auf – darum ist dieses Beet länger als ein Auto.)
+  const allein = erkenne(garten([quader(16, 10.8, 8, 1.2, 1.8)]));
+  const mitBeet = [quader(16, 10.8, 8, 1.2, 1.8), quader(25.5, 10.8, 8, 4, 0.7)];
+  const beet = erkenne(garten(mitBeet));
+  const ohneBreite = E.erkenne(garten(mitBeet), { heckeFolgeBreite: 100 });
+  pruefe("… ein breites, flaches Beet (4 m breit, 0,7 m hoch) in der Flucht einer Hecke verlängert sie nicht – ohne die Breitengrenze liefe sie darüber", allein.hecken.length === 1 && beet.hecken.length === 1 && beet.hecken[0].laenge === allein.hecken[0].laenge && ohneBreite.hecken.length === 1 && ohneBreite.hecken[0].laenge >= allein.hecken[0].laenge + 5, JSON.stringify([allein.hecken.map((h) => h.laenge), beet.hecken.map((h) => h.laenge), ohneBreite.hecken.map((h) => h.laenge)]));
+}
+{
+  // Kurze geschnittene Hecken bleiben: 2 m hoch, 1 bis 1,5 m breit, 4,5 bis
+  // 6 m lang, an der Süd- und an der Ostgrenze, je 5 Lagen quer zum Raster.
+  // Im Höhenmodell sind sie so breit wie hoch – genau wie ein Auto. Sie
+  // werden darum nicht verworfen (vorher fehlte so die Hälfte von ihnen),
+  // aber kommen auch nicht in Runde 1.
+  const fehler = [];
+  let zahl = 0;
+  for (const B of [1.0, 1.2, 1.5]) for (const L of [4.5, 5, 5.5, 6]) for (const dy of [0, 0.1, 0.2, 0.3, 0.4]) for (const seite of ["süd", "ost"]) {
+    zahl++;
+    const erg = erkenne(garten([seite === "süd" ? quader(25, 10.8 + dy, L, B, 2) : quader(50 - 0.8 - dy, 25, L, B, 2, 90)]));
+    const hk = erg.hecken[0];
+    if (erg.hecken.length !== 1 || !(hk.laenge >= L - 2 && hk.laenge <= L) || hk.sicherheit >= V.SICHER_AB) fehler.push(`${seite} ${B} × ${L} m, ${dy}: ${JSON.stringify(erg.hecken.map((h) => [h.laenge, h.sicherheit]))}`);
+  }
+  pruefe(`Kurze geschnittene Hecken (2 m hoch, 1–1,5 m breit, 4,5–6 m lang; ${zahl} Lagen): jede wird gefunden – in Runde 2`, fehler.length === 0, fehler.slice(0, 4).join(" · "));
+  // Eine Hecke aus zwei solchen Stücken (je 4,5 m, 1 m Lücke): Sie bleibt –
+  // als zwei kurze Vorschläge in Runde 2. Verbunden werden die beiden nicht:
+  // Zwei Autos hintereinander sähen genauso aus.
+  const zwei = [];
+  let zahlZwei = 0;
+  for (const [H, B] of [[2, 1.2], [1.8, 1.5]]) for (const dx of [0, 0.1, 0.2, 0.3, 0.4]) for (const dy of [0, 0.2, 0.4]) for (const seite of ["süd", "ost"]) {
+    zahlZwei++;
+    const a = 22 + dx, b = a + 5.5;
+    const formen = seite === "süd" ? [quader(a, 10.8 + dy, 4.5, B, H), quader(b, 10.8 + dy, 4.5, B, H)] : [quader(50 - 0.8 - dy, a, 4.5, B, H, 90), quader(50 - 0.8 - dy, b, 4.5, B, H, 90)];
+    const erg = erkenne(garten(formen));
+    if (!(erg.hecken.length === 2 && erg.hecken.every((h) => h.laenge >= 3 && h.laenge <= 5 && h.sicherheit < V.SICHER_AB))) zwei.push(`${seite} ${H}/${B} ${dx}/${dy}: ${JSON.stringify(erg.hecken.map((h) => [h.laenge, h.sicherheit]))}`);
+  }
+  pruefe(`… eine Hecke aus zwei 4,5-m-Stücken mit 1 m Lücke (${zahlZwei} Lagen): bleibt – als zwei kurze Stücke in Runde 2, nicht verbunden`, zwei.length === 0, zwei.slice(0, 4).join(" · "));
+}
+{
+  // Ein Auto sieht im Höhenmodell aus wie ein kurzes Stück geschnittener
+  // Hecke (siehe STANDARD, heckeAuto…). Es wird darum höchstens ein kurzer
+  // Vorschlag in Runde 2: nie in Runde 1, nie länger als 5 m – und zwei Autos
+  // hintereinander werden nie zu einer Hecke verbunden. Ein Pkw (4,5 × 1,8 m,
+  // 1,5 m hoch) parallel zur Grenze, 0,9 bis 3 m von ihr entfernt (Mitte), an
+  // jeder der vier Grenzen und in 5 Lagen im Raster; dazu zwei Autos
+  // hintereinander mit 1 m Abstand. (Vor dem Weiterverfolgen wurden zwei
+  // hintereinander in 3 Lagen eine Hecke von 9 m in Runde 1.)
+  const lagen = [], fehler = [];
+  for (const d of [0.9, 1.2, 1.9, 3]) for (const dx of [0, 0.1, 0.2, 0.3, 0.4]) {
+    lagen.push([`süd ${d}/${dx}`, [auto(30 + dx, 10 + d)]], [`nord ${d}/${dx}`, [auto(30 + dx, 40 - d)]], [`west ${d}/${dx}`, [auto(10 + d, 25 + dx, 90)]], [`ost ${d}/${dx}`, [auto(50 - d, 25 + dx, 90)]]);
+    lagen.push([`zwei ${d}/${dx}`, [auto(27 + dx, 10 + d), auto(32.5 + dx, 10 + d)]]);
+  }
+  for (const [name, formen] of lagen) {
+    const erg = erkenne(garten(formen));
+    if (erg.hecken.some((h) => h.laenge > 5 || h.sicherheit >= V.SICHER_AB)) fehler.push(`${name}: ${JSON.stringify(erg.hecken.map((h) => [h.laenge, h.sicherheit]))}`);
+  }
+  pruefe(`Ein Auto an der Grenze wird nie eine Hecke in Runde 1 und nie eine lange – auch nicht zwei hintereinander (${lagen.length} Lagen)`, fehler.length === 0, fehler.slice(0, 4).join(" · "));
+  // Ein Auto am Ende einer Hecke, in ihrer Flucht: 1,1, 1,2 oder 1,5 m hoch
+  // (im Höhenmodell knapp 1 bis gut 1,3 m), 0,5 bis 1,5 m hinter ihr, in drei
+  // Lagen im Raster. Die Hecke wird höchstens 0,5 m länger als ohne Auto und
+  // kommt wie ohne Auto nicht in Runde 1: Sie endet vor dem Auto, auch vor
+  // seiner weichen Kante (siehe kappeAnstieg). Das Auto selbst ist höchstens
+  // ein eigenes kurzes Stück in Runde 2. (Vorher wurde die Hecke so bis zu
+  // 13 m lang und kam in Runde 1.)
+  const amEnde = [];
+  for (const dx of [0, 0.2, 0.4]) {
+    const hecke = quader(17 + dx, 10.8, 8, 1.2, 1.8);
+    const allein = erkenne(garten([hecke])).hecken;
+    for (const H of [1.1, 1.2, 1.5]) for (const abst of [0.5, 1, 1.5]) {
+      const erg = erkenne(garten([hecke, auto(21 + dx + abst + 2.25, 10.9, 0, H)]));
+      const zuLang = erg.hecken.filter((h) => h.laenge > allein[0].laenge + 0.5 && !(h.laenge <= 5 && h.sicherheit < V.SICHER_AB));
+      if (allein.length !== 1 || allein[0].sicherheit >= V.SICHER_AB || zuLang.length || erg.hecken.some((h) => h.sicherheit >= V.SICHER_AB)) amEnde.push(`${dx}: Auto ${H} m, ${abst} m dahinter: ${JSON.stringify(erg.hecken.map((h) => [h.laenge, h.sicherheit]))} (allein ${JSON.stringify(allein.map((h) => [h.laenge, h.sicherheit]))})`);
+    }
+  }
+  // Gegenprobe ohne die Auto-Regel (heckeAutoLaenge 0): Die Hecke liefe über
+  // das niedrige Auto hinweg und käme in Runde 1.
+  const ohneRegel = E.erkenne(garten([quader(17, 10.8, 8, 1.2, 1.8), auto(24.25, 10.9, 0, 1.1)]), { heckeAutoLaenge: 0 }).hecken;
+  pruefe("… ein Auto (1,1 / 1,2 / 1,5 m hoch) 0,5 bis 1,5 m hinter einer Hecke: Sie wird höchstens 0,5 m länger als ohne Auto und kommt nicht in Runde 1; das Auto ist höchstens ein kurzes Stück in Runde 2 – ohne die Auto-Regel liefe die Hecke darüber (Runde 1)", amEnde.length === 0 && ohneRegel.some((h) => h.laenge >= 12 && h.sicherheit >= V.SICHER_AB), amEnde.slice(0, 3).join(" · ") || JSON.stringify(ohneRegel.map((h) => [h.laenge, h.sicherheit])));
+}
+{
+  // Etwas viel Höheres in der Flucht gehört nicht zur Hecke (siehe
+  // heckeHoeherPlus, heckeHoeherFaktor): eine Hecke (8 m lang, 1,8 m hoch),
+  // 1 bis 2 m hinter ihrem Ende eine Konifere (Kegel, 6 m hoch, 2,5 m breit)
+  // oder ein Großstrauch (Kuppel, 4 m hoch, 2,5 m breit), in drei Lagen im
+  // Raster. Die Hecke endet vor der Mitte des Objekts, wird höchstens 0,5 m
+  // länger als ohne es und kommt nicht in Runde 1. (Im Probegarten hing so
+  // ein gut 6 m hoher Block hinter 2 m Lücke an einer Hecke und hob sie in
+  // Runde 1.)
+  const fehler = [];
+  for (const dx of [0, 0.2, 0.4]) {
+    const hecke = quader(17 + dx, 10.8, 8, 1.2, 1.8);
+    const allein = erkenne(garten([hecke])).hecken;
+    for (const [name, form] of [["Konifere", (x) => kegel(x, 10.8, 6, 1.25, 1)], ["Großstrauch", (x) => kuppel(x, 10.8, 4, 1.25, 1)]]) for (const abst of [1, 1.5, 2]) {
+      const mitte = 21 + dx + abst + 1.25;
+      const erg = erkenne(garten([hecke, form(mitte)]));
+      const bis = Math.max(...erg.hecken.flatMap((h) => h.linie.map((p) => zurueck(p)[0])));
+      if (erg.hecken.length !== 1 || bis >= mitte || erg.hecken[0].laenge > allein[0].laenge + 0.5 || erg.hecken[0].sicherheit >= V.SICHER_AB) fehler.push(`${dx}: ${name} ${abst} m dahinter (Mitte x = ${mitte}): ${JSON.stringify(erg.hecken.map((h) => [h.laenge, h.sicherheit]))} bis x = ${bis.toFixed(2)}`);
+    }
+  }
+  // Gegenprobe ohne die Höhenregel: Die Hecke liefe über die Konifere hinweg.
+  const ohneRegel = E.erkenne(garten([quader(17, 10.8, 8, 1.2, 1.8), kegel(23.75, 10.8, 6, 1.25, 1)]), { heckeHoeherPlus: 100 }).hecken;
+  const ohneBis = Math.max(...ohneRegel.flatMap((h) => h.linie.map((p) => zurueck(p)[0])));
+  pruefe("Eine Konifere oder ein Großstrauch 1 bis 2 m hinter einer Hecke: Sie endet vor der Mitte des Objekts, wird höchstens 0,5 m länger und kommt nicht in Runde 1 – ohne die Höhenregel liefe sie darüber hinweg", fehler.length === 0 && ohneBis > 23.75, fehler.slice(0, 3).join(" · ") || `ohne Regel bis x = ${ohneBis.toFixed(2)}`);
+  // Bekannte Grenze: Liegt zwischen Hecke und Strauch keine 1 m Lücke in den
+  // deutlichen Wällen, zählen sie zu einer Kette – ob die Höhen „zusammen-
+  // passen“, misst der Median des Strauchstücks, und der liegt in einer
+  // Rasterlage genau auf der Schwelle. Dann reicht die Hecke (wie vor dem
+  // Nachschärfen) über den Strauch, bleibt aber in Runde 2.
+  const grenzfall = erkenne(garten([quader(17.3, 11.1, 8, 1.2, 1.8), kuppel(23.55, 11.1, 4, 1.25, 1)])).hecken;
+  if (grenzfall.some((h) => Math.max(...h.linie.map((p) => zurueck(p)[0])) >= 23.55)) hinweisOffen(`Ein Großstrauch 1 m hinter einer Hecke wird in einer Rasterlage noch Teil von ihr (${grenzfall.map((h) => `${de(h.laenge)} m, Sicherheit ${de(h.sicherheit)}`).join("; ")}) – wie vor dem Nachschärfen, nur Runde 2.`);
+  // Ein kleiner Baum (6 m hoch, Krone 3 m breit) 1 m hinter dem Heckenende:
+  // Die Hecke endet vor ihm, und er bleibt ein Baum – kein kurzes, hohes
+  // „Heckenstück“ (siehe erkenne: der Fuß einer Krone).
+  const baum = erkenne(garten([quader(17, 10.8, 8, 1.2, 1.8), kuppel(23.5, 10.8, 6, 1.5, 2)]));
+  pruefe("… ein kleiner Baum 1 m hinter dem Heckenende: Die Hecke endet vor ihm, und er bleibt ein Baum (kein Heckenstück)", baum.hecken.length === 1 && Math.max(...baum.hecken[0].linie.map((p) => zurueck(p)[0])) < 22 && baum.baeume.length === 1 && abstand(baum.baeume[0].spitze, 23.5, 10.8) <= 0.75, JSON.stringify([baum.hecken.map((h) => [h.laenge, h.hoehe]), baum.baeume.map((b) => [zurueck(b.spitze).map((v) => +v.toFixed(1)), b.hoehe])]));
+}
+{
+  // Eine Mauer am Haus ist keine Hecke: Ein Haus aus dem Kataster 0,5 m vor
+  // der Südgrenze, daran eine Gartenmauer entlang der Grenze (8 m lang,
+  // 0,8 m dick, 1,5 m hoch – im Höhenmodell unter 1 m).
+  const kataster = { gebaeude: [rechteck(21, 10.5, 8, 7.5)] };
+  const mauer = erkenne(garten([haus(21, 10.5, 8, 7.5, 4.5, 8), quader(33, 10.9, 8, 0.8, 1.5)], kataster));
+  pruefe("Eine Mauer am Haus (aus dem Kataster) entlang der Grenze: keine Hecke", mauer.hecken.length === 0 && mauer.baeume.length === 0, JSON.stringify(mauer.hecken.map((h) => [h.laenge, h.hoehe])));
+  // Eine Hecke, die am Haus endet, wird nicht am Haus vorbei bis zur Mauer
+  // weiterverfolgt.
+  const bisHaus = erkenne(garten([quader(16, 10.8, 8, 1.2, 1.8), haus(21, 10.5, 8, 7.5, 4.5, 8), quader(33, 10.9, 8, 0.8, 1.5)], kataster));
+  const hk = bisHaus.hecken[0];
+  pruefe("… eine Hecke, die am Haus endet: nur die Hecke (bis vor das Haus), nicht am Haus vorbei bis zur Mauer", bisHaus.hecken.length === 1 && hk.linie.every((p) => zurueck(p)[0] <= 20.5), hk && JSON.stringify(hk.linie.map(zurueck).map((p) => p.map((v) => +v.toFixed(1)))));
 }
 
 // -------------------------------------------------------------------------
@@ -494,7 +731,12 @@ const funde = (e) => `${e.baeume.filter((b) => !hat(b, "nachbar")).length} eigen
   const eigene = erg.baeume.filter((b) => !hat(b, "nachbar"));
   pruefe(`Echtes Bild A, Flurstück 13 (Ausschnitt ${gitter.spalten} × ${gitter.zeilen} Zellen, wie die App ihn holt): 4 bis 6 eigene Bäume`, gitter.genau === "fein" && eigene.length >= 4 && eigene.length <= 6, funde(erg));
   const hk = erg.hecken[0];
-  pruefe("… genau eine Hecke: an der Nordgrenze beim Nachbarn (seite „aussen“), rund 8 m lang und 1,9 m hoch", erg.hecken.length === 1 && hk.seite === "aussen" && etwa(hk.laenge, 8, 1) && etwa(hk.hoehe, 1.9, 0.3), JSON.stringify(erg.hecken.map((h) => [h.laenge, h.hoehe, h.breite, h.seite])));
+  // Die Hecke ist im Sommerbild vom selben Flugtag gut 10 m lang. Seit
+  // Hecken weiterverfolgt werden (verfolgeHecken), findet die Erkennung sie
+  // ganz – vorher fehlten ihre niedrigeren Enden (8 m). Sie endet an der
+  // Krone des Grenzbaums (etwas viel Höheres, siehe heckeHoeherPlus); ohne
+  // diese Grenze reichte sie bis unter die Krone (11,5 m).
+  pruefe("… genau eine Hecke: an der Nordgrenze beim Nachbarn (seite „aussen“), rund 10 m lang und 1,8 m hoch", erg.hecken.length === 1 && hk.seite === "aussen" && etwa(hk.laenge, 10, 0.75) && etwa(hk.hoehe, 1.8, 0.3), JSON.stringify(erg.hecken.map((h) => [h.laenge, h.hoehe, h.breite, h.seite])));
   const imGebaeude = erg.baeume.filter((b) => GEBAEUDE.some((ring) => imRing(b.mitte, ring) || imRing(b.spitze, ring)));
   pruefe("… kein Baum in einem Gebäude aus dem Kataster (weder Mitte noch Spitze)", erg.baeume.length > 0 && imGebaeude.length === 0, JSON.stringify(imGebaeude.map((b) => b.mitte)));
   pruefe("… „nachbar“ tragen genau die Bäume, deren Spitze außerhalb des Flurstücks steht", erg.baeume.every((b) => hat(b, "nachbar") === !imRing(b.spitze, FLURSTUECK_13)), JSON.stringify(erg.baeume.map((b) => [b.merkmale, imRing(b.spitze, FLURSTUECK_13)])));
@@ -504,8 +746,49 @@ const funde = (e) => `${e.baeume.filter((b) => !hat(b, "nachbar")).length} eigen
   pruefe("… „an-grenze“ passt zur Grenzlinie: mit dem Merkmal steht die Spitze höchstens 1 m von ihr, ohne mehr als 0,5 m", grenzAbstand.some(([an]) => an) && grenzAbstand.every(([an, d]) => (an ? d <= 1 : d > 0.5)), JSON.stringify(grenzAbstand));
   pruefe("… Hinweis „rand-knapp“ (Bild A reicht nur 7,8 m östlich über das Flurstück hinaus) – sonst keiner", gleich(erg.hinweise, ["rand-knapp"]), JSON.stringify(erg.hinweise));
   // Der ganze Block (102 m × 102 m) statt des Ausschnitts: dieselben Funde
-  const block = erkenne({ ...eingabe, gitter: await liesGitter("A_coesfeld_block") });
+  const blockGitter = await liesGitter("A_coesfeld_block");
+  const block = erkenne({ ...eingabe, gitter: blockGitter });
   pruefe("… im ganzen Block A (204 × 204 Zellen) dieselben Funde wie im Ausschnitt", gleich(block.baeume, erg.baeume) && gleich(block.hecken, erg.hecken) && gleich(block.gartenhaeuser, erg.gartenhaeuser), funde(block));
+  // Zwei Bäume in einer Krone trennen – aber keine große, unregelmäßige
+  // Krone zerteilen: Im ganzen Block (gut 80 Kronen, darunter mehrere große
+  // mit Buckeln) teilt die Trennung keine einzige. Verglichen wird jede
+  // Zelle: zu welcher Krone sie gehört, mit und ohne Trennung.
+  const mitTrennung = E.erkenne({ ...eingabe, gitter: blockGitter }, { mitRaster: true });
+  const ohneTrennung = E.erkenne({ ...eingabe, gitter: blockGitter }, { mitRaster: true, trennSenke: Infinity });
+  const kronenZahl = (e) => new Set(e.raster.kronen.filter((L) => L > 0)).size;
+  pruefe("… die Trennung zweier Bäume teilt im ganzen Block keine Krone (große, unregelmäßige Kronen bleiben je ein Baum)", kronenZahl(mitTrennung) >= 30 && gleich(Array.from(mitTrennung.raster.kronen), Array.from(ohneTrennung.raster.kronen)), `${kronenZahl(mitTrennung)} Kronen mit, ${kronenZahl(ohneTrennung)} ohne Trennung`);
+  // … auch nicht, wenn das Bild knapp neben einer Krone endet: Eine Krone am
+  // Rand des Gitters ist angeschnitten und wird nicht geteilt (sonst stand
+  // dort, in der letzten Zeile, eine Scheinspitze). Block A, an der Süd- oder
+  // Westseite beschnitten – so, dass der Rand durch eine große Krone läuft.
+  const beschnitten = [];
+  for (const [seite, m] of [["sued", 1], ["sued", 22], ["west", 11]]) {
+    const r = { ...infoA, [seite]: infoA[seite] + m };
+    const g = await liesGitter("A_coesfeld_block", r);
+    const mit = E.erkenne({ ...eingabe, gitter: g }, { mitRaster: true }), ohneT = E.erkenne({ ...eingabe, gitter: g }, { mitRaster: true, trennSenke: Infinity });
+    beschnitten.push([`${seite === "sued" ? "Süd" : "West"} −${m} m`, kronenZahl(mit), kronenZahl(ohneT)]);
+  }
+  pruefe("… auch nicht in Block A, an der Süd- oder Westseite beschnitten (eine angeschnittene Krone wird nicht geteilt)", beschnitten.every(([, a, b]) => a === b && a >= 30), beschnitten.map(([n, a, b]) => `${n}: ${a} Kronen mit, ${b} ohne Trennung`).join(" · "));
+  // Unter leichtem Messrauschen (siehe verrausche in kuenstlich.mjs) teilt
+  // die Trennung im Block hier und da doch eine Krone – ob dort zwei Bäume
+  // stehen, entscheidet das Höhenmodell nicht verlässlich. Darum kommt so ein
+  // abgetrennter Baum nie in Runde 1. Geprüft am ganzen Block als ein großer
+  // Garten (alle Bäume darin zählen als eigene), 4 Läufe mit fester
+  // Zufallsfolge: Jeder Baum, den es nur mit der Trennung gibt, liegt unter
+  // 0,6.
+  const ganzerBlock = [[infoA.west + 10, infoA.sued + 10], [infoA.ost - 10, infoA.sued + 10], [infoA.ost - 10, infoA.nord - 10], [infoA.west + 10, infoA.nord - 10]];
+  const zufall = zufallsfolge(5);
+  let laeufeMitTeilung = 0;
+  const inRunde1 = [];
+  for (let lauf = 1; lauf <= 4; lauf++) {
+    const g = verrausche(blockGitter, 0.05, zufall);
+    const ein = { gitter: g, grundstueck: [ganzerBlock], gebaeude: GEBAEUDE };
+    const mit = E.erkenne(ein), ohneT = E.erkenne(ein, { trennSenke: Infinity });
+    const abgetrennt = mit.baeume.filter((b) => !ohneT.baeume.some((t) => Math.hypot(t.spitze[0] - b.spitze[0], t.spitze[1] - b.spitze[1]) <= 0.5));
+    if (abgetrennt.length) laeufeMitTeilung++;
+    for (const b of abgetrennt) if (b.sicherheit >= V.SICHER_AB) inRunde1.push(`Lauf ${lauf}: ${b.hoehe} m, Sicherheit ${b.sicherheit}`);
+  }
+  pruefe(`… unter leichtem Messrauschen teilt die Trennung im Block mal eine Krone (in ${laeufeMitTeilung} von 4 Läufen) – ein so abgetrennter Baum kommt nie in Runde 1`, laeufeMitTeilung > 0 && inRunde1.length === 0, inRunde1.join(" · "));
   // Ohne die Gebäude des Katasters: Häuser sähen aus wie Bäume
   const ohne = erkenne({ ...eingabe, gebaeude: [] });
   const inHaus = ohne.baeume.filter((b) => KATASTER.gebaeude.some((g) => g.funktion === "Wohngebäude" && imRing(b.mitte, g.ring25832)));

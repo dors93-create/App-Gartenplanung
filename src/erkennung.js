@@ -30,10 +30,22 @@
 //   - Zwei Spitzen derselben Krone (Buckel) werden über ihre Sattelhöhe zu
 //     einem Baum verschmolzen; zwei Bäume mit sich berührenden Kronen
 //     bleiben getrennt (der Sattel zwischen ihnen liegt tief).
+//   - Zwei Bäume, deren Kronen zu einer verwachsen sind, werden wieder
+//     getrennt, wenn ihre Spitzen weit auseinander stehen und dazwischen
+//     eine deutliche Senke liegt (nachgeschärft an einem echten Garten mit
+//     bekanntem Bestand, gegengeprüft an einem Coesfelder Wohnblock). Der
+//     abgetrennte Baum kommt nie in Runde 1 – ob es wirklich zwei sind,
+//     lässt sich aus den Höhen nicht verlässlich sagen.
 //   - Hecken werden nicht mehr als „längliche Flecken“ gesucht (das ergab
 //     Fehlfunde an Hauskanten), sondern in Querschnitten entlang jeder
 //     Grundstücksseite: Wo ein schmaler Wall von 1 bis 6 m Höhe auf beiden
-//     Seiten wieder auf den Boden fällt, steht vermutlich eine Hecke.
+//     Seiten wieder auf den Boden fällt, steht vermutlich eine Hecke. Von
+//     dort wird sie weiterverfolgt, auch wo sie niedriger ist (ab 0,6 m)
+//     oder kurz fehlt (gut 1 m) – eine niedrige Hecke wurde sonst nur
+//     stückweise gefunden. Sie endet aber an etwas anderem: an etwas viel
+//     Höherem (Konifere, Großstrauch, Baum) und an einem Auto. Ein Auto allein
+//     sieht aus wie ein kurzes Stück geschnittener Hecke; es wird höchstens
+//     ein kurzer Vorschlag zum Prüfen, nie in Runde 1.
 //   - Gartenhäuser: neben „rechteckig“ zählt, ob das Dach eine Ebene ist
 //     (ein Strauch ist eine Kuppel); an ein Gebäude angebaute Funde tragen
 //     das Merkmal „anbau“ (Anbau oder Überdachung?).
@@ -45,7 +57,10 @@
 // -------------------------------------------------------------------------
 // Einstellungen – alle Schwellen an einer Stelle. Die Werte sind an zwei
 // Wohnblöcken (Coesfeld, Münster-Roxel) per Sichtprüfung eingestellt, nicht
-// an Gärten mit bekanntem Bestand gemessen.
+// an Gärten mit bekanntem Bestand gemessen. Nachgeschärft (Kronen trennen,
+// Hecken weiterverfolgen, Nachbarbäume) an einem echten Garten mit
+// bekanntem Bestand („Probegarten“) und gegengeprüft an allen Gärten des
+// Coesfelder Blocks.
 // -------------------------------------------------------------------------
 export const STANDARD = {
   // --- Bäume ---
@@ -56,7 +71,29 @@ export const STANDARD = {
   baumVerschmelzen: 0.8, // Sattel ≥ 80 % der niedrigeren Spitze → eine Krone
   baumMinFlaeche: 2.5, // m² – kleinere „Kronen“ sind meist Sträucher
   baumAbstandHaus: 1.0, // m – Saum um Gebäude (Dachüberstand, weiche Kante)
-  nachbarMinFlaeche: 1, // m² Krone im Grundstück, damit ein Nachbarbaum zählt
+  // m² Krone im Grundstück, damit ein Nachbarbaum zählt (und vorgeschlagen
+  // wird, siehe vorschlaege.js). Bewusst klein: Im Probegarten ragten echte
+  // Nachbarbäume mit nur 1 bis 3 m² Krone herein, und jeder davon sollte
+  // eingezeichnet werden. Kleiner geht es kaum – 1 m² sind 4 Zellen des
+  // Höhenmodells.
+  nachbarMinFlaeche: 1,
+  // --- Zwei Bäume in einer Krone trennen (siehe findeBaeume, Schritt 3b) ---
+  // Zwei Spitzen in einer Krone werden zwei Bäume, wenn ALLES zutrifft:
+  trennAbstand: 2.5, // m – sie stehen mindestens so weit auseinander …
+  // … und weit, gemessen an der Größe der gemeinsamen Krone: mindestens
+  // 0,65 × ihr Radius. Zwei Bäume mit verwachsenen Kronen haben ihre Spitzen
+  // weit auseinander (im Probegarten gut 0,75 × der Radius); die Buckel EINER
+  // großen Krone liegen näher an ihrer Mitte (in Coesfeld höchstens 0,55 ×
+  // der Radius, wo die Senke dazwischen sonst gereicht hätte).
+  trennAnteil: 0.65,
+  trennMinHoehe: 5, // m – beide Spitzen mindestens so hoch (kleine Kronen sind oft nur buckelig)
+  // m – der tiefste Punkt auf der geraden Verbindung liegt mindestens so
+  // tief unter der niedrigeren Spitze. Gemessen an den rohen Höhen (die
+  // Glättung füllt eine schmale Senke auf). 0,5 m sind zwischen 10 und 15 m
+  // eine Stufe des Höhenbilds, darunter zwei. Im Probegarten lagen gut
+  // 0,6 m zwischen zwei Bäumen, in Coesfeld bei Buckeln weit draußen in
+  // einer Krone höchstens 0,3 m.
+  trennSenke: 0.5,
   // --- Hecken ---
   heckeMinHoehe: 1.0, // m
   heckeMaxHoehe: 6.5, // m – höher ist eher eine Baumreihe
@@ -65,6 +102,60 @@ export const STANDARD = {
   heckeAussen: 2.0, // m – so weit wird jenseits der Grenze gesucht …
   heckeInnen: 5.0, // m – … und so weit ins Grundstück hinein
   heckeAbstandHaus: 0.75, // m – direkt an Gebäuden keine Hecke (Hauskante)
+  // --- Hecken weiterverfolgen (siehe verfolgeHecken) ---
+  // Eine Hecke beginnt wie bisher dort, wo sie mindestens heckeMinLaenge
+  // lang ab heckeMinHoehe hoch ist. Von dort wird sie entlang der Grenze
+  // weiterverfolgt, auch wo sie niedriger ist: Eine junge oder frisch
+  // geschnittene Hecke ist im Höhenmodell oft nur gut 1 m hoch, stellenweise
+  // niedriger – im Probegarten wurde so nur ein Viertel einer Hecke
+  // gefunden.
+  heckeFolgeHoehe: 0.6, // m – so niedrig darf sie beim Weiterverfolgen sein …
+  heckeFolgeBreite: 2.0, // m – … solange sie dort schmal bleibt (keine Fläche, kein Beet)
+  // m – so lange Lücken (nichts ab heckeFolgeHoehe) werden überbrückt –
+  // gemessen im Höhenmodell. Dort ist eine echte Lücke in einer niedrigen
+  // Hecke wegen der weichen Kanten rund doppelt so lang: Bis 2 m im
+  // Höhenmodell sind gut 1 m in Wirklichkeit. (So weit verbindet findeHecken
+  // auch zwei Stücke einer Hecke – wie bisher.)
+  heckeLuecke: 2.0,
+  // Etwas Höheres in der Flucht gehört nicht zur Hecke: Ein Wall, der mehr
+  // als heckeHoeherPlus UND mehr als das heckeHoeherFaktor-Fache höher ist
+  // als die Hecke (der Median ihrer deutlichen Stücke), beendet sie – dort
+  // steht ein Großstrauch, eine Konifere oder ein Baum. Ebenso werden zwei
+  // Stücke nur dann eine Hecke, wenn keins so viel höher ist als das andere.
+  // (Im Probegarten hing sonst ein gut 6 m hoher Block hinter einer Lücke an
+  // einer 2 m hohen Hecke – sie wurde fast doppelt so lang und kam in
+  // Runde 1. In Coesfeld endet die Hecke so an der Krone des Grenzbaums.)
+  heckeHoeherPlus: 1.0, // m
+  heckeHoeherFaktor: 1.5,
+  // Ein Auto (oder ein Anhänger) sieht im Höhenmodell aus wie ein kurzes
+  // Stück einer geschnittenen Hecke. Ein Pkw ist bis gut 5 m lang, gut 1,8 m
+  // breit und rund 1,5 m hoch – im Höhenmodell eher niedriger (ein geparktes
+  // Auto in Coesfeld: 1,0 bis 1,3 m). „Autoförmig“ ist ein Stück, das von
+  // Ende zu Ende mindestens heckeAutoMinLaenge und kürzer als
+  // heckeAutoLaenge ist und typisch nicht höher als heckeAutoHoehe – und
+  // dabei breit:
+  //   - ein Stück mit deutlichen Wällen (ab heckeMinHoehe): fast so breit wie
+  //     hoch (heckeAutoBreiteJeHoehe), gemessen auf halber Höhe;
+  //   - ein Stück, über das eine Hecke weiterverfolgt wurde: unten (auf Höhe
+  //     der schwachen Wälle, heckeFolgeHoehe) überall mindestens
+  //     heckeAutoBreiteUnten breit. Ein 1,1 m hohes Auto (im Höhenmodell gut
+  //     1 m) ist dort auf 3 m Länge mindestens 1,5 m breit (nur in seiner
+  //     Mitte 1,75 m), ein breiter Strauch (2 m) nur auf 1,5 m Länge; die
+  //     niedrigen Stücke einer Hecke im künstlichen Garten sind dort 0,75 m
+  //     breit. In Coesfeld, Münster-Roxel und im Probegarten kürzt diese
+  //     Regel keine Hecke.
+  // Kürzere Buckel und Sträucher sind nie autoförmig. Autoförmiges beginnt
+  // keine Hecke, keine Hecke wird darüber hinweg weiterverfolgt, und
+  // findeHecken verbindet es mit nichts. Verworfen wird es aber nicht: Eine
+  // geschnittene Hecke von 3 bis 5 m sieht im Höhenmodell genauso aus (in
+  // Münster-Roxel etwa eine Hecke aus zwei solchen Stücken). Ein
+  // autoförmiges Stück aus deutlichen Wällen wird darum gemeldet wie vor dem
+  // Weiterverfolgen – nur nie sicherer als zweifelMax.
+  heckeAutoMinLaenge: 2.5, // m
+  heckeAutoLaenge: 5.5, // m
+  heckeAutoHoehe: 1.6, // m
+  heckeAutoBreiteJeHoehe: 0.8, // Breite mindestens 0,8 × die Höhe
+  heckeAutoBreiteUnten: 1.5, // m
   // --- Gartenhäuser ---
   hausMinHoehe: 1.8, // m (darunter: Auto, Mauer, Strauch)
   hausMaxHoehe: 5.0, // m
@@ -74,6 +165,15 @@ export const STANDARD = {
   // --- Allgemein ---
   minSicherheit: 0.3, // schwächere Vorschläge werden nicht gemeldet
   randEmpfohlen: 8, // m – so weit sollte das Gitter über das Grundstück reichen
+  // So sicher ist höchstens ein Fund, der ebenso gut etwas anderes sein kann:
+  // ein autoförmiges Stück Hecke (siehe oben) und der zweite Baum einer
+  // geteilten Krone (siehe findeBaeume, Schritt 3b – ob dort zwei Bäume
+  // stehen, entscheidet das Höhenmodell nicht verlässlich: Schon leichtes
+  // Messrauschen kippt die Trennung). Das ist weniger als SICHER_AB (0,6) in
+  // vorschlaege.js: So ein Fund kommt nie in Runde 1 („Alle übernehmen“),
+  // sondern einzeln zum Prüfen in Runde 2. (tests/vorschlaege.test.mjs prüft,
+  // dass es dabei bleibt.)
+  zweifelMax: 0.55,
 };
 
 // -------------------------------------------------------------------------
@@ -767,23 +867,32 @@ function findeBaeume(r, E) {
   //    Nachbarkrone, am Gebäudesaum, wenn es wieder bergauf geht oder wenn
   //    sie für ihre Höhe zu breit würde.
   const lab = new Int32Array(N);
-  const info = marker.map((k, i) => {
-    const top = G[k];
-    // Die Schwelle der Krone gilt für die gemessenen (ungeglätteten) Höhen –
-    // sonst würde die Krone doppelt weichgezeichnet und zu klein.
-    const x = k % w, y = Math.floor(k / w);
-    let topRoh = 0;
+  // Die höchste gemessene (ungeglättete) Höhe an einer Zelle und ihren 8
+  // Nachbarn – die Höhe einer Spitze, wie das Höhenmodell sie zeigt.
+  const rohSpitze = (k) => {
+    const x = k % w, y = (k - x) / w;
+    let v = 0;
     for (const [dx, dy] of [[0, 0], ...NACHBARN8]) {
       const xx = x + dx, yy = y + dy;
-      if (xx >= 0 && yy >= 0 && xx < w && yy < h && gueltig[yy * w + xx]) topRoh = Math.max(topRoh, H[yy * w + xx]);
+      if (xx >= 0 && yy >= 0 && xx < w && yy < h && gueltig[yy * w + xx]) v = Math.max(v, H[yy * w + xx]);
     }
+    return v;
+  };
+  // Eine Spitze mit ihrer Krone: Zelle k, Lage (x, y), Höhe geglättet (top)
+  // und gemessen (roh), wie tief die Krone hinabreicht (unten), wie weit sie
+  // höchstens reicht (r2, in Zellen zum Quadrat) und ihre Nummer (id).
+  const spitze = (k, id) => {
+    const top = G[k], roh = rohSpitze(k);
+    // Die Schwelle der Krone gilt für die gemessenen (ungeglätteten) Höhen –
+    // sonst würde die Krone doppelt weichgezeichnet und zu klein.
     return {
-      k, x, y, top,
-      unten: Math.max(E.baumKroneMin, E.baumKroneAnteil * topRoh),
+      k, x: k % w, y: Math.floor(k / w), top, roh,
+      unten: Math.max(E.baumKroneMin, E.baumKroneAnteil * roh),
       r2: (kronenRadiusMax(top) / z) ** 2,
-      id: i + 1,
+      id,
     };
-  });
+  };
+  const info = marker.map((k, i) => spitze(k, i + 1));
   const haufen = new Haufen(N + 1);
   info.forEach((m) => {
     lab[m.k] = m.id;
@@ -840,6 +949,119 @@ function findeBaeume(r, E) {
     }
   }
   for (let k = 0; k < N; k++) if (lab[k]) lab[k] = wurzel(lab[k] - 1) + 1;
+
+  // 3b) Zwei Bäume in einer Krone trennen. Stehen zwei Bäume dicht
+  //     nebeneinander, sehen ihre Kronen im Höhenmodell oft wie eine aus:
+  //     Die niedrigere Spitze zählt in Schritt 1 nicht (ein Stück der höheren
+  //     Krone im Umkreis ist schon höher), oder der Sattel zwischen beiden
+  //     liegt so hoch, dass Schritt 3 sie verschmolzen hat. (Im Probegarten
+  //     wurden so zwei hohe Bäume, knapp 3 m auseinander, ein Baum.) Darum
+  //     wird jede fertige Krone noch einmal angesehen – vorsichtig, denn eine
+  //     große Krone ist von Natur aus buckelig: Ein zweiter Höchstpunkt darin
+  //     (einer der Kandidaten aus Schritt 1) wird ein eigener Baum, wenn
+  //     alles zutrifft:
+  //       - Er steht weit genug von der Spitze der Krone und von jeder schon
+  //         abgetrennten Spitze (trennAbstand) – und weit, gemessen an der
+  //         Größe der Krone (trennAnteil × ihr Radius).
+  //       - Beide sind hoch genug (trennMinHoehe).
+  //       - Zwischen ihnen liegt eine deutliche Senke: Der tiefste Punkt auf
+  //         der geraden Verbindung liegt mindestens trennSenke unter der
+  //         niedrigeren der beiden.
+  //     Dann wird die Krone geteilt: Jede ihrer Zellen gehört zu der Spitze,
+  //     von der aus sie bergab zuerst erreicht wird (wie in Schritt 2). Den
+  //     Rand zur Nachbarkrone zählt Schritt 4 nicht als freien Rand – der
+  //     Kreis jedes Baums richtet sich nach dem Rand, an dem er frei endet.
+  //     Nicht im Rückfall: Die groben Klassen sind dort bis 25 m hoch, eine
+  //     Senke zwischen zwei Spitzen lässt sich damit nicht messen.
+  if (!r.grob) {
+    // Der tiefste gemessene Punkt auf der geraden Verbindung zweier Zellen
+    // (alle 1/8 m zwischen den Rohwerten gemittelt, siehe bilinear).
+    const tiefsterPunkt = (a, b) => {
+      const ax = (a % w) + 0.5, ay = Math.floor(a / w) + 0.5, bx = (b % w) + 0.5, by = Math.floor(b / w) + 0.5;
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) * 4));
+      let tief = Infinity;
+      for (let i = 0; i <= n; i++) {
+        const v = bilinear(H, gueltig, w, h, ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n);
+        if (v < tief) tief = v;
+      }
+      return tief;
+    };
+    const abstandM = (a, b) => Math.hypot((a % w) - (b % w), Math.floor(a / w) - Math.floor(b / w)) * z;
+    const zellenJeKrone = new Map();
+    for (let k = 0; k < N; k++) if (lab[k]) zellenJeKrone.set(lab[k], (zellenJeKrone.get(lab[k]) || 0) + 1);
+    // Angeschnittene Kronen werden nicht geteilt: Berührt eine Krone den Rand
+    // des Gitters oder eine Zelle ohne Höhe, fehlt ein Teil von ihr. Ihr Radius
+    // wäre zu klein (der Abstand der Spitzen also zu groß, gemessen an ihm),
+    // und am Rand kann eine Scheinspitze stehen – Schritt 1 vergleicht dort
+    // nur mit der einen Seite. (Im Coesfelder Block, an jeder Seite um 1 bis
+    // 30 m beschnitten, teilte die Trennung sonst in 5 von 120 Fällen eine
+    // Krone, die im ganzen Bild eine bleibt.)
+    const angeschnitten = new Set();
+    for (let k = 0; k < N; k++) {
+      if (!lab[k]) continue;
+      const x = k % w, y = (k - x) / w;
+      const amRand = x === 0 || y === 0 || x === w - 1 || y === h - 1;
+      if (amRand || NACHBARN8.some(([dx, dy]) => !gueltig[(y + dy) * w + x + dx])) angeschnitten.add(lab[k]);
+    }
+    // Die zusätzlichen Spitzen je Krone (Nummer der Krone → Zellen). Die
+    // höchsten Kandidaten zuerst – bei gleicher Höhe in fester Folge.
+    const neben = new Map();
+    const reihe = kandidaten.filter((k) => lab[k] > 0).sort((a, b) => G[b] - G[a] || a - b);
+    for (const c of reihe) {
+      const L = lab[c], T = info[L - 1];
+      if (c === T.k || angeschnitten.has(L)) continue;
+      const rohC = rohSpitze(c);
+      if (rohC < E.trennMinHoehe || T.roh < E.trennMinHoehe) continue;
+      const radius = Math.sqrt(zellenJeKrone.get(L) / Math.PI) * z;
+      const zurSpitze = abstandM(c, T.k);
+      if (zurSpitze < E.trennAbstand || zurSpitze < E.trennAnteil * radius) continue;
+      const schon = neben.get(L) || [];
+      const getrennt = [T.k, ...schon].every(
+        (p) => abstandM(c, p) >= E.trennAbstand && tiefsterPunkt(c, p) <= Math.min(rohC, rohSpitze(p)) - E.trennSenke,
+      );
+      if (getrennt) neben.set(L, [...schon, c]);
+    }
+    if (neben.size) {
+      // Die Zellen jeder geteilten Krone einsammeln …
+      const zellen = new Map([...neben.keys()].map((L) => [L, []]));
+      for (let k = 0; k < N; k++) if (zellen.has(lab[k])) zellen.get(lab[k]).push(k);
+      for (const [L, extra] of neben) {
+        // … freigeben (−L: gehört zur Krone L, noch ohne Baum) und von allen
+        // ihren Spitzen zugleich bergab neu verteilen. Jede neue Spitze
+        // bekommt eine neue Nummer – und das Kennzeichen „abgetrennt“: Ob
+        // dort wirklich ein zweiter Baum steht, entscheidet das Höhenmodell
+        // nicht verlässlich (schon leichtes Messrauschen kippt die Trennung,
+        // in beide Richtungen). Darum ist so ein Baum nie sicherer als
+        // zweifelMax (siehe bewerteBaum): Er kommt einzeln zum Prüfen, nie
+        // über „Alle übernehmen“. Der Baum mit der höchsten Spitze bleibt,
+        // wie er war.
+        const liste = zellen.get(L);
+        for (const k of liste) lab[k] = -L;
+        const spitzen = [info[L - 1], ...extra.map((k) => ({ ...spitze(k, info.length + 1 + extra.indexOf(k)), abgetrennt: true }))];
+        info.push(...spitzen.slice(1));
+        const teile = new Haufen(liste.length + 1);
+        for (const m of spitzen) {
+          lab[m.k] = m.id;
+          teile.rein(G[m.k], m.k);
+        }
+        while (teile.n) {
+          const k = teile.raus();
+          const x = k % w, y = (k - x) / w;
+          for (const [dx, dy] of NACHBARN8) {
+            const xx = x + dx, yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+            const q = yy * w + xx;
+            if (lab[q] !== -L) continue;
+            lab[q] = lab[k];
+            teile.rein(G[q], q);
+          }
+        }
+        // (Die Krone hängt zusammen – zur Sicherheit bekommt eine Zelle, die
+        // keine Spitze erreicht hat, wieder die alte Nummer.)
+        for (const k of liste) if (lab[k] === -L) lab[k] = L;
+      }
+    }
+  }
 
   // 4) Kennzahlen je Krone
   const st = new Map();
@@ -936,6 +1158,8 @@ function findeBaeume(r, E) {
       L, zellen: s.zellen, flaeche, cx: mitteX, cy: mitteY, spitzeX: m.x + 0.5, spitzeY: m.y + 0.5, spitzeK: m.k,
       hoehe, topGlatt: m.top, laenglich, flachAnteil, eckig, mittlereHoehe: s.sh / s.n,
       flIn: s.nIn * z * z, radius, angeschnitten,
+      // aus einer gemeinsamen Krone abgetrennt (Schritt 3b)?
+      abgetrennt: m.abgetrennt === true,
     });
   }
   return { baeume, lab, G };
@@ -953,6 +1177,9 @@ function bewerteBaum(b, r, E) {
   if (naheHaus) s *= 0.8;
   if (b.radius < 1.1) s *= 0.75;
   if (r.grob) s *= 0.85;
+  // Der zweite Baum einer geteilten Krone (findeBaeume, Schritt 3b): nie
+  // sicherer als zweifelMax – also nie in Runde 1.
+  if (b.abgetrennt) s = Math.min(s, E.zweifelMax);
   const merkmale = [];
   if (naheHaus) merkmale.push("am-haus");
   if (b.laenglich > 2) merkmale.push("laenglich");
@@ -970,7 +1197,8 @@ function bewerteBaum(b, r, E) {
 // auf den Boden fällt (nicht an ein Gebäude oder eine höhere Baumkrone
 // stößt). Aufeinanderfolgende Querschnitte mit einem solchen Wall an
 // ähnlicher Stelle ergeben eine Hecke; ihre Mittellinie läuft durch die
-// Mitten der Querschnitte.
+// Mitten der Querschnitte. Wo die Hecke niedriger ist (ab 0,6 m, solange
+// schmal) oder kurz fehlt, wird sie weiterverfolgt (verfolgeHecken).
 function bilinear(G, gueltig, w, h, x, y) {
   const fx = x - 0.5, fy = y - 0.5;
   const x0 = Math.floor(fx), y0 = Math.floor(fy);
@@ -987,6 +1215,19 @@ function bilinear(G, gueltig, w, h, x, y) {
   return g > 0.25 ? s / g : NaN;
 }
 
+// Ein Querschnitt quer zur Grenze. Rückgabe:
+//   { stark, schwach }  zwei Listen von Wällen { mitte, breite, hmax, unten }
+//                       (mitte: Abstand zur Grenze in m, > 0 innen; unten:
+//                       die Breite des Walls auf Höhe der schwachen Wälle,
+//                       siehe heckeAutoBreiteUnten), je nach Nähe zur Grenze
+//                       geordnet:
+//                       stark    ab heckeMinHoehe hoch (wie bisher) – nur
+//                                solche Wälle können eine Hecke beginnen
+//                       schwach  ab heckeFolgeHoehe hoch – damit wird eine
+//                                Hecke weiterverfolgt (nicht im Rückfall:
+//                                Unter 1 m zeigt das Standardbild nichts)
+//   { innenkante: true }  die Kante zweier Flurstücke desselben Gartens
+//   null                  kein Wall
 function querschnitt(r, E, Gh, px, py, nx, ny, tWerte) {
   const { w, h } = r;
   // Innenkante zweier Flurstücke desselben Gartens: dort keine Grenze.
@@ -994,7 +1235,10 @@ function querschnitt(r, E, Gh, px, py, nx, ny, tWerte) {
   const ai = Math.floor(ax), aj = Math.floor(ay);
   if (ai >= 0 && aj >= 0 && ai < w && aj < h && r.imGrund[aj * w + ai]) return { innenkante: true };
   const n = tWerte.length;
-  const hh = new Float32Array(n), art = new Int8Array(n); // art: 1 Wall, 0 Boden, -1 Hindernis
+  // frei: Hier darf eine Hecke stehen – es gibt eine Höhe, die Stelle liegt
+  // nicht direkt am Haus, und sie ist nicht höher als eine Hecke (sonst:
+  // Baumkrone). Ein Hindernis ist weder Wall noch Boden.
+  const hh = new Float32Array(n), frei = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const [gx, gy] = r.zuGitter([px + nx * tWerte[i], py + ny * tWerte[i]]);
     const v = bilinear(Gh, r.gueltig, w, h, gx, gy);
@@ -1002,39 +1246,296 @@ function querschnitt(r, E, Gh, px, py, nx, ny, tWerte) {
     const imGitter = ci >= 0 && cj >= 0 && ci < w && cj < h;
     const dHaus = imGitter ? r.abstandHaus[cj * w + ci] : 0;
     hh[i] = v;
-    if (!Number.isFinite(v) || !imGitter) art[i] = -1;
-    else if (dHaus < E.heckeAbstandHaus) art[i] = -1;
-    else if (v < E.heckeMinHoehe) art[i] = 0;
-    else if (v <= E.heckeMaxHoehe + 0.5) art[i] = 1;
-    else art[i] = -1; // höher: Baumkrone
+    frei[i] = Number.isFinite(v) && imGitter && dHaus >= E.heckeAbstandHaus && v <= E.heckeMaxHoehe + 0.5 ? 1 : 0;
   }
-  // Wälle suchen: zusammenhängende 1er, davor und dahinter Boden (0)
-  let best = null;
-  for (let i = 0; i < n; i++) {
-    if (art[i] !== 1) continue;
-    let j = i;
-    while (j + 1 < n && art[j + 1] === 1) j++;
-    const ok = i > 0 && j < n - 1 && art[i - 1] === 0 && art[j + 1] === 0;
-    if (ok) {
-      let hmax = 0;
-      for (let t = i; t <= j; t++) hmax = Math.max(hmax, hh[t]);
-      // Breite und Mitte auf halber Höhe des Walls (die Kanten sind weich)
-      let a = -1, b = -1;
-      for (let t = i; t <= j; t++)
-        if (hh[t] >= hmax / 2) {
-          if (a < 0) a = t;
-          b = t;
-        }
-      const quer = tWerte[1] - tWerte[0];
-      const breite = (b - a + 1) * quer;
-      const mitte = (tWerte[a] + tWerte[b]) / 2;
-      if (hmax >= E.heckeMinHoehe + 0.1 && hmax <= E.heckeMaxHoehe && breite <= E.heckeMaxBreite && breite >= 0.4) {
-        if (!best || Math.abs(mitte) < Math.abs(best.mitte)) best = { mitte, breite, hmax };
+  const quer = tWerte[1] - tWerte[0];
+  // Wälle ab der Höhe „ab“: zusammenhängende freie Stellen ab dieser Höhe,
+  // davor und dahinter Boden (frei und niedriger) – kein Haus, keine
+  // Baumkrone, kein Rand des Gitters.
+  const waelle = (ab) => {
+    const liste = [];
+    const boden = (t) => t >= 0 && t < n && frei[t] && hh[t] < ab;
+    for (let i = 0; i < n; i++) {
+      if (!(frei[i] && hh[i] >= ab)) continue;
+      let j = i;
+      while (j + 1 < n && frei[j + 1] && hh[j + 1] >= ab) j++;
+      if (boden(i - 1) && boden(j + 1)) {
+        let hmax = 0;
+        for (let t = i; t <= j; t++) hmax = Math.max(hmax, hh[t]);
+        // Breite und Mitte auf halber Höhe des Walls (die Kanten sind weich)
+        let a = -1, b = -1;
+        for (let t = i; t <= j; t++)
+          if (hh[t] >= hmax / 2) {
+            if (a < 0) a = t;
+            b = t;
+          }
+        // (von, bis: wo der Wall in diesem Querschnitt liegt)
+        liste.push({ mitte: (tWerte[a] + tWerte[b]) / 2, breite: (b - a + 1) * quer, hmax, von: tWerte[i], bis: tWerte[j] });
+      }
+      i = j;
+    }
+    // die Wälle nahe der Grenze zuerst (bei gleichem Abstand bleibt die
+    // Folge des Querschnitts: der äußere zuerst – wie bisher)
+    return liste.sort((p, q) => Math.abs(p.mitte) - Math.abs(q.mitte));
+  };
+  // Die Wälle ab heckeFolgeHoehe – alle, auch die zu breiten: Aus ihnen kommt
+  // für jeden Wall seine Breite „unten“ (ein starker Wall liegt in einem von
+  // ihnen). Im Rückfall gibt es sie nicht; dann ist „unten“ die Breite.
+  const waelleUnten = r.grob ? [] : waelle(E.heckeFolgeHoehe);
+  const breiteUnten = (q) => {
+    const u = waelleUnten.find((p) => p.von <= q.mitte && q.mitte <= p.bis);
+    return u ? u.breite : q.breite;
+  };
+  const wall = ({ mitte, breite, hmax }, u) => ({ mitte, breite, hmax, unten: u });
+  const stark = waelle(E.heckeMinHoehe)
+    .filter((q) => q.hmax >= E.heckeMinHoehe + 0.1 && q.hmax <= E.heckeMaxHoehe && q.breite <= E.heckeMaxBreite && q.breite >= 0.4)
+    .map((q) => wall(q, breiteUnten(q)));
+  const schwach = waelleUnten.filter((q) => q.hmax <= E.heckeMaxHoehe && q.breite <= E.heckeFolgeBreite && q.breite >= 0.4).map((q) => wall(q, q.breite));
+  return stark.length || schwach.length ? { stark, schwach } : null;
+}
+
+// Ist ein Wall (Höhe h) viel höher als die Hecke (Höhe hRef)? Dann gehört er
+// zu etwas anderem – einem Großstrauch, einer Konifere, einem Baum (siehe
+// heckeHoeherPlus und heckeHoeherFaktor in STANDARD).
+const vielHoeher = (h, hRef, E) => h > Math.max(hRef + E.heckeHoeherPlus, E.heckeHoeherFaktor * hRef);
+// Passen zwei Stücke nach ihrer Höhe zusammen? Ja, wenn keins viel höher ist
+// als das andere.
+const passtHoehe = (a, b, E) => !vielHoeher(Math.max(a, b), Math.min(a, b), E);
+
+// Aus den Querschnitten einer Grundstücksseite (st: je Querschnitt
+// { stark, schwach, s, px, py } oder null) die Hecken bilden – mit
+// „Hysterese“: Eine Hecke beginnt nur, wo sie deutlich ist, und wird von
+// dort aus auch über schwächere Stellen weiterverfolgt.
+//   1. Keime, wie bisher Hecken gefunden wurden: aufeinanderfolgende
+//      Querschnitte mit einem starken Wall (der Grenze am nächsten), Lücken
+//      bis 1 m, Sprünge der Mitte bis 0,75 m – von erstem bis letztem
+//      Querschnitt mindestens heckeMinLaenge lang. Kein Keim ist ein
+//      autoförmiges Stück (siehe STANDARD, heckeAuto…).
+//   2. Jeder Keim wird nach beiden Seiten weiterverfolgt – über starke und
+//      schwache Wälle (ab heckeFolgeHoehe hoch, höchstens heckeFolgeBreite
+//      breit), deren Mitte höchstens 0,75 m neben der vorigen liegt. Lücken
+//      bis heckeLuecke werden überbrückt; dahinter endet die Hecke.
+//      Erreicht sie dabei den nächsten Keim und passen Mitte und Höhe, gehört
+//      er dazu. Passt die Mitte nicht, endet die Hecke vor ihm: Die
+//      Querschnitte eines Keims gehören ihm.
+//   3. Die Hecke endet auch an etwas anderem: an einem Wall, der viel höher
+//      ist als sie, an einem Keim, der nach der Höhe nicht zu ihr passt (siehe
+//      vielHoeher und passtHoehe), und an einem autoförmigen Stück – auch an
+//      einem, über das sie zunächst weiterverfolgt wurde (siehe autoStueck).
+//      Dann gehört der Anstieg davor schon zu dem anderen – seine weiche
+//      Kante im Höhenmodell –, und die Hecke endet vor der tiefsten Stelle
+//      dazwischen (siehe kappeAnstieg). (Ohne das wurde eine Hecke, hinter
+//      der eine Konifere oder ein Auto steht, um deren Kante länger und kam
+//      so in Runde 1.)
+//   4. Autoförmige Stücke aus deutlichen Wällen und kürzere Stücke (wie
+//      bisher mindestens heckeMinLaenge an Querschnitten, aber von Ende zu
+//      Ende kürzer) beginnen keine Hecke und werden nicht weiterverfolgt. Sie
+//      bleiben, wie sie sind: ein autoförmiges Stück wird gemeldet wie vor
+//      dem Weiterverfolgen (mit auto: true – findeHecken verbindet es mit
+//      nichts, bewerteHecke hält es unter zweifelMax), ein kürzeres zählt nur,
+//      wenn findeHecken es mit einer anderen Hecke verbindet (etwa über Eck)
+//      – wie bisher.
+// Rückgabe: [Hecke, …], jede eine Liste von Querschnitten { mitte, breite,
+// hmax, unten, s, px, py } entlang der Seite – bei einem autoförmigen Stück
+// jeder mit auto: true.
+const SPRUNG_M = 0.75; // m – so weit darf die Mitte von Querschnitt zu Querschnitt springen
+function verfolgeHecken(st, E, schritt) {
+  const n = st.length;
+  // Länge von Ende zu Ende (Glieder in beliebiger Richtung) und Höhe (der
+  // Median der Wälle) eines Stücks
+  const laenge = (k) => Math.abs(st[k[k.length - 1].i].s - st[k[0].i].s);
+  const hoeheVon = (k) => median(k.map((g) => g.wall.hmax));
+  // Von Ende zu Ende so lang wie ein Auto (siehe STANDARD, heckeAuto…)?
+  const autoLang = (k) => laenge(k) >= E.heckeAutoMinLaenge - 1e-9 && laenge(k) < E.heckeAutoLaenge;
+  // Ist eine Kette starker Wälle autoförmig? So lang wie ein Auto, nicht
+  // höher als heckeAutoHoehe und dabei fast so breit wie hoch. (Eine Hecke
+  // dieser Höhe ist meist schmaler, als sie hoch ist – aber nicht immer: Eine
+  // geschnittene Hecke von 3 bis 5 m sieht genauso aus. Darum wird so ein
+  // Stück nicht verworfen, siehe Schritt 4.)
+  const istAuto = (k) => {
+    const hoehe = hoeheVon(k);
+    return autoLang(k) && hoehe <= E.heckeAutoHoehe && median(k.map((g) => g.wall.breite)) >= E.heckeAutoBreiteJeHoehe * hoehe;
+  };
+  // 1) Ketten starker Wälle (wie bisher) – daraus die Keime. Eine Kette
+  //    überbrückt Lücken bis 1 m, aber nur zwischen Stücken, deren Höhen
+  //    zusammenpassen (passtHoehe): Ein kleiner Baum 1 m hinter dem Ende
+  //    einer Hecke gehört nicht zu ihr. Und nie zu einem autoförmigen Stück
+  //    hin oder von ihm weg: Ein Auto knapp hinter einer Hecke gehört nicht
+  //    zu ihr.
+  const ketten = [];
+  let stuecke = [], luecke = 0; // die Stücke der Kette, die gerade entsteht
+  const schliesse = () => {
+    let kette = null;
+    for (const stueck of stuecke) {
+      if (kette && passtHoehe(hoeheVon(kette), hoeheVon(stueck), E) && !istAuto(kette) && !istAuto(stueck)) kette.push(...stueck);
+      else {
+        if (kette) ketten.push(kette);
+        kette = [...stueck];
       }
     }
-    i = j;
+    if (kette) ketten.push(kette);
+    stuecke = [];
+    luecke = 0;
+  };
+  for (let i = 0; i < n; i++) {
+    const q = st[i] && st[i].stark[0];
+    if (!q) {
+      if (stuecke.length && ++luecke > 2) schliesse();
+      continue;
+    }
+    const zuletzt = stuecke.length ? stuecke[stuecke.length - 1] : null;
+    if (zuletzt && Math.abs(q.mitte - zuletzt[zuletzt.length - 1].wall.mitte) > SPRUNG_M) schliesse();
+    // nach einer Lücke beginnt ein neues Stück
+    if (!stuecke.length || luecke > 0) stuecke.push([]);
+    luecke = 0;
+    stuecke[stuecke.length - 1].push({ i, wall: q });
   }
-  return best;
+  schliesse();
+  const keime = ketten.filter((k) => laenge(k) >= E.heckeMinLaenge - 1e-9 && !istAuto(k));
+  // Welcher Keim welche Querschnitte hat (vom ersten bis zum letzten; −1:
+  // keiner) – und wo ein autoförmiges Stück steht (dort endet jede Hecke)
+  const keimVon = new Int32Array(n).fill(-1);
+  keime.forEach((keim, k) => {
+    for (let i = keim[0].i; i <= keim[keim.length - 1].i; i++) keimVon[i] = k;
+  });
+  const auto = new Uint8Array(n);
+  for (const k of ketten.filter(istAuto)) for (let i = k[0].i; i <= k[k.length - 1].i; i++) auto[i] = 1;
+
+  // 2) Weiterverfolgen. Ein passender Wall: seine Mitte liegt höchstens
+  //    SPRUNG_M neben der vorigen – ein starker geht vor, sonst der nächste
+  //    schwache.
+  const maxLuecke = Math.round(E.heckeLuecke / schritt);
+  const naechster = (liste, mitte) => {
+    let best = null;
+    for (const q of liste) {
+      const d = Math.abs(q.mitte - mitte);
+      if (d <= SPRUNG_M && (!best || d < Math.abs(best.mitte - mitte))) best = q;
+    }
+    return best;
+  };
+  const passend = (i, mitte) => st[i] && (naechster(st[i].stark, mitte) || naechster(st[i].schwach, mitte));
+  const vergeben = new Uint8Array(n); // gehört schon zu einer fertigen Hecke
+  const verbraucht = new Uint8Array(keime.length); // Keim schon in einer Hecke
+
+  // Ein autoförmiges Stück unter den angehängten Gliedern (nicht in einem
+  // Keim)? Aufeinanderfolgende Glieder ohne Lücke, unten jedes mindestens
+  // heckeAutoBreiteUnten breit, zusammen so lang wie ein Auto und nicht höher
+  // als heckeAutoHoehe – ein niedriges Auto, das keine deutlichen Wälle hat.
+  // Rückgabe: wo es in der Liste beginnt, oder −1.
+  const breitUnten = (g) => !g.keim && g.wall.unten >= E.heckeAutoBreiteUnten - 1e-9;
+  const autoStueck = (glieder) => {
+    for (let a = 0; a < glieder.length; a++) {
+      if (!breitUnten(glieder[a])) continue;
+      let b = a;
+      while (b + 1 < glieder.length && breitUnten(glieder[b + 1]) && Math.abs(glieder[b + 1].i - glieder[b].i) === 1) b++;
+      const stueck = glieder.slice(a, b + 1);
+      if (autoLang(stueck) && hoeheVon(stueck) <= E.heckeAutoHoehe) return a;
+      a = b;
+    }
+    return -1;
+  };
+  // Beginnt beim Querschnitt t etwas anderes, gehört der Anstieg davor schon
+  // dazu: Im Höhenmodell hat alles eine weiche Kante, und die sieht aus wie
+  // ein niedriges Stück Hecke. Darum fallen hinten Glieder weg, solange es
+  // zum anderen hin bergauf geht, und dann noch die tiefste Stelle selbst.
+  // Liegt eine Lücke davor, ist sie die tiefste Stelle. Glieder eines Keims
+  // fallen nie weg. (glieder: in Laufrichtung, das andere hinter dem Ende)
+  const kappeAnstieg = (glieder, t) => {
+    let danach = t;
+    while (glieder.length && !glieder[glieder.length - 1].keim) {
+      const g = glieder[glieder.length - 1];
+      if (Math.abs(danach - g.i) > 1) return; // eine Lücke: dort ist die tiefste Stelle
+      glieder.pop();
+      danach = g.i;
+      const davor = glieder[glieder.length - 1];
+      // Liegt das Glied davor nicht tiefer (oder hinter einer Lücke), war g
+      // die tiefste Stelle.
+      if (!davor || Math.abs(g.i - davor.i) > 1 || davor.wall.hmax >= g.wall.hmax) return;
+    }
+  };
+  // Eine Hecke in einer Richtung weiterverfolgen: ab Querschnitt start in
+  // Schritten d (+1 vorwärts, −1 rückwärts), die Mitte zuletzt bei mitte;
+  // hoehen sind die Höhen der Wälle ihrer Keime (ihr Median ist die Höhe der
+  // Hecke). Vorwärts gehören passende Keime dazu (rückwärts liegen nur
+  // fertige Hecken). Rückgabe: die angehängten Glieder in Laufrichtung (die
+  // eines Keims mit keim: true) und die Nummern der Keime darin.
+  const folge = (start, d, mitte, hoehen) => {
+    const glieder = [];
+    let fehlt = 0, anderes = -1, hRef = median(hoehen);
+    for (let i = start; i >= 0 && i < n && !vergeben[i]; i += d) {
+      if (auto[i]) {
+        anderes = i; // ein autoförmiges Stück
+        break;
+      }
+      const j = d > 0 ? keimVon[i] : -1;
+      if (j >= 0) {
+        // der nächste Keim: Passen Mitte und Höhe, gehört er dazu
+        const keim = keime[j];
+        if (Math.abs(keim[0].wall.mitte - mitte) > SPRUNG_M) break;
+        if (!passtHoehe(hRef, hoeheVon(keim), E)) {
+          anderes = i;
+          break;
+        }
+        for (const g of keim) glieder.push({ ...g, keim: true });
+        hoehen.push(...keim.map((g) => g.wall.hmax));
+        hRef = median(hoehen);
+        mitte = keim[keim.length - 1].wall.mitte;
+        fehlt = 0;
+        i = keim[keim.length - 1].i;
+        continue;
+      }
+      const q = passend(i, mitte);
+      if (!q) {
+        if (++fehlt > maxLuecke) break;
+        continue;
+      }
+      if (vielHoeher(q.hmax, hRef, E)) {
+        anderes = i; // etwas viel Höheres
+        break;
+      }
+      glieder.push({ i, wall: q });
+      mitte = q.mitte;
+      fehlt = 0;
+    }
+    // Ein niedriges Auto unter den angehängten Gliedern: Die Hecke endet
+    // davor (auch ein Keim dahinter gehört dann nicht mehr dazu).
+    const a = autoStueck(glieder);
+    if (a >= 0) {
+      anderes = glieder[a].i;
+      glieder.length = a;
+    }
+    if (anderes >= 0) kappeAnstieg(glieder, anderes);
+    return { glieder, keime: [...new Set(glieder.filter((g) => g.keim).map((g) => keimVon[g.i]))] };
+  };
+
+  const hecken = [];
+  for (let k = 0; k < keime.length; k++) {
+    if (verbraucht[k]) continue;
+    verbraucht[k] = 1;
+    const keim = keime[k].map((g) => ({ ...g, keim: true }));
+    const ende = keim[keim.length - 1];
+    const vorn = folge(ende.i + 1, 1, ende.wall.mitte, keim.map((g) => g.wall.hmax));
+    for (const j of vorn.keime) verbraucht[j] = 1;
+    // rückwärts – bis zum Anfang der Seite oder zur vorigen Hecke; die Höhe
+    // der Hecke aus allen ihren Keimen
+    const hoehen = [...keim, ...vorn.glieder.filter((g) => g.keim)].map((g) => g.wall.hmax);
+    const hinten = folge(keim[0].i - 1, -1, keim[0].wall.mitte, hoehen);
+    const alle = [...hinten.glieder.reverse(), ...keim, ...vorn.glieder];
+    for (let i = alle[0].i; i <= alle[alle.length - 1].i; i++) vergeben[i] = 1;
+    hecken.push(alle.map(({ i, wall }) => ({ ...wall, s: st[i].s, px: st[i].px, py: st[i].py })));
+  }
+  // 3) Autoförmige Stücke aus deutlichen Wällen (mit auto: true) und
+  //    kürzere Stücke – beide wie bisher mindestens heckeMinLaenge an
+  //    Querschnitten – bleiben, wie sie sind (siehe oben, Schritt 4).
+  for (const k of ketten) {
+    if (k.length * schritt < E.heckeMinLaenge - 1e-9) continue;
+    const autoFoermig = istAuto(k);
+    if (!autoFoermig && laenge(k) >= E.heckeMinLaenge - 1e-9) continue; // ein Keim
+    if (k.some((g) => vergeben[g.i])) continue;
+    hecken.push(k.map(({ i, wall }) => ({ ...wall, s: st[i].s, px: st[i].px, py: st[i].py, ...(autoFoermig ? { auto: true } : {}) })));
+  }
+  // in der Folge entlang der Seite (so verbindet findeHecken benachbarte)
+  return hecken.sort((a, b) => a[0].s - b[0].s);
 }
 
 function findeHecken(r, E) {
@@ -1063,49 +1564,35 @@ function findeHecken(r, E) {
         const q = querschnitt(r, E, Gh, px, py, nx, ny, tWerte);
         st.push(q && !q.innenkante ? { ...q, s, px, py } : null);
       }
-      // Ketten bilden: Lücken bis 1 m, Sprünge der Mitte bis 0,75 m
-      let kette = null, luecke = 0;
-      const schliesse = () => {
-        if (kette && kette.length * schritt >= E.heckeMinLaenge - 1e-9) ketten.push(kette);
-        kette = null;
-        luecke = 0;
-      };
-      for (const q of st) {
-        if (!q) {
-          if (kette && ++luecke > 2) schliesse();
-          continue;
-        }
-        const letzte = kette && kette[kette.length - 1];
-        if (letzte && Math.abs(q.mitte - letzte.mitte) > 0.75) schliesse();
-        if (!kette) kette = [];
-        luecke = 0;
-        kette.push({ ...q, nx, ny });
-      }
-      schliesse();
+      // Hecken bilden: beginnen, wo sie deutlich sind, dann weiterverfolgen
+      for (const kette of verfolgeHecken(st, E, schritt)) ketten.push(kette.map((q) => ({ ...q, nx, ny })));
     }
-    // Ketten an einer Ecke verbinden (Hecke über Eck)
+    // Ketten an einer Ecke verbinden (Hecke über Eck) – und zwei Ketten,
+    // deren Enden nah beieinander liegen. Nie ein autoförmiges Stück (es
+    // bleibt für sich, siehe verfolgeHecken), und nur, wenn die Höhen
+    // zusammenpassen (passtHoehe): Eine Hecke, die vor etwas viel Höherem
+    // endet, wird hier nicht doch noch mit ihm verbunden.
     const alle = [];
     for (const ketten of kettenJeSeite) for (const k of ketten) alle.push(k);
     const punktVon = (q, mitte) => [q.px + q.nx * mitte, q.py + q.ny * mitte];
+    const zusammen = (a, b) => {
+      if (a[0].auto || b[0].auto || !passtHoehe(median(a.map((q) => q.hmax)), median(b.map((q) => q.hmax)), E)) return false;
+      const ende = a[a.length - 1], anfang = b[0];
+      return Math.hypot(...[0, 1].map((i) => punktVon(ende, ende.mitte)[i] - punktVon(anfang, anfang.mitte)[i])) <= 2.0;
+    };
     const verbunden = [];
     for (const k of alle) {
       const vorher = verbunden[verbunden.length - 1];
-      if (vorher) {
-        const ende = vorher[vorher.length - 1], anfang = k[0];
-        const d = Math.hypot(...[0, 1].map((i) => punktVon(ende, ende.mitte)[i] - punktVon(anfang, anfang.mitte)[i]));
-        if (d <= 2.0) {
-          vorher.push(...k);
-          continue;
-        }
+      if (vorher && zusammen(vorher, k)) {
+        vorher.push(...k);
+        continue;
       }
       verbunden.push(k.slice());
     }
     if (verbunden.length > 1) {
       // Ring geschlossen: letzte Kette mit der ersten verbinden?
       const a = verbunden[verbunden.length - 1], b = verbunden[0];
-      const ende = a[a.length - 1], anfang = b[0];
-      const d = Math.hypot(...[0, 1].map((i) => punktVon(ende, ende.mitte)[i] - punktVon(anfang, anfang.mitte)[i]));
-      if (d <= 2.0 && a !== b) {
+      if (a !== b && zusammen(a, b)) {
         verbunden[0] = a.concat(b);
         verbunden.pop();
       }
@@ -1122,7 +1609,8 @@ function findeHecken(r, E) {
       const breite = median(k.map((q) => q.breite));
       const mitte = median(k.map((q) => q.mitte));
       const streuung = Math.sqrt(hoehen.reduce((s, v) => s + (v - hoehe) ** 2, 0) / hoehen.length);
-      hecken.push({ linie, laenge, hoehe, breite, mitte, streuung, querschnitte: k.length });
+      // (auto: ein autoförmiges Stück – es ist nie mit anderen verbunden)
+      hecken.push({ linie, laenge, hoehe, breite, mitte, streuung, querschnitte: k.length, auto: k[0].auto === true });
     }
   }
   return hecken;
@@ -1131,13 +1619,21 @@ function findeHecken(r, E) {
 // Sicherheit einer Hecke – und wo sie steht („seite“): Liegt ihre Mitte
 // mehr als 0,5 m innen, steht sie auf der eigenen Seite („innen“), mehr als
 // 0,5 m außen beim Nachbarn („aussen“), sonst auf der Grenze („grenze“).
-function bewerteHecke(hk, r) {
+function bewerteHecke(hk, r, E) {
   let s = linear(hk.laenge, 3, 0.45, 10, 0.85);
   if (hk.breite > 2.5) s *= 0.85;
   if (hk.breite < 0.75) s *= 0.8;
   if (hk.streuung > 0.3 * hk.hoehe) s *= 0.85;
   if (hk.hoehe < 1.4) s *= 0.8;
+  // Meist niedriger als heckeMinHoehe – gefunden erst durch das
+  // Weiterverfolgen (verfolgeHecken): Das ist etwas unsicherer (auch eine
+  // niedrige Mauer oder Beeteinfassung sieht so aus). So eine Hecke kommt nie
+  // in Runde 1: höchstens 0,85 × 0,8 × 0,85 = 0,58.
+  if (hk.hoehe < E.heckeMinHoehe) s *= 0.85;
   if (r.grob) s *= 0.9;
+  // Autoförmig (siehe verfolgeHecken): eine kurze geschnittene Hecke – oder
+  // ein geparktes Auto. Das entscheidet die Nutzerin, darum nie in Runde 1.
+  if (hk.auto) s = Math.min(s, E.zweifelMax);
   const seite = hk.mitte > 0.5 ? "innen" : hk.mitte < -0.5 ? "aussen" : "grenze";
   return { sicherheit: runde(begrenze(s, 0, 0.95), 0.01), seite };
 }
@@ -1430,7 +1926,7 @@ export function erkenne(eingabe, einstellungen = {}) {
   const haeuschenRoh = findeGartenhaeuser(r, E);
 
   // --- Bewerten ---
-  const hecken = heckenRoh.map((hk) => ({ ...hk, ...bewerteHecke(hk, r) }));
+  let hecken = heckenRoh.map((hk) => ({ ...hk, ...bewerteHecke(hk, r, E) }));
   let haeuschen = haeuschenRoh.map((f) => ({ ...f, ...bewerteHaeuschen(f, r) }));
   let baeume = roh.map((b) => ({ ...b, ...bewerteBaum(b, r, E) }));
 
@@ -1452,11 +1948,17 @@ export function erkenne(eingabe, einstellungen = {}) {
   });
   baeume = baeume.filter((b) => !weg.has(b.L));
   // Ein „Baum“ mitten in einer Hecke ist ein Buckel der Hecke – außer er ist
-  // deutlich höher als sie.
-  baeume = baeume.filter((b) => {
-    const p = r.zuUtm(b.spitzeX, b.spitzeY);
-    return !hecken.some((hk) => abstandZuLinie(p, hk.linie) <= hk.breite / 2 + 0.5 && b.hoehe <= hk.hoehe + 2);
-  });
+  // deutlich höher als sie. Umgekehrt ist eine kurze „Hecke“, die kaum länger
+  // ist, als die Krone des Baums auf ihr breit ist (höchstens ihr
+  // Durchmesser + 1 m), der Fuß dieser Krone: Ein Baum an der Grenze sieht in
+  // den Querschnitten oft aus wie ein kurzes, hohes Stück Hecke. Dann fällt
+  // die „Hecke“ weg, und der Baum bleibt. (Seit eine Hecke vor etwas viel
+  // Höherem endet, bleibt so ein Stück öfter für sich – in Coesfeld hätte es
+  // sonst einen echten Baum verdrängt; in Münster-Roxel standen an vier
+  // solchen Stücken runde Einzelkronen.)
+  const aufHecke = (b, hk) => abstandZuLinie(r.zuUtm(b.spitzeX, b.spitzeY), hk.linie) <= hk.breite / 2 + 0.5 && b.hoehe <= hk.hoehe + 2;
+  hecken = hecken.filter((hk) => !baeume.some((b) => aufHecke(b, hk) && hk.laenge <= 2 * b.radius + 1));
+  baeume = baeume.filter((b) => !hecken.some((hk) => aufHecke(b, hk)));
   // Ein „Häuschen“ auf einer Hecke ist ein Stück Hecke.
   haeuschen = haeuschen.filter((f) => {
     const p = r.zuUtm(f.cx, f.cy);

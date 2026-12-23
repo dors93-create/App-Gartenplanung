@@ -9,6 +9,8 @@
 // liefert (spalten, zeilen, zelle, west, sued, ost, nord, werte, stufe,
 // stufen, genau, zaehlung). Der Test prüft das nach: Dasselbe Gitter als
 // Bild durch hoehen.js gelesen ergibt genau dieses Gitter.
+// Dazu Messrauschen für die Rauschtests (verrausche, mit einer Zufallsfolge
+// fester Saat): So sähe dieselbe Stelle bei einer anderen Messung aus.
 // =========================================================================
 import { FEINE_STUFEN, GROBE_STUFEN, GRENZEN, stilGrenze, ZELLE_M } from "../src/hoehen.js";
 
@@ -78,6 +80,11 @@ export const quader = (cx, cy, lang, breit, H, winkel = 0) => (x, y) => {
   const u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a);
   return Math.abs(u) <= lang / 2 && Math.abs(v) <= breit / 2 ? H : 0;
 };
+// Ein Auto (Pkw): ein flacher Block, 4,5 m lang, 1,8 m breit, 1,5 m hoch
+// (oder hoehe), um winkel (Grad) gedreht – bei 0 steht es lang in
+// Ost-West-Richtung. (Damit prüfen die Tests, dass ein Auto nie eine lange
+// Hecke oder eine in Runde 1 wird und keine Hecke verlängert.)
+export const auto = (cx, cy, winkel = 0, hoehe = 1.5) => quader(cx, cy, 4.5, 1.8, hoehe, winkel);
 // Haus mit Satteldach (First in Ost-West-Richtung), Dachüberstand 0,5 m
 export const haus = (x0, y0, b, t, traufe, first, ueberstand = 0.5) => (x, y) => {
   if (x < x0 - ueberstand || x > x0 + b + ueberstand || y < y0 - ueberstand || y > y0 + t + ueberstand) return 0;
@@ -120,3 +127,51 @@ export function gelaende(formen, { weich = 0.5, grob = false } = {}) {
 // Teile (etwa gebaeude), optionen gehen an gelaende (weich, grob).
 export const garten = (formen, extra = {}, optionen = {}) => ({ gitter: gelaende(formen, optionen), grundstueck: GRUNDSTUECK, gebaeude: [], ...extra });
 export const abstand = (p, x, y) => { const [a, b] = zurueck(p); return Math.hypot(a - x, b - y); };
+
+// -------------------------------------------------------------------------
+// Messrauschen – für die Rauschtests
+// -------------------------------------------------------------------------
+// Eine Zufallsfolge mit fester Saat (Verfahren „mulberry32“): Zahlen von 0
+// bis unter 1, bei gleicher Saat immer dieselben – so prüft ein Rauschtest
+// jedes Mal genau dasselbe.
+export function zufallsfolge(saat) {
+  let a = saat >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// Ein Höhengitter, wie es bei einer anderen Messung derselben Stelle hätte
+// kommen können: Das Höhenbild verrät je Zelle nur die Stufe, nicht die Höhe
+// darin. Jede Zelle bekommt darum eine zufällige Höhe innerhalb ihrer Stufe
+// und dazu ein normalverteiltes Rauschen (Streuung sigma in Metern); das
+// Ergebnis wird wieder auf die Stufen gerundet. Zellen ohne Höhe und die
+// beiden offenen Stufen ganz unten und ganz oben bleiben, wie sie sind.
+// zufall: eine Zufallsfolge (siehe zufallsfolge).
+export function verrausche(gitter, sigma, zufall) {
+  const st = gitter.stufen;
+  const stufeVon = (v) => {
+    const i = st.findIndex((s) => v >= s.unten && v < s.oben);
+    return i >= 0 ? i : v < st[0].unten ? 0 : st.length - 1;
+  };
+  // normalverteilt (Box-Muller)
+  const gauss = () => {
+    let u = 0;
+    while (u === 0) u = zufall();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * zufall());
+  };
+  const werte = new Float32Array(gitter.werte.length);
+  for (let k = 0; k < werte.length; k++) {
+    const v = gitter.werte[k];
+    const s = Number.isFinite(v) ? st[stufeVon(v)] : null;
+    if (!s || s.oben - s.unten > 100) {
+      werte[k] = v;
+      continue;
+    }
+    werte[k] = st[stufeVon(s.unten + zufall() * (s.oben - s.unten) + sigma * gauss())].mitte;
+  }
+  return { ...gitter, werte };
+}
