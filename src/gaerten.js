@@ -7,9 +7,9 @@
 //
 //   gruenriss:garten:<id>   der Garten selbst (Aufbau siehe unten)
 //
-// Aufbau eines Gartens (FORMAT_VERSION 3):
+// Aufbau eines Gartens (FORMAT_VERSION 4):
 //   {
-//     format: "gruenriss-garten", version: 3,
+//     format: "gruenriss-garten", version: 4,
 //     id, name, geaendert (Zeitstempel in Millisekunden),
 //     flurstuecke: [{ id, info, lage, amtlicheFlaeche, ring25832 }],
 //     objekte: [ … so, wie der Editor sie anlegt … ]
@@ -20,7 +20,12 @@
 //   Fläche  { art: "flaeche", coords: Ring }  (der Rest-Rasen: multi statt coords)
 //   Baum    { art: "kreis", center: Punkt, radius: Meter }
 //   Linie   { art: "linie", coords: Punktfolge }  (Zaun, Hecke; offen)
-// Dazu kann es einen Namen tragen (name, z. B. „Kräuterbeet“).
+// Dazu kann es einen Namen tragen (name, z. B. „Kräuterbeet“) und – wenn
+// es nicht von Hand gezeichnet, sondern übernommen wurde – seine Herkunft:
+//   herkunft: { quelle: "kataster", stand: "2024-10-15",
+//               kennung: "DENW…", art: "Gebäude zum Parken" }
+// (quelle = woher es stammt, stand = Datum der Daten dort, kennung = die
+// Nummer des Objekts dort, art = wie es dort heißt; nur quelle ist Pflicht).
 //
 // Dieselbe Form hat auch die Datei, die „Als Datei sichern“ erzeugt.
 //
@@ -38,17 +43,21 @@ export const FORMAT_NAME = "gruenriss-garten";
 // Die Versionen des Formats:
 //   2  Gärten mit Flächen und Bäumen
 //   3  dazu Linien (Zaun, Hecke) und Namen an den Objekten
+//   4  dazu die Typen Garage und Überdachung und die Herkunft der Objekte
+//      (Gebäude aus dem Kataster)
 // Gelesen wird jede Version bis zur aktuellen; gespeichert wird immer die
 // aktuelle. Wozu die neue Nummer? Eine ältere Fassung von Grünriss – etwa in
 // einem Browserfenster, das seit dem letzten Update offen ist – kennt keine
 // Linien: Sie ließe sie beim Lesen weg und hätte sie beim nächsten Speichern
-// verloren. Einen Garten mit höherer Nummer lehnt sie dagegen beim Lesen ab
+// verloren. (Ebenso kennt eine Fassung vor Version 4 keine Garage: Sie
+// zeigte sie unter ihrem Kürzel und zählte sie in der Flächenbilanz falsch.)
+// Einen Garten mit höherer Nummer lehnt sie dagegen beim Lesen ab
 // und lässt ihn unverändert. Das schützt aber nur beim Öffnen: Hat ein altes
 // Fenster den Garten schon im Editor, speichert es bei seiner nächsten
 // Änderung die eigene Kopie und überschreibt den neueren Stand – so wie sich
 // zwei offene Fenster auch sonst gegenseitig überschreiben (speichereGarten
 // liest vor dem Schreiben nicht nach).
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 
 const PRAEFIX = "gruenriss:garten:";
 const PRAEFIX_ALT = "gruenriss:plan:"; // Pläne der ersten Version
@@ -63,6 +72,10 @@ const RADIUS_MAX = 500; // Meter – größer ist kein Baum und kein Garten
 const KENNZEICHEN_MAX = 100; // Zeichen – ein Flurstückskennzeichen hat 20
 const NAME_MAX = 80; // Zeichen – so lang darf der Name eines Gartens sein
 const OBJEKTNAME_MAX = 40; // Zeichen – so lang darf der Name eines Objekts sein
+const HERKUNFT_TEXT_MAX = 80; // Zeichen – Kennung und Bezeichnung der Herkunft
+
+// Woher ein übernommenes Objekt stammen kann (siehe „herkunft“ oben).
+const QUELLEN = ["kataster"];
 
 // -------------------------------------------------------------------------
 // Zugriff auf den Speicher des Browsers. Er kann fehlen oder voll sein
@@ -159,6 +172,25 @@ function mitSauberemNamen(o) {
   return { ...ohneName, name: name.trim().slice(0, OBJEKTNAME_MAX) };
 }
 
+// Die Herkunft eines Objekts ist freiwillig. Sie gilt nur mit bekannter
+// Quelle; fehlerhafte Einzelangaben (ein Datum, das keins ist, ein viel zu
+// langer Text) fallen weg, der Rest bleibt.
+const istDatum = (t) => typeof t === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t);
+const istKurzerText = (t) =>
+  typeof t === "string" && t.trim() !== "" && t.length <= HERKUNFT_TEXT_MAX;
+function mitSaubererHerkunft(o) {
+  if (!o) return o;
+  const { herkunft, ...ohne } = o;
+  if (!herkunft || typeof herkunft !== "object" || !QUELLEN.includes(herkunft.quelle)) {
+    return ohne;
+  }
+  const sauber = { quelle: herkunft.quelle };
+  if (istDatum(herkunft.stand)) sauber.stand = herkunft.stand;
+  if (istKurzerText(herkunft.kennung)) sauber.kennung = herkunft.kennung.trim();
+  if (istKurzerText(herkunft.art)) sauber.art = herkunft.art.trim();
+  return { ...ohne, herkunft: sauber };
+}
+
 // Umriss eines Flurstücks in Metern (EPSG:25832). Zur Sicherheit nur Werte
 // annehmen, die in und um NRW vorkommen können – alles andere ist ein Fehler
 // in der Datei, und der Umriss wird dann beim Öffnen neu vom Kataster geholt.
@@ -183,11 +215,11 @@ const istRing25832 = (r) =>
 // Ein einzelnes Objekt prüfen. Rückgabe: das (ggf. umgewandelte) Objekt
 // oder null, wenn es nicht zu gebrauchen ist.
 function bereinigeObjekt(o) {
-  return mitSauberemNamen(bereinigeForm(o));
+  return mitSaubererHerkunft(mitSauberemNamen(bereinigeForm(o)));
 }
 
-// Typ, Kennung und Form eines Objekts prüfen (den Namen prüft
-// mitSauberemNamen).
+// Typ, Kennung und Form eines Objekts prüfen (Name und Herkunft prüfen
+// mitSauberemNamen und mitSaubererHerkunft).
 function bereinigeForm(o) {
   if (!o || typeof o !== "object" || typeof o.typ !== "string") return null;
   const id = typeof o.id === "string" && o.id ? o.id : zufall();

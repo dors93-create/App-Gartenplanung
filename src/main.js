@@ -27,6 +27,9 @@ import { initGrundstueck } from "./grundstueck.js";
 // Objekt-Editor (Schritt 3a): Garten selbst erfassen.
 import { initEditor } from "./editor.js";
 
+// Flugdatum des Luftbilds und „Sommerbild“ (Zeile in der Flächenbilanz).
+import { initLuftbildZeile } from "./luftbildzeile.js";
+
 // „Meine Gärten“: gespeicherte Pläne wiederfinden, sichern und laden.
 import {
   alleGaerten,
@@ -69,6 +72,19 @@ const DOP_WMS_URL =
   "https://www.wms.nrw.de/geobasis/wms_nw_dop" +
   "?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap" +
   "&LAYERS=nw_dop_rgb&STYLES=" +
+  "&CRS=EPSG:3857&BBOX={bbox-epsg-3857}" +
+  "&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg&BGCOLOR=0xF5F6F7";
+
+// Dieselben Luftbilder als Auskunft (Flugdatum, siehe luftbildzeile.js) und
+// das Archiv der Luftbilder des Landes (historische DOP, je Jahrgang eine
+// Ebene „nw_hist_dop_<Jahr>“): Aus ihm kommt das „Sommerbild“ – das jüngste
+// Luftbild aus Mai bis September, mit Laub an den Bäumen.
+const DOP_INFO_URL = "https://www.wms.nrw.de/geobasis/wms_nw_dop";
+const DOP_ARCHIV_URL = "https://www.wms.nrw.de/geobasis/wms_nw_hist_dop";
+const dopArchivKacheln = (jahrgang) =>
+  DOP_ARCHIV_URL +
+  "?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap" +
+  `&LAYERS=nw_hist_dop_${jahrgang}&STYLES=` +
   "&CRS=EPSG:3857&BBOX={bbox-epsg-3857}" +
   "&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg&BGCOLOR=0xF5F6F7";
 
@@ -170,9 +186,20 @@ let marker = null;
 // Ebenen anlegen. Das dauert nur einen Augenblick nach dem Seitenaufruf.
 const karteBereit = new Promise((weiter) => map.once("styledata", weiter));
 
+// Die Luftbild-Zeile in der Flächenbilanz: Der Editor zeigt sie beim Öffnen
+// eines Gartens und nimmt sie beim Schließen zurück.
+const luftbildZeile = initLuftbildZeile(map, {
+  quelle: "nrw-dop",
+  kachelnAktuell: DOP_WMS_URL,
+  kachelnArchiv: dopArchivKacheln,
+  infoAktuell: DOP_INFO_URL,
+  infoArchiv: DOP_ARCHIV_URL,
+});
+
 // Objekt-Editor (Schritt 3a) einrichten. Wird er geschlossen, kann sich die
 // Liste „Meine Gärten“ geändert haben (neuer Garten, neues Änderungsdatum).
 const editor = initEditor(map, {
+  luftbild: luftbildZeile,
   beimSchliessen: () => {
     eingepasst = null; // (siehe passeKarteEin)
     // Das Bedienfeld erscheint wieder. Seine Knöpfe zählen einen Moment lang

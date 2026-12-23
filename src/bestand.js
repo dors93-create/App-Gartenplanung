@@ -1,10 +1,16 @@
 // =========================================================================
 // Grünriss – Automatische Bestandsaufnahme (Schritt 3b, Teil 1)
 // -------------------------------------------------------------------------
-// Holt die amtlichen Gebäude-Umringe (ALKIS) für die gewählten Flurstücke.
+// Holt die amtlichen Gebäude (ALKIS) für die gewählten Flurstücke.
 // Datenquelle: WFS „wfs_nw_alkis_vereinfacht", Objektart `ave:GebaeudeBauwerk`
 // (über CI-Test bestätigt). Liefert GML (XML) in EPSG:25832; wir lesen die
 // Außenringe und rechnen mit proj4 nach Lat/Lon für die Karte um.
+//
+// Zu jedem Gebäude nennt das Kataster seine Funktion, etwa „Wohngebäude“,
+// „Gebäude zum Parken“ (Garage), „Carport“, „Überdachung“ oder „Gebäude zur
+// Freizeitgestaltung“ (meist ein Gartenhaus). Daraus wird der Typ im Garten
+// (siehe typFuerGebaeude). Dazu das Datum der Daten („aktualit“) und die
+// Kennung des Gebäudes – beides merkt sich das Objekt als „herkunft“.
 //
 // Bewusst nur die zuverlässigen amtlichen Gebäude – die unsichere
 // Luftbild-Analyse (Terrasse/Bäume) kommt als eigener, späterer Teil.
@@ -19,6 +25,44 @@ proj4.defs(
 const nachLngLat = (e, n) => proj4("EPSG:25832", "EPSG:4326", [e, n]);
 
 const WFS_URL = "https://www.wfs.nrw.de/geobasis/wfs_nw_alkis_vereinfacht";
+
+// -------------------------------------------------------------------------
+// Vom Kataster zum Typ im Garten
+// -------------------------------------------------------------------------
+// Die Funktion eines Gebäudes, wie das Kataster sie nennt, und der Typ, der
+// daraus wird. Gesucht wird nach dem ersten passenden Wortteil, von oben
+// nach unten. Alles andere (Wohngebäude, Schule …) wird ein „Haus“.
+const TYP_NACH_FUNKTION = [
+  [/zum Parken|Garage/i, "garage"],
+  [/Carport/i, "carport"],
+  [/Überdachung|Vordach/i, "ueberdachung"],
+  [/Gewächshaus/i, "gewaechshaus"],
+  [/Freizeitgestaltung|Gartenhaus|Laube|Schuppen/i, "gartenhaus"],
+];
+// Manche Funktionen sagen nicht, was das Gebäude ist („Nach Quellenlage
+// nicht zu spezifizieren“, „Gebäude für Wirtschaft oder Gewerbe“,
+// „Sonstiges“). Im Garten ist ein kleines solches Gebäude fast immer ein
+// Schuppen oder Gartenhaus – darum wird es bis zu dieser Größe (m²) ein
+// Gartenhaus, darüber ein Haus. (In Stichproben aus Wohngebieten waren diese
+// Gebäude oft nur 5 bis 25 m² groß.)
+const UNBESTIMMT = /nicht zu spezifizieren|Wirtschaft oder Gewerbe|^Sonstiges$/i;
+const KLEINES_GEBAEUDE_QM = 25;
+
+// Der Typ für ein Gebäude aus dem Kataster – oder null, wenn es nicht in den
+// Garten gehört:
+//  - Bauteile („gebnutzbez“ = „Bauteil“) liegen im Umriss ihres Gebäudes
+//    (ein anderes Geschoss, ein Anbau) – sie kämen doppelt.
+//  - Was unter der Erde liegt (eine Tiefgarage), sieht man im Garten nicht.
+// angaben: { funktion, art (gebnutzbez), lage (rellage), flaeche (m²) }
+export function typFuerGebaeude({ funktion = "", art = "", lage = "", flaeche = 0 } = {}) {
+  if (/^Bauteil$/i.test(art.trim())) return null;
+  if (/unter der Erd/i.test(lage)) return null;
+  const f = funktion.trim();
+  const treffer = TYP_NACH_FUNKTION.find(([muster]) => muster.test(f));
+  if (treffer) return treffer[1];
+  if (UNBESTIMMT.test(f) && flaeche > 0 && flaeche <= KLEINES_GEBAEUDE_QM) return "gartenhaus";
+  return "haus";
+}
 
 // Umschließendes Rechteck (Bbox) der Flurstücke in EPSG:25832.
 function bbox25832(parcels) {
@@ -35,6 +79,15 @@ function bbox25832(parcels) {
     }),
   );
   return [minE, minN, maxE, maxN];
+}
+
+// Fläche eines Rings in Metern (EPSG:25832) – Gaußsche Trapezformel.
+function flaecheInMetern(ring) {
+  let summe = 0;
+  for (let i = 0; i + 1 < ring.length; i++) {
+    summe += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+  }
+  return Math.abs(summe) / 2;
 }
 
 // Mittelpunkt eines (geschlossenen) Rings.
@@ -66,27 +119,50 @@ function punktImRing(pt, ring) {
   return drin;
 }
 
-// Alle Gebäude-Außenringe (Lat/Lon) aus der GML-Antwort lesen.
-function leseRinge(xmlText) {
+// Ein Feld eines Gebäudes aus der GML-Antwort (leer, wenn es fehlt).
+function feld(element, name) {
+  const treffer = element.getElementsByTagNameNS("*", name)[0];
+  return treffer ? treffer.textContent.trim() : "";
+}
+
+// Alle Gebäude aus der GML-Antwort lesen: je Teilfläche (ein Gebäude kann
+// aus mehreren bestehen) ihr Außenring in Lat/Lon, ihre Fläche in m² und
+// die Angaben des Katasters dazu.
+function leseGebaeude(xmlText) {
   const xml = new DOMParser().parseFromString(xmlText, "application/xml");
-  const ringe = [];
+  const gebaeude = [];
   for (const m of xml.getElementsByTagNameNS("*", "member")) {
-    // Ein Gebäude kann aus mehreren Teilflächen bestehen -> jede „exterior“.
+    const angaben = {
+      funktion: feld(m, "funktion"),
+      art: feld(m, "gebnutzbez"),
+      lage: feld(m, "rellage"),
+      // „2024-10-15Z“ – gebraucht wird nur das Datum
+      stand: (feld(m, "aktualit").match(/^\d{4}-\d{2}-\d{2}/) || [""])[0],
+      kennung: feld(m, "oid"),
+    };
     for (const ex of m.getElementsByTagNameNS("*", "exterior")) {
       const pl = ex.getElementsByTagNameNS("*", "posList")[0];
       if (!pl) continue;
       const z = pl.textContent.trim().split(/\s+/).map(Number);
-      const ring = [];
-      for (let i = 0; i + 1 < z.length; i += 2) ring.push(nachLngLat(z[i], z[i + 1]));
-      if (ring.length >= 4) ringe.push(ring);
+      const ring25832 = [];
+      for (let i = 0; i + 1 < z.length; i += 2) ring25832.push([z[i], z[i + 1]]);
+      if (ring25832.length < 4) continue;
+      gebaeude.push({
+        ...angaben,
+        ring: ring25832.map(([e, n]) => nachLngLat(e, n)),
+        // In Metern gerechnet – so genau wie das Kataster selbst.
+        flaeche: flaecheInMetern(ring25832),
+      });
     }
   }
-  return ringe;
+  return gebaeude;
 }
 
 // -------------------------------------------------------------------------
 // Gebäude für die gewählten Flurstücke holen.
-// Rückgabe: Liste von Ringen ([[lng,lat], …], geschlossen) innerhalb des
+// Rückgabe: Liste von { ring, typ, herkunft } – ring: [[lng,lat], …]
+// (geschlossen), typ: siehe typFuerGebaeude, herkunft: { quelle: "kataster",
+// stand, kennung, art } (siehe gaerten.js). Nur Gebäude innerhalb des
 // Grundstücks (Nachbargebäude aus der Bbox werden herausgefiltert).
 // -------------------------------------------------------------------------
 export async function erfasseGebaeude(parcels) {
@@ -101,12 +177,21 @@ export async function erfasseGebaeude(parcels) {
 
   const antwort = await fetch(url);
   if (!antwort.ok) throw new Error("WFS-Status " + antwort.status);
-  const ringe = leseRinge(await antwort.text());
+  const gebaeude = leseGebaeude(await antwort.text());
 
   // Nur Gebäude behalten, deren Mittelpunkt in einem der Flurstücke liegt.
   const grenzen = parcels.filter((p) => p.ringLngLat).map((p) => p.ringLngLat);
-  return ringe.filter((r) => {
-    const c = mitte(r);
-    return grenzen.some((g) => punktImRing(c, g));
-  });
+  const ergebnis = [];
+  for (const g of gebaeude) {
+    const c = mitte(g.ring);
+    if (!grenzen.some((grenze) => punktImRing(c, grenze))) continue;
+    const typ = typFuerGebaeude(g);
+    if (!typ) continue;
+    const herkunft = { quelle: "kataster" };
+    if (g.stand) herkunft.stand = g.stand;
+    if (g.kennung) herkunft.kennung = g.kennung;
+    if (g.funktion) herkunft.art = g.funktion;
+    ergebnis.push({ ring: g.ring, typ, herkunft });
+  }
+  return ergebnis;
 }

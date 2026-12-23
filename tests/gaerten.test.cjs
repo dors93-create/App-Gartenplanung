@@ -308,7 +308,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
   }
 
   // Die Vorlage aus Teil 1 – für die Teile, die ihren Speicher vorab füllen.
-  let gartenA = null; // echter Garten auf Flurstück A: 8 erkannte Objekte + 1 Baum
+  let gartenA = null; // echter Garten auf Flurstück A: 7 Gebäude aus dem Kataster, der Rest-Rasen + 1 Baum
   let flurA = null; // Flurstück A, wie es gespeichert wird (mit Umriss)
   let flurB = null; // das Nachbar-Flurstück
   let datei = ''; // mit „Als Datei sichern“ heruntergeladene Datei (A + B, 10 Objekte)
@@ -328,12 +328,18 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     pruefe('B Nur ansehen legt noch keinen Garten an', (await page.gaerten()).length === 0);
     for (let versuch = 1; versuch <= 2; versuch++) {
       await page.click('#ed-auto');
-      await page.waitForFunction(() => /erkannt|gefunden|nicht möglich/.test(document.getElementById('ed-hint').textContent)); await page.waitForTimeout(500);
+      await page.waitForFunction(() => /übernommen|gefunden|nicht möglich/.test(document.getElementById('ed-hint').textContent)); await page.waitForTimeout(500);
       if (!/nicht möglich/.test(await page.text('#ed-hint')) || versuch === 2) break;
       verzeiheAussetzer(page); await page.waitForTimeout(2000);
     }
     let g = await page.gaerten();
-    pruefe('B Mit dem ersten Objekt wird der Garten gespeichert (Name = amtliche Lage, Umriss, Objekte)', g.length === 1 && g[0].format === 'gruenriss-garten' && g[0].version === 3 && g[0].name === 'Mozartstraße 3' && g[0].flurstuecke.length === 1 && g[0].flurstuecke[0].id === ID_A && g[0].flurstuecke[0].ring25832.length >= 4 && g[0].flurstuecke[0].amtlicheFlaeche === 2149 && g[0].objekte.length === 8, g.length ? `${g[0].name} | ${g[0].objekte.length} Objekte | amtlich ${g[0].flurstuecke[0].amtlicheFlaeche} m²` : 'kein Garten');
+    pruefe('B Mit dem ersten Objekt wird der Garten gespeichert (Name = amtliche Lage, Umriss, Objekte – die 7 Gebäude aus dem Kataster)', g.length === 1 && g[0].format === 'gruenriss-garten' && g[0].version === 4 && g[0].name === 'Mozartstraße 3' && g[0].flurstuecke.length === 1 && g[0].flurstuecke[0].id === ID_A && g[0].flurstuecke[0].ring25832.length >= 4 && g[0].flurstuecke[0].amtlicheFlaeche === 2149 && g[0].objekte.length === 7 && g[0].objekte.every((o) => o.herkunft && o.herkunft.quelle === 'kataster'), g.length ? `${g[0].name} | ${g[0].objekte.length} Objekte | amtlich ${g[0].flurstuecke[0].amtlicheFlaeche} m²` : 'kein Garten');
+    // Den Rasen legt man selbst an („Automatisch erfassen“ lässt den Rest offen).
+    await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
+    await page.click('#ed-rest'); await page.waitForTimeout(500);
+    await page.click('#ed-confirm'); await page.waitForTimeout(300);
+    g = await page.gaerten();
+    pruefe('B … „Restfläche als Rasen“ kommt dazu (8 Objekte)', g.length === 1 && g[0].objekte.length === 8 && g[0].objekte.filter((o) => o.rest === true).length === 1, g.length ? g[0].objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', ') : 'kein Garten');
     pruefe('B Alte Schlüssel werden nicht mehr geschrieben', (await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('gruenriss:plan:')).length)) === 0);
     const gartenName = g[0].name;
     await setzeBaum(page);

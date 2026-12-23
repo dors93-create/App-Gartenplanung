@@ -305,6 +305,11 @@ async function ziehe(page, von, nach) {
 }
 // Den Rasen-Typ kurz anwählen und nachsehen, ob „Restfläche als Rasen“
 // angeboten wird; danach ist wieder kein Typ gewählt.
+// Die Gebäude, die „Automatisch erfassen“ aus dem Kataster übernommen hat
+// (sie tragen ihre Herkunft) – und die Typen, die dabei vorkommen können.
+const gebaeudeAusKataster = (garten) => garten.objekte.filter((o) => o.herkunft && o.herkunft.quelle === 'kataster');
+const TYPEN_BEBAUT = ['haus', 'garage', 'carport', 'ueberdachung', 'gartenhaus', 'gewaechshaus'];
+
 async function restKnopfAngeboten(page) {
   await page.tippe('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
   const angeboten = await page.sichtbar('#ed-rest');
@@ -359,7 +364,7 @@ async function loescheEineFlaeche(page) {
   }
 
   // Die Vorlagen aus Teil 1 und 2 – für die Teile, die ihren Speicher vorab füllen.
-  let gartenAuto = null; // nach „Automatisch erfassen“: 7 Gebäude + Rest-Rasen
+  let gartenAuto = null; // nach „Automatisch erfassen“ und „Restfläche als Rasen“: 7 Gebäude + Rest-Rasen
   let gartenMitTerrasse = null; // … dazu zwei Bäume und eine Terrasse; der Rest-Rasen spart sie aus
   let gartenAlleGruppen = null; // ein Garten, in dem alle fünf Gruppen der Bilanz vorkommen
   let rasenAuto = NaN; // Fläche des Rest-Rasens laut Etikett: nach „Automatisch erfassen“ …
@@ -391,13 +396,20 @@ async function loescheEineFlaeche(page) {
     // ---- „Automatisch erfassen“ ----
     for (let versuch = 1; versuch <= 2; versuch++) {
       await page.click('#ed-auto');
-      await page.waitForFunction(() => /erkannt|gefunden|nicht möglich/.test(document.getElementById('ed-hint').textContent)); await page.waitForTimeout(500);
+      await page.waitForFunction(() => /übernommen|gefunden|nicht möglich/.test(document.getElementById('ed-hint').textContent)); await page.waitForTimeout(500);
       if (!/nicht möglich/.test(await page.text('#ed-hint')) || versuch === 2) break;
       verzeiheAussetzer(page); await page.waitForTimeout(2000);
     }
     let werte = await page.werte(); b = await page.bilanz(); let g = (await page.gaerten())[0];
+    const ausKataster = gebaeudeAusKataster(g);
+    pruefe('R1 „Automatisch erfassen“: die 7 Gebäude aus dem Kataster – jedes mit seiner Art und Herkunft (Stand, Kennung, amtliche Bezeichnung), kein Rasen', werte.length === 7 && g.objekte.length === 7 && ausKataster.length === 7 && ausKataster.every((o) => TYPEN_BEBAUT.includes(o.typ) && /^\d{4}-\d{2}-\d{2}$/.test(o.herkunft.stand) && !!o.herkunft.kennung && !!o.herkunft.art) && !g.objekte.some((o) => o.typ === 'rasen') && /^7 Gebäude aus dem Kataster übernommen: .+\. Der Rest ist noch offen\.$/.test(await page.text('#ed-hint')), (await page.text('#ed-hint')) + ' | ' + ausKataster.map((o) => `${o.typ} (${o.herkunft.art})`).join(', '));
+    pruefe('B1 Bilanz danach: „Bebaut“ und „Noch offen“ – der Rest wird nicht ungefragt Rasen', namen(b) === 'Bebaut – Noch offen' && summeQm(b) === 2146 && summeProzent(b) === 100, kurz(b));
+    // Den Rasen legt man selbst an: „Rasen“ wählen, dann „Restfläche als Rasen“.
+    await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
+    await page.click('#ed-rest'); await page.waitForTimeout(500); await fertig(page);
+    werte = await page.werte(); b = await page.bilanz(); g = (await page.gaerten())[0];
     let rest = restVon(g);
-    pruefe('R1 „Automatisch erfassen“: 7 Gebäude und der Rest-Rasen (8 Objekte)', werte.length === 8 && g.objekte.length === 8 && g.objekte.filter((o) => o.typ === 'haus').length === 7 && /^7 Gebäude erkannt; Restfläche als Rasen ergänzt/.test(await page.text('#ed-hint')), await page.text('#ed-hint'));
+    pruefe('R1 … „Restfläche als Rasen“ ergänzt den Rest-Rasen (8 Objekte)', werte.length === 8 && g.objekte.length === 8 && rest.length === 1 && gebaeudeAusKataster(g).length === 7, g.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
     pruefe('R1 Der Rest-Rasen ist gespeichert als Rasen-Fläche mit „rest: true“ und „multi“ – genau einer', rest.length === 1 && rest[0].typ === 'rasen' && rest[0].art === 'flaeche' && Array.isArray(rest[0].multi) && rest[0].multi.length >= 1 && !('coords' in rest[0]) && g.objekte.filter((o) => o.typ === 'rasen').length === 1, rest.length ? Object.keys(rest[0]).join(', ') : 'kein Rest-Rasen');
     rasenAuto = groesstes(werte); bebautAuto = qmVon(b, 'bebaut'); const gruenAuto = qmVon(b, 'gruen');
     pruefe('B1 Bilanz danach: „Bebaut“ und „Grün“, kein „Noch offen“', namen(b) === 'Bebaut – Grün', kurz(b));
@@ -511,7 +523,7 @@ async function loescheEineFlaeche(page) {
   await teil(2, 'Flächenbilanz im Einzelnen (Desktop)', {}, async (page) => {
     // Ein Garten nur mit den sieben Gebäuden – ohne Rest-Rasen: Was nicht
     // bebaut ist, ist „Noch offen“.
-    const haeuser = brauche(gartenAuto, 'Garten nach „Automatisch erfassen“').objekte.filter((o) => o.typ === 'haus');
+    const haeuser = gebaeudeAusKataster(brauche(gartenAuto, 'Garten nach „Automatisch erfassen“'));
     await saeen(page, [garten(gartenAuto, 'g-haeuser', 'Mozartstraße 3', 1, { objekte: haeuser })]);
     await waehleGrundstueck(page, [A]);
     await page.click('#gp-aktion'); await page.warteAufEditor();
@@ -600,7 +612,7 @@ async function loescheEineFlaeche(page) {
   // Teil 3: ältere Gärten – ihr Rasen wird beim Öffnen zum Rest-Rasen
   // =======================================================================
   await teil(3, 'ältere Gärten und fremde Dateien', {}, async (page) => {
-    const haeuser = brauche(gartenAuto, 'Garten nach „Automatisch erfassen“').objekte.filter((o) => o.typ === 'haus');
+    const haeuser = gebaeudeAusKataster(brauche(gartenAuto, 'Garten nach „Automatisch erfassen“'));
     const restRasen = restVon(gartenAuto)[0];
     const terrasse = brauche(gartenMitTerrasse, 'Garten mit Terrasse').objekte.find((o) => o.typ === 'terrasse');
     // So wurde der Rasen aus „Restfläche als Rasen“ früher gespeichert: mit
@@ -739,11 +751,11 @@ async function loescheEineFlaeche(page) {
     pruefe('R2 Der Editor misst wie das Kataster: Ein Rest-Rasen über das ganze Grundstück ist genau so groß wie das Grundstück (2.146 m²), und jede seiner Seiten ist so lang wie die des Grundstücks', flaecheGrundstueck === '2.146 m²' && flaecheRasen.length === 1 && flaecheRasen[0] === flaecheGrundstueck && seitenGrundstueck.length >= 4 && seitenAlle.length === 2 * seitenGrundstueck.length && jedeSeiteDoppelt, `Grundstück ${flaecheGrundstueck}: ${seitenGrundstueck.map((s) => s.text).join(', ')} | Rasen ${flaecheRasen.join(', ')}: ${seitenAlle.length - seitenGrundstueck.length} Seiten, jede doppelt: ${jedeSeiteDoppelt}`);
     let b = await page.bilanz(); let g = (await page.gaerten())[0];
     pruefe('R1 Während die Gebäude noch gesucht werden: „Restfläche als Rasen“ legt den Rest-Rasen über das ganze Grundstück', g.objekte.length === 1 && restVon(g).length === 1 && namen(b) === 'Grün' && qmVon(b, 'gruen') === 2146, kurz(b));
-    await page.waitForFunction(() => /erkannt|gefunden|nicht möglich/.test(document.getElementById('ed-hint').textContent)); await page.waitForTimeout(500);
+    await page.waitForFunction(() => /übernommen|gefunden|nicht möglich/.test(document.getElementById('ed-hint').textContent)); await page.waitForTimeout(500);
     page.katasterWarteMs = 0;
     b = await page.bilanz(); g = (await page.gaerten())[0];
-    pruefe('R1 Dann kommen die Gebäude: Es bleibt bei EINEM Rest-Rasen (demselben) – und er spart die Gebäude aus', g.objekte.length === 8 && g.objekte.filter((o) => o.typ === 'haus').length === 7 && g.objekte.filter((o) => o.typ === 'rasen').length === 1 && restVon(g).length === 1 && groesstes(await page.werte()) === rasenAuto, g.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
-    pruefe('B6 … die Bilanz zeigt dasselbe wie nach „Automatisch erfassen“ allein: Bebaut und Grün', namen(b) === 'Bebaut – Grün' && qmVon(b, 'bebaut') === bebautAuto && summeQm(b) === 2146 && summeProzent(b) === 100, kurz(b));
+    pruefe('R1 Dann kommen die Gebäude: Es bleibt bei EINEM Rest-Rasen (demselben) – und er spart die Gebäude aus', g.objekte.length === 8 && gebaeudeAusKataster(g).length === 7 && g.objekte.filter((o) => o.typ === 'rasen').length === 1 && restVon(g).length === 1 && groesstes(await page.werte()) === rasenAuto, g.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
+    pruefe('B6 … die Bilanz zeigt dasselbe wie nach „Automatisch erfassen“ und „Restfläche als Rasen“: Bebaut und Grün', namen(b) === 'Bebaut – Grün' && qmVon(b, 'bebaut') === bebautAuto && summeQm(b) === 2146 && summeProzent(b) === 100, kurz(b));
 
     // ---- Über Kreuz angetippt: Die Ecken werden der Reihe nach verbunden ----
     // Ein Pool, dessen vier Ecken in der Reihenfolge einer „Fliege“ angetippt

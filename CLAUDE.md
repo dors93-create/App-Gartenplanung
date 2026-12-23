@@ -283,24 +283,52 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
 - Pläne aus der ersten Version (Schlüssel `gruenriss:plan:…`) werden beim
   Start einmalig übernommen; das Original bleibt im Archiv
   (`gruenriss:archiv:…`). Logik und Speicherformat: `src/gaerten.js`.
-- Das Speicherformat hat eine Versionsnummer (`version`), jetzt 3 – seit es
-  Zaun und Hecke (Linien) und Namen an den Objekten gibt. Gärten und Dateien
-  der Version 2 werden weiter gelesen, gespeichert wird immer Version 3. So
-  lehnt eine ältere Fassung der App (etwa in einem Browserfenster, das seit
-  dem letzten Update offen ist) einen neueren Garten beim Öffnen ab, statt
-  Zaun und Hecke stillschweigend wegzulassen. Hat ein solches Fenster den
+- Das Speicherformat hat eine Versionsnummer (`version`), jetzt 4 – seit es
+  die Typen Garage und Überdachung gibt und Objekte ihre Herkunft tragen
+  (Gebäude aus dem Kataster: `herkunft: { quelle: "kataster", stand,
+  kennung, art }`). Version 3 brachte Zaun und Hecke (Linien) und Namen an
+  den Objekten. Gärten und Dateien der Versionen 2 und 3 werden weiter
+  gelesen, gespeichert wird immer Version 4. So lehnt eine ältere Fassung der
+  App (etwa in einem Browserfenster, das seit dem letzten Update offen ist)
+  einen neueren Garten beim Öffnen ab, statt Zaun und Hecke stillschweigend
+  wegzulassen oder eine Garage falsch zu zählen. Hat ein solches Fenster den
   Garten aber schon offen, überschreibt es ihn bei seiner nächsten Änderung
   noch mit seinem älteren Stand – so wie sich zwei offene Fenster auch sonst
   gegenseitig überschreiben.
 
 **Schritt 3b ist begonnen – Automatische Bestandsaufnahme:**
 
-- Im (leeren) Editor „Automatisch erfassen": amtliche Gebäude (ALKIS,
-  Objektart `ave:GebaeudeBauwerk`) werden als Haus eingetragen und die
-  Restfläche als Rasen ergänzt. Alles bleibt editierbar. Kommt die Antwort
-  des Katasters erst, während schon gezeichnet wird, bleibt die angefangene
-  Zeichnung; „Rückgängig“ nimmt Haus und Rest-Rasen in einem Schritt zurück.
-- Logik in `src/bestand.js` (WFS-Abruf, GML auslesen, EPSG:25832 → Lat/Lon).
+- Im (leeren) Editor „Automatisch erfassen": Die amtlichen Gebäude (ALKIS,
+  Objektart `ave:GebaeudeBauwerk`) kommen mit ihrer Art in den Garten – aus
+  der Funktion, die das Kataster nennt: „Gebäude zum Parken“ wird eine
+  Garage, „Carport“ ein Carport, „Überdachung“ eine Überdachung, „Gebäude
+  zur Freizeitgestaltung“ ein Gartenhaus, alles andere ein Haus (ein kleines
+  Gebäude ohne genaue Funktion, bis 25 m², ein Gartenhaus). Bauteile (sie
+  liegen im Umriss ihres Gebäudes) und Unterirdisches (Tiefgarage) bleiben
+  weg. Jedes Gebäude merkt sich seine Herkunft: Stand der Daten, Kennung
+  und amtliche Bezeichnung. Die Leiste sagt, was übernommen wurde („3 Gebäude
+  aus dem Kataster übernommen: Haus, Garage, Gartenhaus. Der Rest ist noch
+  offen.“). Den Rest füllt die App nicht mehr ungefragt mit Rasen – ob dort
+  Rasen, eine Einfahrt oder eine Terrasse liegt, weiß das Kataster nicht; er
+  bleibt „noch offen“ (Rasen: „Restfläche als Rasen“). Alles bleibt
+  editierbar. Kommt die Antwort des Katasters erst, während schon gezeichnet
+  wird, bleibt die angefangene Zeichnung; „Rückgängig“ nimmt alle Gebäude in
+  einem Schritt zurück.
+- Garage und Überdachung stehen nicht in der Reihe der Typen zum Zeichnen
+  (sie kommen meist aus dem Kataster), sind aber beim Bearbeiten in der Zeile
+  „Typ“ wählbar.
+- Flugdatum des Luftbilds: Oben in der Flächenbilanz steht, von wann das
+  Luftbild ist („Luftbild vom 27.02.2026 · ohne Laub“) – die Auskunft gibt
+  der Luftbild-Dienst (Ebene `nw_dop_utm_info`). Ist das Bild nicht im
+  Sommer aufgenommen, holt ein Knopf „Sommerbild“ das jüngste Luftbild aus
+  Mai bis September aus dem Archiv des Landes auf die Karte (WMS
+  `wms_nw_hist_dop`, Ebene `nw_hist_dop_<Jahr>`); „Aktuelles Luftbild“ und
+  das Schließen des Editors zeigen wieder das aktuelle. Gefragt wird das
+  Archiv erst beim ersten Tipp; die Antworten merkt sich die App je
+  Luftbild-Kachel (1 km × 1 km). Antwortet der Dienst nicht, sagt die Zeile
+  das. Rechnen in `src/luftbild.js`, Anzeige in `src/luftbildzeile.js`.
+- Logik in `src/bestand.js` (WFS-Abruf, GML auslesen, Typ aus der Funktion,
+  EPSG:25832 → Lat/Lon).
 
 **Geplant (jeweils als eigener, späterer Schritt):**
 
@@ -342,6 +370,11 @@ src/messen.js         Längen und Flächen der Objekte messen – in UTM-Metern,
                       wie das Kataster: nur das Rechnen (ohne
                       Karte/Oberfläche)
 src/bestand.js        Schritt 3b: amtliche Gebäude automatisch erfassen
+                      (mit ihrer Art aus der Funktion des Katasters)
+src/luftbild.js       Flugdatum des Luftbilds und Sommerbild aus dem Archiv:
+                      Anfragen bauen, Antworten lesen (ohne Karte/Oberfläche)
+src/luftbildzeile.js  Die Zeile mit dem Flugdatum in der Flächenbilanz und
+                      der Knopf „Sommerbild“ (wechselt das Luftbild der Karte)
 src/gaerten.js        „Meine Gärten“: Speicherformat, Prüfung, Sichern/Laden
                       als Datei, Übernahme alter Pläne (ohne Karte/Oberfläche)
 src/rueckfrage.js     Rückfrage-Fenster mit beschrifteten Knöpfen (wenn eine
@@ -452,8 +485,8 @@ Vor jeder Veröffentlichung laufen die automatischen Tests:
 
 ```bash
 npm test               # die Bausteine ohne Oberfläche (gaerten.js, bilanz.js,
-                       # messen.js, verlauf.js, formen.js), ohne Browser,
-                       # Sekunden
+                       # messen.js, verlauf.js, formen.js, luftbild.js und
+                       # die Typen aus bestand.js), ohne Browser, Sekunden
 npm run test:browser   # alle Browser-Tests, rund 20 Minuten
 npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten,
                                   # rasen-bilanz, zeichnen (Gartenplaner),
@@ -475,7 +508,10 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   scheitern – auch wenn sonst alles stimmt.
 - Der Garten-Test (`tests/gaerten.test.cjs`) besteht aus Teilen mit je einer
   frischen Seite; jede Kataster-Abfrage geht dabei nur einmal hinaus.
-- `rasen-bilanz` prüft den Rest-Rasen und die Flächenbilanz: Der Rasen folgt
+- `rasen-bilanz` prüft den Rest-Rasen und die Flächenbilanz – und
+  „Automatisch erfassen“ am echten Kataster: die Gebäude mit ihrer Art und
+  Herkunft, der Rest bleibt offen, bis man „Restfläche als Rasen“ wählt. Der
+  Rasen folgt
   beim Zeichnen, Ziehen und Löschen; Gärten von früher werden umgestellt, ohne
   dass das bloße Öffnen etwas speichert; die Zahlen der Bilanz gehen genau auf
   und passen zu den Etiketten auf der Karte (der Editor misst wie das
@@ -530,7 +566,12 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   und Linie wieder); Formen ohne
   Fläche und Tipps zu nah an der vorigen Ecke (mit Hinweis); was ein Tipp
   neben einer Linie wählt; „Automatisch erfassen“, während schon gezeichnet
-  wird (die Antwort des Katasters ist dabei nachgestellt); ein Zaun an jeder
+  wird (die Antwort des Katasters ist dabei nachgestellt – eine Garage mit
+  ihrer Herkunft, ein Bauteil, das wegbleibt); die Zeile mit dem Flugdatum
+  des Luftbilds und der Knopf „Sommerbild“ (die Antworten des
+  Luftbild-Dienstes sind nachgestellt: Datum und Laub, an und aus, beim
+  Schließen wieder das aktuelle Luftbild, Antworten gemerkt, Dienst nicht
+  erreichbar, kein Sommerbild im Archiv, am Handy); ein Zaun an jeder
   Grundstücksgrenze (Desktop, Handy hochkant und quer); die Griffe eines
   Objekts am Südrand liegen frei (am Desktop in drei Fenstergrößen, am
   Handy; auch bei einem schmalen Grundstück, das größer zu sehen ist – ein

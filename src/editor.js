@@ -20,9 +20,15 @@
 //     - Typ und Name stehen in einer eigenen Zeile der Werkzeugleiste.
 //     - "Löschen" (rot) entfernt das Objekt.
 //
-//   Rest-Rasen: „Restfläche als Rasen“ (und „Automatisch erfassen“) legt
-//   einen Rasen an, der den freien Teil des Grundstücks füllt und sich nach
-//   jeder Änderung selbst anpasst. Er hat deshalb keine Griffe.
+//   Rest-Rasen: „Restfläche als Rasen“ legt einen Rasen an, der den freien
+//   Teil des Grundstücks füllt und sich nach jeder Änderung selbst anpasst.
+//   Er hat deshalb keine Griffe.
+//
+//   „Automatisch erfassen“ übernimmt die amtlichen Gebäude aus dem Kataster
+//   – mit ihrer Art (Haus, Garage, Carport, Überdachung, Gartenhaus) und
+//   ihrer Herkunft (siehe bestand.js). Der Rest des Grundstücks bleibt
+//   „noch offen“: Ob dort Rasen, eine Einfahrt oder eine Terrasse liegt,
+//   weiß das Kataster nicht.
 //
 //   Rückgängig / Wiederholen: Jede Änderung am Plan lässt sich zurücknehmen
 //   (zwei runde Knöpfe über der Werkzeugleiste, am Rechner auch Strg + Z und
@@ -265,6 +271,34 @@ const hinweisEcken = (typ) => `„${TYPEN[typ].name}“: Ecken nacheinander anti
 const hinweisPunkte = (anzahl, fertigKnopf) =>
   `${anzahl} Punkt(e) – weiter tippen oder „${fertigKnopf}“.`;
 const HINWEIS_AUF_EINER_LINIE = "Die Ecken liegen auf einer Linie – tippe noch eine Ecke daneben an.";
+// Nach „Automatisch erfassen“: was aus dem Kataster übernommen wurde.
+// „typen“ ist eine Liste von Typ-Kürzeln (eines je Gebäude). Genannt werden
+// höchstens vier Typen, die häufigsten zuerst (bei Gleichstand in der Folge
+// unten) – so bleibt der Hinweis kurz.
+const HINWEIS_REST_OFFEN = "Der Rest ist noch offen.";
+const FOLGE_GEBAEUDE = ["haus", "garage", "gartenhaus", "carport", "ueberdachung", "gewaechshaus"];
+function hinweisKataster(typen) {
+  if (typen.length === 0) {
+    return "Keine Gebäude im Kataster gefunden – jetzt selbst einzeichnen.";
+  }
+  const anzahl = new Map();
+  typen.forEach((t) => anzahl.set(t, (anzahl.get(t) || 0) + 1));
+  const platz = (t) => (FOLGE_GEBAEUDE.includes(t) ? FOLGE_GEBAEUDE.indexOf(t) : FOLGE_GEBAEUDE.length);
+  const sortiert = [...anzahl].sort((a, b) => b[1] - a[1] || platz(a[0]) - platz(b[0]));
+  const namen = sortiert
+    .slice(0, 4)
+    .map(([t, n]) => (n > 1 ? `${n} × ` : "") + typNameVon(t));
+  return (
+    `${typen.length} Gebäude aus dem Kataster übernommen: ` +
+    namen.join(", ") +
+    (sortiert.length > 4 ? " u. a. " : ". ") +
+    HINWEIS_REST_OFFEN
+  );
+}
+// Der längste dieser Hinweise (für platzFuerLeiste).
+const HINWEIS_KATASTER_LANG = hinweisKataster(
+  ["ueberdachung", "gewaechshaus", "gartenhaus", "carport", "garage"].flatMap((t, i) => Array(6 - i).fill(t)),
+);
 // Beim Setzen von Bäumen, sobald einer gesetzt ist:
 const HINWEIS_BAEUME_WEITER =
   "Weitere Stellen antippen setzt weitere Bäume (gleich groß). „Fertig“ beendet das Setzen.";
@@ -331,6 +365,9 @@ const fQm = (w) => Math.round(w).toLocaleString("de-DE") + " m²";
 // Hauptfunktion: richtet den Editor ein.
 // Rückgabe: { starten, leeren, schliessen, aktuellerGarten, platzFuerLeiste }.
 // „optionen.beimSchliessen“ wird aufgerufen, wenn der Editor geschlossen wird.
+// „optionen.luftbild“ ist die Luftbild-Zeile der Flächenbilanz (siehe
+// luftbildzeile.js): Der Editor zeigt sie beim Öffnen und nimmt sie beim
+// Schließen zurück.
 // -------------------------------------------------------------------------
 export function initEditor(map, optionen = {}) {
   // HTML-Elemente
@@ -424,7 +461,9 @@ export function initEditor(map, optionen = {}) {
   // -----------------------------------------------------------------------
   // Werkzeugleiste: Chips je Typ erzeugen.
   // -----------------------------------------------------------------------
+  // (Garage und Überdachung stehen nicht in der Reihe – siehe typen.js.)
   Object.entries(TYPEN).forEach(([schluessel, typ]) => {
+    if (typ.inReihe === false) return;
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "chip";
@@ -1405,7 +1444,7 @@ export function initEditor(map, optionen = {}) {
     // Der längste Name einer Fläche (etwa „Gewächshaus“) gibt den längsten
     // Hinweis vor der ersten Ecke.
     const langeFlaeche = Object.keys(TYPEN)
-      .filter((t) => TYPEN[t].art === "flaeche")
+      .filter((t) => TYPEN[t].art === "flaeche" && TYPEN[t].inReihe !== false)
       .reduce((a, b) => (TYPEN[b].name.length > TYPEN[a].name.length ? b : a));
     // Die Zustände: welche Knöpfe zu sehen sind und welche Hinweise dabei
     // vorkommen (jeder Hinweis wird einzeln gemessen).
@@ -1441,8 +1480,8 @@ export function initEditor(map, optionen = {}) {
       },
       // Bäume setzen, sobald einer steht:
       { knoepfe: [btnConfirm, btnDelete], hinweise: [HINWEIS_BAEUME_WEITER, HINWEIS_DOPPELTIPP_BAUM] },
-      // Ein leerer Plan:
-      { knoepfe: [btnAuto], hinweise: [HINWEIS_NEUTRAL] },
+      // Ein leerer Plan – und gleich nach „Automatisch erfassen“:
+      { knoepfe: [btnAuto], hinweise: [HINWEIS_NEUTRAL, HINWEIS_KATASTER_LANG] },
     ];
     // Alles, was dabei ein- und ausgeblendet wird – und wie es jetzt ist.
     const alle = [
@@ -2885,42 +2924,34 @@ export function initEditor(map, optionen = {}) {
     neuesObjekt(neuerRestRasen(frei));
   });
 
-  // „Automatisch erfassen“: amtliche Gebäude als Haus eintragen und den Rest
-  // als Rasen ergänzen (zuverlässige Daten als Startpunkt; alles editierbar).
+  // „Automatisch erfassen“: die amtlichen Gebäude mit ihrer Art eintragen
+  // (zuverlässige Daten als Startpunkt; alles editierbar). Den Rest füllt
+  // die App bewusst nicht mit Rasen: Was dort liegt – Rasen, Einfahrt,
+  // Terrasse –, weiß das Kataster nicht. Er bleibt „noch offen“, bis man ihn
+  // selbst einzeichnet (oder „Restfläche als Rasen“ wählt).
   btnAuto.addEventListener("click", async () => {
     hint.textContent = "Erfasse amtliche Gebäude …";
     btnAuto.disabled = true;
     const gartenBeimStart = garten; // für welchen Garten wird hier gefragt?
     try {
-      const haeuser = await erfasseGebaeude(parcelsData);
+      const gebaeude = await erfasseGebaeude(parcelsData);
       // Wurde der Editor inzwischen geschlossen oder ein anderer Garten
       // geöffnet? Dann gehört die verspätete Antwort nicht mehr hierher –
       // sonst lägen die Gebäude plötzlich auf einer aufgeräumten Karte.
       if (!aktiv || garten !== gartenBeimStart) return;
-      haeuser.forEach((ring) => {
+      gebaeude.forEach(({ ring, typ, herkunft }) => {
         const r = [...ring];
         const a = r[0];
         const z = r[r.length - 1];
         if (a[0] !== z[0] || a[1] !== z[1]) r.push(a); // Ring schließen
-        objekte.push({ id: neueId(), typ: "haus", art: "flaeche", coords: r });
+        objekte.push({ id: neueId(), typ, art: "flaeche", coords: r, herkunft });
       });
-      // Nach den Gebäuden: der Rest-Rasen drumherum (wenn etwas frei bleibt).
-      // Es gibt höchstens einen: Wurde er angelegt, während die Antwort des
-      // Katasters noch unterwegs war, kommt kein zweiter dazu – der
-      // vorhandene passt sich beim Speichern gleich an die Gebäude an.
-      if (!objekte.some(istRestRasen)) {
-        const frei = freieFlaeche(parcelGeom, objekte);
-        if (frei && frei.length) objekte.push(neuerRestRasen(frei));
-      }
+      // Hat jemand schon einen Rest-Rasen angelegt, während die Antwort des
+      // Katasters noch unterwegs war, passt er sich beim Speichern gleich an
+      // die Gebäude an (siehe fuehreNach).
 
       speichere();
-      einmalHinweis =
-        (haeuser.length === 0
-          ? "Keine Gebäude gefunden"
-          : haeuser.length === 1
-            ? "1 Gebäude erkannt"
-            : haeuser.length + " Gebäude erkannt") +
-        "; Restfläche als Rasen ergänzt. Jetzt anpassen oder Terrasse/Bäume ergänzen.";
+      einmalHinweis = hinweisKataster(gebaeude.map((g) => g.typ));
       // Neu zeichnen und bemaßen. Hat inzwischen jemand angefangen zu
       // zeichnen (die Antwort des Katasters kann dauern), bleibt das Werkzeug
       // samt der gesetzten Punkte, wie es ist.
@@ -3012,6 +3043,7 @@ export function initEditor(map, optionen = {}) {
     verlaufLoslassen(true); // (falls die runden Knöpfe gerade stehen bleiben)
     toolbar.hidden = true;
     bilanzKarte.verberge(); // die Flächenbilanz gehört zum offenen Editor
+    if (optionen.luftbild) optionen.luftbild.verberge(); // wieder das aktuelle Luftbild
     if (suchleiste) suchleiste.hidden = false;
     if (gpPanel) gpPanel.hidden = false;
     if (optionen.beimSchliessen) optionen.beimSchliessen();
@@ -3095,7 +3127,10 @@ export function initEditor(map, optionen = {}) {
 
       // Die Flächenbilanz erscheint an der Stelle der Suchleiste. Erst jetzt:
       // Sie misst dabei die Höhe der Werkzeugleiste, und die steht erst jetzt
-      // fest (siehe bilanzkarte.js).
+      // fest (siehe bilanzkarte.js). In ihr: die Zeile mit dem Flugdatum des
+      // Luftbilds (siehe luftbildzeile.js) – gleich mit, damit die Karte ihre
+      // Höhe schon hat, wenn main.js das Grundstück einpasst.
+      if (optionen.luftbild) optionen.luftbild.zeige(parcels);
       bilanzKarte.zeige();
 
       // Kurze Sperre gegen den zweiten Klick eines Doppelklicks (siehe

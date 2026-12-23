@@ -104,6 +104,22 @@
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg>
       </button>
+      <!-- Von wann das Luftbild ist – und ein Knopf, der das jüngste
+           belaubte Luftbild aus dem Archiv zeigt (src/luftbildzeile.js).
+           Die Zeile gehört nicht zu den Einzelheiten: Sie ist immer zu sehen,
+           auch wenn die Karte zugeklappt ist. -->
+      <div id="luftbild" class="bilanz__luftbild" hidden>
+        <span id="luftbild-text" class="bilanz__luftbild-text"></span>
+        <button
+          id="luftbild-sommer"
+          class="bilanz__luftbild-knopf"
+          type="button"
+          aria-pressed="false"
+          hidden
+        >
+          Sommerbild
+        </button>
+      </div>
       <div id="bilanz-details" class="bilanz__details">
         <!-- schmaler Balken: je Gruppe ein Stück, so breit wie ihr Anteil -->
         <div id="bilanz-balken" class="bilanz__balken" role="img"></div>

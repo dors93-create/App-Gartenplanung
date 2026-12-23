@@ -141,6 +141,11 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 
   await page.click('#ed-auto'); await page.waitForTimeout(5000);
   console.log('      Automatik: ' + (await text('#ed-hint')));
+  pruefe('1 Automatik: die Gebäude aus dem Kataster – der Rest bleibt offen (kein Rasen von selbst)', /Gebäude aus dem Kataster übernommen: .+ Der Rest ist noch offen\.$/.test(await text('#ed-hint')), await text('#ed-hint'));
+  // Den Rasen legt man selbst an: „Rasen“ wählen, „Restfläche als Rasen“.
+  await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
+  await page.click('#ed-rest'); await page.waitForTimeout(600);
+  await page.click('#ed-confirm'); await page.waitForTimeout(300);
   await page.click('.chip[data-typ="terrasse"]'); await page.waitForTimeout(200);
   pruefe('1 Formumschalter erscheint bei gewähltem Flächentyp', await sichtbar('#ed-form'));
   await page.click('.chip[data-typ="baum"]'); await page.waitForTimeout(200);

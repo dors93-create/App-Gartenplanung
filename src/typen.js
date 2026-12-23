@@ -23,12 +23,20 @@
 // Zaun und Hecke sind Linien: eine offene Folge von Punkten, ohne Fläche.
 // Sie gehören zu keiner Gruppe der Flächenbilanz – dort steht nur ihre
 // Länge. „breite“ ist ihre Strichstärke auf der Karte (in Bildpunkten).
+//
+// Garage und Überdachung kommen meist aus dem Kataster („Automatisch
+// erfassen“, siehe bestand.js). Sie stehen darum nicht in der Reihe der Typen
+// zum Zeichnen („inReihe: false“) – die Reihe ist am Handy ohnehin lang.
+// Wählbar sind sie trotzdem: beim Bearbeiten in der Zeile „Typ“, etwa wenn
+// man ein Gebäude von Hand gezeichnet hat.
 // -------------------------------------------------------------------------
 export const TYPEN = {
   haus: { name: "Haus", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#9aa0a6", rand: "#6b7280" },
   gartenhaus: { name: "Gartenhaus", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#b08968", rand: "#8a6a4f" },
   gewaechshaus: { name: "Gewächshaus", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#a9d6cf", rand: "#79b3aa" },
   carport: { name: "Carport", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#aab2bd", rand: "#828c99" },
+  garage: { name: "Garage", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#7f8ea3", rand: "#5b6878", inReihe: false },
+  ueberdachung: { name: "Überdachung", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#c8c3ba", rand: "#9c958a", inReihe: false },
   stellplatz: { name: "Stellplatz", art: "flaeche", rang: 2, gruppe: "befestigt", farbe: "#bfc3c7", rand: "#9298a0" },
   terrasse: { name: "Terrasse", art: "flaeche", rang: 2, gruppe: "befestigt", farbe: "#caa472", rand: "#a07d4e" },
   weg: { name: "Weg", art: "flaeche", rang: 2, gruppe: "befestigt", farbe: "#cdbb98", rand: "#a3916f" },
