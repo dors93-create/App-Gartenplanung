@@ -134,10 +134,12 @@ export function initLuftbildZeile(map, dienste) {
       attribution: dienste.quellenangabe,
     });
     // Direkt über das aktuelle Luftbild – unter alles andere (die weiße
-    // Abdeckung um das Grundstück, die Objekte, die Maße).
-    const ebenen = map.getStyle().layers;
-    const i = ebenen.findIndex((e) => e.id === dienste.ebene);
-    const darueber = i >= 0 && i + 1 < ebenen.length ? ebenen[i + 1].id : undefined;
+    // Abdeckung um das Grundstück, die Objekte, die Maße): also vor die
+    // Ebene, die jetzt gleich über dem Luftbild liegt (gibt es keine, kommt
+    // das Sommerbild ganz nach oben).
+    const ebenen = map.getLayersOrder();
+    const i = ebenen.indexOf(dienste.ebene);
+    const darueber = i >= 0 && i + 1 < ebenen.length ? ebenen[i + 1] : undefined;
     map.addLayer({ id: SOMMERBILD, type: "raster", source: SOMMERBILD }, darueber);
   }
 
