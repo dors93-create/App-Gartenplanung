@@ -46,12 +46,43 @@
 //     Höherem (Konifere, Großstrauch, Baum) und an einem Auto. Ein Auto allein
 //     sieht aus wie ein kurzes Stück geschnittener Hecke; es wird höchstens
 //     ein kurzer Vorschlag zum Prüfen, nie in Runde 1.
+//   - Steht ein Baum in der Flucht einer Hecke, endet sie nicht an ihm, wenn
+//     sie dahinter in derselben Flucht weiterläuft: Sie geht über den Fuß
+//     des Baums hinweg, der Baum bleibt ein eigener Baum (nachgeschärft nach
+//     der eingezeichneten Lösung der Nutzerin im Probegarten, gegengeprüft in
+//     Coesfeld und Münster-Roxel). Ist die Hecke hinter dem Baum nur
+//     undeutlich zu sehen – überwiegend nur von der Gartenseite, niedriger
+//     als 1 m oder unten so breit wie ein Auto –, wird dieses Stück ein
+//     eigener Vorschlag, nie in Runde 1: So sehen auch die Kante eines
+//     Carports, der Rand einer Krone oder ein niedriges Auto aus.
 //   - Gartenhäuser: neben „rechteckig“ zählt, ob das Dach eine Ebene ist
 //     (ein Strauch ist eine Kuppel); an ein Gebäude angebaute Funde tragen
 //     das Merkmal „anbau“ (Anbau oder Überdachung?).
 //   - Nachbarbäume, deren Krone hereinragt, tragen das Merkmal „nachbar“.
 //   - Rückfall auf die 10 groben Klassen des Standardbilds: Die Höhen sind
 //     dann Spannen („5 bis 10 m“).
+//
+// Bekannte Grenzen (aus der eingezeichneten Lösung im Probegarten, geprüft,
+// aber bewusst nicht eingebaut – sie ließen sich nicht ohne Fehlfunde
+// erkennen):
+//   - Eine Hecke direkt an einer Hauswand: Dort sieht sie im Höhenmodell
+//     aus wie die weiche Dachkante. (Gemessen an den Hauswänden in Coesfeld
+//     und Münster-Roxel, vor denen nichts wächst: An jeder zwanzigsten bis
+//     achten Stelle ist die Dachkante 1,5 m vor der Wand noch über 1 m hoch,
+//     1 m davor an jeder sechsten bis zweiten.) Gefunden wird eine solche
+//     Hecke erst ab der Hausecke.
+//   - Eine Hecke vor einem breiten, höheren Gebüsch des Nachbarn: Sie ist
+//     nur dessen niedriger Rand – genau so sieht auch der Rand jeder
+//     Baumkrone an der Grenze aus. Nur hinter einem Baum in ihrer Flucht
+//     wird sie dort weiterverfolgt, und auch dann nur als eigenes,
+//     zweifelhaftes Stück (siehe oben). Im Probegarten findet sich so die
+//     eingezeichnete Verlängerung in den meisten Rasterlagen; in den übrigen
+//     fehlt sie, wie zuvor.
+//   - Ein kleiner Baum dicht an einer großen Krone, der keine eigene Spitze
+//     hat (eine „Schulter“ der großen Krone): Er sieht aus wie deren unterer
+//     Saum.
+//   - Bäume, die beim Flug noch keine 3 m hoch waren (baumMinHoehe).
+//   Solches zeichnet die Nutzerin selbst ein oder stellt es über „Ändern“ um.
 // =========================================================================
 
 // -------------------------------------------------------------------------
@@ -127,6 +158,59 @@ export const STANDARD = {
   // Runde 1. In Coesfeld endet die Hecke so an der Krone des Grenzbaums.)
   heckeHoeherPlus: 1.0, // m
   heckeHoeherFaktor: 1.5,
+  // --- Eine Hecke über einen Baum hinweg (siehe verfolgeHecken, Schritt 2b) ---
+  // Steht ein Baum in der Flucht einer Hecke, endet sie an ihm nicht, wenn sie
+  // hinter ihm in derselben Flucht weiterläuft. (Im Probegarten endete die
+  // vordere Hecke sonst an einem kleinen Baum, obwohl sie dahinter noch ein
+  // gutes Stück weiterläuft – so hat es die Nutzerin eingezeichnet. In
+  // Coesfeld wurden so in drei Gärten Hecken länger, die nach Höhenmodell und
+  // Luftbild jenseits eines Baums weiterlaufen; in Münster-Roxel änderte sich
+  // nichts. Zuerst war es dort eine Hecke mehr – ihre Fortsetzung war nur der
+  // Rand der Krone, und die ungemessene Länge der Brücke hob sie aus Runde 2
+  // in Runde 1. Seitdem reicht eine Fortsetzung über die ganze Krone hinaus,
+  // und die Sicherheit kommt aus der gemessenen Länge, siehe bewerteHecke.)
+  // m – „in der Flucht“: Die Krone reicht bis auf so viel an die Flucht der
+  // Hecke heran (der Baum kann auch neben der Hecke stehen, seine Krone
+  // wächst dann mit ihr zusammen). (Mit 0,5 m fiele die Brücke in einem
+  // Coesfelder Garten weg; bis 2 m änderte sich nichts.)
+  heckeBrueckeAbstand: 1.0,
+  // m – so lang darf die Lücke höchstens sein, über die eine Hecke hinweggeht:
+  // vom letzten Glied vor dem Baum bis zum ersten dahinter. Das begrenzt nur
+  // die Lücke, nicht den Baum: Seine Krone kann größer sein (sie verdeckt die
+  // Hecke nicht überall). Wie groß sie sein darf, regelt die Fortsetzung –
+  // sie endet mindestens heckeMinLaenge hinter der ganzen Krone (siehe
+  // verfolgeHecken, Schritt 2b). Gemessen lagen die Lücken der Brücken in
+  // Coesfeld bei 0,5 bis 5,5 m: Mit 5 m fiele eine weg, mit 4,5 m zwei; von
+  // 5,5 bis 8 m änderte sich nichts. (Eine Brücke lag einmal genau auf der
+  // Schwelle, 6,0 m an der Nordseite eines Coesfelder Gartens; ihre
+  // Fortsetzung reicht aber keine heckeMinLaenge weit und zählt nicht mehr.)
+  heckeBrueckeMax: 6.0,
+  // m – die Flucht der Hecke vor dem Baum ist der Median der Mitten ihrer
+  // Glieder auf so viel Länge (4 m, also 8 Querschnitte): Kurz vor dem Baum
+  // wandert die Mitte der Wälle oft zur Krone hin, ein einzelnes Glied sagt
+  // darum wenig über die Flucht. (Mit 0,5 oder 1 m fand die Hecke im
+  // künstlichen Garten die Brücke nicht mehr, mit 1 m auch in einem
+  // Coesfelder Garten nicht; von 2 bis 8 m änderte sich in Coesfeld,
+  // Münster-Roxel und im Probegarten fast nichts.)
+  heckeFluchtFenster: 4,
+  // Anteil – wie gut ist die Fortsetzung hinter dem Baum zu sehen? Deutlich
+  // ist ein Glied, das wie der Anfang einer Hecke aussieht: ein Wall (auf
+  // beiden Seiten Boden) ab heckeMinHoehe, unten schmaler als ein Auto
+  // (heckeAutoBreiteUnten). Von einem Glied „in der Flucht“ (fluchtWall) ist
+  // nur die Gartenseite bekannt, und ein niedrigerer oder unten breiterer
+  // Wall sieht aus wie ein Auto im Höhenmodell (um 1 m hoch) – genauso sehen
+  // hinter einem Baum auch die Kante eines Carports beim Nachbarn, der Rand
+  // einer Krone oder ein niedriges Auto aus. Ist mehr als dieser Anteil der
+  // Glieder einer Fortsetzung nicht deutlich („überwiegend“), ist sie
+  // zweifelhaft: Sie wird ein eigenes Stück Hecke, nie sicherer als
+  // zweifelMax (also nie in Runde 1); die Hecke vor dem Baum bleibt, wie sie
+  // ohne die Brücke wäre. (Im
+  // Probegarten ist das die Verlängerung, die die Nutzerin eingezeichnet hat:
+  // vor Sträuchern des Nachbarn, von der Gartenseite nicht von einer
+  // Carport-Kante zu unterscheiden. Die beiden Fortsetzungen in Coesfeld, die
+  // ganz bleiben, sind zu gut einem Viertel nicht deutlich – mit 0,25 würden
+  // auch sie geteilt; von 0,35 bis 0,75 änderte sich nirgends etwas.)
+  heckeZweifelAnteil: 0.5,
   // Ein Auto (oder ein Anhänger) sieht im Höhenmodell aus wie ein kurzes
   // Stück einer geschnittenen Hecke. Ein Pkw ist bis gut 5 m lang, gut 1,8 m
   // breit und rund 1,5 m hoch – im Höhenmodell eher niedriger (ein geparktes
@@ -1198,7 +1282,8 @@ function bewerteBaum(b, r, E) {
 // stößt). Aufeinanderfolgende Querschnitte mit einem solchen Wall an
 // ähnlicher Stelle ergeben eine Hecke; ihre Mittellinie läuft durch die
 // Mitten der Querschnitte. Wo die Hecke niedriger ist (ab 0,6 m, solange
-// schmal) oder kurz fehlt, wird sie weiterverfolgt (verfolgeHecken).
+// schmal) oder kurz fehlt, wird sie weiterverfolgt – auch über den Fuß eines
+// Baums in ihrer Flucht hinweg (verfolgeHecken).
 function bilinear(G, gueltig, w, h, x, y) {
   const fx = x - 0.5, fy = y - 0.5;
   const x0 = Math.floor(fx), y0 = Math.floor(fy);
@@ -1217,6 +1302,7 @@ function bilinear(G, gueltig, w, h, x, y) {
 
 // Ein Querschnitt quer zur Grenze. Rückgabe:
 //   { stark, schwach }  zwei Listen von Wällen { mitte, breite, hmax, unten }
+//                       (leer, wenn es keinen gibt)
 //                       (mitte: Abstand zur Grenze in m, > 0 innen; unten:
 //                       die Breite des Walls auf Höhe der schwachen Wälle,
 //                       siehe heckeAutoBreiteUnten), je nach Nähe zur Grenze
@@ -1227,7 +1313,11 @@ function bilinear(G, gueltig, w, h, x, y) {
 //                                Hecke weiterverfolgt (nicht im Rückfall:
 //                                Unter 1 m zeigt das Standardbild nichts)
 //   { innenkante: true }  die Kante zweier Flurstücke desselben Gartens
-//   null                  kein Wall
+// Dazu immer profil: { hh, frei, amHaus } – die Höhen des Querschnitts an den
+// Stellen tWerte, ob dort eine Hecke stehen darf (siehe frei) und ob die
+// Stelle direkt an einem Gebäude liegt. Damit sieht verfolgeHecken hinter
+// einem Baum nach, ob die Hecke in ihrer Flucht weiterläuft (siehe
+// fluchtWall) – auch wo es keinen Wall gibt.
 function querschnitt(r, E, Gh, px, py, nx, ny, tWerte) {
   const { w, h } = r;
   // Innenkante zweier Flurstücke desselben Gartens: dort keine Grenze.
@@ -1238,7 +1328,8 @@ function querschnitt(r, E, Gh, px, py, nx, ny, tWerte) {
   // frei: Hier darf eine Hecke stehen – es gibt eine Höhe, die Stelle liegt
   // nicht direkt am Haus, und sie ist nicht höher als eine Hecke (sonst:
   // Baumkrone). Ein Hindernis ist weder Wall noch Boden.
-  const hh = new Float32Array(n), frei = new Uint8Array(n);
+  // (amHaus: die Stelle liegt näher als heckeAbstandHaus an einem Gebäude)
+  const hh = new Float32Array(n), frei = new Uint8Array(n), amHaus = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const [gx, gy] = r.zuGitter([px + nx * tWerte[i], py + ny * tWerte[i]]);
     const v = bilinear(Gh, r.gueltig, w, h, gx, gy);
@@ -1246,7 +1337,8 @@ function querschnitt(r, E, Gh, px, py, nx, ny, tWerte) {
     const imGitter = ci >= 0 && cj >= 0 && ci < w && cj < h;
     const dHaus = imGitter ? r.abstandHaus[cj * w + ci] : 0;
     hh[i] = v;
-    frei[i] = Number.isFinite(v) && imGitter && dHaus >= E.heckeAbstandHaus && v <= E.heckeMaxHoehe + 0.5 ? 1 : 0;
+    amHaus[i] = dHaus < E.heckeAbstandHaus ? 1 : 0;
+    frei[i] = Number.isFinite(v) && imGitter && !amHaus[i] && v <= E.heckeMaxHoehe + 0.5 ? 1 : 0;
   }
   const quer = tWerte[1] - tWerte[0];
   // Wälle ab der Höhe „ab“: zusammenhängende freie Stellen ab dieser Höhe,
@@ -1291,7 +1383,61 @@ function querschnitt(r, E, Gh, px, py, nx, ny, tWerte) {
     .filter((q) => q.hmax >= E.heckeMinHoehe + 0.1 && q.hmax <= E.heckeMaxHoehe && q.breite <= E.heckeMaxBreite && q.breite >= 0.4)
     .map((q) => wall(q, breiteUnten(q)));
   const schwach = waelleUnten.filter((q) => q.hmax <= E.heckeMaxHoehe && q.breite <= E.heckeFolgeBreite && q.breite >= 0.4).map((q) => wall(q, q.breite));
-  return stark.length || schwach.length ? { stark, schwach } : null;
+  return { stark, schwach, profil: { hh, frei, amHaus } };
+}
+
+// Läuft die Hecke in diesem Querschnitt in ihrer Flucht weiter? Gebraucht nur
+// hinter einem Baum, bis die Hecke dort wieder als Wall zu sehen ist (siehe
+// verfolgeHecken, Schritt 2b): Dort schließt auf der Seite des Nachbarn oft
+// etwas Höheres an (im Probegarten Sträucher des Nachbarn), und einen Wall,
+// der auf beiden Seiten auf den Boden fällt, gibt es dann nicht. Darum zählt
+// hier nur, wie die Hecke von der Gartenseite aussieht – so wie vor dem Baum.
+// (Genau so sehen von dort auch die Kante eines Carports, der Rand einer
+// Krone oder ein niedriges Auto aus; darum ist eine Fortsetzung, die
+// überwiegend aus solchen Gliedern besteht, zweifelhaft – siehe
+// heckeZweifelAnteil.)
+//   - In der Flucht (Abstand mitte zur Grenze) steht etwas, mindestens
+//     heckeFolgeHoehe hoch.
+//   - Zur Gartenseite fällt es auf den Boden ab (unter heckeFolgeHoehe,
+//     höchstens heckeFolgeBreite von der Flucht).
+//   - Die Hecke bleibt dabei schmal: Auf halber Höhe reicht sie höchstens
+//     heckeFolgeBreite / 2 zur Gartenseite (so schmal wie die schwachen
+//     Wälle, über die eine Hecke sonst weiterverfolgt wird, siehe
+//     querschnitt).
+//   - In der Flucht und bis heckeFolgeBreite / 4 zur Nachbarseite darf eine
+//     Hecke stehen (frei: kein Haus, keine hohe Krone, eine Höhe da).
+// Rückgabe: ein Wall { mitte, breite, hmax, unten } wie aus querschnitt –
+// mitte bleibt die Flucht, breite und unten sind doppelt so groß wie der
+// Abstand bis zum Abfall auf der Gartenseite (auf halber Höhe bzw. bis zum
+// Boden) –, { hoeher: true, flucht: true }, wenn es dort viel höher ist als
+// die Hecke (hRef, siehe vielHoeher), oder null.
+function fluchtWall(q, mitte, hRef, tWerte, E) {
+  if (!q || !q.profil) return null;
+  const { hh, frei } = q.profil;
+  const n = tWerte.length, quer = tWerte[1] - tWerte[0];
+  const im = Math.round((mitte - tWerte[0]) / quer);
+  if (im < 0 || im >= n) return null;
+  // zur Nachbarseite: kein Hindernis direkt hinter der Flucht
+  for (let j = im; j >= 0 && tWerte[j] >= mitte - E.heckeFolgeBreite / 4 - 1e-9; j--) if (!frei[j]) return null;
+  if (!(hh[im] >= E.heckeFolgeHoehe)) return null;
+  // zur Gartenseite: bis zum Boden
+  let hmax = 0, boden = -1;
+  for (let j = im; j < n && tWerte[j] <= mitte + E.heckeFolgeBreite + 1e-9; j++) {
+    if (!frei[j]) return null;
+    if (hh[j] < E.heckeFolgeHoehe) {
+      boden = j;
+      break;
+    }
+    hmax = Math.max(hmax, hh[j]);
+  }
+  if (boden < 0) return null;
+  if (vielHoeher(hmax, hRef, E)) return { hoeher: true, flucht: true };
+  // auf halber Höhe: die letzte Stelle zur Gartenseite, die noch so hoch ist
+  let halb = im;
+  for (let j = im; j < boden; j++) if (hh[j] >= hmax / 2) halb = j;
+  const halbeBreite = tWerte[halb] - mitte + quer / 2;
+  if (halbeBreite > E.heckeFolgeBreite / 2 + 1e-9) return null; // nicht schmal
+  return { mitte, breite: 2 * halbeBreite, hmax, unten: 2 * (tWerte[boden] - mitte), flucht: true };
 }
 
 // Ist ein Wall (Höhe h) viel höher als die Hecke (Höhe hRef)? Dann gehört er
@@ -1327,6 +1473,10 @@ const passtHoehe = (a, b, E) => !vielHoeher(Math.max(a, b), Math.min(a, b), E);
 //      dazwischen (siehe kappeAnstieg). (Ohne das wurde eine Hecke, hinter
 //      der eine Konifere oder ein Auto steht, um deren Kante länger und kam
 //      so in Runde 1.)
+//      Ausnahme: ein Baum in ihrer Flucht (Schritt 2b). Läuft die Hecke hinter
+//      ihm in derselben Flucht weiter, geht sie über den Fuß des Baums hinweg;
+//      der Baum bleibt ein eigener Baum. Ist die Fortsetzung dahinter nur
+//      undeutlich zu sehen, wird sie ein eigenes, zweifelhaftes Stück.
 //   4. Autoförmige Stücke aus deutlichen Wällen und kürzere Stücke (wie
 //      bisher mindestens heckeMinLaenge an Querschnitten, aber von Ende zu
 //      Ende kürzer) beginnen keine Hecke und werden nicht weiterverfolgt. Sie
@@ -1337,9 +1487,14 @@ const passtHoehe = (a, b, E) => !vielHoeher(Math.max(a, b), Math.min(a, b), E);
 //      – wie bisher.
 // Rückgabe: [Hecke, …], jede eine Liste von Querschnitten { mitte, breite,
 // hmax, unten, s, px, py } entlang der Seite – bei einem autoförmigen Stück
-// jeder mit auto: true.
+// jeder mit auto: true, bei einer zweifelhaften Fortsetzung hinter einem Baum
+// jeder mit zweifel: true, bei einem Glied in der Flucht hinter einem Baum
+// (fluchtWall) mit flucht: true.
+// tWerte: die Stellen der Querschnitte (für fluchtWall); baeume: die Bäume
+// nahe dieser Seite, je { s, t, radius } – s entlang der Seite, t quer zu ihr
+// (> 0 innen), wie die Querschnitte (für Schritt 2b; im Rückfall leer).
 const SPRUNG_M = 0.75; // m – so weit darf die Mitte von Querschnitt zu Querschnitt springen
-function verfolgeHecken(st, E, schritt) {
+function verfolgeHecken(st, E, schritt, tWerte = [], baeume = []) {
   const n = st.length;
   // Länge von Ende zu Ende (Glieder in beliebiger Richtung) und Höhe (der
   // Median der Wälle) eines Stücks
@@ -1421,8 +1576,11 @@ function verfolgeHecken(st, E, schritt) {
   // Keim)? Aufeinanderfolgende Glieder ohne Lücke, unten jedes mindestens
   // heckeAutoBreiteUnten breit, zusammen so lang wie ein Auto und nicht höher
   // als heckeAutoHoehe – ein niedriges Auto, das keine deutlichen Wälle hat.
-  // Rückgabe: wo es in der Liste beginnt, oder −1.
-  const breitUnten = (g) => !g.keim && g.wall.unten >= E.heckeAutoBreiteUnten - 1e-9;
+  // Rückgabe: wo es in der Liste beginnt, oder −1. (Ein Glied in der Flucht
+  // hinter einem Baum zählt hier nicht: Von ihm ist nur die Gartenseite zu
+  // sehen, seine Breite nur geschätzt – siehe fluchtWall. Ein Auto, das dort
+  // frei steht, hat Wälle und wird wie sonst erkannt.)
+  const breitUnten = (g) => !g.keim && !g.wall.flucht && g.wall.unten >= E.heckeAutoBreiteUnten - 1e-9;
   const autoStueck = (glieder) => {
     for (let a = 0; a < glieder.length; a++) {
       if (!breitUnten(glieder[a])) continue;
@@ -1453,58 +1611,283 @@ function verfolgeHecken(st, E, schritt) {
       if (!davor || Math.abs(g.i - davor.i) > 1 || davor.wall.hmax >= g.wall.hmax) return;
     }
   };
-  // Eine Hecke in einer Richtung weiterverfolgen: ab Querschnitt start in
-  // Schritten d (+1 vorwärts, −1 rückwärts), die Mitte zuletzt bei mitte;
-  // hoehen sind die Höhen der Wälle ihrer Keime (ihr Median ist die Höhe der
-  // Hecke). Vorwärts gehören passende Keime dazu (rückwärts liegen nur
-  // fertige Hecken). Rückgabe: die angehängten Glieder in Laufrichtung (die
-  // eines Keims mit keim: true) und die Nummern der Keime darin.
-  const folge = (start, d, mitte, hoehen) => {
-    const glieder = [];
-    let fehlt = 0, anderes = -1, hRef = median(hoehen);
-    for (let i = start; i >= 0 && i < n && !vergeben[i]; i += d) {
+  // Das nächste Glied der Hecke im Querschnitt i, die Mitte zuletzt bei
+  // mitte, die Höhe der Hecke hRef: ein passender Wall (siehe passend) – und
+  // hinter einem Baum, wenn es keinen gibt, die Hecke in ihrer Flucht (siehe
+  // fluchtWall). Rückgabe: der Wall, { hoeher: true } (dort steht etwas viel
+  // Höheres) oder null (nichts).
+  const gliedBei = (i, mitte, hRef, hinterBaum) => {
+    const q = passend(i, mitte);
+    if (q) return vielHoeher(q.hmax, hRef, E) ? { hoeher: true } : q;
+    if (!hinterBaum) return null;
+    return fluchtWall(st[i], mitte, hRef, tWerte, E);
+  };
+  // Die Höhe in der Flucht (Abstand mitte zur Grenze) im Querschnitt i – und
+  // ob die Stelle direkt an einem Gebäude liegt (siehe querschnitt).
+  const inFlucht = (i, mitte) => {
+    const p = st[i] && st[i].profil;
+    if (!p || tWerte.length < 2) return null;
+    const im = Math.round((mitte - tWerte[0]) / (tWerte[1] - tWerte[0]));
+    if (im < 0 || im >= tWerte.length) return null;
+    return { h: p.hh[im], amHaus: p.amHaus[im] === 1 };
+  };
+  // 2b) Über einen Baum hinweg. Steht ein Baum in der Flucht der Hecke (seine
+  //     Krone reicht bis heckeBrueckeAbstand an ihre Flucht heran), endet sie
+  //     an ihm oft zu früh: Seine Krone ist viel höher, oder sie wächst mit
+  //     der Hecke zu einem breiten Wall zusammen (dann gibt es dort keinen
+  //     Wall, sondern eine Lücke, die länger ist als heckeLuecke), oder der
+  //     Fuß seiner Krone ist ein eigener Keim in anderer Flucht. Im
+  //     Probegarten endete so die vordere Hecke an einem kleinen Baum, obwohl
+  //     sie dahinter noch ein gutes Stück weiterläuft. Darum sieht die Hecke
+  //     nach, ob sie hinter dem Baum weitergeht:
+  //       - Der Baum steht gleich hinter ihrem Ende: Seine Krone beginnt
+  //         spätestens nach einer Lücke von heckeLuecke, sein Stamm (die
+  //         Mitte der Krone) steht hinter dem letzten Stück der Hecke.
+  //       - Höchstens heckeBrueckeMax nach ihrem letzten Stück beginnt eine
+  //         Fortsetzung in derselben Flucht. Sie wird zur Probe genau so
+  //         verfolgt wie die Hecke hinter dem Baum (siehe schritte und
+  //         fortsetzung): über Wälle, die nach Mitte und Höhe passen, über
+  //         passende Keime und – hinter dem Baum – über die Hecke in ihrer
+  //         Flucht (fluchtWall), mit Lücken bis heckeLuecke, bis vor ein Auto.
+  //         Sie ist mindestens heckeMinLaenge lang (wie eine Hecke, die neu
+  //         beginnt) und endet mindestens so weit hinter der ganzen Krone
+  //         (siehe reichtWeit) – nicht nur hinter dem Stamm: Sonst wurde der
+  //         Rand der Krone selbst zur Fortsetzung (eine Krone an der Grenze
+  //         sieht von der Gartenseite aus wie eine Hecke vor etwas Höherem),
+  //         und je größer der Baum, desto länger.
+  //       - Dazwischen ist in der Flucht kein Boden – höchstens so viel, wie
+  //         die Hecke auch sonst als Lücke überbrückt (heckeLuecke; mehr ist
+  //         eine Einfahrt oder ein Durchgang neben dem Baum) – und kein Haus.
+  //       - Der „Baum“ ist kein Dach: Kronen, die eher ein Häuschen sind
+  //         (ein Schuppen ohne Eintrag im Kataster), kommen gar nicht erst in
+  //         die Liste (siehe erkenne).
+  //     Dann geht die Hecke über den Fuß des Baums hinweg weiter, und hinter
+  //     ihm genügt es, dass sie zur Gartenseite wie die Hecke aussieht
+  //     (fluchtWall): Zur Nachbarseite darf dort etwas Höheres anschließen.
+  //     Das gilt nur, bis sie wieder als Wall zu sehen ist (auf beiden Seiten
+  //     Boden) oder einen Keim erreicht – dahinter gelten wieder die
+  //     gewöhnlichen Regeln. (Sonst lief eine Hecke nach dem Baum an ihrem
+  //     echten Ende am Rand einer weiteren Krone entlang.)
+  //     Der Baum bleibt ein eigener Baum. Nicht im Rückfall (dann gibt es
+  //     keine Bäume in der Liste).
+  //     Die Flucht ist die Mitte der Hecke vor dem Baum (der Median ihrer
+  //     Glieder auf den letzten heckeFluchtFenster Metern): Kurz vor dem Baum
+  //     wandert die Mitte der Wälle oft zur Krone hin – diese Glieder gehören
+  //     schon zum Baum (siehe folge).
+  //     Am Ende sagt folge, wie gut jede Fortsetzung zu sehen war (siehe
+  //     zweifelhaft): Eine undeutliche wird ein eigenes Stück.
+  const maxBoden = Math.round(E.heckeLuecke / schritt);
+  // die Flucht vor dem Baum: so viele Glieder (heckeFluchtFenster, 4 m)
+  const fluchtGlieder = Math.max(1, Math.round(E.heckeFluchtFenster / schritt));
+  // Reicht eine Fortsetzung vom Querschnitt von bis zum Querschnitt bis (in
+  // Laufrichtung d) weit genug hinter den Baum? Sie ist mindestens
+  // heckeMinLaenge lang und endet mindestens heckeMinLaenge hinter der Krone
+  // (Stamm + Kronenradius).
+  const reichtWeit = (von, bis, baum, d) =>
+    Math.abs(st[bis].s - st[von].s) >= E.heckeMinLaenge - 1e-9 && d * st[bis].s >= d * baum.s + baum.radius + E.heckeMinLaenge - 1e-9;
+  // Ist eine Fortsetzung zweifelhaft? Ja, wenn mehr als heckeZweifelAnteil
+  // ihrer Glieder nicht deutlich sind: nur in der Flucht gesehen (fluchtWall
+  // – von ihnen ist nur die Gartenseite bekannt), ein Wall niedriger als
+  // heckeMinHoehe (so hoch wie ein Auto im Höhenmodell) oder einer, der unten
+  // so breit ist wie ein Auto (breitUnten – ein Auto, das autoStueck nicht
+  // fängt, weil es im Höhenmodell kürzer aussieht als heckeAutoMinLaenge).
+  // So sehen hinter einem Baum auch die Kante eines Carports, der Rand einer
+  // Krone oder ein niedriges Auto aus. Glieder eines Keims sind deutlich.
+  // (glieder: die Glieder der Fortsetzung)
+  const deutlich = (g) => g.keim || (!g.wall.flucht && g.wall.hmax >= E.heckeMinHoehe && !breitUnten(g));
+  const zweifelhaft = (glieder) => glieder.filter((g) => !deutlich(g)).length > E.heckeZweifelAnteil * glieder.length;
+
+  // Die Hecke ein Stück weiterverfolgen (Schritte 2 und 3), so weit es geht.
+  // lauf ist der Stand der Hecke und wird dabei fortgeschrieben:
+  //   i, d        wo es weitergeht (Querschnitt) und in welcher Richtung
+  //               (+1 vorwärts, −1 rückwärts)
+  //   mitte       die Mitte ihres letzten Glieds
+  //   hoehen      die Höhen der Wälle ihrer Keime; ihr Median ist hRef, die
+  //               Höhe der Hecke
+  //   glieder     ihre Glieder (in Laufrichtung; die eines Keims mit keim: true)
+  //   fehlt       wie viele Querschnitte zuletzt ohne Glied waren
+  //   hinterBaum  gerade hinter einem Baum und noch nicht wieder als Wall
+  //               gesehen (Schritt 2b)?
+  //   anderes     wo etwas anderes beginnt (ein Auto, etwas viel Höheres, ein
+  //               Keim, der nicht passt – dort setzt kappeAnstieg an), sonst −1
+  // Vorwärts gehören passende Keime dazu (rückwärts liegen nur fertige
+  // Hecken). Rückgabe: warum die Hecke endet – an einer Lücke („luecke“), an
+  // etwas viel Höherem („hoeher“) oder an einem Keim, der nicht zu ihr passt
+  // („keim“): dann vielleicht nur an einem Baum in ihrer Flucht (Schritt 2b).
+  // Sonst "" (am Ende der Seite, an einer fertigen Hecke, vor einem Auto).
+  const schritte = (lauf) => {
+    for (; lauf.i >= 0 && lauf.i < n && !vergeben[lauf.i]; lauf.i += lauf.d) {
+      const i = lauf.i;
       if (auto[i]) {
-        anderes = i; // ein autoförmiges Stück
-        break;
+        lauf.anderes = i; // ein autoförmiges Stück
+        return "";
       }
-      const j = d > 0 ? keimVon[i] : -1;
+      const j = lauf.d > 0 ? keimVon[i] : -1;
       if (j >= 0) {
-        // der nächste Keim: Passen Mitte und Höhe, gehört er dazu
+        // der nächste Keim: Passen Mitte und Höhe, gehört er dazu. (Hinter
+        // einem Baum zählt die Mitte des ganzen Keims: Sein Anfang kann
+        // noch am Fuß des Baums liegen, siehe Schritt 2b.) Sonst endet die
+        // Hecke vor ihm – vielleicht ist er der Fuß eines Baums, über den sie
+        // hinweggeht (Schritt 2b).
         const keim = keime[j];
-        if (Math.abs(keim[0].wall.mitte - mitte) > SPRUNG_M) break;
-        if (!passtHoehe(hRef, hoeheVon(keim), E)) {
-          anderes = i;
-          break;
+        const keimMitte = lauf.hinterBaum ? median(keim.map((g) => g.wall.mitte)) : keim[0].wall.mitte;
+        if (Math.abs(keimMitte - lauf.mitte) > SPRUNG_M) return "keim";
+        if (!passtHoehe(lauf.hRef, hoeheVon(keim), E)) {
+          lauf.anderes = i;
+          return "keim";
         }
-        for (const g of keim) glieder.push({ ...g, keim: true });
-        hoehen.push(...keim.map((g) => g.wall.hmax));
-        hRef = median(hoehen);
-        mitte = keim[keim.length - 1].wall.mitte;
-        fehlt = 0;
-        i = keim[keim.length - 1].i;
+        for (const g of keim) lauf.glieder.push({ ...g, keim: true });
+        lauf.hoehen.push(...keim.map((g) => g.wall.hmax));
+        lauf.hRef = median(lauf.hoehen);
+        lauf.mitte = keim[keim.length - 1].wall.mitte;
+        lauf.fehlt = 0;
+        lauf.i = keim[keim.length - 1].i;
+        lauf.hinterBaum = false; // ein Keim: die Hecke ist wieder deutlich
         continue;
       }
-      const q = passend(i, mitte);
+      // Hinter einem Baum, solange nur die Flucht bekannt ist: An einem Haus in
+      // der Flucht endet die Hecke – so wie keine Brücke über ein Haus führt.
+      // (Sonst ging die Fortsetzung über ein kleines Haus hinweg, das in ihrer
+      // Flucht steht: Es ist nur eine Lücke von weniger als heckeLuecke.)
+      if (lauf.hinterBaum) {
+        const f = inFlucht(i, lauf.mitte);
+        if (f && f.amHaus) return "";
+      }
+      const q = gliedBei(i, lauf.mitte, lauf.hRef, lauf.hinterBaum);
       if (!q) {
-        if (++fehlt > maxLuecke) break;
+        if (++lauf.fehlt > maxLuecke) return "luecke";
         continue;
       }
-      if (vielHoeher(q.hmax, hRef, E)) {
-        anderes = i; // etwas viel Höheres
+      // Etwas viel Höheres – auch hinter einem Baum in der Flucht (fluchtWall):
+      // Dort endet die Hecke, und der Anstieg davor gehört zu dem anderen
+      // (kappeAnstieg). (Zuerst zählte es hinter dem Baum wie eine Lücke; dann
+      // lief die Hecke im Probegarten je nach Rasterlage am weichen Rand der
+      // nächsten Krone entlang, ein gutes Stück über ihr eingezeichnetes Ende
+      // hinaus.)
+      if (q.hoeher) {
+        lauf.anderes = i;
+        return "hoeher";
+      }
+      lauf.glieder.push({ i, wall: q });
+      lauf.mitte = q.mitte;
+      lauf.fehlt = 0;
+      if (!q.flucht) lauf.hinterBaum = false; // wieder als Wall zu sehen
+    }
+    return "";
+  };
+  // Wie die Hecke ohne weitere Brücke endet: Ein niedriges Auto unter den
+  // angehängten Gliedern schneidet sie ab (auch ein Keim dahinter gehört
+  // dann nicht mehr dazu), und vor etwas anderem fällt der Anstieg zu ihm
+  // weg (kappeAnstieg). Rückgabe: true, wenn ein Auto sie abgeschnitten hat.
+  const ohneAuto = (lauf) => {
+    const a = autoStueck(lauf.glieder);
+    if (a < 0) return false;
+    lauf.anderes = lauf.glieder[a].i;
+    lauf.glieder.length = a;
+    return true;
+  };
+  const beende = (lauf) => {
+    if (lauf.anderes >= 0) kappeAnstieg(lauf.glieder, lauf.anderes);
+  };
+  // Wie weit trägt eine Fortsetzung ab Querschnitt anfang? Sie wird zur Probe
+  // genau so verfolgt, wie die Hecke hinter dem Baum danach verfolgt wird
+  // (schritte, ohne eine weitere Brücke), samt Auto und Anstieg am Ende. So
+  // reicht sie zur Probe nie weiter als danach wirklich. Rückgabe: ihre
+  // Glieder. (Eine eigene, großzügigere Schätzung trug hier früher eine
+  // Brücke, deren Fortsetzung danach ein Auto abschnitt – bis in das Auto
+  // hinein blieb ein Rest, der für sich nie als Fortsetzung gezählt hätte.)
+  const fortsetzung = (anfang, d, mitte, hRef, hoehen) => {
+    const lauf = { i: anfang, d, mitte, hRef, hoehen: [...hoehen], glieder: [], fehlt: 0, hinterBaum: true, anderes: -1 };
+    schritte(lauf);
+    ohneAuto(lauf);
+    beende(lauf);
+    return lauf.glieder;
+  };
+  // Steht hinter dem Ende der Hecke ein Baum, über den sie hinweggeht?
+  // Rückgabe: { i, baum } – der Querschnitt, an dem die Fortsetzung beginnt,
+  // und der Baum –, oder null. (letzter: das letzte Glied der Hecke in
+  // Laufrichtung d; mitte: die Flucht; hRef, hoehen: wie in lauf)
+  const bruecke = (letzter, d, mitte, hRef, hoehen) => {
+    if (!baeume.length || letzter < 0 || letzter >= n || !st[letzter]) return null;
+    const aLetzter = d * st[letzter].s; // Lage in Laufrichtung
+    for (const b of baeume) {
+      if (Math.abs(b.t - mitte) > b.radius + E.heckeBrueckeAbstand) continue;
+      const aStamm = d * b.s, aNah = aStamm - b.radius;
+      if (aStamm <= aLetzter || aNah > aLetzter + E.heckeLuecke) continue;
+      // die Fortsetzung suchen – unterwegs kein Haus und (fast) kein Boden
+      let boden = 0;
+      for (let i = letzter + d; i >= 0 && i < n; i += d) {
+        if (!st[i] || vergeben[i] || auto[i] || d * st[i].s - aLetzter > E.heckeBrueckeMax + 1e-9) break;
+        const g = gliedBei(i, mitte, hRef, true);
+        if (g && !g.hoeher) {
+          const fort = fortsetzung(i, d, mitte, hRef, hoehen);
+          if (fort.length && reichtWeit(fort[0].i, fort[fort.length - 1].i, b, d)) return { i, baum: b };
+          continue; // zu kurz (oder nicht weit genug hinter der Krone): weiter suchen
+        }
+        const f = inFlucht(i, mitte);
+        if (!f || !Number.isFinite(f.h) || f.amHaus || (f.h < E.heckeFolgeHoehe && ++boden > maxBoden)) break;
+      }
+    }
+    return null;
+  };
+  // Eine Hecke in einer Richtung weiterverfolgen: ab Querschnitt start in
+  // Schritten d, die Mitte zuletzt bei mitte; hoehen sind die Höhen der Wälle
+  // ihrer Keime, vorher die Glieder, mit denen sie bis start reicht (in
+  // Laufrichtung – für ihre Flucht, siehe Schritt 2b). Rückgabe: die
+  // angehängten Glieder in Laufrichtung (die eines Keims mit keim: true, die
+  // einer zweifelhaften Fortsetzung hinter einem Baum mit zweifel: true) und
+  // die Nummern der Keime darin.
+  const folge = (start, d, mitte, hoehen, vorher) => {
+    const lauf = { i: start, d, mitte, hRef: median(hoehen), hoehen, glieder: [], fehlt: 0, hinterBaum: false, anderes: -1 };
+    const glieder = lauf.glieder;
+    // Wo in glieder die Fortsetzung hinter jeder Brücke beginnt
+    const bruecken = [];
+    // die Flucht der Hecke: der Median der Mitten ihrer letzten Glieder
+    const flucht = () => median([...vorher, ...glieder].slice(-fluchtGlieder).map((g) => g.wall.mitte));
+    for (;;) {
+      const grund = schritte(lauf);
+      if (ohneAuto(lauf) || !grund) break;
+      // Steht dort ein Baum in der Flucht, hinter dem die Hecke weiterläuft?
+      // Die Glieder kurz vor ihm, deren Mitte von der Flucht zur Krone hin
+      // gewandert ist, gehören schon zum Baum (nur aus dem Stück seit der
+      // letzten Brücke – davor gehört nichts zu diesem Baum).
+      const fl = flucht();
+      const seit = bruecken.length ? bruecken[bruecken.length - 1] : 0;
+      const zumBaum = [];
+      while (glieder.length > seit && !glieder[glieder.length - 1].keim && Math.abs(glieder[glieder.length - 1].wall.mitte - fl) > SPRUNG_M) zumBaum.push(glieder.pop());
+      const letzter = glieder.length ? glieder[glieder.length - 1].i : start - d;
+      // Nie zweimal vom selben Ende aus: Ist seit der letzten Brücke nichts
+      // dazugekommen, kam die Hecke nicht voran.
+      const weiter = bruecken.length && glieder.length === seit ? null : bruecke(letzter, d, fl, lauf.hRef, lauf.hoehen);
+      if (!weiter) {
+        glieder.push(...zumBaum.reverse()); // kein Baum: alles bleibt, wie es war
         break;
       }
-      glieder.push({ i, wall: q });
-      mitte = q.mitte;
-      fehlt = 0;
+      // Der Anstieg zum Baum hin gehört zum Baum (wie sonst auch).
+      if (lauf.anderes >= 0) kappeAnstieg(glieder, zumBaum.length ? zumBaum[zumBaum.length - 1].i : lauf.anderes);
+      bruecken.push(glieder.length);
+      Object.assign(lauf, { i: weiter.i, mitte: fl, fehlt: 0, hinterBaum: true, anderes: -1 });
     }
-    // Ein niedriges Auto unter den angehängten Gliedern: Die Hecke endet
-    // davor (auch ein Keim dahinter gehört dann nicht mehr dazu).
-    const a = autoStueck(glieder);
-    if (a >= 0) {
-      anderes = glieder[a].i;
-      glieder.length = a;
-    }
-    if (anderes >= 0) kappeAnstieg(glieder, anderes);
+    beende(lauf);
+    // (Jede Fortsetzung reicht hier so weit wie bei ihrer Probe – oder über
+    // eine weitere Brücke weiter: Die Probe folgt denselben Schritten und
+    // schneidet ein Auto und den Anstieg am Ende genauso ab. Darum trägt jede
+    // Brücke auch noch am Ende.)
+    // Wie gut ist jede Fortsetzung zu sehen (ihre Glieder bis zur nächsten
+    // Brücke)? Eine zweifelhafte (siehe zweifelhaft) bekommt das Kennzeichen
+    // zweifel – bis zu ihrem ersten Keim: Ab dort ist die Hecke wieder
+    // deutlich, so wie sie auch ohne die Brücke gefunden würde. Daraus wird
+    // ein eigenes Stück, nie sicherer als zweifelMax (siehe findeHecken und
+    // bewerteHecke); die Hecke vor dem Baum bleibt, wie sie ohne die Brücke
+    // wäre.
+    bruecken.forEach((ab, k) => {
+      const teil = glieder.slice(ab, k + 1 < bruecken.length ? bruecken[k + 1] : glieder.length);
+      if (!zweifelhaft(teil)) return;
+      for (const g of teil) {
+        if (g.keim) break;
+        g.zweifel = true;
+      }
+    });
     return { glieder, keime: [...new Set(glieder.filter((g) => g.keim).map((g) => keimVon[g.i]))] };
   };
 
@@ -1514,15 +1897,26 @@ function verfolgeHecken(st, E, schritt) {
     verbraucht[k] = 1;
     const keim = keime[k].map((g) => ({ ...g, keim: true }));
     const ende = keim[keim.length - 1];
-    const vorn = folge(ende.i + 1, 1, ende.wall.mitte, keim.map((g) => g.wall.hmax));
+    const vorn = folge(ende.i + 1, 1, ende.wall.mitte, keim.map((g) => g.wall.hmax), keim);
     for (const j of vorn.keime) verbraucht[j] = 1;
     // rückwärts – bis zum Anfang der Seite oder zur vorigen Hecke; die Höhe
     // der Hecke aus allen ihren Keimen
     const hoehen = [...keim, ...vorn.glieder.filter((g) => g.keim)].map((g) => g.wall.hmax);
-    const hinten = folge(keim[0].i - 1, -1, keim[0].wall.mitte, hoehen);
+    const hinten = folge(keim[0].i - 1, -1, keim[0].wall.mitte, hoehen, [...keim].reverse());
     const alle = [...hinten.glieder.reverse(), ...keim, ...vorn.glieder];
     for (let i = alle[0].i; i <= alle[alle.length - 1].i; i++) vergeben[i] = 1;
-    hecken.push(alle.map(({ i, wall }) => ({ ...wall, s: st[i].s, px: st[i].px, py: st[i].py })));
+    // Eine zweifelhafte Fortsetzung hinter einem Baum (zweifel, siehe folge)
+    // wird ein eigenes Stück: Die Hecke vor dem Baum bleibt so sicher wie
+    // ohne sie, und das Stück dahinter kommt einzeln zum Prüfen.
+    let teil = [];
+    for (const g of alle) {
+      if (teil.length && !teil[0].zweifel !== !g.zweifel) {
+        hecken.push(teil);
+        teil = [];
+      }
+      teil.push({ ...g.wall, s: st[g.i].s, px: st[g.i].px, py: st[g.i].py, ...(g.zweifel ? { zweifel: true } : {}) });
+    }
+    hecken.push(teil);
   }
   // 3) Autoförmige Stücke aus deutlichen Wällen (mit auto: true) und
   //    kürzere Stücke – beide wie bisher mindestens heckeMinLaenge an
@@ -1538,13 +1932,21 @@ function verfolgeHecken(st, E, schritt) {
   return hecken.sort((a, b) => a[0].s - b[0].s);
 }
 
-function findeHecken(r, E) {
+// baeume: die Bäume aus findeBaeume – über ihren Fuß hinweg darf eine Hecke
+// weiterlaufen (siehe verfolgeHecken, Schritt 2b). Es zählen nur Kronen, die
+// nicht flach sind (siehe bewerteBaum: sonst eher ein Dach; „eckig“ wird auch
+// ein kleiner Baum, dessen Krone mit der Hecke zusammenwächst – ein Schuppen
+// kommt erst gar nicht in die Liste, siehe erkenne), und nicht im Rückfall
+// (die groben Klassen zeigen unter 1 m nichts – ob die Hecke hinter dem Baum
+// weiterläuft, lässt sich dann nicht sehen).
+function findeHecken(r, E, baeume = []) {
   // Ungeglättet: Eine schmale Hecke ist im Höhenmodell ohnehin schon
   // niedriger als in Wirklichkeit (weiche Kanten).
   const Gh = r.H;
   const quer = 0.25, schritt = 0.5;
   const tWerte = [];
   for (let t = -E.heckeAussen; t <= E.heckeInnen + 1e-9; t += quer) tWerte.push(runde(t, 0.001));
+  const kronen = r.grob ? [] : baeume.filter((b) => !(b.flachAnteil > 0.5)).map((b) => ({ mitte: r.zuUtm(b.cx, b.cy), radius: b.radius }));
   const hecken = [];
   for (const ring of r.grundRinge) {
     const links = doppelFlaeche(ring) > 0; // gegen den Uhrzeiger: innen ist links
@@ -1564,19 +1966,31 @@ function findeHecken(r, E) {
         const q = querschnitt(r, E, Gh, px, py, nx, ny, tWerte);
         st.push(q && !q.innenkante ? { ...q, s, px, py } : null);
       }
+      // Die Bäume nahe dieser Seite – Lage wie die Querschnitte: s entlang
+      // der Seite, t quer zu ihr (> 0 innen)
+      const naheBaeume = [];
+      for (const b of kronen) {
+        const dx = b.mitte[0] - A[0], dy = b.mitte[1] - A[1];
+        const s = dx * ux + dy * uy, t = dx * nx + dy * ny;
+        if (s >= -b.radius && s <= L + b.radius && t >= -E.heckeAussen - b.radius - 1 && t <= E.heckeInnen + b.radius + 1) naheBaeume.push({ s, t, radius: b.radius });
+      }
       // Hecken bilden: beginnen, wo sie deutlich sind, dann weiterverfolgen
-      for (const kette of verfolgeHecken(st, E, schritt)) ketten.push(kette.map((q) => ({ ...q, nx, ny })));
+      for (const kette of verfolgeHecken(st, E, schritt, tWerte, naheBaeume)) ketten.push(kette.map((q) => ({ ...q, nx, ny })));
     }
     // Ketten an einer Ecke verbinden (Hecke über Eck) – und zwei Ketten,
-    // deren Enden nah beieinander liegen. Nie ein autoförmiges Stück (es
-    // bleibt für sich, siehe verfolgeHecken), und nur, wenn die Höhen
-    // zusammenpassen (passtHoehe): Eine Hecke, die vor etwas viel Höherem
-    // endet, wird hier nicht doch noch mit ihm verbunden.
+    // deren Enden nah beieinander liegen. Nie ein autoförmiges Stück und nie
+    // ein zweifelhaftes Stück hinter einem Baum (beide bleiben für sich,
+    // siehe verfolgeHecken – im Probegarten hing sich sonst je nach Rasterlage
+    // an die Fortsetzung hinter dem Baum ein Stück in anderer Flucht, und die
+    // ganze Hecke fiel aus Runde 1), und nur, wenn die Höhen zusammenpassen
+    // (passtHoehe): Eine Hecke, die vor etwas viel Höherem endet, wird hier
+    // nicht doch noch mit ihm verbunden.
     const alle = [];
     for (const ketten of kettenJeSeite) for (const k of ketten) alle.push(k);
     const punktVon = (q, mitte) => [q.px + q.nx * mitte, q.py + q.ny * mitte];
     const zusammen = (a, b) => {
-      if (a[0].auto || b[0].auto || !passtHoehe(median(a.map((q) => q.hmax)), median(b.map((q) => q.hmax)), E)) return false;
+      if (a[0].auto || b[0].auto || a[0].zweifel || b[0].zweifel) return false;
+      if (!passtHoehe(median(a.map((q) => q.hmax)), median(b.map((q) => q.hmax)), E)) return false;
       const ende = a[a.length - 1], anfang = b[0];
       return Math.hypot(...[0, 1].map((i) => punktVon(ende, ende.mitte)[i] - punktVon(anfang, anfang.mitte)[i])) <= 2.0;
     };
@@ -1604,13 +2018,28 @@ function findeHecken(r, E) {
       const linie = vereinfacheLinie(punkte, 0.3);
       const laenge = linienLaenge(punkte);
       if (laenge < E.heckeMinLaenge - 1e-9) continue;
+      // Höhe und Breite: der Median aller Glieder. (Glieder, die nur in der
+      // Flucht hinter einem Baum gesehen sind, sind in einer Hecke höchstens
+      // eine Minderheit – überwiegend solche sind ein eigenes Stück, siehe
+      // verfolgeHecken.)
       const hoehen = k.map((q) => q.hmax);
       const hoehe = median(hoehen);
       const breite = median(k.map((q) => q.breite));
       const mitte = median(k.map((q) => q.mitte));
       const streuung = Math.sqrt(hoehen.reduce((s, v) => s + (v - hoehe) ** 2, 0) / hoehen.length);
-      // (auto: ein autoförmiges Stück – es ist nie mit anderen verbunden)
-      hecken.push({ linie, laenge, hoehe, breite, mitte, streuung, querschnitte: k.length, auto: k[0].auto === true });
+      // Die gemessene Länge – für die Sicherheit (siehe bewerteHecke): ohne
+      // die Lücken über einen Baum hinweg (länger, als die Hecke sonst
+      // überbrückt: heckeLuecke und ein Querschnitt) und ohne die Glieder,
+      // die nur in der Flucht gesehen sind (je ein Querschnitt, 0,5 m).
+      let gemessenLaenge = laenge - 0.5 * k.filter((q) => q.flucht).length;
+      for (let j = 1; j < k.length; j++) {
+        const a = punktVon(k[j - 1], mitten[j - 1]), b = punktVon(k[j], mitten[j]);
+        const luecke = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (luecke > E.heckeLuecke + 0.5 + 1e-9) gemessenLaenge -= luecke;
+      }
+      // (auto: ein autoförmiges Stück, zweifel: eine zweifelhafte Fortsetzung
+      // hinter einem Baum – beide sind nie mit anderen verbunden)
+      hecken.push({ linie, laenge, gemessenLaenge: Math.max(0, gemessenLaenge), hoehe, breite, mitte, streuung, querschnitte: k.length, auto: k[0].auto === true, zweifel: k[0].zweifel === true });
     }
   }
   return hecken;
@@ -1619,8 +2048,16 @@ function findeHecken(r, E) {
 // Sicherheit einer Hecke – und wo sie steht („seite“): Liegt ihre Mitte
 // mehr als 0,5 m innen, steht sie auf der eigenen Seite („innen“), mehr als
 // 0,5 m außen beim Nachbarn („aussen“), sonst auf der Grenze („grenze“).
+// Die Länge zählt, soweit die Hecke gemessen ist (gemessenLaenge, siehe
+// findeHecken): Die Lücke über einen Baum hinweg und die Glieder, die nur
+// in der Flucht gesehen sind, machen eine Hecke länger, aber nicht sicherer.
+// (Vor dieser Regel hob eine 5,5 m lange Brücke mit 3 m Fortsetzung aus der
+// Flucht ein 4-m-Stück in Münster-Roxel aus Runde 2 in Runde 1.) Ein
+// zweifelhaftes Stück hinter einem Baum (zweifel) ist ganz so gesehen – für
+// es zählt seine Länge; es ist ohnehin nie sicherer als zweifelMax.
 function bewerteHecke(hk, r, E) {
-  let s = linear(hk.laenge, 3, 0.45, 10, 0.85);
+  const laenge = hk.zweifel ? hk.laenge : Math.min(hk.laenge, hk.gemessenLaenge ?? hk.laenge);
+  let s = linear(laenge, 3, 0.45, 10, 0.85);
   if (hk.breite > 2.5) s *= 0.85;
   if (hk.breite < 0.75) s *= 0.8;
   if (hk.streuung > 0.3 * hk.hoehe) s *= 0.85;
@@ -1634,6 +2071,11 @@ function bewerteHecke(hk, r, E) {
   // Autoförmig (siehe verfolgeHecken): eine kurze geschnittene Hecke – oder
   // ein geparktes Auto. Das entscheidet die Nutzerin, darum nie in Runde 1.
   if (hk.auto) s = Math.min(s, E.zweifelMax);
+  // Zweifelhaft (siehe verfolgeHecken, folge): ein Stück hinter einem Baum,
+  // das überwiegend nur von der Gartenseite zu sehen ist – eine Hecke vor
+  // Sträuchern des Nachbarn oder die Kante eines Carports, der Rand einer
+  // Krone, ein niedriges Auto. Auch das entscheidet die Nutzerin.
+  if (hk.zweifel) s = Math.min(s, E.zweifelMax);
   const seite = hk.mitte > 0.5 ? "innen" : hk.mitte < -0.5 ? "aussen" : "grenze";
   return { sicherheit: runde(begrenze(s, 0, 0.95), 0.01), seite };
 }
@@ -1752,7 +2194,7 @@ function hoehenlinie(zellen, schwelle, r) {
   return best ? { ring: best, flaeche: bestFl } : null;
 }
 
-function pruefeHaeuschen(fund, r, E) {
+function pruefeHaeuschen(fund, r, E, auchNachbar = false) {
   const { w, h, z, H } = r;
   if (fund.length * z * z < 1.5) return null;
   // Höhe und Dach aus dem Kern des Funds (ohne den weichen Rand). Als Höhe
@@ -1777,7 +2219,7 @@ function pruefeHaeuschen(fund, r, E) {
   }
   const cx = sx / linie.ring.length, cy = sy / linie.ring.length;
   const mk = Math.floor(cy) * w + Math.floor(cx);
-  if (!r.imGrund[mk]) return null; // Mitte beim Nachbarn
+  if (!r.imGrund[mk] && !auchNachbar) return null; // Mitte beim Nachbarn
   const rechteck = mindestRechteck(huelle(linie.ring));
   if (!rechteck) return null;
   const fuellung = linie.flaeche / rechteck.flaeche;
@@ -1800,14 +2242,16 @@ function pruefeHaeuschen(fund, r, E) {
   return { zellen, flaeche, cx, cy, rechteck, fuellung, laenge, breite, dach, hoehe, plateau, angebaut };
 }
 
-function findeGartenhaeuser(r, E) {
+// auchNachbar: auch Häuschen, deren Mitte beim Nachbarn liegt (nur für die
+// Brücke einer Hecke, siehe erkenne – vorgeschlagen werden sie nicht).
+function findeGartenhaeuser(r, E, auchNachbar = false) {
   const { w, h, N, H, gueltig } = r;
   const m = new Uint8Array(N);
   for (let k = 0; k < N; k++)
     m[k] = gueltig[k] && H[k] >= E.hausMinHoehe && H[k] <= E.hausMaxHoehe && r.abstandHaus[k] >= E.hausAbstandKataster && r.randAbstand[k] > -3 ? 1 : 0;
   const funde = [];
   for (const zellen of flecken(oeffne(m, w, h, 1), w, h)) {
-    let f = pruefeHaeuschen(zellen, r, E);
+    let f = pruefeHaeuschen(zellen, r, E, auchNachbar);
     if (f && bewerteHaeuschen(f, r).sicherheit >= E.minSicherheit) {
       funde.push(f);
       continue;
@@ -1817,7 +2261,7 @@ function findeGartenhaeuser(r, E) {
       const teil = new Uint8Array(N);
       for (const k of zellen) teil[k] = 1;
       for (const z2 of flecken(oeffne(teil, w, h, 2), w, h)) {
-        f = pruefeHaeuschen(z2, r, E);
+        f = pruefeHaeuschen(z2, r, E, auchNachbar);
         if (f) funde.push(f);
       }
     }
@@ -1922,7 +2366,27 @@ export function erkenne(eingabe, einstellungen = {}) {
 
   // --- Rechnen ---
   const { baeume: roh, lab } = findeBaeume(r, E);
-  const heckenRoh = findeHecken(r, E);
+  // Eine „Krone“, die ein Dach ist, trägt keine Hecke über sich hinweg (siehe
+  // verfolgeHecken, Schritt 2b): Ihre höchste Stelle liegt auf einem
+  // Häuschen-Fund, der als Gartenhaus gemeldet würde (mindestens
+  // minSicherheit) – auch einem mit der Mitte beim Nachbarn. Ein Schuppen mit
+  // Satteldach ohne Eintrag im Kataster ist im Höhenmodell nicht flach, und
+  // zwischen zwei Stücken Hecke an der Grenze wurde er sonst zum „Baum“ der
+  // Brücke – die Hecke lief mitten durch ihn oder an seiner Traufe entlang,
+  // und sein Vorschlag als Gartenhaus fiel weg. (Gefragt wird nach der
+  // höchsten Stelle, nicht nur nach Zellen: Ein echter Baum ragt über ein
+  // flaches Gebüsch oder einen Schuppen neben ihm hinaus, auch wenn seine
+  // Krone dorthin reicht. Und nach jedem Fund, der gemeldet würde, nicht nur
+  // nach sicheren: Unter leichtem Messrauschen ist ein Schuppen mal sicherer,
+  // mal weniger sicher – auf die Brücke über ein Dach zu verzichten, kostet
+  // dagegen wenig.)
+  const dachKronen = new Set();
+  for (const f of findeGartenhaeuser(r, E, true)) {
+    if (bewerteHaeuschen(f, r).sicherheit < E.minSicherheit) continue;
+    const zellen = new Set(f.zellen);
+    for (const b of roh) if (zellen.has(b.spitzeK)) dachKronen.add(b.L);
+  }
+  const heckenRoh = findeHecken(r, E, roh.filter((b) => !dachKronen.has(b.L)));
   const haeuschenRoh = findeGartenhaeuser(r, E);
 
   // --- Bewerten ---
