@@ -122,3 +122,8 @@ Die ursprünglichen Funde:
 - Schritt 4 (claude/wip-schritt4): Bauplan (a364775), C1 analysebild.js + C4 umriss.js
   (18ab793). C2+C3 war mitten in der Arbeit, Teilstand auf claude/wip-schritt4-teilstand
   (ef5cd4a) – läuft weiter, danach C5+C6, zwei Prüfungen, Behebung.
+- 12:00 UTC: Schritt 3 Vorbereitung abgeschlossen (Bauplan nach Prüfung: b19dd3e, 11 Funde
+  übernommen, 4 angepasst). Neue Fragen: F3 „Ø“ überall (Empfehlung ja; der Nutzerin schon
+  als eigene Entscheidung „Ø“ mitgeteilt), F4 Testseite auf der Live-Adresse für die
+  Zurück-Wischgeste (Empfehlung ja – noch fragen). Bau D1–D7 (nur neue Dateien) läuft als
+  Ablauf schritt3-bausteine-d, Zwischenstände auf claude/wip-schritt3.
