@@ -1,0 +1,83 @@
+erkannt   m01-offen-eigene-summe – „noch offen“ aus eigener Summe statt aus der Bilanz
+          plandaten: ERGEBNIS: 125 von 127 Prüfungen bestanden · in allen 35 Gärten des Bauplans: Grundstücksfläche, „noch offen“ in m² und % genau wie die Flächenbilanz des Edit | … ebenso in den 17 weiteren Beispielgärten (leer, nur Gebäude, zwei Flurstücke, riesig, Aachen, Höxter …)  -> Pro
+          planblatt: ERGEBNIS: 99 von 100 Prüfungen bestanden · riesig (200 m × 200 m, 1000 Objekte), eingepasst wie am iPhone 13 (1.51 px/m): Skizze höchstens 800 ms  -> 906 ms
+erkannt   m02-antippen-groesstes – Antippen: bei Flächen gewinnt das größte statt des kleinsten
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 99 von 100 Prüfungen bestanden · riesig (200 m × 200 m, 1000 Objekte), eingepasst wie am iPhone 13 (1.51 px/m): Skizze höchstens 800 ms  -> 963 ms
+erkannt   m03-nordwinkel-vorzeichen – Drehung in die falsche Richtung
+          plandaten: ERGEBNIS: 123 von 127 Prüfungen bestanden · Westrand 1 (Aachen): Drehwinkel 2,26° ± 0,02°  -> -2.260° | … ein Punkt 100 m geografisch nördlich der Mitte liegt genau darüber (|Δx| ≤ 0,01 m); die Mitte ist (0, 0)  -> Δx
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+ÜBERLEBT  m04-umgebung-150m – Objekte bis 150 m weit weg kommen aufs Blatt (statt 15 m)
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+erkannt   m05-linie-mitte-statt-rand – Antippen: Abstand zur Mittellinie statt zum gezeichneten Rand
+          plandaten: ERGEBNIS: 124 von 127 Prüfungen bestanden · … bei 8 px/m: 9 px neben dem Rand der 0,8 m breiten Hecke (auf Rasen) → Hecke, 11 px → Rasen  -> rasen / rasen | bei 40 px/m: Baum auf Rasen → Baum; 3 px neben dem Zaun auf dem Beet → Zaun; 6 px → Beet; 8 px neben dem Zaun auf
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+erkannt   m06-stapel-groesseres-oben – Stapelfolge: bei gleichem Rang das größere oben
+          plandaten: ERGEBNIS: 126 von 127 Prüfungen bestanden · bei gleichem Rang liegt das kleinere oben (Gemüsebeet 32 m², Staudenbeet 14 m², Kräuterbeet 6 m²)  -> Kräuterbeet
+          planblatt: ERGEBNIS: 98 von 100 Prüfungen bestanden · skizze: große Flächen bei 80 px/m mit Schraffur-Muster – die Gruppe des Stellplatzes ist gleich, ob vorher schon  | sauber: große Flächen bei 80 px/m mit Schraffur-Muster – die Gruppe des Stellplatzes ist gleich, ob vorher schon 
+ÜBERLEBT  m07-rahmen-nicht-begrenzt – Rahmen nicht auf die Umgebung begrenzt
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+erkannt   m08-prozent-gerundet – Prozent selbst gerundet statt aus der Bilanz
+          plandaten: ERGEBNIS: 126 von 127 Prüfungen bestanden · in allen 35 Gärten des Bauplans: Grundstücksfläche, „noch offen“ in m² und % genau wie die Flächenbilanz des Edit
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+erkannt   m09-hoehe-etwa-vertauscht – Steckbrief: „etwa“ bei selbst eingezeichneter Höhe
+          plandaten: ERGEBNIS: 122 von 127 Prüfungen bestanden · Nachbarbaum aus dem Höhenmodell: Krone Ø 7,2 m, „Höhe etwa 12 m“, sein Satz, Herkunft mit Stand  -> {"titel":"Nac | eigener Baum aus dem Höhenmodell: „Höhe etwa 9,5 m“  -> [["Krone","Ø 5,2 m"],["Höhe","9,5 m"],["Herkunft","aus de
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+erkannt   m10-kurzname-20 – Name auf 20 statt 19 Zeichen + „…“ gekürzt
+          plandaten: ERGEBNIS: 122 von 127 Prüfungen bestanden · ein langer Name wird gekürzt („Kräuterspirale am S… · 12 m²“), der Name mit Flagge, Familie und Daumen bleibt gan | ein Name mit 25 Zeichen: die ersten 19 + „…“  -> ABCDEFGHIJKLMNOPQRST…
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+erkannt   m11-schnellweg-akzente – Schnellweg auch für Akzente zum Aufsetzen (U+0300…)
+          plandaten: ERGEBNIS: 126 von 127 Prüfungen bestanden · beschriftung.js liefert für 17 Namen (mit Emojis, Flaggen, Familie, Hautfarbe, Akzent zum Aufsetzen) und 27 Zahle
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+ÜBERLEBT  m12-seitenlaengen-innen – Seitenlängen innen statt außen
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+ÜBERLEBT  m13-emoji-halb-so-breit – Emoji nur 0,6 statt 1,2 Schriftgrößen breit geschätzt
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+ÜBERLEBT  m14-textkasten-niedrig – Kasten der Skizzen-Schrift nur halb so hoch
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+erkannt   m15-kein-zuschlag – Textbreite ohne Zuschlag und 15 % schmaler
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 99 von 100 Prüfungen bestanden · ein Emoji wird geschätzt: 1,2 Schriftgrößen – auch Flagge, Familie und Daumen mit Hautfarbe (je ein ganzes Zeiche
+erkannt   m16-grundstueck-unten – Grundstück unter statt über den Objekten
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 99 von 100 Prüfungen bestanden · riesig (200 m × 200 m, 1000 Objekte), eingepasst wie am iPhone 13 (1.51 px/m): Skizze höchstens 800 ms  -> 876 ms
+ÜBERLEBT  m17-offen-oben – „noch offen“ über statt unter den Objekten
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+erkannt   m18-zufall-nach-reihenfolge – Zufall je Objekt hängt von der Reihenfolge im Bild ab
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 96 von 100 Prüfungen bestanden · gleiche Ansicht verschoben (gleicher Maßstab, je neu gerechnet): jede Objekt-Gruppe und das Grundstück Strich für | skizze: große Flächen bei 80 px/m mit Schraffur-Muster – die Gruppe des Stellplatzes ist gleich, ob vorher schon 
+erkannt   m19-kulisse-halb – Kulisse wird nur halb so weit gemalt
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 98 von 100 Prüfungen bestanden · jedes Objekt im Bild (+120 px Kulisse) hat eine Gruppe data-id – 76 hineingezoomte Ansichten, 1238-mal im Bild  - | Papier, Körnung und beide Filterbereiche (Papier, Buntstift) decken das ganze SVG samt Kulisse  -> {"papier":[-16
+erkannt   m20-abstand-0 – Etiketten ohne 2 px Abstand
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 98 von 100 Prüfungen bestanden · keine Überdeckung (mindestens 2 px Abstand) – 1672 Etiketten und 546 Seitenlängen in 198 Zeichnungen  -> Probeweg | … Sauber höchstens 600 ms  -> 630 ms (langsamster 633 ms)
+erkannt   m21-nachbarbaum-durchgezogen – Nachbarbaum ohne gestrichelten Umriss
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 99 von 100 Prüfungen bestanden · gestrichelter Umriss (stroke-dasharray) – ein eigener Baum hat keinen  -> Probeweg 5 (Beispielgarten) skizze beis
+erkannt   m22-vereinfacht-1pxm – vereinfacht erst unter 1 px/m
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 98 von 100 Prüfungen bestanden · riesig eingepasst (1.51 px/m, unter 3), skizze: keine Streupunkte, Blüten, Halme und Splitt-Körner im SVG  -> pb- | riesig eingepasst (1.51 px/m, unter 3), sauber: keine Streupunkte, Blüten, Halme und Splitt-Körner im SVG  -> pb-
+erkannt   m23-einpassen-ohne-rand – Einpassen ohne den Rand für die Seitenlängen
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 99 von 100 Prüfungen bestanden · Einpassen: der Rahmen des Plans liegt mit 26 px Rand im freien Bereich, höchstens 60 px/m  -> 10.79 px/m
+erkannt   m24-speicher-ohne-massstab – Zwischenspeicher vergisst den Maßstab
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 99 von 100 Prüfungen bestanden · … in einem anderen Maßstab werden die Etiketten neu gesetzt (etikettenBehalten gilt dann nicht)
+erkannt   m25-offen-sauber-papier – „noch offen“ in Sauber in Papierfarbe
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 99 von 100 Prüfungen bestanden · Sauber: Füllung #e3e6ea (wie „Noch offen“ in der Flächenbilanz), ohne Rand
+erkannt   m26-ueber-den-rand-ueberall – Etikett über den Rand hinaus ohne Prüfung, worauf es steht
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 99 von 100 Prüfungen bestanden · ein Etikett außerhalb seines Objekts liegt nur auf Rasen, „noch offen“ oder Papier (Zäune darf es kreuzen) – 811 
+erkannt   m27-seitenlaenge-1m-statt-meter – Seitenlänge aus den Bildpunkten mit falschem Maßstab
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 99 von 100 Prüfungen bestanden · Seitenlängen des Grundstücks: 24 m, 24,6 m, 32 m, 33 m (Lindenweg 7)  -> 24,5 m, 33,7 m, 25,1 m, 32,6 m
+
+27 Mutanten, 6 überlebt (beide Einheitstests grün trotz Fehler)

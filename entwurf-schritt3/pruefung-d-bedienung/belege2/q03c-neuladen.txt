@@ -1,0 +1,14 @@
+== iPhone 13: Start {"adresse":"/tests/planansicht-seite.html","laenge":3,"eintrag":false,"blatt":false}
+iPhone 13: Blatt offen {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":true}
+iPhone 13: nach dem Neuladen {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":false}
+iPhone 13: wieder geöffnet {"adresse":"/tests/planansicht-seite.html","laenge":5,"eintrag":true,"blatt":true}
+iPhone 13: mit „‹ Zurück“ geschlossen {"adresse":"/tests/planansicht-seite.html","laenge":5,"eintrag":true,"blatt":false}
+iPhone 13: einmal „Zurück“ des Browsers {"adresse":"/tests/planansicht-seite.html","laenge":5,"eintrag":false,"blatt":false}
+iPhone 13: noch einmal „Zurück“ {"adresse":"/tests/daten/","laenge":5,"eintrag":false,"blatt":false}
+== Rechner 1280 × 800: Start {"adresse":"/tests/planansicht-seite.html","laenge":3,"eintrag":false,"blatt":false}
+Rechner 1280 × 800: Blatt offen {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":true}
+Rechner 1280 × 800: nach dem Neuladen {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":false}
+Rechner 1280 × 800: wieder geöffnet {"adresse":"/tests/planansicht-seite.html","laenge":5,"eintrag":true,"blatt":true}
+Rechner 1280 × 800: mit „‹ Zurück“ geschlossen {"adresse":"/tests/planansicht-seite.html","laenge":5,"eintrag":true,"blatt":false}
+Rechner 1280 × 800: einmal „Zurück“ des Browsers {"adresse":"/tests/planansicht-seite.html","laenge":5,"eintrag":false,"blatt":false}
+Rechner 1280 × 800: noch einmal „Zurück“ {"adresse":"/tests/daten/","laenge":5,"eintrag":false,"blatt":false}

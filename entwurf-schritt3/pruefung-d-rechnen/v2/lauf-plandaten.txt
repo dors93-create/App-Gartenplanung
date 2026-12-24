@@ -1,0 +1,169 @@
+
+--- P1 Zahlen wie die Flächenbilanz ---
+OK     in allen 35 Gärten des Bauplans: Grundstücksfläche, „noch offen“ in m² und % genau wie die Flächenbilanz des Editors
+OK     … ebenso in den 17 weiteren Beispielgärten (leer, nur Gebäude, zwei Flurstücke, riesig, Aachen, Höxter …)
+OK     Gegenprobe: mit einer eigenen Summe statt der Zahl der Bilanz lägen Gärten um 1 m² daneben (der Bauplan maß 6 von 35) – die Prüfung oben ist also scharf  -> 6 von 35: erzeugt 42×56 m (16) 1246 statt 1247 m²; erzeugt 44×32 m (22) 797 statt 798 m²; erzeugt 39×42 m (27) 945 statt 944 m²; erzeugt 34×52 m (32) 931 statt 932 m²; erzeugt 36×28 m (38) 590 statt 589 m²; erzeugt 43×39 m (39) 1003 statt 1002 m²
+OK     Beispielgarten Probeweg 5: 836 m², noch offen 141 m² = 17 % (die Zahlen des Bauplans)  -> 836 m², 141 m², 17 %
+OK     mit Rest-Rasen: nichts offen – 0 m², 0 %, keine Form
+OK     Bäume und Linien wie in der Flächenbilanz (2 eigene Bäume, 2 Nachbarbäume; Hecke und Zaun mit ihren Längen)  -> 2 / 2 · [["hecke","26.70"],["zaun","46.20"]]
+
+--- P2 Garten unverändert, nichts gespeichert ---
+OK     alle 52 Gärten: nach planAusGarten Zeichen für Zeichen wie vorher
+OK     der Speicher des Browsers wurde nie beschrieben (localStorage)  -> 0
+
+--- P3 Rest-Rasen mit Löchern ---
+OK     Lochweg 1 (301 Objekte): der Rest-Rasen ist eine Form mit Löchern (100), seine Fläche genau objektFlaeche (messen.js)  -> 8425.00 gegen 8425.00 m²
+OK     … auf dem Blatt (gedreht, in Blattmetern) nachgemessen dieselbe Fläche (± 0,01 m²)  -> 8425.000 m²
+OK     Hofweg 2 (zwei Flurstücke, Rest-Rasen): der Rest-Rasen ist eine Form mit Löchern (5), seine Fläche genau objektFlaeche (messen.js)  -> 6735.00 gegen 6735.00 m²
+OK     … auf dem Blatt (gedreht, in Blattmetern) nachgemessen dieselbe Fläche (± 0,01 m²)  -> 6735.005 m²
+OK     riesig (1000 Objekte): der Rest-Rasen ist eine Form mit Löchern (222), seine Fläche genau objektFlaeche (messen.js)  -> 38251.69 gegen 38251.69 m²
+OK     … auf dem Blatt (gedreht, in Blattmetern) nachgemessen dieselbe Fläche (± 0,01 m²)  -> 38251.689 m²
+OK     Lochweg 1: 301 Objekte auf dem Blatt, der Rest-Rasen hat genau 100 Löcher (die 100 Beete und Terrassen) und liegt ganz unten  -> 301 Objekte, 1 Vieleck(e), 101 Ringe
+
+--- P4 über Kreuz gezeichnete Fläche ---
+OK     in ihre zwei Schleifen zerlegt (wie der Editor sie füllt), Fläche = objektFlaeche = 50 m² (nicht 0)  -> 2 Schleifen, 50.000 m²
+OK     … ihr Etikett nennt die ganze Fläche: „Beet · 50 m²“  -> Beet · 50 m²
+
+--- P5 Gärten von früher ---
+OK     genau ein Rest-Rasen auf dem Blatt (der erste; der zweite gehört ohnehin dazu) – wie beim Öffnen im Editor  -> alt-1 (Rest)
+OK     … gespeichert wird nichts: der Garten ist unverändert, der Speicher unberührt
+OK     … die Zahlen wie in der Flächenbilanz des Editors für diesen Garten  -> 460 m², offen 0 m²
+OK     veralteter Rest-Rasen: auf aktuellem Stand gerechnet (er spart die Terrasse an ihrer neuen Stelle aus, weiter 412 m²)  -> 412.00 m²
+
+--- P6 Garten ohne Umriss ---
+OK     ein übernommener alter Plan ohne Umriss des Flurstücks: { fehler: "kein-umriss" } – sonst nichts  -> {"fehler":"kein-umriss"}
+OK     … auch wenn nur eines von zwei Flurstücken keinen Umriss hat
+OK     ein Garten mit Umriss hat kein Feld „fehler“
+
+--- P7 Vorschläge ---
+OK     vorschlaegeOffen = 4  -> 4
+OK     kein Vorschlag unter den Objekten: genau die 5 Objekte des Gartens, keins mit der Kennung eines Vorschlags  -> vorschlaege-4, vorschlaege-3, vorschlaege-2, vorschlaege-1, vorschlaege-5
+OK     … und die Zahlen wie ohne Vorschläge (die Bilanz bekommt sie nicht zu sehen)
+OK     ein Garten ohne Vorschläge: vorschlaegeOffen = 0
+
+--- P8 Objekte weit weg ---
+OK     ein Baum 5 km weg: nicht auf dem Blatt, aber gezählt (ausserhalb = 1)  -> 1, beet
+OK     Rahmen höchstens Grundstück + 15 m + 1 m je Seite (der Baum zieht ihn nicht weg)  -> {"x1":-16.09,"y1":-11.14,"x2":16.09,"y2":11.14}
+OK     fussVon nennt ihn: „1 Objekt liegt weit außerhalb des Grundstücks und ist nicht gezeichnet.“  -> ["Grundstück 600 m² · geändert am 20.12.2026","1 Objekt liegt weit außerhalb des Grundstücks und ist nicht gezeichnet."]
+OK     mit 3 solchen Objekten die Mehrzahl: „3 Objekte liegen weit außerhalb des Grundstücks und sind nicht gezeichnet.“  -> ["Grundstück 600 m² · geändert am 20.12.2026","3 Objekte liegen weit außerhalb des Grundstücks und sind nicht gezeichnet."]
+OK     … auch ein Beet bei 89° West: gezählt (2), keine kaputten Zahlen im Rahmen  -> 2
+OK     ohne solche Objekte steht im Fuß nur die erste Zeile
+OK     ein Nachbarbaum, der hereinragt, zieht den Rahmen bis über seine Krone (+1 m)  -> 16.49 gegen 15.49 + 1
+
+--- P9 Nachbarbaum ---
+OK     Name „Nachbarbaum“, Rang 4,5 (bis Schritt 2 aus STANDARD.ersatzTypen)  -> Nachbarbaum 4.5, Nachbarbaum 4.5
+OK     liegt unter den eigenen Bäumen, über Haus und Beeten  -> rasen rasen beet beet beet terrasse stellplatz weg weg pool haus garage gartenhaus ueberdachung gewaechshaus nachbarbaum nachbarbaum baum baum hecke hecke zaun zaun
+OK     Stapelfolge sonst wie auf der Karte: Rasen unten, Beete, Beläge, Pool, Gebäude, Bäume, Linien oben  -> rasen rasen beet beet beet terrasse stellplatz weg weg pool haus garage gartenhaus ueberdachung gewaechshaus nachbarbaum nachbarbaum baum baum hecke hecke zaun zaun
+OK     bei gleichem Rang liegt das kleinere oben (Gemüsebeet 32 m², Staudenbeet 14 m², Kräuterbeet 6 m²)  -> Gemüsebeet 32.0, Staudenbeet 14.4, Kräuterbeet 6.0
+OK     ein Nachbarbaum ist ein Kreis (Art aus STANDARD.ersatzTypen bzw. typen.js)
+
+--- P10 Norden oben ---
+OK     Westrand 1 (Aachen): Drehwinkel 2,26° ± 0,02°  -> 2.260°
+OK     … ein Punkt 100 m geografisch nördlich der Mitte liegt genau darüber (|Δx| ≤ 0,01 m); die Mitte ist (0, 0)  -> Δx 0.0000 m, Δy 100.012 m
+OK     … gedreht gegen den Uhrzeigersinn: die Südgrenze (im Messnetz genau nach Osten) steigt auf dem Blatt um den Drehwinkel  -> 2.2598°
+OK     … Seitenlängen des Grundstücks wie ungedreht (± 1 mm), Fläche wie ungedreht (± 0,01 m²)  -> 30.000 / 20.000 / 30.000 / 20.000 m, 600.000 m²
+OK     … Haus und Zaun: Fläche und Länge auf dem Blatt wie gemessen (messen.js, ± 0,01 m² bzw. 1 mm)  -> 80.000 / 80.000 m², 29.600 / 29.600 m
+OK     Ostrand 1 (Höxter): Drehwinkel -0,3° ± 0,02°  -> -0.301°
+OK     … ein Punkt 100 m geografisch nördlich der Mitte liegt genau darüber (|Δx| ≤ 0,01 m); die Mitte ist (0, 0)  -> Δx -0.0000 m, Δy 99.961 m
+OK     … gedreht gegen den Uhrzeigersinn: die Südgrenze (im Messnetz genau nach Osten) steigt auf dem Blatt um den Drehwinkel  -> -0.3013°
+OK     … Seitenlängen des Grundstücks wie ungedreht (± 1 mm), Fläche wie ungedreht (± 0,01 m²)  -> 30.000 / 20.000 / 30.000 / 20.000 m, 600.000 m²
+OK     … Haus und Zaun: Fläche und Länge auf dem Blatt wie gemessen (messen.js, ± 0,01 m² bzw. 1 mm)  -> 80.000 / 80.000 m², 29.600 / 29.600 m
+OK     gedrehtes L-Haus: Fläche 108 m² und Umfang 48 m wie gezeichnet (± 0,01)  -> 108.000 m², 48.000 m
+OK     … blattPunkt rechnet einen Punkt genau so um wie planAusGarten (die Ecke des Hauses liegt auf dem Nanometer gleich)
+OK     nachUtm in plandaten.js: als VORLÄUFIG markiert und dieselbe Rechnung wie in messen.js (bis E2)
+
+--- P11 Antippen (Regel des Editors) ---
+OK     bei 8 px/m: Baum auf Rasen → Baum; 3 px neben dem Zaun auf dem Beet → Zaun; 6 px → Beet; 8 px neben dem Zaun auf Rasen → Zaun; 12 px → Rasen; offener Rest → offen; außerhalb → nichts  -> {"Baum auf Rasen":"baum","3 px neben dem Zaun auf dem Beet":"zaun","6 px neben dem Zaun auf dem Beet":"beet","8 px neben dem Zaun auf Rasen":"zaun","12 px neben dem Zaun auf Rasen":"rasen","auf dem offenen Rest":"offen","außerhalb":null}
+OK     … bei 8 px/m: 9 px neben dem Rand der 0,8 m breiten Hecke (auf Rasen) → Hecke, 11 px → Rasen  -> hecke / rasen
+OK     bei 40 px/m: Baum auf Rasen → Baum; 3 px neben dem Zaun auf dem Beet → Zaun; 6 px → Beet; 8 px neben dem Zaun auf Rasen → Zaun; 12 px → Rasen; offener Rest → offen; außerhalb → nichts  -> {"Baum auf Rasen":"baum","3 px neben dem Zaun auf dem Beet":"zaun","6 px neben dem Zaun auf dem Beet":"beet","8 px neben dem Zaun auf Rasen":"zaun","12 px neben dem Zaun auf Rasen":"rasen","auf dem offenen Rest":"offen","außerhalb":null}
+OK     … bei 40 px/m: 9 px neben dem Rand der 0,8 m breiten Hecke (auf Rasen) → Hecke, 11 px → Rasen  -> hecke / rasen
+OK     der offene Rest kommt als { offen: true } mit der Zahl der Flächenbilanz  -> {"offen":true,"flaeche":492}
+OK     ein Tipp ohne Zahlen (NaN) liefert nichts – kein Absturz
+
+--- P12 Texte der Etiketten ---
+OK     „Terrasse · 28 m²“, „Kräuterbeet · 12 m²“, „Ø 6 m“, „Apfelbaum · Ø 6 m“, „Nachbarbaum · Ø 7 m“, „Zaun · 32,1 m“, „Rasen · 412 m²“ (dazu Hecke und Weg)  -> {"terrasse":"Terrasse · 28 m²","kraeuter":"Kräuterbeet · 12 m²","baum":"Ø 6 m","apfel":"Apfelbaum · Ø 6 m","nachbar":"Nachbarbaum · Ø 7 m","zaun":"Zaun · 32,1 m","rest":"Rasen · 412 m²","thuja":"Thujahecke · 9 m","weg":"Weg · 8 m²"}
+OK     der noch offene Rest: „noch offen · 141 m²“ (die Zahl der Flächenbilanz)  -> noch offen · 141 m²
+OK     Gebäude ohne Namen mit ihrem Typ („Garage · 33 m²“), mit Namen der Name („Scheune · 252 m²“)
+OK     Länge und Fläche gemessen wie im Editor (linienLaenge, objektFlaeche aus messen.js)
+OK     ein langer Name wird gekürzt („Kräuterspirale am S… · 12 m²“), der Name mit Flagge, Familie und Daumen bleibt ganz  -> Kräuterspirale am S… · 12 m² | 🇩🇪 👨‍👩‍👧 👍🏽 Beet · 32 m²
+OK     Durchmesser: jedes Baum-Etikett und jede Zeile „Krone“ mit „Ø“ (STANDARD.durchmesser), nirgends „⌀“ (8543 Texte)  -> 1608 Kreise
+
+--- Vorbereitung Z6 – Zeichen der Etiketten und Tabelle der Schriftbreiten ---
+OK     Tabelle mit den Schnitten caveat400/500/700 und geist400/500/600  -> caveat400, caveat500, caveat700, geist400, geist500, geist600
+OK     jedes Zeichen aller Etiketten aller Beispielgärten (30695) steht in jedem Schnitt der Tabelle oder ist ein Emoji – auch mit Flagge, Familie und Daumen mit Hautfarbe
+OK     „Ø“, „²“, „·“, „…“, „–“, „„“, „““, Umlaute und ß stehen in jedem Schnitt; „⌀“ in keinem (es fehlt beiden Schriften)
+OK     Zeichen und Breiten passen zueinander (je Zeichen eine Zahl über 0, kein Zeichen doppelt)
+OK     die Tabelle ist aus den installierten Schriften erzeugt (sonst: node werkzeuge/schriftmasse-erzeugen.cjs)  -> @fontsource-variable/caveat 5.3.1 (installiert 5.3.1), @fontsource-variable/geist 5.2.9 (installiert 5.2.9)
+
+--- P13 Beschriftung wie im Editor ---
+OK     ein Name mit 25 Zeichen: die ersten 19 + „…“  -> ABCDEFGHIJKLMNOPQRS…
+OK     20 Zeichen bleiben ganz, 21 werden gekürzt (ETIKETT_NAME_MAX = 20)
+OK     Flagge, Familie und Daumen mit Hautfarbe sind je EIN Zeichen  -> ["🇩🇪"," ","👨‍👩‍👧"," ","👍🏽"," ","B","e","e","t"]
+OK     … beim Kürzen wird keine Flagge zerschnitten (25 Flaggen → 19 + „…“)
+OK     fMeter(6.44) = „6,4 m“, fQm(1234.4) = „1.234 m²“  -> 6,4 m | 1.234 m²
+OK     die Regeln im Editor gefunden (ETIKETT_NAME_MAX, ganzeZeichen, kurzName, fMeter, fQm)
+OK     beschriftung.js liefert für 17 Namen (mit Emojis, Flaggen, Familie, Hautfarbe, Akzent zum Aufsetzen) und 27 Zahlen genau dasselbe wie der Editor
+
+--- P14 Steckbrief ---
+OK     Gebäude aus dem Kataster: Fläche, „aus dem Kataster (Stand 15.10.2024)“, „Im Kataster: Gebäude zum Parken“  -> {"titel":"Garage","typ":"","zeilen":[["Fläche","33 m²"],["Herkunft","aus dem Kataster (Stand 15.10.2024)"],["Im Kataster","Gebäude zum Parken"]]}
+OK     das Haus ebenso: „Im Kataster: Wohnhaus“  -> [["Fläche","110 m²"],["Herkunft","aus dem Kataster (Stand 15.10.2024)"],["Im Kataster","Wohnhaus"]]
+OK     Nachbarbaum aus dem Höhenmodell: Krone Ø 7,2 m, „Höhe etwa 12 m“, sein Satz, Herkunft mit Stand  -> {"titel":"Nachbarbaum","typ":"","zeilen":[["Krone","Ø 7,2 m"],["Höhe","etwa 12 m"],["","Der Stamm steht beim Nachbarn, die Krone ragt herein."],["Herkunft","aus dem Höhenmodell (Stand 29.06.2024)"]]}
+OK     eigener Baum aus dem Höhenmodell: „Höhe etwa 9,5 m“  -> [["Krone","Ø 5,2 m"],["Höhe","etwa 9,5 m"],["Herkunft","aus dem Höhenmodell (Stand 29.06.2024)"]]
+OK     Hecke: Länge, Höhe und Breite  -> [["Länge","21 m"],["Höhe","etwa 1,8 m"],["Breite","0,9 m"],["Herkunft","aus dem Höhenmodell (Stand 29.06.2024)"]]
+OK     benannte Hecke, selbst eingezeichnet: Titel = Name, darunter der Typ; Höhe ohne „etwa“  -> {"titel":"Ligusterhecke","typ":"Hecke","zeilen":[["Länge","5,7 m"],["Höhe","1 m"],["Breite","0,6 m"],["Herkunft","selbst eingezeichnet"]]}
+OK     Gartenhaus: „Höhe (Dach)“  -> [["Fläche","18 m²"],["Höhe (Dach)","etwa 2,6 m"],["Herkunft","aus dem Höhenmodell (Stand 29.06.2024)"]]
+OK     Apfelbaum: Titel Apfelbaum, Typ Baum, Krone Ø 5 m, selbst eingezeichnet  -> {"titel":"Apfelbaum","typ":"Baum","zeilen":[["Krone","Ø 5 m"],["Herkunft","selbst eingezeichnet"]]}
+OK     Rest-Rasen: Fläche (gemessen wie im Editor) und sein Satz – keine Herkunft (seine Form rechnet die App)  -> {"titel":"Rasen","typ":"","zeilen":[["Fläche","6.735 m²"],["","Füllt den freien Rest des Grundstücks und passt sich selbst an."]]}
+OK     noch offen: Fläche (wie die Bilanz) und sein Satz  -> {"titel":"Noch offen","typ":"","zeilen":[["Fläche","141 m²"],["","Hier ist noch nichts eingezeichnet."]]}
+OK     Herkunft: „… (Stand 29.06.2024, grobe Höhen)“, „aus dem Luftbild (Stand 27.02.2026)“, ohne Stand nur „aus dem Kataster“  -> ["aus dem Höhenmodell (Stand 29.06.2024, grobe Höhen)","aus dem Luftbild (Stand 27.02.2026)","aus dem Kataster","aus dem Höhenmodell (grobe Höhen)","selbst eingezeichnet"]
+OK     ohne Treffer kein Steckbrief (null)
+
+--- P15 Legende ---
+OK     nur die vorkommenden Typen, in der festen Folge, dann „noch offen“ und „Grundstück (amtlich)“  -> haus, garage, ueberdachung, gartenhaus, gewaechshaus, stellplatz, terrasse, weg, pool, beet, rasen, baum, nachbarbaum, hecke, zaun, offen, grundstueck
+OK     … die Folge ist STANDARD.legendeFolge, die Texte sind die Typnamen
+OK     … mit der Art jedes Eintrags (für sein Symbol)
+OK     ist nichts offen (Rest-Rasen), fehlt „noch offen“  -> haus, garage, gewaechshaus, stellplatz, terrasse, weg, pool, beet, rasen, baum, nachbarbaum, hecke, zaun, grundstueck
+OK     leerer Garten: nur „noch offen“ und „Grundstück (amtlich)“  -> noch offen, Grundstück (amtlich)
+OK     ein unbekannter Typ aus einer fremden Datei steht hinter den bekannten, unter seinem Namen  -> Beet, teich, noch offen, Grundstück (amtlich)
+OK     Fuß: „Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026“  -> ["Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026"]
+OK     Objekte mit kaputten Zahlen: nicht gezeichnet, gezählt – „1 Objekt ließ sich nicht zeichnen.“ / „2 Objekte ließen sich nicht zeichnen.“  -> 1/2: ["Grundstück 600 m² · geändert am 20.12.2026","2 Objekte ließen sich nicht zeichnen."]
+OK     … ihre Bilanz bleibt die des Gartens ohne sie (nichts scheitert), auch mit 3 kaputten  -> 3, 600 m², offen 576 m²
+OK     Fuß mit beiden Sätzen: erst die kaputten, dann die weit weg  -> ["Grundstück 600 m² · geändert am 20.12.2026","1 Objekt ließ sich nicht zeichnen.","3 Objekte liegen weit außerhalb des Grundstücks und sind nicht gezeichnet."]
+
+--- P16 Kopf und Fuß ---
+OK     Kopf: Titel = Gartenname, Unterzeile „Bestandsplan · 836 m² · 17 % noch offen“  -> {"titel":"Probeweg 5","unterzeile":"Bestandsplan · 836 m² · 17 % noch offen"}
+OK     schmal (unter 360 px): ohne „Bestandsplan · “  -> 836 m² · 17 % noch offen
+OK     leer: „Bestandsplan · 540 m² · noch leer“ (nicht „100 % noch offen“)  -> Bestandsplan · 540 m² · noch leer
+OK     bei 0 % noch offen ohne den Prozent-Teil: „Bestandsplan · 8.094 m²“  -> Bestandsplan · 8.094 m²
+OK     amtliche Fläche nur, wenn sie abweicht: 838 neben 836 – bei 540 neben 540 nicht  -> 838 / null · Grundstück 540 m² · geändert am 18.12.2026
+OK     das Wort „Stand“ steht weder im Kopf noch im Fuß – nur im Steckbrief (für das Datum der Daten)
+OK     das Änderungsdatum wie in „Meine Gärten“ (toLocaleDateString)
+OK     Hinweis auf offene Vorschläge: „4 Vorschläge noch nicht geprüft – nicht im Plan.“; einer: Einzahl; keine: null
+OK     für Vorlese-Programme: „Bestandsplan Probeweg 5: 23 Objekte, 836 m²“; leer „… noch leer, 540 m²“  -> Bestandsplan Probeweg 5: 23 Objekte, 836 m² | Bestandsplan Probeweg 7: noch leer, 540 m²
+
+--- P17 Rechenzeit ---
+OK     groß (95 m × 95 m, 300 Objekte, Rest-Rasen): höchstens 200 ms  -> langsamster 13 ms, Mitte 12 ms
+OK     groß (95 m × 95 m, 300 Objekte, ohne Rest-Rasen): höchstens 200 ms  -> langsamster 10 ms, Mitte 9 ms
+OK     Lochweg 1 (95 m × 95 m, 301 Objekte, 100 Löcher): höchstens 200 ms  -> langsamster 12 ms, Mitte 12 ms
+OK     riesig (200 m × 200 m, 1000 Objekte, Rest-Rasen): höchstens 300 ms  -> langsamster 32 ms, Mitte 25 ms
+OK     … dabei alle 1000 Objekte auf dem Blatt  -> 1000 Objekte
+
+--- P18 STANDARD ---
+OK     alle Werte aus Abschnitt 4.8 vorhanden – genau diese, mit genau diesen Werten
+OK     eingefroren – bis in jede Ebene (auch Listen und innere Objekte)
+OK     … ein Versuch, einen Wert zu ändern, ändert nichts
+OK     Umgebung wie das Höhenmodell (RAND_M in hoehen.js: 15 m), Antippen wie der Editor (LINIEN_TREFFER_PX 10, LINIE_GENAU_PX 4)
+
+--- Weitere Fälle ---
+OK     Häuser der Nachbarn: standardmäßig keine auf dem Blatt und keine in der Legende
+OK     … mitgegeben: das nahe Haus kommt aufs Blatt (das ferne nicht), in die Legende und in den Steckbrief beim Antippen  -> 1 Haus/Häuser
+OK     … und es ändert weder die Zahlen noch den Rahmen
+OK     zwei Flurstücke: zusammen ein Grundstück (ein Vieleck), dazu jedes Flurstück einzeln mit seiner Kennung  -> 1 Vieleck(e), 8094.0 m²
+OK     gezeichnete Breite: Hecke so breit, wie sie ist (0,9 m), ohne Angabe 0,8 m; ein Zaun 0,15 m
+OK     jedes Objekt jedes Plans trägt die Felder aus Abschnitt 3.3 (Kennung, Typ, Art, Typname, Rang, Umriss, Fläche; je Art Form, Mitte und Radius oder Punkte und Länge)
+OK     ein unbekannter Typ heißt, wie er in der Datei steht, und liegt in der Mitte der Stapelfolge (wie im Editor)  -> teich, Rang 2, teich · 24 m²
+OK     ein Typ mit dem Namen einer eingebauten Eigenschaft („constructor“) bleibt ein unbekannter Typ
+OK     ein Garten ganz ohne Liste der Objekte: leer, kein Absturz
+OK     planAusGarten ohne Garten oder ohne Flurstücke: { fehler: "kein-umriss" }
+
+ERGEBNIS: 127 von 127 Prüfungen bestanden

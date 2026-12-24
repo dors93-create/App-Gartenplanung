@@ -1,0 +1,152 @@
+== iPhone 13: Blatt offen (Karten zu):
+- dialog "Planansicht":
+  - 'img "Bestandsplan Probeweg 5: 23 Objekte, 836 m²"': 22 m 38 m 22 m 38 m Ligusterhecke · 5,7 m Hauszugang · 7 m² Gewächshaus · 9 m² Gartenteich · 14 m² Gartenweg · 18 m² Garage · 33 m² Einfahrt · 39 m² Haus · 110 m² Ø 5,2 m Hecke · 21 m Zaun · 21,6 m
+  - banner:
+    - button "Zurück"
+    - heading "Probeweg 5" [level=1]
+    - paragraph: Bestandsplan · 836 m² · 17 % noch offen
+  - img "Norden oben, Maßstab 10 m": N 0 10 m
+  - group "Darstellung":
+    - button "Skizze" [pressed]
+    - button "Sauber"
+  - button "Legende"
+iPhone 13: Legende offen:
+- dialog "Planansicht":
+  - 'img "Bestandsplan Probeweg 5: 23 Objekte, 836 m²"': 22 m 38 m 22 m 38 m Ligusterhecke · 5,7 m Hauszugang · 7 m² Gewächshaus · 9 m² Gartenteich · 14 m² Gartenweg · 18 m² Garage · 33 m² Einfahrt · 39 m² Haus · 110 m² Ø 5,2 m Hecke · 21 m Zaun · 21,6 m
+  - banner:
+    - button "Zurück"
+    - heading "Probeweg 5" [level=1]
+    - paragraph: Bestandsplan · 836 m² · 17 % noch offen
+  - img "Norden oben, Maßstab 10 m": N 0 10 m
+  - group "Darstellung":
+    - button "Skizze" [pressed]
+    - button "Sauber"
+  - button "Legende" [expanded]
+  - region "Legende":
+    - heading "Legende" [level=2]
+    - button "Legende schließen": ×
+    - list:
+      - listitem: Haus
+      - listitem: Garage
+      - listitem: Überdachung
+      - listitem: Gartenhaus
+      - listitem: Gewächshaus
+      - listitem: Stellplatz
+      - listitem: Terrasse
+      - listitem: Weg
+      - listitem: Pool
+      - listitem: Beet
+      - listitem: Rasen
+      - listitem: Baum
+      - listitem: Nachbarbaum
+      - listitem: Hecke
+      - listitem: Zaun
+      - listitem: noch offen
+      - listitem: Grundstück (amtlich)
+    - paragraph: Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026
+iPhone 13: Steckbrief (Garage) per Tipp geöffnet – Fokus vorher plan, nachher plan; Fokus im Steckbrief: false; Live-Bereiche im Blatt: ["plan-meldung (status) enthält Steckbrief: false"]; Steckbrief: <section aria-label="Steckbrief"> role=null
+iPhone 13: Steckbrief offen:
+- dialog "Planansicht":
+  - 'img "Bestandsplan Probeweg 5: 23 Objekte, 836 m²"': 22 m 38 m 22 m 38 m Ligusterhecke · 5,7 m Hauszugang · 7 m² Gewächshaus · 9 m² Gartenteich · 14 m² Gartenweg · 18 m² Garage · 33 m² Einfahrt · 39 m² Haus · 110 m² Ø 5,2 m Hecke · 21 m Zaun · 21,6 m
+  - banner:
+    - button "Zurück"
+    - heading "Probeweg 5" [level=1]
+    - paragraph: Bestandsplan · 836 m² · 17 % noch offen
+  - img "Norden oben, Maßstab 10 m": N 0 10 m
+  - group "Darstellung":
+    - button "Skizze" [pressed]
+    - button "Sauber"
+  - button "Legende"
+  - region "Steckbrief":
+    - heading "Garage" [level=2]
+    - button "Steckbrief schließen": ×
+    - term: Fläche
+    - definition: 33 m²
+    - term: Herkunft
+    - definition: aus dem Kataster (Stand 15.10.2024)
+    - term: Im Kataster
+    - definition: Gebäude zum Parken
+iPhone 13: fokussierbare Elemente in der Planfläche: 0
+== Rechner 1280 × 800: Blatt offen (Karten zu):
+- dialog "Planansicht":
+  - 'img "Bestandsplan Probeweg 5: 23 Objekte, 836 m²"': 22 m 38 m 22 m 38 m Ligusterhecke · 5,7 m Kräuterbeet · 6 m² Hauszugang · 7 m² Gewächshaus · 9 m² Staudenbeet · 14 m² Gartenteich · 14 m² Überdachung · 16 m² Gartenhaus · 18 m² Gartenweg · 18 m² Gemüsebeet · 32 m² Garage · 33 m² Einfahrt · 39 m² Haus · 110 m² Ø 5,2 m Nachbarbaum · Ø 6 m Nachbarbaum · Ø 7,2 m Rasen · 384 m² Hecke · 21 m Zaun · 24,6 m Zaun · 21,6 m
+  - banner:
+    - button "Zurück"
+    - heading "Probeweg 5" [level=1]
+    - paragraph: Bestandsplan · 836 m² · 17 % noch offen
+  - img "Norden oben, Maßstab 5 m": N 0 5 m
+  - button "Verkleinern": −
+  - button "Vergrößern": +
+  - group "Darstellung":
+    - button "Skizze" [pressed]
+    - button "Sauber"
+  - button "Legende" [expanded]
+  - region "Legende":
+    - heading "Legende" [level=2]
+    - button "Legende schließen": ×
+    - list:
+      - listitem: Haus
+      - listitem: Garage
+      - listitem: Überdachung
+      - listitem: Gartenhaus
+      - listitem: Gewächshaus
+      - listitem: Stellplatz
+      - listitem: Terrasse
+      - listitem: Weg
+      - listitem: Pool
+      - listitem: Beet
+      - listitem: Rasen
+      - listitem: Baum
+      - listitem: Nachbarbaum
+      - listitem: Hecke
+      - listitem: Zaun
+      - listitem: noch offen
+      - listitem: Grundstück (amtlich)
+    - paragraph: Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026
+Rechner 1280 × 800: Steckbrief (Garage) per Tipp geöffnet – Fokus vorher plan, nachher plan; Fokus im Steckbrief: false; Live-Bereiche im Blatt: ["plan-meldung (status) enthält Steckbrief: false"]; Steckbrief: <section aria-label="Steckbrief"> role=null
+Rechner 1280 × 800: Steckbrief offen:
+- dialog "Planansicht":
+  - 'img "Bestandsplan Probeweg 5: 23 Objekte, 836 m²"': 22 m 38 m 22 m 38 m Ligusterhecke · 5,7 m Kräuterbeet · 6 m² Hauszugang · 7 m² Gewächshaus · 9 m² Staudenbeet · 14 m² Gartenteich · 14 m² Überdachung · 16 m² Gartenhaus · 18 m² Gartenweg · 18 m² Gemüsebeet · 32 m² Garage · 33 m² Einfahrt · 39 m² Haus · 110 m² Ø 5,2 m Nachbarbaum · Ø 6 m Nachbarbaum · Ø 7,2 m Rasen · 384 m² Hecke · 21 m Zaun · 24,6 m Zaun · 21,6 m
+  - banner:
+    - button "Zurück"
+    - heading "Probeweg 5" [level=1]
+    - paragraph: Bestandsplan · 836 m² · 17 % noch offen
+  - img "Norden oben, Maßstab 5 m": N 0 5 m
+  - button "Verkleinern": −
+  - button "Vergrößern": +
+  - group "Darstellung":
+    - button "Skizze" [pressed]
+    - button "Sauber"
+  - button "Legende" [expanded]
+  - region "Legende":
+    - heading "Legende" [level=2]
+    - button "Legende schließen": ×
+    - list:
+      - listitem: Haus
+      - listitem: Garage
+      - listitem: Überdachung
+      - listitem: Gartenhaus
+      - listitem: Gewächshaus
+      - listitem: Stellplatz
+      - listitem: Terrasse
+      - listitem: Weg
+      - listitem: Pool
+      - listitem: Beet
+      - listitem: Rasen
+      - listitem: Baum
+      - listitem: Nachbarbaum
+      - listitem: Hecke
+      - listitem: Zaun
+      - listitem: noch offen
+      - listitem: Grundstück (amtlich)
+    - paragraph: Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026
+  - region "Steckbrief":
+    - heading "Garage" [level=2]
+    - button "Steckbrief schließen": ×
+    - term: Fläche
+    - definition: 33 m²
+    - term: Herkunft
+    - definition: aus dem Kataster (Stand 15.10.2024)
+    - term: Im Kataster
+    - definition: Gebäude zum Parken
+Rechner 1280 × 800: fokussierbare Elemente in der Planfläche: 0

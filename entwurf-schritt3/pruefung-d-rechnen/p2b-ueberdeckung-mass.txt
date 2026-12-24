@@ -1,0 +1,6 @@
+Treppe (Stufen 5 m), iPhone 13 eingepasst (11.7 px/m), skizze: 10 Seitenlängen; „5 m“↔„5 m“ Schnitt 7.0 × 7.3 px; „5 m“↔„5 m“ Schnitt 7.0 × 7.3 px; „5 m“↔„5 m“ Schnitt 7.0 × 7.3 px
+Treppe (Stufen 5 m), iPhone 13 eingepasst (11.7 px/m), sauber: 10 Seitenlängen; „5 m“↔„5 m“ Schnitt 1.0 × 1.4 px; „5 m“↔„5 m“ Schnitt 1.0 × 1.4 px; „5 m“↔„5 m“ Schnitt 1.0 × 1.4 px
+Innenecke mit zwei kurzen Seiten, iPhone 13 eingepasst (9.9 px/m), skizze: 8 Seitenlängen; „6 m“↔„6 m“ Schnitt 7.1 × 6.8 px; „6 m“↔„6 m“ Schnitt 6.8 × 7.1 px
+Innenecke mit zwei kurzen Seiten, iPhone 13 eingepasst (9.9 px/m), sauber: 8 Seitenlängen; „6 m“↔„6 m“ Schnitt 0.8 × 0.5 px; „6 m“↔„6 m“ Schnitt 0.5 × 0.8 px
+L-Form mit kurzer Nische (4 × 3 m), iPhone 13 eingepasst (9.9 px/m), skizze: 5 Seitenlängen; keine Überdeckung
+L-Form mit kurzer Nische (4 × 3 m), iPhone 13 eingepasst (9.9 px/m), sauber: 5 Seitenlängen; keine Überdeckung

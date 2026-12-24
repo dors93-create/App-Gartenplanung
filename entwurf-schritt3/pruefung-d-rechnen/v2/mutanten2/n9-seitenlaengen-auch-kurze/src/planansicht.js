@@ -1,0 +1,1442 @@
+// =========================================================================
+// Grünriss – Planansicht „Plan ansehen“ (Schritt 3): die Bedienung des Blatts
+// -------------------------------------------------------------------------
+// Zeigt einen gespeicherten Garten als Bestandsplan auf Papier – als
+// Buntstift-Skizze oder sauber und flächig, mit Legende, Maßstab,
+// Nordpfeil, einfachen Etiketten und einem Steckbrief beim Antippen. Am
+// Handy mit zwei Fingern zoombar, am Rechner mit Mausrad, + und −.
+//
+// Nur zum Ansehen: Der Garten bleibt unverändert, gespeichert wird nichts,
+// es gibt keinen neuen Speicher-Schlüssel. Die Wahl Skizze/Sauber und
+// „Zoom-Hinweis schon gezeigt“ leben nur im Arbeitsspeicher, bis die Seite
+// neu geladen wird. Dieser Baustein greift auf keinen Speicher des Browsers
+// zu (weder localStorage noch sessionStorage); was hier scheitern kann – der
+// Eintrag im Verlauf des Browsers –, steht in try/catch.
+//
+// Drei Bausteine mit je einer Aufgabe (Bauplan, Abschnitt 4):
+//   plandaten.js   rechnet: Garten -> Plan in Metern, Antippen, Texte
+//   planblatt.js   zeichnet: Plan + Ansicht -> SVG (rough.js, Etiketten)
+//   planansicht.js bedient: dieser Baustein – Blatt öffnen und schließen,
+//                  Zoomen und Verschieben, Steckbrief, Legende, Lagen
+//
+// Was hier steht:
+//   oeffnePlan(garten, optionen)  das Blatt öffnen (siehe dort)
+//   schliessePlan()               das Blatt von außen schließen
+//   istPlanOffen()                ist das Blatt gerade offen?
+//   planZustand()                 nur für die Prüfungen: was das Blatt
+//                                 gerade zeigt (liest nur)
+//
+// Aufbau: Das Blatt ist der <dialog id="plan"> aus index.html (dort steht
+// er leer; fehlt er, legt dieser Baustein ihn selbst an). Beim ersten Öffnen
+// baut planansicht.js den Inhalt hinein – so funktioniert auch die Testseite
+// (tests/planansicht-seite.html), bevor irgendetwas in die App eingebaut ist.
+// Mit showModal() liegt das Blatt über allem; der Rest der Seite ist
+// solange gesperrt, auch die Tasten des Editors (der fragt, ob ein
+// <dialog> offen ist).
+//
+// Die drei Lagen (Bauplan 5.3):
+//   breit     Rechner und Tablet (STANDARD.lageBreit): Kopf und Umschalter
+//             oben, Legende von Anfang an als Spalte rechts, Steckbrief
+//             links unten, + und − unten rechts
+//   quer      sonst, wenn das Fenster breiter als hoch ist
+//             (STANDARD.lageQuer) – auch das kleinste Handy quer: links eine
+//             Spalte mit Kopf und Umschalter, rechts Legende-Knopf, Maßstab
+//             und „Einpassen“; der Plan nutzt die ganze Höhe
+//   hochkant  sonst: Kopf oben, unten im Daumenbereich Umschalter und
+//             Legende-Knopf, darüber Nordpfeil mit Maßstab und „Einpassen“
+// Am Handy (hochkant und quer) ist höchstens eine Karte offen – Steckbrief
+// oder Legende –, und keine Karte verdeckt „‹ Zurück“, den Umschalter oder
+// den Legende-Knopf.
+//
+// Zoomen und Verschieben: Während einer Geste wird nur das fertige Bild per
+// CSS verschoben und vergrößert (flüssig); danach wird neu gezeichnet –
+// Striche und Schrift sind dann wieder scharf, und Etiketten, die vorher
+// keinen Platz hatten, erscheinen. Beim Ziehen mit einem Finger (gleicher
+// Maßstab) wird schon während der Geste nachgezeichnet, sobald die halbe
+// „Kulisse“ aufgebraucht ist: Das Plan-Bild ist in jede Richtung
+// STANDARD.kulissePx (120 px) größer als der Bildschirm, und am Rand kommt
+// so immer gemalter Plan herein statt leeres Papier.
+//
+// Verlauf und Esc (in Chromium nachgemessen, Bauplan 1.3): Beim Öffnen legt
+// das Blatt einen Eintrag im Verlauf an (ohne neue Adresse). Die
+// Zurück-Geste oder -Taste des Browsers schließt dann das Blatt, statt die
+// App zu verlassen. Esc behandelt das Blatt selbst (der Reihe nach
+// Steckbrief, Legende, Blatt), und jedes Schließen räumt den eigenen Eintrag
+// wieder ab – nach keinem Schließweg bleibt einer zurück.
+// =========================================================================
+
+// Die Handschrift Caveat (OFL) kommt aus dem Bündel der App – erst mit
+// diesem Baustein geladen, also beim ersten „Plan ansehen“.
+import "@fontsource-variable/caveat";
+import "./planansicht.css";
+// Rechnen: Plan-Daten, Antippen und alle Texte des Blatts.
+import {
+  STANDARD,
+  fussVon,
+  hinweisVorschlaege,
+  kopfVon,
+  legendeVon,
+  objektBei,
+  planAusGarten,
+  steckbriefVon,
+} from "./plandaten.js";
+// Zeichnen: der Plan als SVG und die kleinen Bilder dazu.
+import { auswahlUmriss, eingepassteAnsicht, legendenSymbol, papierSvg, randInfo, zeichnePlan } from "./planblatt.js";
+
+// =========================================================================
+// 1. Einstellungen, die nur die Bedienung betreffen
+// -------------------------------------------------------------------------
+// (Alle übrigen Werte stehen in STANDARD, oben in plandaten.js.)
+// =========================================================================
+
+// Ab so vielen Objekten steht vor dem ersten Zeichnen kurz „Plan wird
+// gezeichnet …“ da. Das Zeichnen läuft am Stück und hält die Seite so lange
+// an – ein Hinweis, der erst nach einer gewissen Zeit erscheinen soll, käme
+// darum nie zum Zug. Also entscheidet die Größe des Gartens vorher: Der
+// große Testgarten (300 Objekte) braucht in Chromium rund 0,2 s, am Handy
+// eher mehr; der Beispielgarten (23 Objekte) ist sofort da.
+const ZEICHNEN_HINWEIS_AB_OBJEKTEN = 200;
+
+// Ein Tipp dauert höchstens so lange (Millisekunden) – wer länger drückt,
+// wählt nichts aus.
+const TIPP_HOECHSTENS_MS = 700;
+
+// Nach dem letzten Dreh am Mausrad wird so lange gewartet, bevor neu
+// gezeichnet wird (vorher nur die flüssige Vorschau).
+const MAUSRAD_RUHE_MS = 160;
+
+// So lange wartet das Blatt auf die Antwort des Verlaufs (history.back()
+// wirkt nicht sofort, sondern ein paar Millisekunden später).
+const VERLAUF_WARTEN_MS = 300;
+
+// So lang darf die Maßstabsleiste höchstens sein (Bildpunkte) – quer
+// kürzer, damit die rechte Spalte schmal bleibt und der Plan Platz hat.
+// Nordpfeil und Maßstab bekommen eine feste Fläche (Pfeil 40 px, Leiste,
+// Platz für die Zahl am Ende; 46 px hoch): So belegen sie immer denselben
+// Platz, gleich bei welchem Zoom – auch schon beim ersten Einpassen, bevor
+// sie gezeichnet sind.
+const MASSSTAB_MAX_PX = { hochkant: 110, quer: 80, breit: 140 };
+const RANDINFO_PX = (lage) => ({ breite: 40 + MASSSTAB_MAX_PX[lage] + 30, hoehe: 46 });
+
+// Abstand (Bildpunkte) zwischen den Bedienelementen und dem Bereich, in dem
+// der Plan eingepasst wird und Etiketten stehen dürfen.
+const LUFT_PX = { hochkant: 4, quer: 6, breit: 8 };
+
+// Abstand zwischen einem gewählten Objekt und der Karte des Steckbriefs,
+// wenn das Objekt neben die Karte rückt.
+const KARTE_LUFT_PX = 12;
+
+// Kennungen der Bilder im SVG (zwei Bilder auf einer Seite dürfen keine
+// gleichen Kennungen haben): Plan, Papier-Ebene, Maßstab, Legende,
+// Steckbrief-Symbol.
+const ID = { plan: "pa", papier: "pp", rand: "pr", legende: "pl", steckbrief: "ps" };
+
+// =========================================================================
+// 2. Zustand des Blatts
+// -------------------------------------------------------------------------
+// Es gibt nur ein Blatt. Alles, was es gerade zeigt, steht in Z.
+// =========================================================================
+const Z = {
+  dialog: null, // der <dialog id="plan">
+  el: null, // die Teile des Blatts (Kopf, Fuß, Karten …), siehe baueBlatt
+  garten: null,
+  plan: null, // Plan-Daten aus planAusGarten
+  quelle: "liste", // "liste" (Meine Gärten) oder "editor"
+  rueckrufe: {}, // beimWeiterPlanen, beimPruefen
+  stil: STANDARD.stilBeimStart,
+  lage: "hochkant",
+  breite: 0, // Größe der Planfläche in Bildpunkten
+  hoehe: 0,
+  ursprung: { x: 0, y: 0 }, // Lage der Planfläche im Fenster
+  frei: { links: 0, rechts: 0, oben: 0, unten: 0 }, // so viel belegen die Bedienelemente
+  fit: null, // die eingepasste Ansicht { s, ox, oy }
+  ansicht: null, // die gezeichnete Ansicht { s, ox, oy }
+  selbstVerschoben: false, // selbst gezoomt oder verschoben (dann „Einpassen“)
+  css: { k: 1, tx: 0, ty: 0 }, // vorläufige Vergrößerung während einer Geste
+  wahl: null, // das angetippte Objekt (Treffer von objektBei)
+  legendeOffen: false,
+  letzte: null, // das Ergebnis der letzten Zeichnung (zeichnePlan)
+  etikettenVeraltet: false, // beim Ziehen nachgezeichnet, Etiketten nur mitgewandert
+  letzteZeichnungUm: 0,
+  zeichnungen: 0,
+  vorherFokus: null, // der Knopf, der das Blatt geöffnet hat
+  nachSchliessen: null, // was nach dem Schließen geschehen soll (Weiter planen, Prüfen)
+  eintrag: false, // hat das Blatt einen Eintrag im Verlauf angelegt?
+  schriftDa: false,
+  meldungArt: null, // "zoom" | "laden" | null
+  meldungUhr: 0,
+  radUhr: 0,
+  groesseUhr: 0,
+};
+
+// Bis zum Neuladen merkt sich das Blatt die Wahl Skizze/Sauber und ob der
+// Zoom-Hinweis schon da war – nur hier, nicht im Speicher des Browsers.
+let stilWahl = STANDARD.stilBeimStart;
+let zoomHinweisGezeigt = false;
+
+// Jedes Öffnen bekommt eine Nummer: Wird das Blatt inzwischen geschlossen
+// oder ein anderer Garten geöffnet, bricht das ältere Öffnen ab.
+let oeffnenNr = 0;
+
+// Kleine Helfer
+const klemme = (v, min, max) => Math.min(max, Math.max(min, v));
+const warte = (ms) => new Promise((weiter) => setTimeout(weiter, ms));
+const naechstesBild = () => new Promise((weiter) => requestAnimationFrame(() => weiter()));
+const istHandy = () => Z.lage !== "breit"; // hochkant oder quer
+const passt = (abfrage) => typeof matchMedia === "function" && matchMedia(abfrage).matches;
+
+// HTML-Element bauen: h("button", { class: "plan-pille", type: "button" }, "Text", kind, …)
+// Texte kommen immer als Text hinein (nie als HTML) – ein Gartenname mit
+// „<“ bleibt so ein Name.
+function h(tag, attribute = {}, ...kinder) {
+  const e = document.createElement(tag);
+  for (const [name, wert] of Object.entries(attribute)) {
+    if (wert !== undefined && wert !== null && wert !== false) e.setAttribute(name, wert === true ? "" : String(wert));
+  }
+  for (const kind of kinder) if (kind !== null && kind !== undefined) e.append(kind);
+  return e;
+}
+
+// =========================================================================
+// 3. Das Blatt aufbauen (einmal, beim ersten Öffnen)
+// =========================================================================
+function baueBlatt() {
+  if (Z.el) return;
+  let dialog = document.getElementById("plan");
+  if (!dialog) {
+    // Fehlt das Grundgerüst in der Seite, legen wir es selbst an – genau so,
+    // wie es in index.html stehen soll.
+    dialog = h("dialog", { id: "plan", class: "planblatt", hidden: true, "aria-label": "Planansicht" });
+    document.body.append(dialog);
+  }
+  // Eigene Klasse für die Gestaltung. (Die Klasse „planblatt“ aus index.html
+  // trägt auch das SVG des Plans – planansicht.css gestaltet darum nur über
+  // „planansicht“ und die Klassen „plan-…“.)
+  dialog.classList.add("planansicht");
+  if (!dialog.hasAttribute("aria-label")) dialog.setAttribute("aria-label", "Planansicht");
+  // Der Dialog selbst darf den Fokus haben: Tippt man auf den Plan, landet
+  // der Fokus im Blatt, und Esc kommt bei dessen keydown an. (Beim Öffnen
+  // bekommt das Blatt selbst den Fokus, siehe oeffnePlan.)
+  dialog.setAttribute("tabindex", "-1");
+  dialog.replaceChildren();
+
+  const el = {};
+  // --- Planfläche: feste Papier-Ebene, darüber das Bild des Plans ---------
+  el.papier = h("div", { class: "plan-papier", "aria-hidden": "true" });
+  el.auswahl = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  el.auswahl.setAttribute("class", "plan-auswahl");
+  el.auswahl.setAttribute("aria-hidden", "true");
+  el.plan = h("div", { class: "plan-plan" }); // hier steht das SVG aus zeichnePlan
+  el.bild = h("div", { class: "plan-bild" }, el.plan, el.auswahl);
+  el.flaeche = h("div", { class: "plan-flaeche" }, el.papier, el.bild);
+
+  // --- Kopf: Zurück, Name und Unterzeile, darunter ggf. der Hinweis -------
+  el.zurueck = h("button", { class: "plan-pille plan-zurueck", type: "button", "aria-label": "Zurück" },
+    h("span", { class: "plan-zurueck__pfeil", "aria-hidden": "true" }, "‹"), " Zurück");
+  el.name = h("h1", { class: "plan-titel__name", id: "plan-name" });
+  el.unterzeile = h("p", { class: "plan-titel__unterzeile" });
+  el.titel = h("div", { class: "plan-titel" }, el.name, el.unterzeile);
+  el.hinweisText = h("span", { class: "plan-hinweis__text" });
+  el.pruefen = h("button", { class: "plan-hinweis__knopf", type: "button" }, "Prüfen");
+  el.hinweis = h("div", { class: "plan-hinweis", hidden: true }, el.hinweisText, el.pruefen);
+  el.kopf = h("header", { class: "plan-kopf" }, el.zurueck, el.titel, el.hinweis);
+
+  // --- Nordpfeil und Maßstab; „Einpassen“ (und am Rechner + und −) --------
+  el.randinfo = h("div", { class: "plan-randinfo" });
+  el.einpassen = h("button", { class: "plan-pille plan-einpassen", type: "button", hidden: true }, "Einpassen");
+  el.raus = h("button", { class: "plan-pille plan-rund", type: "button", "aria-label": "Verkleinern", title: "Verkleinern" }, "−");
+  el.rein = h("button", { class: "plan-pille plan-rund", type: "button", "aria-label": "Vergrößern", title: "Vergrößern" }, "+");
+  el.zoom = h("div", { class: "plan-zoom" }, el.einpassen, el.raus, el.rein);
+
+  // --- Fuß: Umschalter Skizze/Sauber und „Legende“ -------------------------
+  el.skizze = h("button", { type: "button", "data-stil": "skizze", "aria-pressed": "true" }, "Skizze");
+  el.sauber = h("button", { type: "button", "data-stil": "sauber", "aria-pressed": "false" }, "Sauber");
+  el.umschalter = h("div", { class: "plan-umschalter", role: "group", "aria-label": "Darstellung" }, el.skizze, el.sauber);
+  el.legendeKnopf = h("button", {
+    class: "plan-pille plan-legendeknopf", type: "button", "aria-expanded": "false", "aria-controls": "plan-legende",
+  });
+  // kleines Bild: zwei Zeilen einer Legende (Symbol und Strich)
+  el.legendeKnopf.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="5" height="5" rx="1"></rect>' +
+    '<line x1="12" y1="7.5" x2="20" y2="7.5"></line><circle cx="6.5" cy="16.5" r="2.5"></circle>' +
+    '<line x1="12" y1="16.5" x2="20" y2="16.5"></line></svg>';
+  el.legendeKnopf.append("Legende");
+  el.fuss = h("div", { class: "plan-fuss" }, el.umschalter, el.legendeKnopf);
+
+  // --- Karten: Legende und Steckbrief --------------------------------------
+  el.legendeZu = h("button", { class: "plan-karte__zu", type: "button", "aria-label": "Legende schließen" }, "×");
+  el.legendeListe = h("ul", { class: "plan-legende__liste" });
+  el.legendeFuss = h("div", { class: "plan-legende__fuss" });
+  el.legende = h("section", { class: "plan-karte plan-legende", id: "plan-legende", hidden: true, "aria-label": "Legende" },
+    h("div", { class: "plan-karte__kopf" }, h("h2", { class: "plan-karte__titel" }, "Legende"), el.legendeZu),
+    el.legendeListe, el.legendeFuss);
+
+  el.sbSymbol = h("span", { class: "plan-steckbrief__symbol", "aria-hidden": "true" });
+  el.sbTitel = h("h2", { class: "plan-karte__titel plan-steckbrief__titel" });
+  el.sbTyp = h("p", { class: "plan-steckbrief__typ" });
+  el.sbZu = h("button", { class: "plan-karte__zu", type: "button", "aria-label": "Steckbrief schließen" }, "×");
+  el.sbAngaben = h("dl", { class: "plan-steckbrief__angaben" });
+  el.steckbrief = h("section", { class: "plan-karte plan-steckbrief", hidden: true, "aria-label": "Steckbrief" },
+    h("div", { class: "plan-karte__kopf" }, el.sbSymbol, h("div", { class: "plan-steckbrief__namen" }, el.sbTitel, el.sbTyp), el.sbZu),
+    el.sbAngaben);
+
+  // --- Leerer Garten und kurze Meldungen -----------------------------------
+  el.leerWeiter = h("button", { class: "plan-knopf-haupt", type: "button" }, "Weiter planen");
+  el.leer = h("div", { class: "plan-leer", hidden: true }, h("p", {}, "Noch nichts eingezeichnet."), el.leerWeiter);
+  el.meldung = h("div", { class: "plan-meldung", role: "status", hidden: true });
+
+  dialog.append(el.flaeche, el.kopf, el.randinfo, el.zoom, el.fuss, el.legende, el.steckbrief, el.leer, el.meldung);
+  Z.dialog = dialog;
+  Z.el = el;
+
+  // --- Was die Knöpfe tun ----------------------------------------------------
+  el.zurueck.addEventListener("click", () => zurueck());
+  el.umschalter.addEventListener("click", (ev) => {
+    const knopf = ev.target.closest("button[data-stil]");
+    if (knopf) setzeStil(knopf.dataset.stil);
+  });
+  el.legendeKnopf.addEventListener("click", () => setzeLegende(!Z.legendeOffen));
+  el.legendeZu.addEventListener("click", () => setzeLegende(false));
+  el.sbZu.addEventListener("click", () => schliesseSteckbrief());
+  el.einpassen.addEventListener("click", () => einpassen());
+  el.rein.addEventListener("click", () => zoomUm(STANDARD.tastenZoom));
+  el.raus.addEventListener("click", () => zoomUm(1 / STANDARD.tastenZoom));
+  el.pruefen.addEventListener("click", () => schliesseUndRufe(Z.rueckrufe.beimPruefen));
+  el.leerWeiter.addEventListener("click", () => schliesseUndRufe(Z.rueckrufe.beimWeiterPlanen));
+
+  // --- Finger, Stift und Maus auf der Planfläche ----------------------------
+  el.flaeche.addEventListener("pointerdown", beimZeigerRunter);
+  el.flaeche.addEventListener("pointermove", beimZeigerBewegen);
+  el.flaeche.addEventListener("pointerup", (ev) => beimZeigerEnde(ev, false));
+  el.flaeche.addEventListener("pointercancel", (ev) => beimZeigerEnde(ev, true));
+  el.flaeche.addEventListener("wheel", beimMausrad, { passive: false });
+
+  // --- Tasten, Schließen, Verlauf --------------------------------------------
+  dialog.addEventListener("keydown", beimTastendruck);
+  dialog.addEventListener("cancel", beimAbbrechen);
+  dialog.addEventListener("close", beimSchliessen);
+  window.addEventListener("popstate", beimVerlauf);
+}
+
+// =========================================================================
+// 4. Öffnen und Schließen
+// =========================================================================
+
+// Öffnet das Blatt über der App.
+//   garten   ein Garten im Speicherformat 5 (aus „Meine Gärten“: ladeGarten,
+//            aus dem Editor: der Stand im Editor)
+//   quelle   "liste" oder "editor" (woher das Blatt geöffnet wurde)
+//   beimWeiterPlanen  im leeren Garten der Knopf „Weiter planen“: wird nach
+//            dem Schließen aufgerufen (ohne diese Angabe kein Knopf)
+//   beimPruefen  „Prüfen“ beim Hinweis auf offene Vorschläge – nur, wenn
+//            Schritt 2 die Prüf-Karte öffnen kann (sonst kein Knopf)
+// Rückgabe: null, wenn das Blatt offen ist (oder ein neueres Öffnen dieses
+// abgelöst hat), sonst { fehler: "kein-umriss" } (alter Plan ohne Umriss –
+// das Blatt geht gar nicht erst auf) oder { fehler: "zeichnen" }. Die
+// Meldung dazu zeigt, wer gefragt hat (Texte im Bauplan, 5.5).
+export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, beimPruefen } = {}) {
+  const nr = ++oeffnenNr;
+  // Ist das Blatt eben erst zugegangen (close() von außen, schliessePlan()),
+  // aber das „close“-Ereignis – und mit ihm das Aufräumen – kommt erst einen
+  // Augenblick später? Dann jetzt aufräumen. Sonst bliebe der alte Eintrag
+  // im Verlauf unter dem neuen liegen, und nach dem nächsten Schließen läge
+  // noch einer oben.
+  if (Z.dialog && !Z.dialog.open && Z.eintrag) beimSchliessen();
+  // Schließt das Blatt gerade über den Verlauf (oder räumt es seinen Eintrag
+  // ab)? Dann erst die Antwort abwarten – sonst nähme sie den neuen Eintrag
+  // gleich wieder mit.
+  await warteAufVerlauf();
+  if (nr !== oeffnenNr) return null;
+
+  let plan;
+  try {
+    plan = planAusGarten(garten);
+  } catch (fehler) {
+    console.warn("Planansicht: Plan-Daten nicht berechenbar", fehler);
+    return { fehler: "zeichnen" };
+  }
+  if (!plan || plan.fehler) return { fehler: plan && plan.fehler === "kein-umriss" ? "kein-umriss" : "zeichnen" };
+
+  baueBlatt();
+  const { el } = Z;
+  Z.garten = garten;
+  Z.plan = plan;
+  Z.quelle = quelle === "editor" ? "editor" : "liste";
+  Z.rueckrufe = {
+    beimWeiterPlanen: typeof beimWeiterPlanen === "function" ? beimWeiterPlanen : null,
+    beimPruefen: typeof beimPruefen === "function" ? beimPruefen : null,
+  };
+  Z.nachSchliessen = null;
+  Z.stil = stilWahl;
+  Z.wahl = null;
+  Z.fit = null; // bis neu eingepasst ist, nimmt die Planfläche keine Geste an
+  Z.ansicht = null;
+  Z.selbstVerschoben = false;
+  Z.css = { k: 1, tx: 0, ty: 0 };
+  Z.letzte = null;
+  Z.etikettenVeraltet = false;
+  Z.zeichnungen = 0;
+  Z.dialog.dataset.quelle = Z.quelle;
+  el.plan.replaceChildren();
+  el.auswahl.replaceChildren();
+  el.steckbrief.hidden = true;
+  el.einpassen.hidden = true;
+  versteckeMeldung();
+
+  // Öffnen (ist es schon offen – ein anderer Garten –, bleibt der Eintrag
+  // im Verlauf derselbe)
+  if (!Z.dialog.open) {
+    const aktiv = document.activeElement;
+    Z.vorherFokus = aktiv && aktiv !== document.body ? aktiv : null;
+    Z.dialog.hidden = false;
+    Z.dialog.showModal();
+    // Den Fokus bekommt das Blatt selbst – nicht „‹ Zurück“ (das trüge sonst
+    // gleich einen Fokus-Rahmen); mit der Tab-Taste geht es zu den Knöpfen.
+    try {
+      Z.dialog.focus({ preventScroll: true });
+    } catch {
+      // egal
+    }
+    legeEintragAn();
+    lauscheAn();
+  }
+  setzeLage();
+  Z.legendeOffen = Z.lage === "breit"; // am Rechner von Anfang an als Spalte
+  zeigeStil();
+  fuelleKopf();
+  fuelleLegende();
+  el.legende.hidden = !Z.legendeOffen;
+  el.legendeKnopf.setAttribute("aria-expanded", String(Z.legendeOffen));
+  el.leer.hidden = !plan.leer;
+  el.leerWeiter.hidden = !Z.rueckrufe.beimWeiterPlanen;
+  ordneAn(); // vorläufig (Ort für Meldungen); nach der Schrift noch einmal
+
+  // Auf die Handschrift warten (höchstens STANDARD.schriftWartenMs): Kopf
+  // und Etiketten sollen gleich in ihrer Schrift erscheinen, und der Kopf
+  // bestimmt mit, wie groß das Grundstück eingepasst wird.
+  await warteAufSchrift();
+  if (nr !== oeffnenNr || !Z.dialog.open) return null;
+
+  ordneAn();
+  Z.fit = eingepassteAnsicht(plan, { breite: Z.breite, hoehe: Z.hoehe, frei: Z.frei });
+  Z.ansicht = { ...Z.fit };
+  zeichnePapier();
+  if (plan.objekte.length >= ZEICHNEN_HINWEIS_AB_OBJEKTEN) {
+    // Großer Garten: erst den Hinweis zeigen (zwei Bilder Zeit zum Malen),
+    // dann zeichnen
+    zeigeMeldung("Plan wird gezeichnet …", 0, "laden");
+    await naechstesBild();
+    await naechstesBild();
+    if (nr !== oeffnenNr || !Z.dialog.open) return null;
+  }
+  try {
+    zeichne();
+  } catch (fehler) {
+    console.warn("Planansicht: Zeichnen gescheitert", fehler);
+    if (Z.dialog.open) Z.dialog.close();
+    return { fehler: "zeichnen" };
+  }
+  if (Z.meldungArt === "laden") versteckeMeldung();
+  zeigeZoomHinweis();
+  return null;
+}
+
+// Schließt das Blatt von außen (etwa, wenn der Editor zugeht). Der eigene
+// Eintrag im Verlauf wird dabei abgeräumt (siehe beimSchliessen).
+export function schliessePlan() {
+  oeffnenNr++; // ein Öffnen, das noch wartet, bricht ab
+  if (Z.dialog && Z.dialog.open) Z.dialog.close();
+}
+
+// Ist das Blatt gerade offen?
+export function istPlanOffen() {
+  return !!(Z.dialog && Z.dialog.open);
+}
+
+// „‹ Zurück“, Esc und Wischgeste: Liegt der eigene Eintrag oben, geht es im
+// Verlauf einen Schritt zurück – das schließt das Blatt (beimVerlauf). Sonst
+// (kein Eintrag, etwa in einer eingebetteten Ansicht) schließt es direkt.
+function zurueck() {
+  if (Z.eintrag && eigenerEintragOben()) {
+    if (erwarteVerlauf("schliessen")) return;
+  }
+  if (Z.dialog.open) Z.dialog.close();
+}
+
+// Im leeren Garten „Weiter planen“, beim Hinweis „Prüfen“: erst das Blatt
+// schließen, dann die Aufgabe des Aufrufers erledigen (Editor öffnen,
+// Prüf-Karte zeigen).
+function schliesseUndRufe(rueckruf) {
+  if (typeof rueckruf !== "function") return;
+  Z.nachSchliessen = rueckruf;
+  zurueck();
+}
+
+// Das Blatt ist zu (über welchen Weg auch immer: Knopf, Esc, Zurück-Geste,
+// close() von außen, der Browser selbst). Hier wird aufgeräumt.
+function beimSchliessen() {
+  // Ein verspätetes „close“, während das Blatt schon wieder offen ist
+  // (gleich wieder geöffnet): nichts tun.
+  if (Z.dialog.open) return;
+  Z.dialog.hidden = true;
+  lauscheAus();
+  geste = null;
+  zeiger.clear();
+  clearTimeout(Z.radUhr);
+  versteckeMeldung();
+  Z.wahl = null;
+  Z.legendeOffen = false;
+  Z.el.steckbrief.hidden = true;
+  Z.el.legende.hidden = true;
+  Z.el.plan.replaceChildren(); // das große SVG freigeben
+  Z.el.auswahl.replaceChildren();
+  Z.letzte = null;
+  // Plan-Daten freigeben (an ihnen hängt auch der Zwischenspeicher des
+  // Planblatts – beim riesigen Garten über 1 MB Text)
+  Z.plan = null;
+  Z.garten = null;
+  Z.fit = null;
+  Z.ansicht = null;
+  // Liegt der eigene Eintrag noch oben (Esc über den Browser, close() von
+  // außen, ein Abbrechen, das sich nicht aufhalten ließ), räumen wir ihn ab.
+  // So tut der nächste Druck auf „Zurück“ wieder, was man erwartet.
+  if (Z.eintrag && eigenerEintragOben()) erwarteVerlauf("aufraeumen");
+  Z.eintrag = false;
+  // Der Fokus geht zurück auf den Knopf, der das Blatt geöffnet hat.
+  const fokus = Z.vorherFokus;
+  Z.vorherFokus = null;
+  if (fokus && fokus.isConnected && typeof fokus.focus === "function") {
+    try {
+      fokus.focus({ preventScroll: true });
+    } catch {
+      // nicht fokussierbar – egal
+    }
+  }
+  const weiter = Z.nachSchliessen;
+  Z.nachSchliessen = null;
+  if (weiter) {
+    try {
+      weiter();
+    } catch (fehler) {
+      console.warn("Planansicht: Aufgabe nach dem Schließen gescheitert", fehler);
+    }
+  }
+}
+
+// =========================================================================
+// 5. Verlauf (Zurück-Geste und -Taste)
+// -------------------------------------------------------------------------
+// Beim Öffnen ein eigener Eintrag ohne neue Adresse: Neuladen öffnet nichts,
+// die Zurück-Geste schließt das Blatt. history.back() wirkt nicht sofort –
+// darum merkt sich das Blatt, dass die Antwort (popstate) noch aussteht und
+// wofür: „schliessen“ (das popstate schließt das Blatt) oder „aufraeumen“
+// (das Blatt ist schon zu, das popstate schließt nichts). Ein Öffnen wartet
+// so lange (höchstens VERLAUF_WARTEN_MS).
+// =========================================================================
+let ausstehend = null; // { art, seit }
+const wartende = []; // wer auf das popstate wartet
+
+function eigenerEintragOben() {
+  try {
+    return !!(history.state && history.state.gruenrissPlan === true);
+  } catch {
+    return false;
+  }
+}
+
+function legeEintragAn() {
+  Z.eintrag = false;
+  try {
+    history.pushState({ gruenrissPlan: true }, "");
+    Z.eintrag = true;
+  } catch {
+    // Eingebettete Ansicht ohne Verlauf: Schließen geht dann über den Knopf
+    // und Esc.
+  }
+}
+
+// Einen Schritt zurück im Verlauf. Rückgabe: true, wenn das geklappt hat.
+function erwarteVerlauf(art) {
+  const merker = { art, seit: performance.now() };
+  ausstehend = merker;
+  try {
+    history.back();
+  } catch {
+    ausstehend = null;
+    return false;
+  }
+  // Kommt die Antwort nicht (sollte nicht vorkommen), schließt das Blatt
+  // trotzdem – und wer wartet, wartet nicht länger.
+  setTimeout(() => {
+    if (ausstehend !== merker) return;
+    wartende.splice(0).forEach((weiter) => weiter());
+    if (art === "schliessen" && Z.dialog.open) Z.dialog.close();
+  }, VERLAUF_WARTEN_MS);
+  return true;
+}
+
+function warteAufVerlauf() {
+  if (!ausstehend || performance.now() - ausstehend.seit > 2000) return Promise.resolve();
+  return new Promise((weiter) => {
+    wartende.push(weiter);
+    setTimeout(weiter, VERLAUF_WARTEN_MS);
+  });
+}
+
+function beimVerlauf() {
+  const art = ausstehend && performance.now() - ausstehend.seit < 2000 ? ausstehend.art : null;
+  ausstehend = null;
+  wartende.splice(0).forEach((weiter) => weiter());
+  if (!Z.dialog) return;
+  if (art === "aufraeumen") return; // nur unser eigenes Aufräumen
+  if (Z.dialog.open) {
+    // Zurück-Geste, Zurück-Taste, „‹ Zurück“ oder Esc: das Blatt schließt.
+    // Der eigene Eintrag ist damit schon weg.
+    Z.eintrag = false;
+    Z.dialog.close();
+    return;
+  }
+  // „Vorwärts“ in einen alten Eintrag des Blatts (das Blatt ist zu): gleich
+  // wieder einen Schritt zurück – sonst bliebe ein Eintrag, bei dem „Zurück“
+  // nichts tut.
+  if (eigenerEintragOben()) erwarteVerlauf("aufraeumen");
+}
+
+// =========================================================================
+// 6. Tasten und Abbrechen
+// =========================================================================
+
+// Esc behandelt das Blatt selbst (nicht über „cancel“ – das lässt sich nicht
+// verlässlich aufhalten, Bauplan 1.3): erst Steckbrief zu, dann (hochkant
+// und quer) die Legende, dann wie „‹ Zurück“. Am Rechner zoomen + und −.
+function beimTastendruck(ev) {
+  if (ev.key === "Escape") {
+    ev.preventDefault(); // kein „cancel“ des Browsers
+    if (ev.repeat) return; // eine festgehaltene Taste zählt einmal
+    if (!Z.el.steckbrief.hidden) schliesseSteckbrief();
+    else if (Z.legendeOffen && istHandy()) setzeLegende(false);
+    else zurueck();
+    return;
+  }
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || !Z.ansicht) return;
+  if (ev.key === "+" || ev.key === "=") {
+    ev.preventDefault();
+    zoomUm(STANDARD.tastenZoom);
+  } else if (ev.key === "-" || ev.key === "_") {
+    ev.preventDefault();
+    zoomUm(1 / STANDARD.tastenZoom);
+  }
+}
+
+// Andere Wünsche, das Blatt zu schließen (etwa die Zurück-Taste unter
+// Android am offenen Dialog): Erlaubt der Browser das Aufhalten, schließt
+// erst eine Karte; sonst darf das Blatt zugehen (beimSchliessen räumt auf).
+function beimAbbrechen(ev) {
+  const karteOffen = !Z.el.steckbrief.hidden || (Z.legendeOffen && istHandy());
+  if (ev.cancelable && karteOffen) {
+    ev.preventDefault();
+    if (!Z.el.steckbrief.hidden) schliesseSteckbrief();
+    else setzeLegende(false);
+  }
+}
+
+// Solange das Blatt offen ist: Fenstergröße, Gesten von Safari, Schrift.
+function lauscheAn() {
+  window.addEventListener("resize", beimGroessenwechsel);
+  // Safari vergrößert mit zwei Fingern sonst die ganze Seite – auch auf
+  // Knöpfen und Karten. Die Gesten-Ereignisse gibt es nur dort.
+  for (const art of ["gesturestart", "gesturechange", "gestureend"]) {
+    document.addEventListener(art, verhindere, { passive: false });
+  }
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", beimSchriftGeladen);
+}
+function lauscheAus() {
+  window.removeEventListener("resize", beimGroessenwechsel);
+  for (const art of ["gesturestart", "gesturechange", "gestureend"]) {
+    document.removeEventListener(art, verhindere, { passive: false });
+  }
+  if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener("loadingdone", beimSchriftGeladen);
+  clearTimeout(Z.groesseUhr);
+}
+function verhindere(ev) {
+  ev.preventDefault();
+}
+
+// =========================================================================
+// 7. Lage, Kopf, Legende, Stil
+// =========================================================================
+
+// Welche Lage gilt? breit, sonst quer (breiter als hoch), sonst hochkant.
+function setzeLage() {
+  Z.lage = passt(STANDARD.lageBreit) ? "breit" : passt(STANDARD.lageQuer) ? "quer" : "hochkant";
+  for (const lage of ["hochkant", "quer", "breit"]) Z.dialog.classList.toggle("lage-" + lage, Z.lage === lage);
+  const rand = RANDINFO_PX(Z.lage);
+  Z.el.randinfo.style.width = rand.breite + "px";
+  Z.el.randinfo.style.height = rand.hoehe + "px";
+}
+
+// Stil an Blatt und Umschalter zeigen (Papierfarbe, Schrift des Kopfs).
+function zeigeStil() {
+  Z.dialog.classList.toggle("stil-skizze", Z.stil === "skizze");
+  Z.dialog.classList.toggle("stil-sauber", Z.stil === "sauber");
+  Z.dialog.style.setProperty("--plan-papier", STANDARD.papier[Z.stil]);
+  Z.el.skizze.setAttribute("aria-pressed", String(Z.stil === "skizze"));
+  Z.el.sauber.setAttribute("aria-pressed", String(Z.stil === "sauber"));
+}
+
+// Kopf: Name, darunter „Bestandsplan · 836 m² · 17 % noch offen“ (schmal
+// ohne „Bestandsplan · “), darunter ggf. der Hinweis auf offene Vorschläge.
+// Die Teile der Unterzeile brechen nie mitten durch um, nur dazwischen.
+function fuelleKopf() {
+  const { el, plan } = Z;
+  const kopf = kopfVon(plan, { schmal: window.innerWidth < 360 });
+  el.name.textContent = kopf.titel || "Garten";
+  el.name.title = kopf.titel || "";
+  el.unterzeile.replaceChildren();
+  kopf.unterzeile.split(" · ").forEach((teil, i) => {
+    if (i > 0) el.unterzeile.append(" · ");
+    el.unterzeile.append(h("span", { class: "plan-titel__teil" }, teil));
+  });
+  const hinweis = hinweisVorschlaege(plan);
+  el.hinweis.hidden = !hinweis;
+  el.hinweisText.textContent = hinweis || "";
+  el.pruefen.hidden = !Z.rueckrufe.beimPruefen;
+}
+
+// Legende: nur, was auf dem Blatt vorkommt, mit denselben Symbolen; darunter
+// Grundstücksfläche, „geändert am …“ und ggf. die Sätze zu Objekten, die
+// nicht gezeichnet sind.
+function fuelleLegende() {
+  const { el, plan } = Z;
+  el.legendeListe.replaceChildren();
+  for (const eintrag of legendeVon(plan)) {
+    const symbol = h("span", { class: "plan-legende__symbol", "aria-hidden": "true" });
+    symbol.innerHTML = legendenSymbol(eintrag, Z.stil, [44, 30], ID.legende);
+    el.legendeListe.append(h("li", {}, symbol, h("span", { class: "plan-legende__text" }, eintrag.text)));
+  }
+  el.legendeFuss.replaceChildren(...fussVon(plan).map((zeile) => h("p", {}, zeile)));
+}
+
+// Skizze oder Sauber
+function setzeStil(stil) {
+  stil = stil === "sauber" ? "sauber" : "skizze";
+  if (stil === Z.stil || !Z.plan) return;
+  Z.stil = stilWahl = stil;
+  zeigeStil();
+  fuelleLegende();
+  if (Z.wahl) zeigeSteckbriefSymbol();
+  // Der Kopf hat jetzt eine andere Schrift – Platz neu bestimmen
+  neuEinpassen({ papier: true });
+}
+
+// Legende auf oder zu. Am Handy geht dabei ein offener Steckbrief zu; am
+// Rechner ist die Legende eine Spalte, und der Plan passt sich neu ein.
+function setzeLegende(offen) {
+  if (!Z.plan) return;
+  Z.legendeOffen = !!offen;
+  if (!Z.legendeOffen) fokusAusKarte(Z.el.legende);
+  Z.el.legende.hidden = !Z.legendeOffen;
+  Z.el.legendeKnopf.setAttribute("aria-expanded", String(Z.legendeOffen));
+  if (Z.legendeOffen) {
+    versteckeZoomHinweis();
+    if (istHandy() && Z.wahl) schliesseSteckbrief();
+    Z.el.legende.scrollTop = 0;
+  }
+  if (Z.lage === "breit" && Z.ansicht) neuEinpassen();
+}
+
+// =========================================================================
+// 8. Platz: Wo liegen die Bedienelemente, wo darf der Plan hin?
+// -------------------------------------------------------------------------
+// Misst die Bedienelemente und bestimmt Z.frei – so viele Bildpunkte
+// belegen sie an jedem Rand. Dort wird das Grundstück nicht eingepasst, und
+// dort stehen keine Etiketten. Karten (Steckbrief, Legende am Handy) zählen
+// nicht dazu: Sie liegen nur zeitweise darüber, und ein gewähltes Objekt
+// rückt neben sie.
+// =========================================================================
+function ordneAn() {
+  const { el } = Z;
+  passeTitelAn();
+  Z.breite = el.flaeche.clientWidth;
+  Z.hoehe = el.flaeche.clientHeight;
+  const W = Z.breite, H = Z.hoehe;
+  const flaeche = el.flaeche.getBoundingClientRect();
+  Z.ursprung = { x: flaeche.left, y: flaeche.top }; // für punktVon (ändert sich nur mit dem Fenster)
+  // Rechteck eines Elements, bezogen auf die Planfläche (null, wenn nicht zu sehen)
+  const r = (e) => {
+    if (!e || e.hidden || !e.getClientRects().length) return null;
+    const b = e.getBoundingClientRect();
+    if (b.width === 0 && b.height === 0) return null;
+    return { left: b.left - flaeche.left, right: b.right - flaeche.left, top: b.top - flaeche.top, bottom: b.bottom - flaeche.top };
+  };
+  const kopf = r(el.kopf), umschalter = r(el.umschalter), legendeKnopf = r(el.legendeKnopf);
+  const rand = r(el.randinfo), zoom = r(el.zoom);
+  const luft = LUFT_PX[Z.lage];
+  const kleinstes = (liste, feld, sonst) => (liste.filter(Boolean).length ? Math.min(...liste.filter(Boolean).map((x) => x[feld])) : sonst);
+  const groesstes = (liste, feld, sonst) => (liste.filter(Boolean).length ? Math.max(...liste.filter(Boolean).map((x) => x[feld])) : sonst);
+  const f = { links: 10, rechts: 10, oben: 10, unten: 10 };
+  if (Z.lage === "hochkant") {
+    // oben der Kopf (mit Hinweis), unten Fuß, Maßstab (und „Einpassen“ –
+    // er steht neben dem Maßstab und zählt darum nicht extra)
+    f.links = kopf ? kopf.left : 10;
+    f.rechts = kopf ? W - kopf.right : 10;
+    f.oben = (kopf ? kopf.bottom : 60) + luft;
+    f.unten = H - kleinstes([umschalter, legendeKnopf, rand], "top", H - 110) + luft;
+  } else if (Z.lage === "quer") {
+    // links die Spalte mit Kopf und Umschalter, rechts Legende-Knopf und
+    // Maßstab; der Plan nutzt die ganze Höhe
+    f.links = groesstes([kopf, umschalter], "right", 190) + luft;
+    f.rechts = W - kleinstes([legendeKnopf, rand], "left", W - 170) + luft;
+    f.oben = kopf ? kopf.top : 10;
+    f.unten = legendeKnopf ? H - legendeKnopf.bottom : 10;
+  } else {
+    // oben Kopf und Fuß, unten Maßstab und + −, rechts die Legende (wenn offen)
+    const legende = Z.legendeOffen ? r(el.legende) : null;
+    f.links = kopf ? kopf.left : 16;
+    f.oben = groesstes([kopf, umschalter, legendeKnopf], "bottom", 60) + luft;
+    f.unten = H - kleinstes([rand, zoom], "top", H - 70) + luft;
+    f.rechts = legende ? W - legende.left + 12 : legendeKnopf ? W - legendeKnopf.right : 16;
+  }
+  Z.frei = f;
+  // Für die Gestaltung (planansicht.css): Karten passen sich an den Platz an
+  const stil = Z.dialog.style;
+  stil.setProperty("--plan-frei-links", f.links + "px");
+  stil.setProperty("--plan-frei-rechts", f.rechts + "px");
+  stil.setProperty("--plan-frei-oben", f.oben + "px");
+  stil.setProperty("--plan-frei-unten", f.unten + "px");
+  // Quer steht der Steckbrief unten zwischen der linken Spalte (Kopf und
+  // Umschalter) und dem Legende-Knopf – so breit, wie dort Platz ist
+  stil.setProperty("--plan-karte-links", groesstes([kopf, umschalter], "right", f.links) + 8 + "px");
+  stil.setProperty("--plan-karte-rechts", (legendeKnopf ? W - legendeKnopf.left : f.rechts) + 8 + "px");
+  // Leerer Garten: die Karte mitten im freien Bereich
+  const [mx, my] = freieMitte();
+  el.leer.style.left = mx + "px";
+  el.leer.style.top = my + "px";
+  setzeMeldungsOrt();
+}
+
+// Ein langer Name, der neben „‹ Zurück“ nicht ganz zu lesen wäre, bekommt
+// eine eigene Zeile darunter (über die ganze Breite des Kopfs) – „…“ steht
+// nur, wenn er auch dafür zu lang ist. (Quer steht ohnehin alles
+// untereinander.)
+function passeTitelAn() {
+  const { el } = Z;
+  el.kopf.classList.remove("plan-kopf--lang");
+  if (Z.lage === "quer") return;
+  if (el.name.scrollWidth > el.name.clientWidth + 1) el.kopf.classList.add("plan-kopf--lang");
+}
+
+// Mitte des freien Bereichs (Bildpunkte der Planfläche)
+function freieMitte() {
+  const f = Z.frei;
+  return [(f.links + Z.breite - f.rechts) / 2, (f.oben + Z.hoehe - f.unten) / 2];
+}
+
+// Neu einpassen, nachdem sich der Platz geändert hat (Stil, Legende am
+// Rechner, Schrift). Hat die Nutzerin selbst gezoomt oder verschoben,
+// bleibt ihre Ansicht.
+function neuEinpassen({ papier = false } = {}) {
+  ordneAn();
+  Z.fit = eingepassteAnsicht(Z.plan, { breite: Z.breite, hoehe: Z.hoehe, frei: Z.frei });
+  if (!Z.selbstVerschoben) Z.ansicht = { ...Z.fit };
+  if (papier) zeichnePapier();
+  zeichneSicher();
+}
+
+// Fenstergröße geändert oder Handy gedreht: neu einpassen – außer man hat
+// selbst gezoomt oder verschoben (dann bleibt die Mitte, wie im Editor).
+function beimGroessenwechsel() {
+  clearTimeout(Z.groesseUhr);
+  Z.groesseUhr = setTimeout(nachGroessenwechsel, 120);
+}
+function nachGroessenwechsel() {
+  if (!istPlanOffen() || !Z.plan || !Z.ansicht) return;
+  if (geste) {
+    beimGroessenwechsel(); // erst nach der Geste
+    return;
+  }
+  const [mx, my] = freieMitte();
+  const mitte = zuMeter([mx, my]);
+  const vorher = Z.lage;
+  setzeLage();
+  if (Z.lage !== vorher) {
+    // Am Rechner ist die Legende eine Spalte (offen), am Handy eine Karte (zu)
+    Z.legendeOffen = Z.lage === "breit";
+    Z.el.legende.hidden = !Z.legendeOffen;
+    Z.el.legendeKnopf.setAttribute("aria-expanded", String(Z.legendeOffen));
+  }
+  fuelleKopf(); // schmal oder nicht
+  ordneAn();
+  Z.fit = eingepassteAnsicht(Z.plan, { breite: Z.breite, hoehe: Z.hoehe, frei: Z.frei });
+  if (!Z.selbstVerschoben) {
+    Z.ansicht = { ...Z.fit };
+  } else {
+    // dieselbe Stelle des Plans in der Mitte, im erlaubten Maßstab
+    const s = Z.ansicht.s;
+    const [nx, ny] = freieMitte();
+    const a = begrenze({ s, ox: nx - mitte[0] * s, oy: ny + mitte[1] * s });
+    Z.selbstVerschoben = !a.eingepasst;
+    Z.ansicht = { s: a.s, ox: a.ox, oy: a.oy };
+  }
+  zeichnePapier();
+  zeichneSicher();
+}
+
+// =========================================================================
+// 9. Zeichnen
+// =========================================================================
+
+// Den Plan in der aktuellen Ansicht zeichnen. etikettenBehalten: nur beim
+// Ziehen – die Etiketten der letzten Zeichnung wandern mit, statt neu
+// gesetzt zu werden (spart Zeit; nach dem Loslassen werden sie neu gesetzt).
+function zeichne({ etikettenBehalten = false } = {}) {
+  const f = Z.frei;
+  // Beim Ziehen wird höchstens alle STANDARD.nachzeichnenImZugMs neu
+  // gezeichnet – gezählt ab dem Beginn der letzten Zeichnung (nicht ab ihrem
+  // Ende: sonst käme ihre Dauer jedes Mal obendrauf, und bei einem zügigen
+  // Zug reichte die Kulisse nicht mehr)
+  const beginn = performance.now();
+  const ergebnis = zeichnePlan(Z.plan, {
+    stil: Z.stil,
+    ansicht: Z.ansicht,
+    breite: Z.breite,
+    hoehe: Z.hoehe,
+    etikettRahmen: { x1: f.links, y1: f.oben, x2: Z.breite - f.rechts, y2: Z.hoehe - f.unten },
+    idPraefix: ID.plan,
+    etikettenBehalten: etikettenBehalten && Z.letzte ? Z.letzte : undefined,
+  });
+  // Altes Bild weg, neues Bild hin und die Vorschau-Verschiebung zurück –
+  // alles im selben Augenblick, damit nichts springt.
+  Z.el.plan.innerHTML = ergebnis.svg;
+  setzeCss(1, 0, 0);
+  Z.letzte = ergebnis;
+  Z.etikettenVeraltet = etikettenBehalten;
+  Z.letzteZeichnungUm = beginn;
+  Z.zeichnungen++;
+  markiereAuswahl();
+  if (!etikettenBehalten) zeichneRandInfo();
+  Z.el.einpassen.hidden = !Z.selbstVerschoben;
+  Z.dialog.dataset.gezeichnet = String(Z.zeichnungen);
+}
+
+// Zeichnen, ohne dass ein Fehler die Bedienung anhält (nach Gesten, beim
+// Drehen …). Scheitert es, bleibt das alte Bild stehen.
+function zeichneSicher(optionen) {
+  try {
+    zeichne(optionen);
+    return true;
+  } catch (fehler) {
+    console.warn("Planansicht: Zeichnen gescheitert", fehler);
+    setzeCss(1, 0, 0);
+    return false;
+  }
+}
+
+// Die feste Papier-Ebene hinter dem Plan (Farbe und Körnung über die ganze
+// Planfläche): Erscheint beim schnellen Ziehen doch einmal ein Streifen ohne
+// Zeichnung, zeigt er Papier statt einer glatten Fläche.
+function zeichnePapier() {
+  Z.el.papier.innerHTML = papierSvg(Z.stil, Z.breite, Z.hoehe, { idPraefix: ID.papier });
+}
+
+// Nordpfeil und Maßstab (der Maßstab passt sich dem Zoom an)
+function zeichneRandInfo() {
+  Z.el.randinfo.innerHTML = randInfo(Z.stil, Z.ansicht.s, { maxPx: MASSSTAB_MAX_PX[Z.lage], idPraefix: ID.rand }).svg;
+}
+
+// Die grüne, gestrichelte Markierung des angetippten Objekts. Sie steht in
+// einem eigenen kleinen SVG über dem Plan: So muss der Browser beim Antippen
+// nicht das ganze Plan-Bild mit seinen Buntstift-Filtern neu malen.
+function markiereAuswahl() {
+  Z.el.auswahl.setAttribute("width", Z.breite);
+  Z.el.auswahl.setAttribute("height", Z.hoehe);
+  Z.el.auswahl.innerHTML = Z.wahl ? auswahlUmriss(Z.wahl, Z.ansicht) : "";
+}
+
+// =========================================================================
+// 10. Steckbrief
+// =========================================================================
+
+// Was ist das für ein Symbol? (noch offen und Nachbarhaus haben eigene)
+const symbolTyp = (o) => (o.offen ? "offen" : o.nachbarhaus ? "nachbarhaus" : o.typ);
+
+function zeigeSteckbriefSymbol() {
+  const o = Z.wahl;
+  Z.el.sbSymbol.innerHTML = o ? legendenSymbol({ typ: symbolTyp(o), art: o.art || "flaeche" }, Z.stil, [40, 28], ID.steckbrief) : "";
+}
+
+function zeigeSteckbrief(treffer) {
+  const sb = steckbriefVon(treffer, Z.plan);
+  if (!sb) return;
+  const { el } = Z;
+  Z.wahl = treffer;
+  el.sbTitel.textContent = sb.titel;
+  el.sbTyp.textContent = sb.typ;
+  el.sbTyp.hidden = !sb.typ;
+  el.sbAngaben.replaceChildren();
+  for (const [bezeichnung, wert] of sb.zeilen) {
+    if (bezeichnung) el.sbAngaben.append(h("dt", {}, bezeichnung), h("dd", {}, wert));
+    else el.sbAngaben.append(h("dd", { class: "plan-steckbrief__satz" }, wert));
+  }
+  zeigeSteckbriefSymbol();
+  // Am Handy ist höchstens eine Karte offen
+  if (istHandy() && Z.legendeOffen) setzeLegende(false);
+  versteckeZoomHinweis();
+  el.steckbrief.hidden = false;
+  el.steckbrief.scrollTop = 0;
+  markiereAuswahl();
+  rueckeNebenKarte(treffer);
+}
+
+function schliesseSteckbrief() {
+  Z.wahl = null;
+  fokusAusKarte(Z.el.steckbrief);
+  Z.el.steckbrief.hidden = true;
+  markiereAuswahl();
+}
+
+// Geht eine Karte zu, deren Knopf (etwa „×“) gerade den Fokus hat, holen wir
+// den Fokus ins Blatt zurück – sonst landete er außerhalb, und das nächste
+// Esc schlösse über den Browser gleich das ganze Blatt.
+function fokusAusKarte(karte) {
+  if (!karte.contains(document.activeElement)) return;
+  try {
+    Z.dialog.focus({ preventScroll: true });
+  } catch {
+    // egal
+  }
+}
+
+// Das Rechteck eines Objekts auf dem Bildschirm (Bildpunkte der Planfläche)
+function bildschirmKasten(o) {
+  let u = o.umriss;
+  if (!u && o.form) {
+    const punkte = o.form.flat(2);
+    if (!punkte.length) return null;
+    u = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity };
+    for (const [x, y] of punkte) {
+      u.x1 = Math.min(u.x1, x);
+      u.y1 = Math.min(u.y1, y);
+      u.x2 = Math.max(u.x2, x);
+      u.y2 = Math.max(u.y2, y);
+    }
+  }
+  if (!u) return null;
+  const { s, ox, oy } = Z.ansicht;
+  return { x1: ox + u.x1 * s, x2: ox + u.x2 * s, y1: oy - u.y2 * s, y2: oy - u.y1 * s };
+}
+
+// Läge das gewählte Objekt unter der Karte des Steckbriefs, rückt der Plan
+// so weit, dass es daneben (darüber, am Rechner auch rechts davon) zu sehen
+// ist. Große Flächen (Rasen, „noch offen“), die gar nicht neben die Karte
+// passen, bleiben, wo sie sind.
+function rueckeNebenKarte(o) {
+  const box = bildschirmKasten(o);
+  if (!box) return;
+  const flaeche = Z.el.flaeche.getBoundingClientRect();
+  const k = Z.el.steckbrief.getBoundingClientRect();
+  const karte = { left: k.left - flaeche.left, right: k.right - flaeche.left, top: k.top - flaeche.top, bottom: k.bottom - flaeche.top };
+  const ueberdeckt = box.x1 < karte.right && box.x2 > karte.left && box.y1 < karte.bottom && box.y2 > karte.top;
+  if (!ueberdeckt) return;
+  let dx = 0, dy = 0;
+  if (Z.lage === "breit") {
+    // rechts neben die Karte, wenn dort im freien Bereich Platz ist
+    const verschiebung = karte.right + KARTE_LUFT_PX - box.x1;
+    if (box.x2 + verschiebung <= Z.breite - Z.frei.rechts) dx = verschiebung;
+  }
+  if (!dx) {
+    // nach oben: das Objekt endet über der Karte – wenn es dort hinpasst
+    const oben = Z.frei.oben, unten = karte.top - KARTE_LUFT_PX;
+    if (box.y2 - box.y1 > unten - oben) return;
+    dy = unten - box.y2;
+  }
+  Z.ansicht = { ...Z.ansicht, ox: Z.ansicht.ox + dx, oy: Z.ansicht.oy + dy };
+  Z.selbstVerschoben = true;
+  zeichneSicher();
+}
+
+// =========================================================================
+// 11. Zoomen und Verschieben
+// =========================================================================
+
+// So weit lässt sich hineinzoomen: max(6 × eingepasst, 80 px/m)
+const sMax = () => Math.max(Z.fit.s * STANDARD.zoomFaktor, STANDARD.zoomBisPxJeM);
+
+// Bildschirmpunkt (Planfläche) -> Blattmeter in der gezeichneten Ansicht
+function zuMeter([x, y]) {
+  const { s, ox, oy } = Z.ansicht;
+  return [(x - ox) / s, (oy - y) / s];
+}
+
+// Die vorläufige Verschiebung/Vergrößerung während einer Geste (nur CSS)
+function setzeCss(k, tx, ty) {
+  Z.css = { k, tx, ty };
+  Z.el.bild.style.transform = k === 1 && tx === 0 && ty === 0 ? "" : `translate(${tx}px, ${ty}px) scale(${k})`;
+}
+
+// Faktor einer Geste begrenzen: Der Maßstab darf in der Geste etwas über die
+// Grenzen hinaus (STANDARD.gesteSpielraum) – danach federt er zurück.
+function grenzeK(k) {
+  const [unten, oben] = STANDARD.gesteSpielraum;
+  const s = Z.ansicht.s * k;
+  return klemme(s, Z.fit.s * unten, sMax() * oben) / Z.ansicht.s;
+}
+
+// Grenzen nach einer Geste: nie kleiner als eingepasst, höchstens sMax, und
+// die Bildmitte bleibt über dem Grundstück (man verliert den Plan nicht).
+function begrenze(a) {
+  if (a.s <= Z.fit.s * 1.0005) return { ...Z.fit, eingepasst: true };
+  let { s, ox, oy } = a;
+  const [cx, cy] = freieMitte();
+  if (s > sMax()) {
+    // um die Bildmitte verkleinern
+    const mx = (cx - ox) / s, my = (oy - cy) / s;
+    s = sMax();
+    ox = cx - mx * s;
+    oy = cy + my * s;
+  }
+  const mitteX = (cx - ox) / s, mitteY = (oy - cy) / s;
+  const [zx, zy] = naechsterPunktImGrundstueck([mitteX, mitteY]);
+  return { s, ox: ox - (zx - mitteX) * s, oy: oy + (zy - mitteY) * s, eingepasst: false };
+}
+
+// Liegt ein Punkt (Blattmeter) über dem Grundstück, bleibt er, wie er ist;
+// sonst kommt der nächste Punkt auf dem Rand des Grundstücks heraus. (Nur
+// die Umgebung zu nehmen, die der Plan zeigt – bis 15 m um das Grundstück –,
+// reicht nicht: Ganz hineingezoomt läge das Grundstück dann ganz außerhalb
+// des Bildes.)
+function naechsterPunktImGrundstueck([x, y]) {
+  let drin = false, naechster = null, abstand = Infinity;
+  for (const vieleck of Z.plan.grundstueck) {
+    for (const ring of vieleck) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i], [xj, yj] = ring[j];
+        // drin? (gerade/ungerade Zahl von Kanten links des Punkts – so
+        // zählen auch Löcher und mehrere Teile richtig)
+        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) drin = !drin;
+        // der nächste Punkt dieser Kante
+        const dx = xj - xi, dy = yj - yi, l2 = dx * dx + dy * dy;
+        const t = l2 ? klemme(((x - xi) * dx + (y - yi) * dy) / l2, 0, 1) : 0;
+        const px = xi + t * dx, py = yi + t * dy, d = Math.hypot(x - px, y - py);
+        if (d < abstand) {
+          abstand = d;
+          naechster = [px, py];
+        }
+      }
+    }
+  }
+  return drin || !naechster ? [x, y] : naechster;
+}
+
+// Die Vorschau der Geste übernehmen: begrenzen und neu zeichnen
+function uebernehmeCss() {
+  if (!Z.ansicht) return;
+  const { k, tx, ty } = Z.css;
+  if (k === 1 && tx === 0 && ty === 0 && !Z.etikettenVeraltet) return; // nichts geändert
+  const a = begrenze({ s: Z.ansicht.s * k, ox: k * Z.ansicht.ox + tx, oy: k * Z.ansicht.oy + ty });
+  Z.selbstVerschoben = !a.eingepasst;
+  Z.ansicht = { s: a.s, ox: a.ox, oy: a.oy };
+  zeichneSicher();
+}
+
+// Steht noch eine Vorschau des Mausrads aus? Dann zuerst übernehmen.
+function mausradFertig() {
+  if (!Z.radUhr) return;
+  clearTimeout(Z.radUhr);
+  Z.radUhr = 0;
+  uebernehmeCss();
+}
+
+// Um einen Faktor zoomen (Knöpfe + und −, Tasten); der Punkt (mx, my)
+// bleibt stehen – ohne Angabe die Mitte des freien Bereichs.
+function zoomUm(faktor, mx, my) {
+  if (!Z.ansicht || geste) return;
+  mausradFertig();
+  if (mx === undefined) [mx, my] = freieMitte();
+  const k = grenzeK(faktor);
+  setzeCss(k, mx - k * mx, my - k * my);
+  uebernehmeCss();
+}
+
+// „Einpassen“: wieder das ganze Grundstück
+function einpassen() {
+  if (!Z.fit) return;
+  mausradFertig();
+  Z.selbstVerschoben = false;
+  Z.ansicht = { ...Z.fit };
+  zeichneSicher();
+}
+
+// --- Finger, Stift und Maus ------------------------------------------------
+// Ein Finger (oder die Maus) verschiebt, zwei Finger zoomen. Ein Zug beginnt
+// ab STANDARD.zugAbPx (Finger 8, Stift 5, Maus 3 Bildpunkte) – darunter ist
+// es ein Tipp. Kein Doppeltipp-Zoom.
+const zeiger = new Map(); // Kennung des Zeigers -> { x, y }
+let geste = null;
+
+// Punkt eines Ereignisses in Bildpunkten der Planfläche (ihre Lage im
+// Fenster misst ordneAn – nicht bei jeder Bewegung neu)
+function punktVon(ev) {
+  return { x: ev.clientX - Z.ursprung.x, y: ev.clientY - Z.ursprung.y };
+}
+const basis = () => ({ k0: Z.css.k, tx0: Z.css.tx, ty0: Z.css.ty });
+
+function beimZeigerRunter(ev) {
+  if (!Z.ansicht) return;
+  if (ev.pointerType === "mouse" && ev.button !== 0) return;
+  versteckeZoomHinweis();
+  // Der Fokus gehört ins Blatt (Safari setzt ihn beim Antippen nicht selbst)
+  if (!Z.dialog.contains(document.activeElement)) {
+    try {
+      Z.dialog.focus({ preventScroll: true });
+    } catch {
+      // egal
+    }
+  }
+  if (zeiger.size >= 2) return; // ein dritter Finger zählt nicht
+  mausradFertig();
+  try {
+    Z.el.flaeche.setPointerCapture(ev.pointerId);
+  } catch {
+    // ohne Festhalten geht es auch
+  }
+  const p = punktVon(ev);
+  zeiger.set(ev.pointerId, p);
+  if (zeiger.size === 1) {
+    geste = { art: "tipp", typ: ev.pointerType, x0: p.x, y0: p.y, t0: performance.now(), ...basis() };
+  } else {
+    const [a, b] = [...zeiger.values()];
+    geste = { art: "zwei", d0: Math.hypot(b.x - a.x, b.y - a.y) || 1, m0: [(a.x + b.x) / 2, (a.y + b.y) / 2], ...basis() };
+  }
+}
+
+function beimZeigerBewegen(ev) {
+  if (!zeiger.has(ev.pointerId) || !geste) return;
+  const p = punktVon(ev);
+  zeiger.set(ev.pointerId, p);
+  if (geste.art === "zwei" && zeiger.size >= 2) {
+    // Zwei Finger: der Punkt unter der Anfangsmitte bleibt unter der Mitte
+    // der Finger, der Abstand bestimmt die Vergrößerung
+    const [a, b] = [...zeiger.values()];
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const m = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+    const k = grenzeK((geste.k0 * d) / geste.d0);
+    const qx = (geste.m0[0] - geste.tx0) / geste.k0, qy = (geste.m0[1] - geste.ty0) / geste.k0;
+    setzeCss(k, m[0] - k * qx, m[1] - k * qy);
+    Z.el.flaeche.classList.add("plan-zieht");
+  } else if (zeiger.size === 1 && geste.art !== "zwei") {
+    const dx = p.x - geste.x0, dy = p.y - geste.y0;
+    const ab = STANDARD.zugAbPx[geste.typ] || STANDARD.zugAbPx.touch;
+    if (geste.art === "tipp" && Math.hypot(dx, dy) >= ab) geste.art = "ziehen";
+    if (geste.art === "ziehen") {
+      setzeCss(geste.k0, geste.tx0 + dx, geste.ty0 + dy);
+      Z.el.flaeche.classList.add("plan-zieht");
+      nachzeichnenImZug(p);
+    }
+  }
+}
+
+// Beim Ziehen im gleichen Maßstab: Sobald die halbe Kulisse aufgebraucht ist
+// (und seit der letzten Zeichnung STANDARD.nachzeichnenImZugMs vergangen
+// sind), schon jetzt nachzeichnen. Die Objekte bleiben Strich für Strich
+// gleich, neue kommen am Rand dazu; die Etiketten wandern nur mit.
+function nachzeichnenImZug(p) {
+  if (Z.css.k !== 1) return; // nur reines Verschieben (nach zwei Fingern nicht)
+  if (performance.now() - Z.letzteZeichnungUm < STANDARD.nachzeichnenImZugMs) return;
+  const halb = STANDARD.kulissePx / 2;
+  if (Math.abs(Z.css.tx) < halb && Math.abs(Z.css.ty) < halb) return;
+  const vorher = Z.ansicht;
+  Z.ansicht = { s: vorher.s, ox: vorher.ox + Z.css.tx, oy: vorher.oy + Z.css.ty };
+  if (!zeichneSicher({ etikettenBehalten: true })) {
+    Z.ansicht = vorher;
+    return;
+  }
+  // Die Geste rechnet ab jetzt von hier aus weiter
+  geste.x0 = p.x;
+  geste.y0 = p.y;
+  geste.k0 = 1;
+  geste.tx0 = 0;
+  geste.ty0 = 0;
+}
+
+function beimZeigerEnde(ev, abgebrochen) {
+  if (!zeiger.has(ev.pointerId)) return;
+  const p = punktVon(ev);
+  zeiger.delete(ev.pointerId);
+  if (!geste) return;
+  if (geste.art === "zwei" && zeiger.size === 1) {
+    // Ein Finger bleibt liegen: mit ihm weiter verschieben
+    const [rest] = [...zeiger.values()];
+    geste = { art: "ziehen", typ: "touch", x0: rest.x, y0: rest.y, ...basis() };
+    return;
+  }
+  if (zeiger.size > 0) return;
+  const g = geste;
+  geste = null;
+  Z.el.flaeche.classList.remove("plan-zieht");
+  if (g.art === "tipp") {
+    if (!abgebrochen && performance.now() - g.t0 < TIPP_HOECHSTENS_MS) tippe(p.x, p.y);
+  } else {
+    uebernehmeCss();
+  }
+}
+
+// Mausrad (am Trackpad auch das Aufziehen mit zwei Fingern, dann mit
+// Strg-Taste): STANDARD.mausradZoom je Rastung, der Punkt unter der Maus
+// bleibt stehen. Neu gezeichnet wird erst, wenn das Rad ruht.
+function beimMausrad(ev) {
+  ev.preventDefault(); // weder die Seite rollen noch den Browser zoomen
+  if (!Z.ansicht || geste) return;
+  versteckeZoomHinweis();
+  let dy = ev.deltaY;
+  if (ev.deltaMode === 1) dy *= 33; // Zeilen
+  else if (ev.deltaMode === 2) dy *= 300; // Seiten
+  const rasten = -dy / (ev.ctrlKey ? 15 : 100);
+  const k = grenzeK(Z.css.k * Math.pow(STANDARD.mausradZoom, rasten));
+  const f = k / Z.css.k;
+  const p = punktVon(ev);
+  setzeCss(k, p.x - f * (p.x - Z.css.tx), p.y - f * (p.y - Z.css.ty));
+  clearTimeout(Z.radUhr);
+  Z.radUhr = setTimeout(() => {
+    Z.radUhr = 0;
+    uebernehmeCss();
+  }, MAUSRAD_RUHE_MS);
+}
+
+// Ein Tipp: Was liegt dort? (Regel wie im Editor – das kleinste unter dem
+// Finger, Linien bis 10 Bildpunkte daneben, siehe objektBei)
+function tippe(x, y) {
+  const { k, tx, ty } = Z.css;
+  const punkt = zuMeter([(x - tx) / k, (y - ty) / k]);
+  const treffer = objektBei(Z.plan, punkt, Z.ansicht.s);
+  if (treffer) zeigeSteckbrief(treffer);
+  else schliesseSteckbrief();
+}
+
+// =========================================================================
+// 12. Schrift und Meldungen
+// =========================================================================
+
+// Die Schriften, die das Blatt braucht (Etiketten und Kopf)
+const SCHRIFTEN = ['500 19px "Caveat Variable"', '700 28px "Caveat Variable"', '500 12.5px "Geist Variable"'];
+const schriftenDa = () => {
+  try {
+    return SCHRIFTEN.every((s) => document.fonts.check(s));
+  } catch {
+    return true;
+  }
+};
+
+// Auf die Schriften warten – höchstens STANDARD.schriftWartenMs. Dauert es
+// länger als STANDARD.ladeHinweisAbMs, steht „Plan wird geladen …“ da.
+async function warteAufSchrift() {
+  Z.schriftDa = schriftenDa();
+  if (Z.schriftDa || !document.fonts) return;
+  const uhr = setTimeout(() => zeigeMeldung("Plan wird geladen …", 0, "laden"), STANDARD.ladeHinweisAbMs);
+  try {
+    await Promise.race([Promise.all(SCHRIFTEN.map((s) => document.fonts.load(s))), warte(STANDARD.schriftWartenMs)]);
+  } catch {
+    // Schrift nicht ladbar: Es geht mit der Ersatzschrift weiter
+  }
+  clearTimeout(uhr);
+  Z.schriftDa = schriftenDa();
+}
+
+// Kommt die Schrift erst später (nach mehr als 2 s), ändert sich der Kopf –
+// dann neu einpassen und zeichnen.
+function beimSchriftGeladen() {
+  if (Z.schriftDa || !istPlanOffen() || !Z.ansicht) return;
+  if (!schriftenDa()) return;
+  Z.schriftDa = true;
+  neuEinpassen();
+}
+
+// Eine kurze Meldung unten im freien Bereich – nie über einer Karte.
+// ms = 0: bleibt, bis sie weggenommen wird.
+function zeigeMeldung(text, ms, art) {
+  const m = Z.el.meldung;
+  m.textContent = text;
+  m.hidden = false;
+  Z.meldungArt = art || null;
+  setzeMeldungsOrt();
+  clearTimeout(Z.meldungUhr);
+  if (ms > 0) Z.meldungUhr = setTimeout(versteckeMeldung, ms);
+}
+function versteckeMeldung() {
+  clearTimeout(Z.meldungUhr);
+  if (!Z.el) return;
+  Z.el.meldung.hidden = true;
+  Z.meldungArt = null;
+}
+function setzeMeldungsOrt() {
+  if (!Z.el || Z.el.meldung.hidden) return;
+  const f = Z.frei;
+  Z.el.meldung.style.left = (f.links + Z.breite - f.rechts) / 2 + "px";
+  Z.el.meldung.style.bottom = f.unten + 10 + "px";
+}
+
+// „Mit zwei Fingern vergrößern“: einmal je Sitzung, nur mit Finger, nicht im
+// leeren Garten. Weg beim ersten Berühren des Plans und sobald eine Karte
+// aufgeht.
+function zeigeZoomHinweis() {
+  if (zoomHinweisGezeigt || Z.plan.leer || !passt("(pointer: coarse)")) return;
+  if (!Z.el.steckbrief.hidden || (Z.legendeOffen && istHandy())) return;
+  zoomHinweisGezeigt = true;
+  zeigeMeldung("Mit zwei Fingern vergrößern", STANDARD.zoomHinweisMs, "zoom");
+}
+function versteckeZoomHinweis() {
+  if (Z.meldungArt === "zoom") versteckeMeldung();
+}
+
+// =========================================================================
+// 13. Für die Prüfungen (tests/planansicht.test.cjs): was das Blatt zeigt
+// -------------------------------------------------------------------------
+// Liest nur. Rückgabe null, wenn das Blatt zu ist. Kästen und Punkte in
+// Bildpunkten der Planfläche (sie liegt über dem ganzen Fenster).
+// =========================================================================
+export function planZustand() {
+  if (!istPlanOffen() || !Z.plan || !Z.ansicht) return null;
+  const { s, ox, oy } = Z.ansicht;
+  const kasten = (u) => ({ x1: ox + u.x1 * s, y1: oy - u.y2 * s, x2: ox + u.x2 * s, y2: oy - u.y1 * s });
+  const punkte = Z.plan.grundstueck.flat(2);
+  const g = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity };
+  for (const [x, y] of punkte) {
+    g.x1 = Math.min(g.x1, x);
+    g.y1 = Math.min(g.y1, y);
+    g.x2 = Math.max(g.x2, x);
+    g.y2 = Math.max(g.y2, y);
+  }
+  const z = Z.letzte;
+  return {
+    quelle: Z.quelle,
+    lage: Z.lage,
+    stil: Z.stil,
+    breite: Z.breite,
+    hoehe: Z.hoehe,
+    frei: { ...Z.frei },
+    fit: { ...Z.fit },
+    ansicht: { ...Z.ansicht },
+    sMax: sMax(),
+    selbstVerschoben: Z.selbstVerschoben,
+    css: { ...Z.css },
+    wahl: Z.wahl ? Z.wahl.id || Z.wahl.typ : null,
+    steckbrief: !Z.el.steckbrief.hidden,
+    legende: Z.legendeOffen,
+    grundstueckPx: kasten(g),
+    rahmenPx: kasten(Z.plan.rahmen),
+    etiketten: z
+      ? {
+        gesetzt: z.etiketten.gesetzt.map(({ id, text, box }) => ({ id, text, box })),
+        weggelassen: z.etiketten.weggelassen.slice(),
+        seitenlaengen: z.etiketten.seitenlaengen.length,
+      }
+      : null,
+    vereinfacht: z ? z.vereinfacht : null,
+    // false, solange die Etiketten beim Ziehen nur mitgewandert sind (nach
+    // dem Loslassen werden sie neu gesetzt)
+    etikettenNeu: !Z.etikettenVeraltet,
+    zeichnungen: Z.zeichnungen,
+    letzteMs: z ? z.ms : null,
+    eintrag: Z.eintrag,
+  };
+}

@@ -512,6 +512,20 @@ dialog.planansicht .plan-knopf-haupt:hover {
   pointer-events: none;
 }
 
+/* Die Ansage für Vorlese-Programme (Steckbrief geöffnet): unsichtbar, aber
+   vorlesbar */
+.plan-ansage {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* 6. Lage „hochkant“ (Handy) ------------------------------------------------- */
 /* Kopf oben; unten im Daumenbereich Umschalter und Legende-Knopf, darüber
    Nordpfeil mit Maßstab und „Einpassen“. Steckbrief und Legende stehen als

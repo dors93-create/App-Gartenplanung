@@ -1,0 +1,24 @@
+russisch   | iPhone 13 1× | skizze: 5 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+russisch   | iPhone 13 1× | sauber: 7 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+russisch   | iPhone 13 2× | skizze: 6 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+russisch   | iPhone 13 2× | sauber: 6 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+russisch   | 1000 × 700 1× | skizze: 7 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+russisch   | 1000 × 700 1× | sauber: 7 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+russisch   | 1000 × 700 2× | skizze: 6 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+russisch   | 1000 × 700 2× | sauber: 6 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+chinesisch | iPhone 13 1× | skizze: 7 Etiketten gesetzt; im Browser überdeckt: „18 m“/„妈妈的花园一角 · 10 m²“ 16.4 px; „奶奶的小菜园子 · 10 m²“/„Rasen · 432 m²“ 5.0 px; „黄瓜和西红柿园 · 10 m²“/„草莓和薄荷花坛 · 10 m²“ 17.5 px; aus dem Rahmen: 玫瑰花坛和菜园 · 10 m² – Bild bilder/r9-chinesisch-iPhone13-1x-skizze.png
+chinesisch | iPhone 13 1× | sauber: 7 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+chinesisch | iPhone 13 2× | skizze: 6 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+chinesisch | iPhone 13 2× | sauber: 6 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+chinesisch | 1000 × 700 1× | skizze: 7 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+chinesisch | 1000 × 700 1× | sauber: 7 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+chinesisch | 1000 × 700 2× | skizze: 6 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+chinesisch | 1000 × 700 2× | sauber: 6 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+deutsch    | iPhone 13 1× | skizze: 5 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+deutsch    | iPhone 13 1× | sauber: 6 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+deutsch    | iPhone 13 2× | skizze: 6 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+deutsch    | iPhone 13 2× | sauber: 6 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+deutsch    | 1000 × 700 1× | skizze: 7 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+deutsch    | 1000 × 700 1× | sauber: 7 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+deutsch    | 1000 × 700 2× | skizze: 6 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine
+deutsch    | 1000 × 700 2× | sauber: 6 Etiketten gesetzt; im Browser überdeckt: keine; aus dem Rahmen: keine

@@ -48,7 +48,11 @@ const SCHRIFTEN = [
 // Latin-1 (ä, ö, ü, ß, Ø, ², ·, ×, ° …) und Latin Extended-A (Namen mit
 // ł, ş, č, ő …), Striche, Anführungszeichen, „…“, „‹ ›“, dazu €, ™, Pfeile,
 // das Minuszeichen und „⌀“ (es fehlt beiden Schriften – die Tabelle hält
-// das unter FEHLEND fest). Nicht dabei ist der unsichtbare Trennstrich
+// das unter FEHLEND fest). Dazu die kyrillische Schrift (Namen wie
+// „Огород у забора“): Beide Schriften haben sie – fehlte sie in der
+// Tabelle, würde ein solcher Name zu schmal geschätzt und überdeckte im
+// Browser andere Etiketten (Prüfung D, Fund „Zeichen außerhalb der
+// Breiten-Tabelle“). Nicht dabei ist der unsichtbare Trennstrich
 // (U+00AD): Er hat keine Breite.
 const ZEICHEN = [];
 const bereich = (von, bis) => { for (let c = von; c <= bis; c++) ZEICHEN.push(c); };
@@ -56,9 +60,11 @@ bereich(0x20, 0x7e);
 bereich(0xa0, 0xac);
 bereich(0xae, 0xff);
 bereich(0x100, 0x17f);
+bereich(0x400, 0x45f); // Kyrillisch (Russisch, Ukrainisch, Bulgarisch, Serbisch …)
+bereich(0x490, 0x491); // Ґ ґ (Ukrainisch)
 bereich(0x2010, 0x2027);
 bereich(0x2030, 0x203a);
-ZEICHEN.push(0x20ac, 0x2122, 0x2190, 0x2191, 0x2192, 0x2193, 0x2212, 0x2300);
+ZEICHEN.push(0x20ac, 0x2116, 0x2122, 0x2190, 0x2191, 0x2192, 0x2193, 0x2212, 0x2300);
 
 // -------------------------------------------------------------------------
 // 1. Die CSS eines Pakets: je @font-face (nur aufrechte Schrift) die Datei,

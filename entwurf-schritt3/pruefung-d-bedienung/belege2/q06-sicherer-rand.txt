@@ -1,0 +1,10 @@
+iPhone 13 mit sicheren Rändern {"l":0,"o":47,"r":0,"u":34}, beispiel: Lage hochkant, s 9.28 – alles frei
+  … Steckbrief (Haus) offen: alle Knöpfe antippbar
+  … Legende offen: alle Knöpfe antippbar
+iPhone 13 mit sicheren Rändern {"l":0,"o":47,"r":0,"u":34}, vorschlaege: Lage hochkant, s 12.1 – alles frei
+iPhone 13 mit sicheren Rändern {"l":0,"o":47,"r":0,"u":34}, leer: Lage hochkant, s 15.67 – alles frei
+iPhone 13 quer mit sicheren Rändern {"l":47,"o":0,"r":47,"u":21}, beispiel: Lage quer, s 7.31 – alles frei
+  … Steckbrief (Haus) offen: Grundstück {"x1":377.5137934383605,"y1":-30.145300922408097,"x2":540.9151262626269,"y2":248.99423004046608} ragt aus dem freien Bereich {"x1":295,"y1":10,"x2":629,"y2":357} | Grundstück ragt in den unsicheren Rand
+  … Legende offen: „Einpassen“ verdeckt von LI | Grundstück {"x1":377.5137934383605,"y1":-30.145300922408097,"x2":540.9151262626269,"y2":248.99423004046608} ragt aus dem freien Bereich {"x1":295,"y1":10,"x2":629,"y2":357} | Grundstück ragt in den unsicheren Rand
+iPhone 13 quer mit sicheren Rändern {"l":47,"o":0,"r":47,"u":21}, vorschlaege: Lage quer, s 9.15 – alles frei
+iPhone 13 quer mit sicheren Rändern {"l":47,"o":0,"r":47,"u":21}, leer: Lage quer, s 9.17 – alles frei

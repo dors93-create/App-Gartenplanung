@@ -1,0 +1,47 @@
+erkannt   m04-umgebung-150m – Objekte bis 150 m weit weg kommen aufs Blatt (statt 15 m)
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 98 von 100 Prüfungen bestanden · großer Garten (Lochweg 1 (301 Objekte)), Skizze, 1000 × 700: höchstens 600 ms  -> 1000 ms (langsamster 1069 ms), 827 KB | großer Garten (groß (300 Objekte)), Skizze, 1000 × 700: höchstens 600 ms  -> 759 ms (langsamster 950 ms), 1123 KB
+erkannt   m07-rahmen-nicht-begrenzt – Rahmen nicht auf die Umgebung (15 m) begrenzt
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 97 von 100 Prüfungen bestanden · Beispielgarten (Probeweg 5 (Beispielgarten)), Skizze, 1000 × 700: höchstens 100 ms  -> 132 ms (langsamster 176 ms), 193 KB | großer Garten (Lochweg 1 (301 Objekte)), Skizze, 1000 × 700: höchstens 600 ms  -> 958 ms (langsamster 960 ms), 827 KB
+erkannt   m12-seitenlaengen-innen – Seitenlängen des Grundstücks innen statt außen
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 98 von 100 Prüfungen bestanden · großer Garten (Lochweg 1 (301 Objekte)), Skizze, 1000 × 700: höchstens 600 ms  -> 902 ms (langsamster 1022 ms), 827 KB | riesig (200 m × 200 m, 1000 Objekte), eingepasst wie am iPhone 13 (1.51 px/m): Skizze höchstens 800 ms  -> 1250 ms (langsamster 1331 ms)
+erkannt   m13-emoji-halb-so-breit – Emoji nur 0,6 statt 1,2 Schriftgrößen breit geschätzt
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 96 von 100 Prüfungen bestanden · Beispielgarten (Probeweg 5 (Beispielgarten)), Skizze, 1000 × 700: höchstens 100 ms  -> 152 ms (langsamster 187 ms), 193 KB | großer Garten (Lochweg 1 (301 Objekte)), Skizze, 1000 × 700: höchstens 600 ms  -> 838 ms (langsamster 1159 ms), 827 KB
+ÜBERLEBT  m14-textkasten-skizze-niedrig – Kasten der Skizzen-Schrift nur halb so hoch
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+ÜBERLEBT  m17-offen-ueber-den-objekten – „noch offen“ über statt unter den Objekten gemalt
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+ÜBERLEBT  n1-seitenlaengen-auf-der-linie – Seitenlängen genau auf der Grenzlinie statt daneben (Abstand 0)
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+ÜBERLEBT  n2-textkasten-sauber-niedrig – Kasten der Schrift in „Sauber“ nur halb so hoch
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+erkannt   n3-hecke-kein-hindernis – Etiketten dürfen auch Hecken überdecken (nicht nur Zäune)
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 99 von 100 Prüfungen bestanden · ein Etikett außerhalb seines Objekts liegt nur auf Rasen, „noch offen“ oder Papier (Zäune darf es kreuzen) – 695 Etiketten  -> Probeweg 5 (Beis
+erkannt   n4-nachbarbaum-nur-innen – Nachbarbaum ohne Namen bekommt kein Etikett daneben
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 99 von 100 Prüfungen bestanden · Ansicht 1000 × 700 px: Beispielgarten (Lindenweg 7) 12 von 12 – in beiden Stilen  -> 11 von 12 / 12 von 12
+ÜBERLEBT  n5-wackeln-groesser – Etiketten der Skizze bis 6° schief statt bis 1,4°
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+erkannt   n6-kein-ueber-den-rand – Platz „über den Rand hinaus“ fällt weg
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 98 von 100 Prüfungen bestanden · der Beispielgarten mit Emoji-Namen besteht: das Etikett „🇩🇪 👨‍👩‍👧 👍🏽 Beet · …“ ist gesetzt (1000 × 700, beide Stile, beide Gärten)  -> f | großer Garten (groß (300 Objekte)), Skizze, 1000 × 700: höchstens 600 ms  -> 603 ms (langsamster 616 ms), 1123 KB
+erkannt   n7-durchmesser-ohne-zeichen – Durchmesser im Steckbrief ohne „Ø“
+          plandaten: ERGEBNIS: 124 von 127 Prüfungen bestanden · Nachbarbaum aus dem Höhenmodell: Krone Ø 7,2 m, „Höhe etwa 12 m“, sein Satz, Herkunft mit Stand  -> {"titel":"Nachbarbaum","typ":"","zeilen":[[ | eigener Baum aus dem Höhenmodell: „Höhe etwa 9,5 m“  -> [["Krone","5,2 m"],["Höhe","etwa 9,5 m"],["Herkunft","aus dem Höhenmodell (Stand 29.06.
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+ÜBERLEBT  n8-rest-rasen-rand-um-loecher – Rest-Rasen umrandet auch seine Löcher
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+ÜBERLEBT  n9-seitenlaengen-auch-kurze – Seitenlängen auch an zu kurzen Seiten (Text länger als die Seite)
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+
+15 Mutanten, 7 überlebt (beide Einheitstests grün trotz Fehler)

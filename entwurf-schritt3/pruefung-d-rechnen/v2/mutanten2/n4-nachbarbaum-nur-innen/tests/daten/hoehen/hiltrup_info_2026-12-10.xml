@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<msGMLOutput 
+	 xmlns:gml="http://www.opengis.net/gml"
+	 xmlns:xlink="http://www.w3.org/1999/xlink"
+	 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<nw_ndom_info_layer>
+	<gml:name>Metadaten NDOM</gml:name>
+		<nw_ndom_info_feature>
+			<gml:boundedBy>
+				<gml:Box srsName="EPSG:25832">
+					<gml:coordinates>406000.000000,5751000.000000 407000.000000,5752000.000000</gml:coordinates>
+				</gml:Box>
+			</gml:boundedBy>
+			<Rechtswert>406000</Rechtswert>
+			<Hochwert>5751000</Hochwert>
+			<BEZEICHNER>32406_5751</BEZEICHNER>
+			<Kachelname>ndom50_32406_5751_1_nw_2024</Kachelname>
+			<Aufnahmedatum DGM>2024-01-20</Aufnahmedatum DGM>
+			<Aufnahmedatum bDOM>2024-06-29</Aufnahmedatum bDOM>
+		</nw_ndom_info_feature>
+	</nw_ndom_info_layer>
+</msGMLOutput>

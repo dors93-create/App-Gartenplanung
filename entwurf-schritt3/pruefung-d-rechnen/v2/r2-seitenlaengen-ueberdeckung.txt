@@ -1,0 +1,38 @@
+Nische 6 m × 6 m | iPhone SE | 1× (7.7 px/m) | skizze: 8 Seitenlängen; Kästen des Planblatts unter 2 px: „6 m“↔„6 m“, „6 m“↔„6 m“, „6 m“↔„6 m“; im Browser überdeckt: „6 m“↔„6 m“ 11.6 px tief, „6 m“↔„6 m“ 9.6 px tief – Bild bilder/r2-nische-iPhoneSE-1x-skizze.png
+Nische 6 m × 6 m | iPhone SE | 1× (7.7 px/m) | sauber: 8 Seitenlängen; Kästen des Planblatts unter 2 px: „6 m“↔„6 m“, „6 m“↔„6 m“; im Browser überdeckt: „6 m“↔„6 m“ 3.4 px tief, „6 m“↔„6 m“ 3.6 px tief – Bild bilder/r2-nische-iPhoneSE-1x-sauber.png
+Nische 6 m × 6 m | iPhone SE | 1.5× (11.5 px/m) | skizze: 3 Seitenlängen; Kästen des Planblatts unter 2 px: „6 m“↔„6 m“, „6 m“↔„6 m“; im Browser überdeckt: keine – Bild bilder/r2-nische-iPhoneSE-1.5x-skizze.png
+Nische 6 m × 6 m | iPhone SE | 1.5× (11.5 px/m) | sauber: 6 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Nische 6 m × 6 m | iPhone 13 | 1× (9.9 px/m) | skizze: 8 Seitenlängen; Kästen des Planblatts unter 2 px: „6 m“↔„6 m“, „6 m“↔„6 m“; im Browser überdeckt: „6 m“↔„6 m“ 5.0 px tief, „6 m“↔„6 m“ 3.2 px tief – Bild bilder/r2-nische-iPhone13-1x-skizze.png
+Nische 6 m × 6 m | iPhone 13 | 1× (9.9 px/m) | sauber: 8 Seitenlängen; Kästen des Planblatts unter 2 px: „6 m“↔„6 m“, „6 m“↔„6 m“; im Browser überdeckt: keine – Bild bilder/r2-nische-iPhone13-1x-sauber.png
+Nische 6 m × 6 m | iPhone 13 | 1.5× (14.8 px/m) | skizze: 6 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Nische 6 m × 6 m | iPhone 13 | 1.5× (14.8 px/m) | sauber: 6 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Nische 6 m × 6 m | 1000 × 700 | 1× (20.1 px/m) | skizze: 8 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Nische 6 m × 6 m | 1000 × 700 | 1× (20.1 px/m) | sauber: 8 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Nische 6 m × 6 m | 1000 × 700 | 1.5× (30.1 px/m) | skizze: 5 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Nische 6 m × 6 m | 1000 × 700 | 1.5× (30.1 px/m) | sauber: 5 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Treppe (Stufen 5 m) | iPhone SE | 1× (9.1 px/m) | skizze: 10 Seitenlängen; Kästen des Planblatts unter 2 px: „5 m“↔„5 m“, „5 m“↔„5 m“, „5 m“↔„5 m“; im Browser überdeckt: „5 m“↔„5 m“ 9.7 px tief, „5 m“↔„5 m“ 9.8 px tief, „5 m“↔„5 m“ 9.7 px tief – Bild bilder/r2-treppe-iPhoneSE-1x-skizze.png
+Treppe (Stufen 5 m) | iPhone SE | 1× (9.1 px/m) | sauber: 10 Seitenlängen; Kästen des Planblatts unter 2 px: „5 m“↔„5 m“, „5 m“↔„5 m“, „5 m“↔„5 m“; im Browser überdeckt: „5 m“↔„5 m“ 4.1 px tief, „5 m“↔„5 m“ 4.1 px tief, „5 m“↔„5 m“ 4.1 px tief – Bild bilder/r2-treppe-iPhoneSE-1x-sauber.png
+Treppe (Stufen 5 m) | iPhone SE | 1.5× (13.7 px/m) | skizze: 8 Seitenlängen; Kästen des Planblatts unter 2 px: „5 m“↔„5 m“, „5 m“↔„5 m“, „5 m“↔„5 m“; im Browser überdeckt: „5 m“↔„5 m“ 0.3 px tief – Bild bilder/r2-treppe-iPhoneSE-1.5x-skizze.png
+Treppe (Stufen 5 m) | iPhone SE | 1.5× (13.7 px/m) | sauber: 8 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Treppe (Stufen 5 m) | iPhone 13 | 1× (11.7 px/m) | skizze: 10 Seitenlängen; Kästen des Planblatts unter 2 px: „5 m“↔„5 m“, „5 m“↔„5 m“, „5 m“↔„5 m“; im Browser überdeckt: „5 m“↔„5 m“ 3.3 px tief, „5 m“↔„5 m“ 3.4 px tief, „5 m“↔„5 m“ 3.3 px tief – Bild bilder/r2-treppe-iPhone13-1x-skizze.png
+Treppe (Stufen 5 m) | iPhone 13 | 1× (11.7 px/m) | sauber: 10 Seitenlängen; Kästen des Planblatts unter 2 px: „5 m“↔„5 m“, „5 m“↔„5 m“, „5 m“↔„5 m“; im Browser überdeckt: keine – Bild bilder/r2-treppe-iPhone13-1x-sauber.png
+Treppe (Stufen 5 m) | iPhone 13 | 1.5× (17.5 px/m) | skizze: 8 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Treppe (Stufen 5 m) | iPhone 13 | 1.5× (17.5 px/m) | sauber: 8 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Treppe (Stufen 5 m) | 1000 × 700 | 1× (29.3 px/m) | skizze: 10 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Treppe (Stufen 5 m) | 1000 × 700 | 1× (29.3 px/m) | sauber: 10 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Treppe (Stufen 5 m) | 1000 × 700 | 1.5× (44.0 px/m) | skizze: 6 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Treppe (Stufen 5 m) | 1000 × 700 | 1.5× (44.0 px/m) | sauber: 6 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Versatz 3 m × 3 m | iPhone SE | 1× (7.7 px/m) | skizze: 4 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Versatz 3 m × 3 m | iPhone SE | 1× (7.7 px/m) | sauber: 4 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Versatz 3 m × 3 m | iPhone SE | 1.5× (11.5 px/m) | skizze: 0 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Versatz 3 m × 3 m | iPhone SE | 1.5× (11.5 px/m) | sauber: 2 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Versatz 3 m × 3 m | iPhone 13 | 1× (9.9 px/m) | skizze: 4 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Versatz 3 m × 3 m | iPhone 13 | 1× (9.9 px/m) | sauber: 4 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Versatz 3 m × 3 m | iPhone 13 | 1.5× (14.8 px/m) | skizze: 2 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Versatz 3 m × 3 m | iPhone 13 | 1.5× (14.8 px/m) | sauber: 2 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Versatz 3 m × 3 m | 1000 × 700 | 1× (20.1 px/m) | skizze: 6 Seitenlängen; Kästen des Planblatts unter 2 px: „3 m“↔„3 m“; im Browser überdeckt: „3 m“↔„3 m“ 2.4 px tief – Bild bilder/r2-versatz-1000700-1x-skizze.png
+Versatz 3 m × 3 m | 1000 × 700 | 1× (20.1 px/m) | sauber: 6 Seitenlängen; Kästen des Planblatts unter 2 px: „3 m“↔„3 m“; im Browser überdeckt: keine – Bild bilder/r2-versatz-1000700-1x-sauber.png
+Versatz 3 m × 3 m | 1000 × 700 | 1.5× (30.1 px/m) | skizze: 2 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+Versatz 3 m × 3 m | 1000 × 700 | 1.5× (30.1 px/m) | sauber: 2 Seitenlängen; Kästen des Planblatts unter 2 px: keine; im Browser überdeckt: keine
+
+12 von 36 Zeichnungen mit überdeckten Seitenlängen

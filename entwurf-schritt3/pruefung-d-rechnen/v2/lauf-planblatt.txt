@@ -1,0 +1,132 @@
+
+--- Z1 gültiges SVG, keine Kennung doppelt ---
+OK     beide Stile wohlgeformt – 15 Gärten in allen Lagen und hineingezoomt, dazu die großen (198 Zeichnungen)
+OK     keine kaputten Zahlen im SVG (NaN, undefined, Infinity, null)
+OK     keine Kennung doppelt in einem Bild
+OK     jeder Verweis url(#…) zeigt auf eine Kennung im selben Bild
+OK     eine Seite mit zwei Plänen (Vorsilben „a“ und „b“, beide Stile), Legende und Steckbrief-Symbol, Nordpfeil und Papier: keine Kennung doppelt  -> 308 Kennungen, doppelt: 
+OK     … (zur Gegenprobe: zwei Pläne OHNE eigene Vorsilbe hätten doppelte Kennungen – die Prüfung erkennt das)
+OK     Text sicher geschrieben: Namen mit < > & " bleiben Text
+OK     Kopf des Bildes: Fassung des Planblatts und Text für Vorlese-Programme
+
+--- Z2 nur der Ausschnitt – mit gemalter Kulisse ---
+OK     jedes Objekt im Bild (+120 px Kulisse) hat eine Gruppe data-id – 76 hineingezoomte Ansichten, 1238-mal im Bild
+OK     Objekte weiter weg fehlen (910-mal geprüft)
+OK     die Liste „objekte“ nennt genau die gezeichneten Objekte, in Stapelfolge
+OK     das SVG ist in jede Richtung 120 px größer als die Planfläche (viewBox beginnt bei −120 −120) und liegt um 120 px nach links oben versetzt
+OK     Papier, Körnung und beide Filterbereiche (Papier, Buntstift) decken das ganze SVG samt Kulisse  -> {"papier":[-226,-396,632,1086],"koernung":[-226,-396,632,1086],"fp":[-226,-396,632,1086],"fs":[-226,-396,632,1086],"vx":105,"vy":275}
+OK     die Objekte stehen in EINER Gruppe, die um (ox, oy) verschoben ist; die Etiketten ebenso
+OK     weit neben dem Grundstück: kein Objekt, kein Etikett – nur Papier
+
+--- Z3 ruhiges Bild ---
+OK     skizze: zweimal gezeichnet (jedes Mal neu gerechnet) – Strich für Strich derselbe Text
+OK     sauber: zweimal gezeichnet (jedes Mal neu gerechnet) – Strich für Strich derselbe Text
+OK     Probeweg 5 (Beispielgarten), skizze: ein Objekt verschoben (beispiel-16) – alle 23 anderen Gruppen Strich für Strich gleich  -> beispiel-16
+OK     Probeweg 5 (Beispielgarten), sauber: ein Objekt verschoben (beispiel-16) – alle 23 anderen Gruppen Strich für Strich gleich  -> beispiel-16
+OK     Lindenweg 7, skizze: ein Objekt verschoben (beet) – alle 11 anderen Gruppen Strich für Strich gleich  -> beet
+OK     Lindenweg 7, sauber: ein Objekt verschoben (beet) – alle 11 anderen Gruppen Strich für Strich gleich  -> beet
+OK     gleiche Ansicht verschoben (gleicher Maßstab, je neu gerechnet): jede Objekt-Gruppe und das Grundstück Strich für Strich gleich (440 Gruppen verglichen)
+OK     skizze: große Flächen bei 80 px/m mit Schraffur-Muster – die Gruppe des Stellplatzes ist gleich, ob vorher schon das Muster der Terrasse im Bild ist oder nicht  -> Muster: 3 bzw. 2
+OK     sauber: große Flächen bei 80 px/m mit Schraffur-Muster – die Gruppe des Stellplatzes ist gleich, ob vorher schon das Muster der Terrasse im Bild ist oder nicht  -> Muster: 0 bzw. 0
+OK     verschoben mit Zwischenspeicher (derselbe Plan) = neu gerechnet (neuer Plan), Zeichen für Zeichen
+OK     mit etikettenBehalten: dieselben 11 Etiketten und 0 Seitenlängen, nur um den Versatz (70.0 | -40.0) verschoben
+OK     … ihr SVG ist Zeichen für Zeichen dasselbe, nur die Ebene ist anders verschoben; die Objekte sind die einer neuen Zeichnung
+OK     … in einem anderen Maßstab werden die Etiketten neu gesetzt (etikettenBehalten gilt dann nicht)
+OK     … ebenso in einem anderen Stil
+
+--- Z4 Etiketten: keine Überdeckung, im Rahmen, Text wie plandaten.js ---
+OK     keine Überdeckung (mindestens 2 px Abstand) – 1659 Etiketten und 546 Seitenlängen in 198 Zeichnungen
+OK     alle Etiketten und Seitenlängen im etikettRahmen (frei von Bedienelementen)
+OK     Text jedes Etiketts = etikettText aus plandaten.js, so steht er auch im SVG
+OK     ein Etikett in seinem Objekt berührt kein Objekt, das darüber liegt – auch keine Hecke (nur Zäune darf es kreuzen) – 979 Etiketten
+OK     ein Etikett außerhalb seines Objekts liegt nur auf Rasen, „noch offen“ oder Papier (Zäune darf es kreuzen) – 680 Etiketten
+OK     das Haus trägt sein Etikett innen (nicht daneben)
+OK     Seitenlängen des Grundstücks: 24 m, 24,6 m, 32 m, 33 m (Lindenweg 7)  -> 24 m, 33 m, 24,6 m, 32 m
+
+--- Z5 wie viele Etiketten Platz finden ---
+OK     Ansicht 1000 × 700 px: Beispielgarten (Lindenweg 7) 12 von 12 – in beiden Stilen  -> 12 von 12 / 12 von 12
+OK     iPhone SE eingepasst (Lindenweg 7): Skizze mindestens 6, Sauber mindestens 9  -> Skizze 9 von 12, Sauber 10 von 12
+OK     … ebenso der Beispielgarten der Attrappe (Probeweg 5) am iPhone SE: Skizze mindestens 6, Sauber mindestens 9  -> Skizze 8 von 24, Sauber 12 von 24
+OK     iPhone SE, 3-fach gezoomt um den Teich: „Gartenteich“ gesetzt (beide Stile)  -> eingepasst gesetzt (Skizze/Sauber): nein/ja
+OK     … hineingezoomt erscheinen Etiketten, die eingepasst fehlten
+
+--- Z6 Zeichen der Etiketten ---
+OK     jedes Zeichen aller gesetzten Etiketten und Seitenlängen (24570) steht in der Tabelle seines Schnitts oder ist ein Emoji (63)
+OK     ein Emoji wird geschätzt: 1,2 Schriftgrößen – auch Flagge, Familie und Daumen mit Hautfarbe (je ein ganzes Zeichen)  -> 1.20, 1.20, 1.20
+OK     der Beispielgarten mit Emoji-Namen besteht: das Etikett „🇩🇪 👨‍👩‍👧 👍🏽 Beet · …“ ist gesetzt (1000 × 700, beide Stile, beide Gärten)  -> 🇩🇪 👨‍👩‍👧 👍🏽 Beet · 32 m² | 🇩🇪 👨‍👩‍👧 👍🏽 Beet · 32 m² | 🇩🇪 👨‍👩‍👧 👍🏽 Beet · 16 m² | 🇩🇪 👨‍👩‍👧 👍🏽 Beet · 16 m²
+OK     als Durchmesser nur „Ø“ (STANDARD.durchmesser): 516 Baum-Etiketten, nirgends „⌀“ im SVG
+OK     Textbreite: wächst mit dem Text, fett ist breiter, Sauber (Geist) anders als Skizze (Caveat)
+
+--- Z7 Nachbarbaum ---
+OK     heller als der Baum (Grundton und Schatten)
+OK     gestrichelter Umriss (stroke-dasharray) – ein eigener Baum hat keinen
+OK     unter den eigenen Bäumen (in der Stapelfolge vorher gezeichnet)
+
+--- Z8 der noch offene Rest ---
+OK     Skizze: Schraffur (Buntstift-Striche in der Farbe des offenen Rests), ohne Rand
+OK     Sauber: Füllung #e3e6ea (wie „Noch offen“ in der Flächenbilanz), ohne Rand
+OK     Etikett mit plan.offenQm: „noch offen · 468 m²“ (beide Stile)  -> noch offen · 468 m²
+OK     ist nichts offen (Rest-Rasen füllt alles), gibt es weder Schraffur noch Etikett
+
+--- Z9 Legende, Nordpfeil, Maßstab ---
+OK     legendenSymbol gültig für jeden Typ, „noch offen“, „Grundstück“, „Nachbarhaus“ und unbekannte Typen (22 Einträge, beide Stile)
+OK     … 44 × 30 Bildpunkte, wenn nichts anderes verlangt ist, sonst die verlangte Größe
+OK     Maßstab: 1, 2, 5, 10, 20, 50 … m – die größte Länge, deren Balken höchstens maxPx lang ist  -> 9,9 px/m → 10 m, 1,5 px/m → 50 m
+OK     Nordpfeil und Maßstab als Bild: gültig, „N“, „0“ und „10 m“, Balken höchstens 110 px  -> 157, 155
+
+--- Z10 Formen aus dem Kataster ---
+OK     Winkelweg 4 (gedrehtes L-Haus), skizze: gezeichnet ohne Fehler
+OK     Winkelweg 4 (gedrehtes L-Haus), sauber: gezeichnet ohne Fehler
+OK     Kreuzweg 2 (über Kreuz), skizze: gezeichnet ohne Fehler
+OK     Kreuzweg 2 (über Kreuz), sauber: gezeichnet ohne Fehler
+OK     Rest-Rasen mit 100 Löchern, skizze: gezeichnet ohne Fehler, gefüllt nach der Gerade-Ungerade-Regel
+OK     Rest-Rasen mit 100 Löchern, sauber: gezeichnet ohne Fehler, gefüllt nach der Gerade-Ungerade-Regel
+OK     über Kreuz: in zwei Schleifen zerlegt, beide gefüllt (Sauber: zwei Ringe in einem Pfad)
+OK     Walmdach nur bei (fast) Rechtecken (skizze): gedrehtes Rechteck ja, L-Form und Trapez nein
+OK     Walmdach nur bei (fast) Rechtecken (sauber): gedrehtes Rechteck ja, L-Form und Trapez nein
+
+--- Z11 Rechenzeit (Node) ---
+OK     Beispielgarten (Probeweg 5 (Beispielgarten)), Skizze, 1000 × 700: höchstens 100 ms  -> 32 ms (langsamster 41 ms), 193 KB
+OK     Beispielgarten (Lindenweg 7), Skizze, 1000 × 700: höchstens 100 ms  -> 17 ms (langsamster 23 ms), 127 KB
+OK     großer Garten (Lochweg 1 (301 Objekte)), Skizze, 1000 × 700: höchstens 600 ms  -> 213 ms (langsamster 240 ms), 827 KB
+OK     großer Garten (groß (300 Objekte)), Skizze, 1000 × 700: höchstens 600 ms  -> 240 ms (langsamster 362 ms), 1123 KB
+OK     riesig (200 m × 200 m, 1000 Objekte), eingepasst wie am iPhone 13 (1.51 px/m): Skizze höchstens 800 ms  -> 565 ms (langsamster 628 ms)
+OK     … Sauber höchstens 600 ms  -> 167 ms (langsamster 223 ms)
+OK     … SVG höchstens 1,5 MB  -> Skizze 1150 KB, Sauber 919 KB
+OK     großer Garten 3-fach gezoomt: Nachzeichnen beim Ziehen (8 Schritte) deutlich schneller als das erste Zeichnen  -> erstes 272 ms, beim Ziehen Median 8 ms (langsamstes 11 ms)
+
+--- Z12 Datenfarben: Farbe oder Kennung verschieden ---
+OK     Selbstprobe: ΔE00 stimmt mit den Prüfwerten von Sharma u. a. (2005) überein
+OK     je zwei Typen und „noch offen“ (17): ΔE00 ≥ 10 in allen 8 Sichten oder verschiedene Kennung
+       (50 Paare liegen in irgendeiner Sicht unter 10 und unterscheiden sich in der Kennung; am engsten beet/baum 0.0 – Grundton, normal)
+OK     jeder Typ hat eine Kennung, alle verschieden
+OK     Gegenprobe: Carport und Überdachung liegen in einer Sicht unter ΔE00 10 – mit gleicher Kennung (wie im Entwurf) fiele die Prüfung durch  -> kleinster Abstand 5.4
+OK     die Merkmale jeder Kennung sind gezeichnet – je Typ im Plan (14 px/m) und im Legenden-Symbol, beide Stile (25 Merkmale)
+OK     eigenes Symbol der Überdachung: gestrichelter Rand und Schraffur in einer Richtung, ohne Kreuz und Pfosten (Plan und Legende, beide Stile)
+OK     … der Carport behält Kreuz und Pfosten
+
+--- Z13 vereinfacht unter 3 px/m ---
+OK     riesig eingepasst (1.51 px/m, unter 3), skizze: keine Streupunkte, Blüten, Halme und Splitt-Körner im SVG
+OK     riesig eingepasst (1.51 px/m, unter 3), sauber: keine Streupunkte, Blüten, Halme und Splitt-Körner im SVG
+OK     Beispielgarten bei 14 px/m, skizze: alles da (Tupfen, Blüten, Halme, Splitt)
+OK     Beispielgarten bei 14 px/m, sauber: alles da (Tupfen, Blüten, Halme, Splitt)
+OK     die Vorprüfung der Etiketten-Plätze ändert nichts an den gesetzten Etiketten (199 Vergleiche: alle Beispielgärten, alle Lagen, gezoomt, groß und riesig)
+       (riesig, Skizze, iPhone 13: mit Vorprüfung 483 ms, ohne 550 ms)
+
+--- Weitere Fälle ---
+OK     Einpassen: der Rahmen des Plans liegt mit 26 px Rand im freien Bereich, höchstens 60 px/m  -> 9.28 px/m
+OK     ein winziges Grundstück wird nicht riesig gezeigt (höchstens 60 px/m)
+OK     Markierung des angetippten Objekts in der Akzentfarbe (#16a34a), gestrichelt – Baum, Beet, Hecke, noch offen
+OK     … in Bildpunkten der Planfläche (der Kreis um den Baum liegt um seine Mitte)
+OK     Körnung: „filter“ = Papier und Buntstift (wie im Prototyp), „leicht“ = nur Papier, „aus“ = keine Filter; „Sauber“ nie
+OK     Skizze: Farbe mit dem Papier multipliziert, Handschrift Caveat; Sauber: Schrift Geist, ohne Filter
+OK     feste Papier-Ebene: gültig, Papierfarbe aus STANDARD, Körnung nur in der Skizze
+OK     leerer Garten: Grundstück und „noch offen“, kein Objekt
+OK     unbekannter Typ aus einer fremden Datei: schlicht gezeichnet, Etikett unter seinem Namen
+OK     ein Plan ohne Umriss ({ fehler: "kein-umriss" }) wird nicht gezeichnet – klarer Fehler (die Planansicht zeigt ihre Meldung)
+OK     Häuser der Nachbarn: standardmäßig keine auf dem Blatt
+OK     … mitgegeben (Option „nachbarhaeuser“ von plandaten.js) zeichnet der Baustein sie blass, unter allem anderen, ohne Etikett
+OK     ohne Angaben: Stil Skizze, eingepasst in die Fläche
+OK     gespeichert wird nichts (localStorage nie beschrieben)
+
+ERGEBNIS: 100 von 100 Prüfungen bestanden

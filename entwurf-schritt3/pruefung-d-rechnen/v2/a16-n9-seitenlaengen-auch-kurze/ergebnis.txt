@@ -1,0 +1,186 @@
+Testseite http://127.0.0.1:5322/tests/planansicht-seite.html – Chromium 159.0.8154.112
+Bildschirmfotos: /tmp/claude-0/s/097523609901/scratchpad/ist3/entwurf-schritt3/pruefung-d-rechnen/v2/a16-n9-seitenlaengen-auch-kurze
+
+--- Teil 1.1: Öffnen, Kopf, Knöpfe, Karten, Emoji – iPhone SE (320 × 568) (A1, A2, A3, A6, A9, A13, A16) ---
+OK     A1 iPhone SE: Blatt zu sehen und eingepasst, Lage „hochkant“ – 6 Gärten, beide Stile
+OK     A1 iPhone SE: Kopf, Fuß, Maßstab, Legende liegen wie im Bauplan (5.3, Lage „hochkant“)
+OK     A1 iPhone SE: Grundstück, Seitenlängen und Etiketten frei von Bedienelementen und ganz im Bild
+OK     A1 iPhone SE: eingepasstes Grundstück groß genug – längere Seite ≥ 45 % der kürzeren Fensterseite (kleinster Wert 72 %, hof (skizze))
+OK     A1 iPhone SE: leerer Garten – „Noch nichts eingezeichnet.“ mit „Weiter planen“ mitten im freien Bereich
+OK     A2 iPhone SE: Name und Unterzeile nicht gekürzt, Texte wie im Bauplan 5.5 – 6 Gärten, beide Stile; bei 4 offenen Vorschlägen die Hinweis-Karte (mit „Prüfen“, höchstens 520 px) in eigener Zeile unter dem Titel
+OK     A6 iPhone SE: Legende mit nur dem, was vorkommt (feste Folge, je ein Symbol), Fuß mit Fläche und „geändert am …“ – 6 Gärten
+OK     A9 iPhone SE: jeder Knopf ≥ 44 px (Umschalter ≥ 38 px) und mit Namen; der Plan hat seinen Namen für Vorlese-Programme
+OK     A13 iPhone SE: beim ersten Öffnen steht „Mit zwei Fingern vergrößern“ da, beim dritten Garten nicht mehr  -> {"zoomErst":{"sichtbar":true,"text":"Mit zwei Fingern vergrößern","karten":[],"knoepfe":[],"imFreien":true},"zoomDanach":{"sichtbar":false}}
+OK     A6 iPhone SE: der Zoom-Hinweis liegt im freien Bereich – über keiner Karte und keinem Bedienelement  -> {"sichtbar":true,"text":"Mit zwei Fingern vergrößern","karten":[],"knoepfe":[],"imFreien":true}
+OK     A2 iPhone SE: kann die App die Prüf-Karte nicht öffnen, steht nur der Hinweis da (kein „Prüfen“)  -> {"text":"4 Vorschläge noch nicht geprüft – nicht im Plan.","pruefen":false,"unterTitel":true,"breite":300}
+OK     A2 iPhone SE: lange Namen – „…“ nur, wenn der Name länger ist als der ganze Kopf; sonst steht er ganz da (unter „‹ Zurück“, wenn nötig)
+      iPhone SE, lange Namen: Gartenhof am L… (skizze): ganz, eigene Zeile – Name 300 px, sichtbar 300 px, Kopf 300 px | Gartenhof am L… (sauber): ganz, eigene Zeile – Name 300 px, sichtbar 300 px, Kopf 300 px | Schrebergarten… (skizze): „…“, eigene Zeile – Name 451 px, sichtbar 300 px, Kopf 300 px | Schrebergarten… (sauber): „…“, eigene Zeile – Name 384 px, sichtbar 300 px, Kopf 300 px | Kleingartenanl… (skizze): „…“, eigene Zeile – Name 931 px, sichtbar 300 px, Kopf 300 px | Kleingartenanl… (sauber): „…“, eigene Zeile – Name 796 px, sichtbar 300 px, Kopf 300 px
+OK     A3 iPhone SE: das angetippte Objekt (Haus, Nachbarbaum) liegt nicht unter der Karte des Steckbriefs
+OK     A6 iPhone SE: die Legende geht auf, der Steckbrief zu (am Handy nie beide zugleich)  -> {"offen":true,"steckbrief":false,"legende":true,"eintrag":true}
+OK     A9 iPhone SE: mit offenem Steckbrief (Haus, Nachbarbaum) und offener Legende bleiben „‹ Zurück“, Skizze, Sauber und der Legende-Knopf antippbar; auch „×“ der Karten ist ≥ 44 px und hat einen Namen
+OK     A6 iPhone SE: Legende vollständig, kein Name abgeschnitten, Fuß „Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026“  -> {"eintraege":17,"abgeschnitten":[],"fuss":["Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026"]}
+OK     A6 iPhone SE: die Legende rollt (Finger) – bis zum Fuß  -> {"rollt":true,"overflowY":"auto","touchAction":"pan-y","vorher":0,"nachher":64,"ende":true}
+OK     A6 iPhone SE: ein Tipp auf den Plan öffnet den Steckbrief und schließt die Legende (nie beide zugleich)  -> {"offen":true,"steckbrief":true,"legende":false,"eintrag":true}
+OK     A16 iPhone SE (skizze): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (12 Texte)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A16 iPhone SE (sauber): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (16 Texte)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A11 Teil 1.1: keine Seitenfehler, keine Warnungen, kein unerwartetes Browser-Fenster
+OK     A11 Teil 1.1: keine Anfragen an fremde Server; localStorage, sessionStorage und die Gärten unverändert  -> {"fremd":[],"speicherGleich":true,"gaertenGleich":true}
+
+--- Teil 1.2: Öffnen, Kopf, Knöpfe, Karten, Emoji – iPhone 13 (390 × 844) (A1, A2, A3, A6, A9, A13, A16) ---
+OK     A1 iPhone 13: Blatt zu sehen und eingepasst, Lage „hochkant“ – 6 Gärten, beide Stile
+OK     A1 iPhone 13: Kopf, Fuß, Maßstab, Legende liegen wie im Bauplan (5.3, Lage „hochkant“)
+OK     A1 iPhone 13: Grundstück, Seitenlängen und Etiketten frei von Bedienelementen und ganz im Bild
+OK     A1 iPhone 13: eingepasstes Grundstück groß genug – längere Seite ≥ 45 % der kürzeren Fensterseite (kleinster Wert 76 %, hof (skizze))
+OK     A1 iPhone 13: leerer Garten – „Noch nichts eingezeichnet.“ mit „Weiter planen“ mitten im freien Bereich
+OK     A2 iPhone 13: Name und Unterzeile nicht gekürzt, Texte wie im Bauplan 5.5 – 6 Gärten, beide Stile; bei 4 offenen Vorschlägen die Hinweis-Karte (mit „Prüfen“, höchstens 520 px) in eigener Zeile unter dem Titel
+OK     A6 iPhone 13: Legende mit nur dem, was vorkommt (feste Folge, je ein Symbol), Fuß mit Fläche und „geändert am …“ – 6 Gärten
+OK     A9 iPhone 13: jeder Knopf ≥ 44 px (Umschalter ≥ 38 px) und mit Namen; der Plan hat seinen Namen für Vorlese-Programme
+OK     A13 iPhone 13: beim ersten Öffnen steht „Mit zwei Fingern vergrößern“ da, beim dritten Garten nicht mehr  -> {"zoomErst":{"sichtbar":true,"text":"Mit zwei Fingern vergrößern","karten":[],"knoepfe":[],"imFreien":true},"zoomDanach":{"sichtbar":false}}
+OK     A6 iPhone 13: der Zoom-Hinweis liegt im freien Bereich – über keiner Karte und keinem Bedienelement  -> {"sichtbar":true,"text":"Mit zwei Fingern vergrößern","karten":[],"knoepfe":[],"imFreien":true}
+OK     A2 iPhone 13: kann die App die Prüf-Karte nicht öffnen, steht nur der Hinweis da (kein „Prüfen“)  -> {"text":"4 Vorschläge noch nicht geprüft – nicht im Plan.","pruefen":false,"unterTitel":true,"breite":317}
+OK     A2 iPhone 13: lange Namen – „…“ nur, wenn der Name länger ist als der ganze Kopf; sonst steht er ganz da (unter „‹ Zurück“, wenn nötig)
+      iPhone 13, lange Namen: Gartenhof am L… (skizze): ganz – Name 270 px, sichtbar 270 px, Kopf 370 px | Gartenhof am L… (sauber): ganz – Name 270 px, sichtbar 270 px, Kopf 370 px | Schrebergarten… (skizze): „…“, eigene Zeile – Name 451 px, sichtbar 370 px, Kopf 370 px | Schrebergarten… (sauber): „…“, eigene Zeile – Name 384 px, sichtbar 370 px, Kopf 370 px | Kleingartenanl… (skizze): „…“, eigene Zeile – Name 931 px, sichtbar 370 px, Kopf 370 px | Kleingartenanl… (sauber): „…“, eigene Zeile – Name 796 px, sichtbar 370 px, Kopf 370 px
+OK     A3 iPhone 13: das angetippte Objekt (Haus, Nachbarbaum) liegt nicht unter der Karte des Steckbriefs
+OK     A6 iPhone 13: die Legende geht auf, der Steckbrief zu (am Handy nie beide zugleich)  -> {"offen":true,"steckbrief":false,"legende":true,"eintrag":true}
+OK     A9 iPhone 13: mit offenem Steckbrief (Haus, Nachbarbaum) und offener Legende bleiben „‹ Zurück“, Skizze, Sauber und der Legende-Knopf antippbar; auch „×“ der Karten ist ≥ 44 px und hat einen Namen
+OK     A6 iPhone 13: Legende vollständig, kein Name abgeschnitten, Fuß „Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026“  -> {"eintraege":17,"abgeschnitten":[],"fuss":["Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026"]}
+OK     A6 iPhone 13: ein Tipp auf den Plan öffnet den Steckbrief und schließt die Legende (nie beide zugleich)  -> {"offen":true,"steckbrief":true,"legende":false,"eintrag":true}
+OK     A16 iPhone 13 (skizze): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (15 Texte)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A16 iPhone 13 (sauber): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (20 Texte)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A11 Teil 1.2: keine Seitenfehler, keine Warnungen, kein unerwartetes Browser-Fenster
+OK     A11 Teil 1.2: keine Anfragen an fremde Server; localStorage, sessionStorage und die Gärten unverändert  -> {"fremd":[],"speicherGleich":true,"gaertenGleich":true}
+
+--- Teil 1.3: Öffnen, Kopf, Knöpfe, Karten, Emoji – iPhone 13 quer (844 × 390) (A1, A2, A3, A6, A9, A13, A16) ---
+OK     A1 iPhone 13 quer: Blatt zu sehen und eingepasst, Lage „quer“ – 6 Gärten, beide Stile
+OK     A1 iPhone 13 quer: Kopf, Fuß, Maßstab, Legende liegen wie im Bauplan (5.3, Lage „quer“)
+OK     A1 iPhone 13 quer: Grundstück, Seitenlängen und Etiketten frei von Bedienelementen und ganz im Bild
+OK     A1 iPhone 13 quer: eingepasstes Grundstück groß genug – längere Seite ≥ 45 % der kürzeren Fensterseite (kleinster Wert 76 %, leer (skizze))
+OK     A1 iPhone 13 quer: leerer Garten – „Noch nichts eingezeichnet.“ mit „Weiter planen“ mitten im freien Bereich
+OK     A2 iPhone 13 quer: Name und Unterzeile nicht gekürzt, Texte wie im Bauplan 5.5 – 6 Gärten, beide Stile; bei 4 offenen Vorschlägen die Hinweis-Karte (mit „Prüfen“, höchstens 520 px) in eigener Zeile unter dem Titel
+OK     A6 iPhone 13 quer: Legende mit nur dem, was vorkommt (feste Folge, je ein Symbol), Fuß mit Fläche und „geändert am …“ – 6 Gärten
+OK     A9 iPhone 13 quer: jeder Knopf ≥ 44 px (Umschalter ≥ 38 px) und mit Namen; der Plan hat seinen Namen für Vorlese-Programme
+OK     A13 iPhone 13 quer: beim ersten Öffnen steht „Mit zwei Fingern vergrößern“ da, beim dritten Garten nicht mehr  -> {"zoomErst":{"sichtbar":true,"text":"Mit zwei Fingern vergrößern","karten":[],"knoepfe":[],"imFreien":true},"zoomDanach":{"sichtbar":false}}
+OK     A6 iPhone 13 quer: der Zoom-Hinweis liegt im freien Bereich – über keiner Karte und keinem Bedienelement  -> {"sichtbar":true,"text":"Mit zwei Fingern vergrößern","karten":[],"knoepfe":[],"imFreien":true}
+OK     A2 iPhone 13 quer: kann die App die Prüf-Karte nicht öffnen, steht nur der Hinweis da (kein „Prüfen“)  -> {"text":"4 Vorschläge noch nicht geprüft – nicht im Plan.","pruefen":false,"unterTitel":true,"breite":232}
+OK     A2 iPhone 13 quer: lange Namen – „…“ nur, wenn der Name länger ist als der ganze Kopf; sonst steht er ganz da (unter „‹ Zurück“, wenn nötig)
+      iPhone 13 quer, lange Namen: Gartenhof am L… (skizze): ganz – Name 232 px, sichtbar 232 px, Kopf 232 px | Gartenhof am L… (sauber): ganz – Name 232 px, sichtbar 232 px, Kopf 232 px | Schrebergarten… (skizze): „…“ – Name 387 px, sichtbar 232 px, Kopf 232 px | Schrebergarten… (sauber): „…“ – Name 361 px, sichtbar 232 px, Kopf 232 px | Kleingartenanl… (skizze): „…“ – Name 798 px, sichtbar 232 px, Kopf 232 px | Kleingartenanl… (sauber): „…“ – Name 749 px, sichtbar 232 px, Kopf 232 px
+OK     A3 iPhone 13 quer: das angetippte Objekt (Haus, Nachbarbaum) liegt nicht unter der Karte des Steckbriefs
+OK     A6 iPhone 13 quer: die Legende geht auf, der Steckbrief zu (am Handy nie beide zugleich)  -> {"offen":true,"steckbrief":false,"legende":true,"eintrag":true}
+OK     A9 iPhone 13 quer: mit offenem Steckbrief (Haus, Nachbarbaum) und offener Legende bleiben „‹ Zurück“, Skizze, Sauber und der Legende-Knopf antippbar; auch „×“ der Karten ist ≥ 44 px und hat einen Namen
+OK     A6 iPhone 13 quer: Legende vollständig, kein Name abgeschnitten, Fuß „Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026“  -> {"eintraege":17,"abgeschnitten":[],"fuss":["Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026"]}
+OK     A6 iPhone 13 quer: die Legende rollt (Finger) – bis zum Fuß  -> {"rollt":true,"overflowY":"auto","touchAction":"pan-y","vorher":0,"nachher":105,"ende":true}
+OK     A6 iPhone 13 quer: ein Tipp auf den Plan öffnet den Steckbrief und schließt die Legende (nie beide zugleich)  -> {"offen":true,"steckbrief":true,"legende":false,"eintrag":true}
+OK     A16 iPhone 13 quer (skizze): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (13 Texte)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A16 iPhone 13 quer (sauber): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (16 Texte)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A11 Teil 1.3: keine Seitenfehler, keine Warnungen, kein unerwartetes Browser-Fenster
+OK     A11 Teil 1.3: keine Anfragen an fremde Server; localStorage, sessionStorage und die Gärten unverändert  -> {"fremd":[],"speicherGleich":true,"gaertenGleich":true}
+
+--- Teil 1.4: Öffnen, Kopf, Knöpfe, Karten, Emoji – iPhone SE quer (568 × 320) (A1, A2, A3, A6, A9, A13, A16) ---
+OK     A1 iPhone SE quer: Blatt zu sehen und eingepasst, Lage „quer“ – 6 Gärten, beide Stile
+OK     A1 iPhone SE quer: Kopf, Fuß, Maßstab, Legende liegen wie im Bauplan (5.3, Lage „quer“)
+OK     A1 iPhone SE quer: Grundstück, Seitenlängen und Etiketten frei von Bedienelementen und ganz im Bild
+OK     A1 iPhone SE quer: eingepasstes Grundstück groß genug – längere Seite ≥ 45 % der kürzeren Fensterseite (kleinster Wert 47 %, hof (skizze))
+OK     A1 iPhone SE quer: leerer Garten – „Noch nichts eingezeichnet.“ mit „Weiter planen“ mitten im freien Bereich
+OK     A2 iPhone SE quer: Name und Unterzeile nicht gekürzt, Texte wie im Bauplan 5.5 – 6 Gärten, beide Stile; bei 4 offenen Vorschlägen die Hinweis-Karte (mit „Prüfen“, höchstens 520 px) in eigener Zeile unter dem Titel
+OK     A6 iPhone SE quer: Legende mit nur dem, was vorkommt (feste Folge, je ein Symbol), Fuß mit Fläche und „geändert am …“ – 6 Gärten
+OK     A9 iPhone SE quer: jeder Knopf ≥ 44 px (Umschalter ≥ 38 px) und mit Namen; der Plan hat seinen Namen für Vorlese-Programme
+OK     A13 iPhone SE quer: beim ersten Öffnen steht „Mit zwei Fingern vergrößern“ da, beim dritten Garten nicht mehr  -> {"zoomErst":{"sichtbar":true,"text":"Mit zwei Fingern vergrößern","karten":[],"knoepfe":[],"imFreien":true},"zoomDanach":{"sichtbar":false}}
+OK     A6 iPhone SE quer: der Zoom-Hinweis liegt im freien Bereich – über keiner Karte und keinem Bedienelement  -> {"sichtbar":true,"text":"Mit zwei Fingern vergrößern","karten":[],"knoepfe":[],"imFreien":true}
+OK     A2 iPhone SE quer: kann die App die Prüf-Karte nicht öffnen, steht nur der Hinweis da (kein „Prüfen“)  -> {"text":"4 Vorschläge noch nicht geprüft – nicht im Plan.","pruefen":false,"unterTitel":true,"breite":170}
+OK     A2 iPhone SE quer: lange Namen – „…“ nur, wenn der Name länger ist als der ganze Kopf; sonst steht er ganz da (unter „‹ Zurück“, wenn nötig)
+      iPhone SE quer, lange Namen: Gartenhof am L… (skizze): „…“ – Name 205 px, sichtbar 170 px, Kopf 170 px | Gartenhof am L… (sauber): „…“ – Name 194 px, sichtbar 170 px, Kopf 170 px | Schrebergarten… (skizze): „…“ – Name 387 px, sichtbar 170 px, Kopf 170 px | Schrebergarten… (sauber): „…“ – Name 361 px, sichtbar 170 px, Kopf 170 px | Kleingartenanl… (skizze): „…“ – Name 798 px, sichtbar 170 px, Kopf 170 px | Kleingartenanl… (sauber): „…“ – Name 749 px, sichtbar 170 px, Kopf 170 px
+OK     A3 iPhone SE quer: das angetippte Objekt (Haus, Nachbarbaum) liegt nicht unter der Karte des Steckbriefs
+OK     A6 iPhone SE quer: die Legende geht auf, der Steckbrief zu (am Handy nie beide zugleich)  -> {"offen":true,"steckbrief":false,"legende":true,"eintrag":true}
+OK     A9 iPhone SE quer: mit offenem Steckbrief (Haus, Nachbarbaum) und offener Legende bleiben „‹ Zurück“, Skizze, Sauber und der Legende-Knopf antippbar; auch „×“ der Karten ist ≥ 44 px und hat einen Namen
+OK     A6 iPhone SE quer: Legende vollständig, kein Name abgeschnitten, Fuß „Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026“  -> {"eintraege":17,"abgeschnitten":[],"fuss":["Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026"]}
+OK     A6 iPhone SE quer: die Legende rollt (Finger) – bis zum Fuß  -> {"rollt":true,"overflowY":"auto","touchAction":"pan-y","vorher":0,"nachher":113,"ende":true}
+OK     A6 iPhone SE quer: ein Tipp auf den Plan öffnet den Steckbrief und schließt die Legende (nie beide zugleich)  -> {"offen":true,"steckbrief":true,"legende":false,"eintrag":true}
+OK     A16 iPhone SE quer (skizze): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (8 Texte)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A16 iPhone SE quer (sauber): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (8 Texte)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A11 Teil 1.4: keine Seitenfehler, keine Warnungen, kein unerwartetes Browser-Fenster
+OK     A11 Teil 1.4: keine Anfragen an fremde Server; localStorage, sessionStorage und die Gärten unverändert  -> {"fremd":[],"speicherGleich":true,"gaertenGleich":true}
+
+--- Teil 1.5: Öffnen, Kopf, Knöpfe, Karten, Emoji – iPhone SE (2./3. Generation) quer (667 × 375) (A1, A2, A3, A6, A9, A13, A16) ---
+OK     A1 iPhone SE (2./3. Generation) quer: Blatt zu sehen und eingepasst, Lage „quer“ – 6 Gärten, beide Stile
+OK     A1 iPhone SE (2./3. Generation) quer: Kopf, Fuß, Maßstab, Legende liegen wie im Bauplan (5.3, Lage „quer“)
+OK     A1 iPhone SE (2./3. Generation) quer: Grundstück, Seitenlängen und Etiketten frei von Bedienelementen und ganz im Bild
+OK     A1 iPhone SE (2./3. Generation) quer: eingepasstes Grundstück groß genug – längere Seite ≥ 45 % der kürzeren Fensterseite (kleinster Wert 57 %, hof (skizze))
+OK     A1 iPhone SE (2./3. Generation) quer: leerer Garten – „Noch nichts eingezeichnet.“ mit „Weiter planen“ mitten im freien Bereich
+OK     A2 iPhone SE (2./3. Generation) quer: Name und Unterzeile nicht gekürzt, Texte wie im Bauplan 5.5 – 6 Gärten, beide Stile; bei 4 offenen Vorschlägen die Hinweis-Karte (mit „Prüfen“, höchstens 520 px) in eigener Zeile unter dem Titel
+OK     A6 iPhone SE (2./3. Generation) quer: Legende mit nur dem, was vorkommt (feste Folge, je ein Symbol), Fuß mit Fläche und „geändert am …“ – 6 Gärten
+OK     A9 iPhone SE (2./3. Generation) quer: jeder Knopf ≥ 44 px (Umschalter ≥ 38 px) und mit Namen; der Plan hat seinen Namen für Vorlese-Programme
+OK     A13 iPhone SE (2./3. Generation) quer: beim ersten Öffnen steht „Mit zwei Fingern vergrößern“ da, beim dritten Garten nicht mehr  -> {"zoomErst":{"sichtbar":true,"text":"Mit zwei Fingern vergrößern","karten":[],"knoepfe":[],"imFreien":true},"zoomDanach":{"sichtbar":false}}
+OK     A6 iPhone SE (2./3. Generation) quer: der Zoom-Hinweis liegt im freien Bereich – über keiner Karte und keinem Bedienelement  -> {"sichtbar":true,"text":"Mit zwei Fingern vergrößern","karten":[],"knoepfe":[],"imFreien":true}
+OK     A2 iPhone SE (2./3. Generation) quer: kann die App die Prüf-Karte nicht öffnen, steht nur der Hinweis da (kein „Prüfen“)  -> {"text":"4 Vorschläge noch nicht geprüft – nicht im Plan.","pruefen":false,"unterTitel":true,"breite":200}
+OK     A2 iPhone SE (2./3. Generation) quer: lange Namen – „…“ nur, wenn der Name länger ist als der ganze Kopf; sonst steht er ganz da (unter „‹ Zurück“, wenn nötig)
+      iPhone SE (2./3. Generation) quer, lange Namen: Gartenhof am L… (skizze): „…“ – Name 205 px, sichtbar 200 px, Kopf 200 px | Gartenhof am L… (sauber): ganz – Name 200 px, sichtbar 200 px, Kopf 200 px | Schrebergarten… (skizze): „…“ – Name 387 px, sichtbar 200 px, Kopf 200 px | Schrebergarten… (sauber): „…“ – Name 361 px, sichtbar 200 px, Kopf 200 px | Kleingartenanl… (skizze): „…“ – Name 798 px, sichtbar 200 px, Kopf 200 px | Kleingartenanl… (sauber): „…“ – Name 749 px, sichtbar 200 px, Kopf 200 px
+OK     A3 iPhone SE (2./3. Generation) quer: das angetippte Objekt (Haus, Nachbarbaum) liegt nicht unter der Karte des Steckbriefs
+OK     A6 iPhone SE (2./3. Generation) quer: die Legende geht auf, der Steckbrief zu (am Handy nie beide zugleich)  -> {"offen":true,"steckbrief":false,"legende":true,"eintrag":true}
+OK     A9 iPhone SE (2./3. Generation) quer: mit offenem Steckbrief (Haus, Nachbarbaum) und offener Legende bleiben „‹ Zurück“, Skizze, Sauber und der Legende-Knopf antippbar; auch „×“ der Karten ist ≥ 44 px und hat einen Namen
+OK     A6 iPhone SE (2./3. Generation) quer: Legende vollständig, kein Name abgeschnitten, Fuß „Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026“  -> {"eintraege":17,"abgeschnitten":[],"fuss":["Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026"]}
+OK     A6 iPhone SE (2./3. Generation) quer: die Legende rollt (Finger) – bis zum Fuß  -> {"rollt":true,"overflowY":"auto","touchAction":"pan-y","vorher":0,"nachher":110,"ende":true}
+OK     A6 iPhone SE (2./3. Generation) quer: ein Tipp auf den Plan öffnet den Steckbrief und schließt die Legende (nie beide zugleich)  -> {"offen":true,"steckbrief":true,"legende":false,"eintrag":true}
+OK     A16 iPhone SE (2./3. Generation) quer (skizze): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (11 Texte)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A16 iPhone SE (2./3. Generation) quer (sauber): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (13 Texte)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A11 Teil 1.5: keine Seitenfehler, keine Warnungen, kein unerwartetes Browser-Fenster
+OK     A11 Teil 1.5: keine Anfragen an fremde Server; localStorage, sessionStorage und die Gärten unverändert  -> {"fremd":[],"speicherGleich":true,"gaertenGleich":true}
+
+--- Teil 1.6: Öffnen, Kopf, Knöpfe, Karten, Emoji – Fenster 800 × 500 (800 × 500) (A1, A2, A3, A6, A9, A13, A16) ---
+OK     A1 Fenster 800 × 500: Blatt zu sehen und eingepasst, Lage „quer“ – 6 Gärten, beide Stile
+OK     A1 Fenster 800 × 500: Kopf, Fuß, Maßstab, Legende liegen wie im Bauplan (5.3, Lage „quer“)
+OK     A1 Fenster 800 × 500: Grundstück, Seitenlängen und Etiketten frei von Bedienelementen und ganz im Bild
+OK     A1 Fenster 800 × 500: eingepasstes Grundstück groß genug – längere Seite ≥ 45 % der kürzeren Fensterseite (kleinster Wert 61 %, hof (skizze))
+OK     A1 Fenster 800 × 500: leerer Garten – „Noch nichts eingezeichnet.“ mit „Weiter planen“ mitten im freien Bereich
+OK     A2 Fenster 800 × 500: Name und Unterzeile nicht gekürzt, Texte wie im Bauplan 5.5 – 6 Gärten, beide Stile; bei 4 offenen Vorschlägen die Hinweis-Karte (mit „Prüfen“, höchstens 520 px) in eigener Zeile unter dem Titel
+OK     A6 Fenster 800 × 500: Legende mit nur dem, was vorkommt (feste Folge, je ein Symbol), Fuß mit Fläche und „geändert am …“ – 6 Gärten
+OK     A9 Fenster 800 × 500: jeder Knopf ≥ 44 px (Umschalter ≥ 38 px) und mit Namen; der Plan hat seinen Namen für Vorlese-Programme
+OK     A13 Fenster 800 × 500: mit der Maus kein Zoom-Hinweis  -> {"zoomErst":{"sichtbar":false},"zoomDanach":{"sichtbar":false}}
+OK     A2 Fenster 800 × 500: kann die App die Prüf-Karte nicht öffnen, steht nur der Hinweis da (kein „Prüfen“)  -> {"text":"4 Vorschläge noch nicht geprüft – nicht im Plan.","pruefen":false,"unterTitel":true,"breite":232}
+OK     A2 Fenster 800 × 500: lange Namen – „…“ nur, wenn der Name länger ist als der ganze Kopf; sonst steht er ganz da (unter „‹ Zurück“, wenn nötig)
+      Fenster 800 × 500, lange Namen: Gartenhof am L… (skizze): ganz – Name 232 px, sichtbar 232 px, Kopf 232 px | Gartenhof am L… (sauber): ganz – Name 232 px, sichtbar 232 px, Kopf 232 px | Schrebergarten… (skizze): „…“ – Name 387 px, sichtbar 232 px, Kopf 232 px | Schrebergarten… (sauber): „…“ – Name 361 px, sichtbar 232 px, Kopf 232 px | Kleingartenanl… (skizze): „…“ – Name 798 px, sichtbar 232 px, Kopf 232 px | Kleingartenanl… (sauber): „…“ – Name 749 px, sichtbar 232 px, Kopf 232 px
+OK     A3 Fenster 800 × 500: das angetippte Objekt (Haus, Nachbarbaum) liegt nicht unter der Karte des Steckbriefs
+OK     A6 Fenster 800 × 500: die Legende geht auf, der Steckbrief zu (am Handy nie beide zugleich)  -> {"offen":true,"steckbrief":false,"legende":true,"eintrag":true}
+OK     A9 Fenster 800 × 500: mit offenem Steckbrief (Haus, Nachbarbaum) und offener Legende bleiben „‹ Zurück“, Skizze, Sauber und der Legende-Knopf antippbar; auch „×“ der Karten ist ≥ 44 px und hat einen Namen
+OK     A6 Fenster 800 × 500: Legende vollständig, kein Name abgeschnitten, Fuß „Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026“  -> {"eintraege":17,"abgeschnitten":[],"fuss":["Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026"]}
+OK     A6 Fenster 800 × 500: die Legende rollt (Mausrad) – bis zum Fuß  -> {"rollt":true,"overflowY":"auto","touchAction":"pan-y","vorher":0,"nachher":160,"ende":true}
+OK     A6 Fenster 800 × 500: ein Tipp auf den Plan öffnet den Steckbrief und schließt die Legende (nie beide zugleich)  -> {"offen":true,"steckbrief":true,"legende":false,"eintrag":true}
+OK     A16 Fenster 800 × 500 (skizze): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (14 Texte)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A16 Fenster 800 × 500 (sauber): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (19 Texte, mit dem Emoji-Etikett)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A11 Teil 1.6: keine Seitenfehler, keine Warnungen, kein unerwartetes Browser-Fenster
+OK     A11 Teil 1.6: keine Anfragen an fremde Server; localStorage, sessionStorage und die Gärten unverändert  -> {"fremd":[],"speicherGleich":true,"gaertenGleich":true}
+
+--- Teil 1.7: Öffnen, Kopf, Knöpfe, Karten, Emoji – Rechner (1280 × 800) (A1, A2, A3, A6, A9, A13, A16) ---
+OK     A1 Rechner: Blatt zu sehen und eingepasst, Lage „breit“ – 6 Gärten, beide Stile
+OK     A1 Rechner: Kopf, Fuß, Maßstab, Legende liegen wie im Bauplan (5.3, Lage „breit“)
+OK     A1 Rechner: Grundstück, Seitenlängen und Etiketten frei von Bedienelementen und ganz im Bild
+OK     A1 Rechner: eingepasstes Grundstück groß genug – längere Seite ≥ 45 % der kürzeren Fensterseite (kleinster Wert 62 %, vorschlaege (skizze))
+OK     A1 Rechner: leerer Garten – „Noch nichts eingezeichnet.“ mit „Weiter planen“ mitten im freien Bereich
+OK     A2 Rechner: Name und Unterzeile nicht gekürzt, Texte wie im Bauplan 5.5 – 6 Gärten, beide Stile; bei 4 offenen Vorschlägen die Hinweis-Karte (mit „Prüfen“, höchstens 520 px) in eigener Zeile unter dem Titel
+OK     A6 Rechner: Legende mit nur dem, was vorkommt (feste Folge, je ein Symbol), Fuß mit Fläche und „geändert am …“ – 6 Gärten
+OK     A9 Rechner: jeder Knopf ≥ 44 px (Umschalter ≥ 38 px) und mit Namen; der Plan hat seinen Namen für Vorlese-Programme
+OK     A13 Rechner: mit der Maus kein Zoom-Hinweis  -> {"zoomErst":{"sichtbar":false},"zoomDanach":{"sichtbar":false}}
+OK     A2 Rechner: kann die App die Prüf-Karte nicht öffnen, steht nur der Hinweis da (kein „Prüfen“)  -> {"text":"4 Vorschläge noch nicht geprüft – nicht im Plan.","pruefen":false,"unterTitel":true,"breite":317}
+OK     A2 Rechner: lange Namen – „…“ nur, wenn der Name länger ist als der ganze Kopf; sonst steht er ganz da (unter „‹ Zurück“, wenn nötig)
+      Rechner, lange Namen: Gartenhof am L… (skizze): ganz – Name 291 px, sichtbar 291 px, Kopf 391 px | Gartenhof am L… (sauber): ganz – Name 242 px, sichtbar 242 px, Kopf 343 px | Schrebergarten… (skizze): ganz – Name 548 px, sichtbar 548 px, Kopf 648 px | Schrebergarten… (sauber): ganz – Name 452 px, sichtbar 452 px, Kopf 552 px | Kleingartenanl… (skizze): „…“, eigene Zeile – Name 1130 px, sichtbar 840 px, Kopf 840 px | Kleingartenanl… (sauber): „…“, eigene Zeile – Name 936 px, sichtbar 840 px, Kopf 840 px
+OK     A6 Rechner: die Legende ist von Anfang an offen (Spalte rechts)  -> {"offen":true,"steckbrief":false,"legende":true,"eintrag":true}
+OK     A3 Rechner: das angetippte Objekt (Haus, Nachbarbaum) liegt nicht unter der Karte des Steckbriefs
+OK     A6 Rechner: Legende und Steckbrief dürfen nebeneinander stehen (breit)  -> {"offen":true,"steckbrief":true,"legende":true,"eintrag":true}
+OK     A9 Rechner: mit offenem Steckbrief (Haus, Nachbarbaum) und offener Legende bleiben „‹ Zurück“, Skizze, Sauber und der Legende-Knopf antippbar; auch „×“ der Karten ist ≥ 44 px und hat einen Namen
+OK     A6 Rechner: Legende vollständig, kein Name abgeschnitten, Fuß „Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026“  -> {"eintraege":17,"abgeschnitten":[],"fuss":["Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026"]}
+OK     A16 Rechner (skizze): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (24 Texte, mit dem Emoji-Etikett)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A16 Rechner (sauber): Etiketten und Seitenlängen überdecken sich auch nach getBBox() nicht und bleiben im freien Bereich (27 Texte, mit dem Emoji-Etikett)  -> Überdeckung:  | außerhalb:  | Emoji im Bild: true
+OK     A11 Teil 1.7: keine Seitenfehler, keine Warnungen, kein unerwartetes Browser-Fenster
+OK     A11 Teil 1.7: keine Anfragen an fremde Server; localStorage, sessionStorage und die Gärten unverändert  -> {"fremd":[],"speicherGleich":true,"gaertenGleich":true}
+OK     A16 das Emoji-Etikett („🇩🇪 👨‍👩‍👧 👍🏽 Beet · 32 m²“) steht in jedem Stil mindestens einmal auf dem Blatt (sonst prüfte A16 nichts) – Skizze: Rechner; Sauber: Fenster 800 × 500, Rechner
+
+Messwerte:
+  iPhone SE, lange Namen: Gartenhof am L… (skizze): ganz, eigene Zeile – Name 300 px, sichtbar 300 px, Kopf 300 px | Gartenhof am L… (sauber): ganz, eigene Zeile – Name 300 px, sichtbar 300 px, Kopf 300 px | Schrebergarten… (skizze): „…“, eigene Zeile – Name 451 px, sichtbar 300 px, Kopf 300 px | Schrebergarten… (sauber): „…“, eigene Zeile – Name 384 px, sichtbar 300 px, Kopf 300 px | Kleingartenanl… (skizze): „…“, eigene Zeile – Name 931 px, sichtbar 300 px, Kopf 300 px | Kleingartenanl… (sauber): „…“, eigene Zeile – Name 796 px, sichtbar 300 px, Kopf 300 px
+  iPhone 13, lange Namen: Gartenhof am L… (skizze): ganz – Name 270 px, sichtbar 270 px, Kopf 370 px | Gartenhof am L… (sauber): ganz – Name 270 px, sichtbar 270 px, Kopf 370 px | Schrebergarten… (skizze): „…“, eigene Zeile – Name 451 px, sichtbar 370 px, Kopf 370 px | Schrebergarten… (sauber): „…“, eigene Zeile – Name 384 px, sichtbar 370 px, Kopf 370 px | Kleingartenanl… (skizze): „…“, eigene Zeile – Name 931 px, sichtbar 370 px, Kopf 370 px | Kleingartenanl… (sauber): „…“, eigene Zeile – Name 796 px, sichtbar 370 px, Kopf 370 px
+  iPhone 13 quer, lange Namen: Gartenhof am L… (skizze): ganz – Name 232 px, sichtbar 232 px, Kopf 232 px | Gartenhof am L… (sauber): ganz – Name 232 px, sichtbar 232 px, Kopf 232 px | Schrebergarten… (skizze): „…“ – Name 387 px, sichtbar 232 px, Kopf 232 px | Schrebergarten… (sauber): „…“ – Name 361 px, sichtbar 232 px, Kopf 232 px | Kleingartenanl… (skizze): „…“ – Name 798 px, sichtbar 232 px, Kopf 232 px | Kleingartenanl… (sauber): „…“ – Name 749 px, sichtbar 232 px, Kopf 232 px
+  iPhone SE quer, lange Namen: Gartenhof am L… (skizze): „…“ – Name 205 px, sichtbar 170 px, Kopf 170 px | Gartenhof am L… (sauber): „…“ – Name 194 px, sichtbar 170 px, Kopf 170 px | Schrebergarten… (skizze): „…“ – Name 387 px, sichtbar 170 px, Kopf 170 px | Schrebergarten… (sauber): „…“ – Name 361 px, sichtbar 170 px, Kopf 170 px | Kleingartenanl… (skizze): „…“ – Name 798 px, sichtbar 170 px, Kopf 170 px | Kleingartenanl… (sauber): „…“ – Name 749 px, sichtbar 170 px, Kopf 170 px
+  iPhone SE (2./3. Generation) quer, lange Namen: Gartenhof am L… (skizze): „…“ – Name 205 px, sichtbar 200 px, Kopf 200 px | Gartenhof am L… (sauber): ganz – Name 200 px, sichtbar 200 px, Kopf 200 px | Schrebergarten… (skizze): „…“ – Name 387 px, sichtbar 200 px, Kopf 200 px | Schrebergarten… (sauber): „…“ – Name 361 px, sichtbar 200 px, Kopf 200 px | Kleingartenanl… (skizze): „…“ – Name 798 px, sichtbar 200 px, Kopf 200 px | Kleingartenanl… (sauber): „…“ – Name 749 px, sichtbar 200 px, Kopf 200 px
+  Fenster 800 × 500, lange Namen: Gartenhof am L… (skizze): ganz – Name 232 px, sichtbar 232 px, Kopf 232 px | Gartenhof am L… (sauber): ganz – Name 232 px, sichtbar 232 px, Kopf 232 px | Schrebergarten… (skizze): „…“ – Name 387 px, sichtbar 232 px, Kopf 232 px | Schrebergarten… (sauber): „…“ – Name 361 px, sichtbar 232 px, Kopf 232 px | Kleingartenanl… (skizze): „…“ – Name 798 px, sichtbar 232 px, Kopf 232 px | Kleingartenanl… (sauber): „…“ – Name 749 px, sichtbar 232 px, Kopf 232 px
+  Rechner, lange Namen: Gartenhof am L… (skizze): ganz – Name 291 px, sichtbar 291 px, Kopf 391 px | Gartenhof am L… (sauber): ganz – Name 242 px, sichtbar 242 px, Kopf 343 px | Schrebergarten… (skizze): ganz – Name 548 px, sichtbar 548 px, Kopf 648 px | Schrebergarten… (sauber): ganz – Name 452 px, sichtbar 452 px, Kopf 552 px | Kleingartenanl… (skizze): „…“, eigene Zeile – Name 1130 px, sichtbar 840 px, Kopf 840 px | Kleingartenanl… (sauber): „…“, eigene Zeile – Name 936 px, sichtbar 840 px, Kopf 840 px
+
+ERGEBNIS: 151 von 151 Prüfungen bestanden
+Exit 0 nach 97 s

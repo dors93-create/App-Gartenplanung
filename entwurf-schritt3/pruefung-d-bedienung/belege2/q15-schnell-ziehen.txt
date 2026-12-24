@@ -1,0 +1,9 @@
+iPhone 13 (Pixeldichte 3), 3,2-fach gezoomt, ein Finger nach links 300 px* mit 1000 px/s: Streifen ohne Plan 0 px / 0 px / 0 px; längste Pause 67 ms / 33 ms / 33 ms
+iPhone 13 (Pixeldichte 3), 3,2-fach gezoomt, ein Finger nach links 300 px* mit 1500 px/s: Streifen ohne Plan 0 px / 0 px / 0 px; längste Pause 33 ms / 33 ms / 33 ms
+iPhone 13 (Pixeldichte 3), 3,2-fach gezoomt, ein Finger nach oben 600 px* mit 1500 px/s: Streifen ohne Plan 0 px / 0 px / 0 px; längste Pause 33 ms / 33 ms / 50 ms
+iPhone 13 (Pixeldichte 3), 3,2-fach gezoomt, ein Finger nach oben 600 px* mit 2000 px/s: Streifen ohne Plan 0 px / 103 px / 57 px; längste Pause 50 ms / 33 ms / 50 ms
+iPhone SE (Pixeldichte 2), 3,2-fach gezoomt, ein Finger nach links 300 px* mit 1000 px/s: Streifen ohne Plan 0 px / 0 px / 0 px; längste Pause 17 ms / 50 ms / 33 ms
+iPhone SE (Pixeldichte 2), 3,2-fach gezoomt, ein Finger nach links 300 px* mit 1500 px/s: Streifen ohne Plan 15 px / 21 px / 0 px; längste Pause 33 ms / 17 ms / 17 ms
+iPhone SE (Pixeldichte 2), 3,2-fach gezoomt, ein Finger nach oben 600 px* mit 1500 px/s: Streifen ohne Plan 11 px / 36 px / 33 px; längste Pause 17 ms / 17 ms / 17 ms
+iPhone SE (Pixeldichte 2), 3,2-fach gezoomt, ein Finger nach oben 600 px* mit 2000 px/s: Streifen ohne Plan 88 px / 90 px / 66 px; längste Pause 33 ms / 17 ms / 17 ms
+* begrenzt auf die Fenstergröße: SE nach links 240 px, nach oben höchstens 70 % der Fensterhöhe

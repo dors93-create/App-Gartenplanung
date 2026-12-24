@@ -1,0 +1,8 @@
+iPhone 13, 3,2-fach gezoomt (× 3.20), Fall A: breitester Streifen ohne Plan 0 px von 390 px (23 Bilder), CSS-Faktor im Zug 1, 3 Zeichnungen im Zug; nach dem Loslassen neu gezeichnet: true | Bild q02-i13-A.png
+iPhone 13, 3,2-fach gezoomt (× 3.20), Fall B: breitester Streifen ohne Plan 180 px von 390 px (19 Bilder), CSS-Faktor im Zug 1, 0 Zeichnungen im Zug; nach dem Loslassen neu gezeichnet: true | Bild q02-i13-B.png
+iPhone 13, 3,2-fach gezoomt (× 3.20), Fall C: breitester Streifen ohne Plan 158 px von 390 px (18 Bilder), CSS-Faktor im Zug 1.1, 0 Zeichnungen im Zug; nach dem Loslassen neu gezeichnet: true | Bild q02-i13-C.png
+iPhone 13, 3,2-fach gezoomt (× 3.20), Fall D: breitester Streifen ohne Plan 167 px von 390 px (17 Bilder), CSS-Faktor im Zug 1.06, 0 Zeichnungen im Zug; nach dem Loslassen neu gezeichnet: true | Bild q02-i13-D.png
+iPhone SE, 3,2-fach gezoomt (× 3.20), Fall A: breitester Streifen ohne Plan 0 px von 320 px (23 Bilder), CSS-Faktor im Zug 1, 2 Zeichnungen im Zug; nach dem Loslassen neu gezeichnet: true | Bild q02-se-A.png
+iPhone SE, 3,2-fach gezoomt (× 3.20), Fall B: breitester Streifen ohne Plan 180 px von 320 px (22 Bilder), CSS-Faktor im Zug 1, 0 Zeichnungen im Zug; nach dem Loslassen neu gezeichnet: true | Bild q02-se-B.png
+iPhone SE, 3,2-fach gezoomt (× 3.20), Fall C: breitester Streifen ohne Plan 160 px von 320 px (23 Bilder), CSS-Faktor im Zug 1.1, 0 Zeichnungen im Zug; nach dem Loslassen neu gezeichnet: true | Bild q02-se-C.png
+iPhone SE, 3,2-fach gezoomt (× 3.20), Fall D: breitester Streifen ohne Plan 168 px von 320 px (22 Bilder), CSS-Faktor im Zug 1.06, 0 Zeichnungen im Zug; nach dem Loslassen neu gezeichnet: true | Bild q02-se-D.png

@@ -1,0 +1,4 @@
+Variante touchMove mit nur id 1: ["pointerdown#3","pointerdown#4"]
+… nach touchEnd: ["pointerup#3","pointerup#4"]
+Variante touchStart mit nur id 1: ["pointerdown#5","pointerdown#6"]
+… nach touchEnd: ["pointerup#5","pointerup#6"]

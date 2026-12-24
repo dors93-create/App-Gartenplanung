@@ -32,7 +32,11 @@
 // (tests/planansicht-seite.html), bevor irgendetwas in die App eingebaut ist.
 // Mit showModal() liegt das Blatt über allem; der Rest der Seite ist
 // solange gesperrt, auch die Tasten des Editors (der fragt, ob ein
-// <dialog> offen ist).
+// <dialog> offen ist). Kennt der Browser kein showModal (Safari vor 15.4),
+// erscheint das Blatt mit dem Attribut „open“ (siehe dialogAuf).
+//
+// Für Vorlese-Programme: Öffnet sich ein Steckbrief, sagt ein unsichtbarer
+// Bereich (role="status") seinen Titel und seine erste Angabe an.
 //
 // Die drei Lagen (Bauplan 5.3):
 //   breit     Rechner und Tablet (STANDARD.lageBreit): Kopf und Umschalter
@@ -72,11 +76,13 @@ import "./planansicht.css";
 // Rechnen: Plan-Daten, Antippen und alle Texte des Blatts.
 import {
   STANDARD,
+  etikettText,
   fussVon,
   hinweisVorschlaege,
   kopfVon,
   legendeVon,
   objektBei,
+  offenEintrag,
   planAusGarten,
   steckbriefVon,
 } from "./plandaten.js";
@@ -126,6 +132,18 @@ const LUFT_PX = { hochkant: 4, quer: 6, breit: 8 };
 // wenn das Objekt neben die Karte rückt.
 const KARTE_LUFT_PX = 12;
 
+// Ein Tipp auf ein Etikett – oder höchstens so viele Bildpunkte daneben –
+// wählt das Objekt, zu dem das Etikett gehört. (Viele Etiketten stehen neben
+// ihrem Objekt, und am Handy tippt man gern auf die Schrift.)
+const ETIKETT_TREFFER_PX = 6;
+
+// Zwei Finger, die gemeinsam schieben, ändern ihren Abstand kaum. Solange er
+// sich um höchstens diesen Anteil ändert (3 %), verschieben sie nur – dann
+// wird wie beim Ziehen mit einem Finger schon in der Geste nachgezeichnet,
+// und am Rand erscheint kein leerer Streifen. Erst danach zoomen sie
+// (stetig von dort aus, ohne Sprung).
+const ZWEI_FINGER_RUHIG = 0.03;
+
 // Kennungen der Bilder im SVG (zwei Bilder auf einer Seite dürfen keine
 // gleichen Kennungen haben): Plan, Papier-Ebene, Maßstab, Legende,
 // Steckbrief-Symbol.
@@ -152,6 +170,11 @@ const Z = {
   fit: null, // die eingepasste Ansicht { s, ox, oy }
   ansicht: null, // die gezeichnete Ansicht { s, ox, oy }
   selbstVerschoben: false, // selbst gezoomt oder verschoben (dann „Einpassen“)
+  // So weit ist der Plan gerückt, damit das gewählte Objekt neben der Karte
+  // des Steckbriefs zu sehen ist ({ dx, dy } in Bildpunkten) – oder null.
+  // Das hat die Nutzerin nicht selbst getan: Es zeigt kein „Einpassen“, und
+  // geht der Steckbrief zu, rückt der Plan wieder zurück.
+  ausweichen: null,
   css: { k: 1, tx: 0, ty: 0 }, // vorläufige Vergrößerung während einer Geste
   wahl: null, // das angetippte Objekt (Treffer von objektBei)
   legendeOffen: false,
@@ -177,6 +200,26 @@ let zoomHinweisGezeigt = false;
 // Jedes Öffnen bekommt eine Nummer: Wird das Blatt inzwischen geschlossen
 // oder ein anderer Garten geöffnet, bricht das ältere Öffnen ab.
 let oeffnenNr = 0;
+
+// Das Blatt öffnen und schließen – auch in Browsern, die <dialog> nicht
+// kennen (Safari vor 15.4): Dort fehlen showModal() und close(); das Blatt
+// erscheint dann einfach mit dem Attribut „open“ (wie die Rückfrage,
+// rueckfrage.js), und das Aufräumen (beimSchliessen) ruft dialogZu selbst
+// auf, weil dort kein „close“-Ereignis kommt. Ob es offen ist, sagt in jedem
+// Browser das Attribut „open“.
+const dialogOffen = () => !!Z.dialog && Z.dialog.hasAttribute("open");
+function dialogAuf() {
+  if (typeof Z.dialog.showModal === "function") Z.dialog.showModal();
+  else Z.dialog.setAttribute("open", "");
+}
+function dialogZu() {
+  if (!dialogOffen()) return;
+  if (typeof Z.dialog.close === "function") Z.dialog.close();
+  else {
+    Z.dialog.removeAttribute("open");
+    beimSchliessen();
+  }
+}
 
 // Kleine Helfer
 const klemme = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -284,8 +327,11 @@ function baueBlatt() {
   el.leerWeiter = h("button", { class: "plan-knopf-haupt", type: "button" }, "Weiter planen");
   el.leer = h("div", { class: "plan-leer", hidden: true }, h("p", {}, "Noch nichts eingezeichnet."), el.leerWeiter);
   el.meldung = h("div", { class: "plan-meldung", role: "status", hidden: true });
+  // Für Vorlese-Programme (unsichtbar): Öffnet sich ein Steckbrief, steht
+  // hier sein Titel mit der ersten Angabe – „Steckbrief Garage: Fläche 33 m²“.
+  el.ansage = h("p", { class: "plan-ansage", role: "status", "aria-live": "polite" });
 
-  dialog.append(el.flaeche, el.kopf, el.randinfo, el.zoom, el.fuss, el.legende, el.steckbrief, el.leer, el.meldung);
+  dialog.append(el.flaeche, el.kopf, el.randinfo, el.zoom, el.fuss, el.legende, el.steckbrief, el.leer, el.meldung, el.ansage);
   Z.dialog = dialog;
   Z.el = el;
 
@@ -341,7 +387,7 @@ export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, b
   // Augenblick später? Dann jetzt aufräumen. Sonst bliebe der alte Eintrag
   // im Verlauf unter dem neuen liegen, und nach dem nächsten Schließen läge
   // noch einer oben.
-  if (Z.dialog && !Z.dialog.open && Z.eintrag) beimSchliessen();
+  if (Z.dialog && !dialogOffen() && Z.eintrag) beimSchliessen();
   // Schließt das Blatt gerade über den Verlauf (oder räumt es seinen Eintrag
   // ab)? Dann erst die Antwort abwarten – sonst nähme sie den neuen Eintrag
   // gleich wieder mit.
@@ -372,6 +418,7 @@ export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, b
   Z.fit = null; // bis neu eingepasst ist, nimmt die Planfläche keine Geste an
   Z.ansicht = null;
   Z.selbstVerschoben = false;
+  Z.ausweichen = null;
   Z.css = { k: 1, tx: 0, ty: 0 };
   Z.letzte = null;
   Z.etikettenVeraltet = false;
@@ -380,16 +427,17 @@ export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, b
   el.plan.replaceChildren();
   el.auswahl.replaceChildren();
   el.steckbrief.hidden = true;
+  el.ansage.textContent = "";
   el.einpassen.hidden = true;
   versteckeMeldung();
 
   // Öffnen (ist es schon offen – ein anderer Garten –, bleibt der Eintrag
   // im Verlauf derselbe)
-  if (!Z.dialog.open) {
+  if (!dialogOffen()) {
     const aktiv = document.activeElement;
     Z.vorherFokus = aktiv && aktiv !== document.body ? aktiv : null;
     Z.dialog.hidden = false;
-    Z.dialog.showModal();
+    dialogAuf();
     // Den Fokus bekommt das Blatt selbst – nicht „‹ Zurück“ (das trüge sonst
     // gleich einen Fokus-Rahmen); mit der Tab-Taste geht es zu den Knöpfen.
     try {
@@ -415,7 +463,7 @@ export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, b
   // und Etiketten sollen gleich in ihrer Schrift erscheinen, und der Kopf
   // bestimmt mit, wie groß das Grundstück eingepasst wird.
   await warteAufSchrift();
-  if (nr !== oeffnenNr || !Z.dialog.open) return null;
+  if (nr !== oeffnenNr || !dialogOffen()) return null;
 
   ordneAn();
   Z.fit = eingepassteAnsicht(plan, { breite: Z.breite, hoehe: Z.hoehe, frei: Z.frei });
@@ -427,13 +475,13 @@ export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, b
     zeigeMeldung("Plan wird gezeichnet …", 0, "laden");
     await naechstesBild();
     await naechstesBild();
-    if (nr !== oeffnenNr || !Z.dialog.open) return null;
+    if (nr !== oeffnenNr || !dialogOffen()) return null;
   }
   try {
     zeichne();
   } catch (fehler) {
     console.warn("Planansicht: Zeichnen gescheitert", fehler);
-    if (Z.dialog.open) Z.dialog.close();
+    dialogZu();
     return { fehler: "zeichnen" };
   }
   if (Z.meldungArt === "laden") versteckeMeldung();
@@ -445,12 +493,12 @@ export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, b
 // Eintrag im Verlauf wird dabei abgeräumt (siehe beimSchliessen).
 export function schliessePlan() {
   oeffnenNr++; // ein Öffnen, das noch wartet, bricht ab
-  if (Z.dialog && Z.dialog.open) Z.dialog.close();
+  if (Z.dialog) dialogZu();
 }
 
 // Ist das Blatt gerade offen?
 export function istPlanOffen() {
-  return !!(Z.dialog && Z.dialog.open);
+  return dialogOffen();
 }
 
 // „‹ Zurück“, Esc und Wischgeste: Liegt der eigene Eintrag oben, geht es im
@@ -460,7 +508,7 @@ function zurueck() {
   if (Z.eintrag && eigenerEintragOben()) {
     if (erwarteVerlauf("schliessen")) return;
   }
-  if (Z.dialog.open) Z.dialog.close();
+  dialogZu();
 }
 
 // Im leeren Garten „Weiter planen“, beim Hinweis „Prüfen“: erst das Blatt
@@ -477,9 +525,10 @@ function schliesseUndRufe(rueckruf) {
 function beimSchliessen() {
   // Ein verspätetes „close“, während das Blatt schon wieder offen ist
   // (gleich wieder geöffnet): nichts tun.
-  if (Z.dialog.open) return;
+  if (dialogOffen()) return;
   Z.dialog.hidden = true;
   lauscheAus();
+  if (geste && geste.bild) cancelAnimationFrame(geste.bild);
   geste = null;
   zeiger.clear();
   clearTimeout(Z.radUhr);
@@ -487,6 +536,7 @@ function beimSchliessen() {
   Z.wahl = null;
   Z.legendeOffen = false;
   Z.el.steckbrief.hidden = true;
+  Z.el.ansage.textContent = "";
   Z.el.legende.hidden = true;
   Z.el.plan.replaceChildren(); // das große SVG freigeben
   Z.el.auswahl.replaceChildren();
@@ -547,6 +597,13 @@ function eigenerEintragOben() {
 function legeEintragAn() {
   Z.eintrag = false;
   try {
+    // Liegt schon ein Eintrag des Blatts oben, obwohl das Blatt zu ist, hat
+    // ihn ein Öffnen vor dem Neuladen der Seite hinterlassen (Safari lädt
+    // einen Tab gern neu, wenn man in einer anderen App war). Ihn weiter zu
+    // benutzen ginge nicht: Ein Schritt zurück von ihm lädt die Seite neu.
+    // Darum wird er ein gewöhnlicher Eintrag (ohne „gruenrissPlan“) – so
+    // liegt nach dem Schließen kein Eintrag des Blatts mehr oben.
+    if (eigenerEintragOben()) history.replaceState(null, "");
     history.pushState({ gruenrissPlan: true }, "");
     Z.eintrag = true;
   } catch {
@@ -570,7 +627,7 @@ function erwarteVerlauf(art) {
   setTimeout(() => {
     if (ausstehend !== merker) return;
     wartende.splice(0).forEach((weiter) => weiter());
-    if (art === "schliessen" && Z.dialog.open) Z.dialog.close();
+    if (art === "schliessen") dialogZu();
   }, VERLAUF_WARTEN_MS);
   return true;
 }
@@ -589,11 +646,11 @@ function beimVerlauf() {
   wartende.splice(0).forEach((weiter) => weiter());
   if (!Z.dialog) return;
   if (art === "aufraeumen") return; // nur unser eigenes Aufräumen
-  if (Z.dialog.open) {
+  if (dialogOffen()) {
     // Zurück-Geste, Zurück-Taste, „‹ Zurück“ oder Esc: das Blatt schließt.
     // Der eigene Eintrag ist damit schon weg.
     Z.eintrag = false;
-    Z.dialog.close();
+    dialogZu();
     return;
   }
   // „Vorwärts“ in einen alten Eintrag des Blatts (das Blatt ist zu): gleich
@@ -670,6 +727,16 @@ function verhindere(ev) {
 function setzeLage() {
   Z.lage = passt(STANDARD.lageBreit) ? "breit" : passt(STANDARD.lageQuer) ? "quer" : "hochkant";
   for (const lage of ["hochkant", "quer", "breit"]) Z.dialog.classList.toggle("lage-" + lage, Z.lage === lage);
+  // Die Tab-Taste geht der Reihe nach durch das Blatt – die Reihenfolge der
+  // Teile folgt darum der Lage: Am Rechner stehen „Einpassen“, − und + unten
+  // rechts – sie kommen nach Umschalter, Legende-Knopf und Karten; am Handy
+  // steht „Einpassen“ über dem Fuß – es kommt vor ihm.
+  const vor = Z.lage === "breit" ? Z.el.leer : Z.el.fuss;
+  if (Z.el.zoom.nextElementSibling !== vor) {
+    const fokus = Z.el.zoom.contains(document.activeElement) ? document.activeElement : null;
+    Z.dialog.insertBefore(Z.el.zoom, vor);
+    if (fokus) fokus.focus({ preventScroll: true });
+  }
   const rand = RANDINFO_PX(Z.lage);
   Z.el.randinfo.style.width = rand.breite + "px";
   Z.el.randinfo.style.height = rand.hoehe + "px";
@@ -734,7 +801,7 @@ function setzeStil(stil) {
 function setzeLegende(offen) {
   if (!Z.plan) return;
   Z.legendeOffen = !!offen;
-  if (!Z.legendeOffen) fokusAusKarte(Z.el.legende);
+  if (!Z.legendeOffen) fokusAus(Z.el.legende);
   Z.el.legende.hidden = !Z.legendeOffen;
   Z.el.legendeKnopf.setAttribute("aria-expanded", String(Z.legendeOffen));
   if (Z.legendeOffen) {
@@ -836,11 +903,14 @@ function freieMitte() {
 // Rechner, Schrift). Hat die Nutzerin selbst gezoomt oder verschoben,
 // bleibt ihre Ansicht.
 function neuEinpassen({ papier = false } = {}) {
+  ohneAusweichen(); // gerechnet wird ohne das Rücken für den Steckbrief
   ordneAn();
   Z.fit = eingepassteAnsicht(Z.plan, { breite: Z.breite, hoehe: Z.hoehe, frei: Z.frei });
   if (!Z.selbstVerschoben) Z.ansicht = { ...Z.fit };
   if (papier) zeichnePapier();
   zeichneSicher();
+  // Ein offener Steckbrief: sein Objekt wieder neben die Karte
+  rueckeNebenKarte(Z.wahl);
 }
 
 // Fenstergröße geändert oder Handy gedreht: neu einpassen – außer man hat
@@ -855,13 +925,20 @@ function nachGroessenwechsel() {
     beimGroessenwechsel(); // erst nach der Geste
     return;
   }
+  ohneAusweichen(); // gerechnet wird ohne das Rücken für den Steckbrief
   const [mx, my] = freieMitte();
   const mitte = zuMeter([mx, my]);
   const vorher = Z.lage;
   setzeLage();
   if (Z.lage !== vorher) {
-    // Am Rechner ist die Legende eine Spalte (offen), am Handy eine Karte (zu)
-    Z.legendeOffen = Z.lage === "breit";
+    // Am Rechner ist die Legende eine Spalte (von Anfang an offen), am Handy
+    // eine Karte: Kommt man vom Rechner-Format, ist sie zu. Zwischen
+    // hochkant und quer bleibt sie, wie sie war – quer liest man sie als
+    // Spalte neben dem Plan besonders bequem. (Am Handy höchstens eine
+    // Karte: Ist der Steckbrief offen, ist sie ohnehin zu.)
+    if (Z.lage === "breit") Z.legendeOffen = true;
+    else if (vorher === "breit") Z.legendeOffen = false;
+    if (istHandy() && Z.legendeOffen && !Z.el.steckbrief.hidden) Z.legendeOffen = false;
     Z.el.legende.hidden = !Z.legendeOffen;
     Z.el.legendeKnopf.setAttribute("aria-expanded", String(Z.legendeOffen));
   }
@@ -880,6 +957,9 @@ function nachGroessenwechsel() {
   }
   zeichnePapier();
   zeichneSicher();
+  // Ein offener Steckbrief: sein Objekt wieder neben die Karte (die Karte
+  // steht in der neuen Lage woanders)
+  rueckeNebenKarte(Z.wahl);
 }
 
 // =========================================================================
@@ -915,6 +995,7 @@ function zeichne({ etikettenBehalten = false } = {}) {
   Z.zeichnungen++;
   markiereAuswahl();
   if (!etikettenBehalten) zeichneRandInfo();
+  if (!Z.selbstVerschoben) fokusAus(Z.el.einpassen); // (geht gleich weg)
   Z.el.einpassen.hidden = !Z.selbstVerschoben;
   Z.dialog.dataset.gezeichnet = String(Z.zeichnungen);
 }
@@ -979,6 +1060,12 @@ function zeigeSteckbrief(treffer) {
     else el.sbAngaben.append(h("dd", { class: "plan-steckbrief__satz" }, wert));
   }
   zeigeSteckbriefSymbol();
+  // Ansage für Vorlese-Programme: Titel (mit Typ, wenn er einen Namen hat)
+  // und die erste Angabe. Erst leeren, dann setzen – so wird auch derselbe
+  // Steckbrief ein zweites Mal angesagt.
+  const erste = sb.zeilen.find(([bezeichnung]) => bezeichnung);
+  el.ansage.textContent = "";
+  el.ansage.textContent = `Steckbrief ${sb.titel}${sb.typ ? ` (${sb.typ})` : ""}${erste ? `: ${erste[0]} ${erste[1]}` : ""}`;
   // Am Handy ist höchstens eine Karte offen
   if (istHandy() && Z.legendeOffen) setzeLegende(false);
   versteckeZoomHinweis();
@@ -989,17 +1076,22 @@ function zeigeSteckbrief(treffer) {
 }
 
 function schliesseSteckbrief() {
+  const warOffen = !Z.el.steckbrief.hidden;
+  if (warOffen) Z.el.ansage.textContent = "";
   Z.wahl = null;
-  fokusAusKarte(Z.el.steckbrief);
+  fokusAus(Z.el.steckbrief);
   Z.el.steckbrief.hidden = true;
   markiereAuswahl();
+  if (warOffen) rueckeZurueck();
 }
 
-// Geht eine Karte zu, deren Knopf (etwa „×“) gerade den Fokus hat, holen wir
-// den Fokus ins Blatt zurück – sonst landete er außerhalb, und das nächste
-// Esc schlösse über den Browser gleich das ganze Blatt.
-function fokusAusKarte(karte) {
-  if (!karte.contains(document.activeElement)) return;
+// Geht eine Karte zu oder verschwindet ein Knopf („×“ einer Karte,
+// „Einpassen“), der gerade den Fokus hat, holen wir den Fokus ins Blatt
+// zurück – sonst landete er außerhalb: Die Tasten + und − zoomten nicht
+// mehr, und das nächste Esc schlösse über den Browser gleich das ganze
+// Blatt.
+function fokusAus(element) {
+  if (!element.contains(document.activeElement)) return;
   try {
     Z.dialog.focus({ preventScroll: true });
   } catch {
@@ -1029,8 +1121,13 @@ function bildschirmKasten(o) {
 // Läge das gewählte Objekt unter der Karte des Steckbriefs, rückt der Plan
 // so weit, dass es daneben (darüber, am Rechner auch rechts davon) zu sehen
 // ist. Große Flächen (Rasen, „noch offen“), die gar nicht neben die Karte
-// passen, bleiben, wo sie sind.
+// passen, bleiben, wo sie sind. Das Rücken merkt sich Z.ausweichen: Es gilt
+// nicht als „selbst verschoben“ (kein „Einpassen“, beim Drehen wird neu
+// eingepasst), und geht der Steckbrief zu, rückt der Plan zurück.
+// (Am Handy quer steht die Karte unten über die ganze freie Breite – dort
+// geht es nur nach oben, nicht zur Seite.)
 function rueckeNebenKarte(o) {
+  if (!o || !Z.ansicht || Z.el.steckbrief.hidden) return;
   const box = bildschirmKasten(o);
   if (!box) return;
   const flaeche = Z.el.flaeche.getBoundingClientRect();
@@ -1051,8 +1148,25 @@ function rueckeNebenKarte(o) {
     dy = unten - box.y2;
   }
   Z.ansicht = { ...Z.ansicht, ox: Z.ansicht.ox + dx, oy: Z.ansicht.oy + dy };
-  Z.selbstVerschoben = true;
+  const bisher = Z.ausweichen || { dx: 0, dy: 0 };
+  Z.ausweichen = { dx: bisher.dx + dx, dy: bisher.dy + dy };
   zeichneSicher();
+}
+
+// Die Ansicht ohne das Ausweichen (wie vor dem Rücken) – noch ohne neu zu
+// zeichnen. Rückgabe: true, wenn der Plan gerückt war.
+function ohneAusweichen() {
+  const a = Z.ausweichen;
+  Z.ausweichen = null;
+  if (!a || !Z.ansicht) return false;
+  Z.ansicht = { ...Z.ansicht, ox: Z.ansicht.ox - a.dx, oy: Z.ansicht.oy - a.dy };
+  return true;
+}
+// Geht der Steckbrief zu, rückt der Plan dorthin zurück, wo er vor dem
+// Ausweichen stand – hat die Nutzerin inzwischen selbst gezoomt oder
+// verschoben, gilt ihre Ansicht (dann ist Z.ausweichen schon leer).
+function rueckeZurueck() {
+  if (ohneAusweichen()) zeichneSicher();
 }
 
 // =========================================================================
@@ -1135,6 +1249,7 @@ function uebernehmeCss() {
   if (k === 1 && tx === 0 && ty === 0 && !Z.etikettenVeraltet) return; // nichts geändert
   const a = begrenze({ s: Z.ansicht.s * k, ox: k * Z.ansicht.ox + tx, oy: k * Z.ansicht.oy + ty });
   Z.selbstVerschoben = !a.eingepasst;
+  Z.ausweichen = null; // jetzt gilt, was die Nutzerin selbst getan hat
   Z.ansicht = { s: a.s, ox: a.ox, oy: a.oy };
   zeichneSicher();
 }
@@ -1158,13 +1273,16 @@ function zoomUm(faktor, mx, my) {
   uebernehmeCss();
 }
 
-// „Einpassen“: wieder das ganze Grundstück
+// „Einpassen“: wieder das ganze Grundstück. Ist ein Steckbrief offen, rückt
+// sein Objekt danach wieder neben die Karte.
 function einpassen() {
   if (!Z.fit) return;
   mausradFertig();
   Z.selbstVerschoben = false;
+  Z.ausweichen = null;
   Z.ansicht = { ...Z.fit };
   zeichneSicher();
+  rueckeNebenKarte(Z.wahl);
 }
 
 // --- Finger, Stift und Maus ------------------------------------------------
@@ -1215,15 +1333,10 @@ function beimZeigerBewegen(ev) {
   const p = punktVon(ev);
   zeiger.set(ev.pointerId, p);
   if (geste.art === "zwei" && zeiger.size >= 2) {
-    // Zwei Finger: der Punkt unter der Anfangsmitte bleibt unter der Mitte
-    // der Finger, der Abstand bestimmt die Vergrößerung
-    const [a, b] = [...zeiger.values()];
-    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    const m = [(a.x + b.x) / 2, (a.y + b.y) / 2];
-    const k = grenzeK((geste.k0 * d) / geste.d0);
-    const qx = (geste.m0[0] - geste.tx0) / geste.k0, qy = (geste.m0[1] - geste.ty0) / geste.k0;
-    setzeCss(k, m[0] - k * qx, m[1] - k * qy);
-    Z.el.flaeche.classList.add("plan-zieht");
+    // Zwei Finger: Der Browser meldet jeden Finger einzeln – einmal ist der
+    // eine schon weiter, der andere noch nicht. Darum wird erst im nächsten
+    // Bild gerechnet, wenn beide gemeldet sind (zweiFingerSchritt).
+    if (!geste.bild) geste.bild = requestAnimationFrame(zweiFingerSchritt);
   } else if (zeiger.size === 1 && geste.art !== "zwei") {
     const dx = p.x - geste.x0, dy = p.y - geste.y0;
     const ab = STANDARD.zugAbPx[geste.typ] || STANDARD.zugAbPx.touch;
@@ -1234,6 +1347,29 @@ function beimZeigerBewegen(ev) {
       nachzeichnenImZug(p);
     }
   }
+}
+
+// Zwei Finger, einmal je Bild: Der Punkt unter der Anfangsmitte bleibt unter
+// der Mitte der Finger, der Abstand bestimmt die Vergrößerung. Ändert er sich
+// kaum (ZWEI_FINGER_RUHIG), verschieben die Finger nur – dann wird wie beim
+// Ziehen mit einem Finger schon in der Geste nachgezeichnet.
+function zweiFingerSchritt() {
+  if (!geste || geste.art !== "zwei") return;
+  geste.bild = 0;
+  if (zeiger.size < 2) return;
+  const [a, b] = [...zeiger.values()];
+  const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const m = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+  if (!geste.zoomt && Math.abs(d / geste.d0 - 1) > ZWEI_FINGER_RUHIG) {
+    // Jetzt zoomen sie – gerechnet ab der Grenze, damit nichts springt
+    geste.zoomt = true;
+    geste.d0 *= d > geste.d0 ? 1 + ZWEI_FINGER_RUHIG : 1 - ZWEI_FINGER_RUHIG;
+  }
+  const k = geste.zoomt ? grenzeK((geste.k0 * d) / geste.d0) : geste.k0;
+  const qx = (geste.m0[0] - geste.tx0) / geste.k0, qy = (geste.m0[1] - geste.ty0) / geste.k0;
+  setzeCss(k, m[0] - k * qx, m[1] - k * qy);
+  Z.el.flaeche.classList.add("plan-zieht");
+  if (!geste.zoomt) nachzeichnenImZug({ x: m[0], y: m[1] });
 }
 
 // Beim Ziehen im gleichen Maßstab: Sobald die halbe Kulisse aufgebraucht ist
@@ -1251,9 +1387,11 @@ function nachzeichnenImZug(p) {
     Z.ansicht = vorher;
     return;
   }
-  // Die Geste rechnet ab jetzt von hier aus weiter
+  // Die Geste rechnet ab jetzt von hier aus weiter (ein Finger: von seinem
+  // Punkt aus, zwei Finger: von ihrer Mitte aus)
   geste.x0 = p.x;
   geste.y0 = p.y;
+  geste.m0 = [p.x, p.y];
   geste.k0 = 1;
   geste.tx0 = 0;
   geste.ty0 = 0;
@@ -1262,10 +1400,19 @@ function nachzeichnenImZug(p) {
 function beimZeigerEnde(ev, abgebrochen) {
   if (!zeiger.has(ev.pointerId)) return;
   const p = punktVon(ev);
+  // Steht für zwei Finger noch ein Bild aus, zählt es noch (mit beiden)
+  if (geste && geste.art === "zwei" && geste.bild) {
+    cancelAnimationFrame(geste.bild);
+    zweiFingerSchritt();
+  }
   zeiger.delete(ev.pointerId);
   if (!geste) return;
   if (geste.art === "zwei" && zeiger.size === 1) {
-    // Ein Finger bleibt liegen: mit ihm weiter verschieben
+    // Ein Finger bleibt liegen: Was die zwei Finger gezoomt haben, gilt
+    // jetzt (begrenzen, neu zeichnen) – danach verschiebt der übrige Finger
+    // im neuen Maßstab, und beim Ziehen wird wieder nachgezeichnet (sonst
+    // bliebe die Vorschau vergrößert, und am Rand erschiene leeres Papier).
+    uebernehmeCss();
     const [rest] = [...zeiger.values()];
     geste = { art: "ziehen", typ: "touch", x0: rest.x, y0: rest.y, ...basis() };
     return;
@@ -1303,14 +1450,42 @@ function beimMausrad(ev) {
   }, MAUSRAD_RUHE_MS);
 }
 
-// Ein Tipp: Was liegt dort? (Regel wie im Editor – das kleinste unter dem
-// Finger, Linien bis 10 Bildpunkte daneben, siehe objektBei)
+// Ein Tipp: Was liegt dort? Ein Etikett (oder bis ETIKETT_TREFFER_PX
+// daneben) gilt seinem Objekt; sonst die Regel wie im Editor – das kleinste
+// unter dem Finger, Linien bis 10 Bildpunkte daneben (siehe objektBei).
 function tippe(x, y) {
   const { k, tx, ty } = Z.css;
-  const punkt = zuMeter([(x - tx) / k, (y - ty) / k]);
-  const treffer = objektBei(Z.plan, punkt, Z.ansicht.s);
+  const bx = (x - tx) / k, by = (y - ty) / k; // in Bildpunkten der Zeichnung
+  const treffer = etikettBei(bx, by) || objektBei(Z.plan, zuMeter([bx, by]), Z.ansicht.s);
   if (treffer) zeigeSteckbrief(treffer);
   else schliesseSteckbrief();
+}
+
+// Das Objekt des Etiketts, das an diesem Punkt steht (das nächste, wenn
+// mehrere bis ETIKETT_TREFFER_PX nah sind) – oder null. Gemessen am
+// Etikett selbst, so schräg, wie es dasteht (seine vier Ecken).
+function etikettBei(x, y) {
+  const z = Z.letzte;
+  if (!z || !Z.plan) return null;
+  let beste = null, naechste = Infinity;
+  for (const e of z.etiketten.gesetzt) {
+    const d = abstandZumViereck([x, y], e.ecken);
+    if (d <= ETIKETT_TREFFER_PX && d < naechste) [beste, naechste] = [e, d];
+  }
+  if (!beste) return null;
+  return beste.id === "offen" ? offenEintrag(Z.plan) : Z.plan.objekte.find((o) => o.id === beste.id) || null;
+}
+// Abstand eines Punkts zu einem Viereck (0, wenn er darin liegt)
+function abstandZumViereck([x, y], ecken) {
+  let drin = false, d = Infinity;
+  for (let i = 0, j = ecken.length - 1; i < ecken.length; j = i++) {
+    const [xi, yi] = ecken[i], [xj, yj] = ecken[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) drin = !drin;
+    const dx = xj - xi, dy = yj - yi, l2 = dx * dx + dy * dy;
+    const t = l2 ? klemme(((x - xi) * dx + (y - yi) * dy) / l2, 0, 1) : 0;
+    d = Math.min(d, Math.hypot(x - xi - t * dx, y - yi - t * dy));
+  }
+  return drin ? 0 : d;
 }
 
 // =========================================================================
@@ -1319,9 +1494,20 @@ function tippe(x, y) {
 
 // Die Schriften, die das Blatt braucht (Etiketten und Kopf)
 const SCHRIFTEN = ['500 19px "Caveat Variable"', '700 28px "Caveat Variable"', '500 12.5px "Geist Variable"'];
+// Die Zeichen, die auf dem Blatt stehen (Name, Etiketten, Zahlen): Die
+// Schriften liegen in mehreren Dateien (Latein, Kyrillisch …), und der
+// Browser lädt eine erst, wenn ein Zeichen aus ihr gebraucht wird. Ohne
+// diese Angabe stünde ein Name wie „Огород у забора“ zuerst in einer
+// breiteren Ersatzschrift da – breiter, als das Planblatt gerechnet hat.
+function zeichenDesBlatts() {
+  if (!Z.plan) return "";
+  const texte = [Z.plan.name || "", ...Z.plan.objekte.map(etikettText), "0123456789 m²·Ø…"];
+  return [...new Set(Array.from(texte.join("")))].join("");
+}
 const schriftenDa = () => {
   try {
-    return SCHRIFTEN.every((s) => document.fonts.check(s));
+    const zeichen = zeichenDesBlatts();
+    return SCHRIFTEN.every((s) => document.fonts.check(s, zeichen || undefined));
   } catch {
     return true;
   }
@@ -1334,7 +1520,8 @@ async function warteAufSchrift() {
   if (Z.schriftDa || !document.fonts) return;
   const uhr = setTimeout(() => zeigeMeldung("Plan wird geladen …", 0, "laden"), STANDARD.ladeHinweisAbMs);
   try {
-    await Promise.race([Promise.all(SCHRIFTEN.map((s) => document.fonts.load(s))), warte(STANDARD.schriftWartenMs)]);
+    const zeichen = zeichenDesBlatts();
+    await Promise.race([Promise.all(SCHRIFTEN.map((s) => document.fonts.load(s, zeichen || undefined))), warte(STANDARD.schriftWartenMs)]);
   } catch {
     // Schrift nicht ladbar: Es geht mit der Ersatzschrift weiter
   }
@@ -1420,13 +1607,14 @@ export function planZustand() {
     selbstVerschoben: Z.selbstVerschoben,
     css: { ...Z.css },
     wahl: Z.wahl ? Z.wahl.id || Z.wahl.typ : null,
+    ausweichen: Z.ausweichen ? { ...Z.ausweichen } : null,
     steckbrief: !Z.el.steckbrief.hidden,
     legende: Z.legendeOffen,
     grundstueckPx: kasten(g),
     rahmenPx: kasten(Z.plan.rahmen),
     etiketten: z
       ? {
-        gesetzt: z.etiketten.gesetzt.map(({ id, text, box }) => ({ id, text, box })),
+        gesetzt: z.etiketten.gesetzt.map(({ id, text, box, ecken, innen }) => ({ id, text, box, ecken, innen })),
         weggelassen: z.etiketten.weggelassen.slice(),
         seitenlaengen: z.etiketten.seitenlaengen.length,
       }

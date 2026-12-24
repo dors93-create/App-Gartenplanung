@@ -254,6 +254,15 @@ abschnitt("P8 Objekte weit weg");
   const nb = planVon("Etikettweg 1");
   const kreis = objektNach(nb, "nachbar");
   pruefe("ein Nachbarbaum, der hereinragt, zieht den Rahmen bis über seine Krone (+1 m)", etwa(nb.rahmen.x2, kreis.umriss.x2 + 1, 1e-9), `${z(nb.rahmen.x2, 2)} gegen ${z(kreis.umriss.x2, 2)} + 1`);
+  // Die Grenze der Umgebung genau (Prüfung D: Ein Fehler „Objekte bis 150 m
+  // statt 15 m aufs Blatt“ oder „Rahmen nicht auf die Umgebung begrenzt“
+  // bestand sonst alle Prüfungen – es gab kein Objekt zwischen 15 und 150 m
+  // und keins, das über 15 m hinausragt): ein Baum 40 m östlich des
+  // Grundstücks, ein Zaun, der 100 m weit nach Osten läuft.
+  const pu = pd.planAusGarten(B.umgebungGarten()), gu = um(pu.grundstueck), ru = pu.rahmen;
+  const ids = pu.objekte.map((o) => o.id);
+  pruefe("ein Baum 40 m östlich des Grundstücks (weiter als die 15 m der Umgebung): nicht auf dem Blatt, gezählt (ausserhalb = 1), im Fuß genannt – der 100 m lange Zaun ist auf dem Blatt", pu.ausserhalb === 1 && !ids.includes("baum-40m") && ids.includes("zaun-100m") && pd.fussVon(pu).includes("1 Objekt liegt weit außerhalb des Grundstücks und ist nicht gezeichnet."), `${pu.ausserhalb}, ${ids.join(", ")}`);
+  pruefe("… der Zaun zieht den Rahmen nur bis an den Rand der Umgebung: im Osten genau 15 m + 1 m über das Grundstück hinaus, an den anderen Seiten 1 m", etwa(ru.x2 - gu.x2, 16, 1e-9) && etwa(gu.x1 - ru.x1, 1, 1e-9) && etwa(gu.y1 - ru.y1, 1, 1e-9) && etwa(ru.y2 - gu.y2, 1, 1e-9), `Osten ${z(ru.x2 - gu.x2, 4)} m, Westen ${z(gu.x1 - ru.x1, 4)} m, Süden ${z(gu.y1 - ru.y1, 4)} m, Norden ${z(ru.y2 - gu.y2, 4)} m`);
 }
 
 // =========================================================================

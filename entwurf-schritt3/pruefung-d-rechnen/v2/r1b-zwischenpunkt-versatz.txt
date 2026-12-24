@@ -1,0 +1,8 @@
+Versatz    0 cm, Zwischenpunkt  : Vereinigung 4 Ecken; Seitenlängen auf dem Blatt: 30 m, 20 m, 30 m, 20 m
+Versatz    0 cm, zwei Flurstücke: Vereinigung 4 Ecken; Seitenlängen auf dem Blatt: 30 m, 20 m, 30 m, 20 m
+Versatz  0.1 cm, Zwischenpunkt  : Vereinigung 5 Ecken; Seitenlängen auf dem Blatt: 12 m, 18 m, 20 m, 30 m, 20 m
+Versatz  0.1 cm, zwei Flurstücke: Vereinigung 5 Ecken; Seitenlängen auf dem Blatt: 15 m, 15 m, 20 m, 30 m, 20 m
+Versatz    1 cm, Zwischenpunkt  : Vereinigung 5 Ecken; Seitenlängen auf dem Blatt: 12 m, 18 m, 20 m, 30 m, 20 m
+Versatz    1 cm, zwei Flurstücke: Vereinigung 5 Ecken; Seitenlängen auf dem Blatt: 15 m, 15 m, 20 m, 30 m, 20 m
+Versatz    5 cm, Zwischenpunkt  : Vereinigung 5 Ecken; Seitenlängen auf dem Blatt: 12 m, 18 m, 20 m, 30 m, 20 m
+Versatz    5 cm, zwei Flurstücke: Vereinigung 5 Ecken; Seitenlängen auf dem Blatt: 15 m, 15 m, 20 m, 30 m, 20 m

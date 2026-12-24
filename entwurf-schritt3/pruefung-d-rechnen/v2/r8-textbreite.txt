@@ -1,0 +1,30 @@
+skizze Deutsch                  Kasten  137.2 px, gezeichnet  133.3 px
+skizze breite Buchstaben (20)   Kasten  339.0 px, gezeichnet  325.6 px
+skizze lang (gekürzt)           Kasten  214.0 px, gezeichnet  207.5 px
+skizze Emoji 3 (A16)            Kasten  170.9 px, gezeichnet  168.7 px
+skizze Emoji 19 Rosen           Kasten  514.6 px, gezeichnet  516.9 px  → 2.3 px BREITER als der Kasten
+skizze Tasten-Emoji 1️⃣2️⃣3️⃣   Kasten  149.7 px, gezeichnet  159.5 px  → 9.8 px BREITER als der Kasten
+skizze Text-Emoji ☀ ❤           Kasten  190.6 px, gezeichnet  179.1 px
+skizze Türkisch                 Kasten  154.1 px, gezeichnet  146.4 px
+skizze Polnisch                 Kasten  162.1 px, gezeichnet  157.4 px
+skizze Russisch                 Kasten  170.4 px, gezeichnet  181.6 px  → 11.2 px BREITER als der Kasten
+skizze Griechisch               Kasten  178.4 px, gezeichnet  179.5 px  → 1.1 px BREITER als der Kasten
+skizze Arabisch                 Kasten  149.6 px, gezeichnet  154.3 px  → 4.6 px BREITER als der Kasten
+skizze Chinesisch               Kasten  112.8 px, gezeichnet  188.1 px  → 75.3 px BREITER als der Kasten
+skizze Hindi                    Kasten  180.1 px, gezeichnet  159.5 px
+sauber Deutsch                  Kasten  119.5 px, gezeichnet  109.6 px
+sauber breite Buchstaben (20)   Kasten  286.7 px, gezeichnet  270.7 px
+sauber lang (gekürzt)           Kasten  189.0 px, gezeichnet  177.5 px
+sauber Emoji 3 (A16)            Kasten  130.1 px, gezeichnet  123.6 px
+sauber Emoji 19 Rosen           Kasten  346.9 px, gezeichnet  344.1 px
+sauber Tasten-Emoji 1️⃣2️⃣3️⃣   Kasten  116.2 px, gezeichnet  117.5 px  → 1.4 px BREITER als der Kasten
+sauber Text-Emoji ☀ ❤           Kasten  156.8 px, gezeichnet  143.2 px
+sauber Türkisch                 Kasten  137.7 px, gezeichnet  128.9 px
+sauber Polnisch                 Kasten  145.7 px, gezeichnet  135.6 px
+sauber Russisch                 Kasten  164.9 px, gezeichnet  142.4 px
+sauber Griechisch               Kasten  173.6 px, gezeichnet  140.4 px
+sauber Arabisch                 Kasten  144.3 px, gezeichnet  105.3 px
+sauber Chinesisch               Kasten  106.4 px, gezeichnet  127.6 px  → 21.2 px BREITER als der Kasten
+sauber Hindi                    Kasten  133.5 px, gezeichnet  109.2 px
+
+8 von 28 Etiketten zeichnet der Browser breiter als den Kasten, mit dem das Planblatt sie setzt

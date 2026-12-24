@@ -1,0 +1,3 @@
+Fenster 800 × 500, steckbrief offen, Klick auf „Einpassen“ → Fokus body; Blatt offen, Steckbrief offen, Legende zu → erstes Esc: Blatt offen, Steckbrief zu, Legende zu
+Fenster 800 × 500, legende offen, Klick auf „Einpassen“ → Fokus Blatt; Blatt offen, Steckbrief zu, Legende offen → erstes Esc: Blatt offen, Steckbrief zu, Legende zu
+Rechner 1280 × 800, steckbrief offen, Klick auf „Einpassen“ → Fokus body; Blatt offen, Steckbrief offen, Legende offen → erstes Esc: Blatt offen, Steckbrief zu, Legende offen

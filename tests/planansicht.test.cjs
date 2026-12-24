@@ -51,6 +51,13 @@
 //   A16 Etiketten mit Emoji: Auch nach den Maßen des Browsers (getBBox)
 //       überdecken sich keine Etiketten, und alle bleiben im freien Bereich.
 //
+// Teil 12 prüft die Funde der Prüfung D (je Fund eine Prüfung, die ohne die
+// Behebung scheitert): Tipp auf ein Etikett, Zwei-Finger-Zug und abhebender
+// Finger, Steckbrief beim Drehen und bei „Einpassen“, Antippen ohne
+// „selbst verschoben“, Legende beim Drehen, Tastatur, Neuladen bei offenem
+// Blatt, ein Browser ohne showModal, Ansage für Vorlese-Programme und die
+// Textbreiten im Browser (entwurf-schritt3/d-behebung.md).
+//
 // Teil B – in der App (Liste „Meine Gärten“, Knopf im Editor) – kommt mit
 // dem Einbau (Bauplan 7.2, Stufe E8) hier dazu.
 //
@@ -292,6 +299,9 @@ async function mausZieht(page, x0, y0, dx, dy, schritte = 10) {
 // Während eines Zugs je gemaltem Bild messen: der breiteste Streifen der
 // Planfläche, den das Plan-Bild nicht deckt, und die längste Pause zwischen
 // zwei Bildern (A4b)
+// (Je Bild steht dabei auch, ob seit dem vorigen neu gezeichnet wurde und wie
+// lange das Rechnen dafür dauerte – so zeigt ein Lauf, ob eine lange Pause
+// vom Nachzeichnen kommt oder von anderer Last auf der Maschine.)
 const MESSUNG_START = () => {
   const flaeche = document.querySelector('.plan-flaeche').getBoundingClientRect();
   const m = { laeuft: true, bilder: [], zeichnungen0: window.planSeite.zustand().zeichnungen };
@@ -301,7 +311,8 @@ const MESSUNG_START = () => {
     const svg = document.querySelector('.plan-plan svg');
     const r = svg ? svg.getBoundingClientRect() : { left: 1e9, right: -1e9, top: 1e9, bottom: -1e9 };
     const frei = Math.max(0, r.left - flaeche.left, flaeche.right - r.right, r.top - flaeche.top, flaeche.bottom - r.bottom);
-    m.bilder.push({ t, frei });
+    const z = window.planSeite.zustand();
+    m.bilder.push({ t, frei, n: z.zeichnungen, ms: z.letzteMs });
     requestAnimationFrame(schritt);
   };
   requestAnimationFrame(schritt);
@@ -309,12 +320,19 @@ const MESSUNG_START = () => {
 const MESSUNG_ENDE = () => {
   const m = window.__messung;
   m.laeuft = false;
-  let pause = 0;
-  for (let i = 1; i < m.bilder.length; i++) pause = Math.max(pause, m.bilder[i].t - m.bilder[i - 1].t);
+  let pause = 0, beiPause = '';
+  const rechnen = [];
+  for (let i = 1; i < m.bilder.length; i++) {
+    const p = m.bilder[i].t - m.bilder[i - 1].t, gezeichnet = m.bilder[i].n > m.bilder[i - 1].n;
+    if (gezeichnet) rechnen.push(Math.round(m.bilder[i].ms));
+    if (p > pause) [pause, beiPause] = [p, gezeichnet ? `mit Nachzeichnen, Rechnen ${Math.round(m.bilder[i].ms)} ms` : 'ohne Nachzeichnen'];
+  }
   return {
     bilder: m.bilder.length,
     frei: Math.round(Math.max(0, ...m.bilder.map((b) => b.frei))),
     pause: Math.round(pause),
+    beiPause,
+    rechnen,
     imZug: window.planSeite.zustand().zeichnungen - m.zeichnungen0,
   };
 };
@@ -804,6 +822,25 @@ async function teilBlatt(page) {
     await foto(page, `${L.kurz}-emoji-${stil}`);
   }
   await setzeStil(page, 'skizze');
+
+  // --- A16 (Prüfung D): Grundstücke mit Innenecken (Nische, Stufen,
+  // Versatz – dort stießen die Seitenlängen zusammen) und Beete mit Namen in
+  // anderen Schriften (Russisch, Chinesisch, Ziffern im Kästchen – sie waren
+  // breiter gezeichnet als geschätzt) -------------------------------------
+  const weitere = [];
+  let texteWeitere = 0;
+  for (const key of ['nische', 'treppe', 'versatz', 'namen-russisch', 'namen-chinesisch', 'namen-tasten']) {
+    await oeffne(page, key);
+    for (const stil of ['skizze', 'sauber']) {
+      await setzeStil(page, stil);
+      const e = await etikettenImBrowser(page);
+      texteWeitere += e.anzahl;
+      if (e.paare.length || e.raus.length) weitere.push(`${key} (${stil}): ${[...e.paare, ...e.raus.map((t) => '„' + t + '“ außerhalb')].slice(0, 3).join('; ')}`);
+      if (key === 'nische' || key === 'namen-chinesisch') await foto(page, `${L.kurz}-d-${key}-${stil}`);
+    }
+    await setzeStil(page, 'skizze');
+  }
+  pruefe(`A16 ${L.name}: auch an Innenecken (Nische, Stufen, Versatz) und mit Namen auf Russisch, Chinesisch und mit Ziffern im Kästchen überdeckt sich nach getBBox() nichts, alles bleibt im freien Bereich (${texteWeitere} Texte, beide Stile)`, weitere.length === 0 && texteWeitere > 50, weitere.join(' | '));
 }
 
 // =========================================================================
@@ -976,7 +1013,7 @@ async function teilZiehen(page) {
     const n = await zustand(page);
     const f = n.frei;
     const raus = n.etiketten.gesetzt.filter((e) => e.box.x1 < f.links - 0.5 || e.box.x2 > n.breite - f.rechts + 0.5 || e.box.y1 < f.oben - 0.5 || e.box.y2 > n.hoehe - f.unten + 0.5);
-    notiere(`${L.name}, Zug 300 px mit ${v} px/s: ${m.bilder} Bilder, breitester Streifen ohne Plan ${m.frei} px, längste Pause ${m.pause} ms, ${m.imZug} Zeichnungen schon im Zug`);
+    notiere(`${L.name}, Zug 300 px mit ${v} px/s: ${m.bilder} Bilder, breitester Streifen ohne Plan ${m.frei} px, längste Pause ${m.pause} ms (${m.beiPause}), ${m.imZug} Zeichnungen schon im Zug (Rechnen je ${m.rechnen.join(', ') || '–'} ms), Last der Maschine ${require('os').loadavg()[0].toFixed(2)} bei ${require('os').cpus().length} Kernen`);
     pruefe(`A4b ${L.name}: ein Finger zieht 300 px mit ${v} px/s – in keinem Bild ein Streifen ohne Plan (${m.frei} px), längste Pause zwischen zwei Bildern ≤ 60 ms (${m.pause} ms)`, m.frei === 0 && m.pause <= 60 && m.bilder > 5);
     pruefe(`A4b ${L.name}: nach dem Loslassen (${v} px/s) sind die Etiketten neu gesetzt – alle im freien Bereich`, n.etikettenNeu === true && n.zeichnungen > z.zeichnungen && raus.length === 0, JSON.stringify({ etikettenNeu: n.etikettenNeu, zeichnungen: [z.zeichnungen, n.zeichnungen], raus: raus.map((e) => e.text) }));
     await ziehe(page, 400, 480, -300, 0, 2000); // zurück für den nächsten Zug
@@ -1397,6 +1434,330 @@ async function teilFarbsehschwaeche(page) {
 }
 
 // =========================================================================
+// Teil 12 – Funde der Prüfung D (Bedienung): je Fund eine Prüfung, die ohne
+// die Behebung scheitert (Belege in entwurf-schritt3/d-behebung.md)
+// =========================================================================
+
+// A3: Ein Tipp auf ein Etikett öffnet den Steckbrief seines Objekts – auch
+// wenn das Etikett neben dem Objekt steht (vorher öffnete am iPhone 13 bei
+// 9 von 11 Etiketten gar keiner oder der des Untergrunds, etwa „Rasen“
+// statt „Gartenteich“).
+async function teilEtikettAntippen(page) {
+  const L = page.L;
+  await oeffne(page, 'beispiel');
+  await warte(300);
+  const z0 = await zustand(page);
+  const falsch = [], verschoben = [];
+  let getippt = 0, daneben = 0;
+  for (const e of z0.etiketten.gesetzt) {
+    const cx = (e.box.x1 + e.box.x2) / 2, cy = (e.box.y1 + e.box.y2) / 2;
+    // liegt in der Mitte des Etiketts die Planfläche (keine Karte, kein Knopf)?
+    const frei = await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); return !!el && !!el.closest('.plan-flaeche'); }, [cx, cy]);
+    if (!frei) continue;
+    getippt++;
+    if (e.innen === false) daneben++;
+    await tippe(page, cx, cy);
+    await warte(250);
+    const z = await zustand(page);
+    const sb = await steckbrief(page);
+    if (z.wahl !== e.id || !sb) falsch.push(`„${e.text}“ → ${z.wahl ? `Steckbrief „${sb && sb.titel}“ (${z.wahl})` : 'kein Steckbrief'}`);
+    // Steckbrief zu („×“) – der Plan rückt zurück und ist wieder eingepasst
+    if (sb) { await tippeAuf(page, '.plan-steckbrief .plan-karte__zu'); await warte(250); }
+    const nach = await zustand(page);
+    if (!eingepasst(nach)) {
+      verschoben.push(`nach „${e.text}“`);
+      if (await page.evaluate(() => !document.querySelector('.plan-einpassen').hidden)) { await tippeAuf(page, '.plan-einpassen'); await warte(250); }
+    }
+  }
+  pruefe(`A3 ${L.name}: ein Tipp auf ein Etikett öffnet den Steckbrief seines Objekts – ${getippt} Etiketten, davon ${daneben} neben ihrem Objekt`, falsch.length === 0 && getippt >= 6 && daneben >= 2, falsch.join(' | '));
+  pruefe(`A3 ${L.name}: … und nach „×“ ist der Plan jedes Mal wieder eingepasst`, verschoben.length === 0, verschoben.join(' | '));
+}
+
+// A4b: Zwei Finger schieben gemeinsam (ohne zu zoomen) – und: zwei Finger
+// zoomen, einer hebt ab, der andere zieht weiter. In beiden Fällen kein
+// Streifen ohne Plan (vorher: bis 180 px, keine Zeichnung im Zug).
+// (CDP kann keinen einzelnen Finger heben – darum der zweite Fall mit
+// Zeiger-Ereignissen, die in der Seite erzeugt werden.)
+async function zweiFingerZiehen(page, cx, cy, d, dx, v) {
+  const punkte = (a) => [{ x: cx - d / 2 + dx * a, y: cy, id: 0 }, { x: cx + d / 2 + dx * a, y: cy, id: 1 }];
+  await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: punkte(0) });
+  await warte(40);
+  await page.evaluate(MESSUNG_START);
+  const t0 = Date.now(), dauer = (Math.abs(dx) / v) * 1000;
+  for (;;) {
+    const a = Math.min(1, (Date.now() - t0) / dauer);
+    await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: punkte(a) });
+    if (a >= 1) break;
+    await warte(16);
+  }
+  await warte(60);
+  const m = await page.evaluate(MESSUNG_ENDE);
+  await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await warte(450);
+  return m;
+}
+const FINGER_HEBT_AB = async ({ cx, cy, d0, d1, dx, dauerMs }) => {
+  const fl = document.querySelector('.plan-flaeche');
+  const w = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ev = (typ, id, x, y) => fl.dispatchEvent(new PointerEvent(typ, { pointerId: id, pointerType: 'touch', isPrimary: id === 201, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: typ === 'pointerup' ? 0 : 1 }));
+  ev('pointerdown', 201, cx - d0 / 2, cy);
+  ev('pointerdown', 202, cx + d0 / 2, cy);
+  for (let i = 1; i <= 6; i++) { const d = d0 + ((d1 - d0) * i) / 6; ev('pointermove', 201, cx - d / 2, cy); ev('pointermove', 202, cx + d / 2, cy); await w(16); }
+  ev('pointerup', 201, cx - d1 / 2, cy); // Finger 1 hebt ab
+  await w(30);
+  const flR = fl.getBoundingClientRect(), bilder = [];
+  let laeuft = true;
+  const z0 = window.planSeite.zustand().zeichnungen;
+  const schritt = () => { if (!laeuft) return; const r = document.querySelector('.plan-plan svg').getBoundingClientRect(); bilder.push(Math.max(0, r.left - flR.left, flR.right - r.right, r.top - flR.top, flR.bottom - r.bottom)); requestAnimationFrame(schritt); };
+  requestAnimationFrame(schritt);
+  const x1 = cx + d1 / 2, t0 = performance.now();
+  for (;;) { const a = Math.min(1, (performance.now() - t0) / dauerMs); ev('pointermove', 202, x1 + dx * a, cy); if (a >= 1) break; await w(16); }
+  await w(60);
+  laeuft = false;
+  const z = window.planSeite.zustand();
+  ev('pointerup', 202, x1 + dx, cy);
+  return { bilder: bilder.length, frei: Math.round(Math.max(0, ...bilder)), imZug: z.zeichnungen - z0, k: z.css.k };
+};
+async function teilZweiFinger(page) {
+  const L = page.L;
+  // Die Finger bleiben im Fenster: von links nach rechts, in der Mitte der Höhe
+  const y = Math.round(L.h * 0.55);
+  for (const fall of ['zwei Finger schieben gemeinsam', 'zwei Finger zoomen, einer hebt ab, der andere zieht weiter']) {
+    await oeffne(page, 'beispiel');
+    const z0 = await zustand(page), g0 = z0.grundstueckPx;
+    await zweiFinger(page, (g0.x1 + g0.x2) / 2, (g0.y1 + g0.y2) / 2, 50, 160);
+    const z = await zustand(page);
+    const schieben = fall.startsWith('zwei Finger schieben');
+    const cx = schieben ? 70 : 80, rechts = schieben ? cx + 50 : cx + 53;
+    const dx = Math.min(220, L.w - rechts - 20);
+    const m = schieben
+      ? await zweiFingerZiehen(page, cx, y, 100, dx, 1000)
+      : await page.evaluate(FINGER_HEBT_AB, { cx, cy: y, d0: 100, d1: 106, dx, dauerMs: Math.round(dx) });
+    await warte(450);
+    const n = await zustand(page);
+    notiere(`${L.name}, ${fall} (${dx} px mit 1000 px/s, 3,2-fach gezoomt): ${m.bilder} Bilder, breitester Streifen ohne Plan ${m.frei} px, ${m.imZug} Zeichnungen schon im Zug${m.pause !== undefined ? `, längste Pause ${m.pause} ms` : ''}`);
+    pruefe(`A4b ${L.name}: ${fall} – ${dx} px mit 1000 px/s, 3,2-fach gezoomt: in keinem Bild ein Streifen ohne Plan (${m.frei} px), schon in der Geste nachgezeichnet (${m.imZug}-mal)`, Math.abs(z.ansicht.s / z.fit.s - 3.2) <= 0.2 && m.frei === 0 && m.imZug >= 1 && m.bilder > 5);
+    pruefe(`A4b ${L.name}: … danach ist das Bild scharf (Vorschau übernommen, Etiketten neu gesetzt)`, n.css.k === 1 && n.css.tx === 0 && n.css.ty === 0 && n.etikettenNeu, JSON.stringify({ css: n.css, etikettenNeu: n.etikettenNeu }));
+  }
+}
+
+// A3/A8: Mit offenem Steckbrief das Handy drehen – das gewählte Objekt liegt
+// danach nicht unter der Karte (vorher: Haus 75 %, Garage 100 % darunter).
+// Und: „Einpassen“ bei offenem Steckbrief – ebenso (vorher: Garage 100 %).
+async function teilSteckbriefDrehen(page, andere) {
+  const L = page.L;
+  const erst = { width: L.w, height: L.h };
+  const unter = [];
+  for (const id of [HAUS, GARAGE]) {
+    for (const [groesse, wie] of [[andere, 'gedreht'], [erst, 'zurückgedreht']]) {
+      if (wie === 'gedreht') { await page.setViewportSize(erst); await warte(500); await oeffne(page, 'beispiel'); await tippeObjekt(page, 'beispiel', id); }
+      await page.setViewportSize(groesse);
+      await warte(700);
+      const k = await karten(page);
+      const u = await objektUnterKarte(page, 'beispiel', id);
+      if (!k.steckbrief || u.unter) unter.push(`${id} ${wie} (${groesse.width} × ${groesse.height}): ${k.steckbrief ? 'unter der Karte' : 'Steckbrief zu'}`);
+    }
+  }
+  pruefe(`A3/A8 ${L.name}: mit offenem Steckbrief gedreht (und zurück) – Haus und Garage liegen danach nicht unter der Karte`, unter.length === 0, unter.join(' | '));
+  await page.setViewportSize(erst);
+  await warte(500);
+}
+async function teilEinpassenMitSteckbrief(page) {
+  const L = page.L;
+  await oeffne(page, 'beispiel');
+  const z0 = await zustand(page), g0 = z0.grundstueckPx;
+  await zweiFinger(page, (g0.x1 + g0.x2) / 2, (g0.y1 + g0.y2) / 2, 60, 150);
+  await tippeObjekt(page, 'beispiel', GARAGE);
+  await tippeAuf(page, '.plan-einpassen');
+  await warte(300);
+  const u = await objektUnterKarte(page, 'beispiel', GARAGE);
+  const k = await karten(page);
+  pruefe(`A3/A4 ${L.name}: gezoomt, Garage angetippt, dann „Einpassen“ – die Garage liegt danach nicht unter der Karte des (offenen) Steckbriefs`, k.steckbrief && !u.unter, JSON.stringify({ steckbrief: k.steckbrief, ...u }));
+}
+
+// A3/A4/A8: Rückt der Plan beim Antippen neben die Karte, ist er nicht
+// „selbst verschoben“: kein „Einpassen“, nach dem Schließen wieder
+// eingepasst, Drehen passt neu ein (vorher: „Einpassen“ nach einem bloßen
+// Tipp, der Plan blieb verschoben, Drehen passte nicht neu ein).
+async function teilAntippenRuecken(page, andere) {
+  const L = page.L;
+  const erst = { width: L.w, height: L.h };
+  await oeffne(page, 'beispiel');
+  await tippeObjekt(page, 'beispiel', HAUS);
+  const mit = await zustand(page);
+  const gerueckt = !(mit.ansicht.ox === mit.fit.ox && mit.ansicht.oy === mit.fit.oy);
+  const einpassenDa = await page.evaluate(() => !document.querySelector('.plan-einpassen').hidden);
+  await tippeAuf(page, '.plan-steckbrief .plan-karte__zu');
+  await warte(300);
+  const zu = await zustand(page);
+  pruefe(`A3/A4 ${L.name}: Haus angetippt – ${gerueckt ? 'der Plan rückt neben die Karte' : 'das Haus liegt schon neben der Karte'}, aber kein „Einpassen“ (nicht selbst gezoomt); nach „×“ wieder eingepasst`, !mit.selbstVerschoben && !einpassenDa && eingepasst(zu) && !zu.steckbrief, JSON.stringify({ gerueckt, selbstVerschoben: mit.selbstVerschoben, einpassenDa, nachher: { eingepasst: eingepasst(zu), ansicht: zu.ansicht, fit: zu.fit } }));
+  // dann drehen: neu eingepasst wie frisch geöffnet
+  await page.setViewportSize(andere);
+  await warte(700);
+  const gedreht = await zustand(page);
+  await page.evaluate(() => window.planSeite.baustein().schliessePlan());
+  await warte(400);
+  await oeffne(page, 'beispiel');
+  const frisch = (await zustand(page)).fit;
+  pruefe(`A8 ${L.name}: nach Antippen und „×“ gedreht (${andere.width} × ${andere.height}) – neu eingepasst wie frisch geöffnet`, eingepasst(gedreht) && Math.abs(gedreht.ansicht.s - frisch.s) < 1e-6 && Math.abs(gedreht.ansicht.ox - frisch.ox) < 0.5 && Math.abs(gedreht.ansicht.oy - frisch.oy) < 0.5, JSON.stringify({ gedreht: gedreht.ansicht, frisch }));
+  await page.setViewportSize(erst);
+  await warte(500);
+}
+
+// A6/A8: Eine offene Legende bleibt beim Drehen des Handys offen
+// (hochkant ↔ quer) – vorher ging sie bei jedem Lagewechsel zu.
+async function teilLegendeDrehen(page, andere) {
+  const L = page.L;
+  const erst = { width: L.w, height: L.h };
+  await oeffne(page, 'beispiel');
+  await tippeAuf(page, '.plan-legendeknopf');
+  await warte(250);
+  const r = [];
+  for (const [groesse, wie] of [[andere, 'gedreht'], [erst, 'zurückgedreht']]) {
+    await page.setViewportSize(groesse);
+    await warte(700);
+    const k = await karten(page);
+    const expanded = await page.evaluate(() => document.querySelector('.plan-legendeknopf').getAttribute('aria-expanded'));
+    const zu = await verdeckteKnoepfe(page);
+    r.push({ wie, legende: k.legende, expanded, verdeckt: zu });
+  }
+  pruefe(`A6/A8 ${L.name}: die offene Legende bleibt beim Drehen (${andere.width} × ${andere.height}) und zurück offen – „‹ Zurück“, Umschalter und Legende-Knopf bleiben antippbar`, r.every((x) => x.legende && x.expanded === 'true' && x.verdeckt.length === 0), JSON.stringify(r));
+  await page.setViewportSize(erst);
+  await warte(500);
+}
+
+// A5: Tastatur am Rechner – nach „Einpassen“ (mit Enter) bleibt der Fokus
+// im Blatt, + zoomt weiter (vorher: Fokus auf body, + tat nichts); die
+// Tab-Taste geht in der Reihenfolge, in der man die Knöpfe sieht: oben
+// Zurück, Umschalter, Legende – dann unten − und + (vorher kamen − und +
+// gleich nach „Zurück“).
+async function teilTastatur(page) {
+  const L = page.L;
+  await oeffne(page, 'beispiel');
+  await page.keyboard.press('+'); await warte(250);
+  await page.focus('.plan-einpassen');
+  await page.keyboard.press('Enter'); await warte(300);
+  const nach = await zustand(page);
+  const fokus = await page.evaluate(() => { const a = document.activeElement; return { imBlatt: !!a && !!a.closest('#plan'), was: a ? a.tagName + (a.className ? '.' + String(a.className).split(' ')[0] : '') : null }; });
+  await page.keyboard.press('+'); await warte(250);
+  const plus = await zustand(page);
+  pruefe(`A5 ${L.name}: Enter auf „Einpassen“ – eingepasst, der Fokus bleibt im Blatt (${fokus.was}), danach zoomt + weiter (× ${(plus.ansicht.s / nach.ansicht.s).toFixed(2)})`, eingepasst(nach) && fokus.imBlatt && Math.abs(plus.ansicht.s / nach.ansicht.s - 1.5) < 1e-6, JSON.stringify({ fokus, s: [nach.ansicht.s, plus.ansicht.s] }));
+  // Tab-Reihenfolge (eingepasst: ohne „Einpassen“)
+  await page.keyboard.press('Escape'); await warte(300);
+  await oeffne(page, 'beispiel');
+  const reihe = [];
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('Tab'); await warte(60);
+    reihe.push(await page.evaluate(() => { const a = document.activeElement; return a ? (a.getAttribute('aria-label') || a.textContent || '').replace(/\s+/g, ' ').trim() : ''; }));
+  }
+  const stelle = (name) => reihe.indexOf(name);
+  const oben = ['Zurück', 'Skizze', 'Sauber', 'Legende'].map(stelle), unten = ['Verkleinern', 'Vergrößern'].map(stelle);
+  pruefe(`A5 ${L.name}: die Tab-Taste folgt der sichtbaren Lage – erst Zurück, Skizze, Sauber, Legende (oben), dann − und + (unten rechts)`, oben.every((i) => i >= 0) && unten.every((i) => i >= 0) && Math.max(...oben) < Math.min(...unten) && oben[0] < oben[1], reihe.join(' → '));
+}
+
+// A7: Neuladen bei offenem Blatt (Safari lädt einen Tab gern neu) – danach
+// bleibt nach dem Schließen kein „gruenrissPlan“-Eintrag oben (vorher lag
+// der alte Eintrag weiter oben, und ein Druck auf „Zurück“ tat nichts
+// Sichtbares).
+async function teilNeuladen(page) {
+  const L = page.L;
+  await oeffne(page, 'beispiel');
+  const vorher = await karten(page);
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.bereit === '1', null, { timeout: 30000 });
+  const nachLaden = await karten(page);
+  const laengen = [];
+  const runden = [];
+  for (let i = 0; i < 3; i++) {
+    await oeffne(page, 'beispiel');
+    const auf = await karten(page);
+    await tippeAuf(page, '.plan-zurueck');
+    await warte(400);
+    const zu = await karten(page);
+    runden.push({ auf: auf.offen && auf.eintrag, zu: !zu.offen && !zu.eintrag });
+    laengen.push(await page.evaluate(() => history.length));
+  }
+  pruefe(`A7 ${L.name}: Neuladen bei offenem Blatt – danach öffnet und schließt es wieder, und nach jedem Schließen liegt kein „gruenrissPlan“-Eintrag oben; der Verlauf wächst nicht (${laengen.join(', ')})`, vorher.eintrag && nachLaden.eintrag && !nachLaden.offen && runden.every((r) => r.auf && r.zu) && laengen.every((l) => l === laengen[0]), JSON.stringify({ vorher, nachLaden, runden, laengen }));
+}
+
+// A7/A11: Ein Browser ohne showModal (Safari vor 15.4) – das Blatt geht
+// trotzdem auf (mit dem Attribut „open“) und mit Esc wieder zu, ohne
+// Seitenfehler (vorher: „Z.dialog.showModal is not a function“, das Blatt
+// blieb stumm zu).
+async function teilOhneShowModal(page) {
+  const L = page.L;
+  await page.evaluate(() => { delete HTMLDialogElement.prototype.showModal; delete HTMLDialogElement.prototype.close; });
+  const meldung = await oeffne(page, 'beispiel');
+  const auf = await page.evaluate(() => { const d = document.getElementById('plan'); return { open: d.hasAttribute('open'), versteckt: d.hidden, plan: !!document.querySelector('.plan-plan svg .pb-grundstueck') }; });
+  await page.keyboard.press('Escape'); await warte(400);
+  const zu = await page.evaluate(() => { const d = document.getElementById('plan'); return { open: d.hasAttribute('open'), versteckt: d.hidden, eintrag: !!(history.state && history.state.gruenrissPlan) }; });
+  const wieder = await oeffne(page, 'gebaeude');
+  const wiederAuf = await page.evaluate(() => document.getElementById('plan').hasAttribute('open'));
+  await tippeAuf(page, '.plan-zurueck'); await warte(400);
+  const wiederZu = await page.evaluate(() => !document.getElementById('plan').hasAttribute('open'));
+  pruefe(`A7 ${L.name}: ohne showModal und close (Safari vor 15.4) – das Blatt geht auf (Attribut „open“, mit Plan), mit Esc und „‹ Zurück“ wieder zu, kein Eintrag bleibt`, meldung === null && auf.open && !auf.versteckt && auf.plan && !zu.open && zu.versteckt && !zu.eintrag && wieder === null && wiederAuf && wiederZu, JSON.stringify({ meldung, auf, zu, wieder, wiederAuf, wiederZu }));
+}
+
+// A9: Für Vorlese-Programme sagt das Blatt einen Steckbrief an (ein
+// unsichtbarer Bereich mit role="status") – vorher öffnete er stumm.
+async function teilVorlesen(page) {
+  const L = page.L;
+  await oeffne(page, 'beispiel');
+  const ansage = async () => page.evaluate(() => { const a = document.querySelector('#plan .plan-ansage'); if (!a) return null; const r = a.getBoundingClientRect(); return { text: a.textContent, role: a.getAttribute('role'), live: a.getAttribute('aria-live'), unsichtbar: r.width <= 1 && r.height <= 1 }; });
+  await tippeObjekt(page, 'beispiel', GARAGE);
+  const garage = await ansage();
+  await tippeObjekt(page, 'beispiel', 'beispiel-16'); // Apfelbaum (mit Namen)
+  const apfel = await ansage();
+  await esc(page);
+  const leer = await ansage();
+  pruefe(`A9 ${L.name}: ein Steckbrief wird für Vorlese-Programme angesagt – „${garage && garage.text}“, „${apfel && apfel.text}“; nach dem Schließen still`, !!garage && garage.text === 'Steckbrief Garage: Fläche 33 m²' && garage.role === 'status' && garage.live === 'polite' && garage.unsichtbar && apfel.text === 'Steckbrief Apfelbaum (Baum): Krone Ø 5 m' && leer.text === '', JSON.stringify({ garage, apfel, leer }));
+}
+
+// A16 (Prüfung D, Z6): Ist jede Schätzung der Textbreite mindestens so breit,
+// wie der Browser den Text zeichnet? (Vorher: Russisch 11 px, Chinesisch
+// bis 75 px, Ziffern im Kästchen 10 px breiter als ihr Kasten.) Gemessen
+// mit getBBox in beiden Schriften, in Etiketten- und kleiner Schrift.
+async function teilTextbreiten(page) {
+  const L = page.L;
+  await oeffne(page, 'beispiel'); // lädt den Baustein und beide Schriften
+  const ergebnis = await page.evaluate(async () => {
+    const pb = await import('/src/planblatt.js');
+    const pd = await import('/src/plandaten.js');
+    const bs = await import('/src/beschriftung.js');
+    const B = await import('/tests/daten/plan-beispiele.mjs');
+    const namen = ['Kräuterbeet', 'WWWWMMMMWWWWMMMMWWWW', B.EMOJI_NAME, '🌹'.repeat(25), 'Sonnenbeet ☀ ❤', 'Gül bahçesi şık', 'Łąka przy płocie', 'Ελιά της γιαγιάς', 'حديقة الورود', 'גן הירקות של סבתא', 'สวนผักของยาย', 'गुलाब का बगीचा', ...Object.values(B.NAMEN_IN_SCHRIFTEN).flat()];
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '1200'); svg.setAttribute('height', '100');
+    svg.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden';
+    document.body.append(svg);
+    const zuBreit = [];
+    let gemessen = 0;
+    for (const stil of ['skizze', 'sauber']) {
+      const sch = pd.STANDARD.schrift[stil];
+      for (const [groesse, gewicht] of [sch.etikett, sch.klein]) {
+        for (const name of namen) {
+          const text = `${bs.kurzName(name)} · 12 m²`;
+          // die Dateien der Schrift für diese Zeichen laden (so, wie das
+          // Blatt es vor dem ersten Zeichnen tut)
+          await document.fonts.load(`${gewicht} ${groesse}px ${sch.familie}`, text);
+          const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          t.setAttribute('x', '10'); t.setAttribute('y', '60'); t.setAttribute('font-family', sch.familie); t.setAttribute('font-size', groesse); t.setAttribute('font-weight', gewicht);
+          t.textContent = text;
+          svg.append(t);
+          const echt = t.getBBox().width, kasten = pb.textBreite(text, stil, [groesse, gewicht]) + 4;
+          t.remove();
+          gemessen++;
+          if (echt > kasten) zuBreit.push(`${stil} ${groesse}px „${text}“: gezeichnet ${echt.toFixed(1)} px, Kasten ${kasten.toFixed(1)} px`);
+        }
+      }
+    }
+    svg.remove();
+    return { gemessen, zuBreit };
+  });
+  pruefe(`A16 ${L.name}: jeder Text ist im Browser höchstens so breit wie sein Kasten (Schätzung + 4 px) – ${ergebnis.gemessen} Texte: Deutsch, Emoji, Ziffern im Kästchen, Türkisch, Polnisch, Russisch, Griechisch, Arabisch, Hebräisch, Thai, Hindi, Chinesisch; beide Schriften, beide Größen`, ergebnis.zuBreit.length === 0 && ergebnis.gemessen > 80, ergebnis.zuBreit.slice(0, 5).join(' | '));
+}
+
+// =========================================================================
 // Ablauf
 // =========================================================================
 (async () => {
@@ -1479,6 +1840,24 @@ async function teilFarbsehschwaeche(page) {
   // Teil 11: Farbsehschwäche (Bildschirmfotos)
   await teil(11, 'Farbsehschwäche – Rechner', ['A15'], lage('rechner'), {}, teilFarbsehschwaeche);
   await teil('11b', 'Farbsehschwäche – iPhone 13', ['A15'], lage('i13'), {}, teilFarbsehschwaeche);
+  // Teil 12: Funde der Prüfung D (Bedienung)
+  await teil(12, 'Tipp auf ein Etikett – iPhone 13', ['A3'], lage('i13'), {}, teilEtikettAntippen);
+  await teil('12b', 'Tipp auf ein Etikett – Rechner', ['A3'], lage('rechner'), {}, teilEtikettAntippen);
+  await teil('12c', 'Zwei Finger schieben, einer hebt ab – iPhone 13, Pixeldichte 3', ['A4B'], lage('i13'), { dpr: 3 }, teilZweiFinger);
+  await teil('12d', 'Zwei Finger schieben, einer hebt ab – iPhone SE', ['A4B'], lage('se'), {}, teilZweiFinger);
+  await teil('12e', 'Steckbrief offen, dann drehen – iPhone 13', ['A3', 'A8'], lage('i13'), {}, (page) => teilSteckbriefDrehen(page, { width: 844, height: 390 }));
+  await teil('12f', 'Steckbrief offen, dann drehen – iPhone SE', ['A3', 'A8'], lage('se'), {}, (page) => teilSteckbriefDrehen(page, { width: 568, height: 320 }));
+  await teil('12g', 'Einpassen mit offenem Steckbrief – iPhone SE quer', ['A3', 'A4'], lage('se-quer'), {}, teilEinpassenMitSteckbrief);
+  await teil('12h', 'Antippen rückt den Plan, ohne „selbst verschoben“ – iPhone SE quer', ['A3', 'A4', 'A8'], lage('se-quer'), {}, (page) => teilAntippenRuecken(page, { width: 320, height: 568 }));
+  await teil('12i', 'Antippen rückt den Plan, ohne „selbst verschoben“ – iPhone SE', ['A3', 'A4', 'A8'], lage('se'), {}, (page) => teilAntippenRuecken(page, { width: 568, height: 320 }));
+  await teil('12j', 'Legende bleibt beim Drehen offen – iPhone 13', ['A6', 'A8'], lage('i13'), {}, (page) => teilLegendeDrehen(page, { width: 844, height: 390 }));
+  await teil('12k', 'Legende bleibt beim Drehen offen – iPhone 13 quer', ['A6', 'A8'], lage('i13-quer'), {}, (page) => teilLegendeDrehen(page, { width: 390, height: 844 }));
+  await teil('12l', 'Tastatur: Fokus nach „Einpassen“, Tab-Reihenfolge – Rechner', ['A5'], lage('rechner'), {}, teilTastatur);
+  await teil('12m', 'Neuladen bei offenem Blatt – iPhone 13', ['A7'], lage('i13'), {}, teilNeuladen);
+  await teil('12n', 'Neuladen bei offenem Blatt – Rechner', ['A7'], lage('rechner'), {}, teilNeuladen);
+  await teil('12o', 'Ohne showModal (Safari vor 15.4) – iPhone 13', ['A7', 'A11'], lage('i13'), {}, teilOhneShowModal);
+  await teil('12p', 'Steckbrief für Vorlese-Programme – iPhone 13', ['A9'], lage('i13'), {}, teilVorlesen);
+  await teil('12q', 'Textbreiten im Browser – Rechner', ['A16'], lage('rechner'), {}, teilTextbreiten);
 
   await browser.close();
   if (messwerte.length) console.log('\nMesswerte:\n  ' + messwerte.join('\n  '));

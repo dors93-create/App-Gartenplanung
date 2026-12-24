@@ -1,0 +1,16 @@
+nach dem Nachjustieren: k = 1.06
+nach „Finger 0 hebt ab“ (Liste nur id 1): k = 1.06
+nach 60 px Zug: k = 0.85 css {"k":0.85,"tx":-0.75,"ty":63}
+pointerdown id=3 x=145 y=420 k=1.000
+pointerdown id=4 x=245 y=420 k=1.000
+pointermove id=4 x=246 y=420 k=1.000
+pointermove id=3 x=144 y=420 k=1.010
+pointermove id=4 x=247 y=420 k=1.020
+pointermove id=3 x=143 y=420 k=1.030
+pointermove id=4 x=248 y=420 k=1.040
+pointermove id=3 x=142 y=420 k=1.050
+pointermove id=4 x=228 y=420 k=1.060
+pointermove id=4 x=208 y=420 k=0.860
+pointermove id=4 x=188 y=420 k=0.850
+pointerup id=3 x=142 y=420 k=0.850
+pointerup id=4 x=188 y=420 k=0.850

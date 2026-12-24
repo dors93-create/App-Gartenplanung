@@ -1,0 +1,19 @@
+p2 Seitenlängen: 7 Formen, 252 Zeichnungen, 782 Seitenlängen
+1. überdeckt (unter 2 px): 45
+   Treppe (Stufen 5 m) / iPhone SE / skizze / 1-fach: „5 m“ ↔ „5 m“
+   Treppe (Stufen 5 m) / iPhone SE / skizze / 1.5-fach: „5 m“ ↔ „5 m“
+   Treppe (Stufen 5 m) / iPhone SE / sauber / 1-fach: „5 m“ ↔ „5 m“
+   Treppe (Stufen 5 m) / iPhone 13 / skizze / 1-fach: „5 m“ ↔ „5 m“
+   Treppe (Stufen 5 m) / iPhone 13 / sauber / 1-fach: „5 m“ ↔ „5 m“
+   Treppe (Stufen 3 m) / iPhone SE / skizze / 1-fach: „3 m“ ↔ „3 m“
+   Treppe (Stufen 3 m) / iPhone SE / skizze / 1.5-fach: „3 m“ ↔ „3 m“
+   Treppe (Stufen 3 m) / iPhone SE / sauber / 1-fach: „3 m“ ↔ „3 m“
+   Treppe (Stufen 3 m) / iPhone 13 / skizze / 1-fach: „3 m“ ↔ „3 m“
+   Treppe (Stufen 3 m) / iPhone 13 / sauber / 1-fach: „3 m“ ↔ „3 m“
+   Innenecke mit zwei kurzen Seiten / iPhone SE / skizze / 1-fach: „6 m“ ↔ „6 m“
+   Innenecke mit zwei kurzen Seiten / iPhone SE / skizze / 1.5-fach: „6 m“ ↔ „6 m“
+   Innenecke mit zwei kurzen Seiten / iPhone SE / sauber / 1-fach: „6 m“ ↔ „6 m“
+   Innenecke mit zwei kurzen Seiten / iPhone 13 / skizze / 1-fach: „6 m“ ↔ „6 m“
+   Innenecke mit zwei kurzen Seiten / iPhone 13 / sauber / 1-fach: „6 m“ ↔ „6 m“
+2. nicht außen (Mitte im Grundstück): 0
+3. außerhalb des Rahmens: 0

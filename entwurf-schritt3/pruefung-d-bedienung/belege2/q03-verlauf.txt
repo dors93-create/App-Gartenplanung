@@ -1,0 +1,22 @@
+== iPhone 13: vor dem ersten Öffnen {"adresse":"/tests/planansicht-seite.html","laenge":3,"eintrag":false,"blatt":false}
+iPhone 13: Knopf: offen {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":true} → zu {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":false,"blatt":false}
+iPhone 13: Esc: offen {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":true} → zu {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":false,"blatt":false}
+iPhone 13: Zurück des Browsers: offen {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":true} → zu {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":false,"blatt":false}
+iPhone 13: nach zehn weiteren Runden: {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":false,"blatt":false}
+iPhone 13: „Vorwärts“ nach dem Schließen: {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":false,"blatt":false}
+iPhone 13: Neuladen bei offenem Blatt: vorher {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":true} → nach dem Neuladen {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":false} → erstes „Zurück“ {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":false,"blatt":false} (man bleibt auf derselben Seite, nichts ändert sich sichtbar)
+== Rechner 1280 × 800: vor dem ersten Öffnen {"adresse":"/tests/planansicht-seite.html","laenge":3,"eintrag":false,"blatt":false}
+Rechner 1280 × 800: Knopf: offen {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":true} → zu {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":false,"blatt":false}
+Rechner 1280 × 800: Esc: offen {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":true} → zu {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":false,"blatt":false}
+Rechner 1280 × 800: Zurück des Browsers: offen {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":true} → zu {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":false,"blatt":false}
+Rechner 1280 × 800: nach zehn weiteren Runden: {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":false,"blatt":false}
+Rechner 1280 × 800: „Vorwärts“ nach dem Schließen: {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":false,"blatt":false}
+Rechner 1280 × 800: Neuladen bei offenem Blatt: vorher {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":true} → nach dem Neuladen {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":true,"blatt":false} → erstes „Zurück“ {"adresse":"/tests/planansicht-seite.html","laenge":4,"eintrag":false,"blatt":false} (man bleibt auf derselben Seite, nichts ändert sich sichtbar)
+Rechner 1280 × 800: zwei Klicks auf „‹ Zurück“ im Abstand von 0 ms: popstate nach 7 ms; unter dem Knopf vor dem 2. Klick: body; vorher /tests/planansicht-seite.html → nachher /tests/planansicht-seite.html (bleibt)
+Rechner 1280 × 800: zwei Klicks auf „‹ Zurück“ im Abstand von 10 ms: popstate nach 5 ms; unter dem Knopf vor dem 2. Klick: body; vorher /tests/planansicht-seite.html → nachher /tests/planansicht-seite.html (bleibt)
+Rechner 1280 × 800: zwei Klicks auf „‹ Zurück“ im Abstand von 30 ms: popstate nach 10 ms; unter dem Knopf vor dem 2. Klick: body; vorher /tests/planansicht-seite.html → nachher /tests/planansicht-seite.html (bleibt)
+Rechner 1280 × 800: zwei Klicks auf „‹ Zurück“ im Abstand von 120 ms: popstate nach 10 ms; unter dem Knopf vor dem 2. Klick: body; vorher /tests/planansicht-seite.html → nachher /tests/planansicht-seite.html (bleibt)
+iPhone 13: zwei Klicks auf „‹ Zurück“ im Abstand von 0 ms: popstate nach 9 ms; unter dem Knopf vor dem 2. Klick: h1.seite__titel; vorher /tests/planansicht-seite.html → nachher /tests/planansicht-seite.html (bleibt)
+iPhone 13: zwei Klicks auf „‹ Zurück“ im Abstand von 10 ms: popstate nach 19 ms; unter dem Knopf vor dem 2. Klick: h1.seite__titel; vorher /tests/planansicht-seite.html → nachher /tests/planansicht-seite.html (bleibt)
+iPhone 13: zwei Klicks auf „‹ Zurück“ im Abstand von 30 ms: popstate nach 21 ms; unter dem Knopf vor dem 2. Klick: h1.seite__titel; vorher /tests/planansicht-seite.html → nachher /tests/planansicht-seite.html (bleibt)
+iPhone 13: zwei Klicks auf „‹ Zurück“ im Abstand von 120 ms: popstate nach 22 ms; unter dem Knopf vor dem 2. Klick: h1.seite__titel; vorher /tests/planansicht-seite.html → nachher /tests/planansicht-seite.html (bleibt)

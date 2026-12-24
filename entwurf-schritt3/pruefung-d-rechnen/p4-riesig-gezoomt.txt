@@ -1,0 +1,26 @@
+
+riesig mit Rest-Rasen: eingepasst 1.51 px/m, Grenze 80.0 px/m, noch offen 0 m²
+  skizze   1.5 px/m:   487 ms (langsamster 599), SVG  1150 KB, 1000 Objekte, Etiketten 10 gesetzt / 990 weg
+  skizze   4.5 px/m:   511 ms (langsamster 560), SVG  1738 KB, 686 Objekte, Etiketten 8 gesetzt / 678 weg
+  skizze  20.0 px/m:   139 ms (langsamster 164), SVG   650 KB, 70 Objekte, Etiketten 14 gesetzt / 56 weg
+  skizze  40.0 px/m:    88 ms (langsamster 93), SVG   394 KB, 26 Objekte, Etiketten 5 gesetzt / 21 weg
+  skizze  80.0 px/m:    51 ms (langsamster 53), SVG   149 KB, 7 Objekte, Etiketten 4 gesetzt / 3 weg
+  sauber   1.5 px/m:   204 ms (langsamster 215), SVG   918 KB, 1000 Objekte, Etiketten 13 gesetzt / 987 weg
+  sauber   4.5 px/m:   130 ms (langsamster 131), SVG   954 KB, 686 Objekte, Etiketten 14 gesetzt / 672 weg
+  sauber  20.0 px/m:    53 ms (langsamster 54), SVG   230 KB, 70 Objekte, Etiketten 15 gesetzt / 55 weg
+  sauber  40.0 px/m:    39 ms (langsamster 51), SVG   142 KB, 26 Objekte, Etiketten 5 gesetzt / 21 weg
+  sauber  80.0 px/m:    32 ms (langsamster 32), SVG    60 KB, 7 Objekte, Etiketten 4 gesetzt / 3 weg
+  Ziehen bei 80.0 px/m (Skizze, Nachzeichnen in der Geste, 8 Schritte): Median 2 ms, langsamster 5 ms, SVG 255 KB
+
+riesig ohne Rest-Rasen (noch offen mit Löchern): eingepasst 1.51 px/m, Grenze 80.0 px/m, noch offen 38252 m²
+  skizze   1.5 px/m:   463 ms (langsamster 484), SVG  1145 KB, 999 Objekte, Etiketten 10 gesetzt / 990 weg
+  skizze   4.5 px/m:   471 ms (langsamster 480), SVG  1711 KB, 685 Objekte, Etiketten 8 gesetzt / 678 weg
+  skizze  20.0 px/m:   116 ms (langsamster 119), SVG   635 KB, 69 Objekte, Etiketten 14 gesetzt / 56 weg
+  skizze  40.0 px/m:    87 ms (langsamster 95), SVG   379 KB, 25 Objekte, Etiketten 5 gesetzt / 21 weg
+  skizze  80.0 px/m:    38 ms (langsamster 44), SVG   133 KB, 6 Objekte, Etiketten 4 gesetzt / 3 weg
+  sauber   1.5 px/m:   185 ms (langsamster 196), SVG   930 KB, 999 Objekte, Etiketten 13 gesetzt / 987 weg
+  sauber   4.5 px/m:   122 ms (langsamster 137), SVG   953 KB, 685 Objekte, Etiketten 14 gesetzt / 672 weg
+  sauber  20.0 px/m:    45 ms (langsamster 49), SVG   230 KB, 69 Objekte, Etiketten 15 gesetzt / 55 weg
+  sauber  40.0 px/m:    40 ms (langsamster 46), SVG   142 KB, 25 Objekte, Etiketten 5 gesetzt / 21 weg
+  sauber  80.0 px/m:    24 ms (langsamster 28), SVG    60 KB, 6 Objekte, Etiketten 4 gesetzt / 3 weg
+  Ziehen bei 80.0 px/m (Skizze, Nachzeichnen in der Geste, 8 Schritte): Median 3 ms, langsamster 6 ms, SVG 239 KB

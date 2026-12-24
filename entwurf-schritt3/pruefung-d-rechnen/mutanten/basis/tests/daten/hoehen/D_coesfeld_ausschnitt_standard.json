@@ -1,0 +1,30 @@
+{
+ "beschreibung": "Echtes Höhenbild (nDOM, Geobasis NRW): derselbe Ausschnitt wie B als Standardbild des Dienstes (ohne Farbstil, 10 grobe Klassen, unter 1 m durchsichtig) – der Rückfall. 0,25 m je Bildpunkt (248 × 240).",
+ "herkunft": "Die Prüfsumme der Bildpunkte und die Stufen an den Probe-Punkten sind unabhängig von hoehen.js mit Python/Pillow aus derselben Datei gelesen (Farben nach der Beschreibung gedeutet).",
+ "quelle": {
+  "abgerufen": "2026-12-23T07:20:36Z",
+  "antwort": "Status 200, image/png, 2.062 Bytes, 0,85 s, mit CORS-Freigabe",
+  "stand": "Oberfläche (bDOM) 29.06.2024, Kachel ndom50_32373_5757_1_nw_2024 (siehe coesfeld_info.xml)",
+  "lizenz": "Geobasis NRW, Datenlizenz Deutschland – Zero 2.0"
+ },
+ "genau": "grob",
+ "rahmen": {
+  "west": 373351,
+  "sued": 5757223,
+  "ost": 373413,
+  "nord": 5757283
+ },
+ "bild": {
+  "breite": 248,
+  "hoehe": 240,
+  "rgba_sha256": "547f44a418995ff2847c6ef5f98388b621f50b7fe4595cf47c8416bf39c4fa79"
+ },
+ "proben": [
+  {"was": "Dach eines Wohnhauses (Kataster: Wohngebäude DENW51AL2000G0riBL, Mitte)", "ost": 373407.25, "nord": 5757231.25, "klasse": [5, 10], "erwartet": "5 bis 10 m"},
+  {"was": "Gartenhaus aus dem Kataster (Gebäude zur Freizeitgestaltung DENW51AL40001C5NBL, Mitte)", "ost": 373375.75, "nord": 5757258.25, "klasse": [1.5, 3], "erwartet": "1,5 bis 3 m"},
+  {"was": "Rasen mitten im Garten (rundherum, 3,5 m × 3,5 m, alles zwischen −0,1 und 0,2 m)", "ost": 373361.75, "nord": 5757239.75, "klasse": [-1000, 1], "erwartet": "unter 1 m (durchsichtig)"},
+  {"was": "höchste Stelle außerhalb der Gebäude im Ausschnitt B (vermutlich eine Baumkrone)", "ost": 373372.75, "nord": 5757224.75, "klasse": [10, 15], "erwartet": "10 bis 15 m"},
+  {"was": "Grenzstufe: fein 1,5 bis 1,6 m, im Standardbild 1 bis 1,5 m (vermutlich genau 1,50 m)", "ost": 373363.75, "nord": 5757272.75, "klasse": [1, 1.5], "erwartet": "1 bis 1,5 m"}
+ ],
+ "anfrage": "https://www.wms.nrw.de/geobasis/wms_nw_ndom?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=nw_ndom&SRS=EPSG:25832&BBOX=373351,5757223,373413,5757283&WIDTH=248&HEIGHT=240&FORMAT=image/png&TRANSPARENT=TRUE&STYLES="
+}

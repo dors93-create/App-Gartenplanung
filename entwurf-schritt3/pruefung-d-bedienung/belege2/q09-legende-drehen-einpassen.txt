@@ -1,0 +1,7 @@
+(1) iPhone 13: Legende geöffnet {"steckbrief":false,"legende":true,"knopf":"true"} → gedreht auf 844 × 390: {"steckbrief":false,"legende":false,"knopf":"false"} | Bild q09-i13-legende-gedreht.png
+(1) iPhone SE: Legende geöffnet {"steckbrief":false,"legende":true,"knopf":"true"} → gedreht auf 568 × 320: {"steckbrief":false,"legende":false,"knopf":"false"} | Bild q09-se-legende-gedreht.png
+(1) iPhone 13 quer: Legende geöffnet {"steckbrief":false,"legende":true,"knopf":"true"} → gedreht auf 390 × 844: {"steckbrief":false,"legende":false,"knopf":"false"} | Bild q09-i13-quer-legende-gedreht.png
+(2) iPhone 13: gezoomt, Garage angetippt (unter der Karte 0 %) → „Einpassen“ mit offenem Steckbrief: Steckbrief offen, Garage unter der Karte 0 % | Bild q09-i13-einpassen-mit-steckbrief.png
+(3) iPhone 13: danach „Sauber“: Wahl beispiel-2, Steckbrief true, Garage unter der Karte 0 %
+(2) iPhone SE quer: gezoomt, Garage angetippt (unter der Karte 0 %) → „Einpassen“ mit offenem Steckbrief: Steckbrief offen, Garage unter der Karte 100 % | Bild q09-se-quer-einpassen-mit-steckbrief.png
+(3) iPhone SE quer: danach „Sauber“: Wahl beispiel-2, Steckbrief true, Garage unter der Karte 100 %

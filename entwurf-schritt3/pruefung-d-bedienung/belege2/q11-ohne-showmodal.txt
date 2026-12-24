@@ -1,0 +1,1 @@
+iPhone 13 ohne showModal: nach dem Tipp auf „Plan ansehen“ {"blattOffen":false,"blattVersteckt":false,"kinder":9,"eintragImVerlauf":false,"meldung":"(keine)"}; Seitenfehler: ["Seitenfehler: Z.dialog.showModal is not a function"] | Bild q11-ohne-showmodal.png

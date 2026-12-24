@@ -1,0 +1,1302 @@
+/* =========================================================================
+   Grünriss – Stildatei
+   -------------------------------------------------------------------------
+   Aufbau:
+   1. Design-Tokens (Farben, Schatten, Radien) als CSS-Variablen
+   2. Grundlagen / Reset
+   3. Karte
+   4. Suchleiste (Hauptelement)
+   5. Trefferliste
+   6. Marker (Stecknadel auf der Karte)
+   Wir nutzen genau EINE Akzentfarbe (frisches Grün), sonst neutrale Grautöne.
+   ========================================================================= */
+
+/* 1. Design-Tokens ------------------------------------------------------- */
+:root {
+  /* Akzent: ein frisches Grün – sehr sparsam eingesetzt */
+  --accent: #16a34a;
+  --accent-strong: #15803d;
+
+  /* Neutrale Grautöne (hell, ruhig) */
+  --bg: #f5f6f7;
+  --surface: #ffffff;
+  --text: #1c1f23;
+  --text-muted: #6b7280;
+  --border: #eceef0;
+
+  /* Sanfte Schatten statt harter Rahmen */
+  --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.04),
+    0 8px 24px rgba(16, 24, 40, 0.08);
+  --shadow-lift: 0 2px 4px rgba(16, 24, 40, 0.06),
+    0 12px 32px rgba(16, 24, 40, 0.14);
+
+  /* Dezent abgerundete Ecken */
+  --radius: 14px;
+  --radius-sm: 10px;
+
+  /* Flächenbilanz: je Gruppe eine Farbe für Balken und Farbfeld. Das sind
+     keine Akzentfarben für Knöpfe, sondern Farben für Daten – angelehnt an
+     die Farben der Objekte auf der Karte (Schiefer für Gebäude, Ocker für
+     Befestigtes, Blau für Wasser, Grün für Rasen und Beete), aber kräftiger:
+     So heben sie sich als schmaler Balken klar vom Weiß ab und bleiben auch
+     bei Farbfehlsichtigkeit nebeneinander unterscheidbar (mit dem
+     Farb-Prüfer nachgerechnet – bitte nur gemeinsam und geprüft ändern).
+     „Noch offen“ ist keine Farbe für Daten, sondern ein neutrales Grau: die
+     leere Schiene des Balkens. */
+  --bilanz-bebaut: #30669b;
+  --bilanz-befestigt: #c18420;
+  --bilanz-wasser: #349dd0;
+  --bilanz-gruen: #57a26d;
+  --bilanz-offen: #e3e6ea;
+}
+
+/* 2. Grundlagen ---------------------------------------------------------- */
+* {
+  box-sizing: border-box;
+}
+
+/* Das HTML-Attribut „hidden“ blendet ein Element aus. Eigene display-Angaben
+   (z. B. „display: flex“ beim Bedienfeld) würden das sonst überstimmen –
+   darum legen wir es hier ausdrücklich und mit Vorrang fest. */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  /* Geist als moderne, klare Sans-Serif; system-ui nur als Notfall-Fallback */
+  font-family: "Geist Variable", system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  /* Schärfere Schrift auf macOS/iOS */
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 3. Karte --------------------------------------------------------------- */
+#map {
+  position: absolute;
+  inset: 0; /* füllt den gesamten Bildschirm */
+  background: var(--bg); /* heller Hintergrund, solange das Luftbild lädt */
+}
+
+/* Die Standard-Bedienelemente von MapLibre dezenter einpassen */
+.maplibregl-ctrl-bottom-right {
+  margin: 8px;
+}
+.maplibregl-ctrl-attrib {
+  border-radius: var(--radius-sm) !important;
+  font-size: 11px;
+}
+
+/* 4. Suchleiste (Hauptelement) ------------------------------------------ */
+.search {
+  position: absolute;
+  /* oben, schwebend – mit Beachtung der Notch/Safe-Area auf dem Handy */
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px));
+  z-index: 10;
+}
+
+.search__box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+  padding: 0 14px;
+  height: 56px;
+  transition: box-shadow 0.2s ease;
+}
+
+/* Beim Fokus leicht „anheben“ – ohne harten Rahmen */
+.search__box:focus-within {
+  box-shadow: var(--shadow-lift);
+}
+
+.search__icon {
+  flex: none;
+  color: var(--text-muted);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.search__box:focus-within .search__icon {
+  color: var(--accent);
+}
+
+.search__input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 16px; /* >=16px verhindert das Auto-Zoomen auf iOS */
+  color: var(--text);
+}
+
+.search__input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Lade-Spinner */
+.search__spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Hinweistext / Fehlermeldung unter dem Suchfeld */
+.search__hint {
+  margin: 10px 4px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+  /* leichter Halo, damit der Text auch über hellem Luftbild lesbar bleibt */
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.8);
+}
+
+.search__hint.is-error {
+  color: var(--accent-strong);
+}
+
+/* 5. Trefferliste -------------------------------------------------------- */
+.results {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 6px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lift);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.results__item {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.results__item:hover,
+.results__item.is-active {
+  background: var(--bg);
+}
+
+.results__title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.results__subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Quellenangabe unter den Treffern (Adressdaten von OpenStreetMap).
+   Sie bleibt am unteren Rand der Liste stehen, auch wenn die Treffer bei
+   voller Liste scrollen (bottom: -6px gleicht den Innenabstand der Liste aus). */
+.results__quelle {
+  position: sticky;
+  bottom: -6px;
+  background: var(--surface);
+  padding: 6px 12px 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: right;
+}
+.results__quelle a {
+  color: inherit;
+}
+
+/* 5b. „Meine Gärten“ (gespeicherte Pläne unter der Suchleiste) ------------ */
+/* Kleiner Knopf unter dem Hinweis, der die Liste einblendet */
+.search__link {
+  display: block;
+  margin: 8px auto 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-strong);
+  background: rgba(255, 255, 255, 0.92);
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+}
+
+.gaerten {
+  margin: 8px 0 0;
+  padding: 6px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lift);
+}
+
+.gaerten__kopf {
+  padding: 8px 12px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.gaerten__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  /* Höchstens so hoch, dass die Liste samt Suchleiste auf den Bildschirm
+     passt (wichtig beim Handy im Querformat) – sonst rollte die ganze Seite
+     mitsamt der Karte. Die Liste selbst lässt sich dann rollen. */
+  max-height: min(290px, calc(100vh - 230px));
+  max-height: min(290px, calc(100dvh - 230px));
+  overflow-y: auto;
+}
+
+/* Ein Garten: oben der große Knopf zum Weiterplanen, darunter klein die
+   Aktionen „Weiter planen“, „Als Datei sichern“ und „Löschen“. */
+.garten + .garten {
+  border-top: 1px solid var(--border);
+}
+
+.garten__oeffnen {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px 6px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.garten__oeffnen:hover {
+  background: var(--bg);
+}
+
+.garten__name {
+  font-size: 15px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.garten__info {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.garten__aktionen {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0 4px 6px;
+}
+
+/* kleine Text-Knöpfe in der Gartenliste */
+.garten__aktion {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.garten__aktion:hover {
+  background: var(--bg);
+}
+.garten__aktion--weiter {
+  margin-right: auto; /* links, die übrigen Aktionen rechts */
+  color: var(--accent-strong);
+  font-weight: 500;
+}
+.garten__aktion--loeschen {
+  color: #dc2626;
+}
+
+.gaerten__fuss {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 0 0;
+  border-top: 1px solid var(--border);
+}
+
+/* 6. Marker (Stecknadel) ------------------------------------------------- */
+.marker {
+  width: 22px;
+  height: 22px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--accent);
+  transform: rotate(-45deg);
+  box-shadow: var(--shadow-lift);
+  border: 3px solid #fff;
+}
+
+/* 7. Unteres Bedienfeld (Grundstücksauswahl) ----------------------------- */
+.panel {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: min(560px, calc(100% - 24px));
+  z-index: 10;
+
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lift);
+  padding: 14px 16px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.panel__text {
+  margin: 0;
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.panel__buttons {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+
+/* Buttons: ein klarer Primär-Button (grün) + dezenter Zweit-Button */
+.btn {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.btn--primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn--primary:hover {
+  background: var(--accent-strong);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--text-muted);
+}
+.btn--ghost:hover {
+  background: var(--bg);
+}
+
+/* Roter Knopf für Abbrechen/Löschen */
+.btn--danger {
+  background: transparent;
+  color: #dc2626;
+  box-shadow: inset 0 0 0 1px #f0c4c4;
+}
+.btn--danger:hover {
+  background: #fef2f2;
+}
+
+/* Auf schmalen Handys: Text oben, Buttons darunter in voller Breite */
+@media (max-width: 480px) {
+  .panel {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .panel__buttons {
+    justify-content: flex-end;
+  }
+}
+
+/* 8. Maß-Beschriftungen auf der Karte ------------------------------------ */
+/* Seitenlängen an den Kanten des Grundstücks */
+.masslabel {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 6px;
+  box-shadow: var(--shadow-soft);
+  white-space: nowrap;
+  pointer-events: none; /* nicht klickbar – stört die Karte nicht */
+}
+
+/* Hervorgehobene Beschriftung in der Mitte: die Gesamtfläche */
+.masslabel--flaeche {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Flächen-/Maßwert eines Editor-Objekts (z. B. „245 m²“, „⌀ 6 m“) */
+.masslabel--wert {
+  font-weight: 600;
+}
+
+/* Während der Auswahl: Fadenkreuz-Cursor signalisiert „jetzt tippen“ */
+.gp-auswahl-cursor .maplibregl-canvas {
+  cursor: crosshair;
+}
+
+/* 9. Objekt-Editor: Werkzeugleiste (Schritt 3a) -------------------------- */
+.toolbar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(18px, env(safe-area-inset-bottom));
+  /* So breit, dass am Rechner alle Typen in zwei Reihen passen */
+  width: min(760px, calc(100% - 24px));
+  z-index: 11; /* über dem Grundstücks-Panel */
+
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lift);
+  padding: 12px;
+}
+
+/* Rückgängig / Wiederholen: zwei runde Knöpfe, die über der rechten oberen
+   Ecke der Werkzeugleiste schweben. So kosten sie in der Leiste keinen Platz
+   und stehen immer rechts über ihr. Ändert die Leiste gleich nach einem Tipp
+   auf einen der beiden ihre Höhe, bleiben sie einen Moment stehen, wo sie
+   waren (editor.js verschiebt sie dafür kurz) – so trifft auch ein schneller
+   zweiter Tipp. Gibt es nichts zurückzunehmen bzw. zu wiederholen, sind sie
+   blass und lassen sich nicht drücken. */
+.toolbar__verlauf {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: flex;
+  gap: 8px;
+}
+.rundknopf {
+  display: grid;
+  place-items: center;
+  width: 44px; /* groß genug für den Daumen */
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lift);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.rundknopf:hover:not(:disabled) {
+  background: var(--bg);
+}
+.rundknopf:disabled {
+  color: #c5c9ce;
+  box-shadow: var(--shadow-soft);
+  cursor: default;
+}
+.rundknopf svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Reihe der Objekt-Typen.
+   Handy: eine waagerecht wischbare Reihe. Wo es noch weitergeht, liegt am
+   Rand ein kleiner Pfeil auf weichem weißem Verlauf (‹ links, › rechts) – die
+   Klassen „hat-mehr-…“ setzt editor.js je nach Wischposition.
+   Große Bildschirme und Geräte mit Maus: siehe weiter unten, dort bricht die
+   Reihe um und zeigt alle Typen auf einmal. */
+.toolbar__chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+/* Die beiden Rand-Pfeile „kleben“ am linken bzw. rechten Rand der Reihe
+   (position: sticky) und brauchen selbst keinen Platz: Der negative Abstand
+   hebt ihre Breite (40 px) samt Lücke (8 px) wieder auf. Sie sind nur gemalt
+   (pointer-events: none); ein Tipp in ihren Bereich blättert die Reihe weiter
+   – das erledigt editor.js. */
+.toolbar__chips::before,
+.toolbar__chips::after {
+  display: none; /* nur sichtbar, wenn es auf dieser Seite weitergeht */
+  position: sticky;
+  z-index: 1;
+  flex: none;
+  width: 40px;
+  align-items: center;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.toolbar__chips.hat-mehr-links::before {
+  content: "‹";
+  display: flex;
+  left: 0;
+  margin-right: -48px;
+  justify-content: flex-start;
+  background: linear-gradient(to left, rgba(255, 255, 255, 0), var(--surface) 55%);
+}
+.toolbar__chips.hat-mehr-rechts::after {
+  content: "›";
+  display: flex;
+  right: 0;
+  margin-left: -48px;
+  justify-content: flex-end;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0), var(--surface) 55%);
+}
+
+/* Große Bildschirme (Tablet hochkant, Desktop) und alle Geräte mit Maus: Die
+   Chips brechen in mehrere Zeilen um, alle Typen sind auf einmal sichtbar
+   (mit dem Mausrad ließe sich die Reihe ohnehin nicht blättern). Nur am
+   kleinen Touch-Gerät – Handy hochkant oder quer – bleibt es bei der einen
+   wischbaren Reihe. */
+@media (min-width: 600px) and (min-height: 600px),
+  (hover: hover) and (pointer: fine) {
+  .toolbar__chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 13px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.chip:hover {
+  border-color: #d6d9dc;
+}
+.chip.is-active {
+  border-color: var(--accent);
+  background: #f0fdf4;
+  color: var(--accent-strong);
+}
+
+/* kleines Farbquadrat im Chip */
+.chip__farbe {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+/* … bei Linien (Zaun, Hecke) ein kurzer Strich */
+.chip__farbe--linie {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+/* Typ und Name des ausgewählten Objekts: Auswahl und Eingabefeld in einer
+   Zeile */
+.toolbar__eigenschaften {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.feld {
+  font: inherit;
+  font-size: 16px; /* kleiner zoomt das iPhone beim Antippen heran */
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  height: 40px;
+  padding: 0 10px;
+  min-width: 0;
+}
+.feld:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.feld--typ {
+  flex: none;
+  max-width: 45%;
+  cursor: pointer;
+}
+.feld--name {
+  flex: 1;
+}
+.feld--name::placeholder {
+  color: var(--text-muted);
+}
+
+.toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.toolbar__hint {
+  margin: 8px 2px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Warnung, wenn der Plan nicht gespeichert werden konnte */
+.toolbar__warnung {
+  margin: 8px 2px 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #dc2626;
+}
+
+/* Segment-Umschalter „Frei zeichnen | Rechteck“ */
+.seg-group {
+  display: inline-flex;
+  margin-top: 10px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 3px;
+}
+.seg {
+  font: inherit;
+  font-size: 13px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.seg.is-active {
+  background: #fff;
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+}
+
+/* 10. Bearbeitungs-Griffe (ziehbare Punkte) -------------------------------- */
+/* Reihenfolge übereinander (von oben): Ecken, Radius und Dreh-Griff – dann
+   das Etikett zum Verschieben – dann die kleinen Zwischenpunkte. An einem
+   kleinen Objekt erwischt man so immer zuerst die Ecken. */
+.ed-griff {
+  z-index: 4;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--accent);
+  box-shadow: var(--shadow-soft);
+  cursor: grab;
+}
+/* Angetippte Ecke (für „Ecke löschen“): rot umrandet */
+.ed-griff.ist-gewaehlt {
+  border-color: #dc2626;
+  background: #fee2e2;
+}
+/* Griff zum Verschieben des ganzen Objekts (gefüllt) */
+.ed-griff--move {
+  background: var(--accent);
+  border-color: #fff;
+}
+/* … beim ausgewählten Objekt ist er zugleich sein Etikett: eine Pille mit
+   Fläche, Durchmesser oder Länge und einem kleinen Kreuzpfeil */
+.ed-griff--move.ed-griff--etikett {
+  z-index: 3;
+  width: auto;
+  height: auto;
+  padding: 4px 9px 4px 24px;
+  border-radius: 999px;
+  border: 2px solid var(--accent);
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'/%3E%3C/svg%3E")
+    7px center / 13px no-repeat;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: var(--shadow-lift);
+  cursor: move;
+}
+/* Griff zum Ändern des Radius (eines Baumkreises) */
+.ed-griff--radius {
+  border-color: var(--accent-strong);
+}
+
+/* Kleiner Punkt zwischen zwei Ecken: Wer ihn zieht, bekommt dort eine neue
+   Ecke. Unauffälliger als die Ecken selbst. */
+.ed-zwischen {
+  z-index: 2;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid var(--accent);
+  cursor: grab;
+}
+
+/* Dreh-Griff über dem Objekt: ein runder Knopf mit Pfeil */
+.ed-dreh {
+  z-index: 4;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-2.34-5.66'/%3E%3Cpath d='M20 4v5h-5'/%3E%3C/svg%3E")
+    center / 18px no-repeat;
+  box-shadow: var(--shadow-lift);
+  cursor: grab;
+}
+
+/* Die kleinen Griffe sind für den Finger knapp: Ein unsichtbarer Rand um sie
+   herum zählt beim Antippen mit. So trifft man den kleinen Punkt (12 px) auf
+   36 px, den Dreh-Griff (30 px) auf 46 px. (Gemessen wird der Rand ab der
+   Innenkante des Rahmens.) */
+.ed-zwischen::before,
+.ed-dreh::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+}
+.ed-zwischen::before {
+  inset: -14px;
+}
+
+/* 11. Rückfrage-Fenster (Frage mit beschrifteten Knöpfen) ------------------ */
+.rueckfrage {
+  /* Mittig auf dem Bildschirm, über allem anderen */
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  z-index: 100;
+  width: min(420px, calc(100% - 32px));
+  height: fit-content;
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+
+  padding: 20px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lift);
+}
+/* Geschlossen heißt unsichtbar (sehr alte Browser kennen <dialog> nicht). */
+.rueckfrage:not([open]) {
+  display: none;
+}
+/* Der Rest der Seite tritt zurück, solange die Frage offen ist. */
+.rueckfrage::backdrop {
+  background: rgba(16, 24, 40, 0.35);
+}
+
+.rueckfrage__titel {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.rueckfrage__text {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  white-space: pre-line; /* Zeilenumbrüche im Text bleiben erhalten */
+}
+
+/* Die Antworten stehen untereinander, in voller Breite und gut zu treffen. */
+.rueckfrage__knoepfe {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rueckfrage__knoepfe .btn {
+  width: 100%;
+  min-height: 44px;
+  white-space: normal; /* lange Beschriftungen dürfen umbrechen */
+}
+/* Antworten ohne Grün bekommen hier einen zarten Hintergrund, damit sie als
+   Knöpfe zu erkennen sind. „Abbrechen“ bleibt schlicht. */
+.rueckfrage__knoepfe .btn--ghost:not([data-wert="abbrechen"]) {
+  background: var(--bg);
+  color: var(--text);
+}
+.rueckfrage__knoepfe .btn--ghost:not([data-wert="abbrechen"]):hover {
+  background: var(--border);
+}
+/* Per Tastatur angesteuert: ein ruhiger grüner Rahmen statt des schwarzen
+   Standard-Rahmens. */
+.rueckfrage__knoepfe .btn:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+/* Auf niedrigen Bildschirmen (Handy im Querformat) wäre das Fenster zu hoch:
+   Dann stehen die Antworten zu zweit nebeneinander, und alles rückt enger. */
+@media (max-height: 480px) {
+  .rueckfrage {
+    width: min(560px, calc(100% - 32px));
+    padding: 14px 16px;
+  }
+  .rueckfrage__text {
+    margin-bottom: 10px;
+  }
+  .rueckfrage__knoepfe {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .rueckfrage__knoepfe .btn {
+    width: auto;
+    flex: 1 1 calc(50% - 4px);
+  }
+}
+
+/* 12. Flächenbilanz (Karte oben im Editor) -------------------------------- */
+/* Am Handy hochkant liegt die Karte dort, wo sonst die Suchleiste ist, und ist
+   genauso breit. Auf großen Fenstern (siehe weiter unten) rückt sie schmal in
+   die linke obere Ecke: So bleibt der Garten in der Bildmitte frei. Am Handy
+   im Querformat steht sie ebenfalls links (siehe weiter unten). */
+.bilanz {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px));
+  z-index: 10;
+
+  /* Die Karte verdeckt nie die Werkzeugleiste: Sie wird höchstens so hoch wie
+     der Platz darüber – Bildschirmhöhe minus Abstand oben, minus Leiste samt
+     ihrem Abstand unten, minus 12 px Luft dazwischen. Die Höhe der Leiste
+     meldet bilanzkarte.js (--leiste-hoehe). Reicht der Platz nicht, lassen
+     sich die Einzelheiten in der Karte rollen; der Kopf bleibt stehen. */
+  max-height: calc(100vh - var(--leiste-hoehe, 220px) - 46px);
+  max-height: calc(
+    100dvh - var(--leiste-hoehe, 220px) - max(16px, env(safe-area-inset-top)) -
+      max(18px, env(safe-area-inset-bottom)) - 12px
+  );
+  min-height: 56px; /* der Kopf ist immer ganz zu sehen */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lift);
+}
+
+/* Große Fenster (Tablet, Desktop): mindestens 600 px breit und mehr als 480 px
+   hoch. Ein Handy im Querformat ist zwar breit, aber sehr niedrig – es zählt
+   deshalb nicht dazu und behält die Anordnung des Handys. Dieselbe Grenze
+   steht in bilanzkarte.js: Dort entscheidet sie, ob die Karte beim Öffnen
+   auf- oder zugeklappt ist. */
+@media (min-width: 600px) and (min-height: 481px) {
+  .bilanz {
+    left: max(16px, env(safe-area-inset-left));
+    transform: none;
+    width: 320px;
+  }
+}
+
+/* Breite, aber niedrige Fenster – ein Handy im Querformat: Hier ist jede Zeile
+   Höhe kostbar. Die Karte steht deshalb auch hier links in der Ecke. Zugeklappt
+   (so erscheint sie) ist sie schmal, damit das Grundstück neben ihr Platz hat
+   und nicht winzig zwischen Karte und Werkzeugleiste klemmt. Aufgeklappt wird
+   sie breit – ihre Zeilen stehen dann zu zweit nebeneinander (siehe unten bei
+   der Liste). Die Klasse „ist-zugeklappt“ setzt bilanzkarte.js. */
+@media (min-width: 600px) and (max-height: 480px) {
+  .bilanz {
+    left: max(16px, env(safe-area-inset-left));
+    transform: none;
+    width: min(
+      560px,
+      calc(
+        100% - max(16px, env(safe-area-inset-left)) -
+          max(12px, env(safe-area-inset-right))
+      )
+    );
+  }
+  .bilanz.ist-zugeklappt {
+    width: 320px;
+  }
+}
+
+/* Kopf: Name und Grundstücksfläche – zugleich der Knopf zum Auf-/Zuklappen.
+   So hoch wie die Suchleiste, an deren Stelle er am Handy steht. */
+.bilanz__kopf {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 9px 14px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+/* Per Tastatur angesteuert: ruhiger grüner Rahmen (nach innen, damit ihn der
+   Rand der Karte nicht abschneidet). */
+.bilanz__kopf:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -3px;
+}
+
+.bilanz__titel {
+  flex: 1;
+  min-width: 0; /* lange Namen dürfen umbrechen statt die Karte zu sprengen */
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bilanz__name {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* Die zweite Zeile des Kopfs: die Grundstücksfläche (davor, wenn nötig, der
+   Vermerk zum Sommerbild – siehe unten bei der Luftbild-Zeile). */
+.bilanz__unterzeile {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+/* Der kleine Pfeil: zeigt nach unten; ist die Karte aufgeklappt, nach oben. */
+.bilanz__pfeil {
+  flex: none;
+  color: var(--text-muted);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s ease, color 0.15s ease;
+}
+/* Mauszeiger über dem Kopf: Der Pfeil wird grün. (Nur wo es einen Mauszeiger
+   gibt – am Handy bliebe der Pfeil nach dem Antippen sonst grün stehen.) */
+@media (hover: hover) {
+  .bilanz__kopf:hover .bilanz__pfeil {
+    color: var(--accent);
+  }
+}
+.bilanz__kopf[aria-expanded="true"] .bilanz__pfeil {
+  transform: rotate(180deg);
+}
+
+/* Die Luftbild-Zeile unter dem Kopf: Flugdatum und der Knopf „Sommerbild“.
+   Klein und ruhig – sie sagt nur, was man auf der Karte sieht. Sie steht nur
+   in der aufgeklappten Karte: Zugeklappt (so erscheint die Karte am Handy)
+   bliebe sonst weniger Platz für das Grundstück – es würde kleiner
+   eingepasst, am kleinsten Handy um fast ein Fünftel. */
+.bilanz.ist-zugeklappt .bilanz__luftbild {
+  display: none;
+}
+.bilanz__luftbild {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* So hoch wie mit dem Knopf „Sommerbild“ (gut 30 Bildpunkte plus Abstand
+     unten) – auch solange das Flugdatum noch abgefragt wird. So ändert die
+     Karte ihre Höhe nicht, wenn die Antwort kommt: Das Grundstück ist dann
+     ja schon passend zu ihr eingepasst. Auch eine Meldung nach einem Tipp
+     auf „Sommerbild“ („kein Sommerbild“) steht deshalb nicht in einer
+     eigenen Zeile darunter, sondern hinten im Text – neben dem Knopf hat er
+     Platz für zwei Zeilen. */
+  min-height: 40px;
+  padding: 0 14px 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+.bilanz__luftbild-text {
+  flex: 1;
+  min-width: 0; /* ein langer Text bricht um, statt die Karte zu sprengen */
+}
+.bilanz__luftbild-knopf {
+  flex: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 12px; /* gut 30 Bildpunkte hoch – am Handy gut zu treffen */
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+@media (hover: hover) {
+  .bilanz__luftbild-knopf:hover {
+    background: var(--bg);
+  }
+}
+/* Das Sommerbild ist zu sehen: Der Knopf trägt einen grünen Rand – wie ein
+   eingeschalteter Schalter. */
+.bilanz__luftbild-knopf[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+/* Ausgegraut, solange das Sommerbild gesucht wird oder wenn es keines gibt.
+   (Mit aria-disabled statt disabled: So behält der Knopf den Fokus der
+   Tastatur, statt dass er ins Leere fällt.) */
+.bilanz__luftbild-knopf[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+.bilanz__luftbild-knopf:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 1px;
+}
+
+/* Zugeklappt fehlt die Luftbild-Zeile. Ist gerade das Sommerbild aus dem
+   Archiv zu sehen, sagt es deshalb der Kopf: „Sommerbild 2024 · 2.146 m²“ –
+   ohne die amtliche Fläche, damit die Zeile nicht länger wird; umbrechen
+   kann sie dann auch nicht. So behält die Karte ihre Höhe. (Die Klasse
+   „zeigt-sommerbild“ und den Text des Vermerks setzt luftbildzeile.js,
+   „ist-zugeklappt“ bilanzkarte.js.) */
+.bilanz__vermerk {
+  display: none;
+  color: var(--text);
+}
+.bilanz.ist-zugeklappt.zeigt-sommerbild .bilanz__vermerk {
+  display: inline;
+}
+.bilanz.ist-zugeklappt.zeigt-sommerbild .bilanz__amtlich {
+  display: none;
+}
+.bilanz.ist-zugeklappt.zeigt-sommerbild .bilanz__unterzeile {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Einzelheiten: Balken, Liste, Bäume */
+.bilanz__details {
+  min-height: 0; /* darf schrumpfen und wird dann rollbar */
+  overflow-y: auto;
+  padding: 2px 14px 12px;
+}
+
+/* Der Balken: schmal (8 px), außen abgerundet, ohne Beschriftung – die Zahlen
+   stehen in der Liste direkt darunter. Zwischen zwei Stücken bleibt ein
+   2 px breiter weißer Spalt; er trennt sie ruhiger als jeder Rahmen. */
+.bilanz__balken {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-bottom: 10px;
+}
+
+/* Ein Stück des Balkens. Wie breit es ist, legt bilanzkarte.js fest
+   (flex-grow = Anteil); ein sehr kleiner Anteil bleibt als schmaler Strich
+   sichtbar. */
+.bilanz__teil {
+  position: relative;
+  flex: 0 0 0;
+  min-width: 2px;
+  transition: opacity 0.15s ease;
+}
+.bilanz__teil:first-child {
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+}
+.bilanz__teil:last-child {
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+/* Unsichtbar vergrößerte Fläche, damit man den schmalen Balken mit der Maus
+   leicht trifft (8 px nach oben und unten). */
+.bilanz__teil::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+/* Zeigt die Maus auf ein Stück oder auf seine Zeile, treten die übrigen
+   Stücke zurück (die Klassen setzt bilanzkarte.js). */
+.bilanz__balken.hat-aktiv .bilanz__teil:not(.ist-aktiv) {
+  opacity: 0.3;
+}
+
+/* Die Farben der Gruppen – für das Stück im Balken und das Farbfeld in der
+   Liste. (In einem erzwungenen Kontrast-Farbschema des Betriebssystems
+   würden Hintergrundfarben sonst entfernt; hier sind sie die Aussage.) */
+.bilanz__teil,
+.bilanz__farbe {
+  forced-color-adjust: none;
+}
+.bilanz__teil--bebaut,
+.bilanz__farbe--bebaut {
+  background: var(--bilanz-bebaut);
+}
+.bilanz__teil--befestigt,
+.bilanz__farbe--befestigt {
+  background: var(--bilanz-befestigt);
+}
+.bilanz__teil--wasser,
+.bilanz__farbe--wasser {
+  background: var(--bilanz-wasser);
+}
+.bilanz__teil--gruen,
+.bilanz__farbe--gruen {
+  background: var(--bilanz-gruen);
+}
+.bilanz__teil--offen,
+.bilanz__farbe--offen {
+  background: var(--bilanz-offen);
+}
+
+/* Die Liste: je Gruppe eine Zeile – Farbfeld, Name, m², Prozent. Die Schrift
+   trägt die Textfarben, nie die Farbe der Gruppe. */
+.bilanz__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bilanz__zeile {
+  display: grid;
+  grid-template-columns: 10px 1fr auto 3.4em;
+  align-items: center;
+  column-gap: 8px;
+  margin: 0 -6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--text);
+  transition: background 0.15s ease;
+}
+.bilanz__zeile.ist-aktiv {
+  background: var(--bg);
+}
+
+/* Handy im Querformat: Die Karte ist breit, hat aber kaum Höhe. Die Zeilen
+   stehen dann zu zweit nebeneinander (gelesen wie Text: von links nach
+   rechts, dann die nächste Reihe) – so sind meist alle Gruppen zu sehen,
+   ohne in der Karte zu rollen. Aus demselben Grund steht die Luftbild-Zeile
+   hier rechts neben dem Kopf statt darunter (die aufgeklappte Karte ist
+   breit genug): Die Karte wird dafür zum Raster aus zwei Spalten – oben Kopf
+   und Luftbild-Zeile, darunter über die ganze Breite die Einzelheiten. */
+@media (min-width: 600px) and (max-height: 480px) {
+  .bilanz__liste {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 32px;
+  }
+  .bilanz:not(.ist-zugeklappt) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .bilanz:not(.ist-zugeklappt) .bilanz__kopf {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  /* Neben der Luftbild-Zeile bleibt dem Kopf gut die halbe Breite. Ein
+     langer Gartenname bricht darum nicht um, sondern endet mit „…“: Eine
+     zweite Zeile im Kopf nähme den Einzelheiten die Höhe weg – „Noch offen“
+     und die Bäume wären dann nur durch Rollen zu sehen. */
+  .bilanz:not(.ist-zugeklappt) .bilanz__name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bilanz:not(.ist-zugeklappt) .bilanz__luftbild {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 300px;
+    padding: 0 14px 0 0;
+  }
+  .bilanz:not(.ist-zugeklappt) .bilanz__details {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* kleines Farbquadrat vor dem Namen der Gruppe */
+.bilanz__farbe {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* Zahlen rechtsbündig und mit gleich breiten Ziffern, damit sie sauber
+   untereinander stehen */
+.bilanz__qm,
+.bilanz__prozent {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bilanz__prozent {
+  color: var(--text-muted);
+}
+
+/* Anzahl der Bäume, durch eine feine Linie abgesetzt */
+.bilanz__baeume {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Hinweis, falls sich die Aufteilung einmal nicht berechnen lässt */
+.bilanz__hinweis {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}

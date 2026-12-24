@@ -1,0 +1,8 @@
+Rechner, CPU ×1, mouse.dblclick (Playwright): popstate nach undefined ms → Adresse danach /tests/daten/ (SEITE VERLASSEN)
+Rechner, CPU ×1, CDP clickCount 1+2, 0 ms: popstate nach 11 ms → Adresse danach /tests/planansicht-seite.html (bleibt)
+Rechner, CPU ×1, CDP clickCount 1+2, 60 ms: popstate nach 6 ms → Adresse danach /tests/planansicht-seite.html (bleibt)
+Rechner, CPU ×1, CDP clickCount 1+2, 150 ms: popstate nach 12 ms → Adresse danach /tests/planansicht-seite.html (bleibt)
+Rechner, CPU ×4, mouse.dblclick (Playwright): popstate nach undefined ms → Adresse danach /tests/daten/ (SEITE VERLASSEN)
+Rechner, CPU ×4, CDP clickCount 1+2, 0 ms: popstate nach 22 ms → Adresse danach /tests/planansicht-seite.html (bleibt)
+Rechner, CPU ×4, CDP clickCount 1+2, 60 ms: popstate nach 36 ms → Adresse danach /tests/planansicht-seite.html (bleibt)
+Rechner, CPU ×4, CDP clickCount 1+2, 150 ms: popstate nach 52 ms → Adresse danach /tests/planansicht-seite.html (bleibt)

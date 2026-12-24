@@ -138,7 +138,18 @@ const GAERTEN = {
   "Westrand 1 (Aachen)": B.aachenGarten(),
   "Etikettweg 1": B.etikettGarten(),
   "Fernweg 1 (Objekt weit weg)": B.fernerGarten(1),
+  // aus der Prüfung D: Innenecken (Seitenlängen stießen dort zusammen),
+  // Grenzpunkte auf einer geraden Seite, zwei Flurstücke an der Straße,
+  // Namen auf Russisch und mit Ziffern im Kästchen („1️⃣“)
+  "Nischenweg 1 (Nische)": B.inneneckenGarten("nische"),
+  "Treppenweg 2 (Treppe)": B.inneneckenGarten("treppe"),
+  "Versatzweg 3 (Versatz)": B.inneneckenGarten("versatz"),
+  "Grenzpunktweg 1 (Grenzpunkt auf der Geraden)": B.zwischenpunktGarten(0),
+  "Doppelweg 4 (zwei Flurstücke)": B.zweiFlurstueckeGarten(),
+  "Namensweg 1 (russisch)": B.namenGarten("russisch"),
+  "Namensweg 3 (Ziffern im Kästchen)": B.namenGarten("tasten"),
 };
+const INNENECKEN = ["Nischenweg 1 (Nische)", "Treppenweg 2 (Treppe)", "Versatzweg 3 (Versatz)"];
 const neuerPlan = (name) => pd.planAusGarten(GAERTEN[name]);
 const GROSS = { "Lochweg 1 (301 Objekte)": B.lochGarten(), "groß (300 Objekte)": B.grosserGarten(true) };
 const RIESIG = B.riesigerGarten();
@@ -198,6 +209,19 @@ const ZEICHNUNGEN = [];
     const plan = neuerPlan(name), l = LAGEN["iPhone 13"], fit = pb.eingepassteAnsicht(plan, l);
     for (const o of plan.objekte.filter((_, i) => i % 3 === 0)) {
       for (const stil of pb.STILE) ZEICHNUNGEN.push({ name, lname: "3-fach", l, stil, plan, r: zeichne(plan, stil, l, { ansicht: ansichtUm(l, fit.s * 3, mitteVon(o)) }) });
+    }
+  }
+  // Innenecken 1,5-fach gezoomt (um die Mitte des Rahmens für Etiketten) –
+  // dort stießen die Seitenlängen am iPhone SE zusammen (Prüfung D)
+  for (const name of INNENECKEN) {
+    for (const lname of ["iPhone SE", "iPhone 13"]) {
+      const l = LAGEN[lname], r0 = rahmenVon(l);
+      for (const stil of pb.STILE) {
+        const plan = neuerPlan(name), fit = pb.eingepassteAnsicht(plan, l);
+        const cx = (r0.x1 + r0.x2) / 2, cy = (r0.y1 + r0.y2) / 2;
+        const ansicht = { s: fit.s * 1.5, ox: cx - (cx - fit.ox) * 1.5, oy: cy - (cy - fit.oy) * 1.5 };
+        ZEICHNUNGEN.push({ name, lname: lname + " 1,5-fach", l, stil, plan, r: zeichne(plan, stil, l, { ansicht }) });
+      }
     }
   }
   for (const [name, g] of Object.entries(GROSS)) {
@@ -472,6 +496,100 @@ abschnitt("Z4 Etiketten: keine Überdeckung, im Rahmen, Text wie plandaten.js");
   const haus = r.etiketten.gesetzt.find((e) => e.id === "haus");
   pruefe("das Haus trägt sein Etikett innen (nicht daneben)", haus && haus.innen && !haus.fuehrung);
   pruefe("Seitenlängen des Grundstücks: 24 m, 24,6 m, 32 m, 33 m (Lindenweg 7)", ["24 m", "24,6 m", "32 m", "33 m"].every((t) => r.etiketten.seitenlaengen.some((s) => s.text === t)), r.etiketten.seitenlaengen.map((s) => s.text).join(", "));
+
+  // --- Prüfung D: Lage der Seitenlängen (bisher prüfte kein Test, wo sie
+  // stehen: „innen statt außen“, „genau auf der Linie“ und „auch an zu
+  // kurzen Seiten“ bestanden alle Prüfungen) ------------------------------
+  // Die Seiten des Grundstücks, wie die Karte sie bemaßt – hier unabhängig
+  // vom Planblatt nachgerechnet: die Ringe aller Flurstücke zusammen
+  // (plan.grundstueck), jede Seite an den Ecken der Flurstücke geteilt, die
+  // auf ihr liegen (höchstens 1 cm daneben).
+  const seitenDesGrundstuecks = (plan) => {
+    const ecken = plan.flurstuecke.flatMap((f) => f.ring);
+    const seiten = [];
+    for (const vieleck of plan.grundstueck) {
+      for (const geschlossen of vieleck) {
+        const ring = geschlossen.slice(0, -1);
+        ring.forEach((a, i) => {
+          const b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+          const teile = ecken.map((p) => ({ p, t: ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (l * l) }))
+            .filter(({ p, t }) => t * l > 0.001 && (1 - t) * l > 0.001 && Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) <= 0.01)
+            .sort((u, v) => u.t - v.t).map(({ p }) => p)
+            .filter((p, k, liste) => k === 0 || Math.hypot(p[0] - liste[k - 1][0], p[1] - liste[k - 1][1]) > 0.001);
+          const punkte = [a, ...teile, b];
+          for (let k = 0; k < punkte.length - 1; k++) seiten.push([punkte[k], punkte[k + 1]]);
+        });
+      }
+    }
+    return seiten;
+  };
+  const imGrundstueck = (plan, a, p) => { const ringe = plan.grundstueck.flat(1).map((r) => r.map(pxVon(a))); return ringe.filter((r) => inRing(p, r)).length % 2 === 1; };
+  const sichtbar = (p, q, k) => { // Länge des Stücks von p–q im Kasten k
+    let t0 = 0, t1 = 1; const dx = q[0] - p[0], dy = q[1] - p[1];
+    for (const [pp, qq] of [[-dx, p[0] - k.x1], [dx, k.x2 - p[0]], [-dy, p[1] - k.y1], [dy, k.y2 - p[1]]]) { if (pp === 0) { if (qq < 0) return 0; continue; } const tt = qq / pp; if (pp < 0) t0 = Math.max(t0, tt); else t1 = Math.min(t1, tt); if (t0 > t1) return 0; }
+    return (t1 - t0) * Math.hypot(dx, dy);
+  };
+  const lageFalsch = [];
+  let lagenGeprueft = 0;
+  for (const { name, lname, l, stil, plan, r } of ZEICHNUNGEN) {
+    const a = r.ansicht, px = pxVon(a), [groesse, gewicht] = pd.STANDARD.schrift[stil].zahl;
+    const abst = groesse * 0.55 + 4, rahmen = rahmenVon(l);
+    const seiten = seitenDesGrundstuecks(plan);
+    for (const e of r.etiketten.seitenlaengen) {
+      lagenGeprueft++;
+      const c = [(e.box.x1 + e.box.x2) / 2, (e.box.y1 + e.box.y2) / 2];
+      const breit = pb.textBreite(e.text, stil, [groesse, gewicht]) + 6;
+      // seine Seite: genau „abst“ neben ihr, Länge = Text, sichtbar lang genug
+      const seite = seiten.find(([pm, qm]) => {
+        const p = px(pm), q = px(qm), dx = q[0] - p[0], dy = q[1] - p[1], l2 = dx * dx + dy * dy;
+        const t = ((c[0] - p[0]) * dx + (c[1] - p[1]) * dy) / l2;
+        const abstand = Math.abs((c[0] - p[0]) * dy - (c[1] - p[1]) * dx) / Math.sqrt(l2);
+        return t >= 0 && t <= 1 && Math.abs(abstand - abst) <= 0.5 && bs.fMeter(Math.hypot(qm[0] - pm[0], qm[1] - pm[1])) === e.text && sichtbar(p, q, rahmen) >= breit + 10 - 1e-6;
+      });
+      if (!seite) lageFalsch.push(`${name}/${lname}/${stil}: „${e.text}“ steht neben keiner Seite dieser Länge (Abstand ${z(abst)} px, Seite sichtbar ≥ ${z(breit + 10)} px)`);
+      else if (imGrundstueck(plan, a, c)) lageFalsch.push(`${name}/${lname}/${stil}: „${e.text}“ steht innen`);
+    }
+  }
+  pruefe(`Seitenlängen stehen außen neben ihrer Seite (${pd.STANDARD.schrift.skizze.zahl[0] * 0.55 + 4} bzw. ${pd.STANDARD.schrift.sauber.zahl[0] * 0.55 + 4} px von der Linie), tragen deren Länge, und die Seite ist sichtbar lang genug für die Zahl – ${lagenGeprueft} Seitenlängen in ${ZEICHNUNGEN.length} Zeichnungen`, lageFalsch.length === 0 && lagenGeprueft > 300, lageFalsch.slice(0, 5).join(" | "));
+  // Innenecken: Die Seitenlängen kurzer Seiten in Nische, Treppe und
+  // Versatz überdecken sich nicht (die allgemeine Prüfung oben deckt das mit
+  // ab – hier wird gezählt, dass es dort wirklich Zahlen gibt)
+  const inEcken = ZEICHNUNGEN.filter((x) => INNENECKEN.includes(x.name));
+  const kurze = inEcken.reduce((n, x) => n + x.r.etiketten.seitenlaengen.filter((e) => ["3 m", "5 m", "6 m"].includes(e.text)).length, 0);
+  pruefe(`Innenecken (Nische 6 m, Treppe mit 5-m-Stufen, Versatz 3 m; eingepasst und 1,5-fach): ${kurze} Zahlen an kurzen Seiten, keine überdeckt eine andere (siehe oben)`, kurze > 40 && !ueberdeckt.some((t) => INNENECKEN.some((n) => t.startsWith(n))));
+  const nische = ZEICHNUNGEN.find((x) => x.name === INNENECKEN[0] && x.lname === "iPhone SE" && x.stil === "skizze").r.etiketten.seitenlaengen.map((e) => e.text);
+  pruefe("… am iPhone SE (Skizze) trägt die Nische ihre Zahlen, soweit Platz ist: „30 m“ (Süden), die Seiten daneben, und mindestens eine der 6-m-Seiten", nische.filter((t) => t === "30 m").length >= 2 && nische.includes("6 m"), nische.join(", "));
+
+  // Seitenlängen wie auf der Karte (Prüfung D: eine Ecke genau auf einer
+  // geraden Seite fiel beim Vereinigen weg – dann stand „30 m“ statt „12 m“
+  // und „18 m“, je nach Zufall der Koordinaten)
+  const texteBei = (garten) => zeichne(pd.planAusGarten(garten), "sauber", LAGEN["Ansicht 1000 × 700"]).etiketten.seitenlaengen.map((e) => e.text).sort();
+  const genau = texteBei(B.zwischenpunktGarten(0)), mm = texteBei(B.zwischenpunktGarten(0.001));
+  pruefe("ein Grenzpunkt genau auf der geraden Südseite (12 m vom Westen): „12 m“ und „18 m“ wie auf der Karte – nicht „30 m“ (Nordseite: „30 m“)", genau.includes("12 m") && genau.includes("18 m") && genau.filter((t) => t === "30 m").length === 1, genau.join(", "));
+  pruefe("… mit 1 mm Versatz dasselbe – es hängt nicht vom Zufall der Koordinaten ab", JSON.stringify(mm) === JSON.stringify(genau), mm.join(", "));
+  const zwei = texteBei(B.zweiFlurstueckeGarten());
+  pruefe("zwei Flurstücke nebeneinander (je 15 m × 20 m): Straßen- und Gartenseite je „15 m“ und „15 m“ wie auf der Karte, die gemeinsame Grenze ohne Zahl (nur zweimal „20 m“)", zwei.filter((t) => t === "15 m").length === 4 && zwei.filter((t) => t === "20 m").length === 2 && !zwei.includes("30 m"), zwei.join(", "));
+
+  // Etiketten innen samt Wackeln ganz in ihrer Fläche (Prüfung D: Der
+  // Setzer rechnete ohne das Wackeln der Skizze – das prüfte kein Test)
+  const kreuztEcht = (a, b, c, d) => { const r = (p, q, s) => (q[0] - p[0]) * (s[1] - p[1]) - (q[1] - p[1]) * (s[0] - p[0]); const d1 = r(c, d, a), d2 = r(c, d, b), d3 = r(a, b, c), d4 = r(a, b, d); return ((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) && ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9)); };
+  const ragtRaus = [];
+  let innenGezaehlt = 0;
+  for (const { name, lname, stil, plan, r } of ZEICHNUNGEN) {
+    const px = pxVon(r.ansicht);
+    for (const e of r.etiketten.gesetzt) {
+      if (!e.innen) continue;
+      const o = e.id === "offen" ? pd.offenEintrag(plan) : plan.objekte.find((x) => x.id === e.id);
+      if (!o || !o.form) continue;
+      innenGezaehlt++;
+      if (!Array.isArray(e.ecken) || e.ecken.length !== 4) { ragtRaus.push(`${name}/${lname}/${stil}: „${e.text}“ ohne seine Ecken (ecken fehlt)`); continue; }
+      const ringe = o.form.flat(1).map((ring) => ring.slice(0, -1).map(px));
+      const drin = (p) => ringe.filter((ring) => inRing(p, ring)).length % 2 === 1;
+      const kreuzt = ringe.some((ring) => ring.some((p, i) => e.ecken.some((q, k) => kreuztEcht(ring[(i + ring.length - 1) % ring.length], p, q, e.ecken[(k + 1) % 4]))));
+      if (!e.ecken.every(drin) || kreuzt) ragtRaus.push(`${name}/${lname}/${stil}: „${e.text}“ (Wackeln ${z(e.wackeln, 2)}°)`);
+    }
+  }
+  pruefe(`ein Etikett innen liegt samt dem Wackeln der Skizze ganz in seiner Fläche (alle vier Ecken drin, keine Kante der Fläche kreuzt es) – ${innenGezaehlt} Etiketten`, ragtRaus.length === 0 && innenGezaehlt > 150, ragtRaus.slice(0, 5).join(" | "));
 }
 
 // =========================================================================
@@ -499,7 +617,9 @@ abschnitt("Z5 wie viele Etiketten Platz finden");
 abschnitt("Z6 Zeichen der Etiketten");
 // =========================================================================
 {
-  const istEmoji = (z) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(z);
+  // Ein Emoji: ein Bildzeichen, eine Flagge – oder ein Zeichen, das mit
+  // U+FE0F oder U+20E3 (Ziffer im Kästchen, „1️⃣“) zum Emoji wird
+  const istEmoji = (z) => /\p{Extended_Pictographic}|\p{Regional_Indicator}|\uFE0F|\u20E3/u.test(z);
   const schnitt = (stil, gewicht) => (stil === "skizze" ? "caveat" : "geist") + (stil === "skizze" ? [400, 500, 700] : [400, 500, 600]).reduce((b, g) => (Math.abs(g - gewicht) < Math.abs(b - gewicht) ? g : b));
   const fehlend = new Map();
   let zeichen = 0, emojis = 0;
@@ -518,7 +638,20 @@ abschnitt("Z6 Zeichen der Etiketten");
   pruefe(`jedes Zeichen aller gesetzten Etiketten und Seitenlängen (${zeichen}) steht in der Tabelle seines Schnitts oder ist ein Emoji (${emojis})`, fehlend.size === 0 && zeichen > 5000 && emojis > 0, [...fehlend].map(([z, n]) => `„${z}“ ${n}-mal`).join(", "));
   const g = 19;
   const emojiBreite = (z) => pb.textBreite(z, "skizze", [g, 500]) / (g * 1.03);
-  pruefe("ein Emoji wird geschätzt: 1,2 Schriftgrößen – auch Flagge, Familie und Daumen mit Hautfarbe (je ein ganzes Zeichen)", [B.FLAGGE, B.FAMILIE, B.DAUMEN, "🌹"].every((z) => Math.abs(emojiBreite(z) - pb.EMOJI_BREITE) < 1e-9), [B.FLAGGE, B.FAMILIE, B.DAUMEN].map(emojiBreite).map((w) => z(w, 2)).join(", "));
+  // (Ob die Schätzungen zu dem passen, was der Browser zeichnet, prüft
+  // tests/planansicht.test.cjs, A16 – hier nur, dass jedes ganze Zeichen
+  // EINMAL geschätzt wird.)
+  pruefe(`ein Emoji wird als ganzes Zeichen geschätzt: ${String(pb.EMOJI_BREITE).replace(".", ",")} Schriftgrößen (in Chromium gemessen 1,248) – auch Flagge, Familie, Daumen mit Hautfarbe und Ziffer im Kästchen „1️⃣“`, pb.EMOJI_BREITE >= 1.248 && [B.FLAGGE, B.FAMILIE, B.DAUMEN, "🌹", "1️⃣", "#️⃣", "❤️"].every((z) => Math.abs(emojiBreite(z) - pb.EMOJI_BREITE) < 1e-9), [B.FLAGGE, B.FAMILIE, B.DAUMEN, "1️⃣"].map(emojiBreite).map((w) => z(w, 3)).join(", "));
+  // Prüfung D, Fund „Zeichen außerhalb der Breiten-Tabelle“: Kyrillisch
+  // steht jetzt in der Tabelle (beide Schriften haben es), ostasiatische
+  // Zeichen zählen breit, andere fehlende Zeichen nicht schmaler als ein
+  // breiter Buchstabe einer Ersatzschrift.
+  const schnitte = Object.keys(sm.BREITEN);
+  pruefe("Kyrillisch steht in jedem Schnitt der Tabelle (А–я, Ё, ё, Ґ, ґ)", schnitte.every((k) => Array.from("АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЁёҐґ").every((c) => sm.BREITEN[k].zeichen.includes(c))));
+  const je = (text, stil = "skizze") => pb.textBreite(text, stil, [g, 500]) / (g * 1.03);
+  pruefe(`ein chinesisches, japanisches oder koreanisches Zeichen zählt ${String(pb.BREIT_BREITE).replace(".", ",")} Schriftgrößen (gemessen 1,0 bis 1,02), ein anderes fehlendes (Griechisch, Arabisch, Hebräisch, Thai) mindestens ${String(pb.ERSATZ_BREITE).replace(".", ",")} (gemessen höchstens 0,73)`,
+    pb.BREIT_BREITE >= 1.023 && ["玫", "あ", "カ", "한"].every((c) => Math.abs(je(c) - pb.BREIT_BREITE) < 1e-9) && pb.ERSATZ_BREITE >= 0.73 && ["λ", "ح", "ש", "ก"].every((c) => je(c) >= pb.ERSATZ_BREITE - 1e-9 && je(c, "sauber") >= pb.ERSATZ_BREITE - 1e-9),
+    ["玫", "λ", "ح", "ש"].map((c) => `${c} ${z(je(c), 3)}`).join(", "));
   const emojiEtikett = ZEICHNUNGEN.filter((x) => x.name.includes("Emoji") && x.lname === "Ansicht 1000 × 700").map((x) => x.r.etiketten.gesetzt.find((e) => e.text.startsWith(bs.kurzName(B.EMOJI_NAME))));
   pruefe("der Beispielgarten mit Emoji-Namen besteht: das Etikett „🇩🇪 👨‍👩‍👧 👍🏽 Beet · …“ ist gesetzt (1000 × 700, beide Stile, beide Gärten)", emojiEtikett.length === 4 && emojiEtikett.every(Boolean), emojiEtikett.map((e) => (e ? e.text : "fehlt")).join(" | "));
   const dm = pd.STANDARD.durchmesser, anderes = dm === "Ø" ? "⌀" : "Ø";
@@ -562,6 +695,19 @@ abschnitt("Z8 der noch offene Rest");
   pruefe(`Etikett mit plan.offenQm: „noch offen · ${bs.fQm(plan.offenQm)}“ (beide Stile)`, [skizze, sauber].every((r) => etikett(r) && etikett(r).text === "noch offen · " + bs.fQm(plan.offenQm)), etikett(skizze) && etikett(skizze).text);
   const hof = neuerPlan("Hofweg 2 (zwei Flurstücke, Rest-Rasen)"), rh = zeichne(hof, "skizze", LAGEN["Ansicht 1000 × 700"]);
   pruefe("ist nichts offen (Rest-Rasen füllt alles), gibt es weder Schraffur noch Etikett", hof.offenQm === 0 && !rh.svg.includes('data-id="offen"') && !rh.etiketten.gesetzt.some((e) => e.id === "offen"));
+  // Prüfung D: „noch offen“ über statt unter den Objekten gemalt bestand
+  // alle Prüfungen. Der offene Rest liegt unter allem – im SVG steht seine
+  // Gruppe vor jeder Gruppe eines Objekts (das Spätere liegt oben).
+  const davor = [];
+  let offenGeprueft = 0;
+  for (const { name, lname, stil, r } of ZEICHNUNGEN) {
+    const i = r.svg.indexOf('<g data-id="offen"');
+    if (i < 0) continue;
+    offenGeprueft++;
+    const objekt = r.svg.search(/<g data-id="(?!offen")[^"]*" data-typ=/);
+    if (objekt >= 0 && objekt < i) davor.push(`${name}/${lname}/${stil}`);
+  }
+  pruefe(`der offene Rest liegt unter allen Objekten: seine Gruppe steht im SVG vor jeder Gruppe eines Objekts (${offenGeprueft} Zeichnungen)`, davor.length === 0 && offenGeprueft > 50, davor.slice(0, 5).join(" | "));
 }
 
 // =========================================================================
@@ -615,6 +761,16 @@ abschnitt("Z10 Formen aus dem Kataster");
     const r = zeichne(loch, stil, l), g = gruppeText(r.svg, rest.id);
     pruefe(`Rest-Rasen mit ${rest.form.reduce((s, v) => s + v.length - 1, 0)} Löchern, ${stil}: gezeichnet ohne Fehler, gefüllt nach der Gerade-Ungerade-Regel`, g && wohlgeformt(r.svg) === "" && ohneZahlenfehler(r.svg) && (stil === "skizze" || g.includes('fill-rule="evenodd"')));
   }
+  // Prüfung D: „Rest-Rasen umrandet auch seine Löcher“ bestand alle
+  // Prüfungen. Seine Löcher sind die Flächen, die darauf liegen – die haben
+  // ihren eigenen Rand. In „Sauber“ ist der Rand ein Pfad: so viele Ringe
+  // („M“), wie der Rest-Rasen Außenringe hat – keiner je Loch.
+  for (const [lname, plan] of [["Lochweg 1", loch], ["Hofweg 2", pd.planAusGarten(GAERTEN["Hofweg 2 (zwei Flurstücke, Rest-Rasen)"])]]) {
+    const rr = plan.objekte.find((o) => o.rest), g = gruppeText(zeichne(plan, "sauber", l).svg, rr.id);
+    const raender = [...g.matchAll(/<path d="([^"]*)" fill="none" stroke="#3e3b37"/g)].map((m) => (m[1].match(/M/g) || []).length);
+    const loecher = rr.form.reduce((n, v) => n + v.length - 1, 0);
+    pruefe(`${lname}: der Rand des Rest-Rasens läuft nur außen – ${rr.form.length} Außenring(e), kein Rand um seine ${loecher} Löcher`, raender.length === 1 && raender[0] === rr.form.length && loecher > 0, `Ränder: ${JSON.stringify(raender)}`);
+  }
   const kreuz = neuerPlan("Kreuzweg 2 (über Kreuz)").objekte.find((o) => o.id === "kreuz");
   pruefe("über Kreuz: in zwei Schleifen zerlegt, beide gefüllt (Sauber: zwei Ringe in einem Pfad)", kreuz.form.length === 2 && (gruppeText(zeichne(neuerPlan("Kreuzweg 2 (über Kreuz)"), "sauber", l).svg, "kreuz").match(/<path d="M[^"]*Z[^"]*M[^"]*Z"/) || []).length >= 1);
   const haeuser = pd.planAusGarten(hausGarten);
@@ -657,6 +813,24 @@ abschnitt("Z11 Rechenzeit (Node)");
   pruefe(`riesig (200 m × 200 m, 1000 Objekte), eingepasst wie am iPhone 13 (${z(sk.r.ansicht.s, 2)} px/m): Skizze höchstens 800 ms`, sk.ms <= 800, `${z(sk.ms, 0)} ms (langsamster ${z(sk.max, 0)} ms)`);
   pruefe("… Sauber höchstens 600 ms", sa.ms <= 600, `${z(sa.ms, 0)} ms (langsamster ${z(sa.max, 0)} ms)`);
   pruefe("… SVG höchstens 1,5 MB", sk.r.svg.length <= 1.5 * 1024 * 1024 && sa.r.svg.length <= 1.5 * 1024 * 1024, `Skizze ${z(sk.r.svg.length / 1024, 0)} KB, Sauber ${z(sa.r.svg.length / 1024, 0)} KB`);
+  // Prüfung D: Zwei- bis vierfach gezoomt ist fast noch der ganze riesige
+  // Garten im Bild – das SVG wuchs dort auf bis 1,75 MB. Jetzt zeichnet der
+  // Stift die Kronen sparsamer, solange sehr viele Objekte im Bild stehen
+  // („dicht“). Geprüft: iPhone 13 (wie oben), 1- bis 8-fach gezoomt um die
+  // Mitte, beide Stile.
+  const r13 = rahmenVon(l13), cx13 = (r13.x1 + r13.x2) / 2, cy13 = (r13.y1 + r13.y2) / 2;
+  const fitR = pb.eingepassteAnsicht(riesig, l13);
+  const groesste = {};
+  for (const stil of pb.STILE) {
+    groesste[stil] = { kb: 0 };
+    for (const f of [1, 1.5, 2, 2.25, 2.5, 3, 3.5, 4, 4.5, 5, 6, 8]) {
+      const r = zeichne(structuredClone(riesig), stil, l13, { ansicht: { s: fitR.s * f, ox: cx13 - (cx13 - fitR.ox) * f, oy: cy13 - (cy13 - fitR.oy) * f } });
+      if (r.svg.length / 1024 > groesste[stil].kb) groesste[stil] = { kb: r.svg.length / 1024, f, dicht: r.dicht, n: r.objekte.length };
+    }
+  }
+  pruefe("riesig am iPhone 13, 1- bis 8-fach gezoomt: SVG höchstens 1,5 MB – auch, solange fast der ganze Garten im Bild ist", pb.STILE.every((st) => groesste[st].kb <= 1.5 * 1024), pb.STILE.map((st) => `${st} höchstens ${z(groesste[st].kb, 0)} KB (${groesste[st].f}-fach, ${groesste[st].n} Objekte, dicht ${groesste[st].dicht})`).join("; "));
+  const locker = zeichne(neuerPlan("Probeweg 5 (Beispielgarten)"), "skizze", LAGEN["iPhone 13"]);
+  pruefe("… „dicht“ gilt nur bei sehr vielen Objekten: der Beispielgarten nie, der riesige eingepasst schon", !locker.dicht && sk.r.dicht === true);
   // Verschieben im gleichen Maßstab (Nachzeichnen während des Ziehens):
   // die Gruppen kommen aus dem Zwischenspeicher, die Etiketten wandern mit
   const plan = pd.planAusGarten(GROSS["groß (300 Objekte)"]), fit = pb.eingepassteAnsicht(plan, l13);
@@ -772,6 +946,61 @@ abschnitt("Z12 Datenfarben: Farbe oder Kennung verschieden");
   }
   pruefe("eigenes Symbol der Überdachung: gestrichelter Rand und Schraffur in einer Richtung, ohne Kreuz und Pfosten (Plan und Legende, beide Stile)", ue.every((g) => /stroke-dasharray/.test(g) && g.includes("pb-m-schraffur-einfach") && !g.includes("pb-m-kreuz") && !g.includes("pb-m-pfosten") && !g.includes("<circle")));
   pruefe("… der Carport behält Kreuz und Pfosten", ca.every((g) => g.includes("pb-m-kreuz") && g.includes("pb-m-pfosten") && (g.match(/<circle/g) || []).length >= 4));
+
+  // --- Prüfung D: Die Kennung auch dort, wo man den Plan wirklich sieht ----
+  // Bisher nur bei 14 px/m geprüft. Am Handy eingepasst sind es etwa 9 px/m
+  // (dort fehlten der Terrasse die Fugen – in der Legende standen sie),
+  // bei großen Grundstücken 2 px/m. Dazu Gartenhaus und Gewächshaus, die kein
+  // Rechteck sind (L-Form, Trapez – bisher bei jedem Maßstab ohne Merkmal;
+  // das Gartenhaus war dann „mittel“ #a28f8b gefüllt, eine Farbe, die diese
+  // Prüfung nicht kannte). Geprüft: Je zwei Einträge, deren Farben sich in
+  // einer der 8 Sichten weniger als ΔE00 10 unterscheiden, haben
+  // verschiedene GEZEICHNETE Merkmale.
+  const eckig = roh("g-eckig", "Winkelweg 9", B.R(0, 0, 34, 12), [
+    { id: "gartenhaus-l", typ: "gartenhaus", art: "flaeche", coords: M.ring([[2, 2], [8, 2], [8, 5], [5, 5], [5, 9], [2, 9]]) },
+    { id: "gewaechshaus-l", typ: "gewaechshaus", art: "flaeche", coords: M.ring([[12, 2], [18, 2], [18, 5], [15, 5], [15, 9], [12, 9]]) },
+    { id: "gartenhaus-trapez", typ: "gartenhaus", art: "flaeche", coords: M.ring([[22, 2], [30, 2], [28, 8], [24, 8]]) },
+  ]);
+  const merkmaleIn = (svg, id) => [...new Set([...(gruppeText(svg, id) || "").matchAll(/class="pb-m-([a-z-]+)"/g)].map((m) => m[1]))].sort().join("+");
+  const mittel = { typ: "gartenhaus (Farbe mittel)", kennung: pb.PLAN_TYPEN.gartenhaus.kennung, grundton: hex(pb.PLAN_TYPEN.gartenhaus.mittel), sauber: mische(pb.PLAN_TYPEN.gartenhaus.mittel, papier, pb.PLAN_TYPEN.gartenhaus.sauberDeckkraft) };
+  const nachTyp = (typ) => farben.find((f) => f.typ === typ);
+  const eintraegeD = [...farben, mittel, { ...nachTyp("gartenhaus"), typ: "gartenhaus (L-Form)" }, { ...nachTyp("gartenhaus"), typ: "gartenhaus (Trapez)" }, { ...nachTyp("gewaechshaus"), typ: "gewaechshaus (L-Form)" }];
+  const dMinVon = (p, q) => Math.min(...["grundton", "sauber"].flatMap((fa) => Object.keys(MACHADO).map((art) => de2000(lab(sicht(p[fa], art)), lab(sicht(q[fa], art))))));
+  const grundtyp = (typ) => typ.split(" ")[0];
+  const lageD = { breite: 1000, hoehe: 700, frei: { links: 0, rechts: 0, oben: 0, unten: 0 } };
+  const unterZ13 = new Set(["weg", "rasen"]); // unter 3 px/m ohne Splitt und Halme (Bauplan Z13)
+  for (const sp of [9, 2]) {
+    const fehlen = [], gleich = [];
+    for (const stil of pb.STILE) {
+      const rm = zeichne(pd.planAusGarten(musterGarten), stil, lageD, { ansicht: { s: sp, ox: 500 - 20 * sp, oy: 350 + 15 * sp } });
+      const re = zeichne(pd.planAusGarten(eckig), stil, lageD, { ansicht: { s: sp, ox: 500 - 17 * sp, oy: 350 + 6 * sp } });
+      const gez = Object.fromEntries(Object.keys(pb.PLAN_TYPEN).map((typ) => [typ, merkmaleIn(rm.svg, typ)]));
+      gez.offen = merkmaleIn(rm.svg, "offen");
+      gez["gartenhaus (Farbe mittel)"] = gez.gartenhaus;
+      gez["gartenhaus (L-Form)"] = merkmaleIn(re.svg, "gartenhaus-l");
+      gez["gartenhaus (Trapez)"] = merkmaleIn(re.svg, "gartenhaus-trapez");
+      gez["gewaechshaus (L-Form)"] = merkmaleIn(re.svg, "gewaechshaus-l");
+      // gezeichnet? bei 9 px/m jedes Merkmal, bei 2 px/m mindestens eins
+      for (const [typ, t] of Object.entries(pb.PLAN_TYPEN)) {
+        const da = gez[typ].split("+").filter(Boolean);
+        if (sp >= 9 ? !t.merkmale.every((m) => da.includes(m)) : !da.length && !unterZ13.has(typ)) fehlen.push(`${typ} (${stil}): ${gez[typ] || "nichts"}`);
+      }
+      for (const typ of ["gartenhaus (L-Form)", "gartenhaus (Trapez)"]) if (gez[typ] !== "satteldach") fehlen.push(`${typ} (${stil}): ${gez[typ] || "nichts"}`);
+      if (gez["gewaechshaus (L-Form)"] !== "sprossen") fehlen.push(`gewaechshaus (L-Form) (${stil}): ${gez["gewaechshaus (L-Form)"] || "nichts"}`);
+      if (!gez.terrasse.includes("platten")) fehlen.push(`terrasse (${stil}): keine Fugen`);
+      for (let i = 0; i < eintraegeD.length; i++) {
+        for (let j = i + 1; j < eintraegeD.length; j++) {
+          const p = eintraegeD[i], q = eintraegeD[j];
+          if (grundtyp(p.typ) === grundtyp(q.typ)) continue; // derselbe Typ
+          if (sp < 3 && unterZ13.has(p.typ) && unterZ13.has(q.typ)) continue; // Bauplan Z13 (siehe d-behebung.md)
+          const d = dMinVon(p, q);
+          if (d < 10 && gez[p.typ] === gez[q.typ]) gleich.push(`${p.typ}/${q.typ} (${stil}, ΔE00 ${z(d)}): beide ${gez[p.typ] || "ohne Merkmal"}`);
+        }
+      }
+    }
+    pruefe(`bei ${sp} px/m ${sp >= 9 ? "(am Handy eingepasst): jedes Merkmal jedes Typs gezeichnet" : "(großes Grundstück): jeder Typ mit mindestens einem Merkmal (außer Weg und Rasen: Bauplan Z13)"}; Terrasse mit Fugen; Gartenhaus in L-Form und als Trapez mit Satteldach, Gewächshaus in L-Form mit Sprossen – beide Stile`, fehlen.length === 0, fehlen.join(" | "));
+    pruefe(`… je zwei Einträge mit ähnlicher Farbe (ΔE00 < 10 in einer Sicht, auch „mittel“ des Gartenhauses und die eckigen Formen) haben bei ${sp} px/m verschiedene gezeichnete Merkmale`, gleich.length === 0, gleich.join(" | "));
+  }
 }
 
 // =========================================================================

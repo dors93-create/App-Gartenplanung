@@ -1,0 +1,15 @@
+ 1.51 px/m:  480 ms, SVG  1150 KB, 1000 Objekte, vereinfacht true
+ 2.00 px/m:  520 ms, SVG  1361 KB, 1000 Objekte, vereinfacht true
+ 2.50 px/m:  546 ms, SVG  1550 KB, 1000 Objekte, vereinfacht true
+ 2.99 px/m:  468 ms, SVG  1726 KB, 1000 Objekte, vereinfacht true
+ 3.00 px/m:  532 ms, SVG  1749 KB, 1000 Objekte, vereinfacht false
+ 3.50 px/m:  460 ms, SVG  1753 KB, 881 Objekte, vereinfacht false
+ 4.00 px/m:  513 ms, SVG  1739 KB, 768 Objekte, vereinfacht false
+ 4.54 px/m:  417 ms, SVG  1738 KB, 686 Objekte, vereinfacht false
+ 5.00 px/m:  454 ms, SVG  1737 KB, 632 Objekte, vereinfacht false
+ 6.00 px/m:  347 ms, SVG  1558 KB, 490 Objekte, vereinfacht false
+ 7.00 px/m:  286 ms, SVG  1467 KB, 386 Objekte, vereinfacht false
+ 8.00 px/m:  289 ms, SVG  1344 KB, 312 Objekte, vereinfacht false
+10.00 px/m:  209 ms, SVG  1165 KB, 218 Objekte, vereinfacht false
+12.00 px/m:  179 ms, SVG  1095 KB, 171 Objekte, vereinfacht false
+größtes SVG 1753 KB bei 3.50 px/m; längste Rechenzeit 546 ms bei 2.50 px/m (Bauplan Z11 nur eingepasst: ≤ 1,5 MB = 1536 KB, Skizze ≤ 800 ms)

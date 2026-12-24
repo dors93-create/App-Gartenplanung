@@ -1,0 +1,36 @@
+Steckbrief beispiel-1: Haus – Fläche: 110 m² Herkunft: aus dem Kataster (Stand 15.10.2024) Im Kataster: Wohnhaus
+Steckbrief beispiel-2: Garage – Fläche: 33 m² Herkunft: aus dem Kataster (Stand 15.10.2024) Im Kataster: Gebäude zum Parken
+Steckbrief beispiel-3: Einfahrt (Stellplatz) – Fläche: 39 m² Herkunft: selbst eingezeichnet
+Steckbrief beispiel-4: Hauszugang (Weg) – Fläche: 7 m² Herkunft: selbst eingezeichnet
+Steckbrief beispiel-5: Terrasse – Fläche: 45 m² Herkunft: selbst eingezeichnet
+Steckbrief beispiel-6: Überdachung – Fläche: 16 m² Herkunft: selbst eingezeichnet
+Steckbrief beispiel-7: Kräuterbeet (Beet) – Fläche: 6 m² Herkunft: selbst eingezeichnet
+Steckbrief beispiel-8: Rasen – Fläche: 384 m² Herkunft: selbst eingezeichnet
+Steckbrief beispiel-9: Rasen – Fläche: 70 m² Herkunft: selbst eingezeichnet
+Steckbrief beispiel-10: Gartenweg (Weg) – Fläche: 18 m² Herkunft: selbst eingezeichnet
+Steckbrief beispiel-11: Gartenhaus – Fläche: 18 m² Höhe (Dach): etwa 2,6 m Herkunft: aus dem Höhenmodell (Stand 29.06.2024)
+Steckbrief beispiel-12: Gewächshaus – Fläche: 9 m² Herkunft: selbst eingezeichnet
+Steckbrief beispiel-13: Gemüsebeet (Beet) – Fläche: 32 m² Herkunft: selbst eingezeichnet
+Steckbrief beispiel-14: Staudenbeet (Beet) – Fläche: 14 m² Herkunft: selbst eingezeichnet
+Steckbrief beispiel-15: Gartenteich (Pool) – Fläche: 14 m² Herkunft: selbst eingezeichnet
+Steckbrief beispiel-16: Apfelbaum (Baum) – Krone: Ø 5 m Herkunft: selbst eingezeichnet
+Steckbrief beispiel-17: Baum – Krone: Ø 5,2 m Höhe: etwa 9,5 m Herkunft: aus dem Höhenmodell (Stand 29.06.2024)
+Steckbrief beispiel-18: Nachbarbaum – Krone: Ø 7,2 m Höhe: etwa 12 m Der Stamm steht beim Nachbarn, die Krone ragt herein. Herkunft: aus dem Höhenmodell (Stand 29.06.2024)
+Steckbrief beispiel-19: Nachbarbaum – Krone: Ø 6 m Höhe: etwa 8 m Der Stamm steht beim Nachbarn, die Krone ragt herein. Herkunft: aus dem Höhenmodell (Stand 29.06.2024)
+Steckbrief beispiel-20: Hecke – Länge: 21 m Höhe: etwa 1,8 m Breite: 0,9 m Herkunft: aus dem Höhenmodell (Stand 29.06.2024)
+Steckbrief beispiel-21: Ligusterhecke (Hecke) – Länge: 5,7 m Höhe: 1 m Breite: 0,6 m Herkunft: selbst eingezeichnet
+Steckbrief beispiel-22: Zaun – Länge: 24,6 m Herkunft: selbst eingezeichnet
+Steckbrief beispiel-23: Zaun – Länge: 21,6 m Herkunft: selbst eingezeichnet
+Steckbrief offen: Noch offen – Fläche: 141 m² Hier ist noch nichts eingezeichnet.
+Garten beispiel: {"titel":"Probeweg 5","unterzeile":"Bestandsplan · 836 m² · 17 % noch offen","hinweis":null,"fuss":["Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026"],"leer":null,"planName":"Bestandsplan Probeweg 5: 23 Objekte, 836 m²"}
+Garten leer: {"titel":"Probeweg 7","unterzeile":"Bestandsplan · 540 m² · noch leer","hinweis":null,"fuss":["Grundstück 540 m² · geändert am 18.12.2026"],"leer":"Noch nichts eingezeichnet.Weiter planen","planName":"Bestandsplan Probeweg 7: noch leer, 540 m²"}
+Garten vorschlaege: {"titel":"Probeweg 13","unterzeile":"Bestandsplan · 720 m² · 37 % noch offen","hinweis":"4 Vorschläge noch nicht geprüft – nicht im Plan.Prüfen","fuss":["Grundstück 720 m² · geändert am 23.12.2026"],"leer":null,"planName":"Bestandsplan Probeweg 13: 5 Objekte, 720 m²"}
+Garten fern: {"titel":"Fernweg 1","unterzeile":"Bestandsplan · 600 m² · 96 % noch offen","hinweis":null,"fuss":["Grundstück 600 m² · geändert am 20.12.2026","3 Objekte liegen weit außerhalb des Grundstücks und sind nicht gezeichnet."],"leer":null,"planName":"Bestandsplan Fernweg 1: 1 Objekt, 600 m²"}
+Garten kaputt: {"titel":"Fernweg 1","unterzeile":"Bestandsplan · 600 m² · 96 % noch offen","hinweis":null,"fuss":["Grundstück 600 m² · geändert am 20.12.2026","2 Objekte ließen sich nicht zeichnen."],"leer":null,"planName":"Bestandsplan Fernweg 1: 1 Objekt, 600 m²"}
+Garten hof: {"titel":"Hofweg 2","unterzeile":"Bestandsplan · 8.094 m²","hinweis":null,"fuss":["Grundstück 8.094 m² (amtlich 8.108 m²) · geändert am 15.12.2026"],"leer":null,"planName":"Bestandsplan Hofweg 2: 37 Objekte, 8.094 m²"}
+iPhone SE, leerer Garten: Karte {"l":24,"o":202,"r":296,"u":315} – überdeckt nichts
+iPhone 13, leerer Garten: Karte {"l":45,"o":340,"r":345,"u":453} – überdeckt nichts
+iPhone SE quer, leerer Garten: Karte {"l":143,"o":103,"r":443,"u":216} – überdeckt Unterzeile
+iPhone 13 quer, leerer Garten: Karte {"l":312,"o":138,"r":612,"u":251} – überdeckt nichts
+Fenster 800 × 500, leerer Garten: Karte {"l":290,"o":193,"r":590,"u":306} – überdeckt nichts
+Rechner 1280 × 800, leerer Garten: Karte {"l":348,"o":348,"r":648,"u":461} – überdeckt nichts

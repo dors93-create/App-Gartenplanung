@@ -126,6 +126,8 @@ const FARBE = Object.freeze({
 //   merkmale        die Teile der Kennung, wie sie im SVG stehen: Jedes
 //                   Merkmal ist eine Gruppe <g class="pb-m-…"> (so lässt
 //                   sich prüfen, dass die Kennung wirklich gezeichnet ist)
+//   merkmaleAndereForm  (nur Gartenhaus) die Merkmale, wenn die Fläche kein
+//                   (fast) Rechteck ist – Satteldach statt Walmdach
 // Die Farben sind Farben für Daten (wie die Farben der Flächenbilanz):
 // nur gemeinsam und geprüft ändern (tests/planblatt.test.mjs, Z12). Text
 // trägt nie eine dieser Farben.
@@ -140,7 +142,7 @@ export const PLAN_TYPEN = tiefGefroren({
   ueberdachung: { symbol: "ueberdachung", hell: "#cbc5bb", dunkel: "#857d70", sauberDeckkraft: 0.55,
     kennung: "Fläche, gestrichelter Rand, Schraffur in einer Richtung", merkmale: ["rand-gestrichelt", "schraffur-einfach"] },
   gartenhaus: { symbol: "gartenhaus", hell: "#c2b7b1", dunkel: "#7d6560", mittel: "#a28f8b", sauberDeckkraft: 0.75,
-    kennung: "Fläche, Walmdach", merkmale: ["walmdach"] },
+    kennung: "Fläche, Walmdach (andere Formen: Satteldach)", merkmale: ["walmdach"], merkmaleAndereForm: ["satteldach"] },
   gewaechshaus: { symbol: "gewaechshaus", hell: "#a9d6cf", dunkel: "#4f8f86", sauberDeckkraft: 0.7,
     kennung: "Fläche, Sprossen und First", merkmale: ["sprossen"] },
   stellplatz: { symbol: "pflaster", hell: "#bfc2c6", dunkel: "#80858d", sauberDeckkraft: 0.75,
@@ -283,12 +285,23 @@ const merkmal = (name, inhalt) => (inhalt ? `<g class="pb-m-${name}">${inhalt}</
 
 // -------------------------------------------------------------------------
 // Textbreite ohne Browser: aus der Tabelle in schriftmasse.js (gemessen mit
-// den Schriftdateien der App). Ein Emoji (auch eine Flagge, eine Familie
-// oder ein Daumen mit Hautfarbe – je ein ganzes Zeichen) zählt 1,2
-// Schriftgrößen; ein anderes Zeichen, das der Schrift fehlt (etwa „⌀“),
-// wird wie ein etwas breites „o“ geschätzt. Ein kleiner Zuschlag (3 %)
-// deckt Rundungen ab. So setzen Test (Node) und App (Browser) die Etiketten
-// gleich.
+// den Schriftdateien der App – Latein mit Umlauten und Akzenten, dazu
+// Kyrillisch). Was nicht in der Tabelle steht, kommt im Browser aus einer
+// anderen Schrift und wird geschätzt – lieber etwas zu breit als zu schmal:
+// Ein zu breit geschätztes Etikett bleibt höchstens weg, ein zu schmal
+// geschätztes überdeckte im Browser ein anderes. Gemessen in Chromium
+// (Prüfung D: werkstatt3/d-behebung/skripte/emoji-breite.mjs):
+//   - ein Emoji – auch eine Flagge, eine Familie, ein Daumen mit Hautfarbe
+//     oder eine Ziffer im Kästchen wie „1️⃣“ (je ein ganzes Zeichen) –
+//     1,248 Schriftgrößen: geschätzt EMOJI_BREITE = 1,25
+//   - ein Zeichen der breiten ostasiatischen Schriften (Chinesisch,
+//     Japanisch, Koreanisch) 1,0 bis 1,02: geschätzt BREIT_BREITE = 1,05
+//   - ein anderes fehlendes Zeichen (Griechisch, Arabisch, Hebräisch,
+//     Thai, „⌀“ …) 0,49 bis 0,73: geschätzt ERSATZ_BREITE = 0,75 (oder ein
+//     etwas breites „o“ der Schrift, wenn das breiter ist)
+//   - mehrere Zeichen, die zu einem verschmelzen (Hindi „गु“), 1
+// Ein kleiner Zuschlag (3 %) deckt Rundungen ab. So setzen Test (Node) und
+// App (Browser) die Etiketten gleich.
 // -------------------------------------------------------------------------
 const BREITEN_TABELLE = {};
 for (const [schnitt, { zeichen, breiten }] of Object.entries(BREITEN)) {
@@ -296,8 +309,13 @@ for (const [schnitt, { zeichen, breiten }] of Object.entries(BREITEN)) {
   Array.from(zeichen).forEach((z, i) => karte.set(z, breiten[i]));
   BREITEN_TABELLE[schnitt] = karte;
 }
-const istEmoji = (z) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(z);
-export const EMOJI_BREITE = 1.2; // in Schriftgrößen
+// Ein Emoji: ein Bildzeichen, eine Flagge – oder ein Zeichen, das mit
+// U+FE0F (als Bild zeigen) oder U+20E3 (im Kästchen) zum Emoji wird („1️⃣“)
+const istEmoji = (z) => /\p{Extended_Pictographic}|\p{Regional_Indicator}|\uFE0F|\u20E3/u.test(z);
+const istBreit = (z) => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303F\uFF01-\uFF60\uFFE0-\uFFE6]/u.test(z);
+export const EMOJI_BREITE = 1.25; // in Schriftgrößen
+export const BREIT_BREITE = 1.05;
+export const ERSATZ_BREITE = 0.75;
 // Breite eines Textes in Bildpunkten: stil „skizze“ (Caveat) oder
 // „sauber“ (Geist), [Größe in px, Gewicht].
 export function textBreite(text, stil, [groesse, gewicht] = []) {
@@ -306,12 +324,13 @@ export function textBreite(text, stil, [groesse, gewicht] = []) {
   const w = Number.isFinite(gewicht) ? gewicht : sch.etikett[1];
   const nah = sch.gewichte.reduce((best, x) => (Math.abs(x - w) < Math.abs(best - w) ? x : best));
   const tabelle = BREITEN_TABELLE[sch.masse + nah];
-  const ersatz = (tabelle.get("o") || 500) * 1.15;
+  const ersatz = Math.max((tabelle.get("o") || 500) * 1.15, ERSATZ_BREITE * 1000);
   let summe = 0;
   for (const z of ganzeZeichen(String(text).normalize("NFC"))) {
     const breite = tabelle.get(z);
     if (breite !== undefined) summe += breite;
     else if (istEmoji(z)) summe += EMOJI_BREITE * 1000;
+    else if (istBreit(z)) summe += BREIT_BREITE * 1000;
     else summe += z.length > 1 ? 1000 : ersatz;
   }
   return (summe / 1000) * g * 1.03;
@@ -960,13 +979,17 @@ function symbolBeet(g, z, t) {
 }
 
 // Fugen einer Terrasse: Platten 80 × 40 cm im Läuferverband, ausgerichtet an
-// der längsten Kante. Erst ab einer Größe, in der man sie auseinanderhält.
+// der längsten Kante. Die Fugen sind das Merkmal der Terrasse (ihre Farbe
+// liegt nah an Weg und Rasen) – sie stehen darum bei jedem Maßstab da: Eine
+// Plattenreihe ist im Bild mindestens 4,5 Bildpunkte hoch (sonst liefen die
+// Fugen zu einer Fläche zusammen). Bei kleinem Maßstab ist das Fugenbild
+// darum gröber als die echten Platten – wie in der Legende ein Zeichen für
+// „Platten“, kein Verlegeplan.
 // Das Muster steht in der Gruppe des Objekts selbst (mit einer Kennung aus
 // der Kennung des Objekts) – so bleibt jede Gruppe für sich gleich, egal
 // welche anderen Objekte gerade im Bild sind.
 function fugenMuster(g, z, t) {
-  const b = 0.8 * z.s, h = 0.4 * z.s;
-  if (h < 4.5) return null;
+  const h = Math.max(0.4 * z.s, 4.5), b = 2 * h;
   const ring = aussenRingeVon(g)[0];
   let best = -1, winkel = 0, start = ring[0];
   for (let i = 0; i < ring.length; i++) {
@@ -985,7 +1008,7 @@ function symbolPlatten(g, z, t) {
   svg += s.form(g.ringe, { fuellung: t.hell, deckkraft: 0.5, winkel: -50, abstand: 3.6, gewicht: 1.2, rau: 1.3, seed: z.n(), sauberDeckkraft: t.sauberDeckkraft });
   svg += s.form(g.ringe, { fuellung: t.grau, deckkraft: 0.26, winkel: 36, abstand: 6.5, gewicht: 1, rau: 1.3, seed: z.n(), sauberDeckkraft: 0 });
   const fugen = fugenMuster(g, z, t);
-  if (fugen) svg += merkmal("platten", fugen.def + s.muster(g.ringe, fugen.id));
+  svg += merkmal("platten", fugen.def + s.muster(g.ringe, fugen.id));
   svg += s.form(g.ringe, { strich: FARBE.graphit, staerke: 1, strichDeckkraft: 0.65, rau: 0.8, seed: z.n() });
   return svg;
 }
@@ -1085,6 +1108,35 @@ function symbolUeberdachung(g, z, t) {
   return svg;
 }
 
+// Das Rechteck um eine Form, ausgerichtet an ihrer längsten Kante:
+// [p0, p1, p2, p3] im Umlauf, p0–p1 ist eine lange Seite. (Für Gartenhaus
+// und Gewächshaus, die kein Rechteck sind: Ihr Dach bzw. ihre Sprossen
+// werden im Rechteck um sie gezeichnet und auf ihre Form zugeschnitten.)
+function rechteckUm(ringe) {
+  let best = -1, winkel = 0;
+  for (const r of ringe) {
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i], b = r[(i + 1) % r.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (l > best) [best, winkel] = [l, Math.atan2(b[1] - a[1], b[0] - a[0])];
+    }
+  }
+  const c = Math.cos(winkel), s = Math.sin(winkel);
+  let u1 = Infinity, u2 = -Infinity, v1 = Infinity, v2 = -Infinity;
+  for (const [x, y] of ringe.flat()) {
+    const u = x * c + y * s, v = -x * s + y * c;
+    u1 = Math.min(u1, u); u2 = Math.max(u2, u); v1 = Math.min(v1, v); v2 = Math.max(v2, v);
+  }
+  const zurueck = (u, v) => [u * c - v * s, u * s + v * c];
+  const ecken = [zurueck(u1, v1), zurueck(u2, v1), zurueck(u2, v2), zurueck(u1, v2)];
+  return u2 - u1 >= v2 - v1 ? ecken : [ecken[1], ecken[2], ecken[3], ecken[0]];
+}
+// Inhalt auf die Form eines Objekts zuschneiden (eine eigene Kennung aus der
+// Kennung des Objekts, wie bei den Fugen der Terrasse)
+function zugeschnitten(g, z, name, inhalt) {
+  const id = `${z.praefix}-${name}-${idTeil(g.o.id)}`;
+  return `<defs><clipPath id="${id}"><path d="${pfadAus(g.ringe)}" clip-rule="evenodd"/></clipPath></defs><g clip-path="url(#${id})">${inhalt}</g>`;
+}
+
 // Walmdach eines rechteckigen Gartenhauses: First in der langen Richtung,
 // vier Dachflächen, verschieden hell (Licht von rechts oben).
 function walmdach(ring, t) {
@@ -1100,42 +1152,56 @@ function walmdach(ring, t) {
   });
   return { flaechen, grate: [[r0, r1], [p0, r0], [p3, r0], [p1, r1], [p2, r1]] };
 }
+// Satteldach eines Gartenhauses, das kein Rechteck ist (L-Form, Trapez …):
+// First in der langen Richtung des Rechtecks um die Form, zwei Dachflächen
+// (hell und dunkel). Gezeichnet im Rechteck und auf die Form zugeschnitten
+// – kein Walmdach (das gehört nur zu Rechtecken), aber auch keine leere
+// Fläche: Sonst sähe ein eckiges Gartenhaus aus wie ein Haus oder ein Weg
+// (die Farben liegen nah beieinander).
+function satteldach([p0, p1, p2, p3], t) {
+  const m0 = [(p0[0] + p3[0]) / 2, (p0[1] + p3[1]) / 2], m1 = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+  // Die erste Hälfte ist hell, wenn sie zum Licht (rechts oben) zeigt –
+  // die andere ist dann die dunkle (und umgekehrt).
+  const erste = mitteVon([p0, p1, m1, m0]), c = mitteVon([p0, p1, p2, p3]);
+  const ersteHell = erste[0] - c[0] - (erste[1] - c[1]) >= 0;
+  const flaeche = (ring, hell) => ({ ring, farbe: hell ? t.hell : t.dunkel, deckkraft: hell ? 0.52 : 0.62, winkel: hell ? -40 : 50 });
+  return { flaechen: [flaeche([p0, p1, m1, m0], ersteHell), flaeche([m0, m1, p2, p3], !ersteHell)], grate: [[m0, m1]] };
+}
 function symbolGartenhaus(g, z, t) {
   const { stift: s } = z;
   let svg = s.aussparung(g.ringe);
   const ring = g.ringe.length === 1 ? g.ringe[0] : null;
-  const dach = ring && istFastRechteck(ring) ? walmdach(ring, t) : null;
-  if (dach) {
-    let teile = "";
-    for (const f of dach.flaechen) teile += s.form([f.ring], { fuellung: f.farbe, deckkraft: f.deckkraft, winkel: f.winkel, abstand: 2.5, gewicht: 1.2, rau: 0.9, seed: z.n(), sauberDeckkraft: f.deckkraft + 0.15 });
-    for (const grat of dach.grate) teile += s.linie(grat, { strich: FARBE.dachLinie, staerke: 1.1, strichDeckkraft: 0.85, rau: 0.5, seed: z.n() });
-    svg += merkmal("walmdach", teile);
-  } else {
-    svg += s.form(g.ringe, { fuellung: t.mittel, deckkraft: 0.6, winkel: -40, abstand: 2.6, gewicht: 1.2, rau: 0.9, seed: z.n(), sauberDeckkraft: t.sauberDeckkraft });
-  }
+  const rechteckig = !!ring && istFastRechteck(ring);
+  const dach = rechteckig ? walmdach(ring, t) : satteldach(rechteckUm(aussenRingeVon(g)), t);
+  let teile = "";
+  for (const f of dach.flaechen) teile += s.form([f.ring], { fuellung: f.farbe, deckkraft: f.deckkraft, winkel: f.winkel, abstand: 2.5, gewicht: 1.2, rau: 0.9, seed: z.n(), sauberDeckkraft: f.deckkraft + 0.15 });
+  for (const grat of dach.grate) teile += s.linie(grat, { strich: FARBE.dachLinie, staerke: 1.1, strichDeckkraft: 0.85, rau: 0.5, seed: z.n() });
+  svg += rechteckig ? merkmal("walmdach", teile) : merkmal("satteldach", zugeschnitten(g, z, "dach", teile));
   svg += s.form(g.ringe, { strich: FARBE.dachLinie, staerke: 1.5, strichDeckkraft: 0.9, rau: 0.7, seed: z.n() });
   return svg;
 }
 
-// Gewächshaus: Glas (hell) mit Scheiben quer zur langen Seite und First
+// Gewächshaus: Glas (hell) mit Scheiben quer zur langen Seite und First.
+// Ist es kein Rechteck, stehen die Sprossen im Rechteck um seine Form und
+// sind auf sie zugeschnitten (sonst hätte es kein Merkmal).
 function symbolGewaechshaus(g, z, t) {
   const { stift: s, s: m } = z;
   let svg = s.aussparung(g.ringe);
   svg += s.form(g.ringe, { fuellung: t.hell, deckkraft: 0.55, winkel: 20, abstand: 4, gewicht: 1, rau: 0.9, seed: z.n(), sauberDeckkraft: t.sauberDeckkraft });
   const ring = g.ringe.length === 1 ? g.ringe[0] : null;
-  if (ring && istFastRechteck(ring)) {
-    let [p0, p1, p2, p3] = ring;
-    if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < Math.hypot(p2[0] - p1[0], p2[1] - p1[1])) [p0, p1, p2, p3] = [p1, p2, p3, p0];
-    const lang = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), zahl = Math.max(1, Math.round(lang / Math.max(6, 0.8 * m)));
-    let d = "";
-    for (let i = 1; i < zahl; i++) {
-      const q = i / zahl, a = [p0[0] + (p1[0] - p0[0]) * q, p0[1] + (p1[1] - p0[1]) * q], b = [p3[0] + (p2[0] - p3[0]) * q, p3[1] + (p2[1] - p3[1]) * q];
-      d += `M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}`;
-    }
-    const m1 = [(p0[0] + p3[0]) / 2, (p0[1] + p3[1]) / 2], m2 = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
-    svg += merkmal("sprossen", (d ? `<path d="${d}" fill="none" stroke="${t.dunkel}" stroke-width="0.7" stroke-opacity="0.6"/>` : "") +
-      s.linie([m1, m2], { strich: t.dunkel, staerke: 1, strichDeckkraft: 0.8, rau: 0.5, seed: z.n() }));
+  const rechteckig = !!ring && istFastRechteck(ring);
+  let [p0, p1, p2, p3] = rechteckig ? ring : rechteckUm(aussenRingeVon(g));
+  if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < Math.hypot(p2[0] - p1[0], p2[1] - p1[1])) [p0, p1, p2, p3] = [p1, p2, p3, p0];
+  const lang = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), zahl = Math.max(1, Math.round(lang / Math.max(6, 0.8 * m)));
+  let d = "";
+  for (let i = 1; i < zahl; i++) {
+    const q = i / zahl, a = [p0[0] + (p1[0] - p0[0]) * q, p0[1] + (p1[1] - p0[1]) * q], b = [p3[0] + (p2[0] - p3[0]) * q, p3[1] + (p2[1] - p3[1]) * q];
+    d += `M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}`;
   }
+  const m1 = [(p0[0] + p3[0]) / 2, (p0[1] + p3[1]) / 2], m2 = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+  const sprossen = (d ? `<path d="${d}" fill="none" stroke="${t.dunkel}" stroke-width="0.7" stroke-opacity="0.6"/>` : "") +
+    s.linie([m1, m2], { strich: t.dunkel, staerke: 1, strichDeckkraft: 0.8, rau: 0.5, seed: z.n() });
+  svg += merkmal("sprossen", rechteckig ? sprossen : zugeschnitten(g, z, "sprossen", sprossen));
   svg += s.form(g.ringe, { strich: t.dunkel, staerke: 1.4, strichDeckkraft: 0.9, rau: 0.7, seed: z.n() });
   return svg;
 }
@@ -1157,10 +1223,13 @@ function symbolBaum(g, z, t) {
   const d = wolkenKreis(cx, cy, r, zz, buckel, tiefe);
   // Kleine Kronen: Schraffur und Umriss mit einem Strich statt zweien – der
   // doppelte Buntstiftstrich fällt dort nicht auf, spart aber die Hälfte.
+  // „Dicht“ (sehr viele Objekte im Bild) gilt das für jeden Umriss.
   // Große Kronen (stark hineingezoomt) bekommen eine etwas weitere
   // Schraffur – sonst trüge jede Krone hunderte Striche.
   const klein = r < 30;
-  const weiter = klein ? 1 : Math.min(2, Math.sqrt(r / 30));
+  // „Dicht“ (sehr viele Objekte im Bild) liegen die Striche der Schraffur
+  // etwas weiter auseinander (ein Viertel weniger Striche).
+  const weiter = (klein ? 1 : Math.min(2, Math.sqrt(r / 30))) * (z.dicht ? 1.25 : 1);
   let svg = "";
   if (s.skizze) {
     const licht = kreisPfad(cx + 0.34 * r, cy - 0.34 * r, r * 0.34);
@@ -1169,11 +1238,14 @@ function symbolBaum(g, z, t) {
     svg += `<path d="${d}" fill="${t.hell}" fill-opacity="${f2(t.sauberDeckkraft)}"/>`;
     svg += `<circle cx="${f1(cx + 0.3 * r)}" cy="${f1(cy - 0.3 * r)}" r="${f1(r * 0.55)}" fill="url(#${z.muster.glanz})"/>`;
   }
-  if (r > 5) {
+  // Die Schatten-Sichel ab 5 Bildpunkten Radius – „dicht“ (sehr viele
+  // Objekte im Bild, siehe hoechstensImBild) erst ab 12: Bei vielen kleinen
+  // Kronen ist sie kaum zu sehen, kostet aber fast ein Drittel des Baums.
+  if (r > (z.dicht ? 12 : 5)) {
     svg += merkmal("schatten", s.form([sichel(cx, cy, r * 0.97)], { fuellung: t.dunkel, deckkraft: t.nachbar ? 0.35 : 0.55, winkel: -60, abstand: 2.4 * weiter, gewicht: 1.2, rau: 1.1, seed: z.n(), sauberDeckkraft: t.nachbar ? 0.25 : 0.5, einfachFuellung: klein }));
   }
   svg += merkmal(t.nachbar ? "krone-gestrichelt" : "krone",
-    s.form(d, { strich: t.nachbar ? FARBE.graphitHell : FARBE.graphit, staerke: t.nachbar ? 0.9 : 1, strichDeckkraft: t.nachbar ? 0.75 : 0.82, rau: 0.9, seed: z.n(), einfach: t.nachbar || r < 15, strichart: t.nachbar ? "5 3.5" : undefined }));
+    s.form(d, { strich: t.nachbar ? FARBE.graphitHell : FARBE.graphit, staerke: t.nachbar ? 0.9 : 1, strichDeckkraft: t.nachbar ? 0.75 : 0.82, rau: 0.9, seed: z.n(), einfach: t.nachbar || r < 15 || !!z.dicht, strichart: t.nachbar ? "5 3.5" : undefined }));
   svg += s.punkt(cx, cy, klemme(r * 0.08, 1.2, 2.6), t.nachbar ? FARBE.graphitHell : FARBE.graphit, 0.9);
   return svg;
 }
@@ -1342,7 +1414,7 @@ function setzeEtiketten(liste, sch, rahmen, belegt, linien, hindernisse, faktor,
           if (box.x1 < rahmen.x1 || box.x2 > rahmen.x2 || box.y1 < rahmen.y1 || box.y2 > rahmen.y2) continue;
           if (belegt.some((b) => ueberlappt(b, box, 2))) continue;
           if (linien.some(([p, q]) => streckeTrifftKasten(p, q, box))) continue;
-          if (k.innen && !passtInnen(e, k, w, h, box)) continue;
+          if (k.innen && !passtInnen(e, k, w, h, box, wackeln)) continue;
           if (!k.innen && stoesstAn(box, hindernisse, e.id)) continue;
           let fuehrung = null;
           if (k.fuehrung) {
@@ -1350,7 +1422,7 @@ function setzeEtiketten(liste, sch, rahmen, belegt, linien, hindernisse, faktor,
             fuehrung = [von, e.anker];
             if (belegt.some((b) => streckeTrifftKasten(von, e.anker, b))) continue;
           }
-          wahl = { ...k, w, h, groesse, gewicht, box, fuehrung, wackeln };
+          wahl = { ...k, w, h, groesse, gewicht, box, ecken, fuehrung, wackeln };
           break;
         }
       }
@@ -1416,11 +1488,13 @@ function stoesstAn(box, hindernisse, selbst) {
   }
   return false;
 }
-function passtInnen(e, k, w, h, box) {
-  // Passt es in die Fläche bzw. Krone?
+function passtInnen(e, k, w, h, box, wackeln = 0) {
+  // Passt es in die Fläche bzw. Krone? Gerechnet mit dem Kasten, wie das
+  // Etikett dasteht – samt dem Wackeln der Skizze (sonst ragte ein breites
+  // Etikett in einer schmalen Fläche mit einer Ecke über deren Rand).
   if (e.r !== undefined) {
     if ((w / 2) ** 2 + (h / 2) ** 2 > (0.95 * e.r) ** 2) return false;
-  } else if (!passtInForm(e.ringe, k.x, k.y, w, h, k.winkel || 0)) return false;
+  } else if (!passtInForm(e.ringe, k.x, k.y, w, h, (k.winkel || 0) + wackeln)) return false;
   // Liegt ein anderes Objekt darüber, das das Etikett berührt (ein Baum
   // auf dem Rasen, ein Beet darin, eine Hecke quer darüber)? Dann ist dort
   // nicht der richtige Platz. Zäune darf es kreuzen (wie außen).
@@ -1506,41 +1580,129 @@ function ankerVon(e, rahmen) {
   return p && p[0] >= rahmen.x1 && p[0] <= rahmen.x2 && p[1] >= rahmen.y1 && p[1] <= rahmen.y2 ? p : null;
 }
 
+// -------------------------------------------------------------------------
 // Seitenlängen des Grundstücks: an jeder Seite außen, längs gedreht (wie
 // auf der Karte nach „OK“). Ist eine Seite nur zum Teil zu sehen
-// (hineingezoomt), steht ihre Länge in der Mitte des sichtbaren Stücks. Zu
-// kurze Seiten (oder Stücke) bleiben ohne Zahl, ebenso Seitenlängen, die
-// nicht ganz in den Rahmen passen.
-function seitenLaengen(grundPx, grundM, sch, rahmen) {
-  const ergebnis = [];
-  const [groesse, gewicht] = sch.zahl;
-  grundPx.forEach((vieleck, vi) => {
+// (hineingezoomt), steht ihre Länge in der Mitte des sichtbaren Stücks.
+//
+// Welche Seiten? Die Seiten der Flurstücke, soweit sie außen liegen – wie
+// auf der Karte, die jedes Flurstück Seite für Seite bemaßt. Beim
+// Zusammenfügen der Flurstücke (polygon-clipping) fällt eine Ecke weg, die
+// GENAU auf einer Geraden liegt (ein Grenzpunkt mitten auf einer geraden
+// Seite, oder die Stelle, an der zwei Flurstücke nebeneinander an die
+// Straße stoßen). Ob das geschieht, hinge vom Zufall der Koordinaten ab
+// (schon 1 mm Versatz hält die Ecke). Darum kommen solche Ecken für die
+// Bemaßung wieder hinein (seitenRingeVon): Das Blatt zeigt dann „12 m“ und
+// „18 m“ wie die Karte, nicht einmal „30 m“. Die gemeinsame Grenze zweier
+// Flurstücke liegt innen – sie ist fein gestrichelt und trägt keine Zahl.
+//
+// Wohin? Jede Zahl steht außen neben ihrer Seite. Stoßen zwei Zahlen
+// zusammen (an einer Innenecke: Nische, Stufe, Versatz), rückt die Zahl der
+// kürzeren Seite an ihrer Seite entlang, bis sie frei ist (die längeren
+// Seiten werden zuerst gesetzt). Geht das nicht, bleibt die kürzere Seite
+// ohne Zahl – hineingezoomt hat sie Platz. Ebenso bleibt eine Zahl weg, die
+// über eine Grenze des Grundstücks ragte (in einer schmalen Nische), die
+// nicht ganz in den Rahmen passt oder deren Seite (bzw. sichtbares Stück)
+// zu kurz für sie ist. Abstand zwischen zwei Zahlen: wie zwischen allen
+// Etiketten mindestens 2 Bildpunkte.
+// -------------------------------------------------------------------------
+
+// Die Ringe des Grundstücks für die Bemaßung: jeder Ring (offen, in Metern)
+// mit den Ecken der Flurstücke, die auf einer seiner Seiten liegen (höchstens
+// 1 cm daneben), dazu die Angabe, ob er ein Loch ist.
+function seitenRingeVon(grundM, flurRinge) {
+  const ecken = flurRinge.flat();
+  const ringe = [];
+  grundM.forEach((vieleck) => {
     vieleck.forEach((ring, ri) => {
-      const umlauf = ringFlaecheMitVorzeichen(ring) > 0 ? 1 : -1;
-      ring.forEach((a, i) => {
-        const b = ring[(i + 1) % ring.length];
-        const am = grundM[vi][ri][i], bm = grundM[vi][ri][(i + 1) % ring.length];
-        const meter = Math.hypot(bm[0] - am[0], bm[1] - am[1]);
-        const text = fMeter(meter);
-        const lpx = Math.hypot(b[0] - a[0], b[1] - a[1]), w = textBreite(text, sch.stil, [groesse, gewicht]) + 6;
-        if (meter < 1 || lpx < w + 10) return;
-        const sicht = streckeImKasten(a, b, rahmen);
-        if (!sicht || (sicht[1] - sicht[0]) * lpx < w + 10) return;
-        const t = (sicht[0] + sicht[1]) / 2;
-        // nach außen (Löcher: nach innen ins Loch, also ebenfalls vom Grundstück weg)
-        const seite = umlauf * (ri === 0 ? 1 : -1);
-        const nx = ((b[1] - a[1]) / lpx) * seite, ny = (-(b[0] - a[0]) / lpx) * seite;
-        const abst = groesse * 0.55 + 4;
-        const x = a[0] + t * (b[0] - a[0]) + nx * abst, y = a[1] + t * (b[1] - a[1]) + ny * abst;
-        let winkel = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
-        if (winkel > 90) winkel -= 180;
-        if (winkel < -90) winkel += 180;
-        const box = kastenVon(gedrehteEcken(x, y, w, textHoehe(sch, groesse), winkel));
-        if (box.x1 < rahmen.x1 || box.x2 > rahmen.x2 || box.y1 < rahmen.y1 || box.y2 > rahmen.y2) return;
-        ergebnis.push({ text, x, y, winkel, box, groesse, gewicht });
-      });
+      const neu = [];
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length];
+        neu.push(a);
+        const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+        if (!l2) continue;
+        const darauf = [];
+        for (const p of ecken) {
+          const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2;
+          // nur echt dazwischen (mehr als 1 mm von den Enden der Seite)
+          if (t * Math.sqrt(l2) <= 0.001 || (1 - t) * Math.sqrt(l2) <= 0.001) continue;
+          if (Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) > 0.01) continue;
+          if (!darauf.some((q) => Math.abs(q.t - t) * Math.sqrt(l2) <= 0.001)) darauf.push({ t, p });
+        }
+        darauf.sort((u, v) => u.t - v.t).forEach(({ p }) => neu.push(p));
+      }
+      ringe.push({ m: neu, loch: ri > 0 });
     });
   });
+  return ringe;
+}
+
+// Trifft die Strecke p–q das (gedrehte) Viereck mit den Ecken „ecken“?
+// (ein Ende darin oder eine Kante, die sie kreuzt)
+function streckeTrifftViereck(p, q, ecken) {
+  if (imRing(p, ecken) || imRing(q, ecken)) return true;
+  for (let k = 0; k < 4; k++) if (kreuzen(p, q, ecken[k], ecken[(k + 1) % 4])) return true;
+  return false;
+}
+
+// seitenRinge: [{ px, m, loch }] – die Ringe aus seitenRingeVon, dazu in
+// Bildpunkten (Koordinaten der verschobenen Gruppe). rahmen: dort dürfen
+// die Zahlen stehen (in denselben Koordinaten).
+function seitenLaengen(seitenRinge, sch, rahmen) {
+  const [groesse, gewicht] = sch.zahl;
+  const hoehe = textHoehe(sch, groesse);
+  const abst = groesse * 0.55 + 4; // von der Seite bis zur Mitte der Zahl
+  // Alle Grenzen des Grundstücks (eine Zahl darf keine kreuzen)
+  const grenzen = [];
+  for (const { px } of seitenRinge) px.forEach((a, i) => grenzen.push([a, px[(i + 1) % px.length]]));
+  const imRahmen = (k) => k.x1 >= rahmen.x1 && k.x2 <= rahmen.x2 && k.y1 >= rahmen.y1 && k.y2 <= rahmen.y2;
+
+  // 1. Jede Seite, die eine Zahl tragen kann – mit ihren möglichen Plätzen:
+  //    zuerst die Mitte des sichtbaren Stücks, dann Schritt für Schritt zu
+  //    beiden Enden hin (die Zahl bleibt dabei ganz neben ihrer Seite, mit
+  //    5 Bildpunkten Luft zu den Enden).
+  const seiten = [];
+  for (const { px: ring, m: ringM, loch } of seitenRinge) {
+    const umlauf = ringFlaecheMitVorzeichen(ring) > 0 ? 1 : -1;
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length];
+      const am = ringM[i], bm = ringM[(i + 1) % ring.length];
+      const meter = Math.hypot(bm[0] - am[0], bm[1] - am[1]);
+      const text = fMeter(meter);
+      const lpx = Math.hypot(b[0] - a[0], b[1] - a[1]), w = textBreite(text, sch.stil, [groesse, gewicht]) + 6;
+      if (meter < 1 || lpx < w + 10) return;
+      const sicht = streckeImKasten(a, b, rahmen);
+      if (!sicht || (sicht[1] - sicht[0]) * lpx < w + 10) return;
+      // nach außen (Löcher: nach innen ins Loch, also ebenfalls vom Grundstück weg)
+      const seite = umlauf * (loch ? -1 : 1);
+      const nx = ((b[1] - a[1]) / lpx) * seite, ny = (-(b[0] - a[0]) / lpx) * seite;
+      let winkel = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+      if (winkel > 90) winkel -= 180;
+      if (winkel < -90) winkel += 180;
+      const mitte = (sicht[0] + sicht[1]) / 2;
+      const von = sicht[0] + (w / 2 + 5) / lpx, bis = sicht[1] - (w / 2 + 5) / lpx;
+      const stellen = [mitte];
+      for (const anteil of [0.25, 0.5, 0.75, 1]) stellen.push(mitte - anteil * (mitte - von), mitte + anteil * (bis - mitte));
+      const plaetze = stellen.map((t) => {
+        const x = a[0] + t * (b[0] - a[0]) + nx * abst, y = a[1] + t * (b[1] - a[1]) + ny * abst;
+        const ecken = gedrehteEcken(x, y, w, hoehe, winkel);
+        return { x, y, ecken, box: kastenVon(ecken) };
+      });
+      seiten.push({ text, meter, winkel, plaetze });
+    });
+  }
+
+  // 2. Die längeren Seiten zuerst: Jede Zahl nimmt den ersten Platz, der im
+  //    Rahmen liegt, keine schon gesetzte Zahl berührt (2 px Abstand) und
+  //    über keine Grenze des Grundstücks ragt.
+  seiten.sort((p, q) => q.meter - p.meter);
+  const ergebnis = [];
+  for (const s of seiten) {
+    const platz = s.plaetze.find((p) => imRahmen(p.box) &&
+      !ergebnis.some((e) => ueberlappt(e.box, p.box, 2)) &&
+      !grenzen.some(([g1, g2]) => streckeTrifftViereck(g1, g2, p.ecken)));
+    if (platz) ergebnis.push({ text: s.text, x: platz.x, y: platz.y, winkel: s.winkel, box: platz.box, ecken: platz.ecken, groesse, gewicht });
+  }
   return ergebnis;
 }
 
@@ -1597,11 +1759,15 @@ export function eingepassteAnsicht(plan, { breite, hoehe, frei = {} } = {}) {
 //                größer als die Planfläche, um so viel nach links oben
 //                versetzt – das steht schon im SVG: position, left, top
 //                und transform-origin)
-//   stil, ansicht, breite, hoehe, kulisse, vereinfacht
+//   stil, ansicht, breite, hoehe, kulisse, vereinfacht, dicht (siehe
+//                hoechstensImBild)
 //   objekte      die Kennungen der gezeichneten Objekte (unten zuerst)
-//   etiketten    { gesetzt: [{ id, text, box, innen, fuehrung }],
-//                  weggelassen: [id], seitenlaengen: [{ text, box }] } –
-//                Kästen in Bildpunkten der Planfläche
+//   etiketten    { gesetzt: [{ id, text, box, ecken, innen, fuehrung,
+//                  groesse, winkel, wackeln }], weggelassen: [id],
+//                  seitenlaengen: [{ text, box, ecken }] } – Kästen und Ecken
+//                in Bildpunkten der Planfläche („box“ ist das Rechteck um
+//                das Etikett, „ecken“ das Etikett selbst, so schräg, wie es
+//                dasteht – samt dem Wackeln der Skizze)
 //   etikettenEbene  was etikettenBehalten braucht
 //   ms           Rechenzeit
 // }
@@ -1623,6 +1789,44 @@ function speicherFuer(plan, schluessel, neuerStift) {
     ZWISCHENSPEICHER.set(plan, eintrag);
   }
   return eintrag;
+}
+
+// „Dicht“: Stehen sehr viele Objekte zugleich im Bild (der riesige Garten,
+// zwei- bis sechsfach gezoomt – dann ist fast noch alles zu sehen), zeichnet
+// der Stift die Kronen der Bäume sparsamer: einen Umriss mit einem Strich
+// und die Schatten-Sichel erst ab 12 Bildpunkten Radius. Bäume sind dort der
+// größte Teil des Bildes; ohne das wüchse das SVG am iPhone über 1,5 MB
+// (gemessen bis 1,75 MB, Prüfung D). Das Vereinfachen unter 3 px/m
+// (STANDARD.vereinfachtUnterPxJeM: keine Tupfen, Blüten, Halme, Splitt)
+// bleibt davon unberührt.
+// Wie viele Objekte höchstens zugleich im Bild stehen können, hängt nur vom
+// Plan, vom Maßstab und von der Größe des Bildes ab – nicht davon, wohin
+// man gerade schaut: So bleibt die Entscheidung beim Verschieben gleich
+// (ruhiges Bild, jedes Objekt Strich für Strich wie vorher). Gezählt wird
+// auf einem Raster mit Zellen von einem Viertel der Bildgröße: das
+// dichteste Stück aus 5 × 5 Zellen (etwas größer als das Bild – lieber zu
+// früh sparsam als zu spät). Ein Objekt zählt in der Zelle seiner Mitte.
+const DICHT_AB_OBJEKTEN = 400;
+function hoechstensImBild(plan, s, breite, hoehe) {
+  const K = STANDARD.kulissePx, r = plan.rahmen;
+  const zw = (breite + 2 * K) / s / 4, zh = (hoehe + 2 * K) / s / 4; // Zelle in Metern
+  const nx = Math.max(1, Math.ceil((r.x2 - r.x1) / zw)), ny = Math.max(1, Math.ceil((r.y2 - r.y1) / zh));
+  if (nx <= 5 && ny <= 5) return plan.objekte.length; // der ganze Plan passt ins Bild
+  const zellen = Array.from({ length: ny }, () => new Array(nx).fill(0));
+  for (const o of plan.objekte) {
+    const u = o.umriss;
+    const i = klemme(Math.floor(((u.x1 + u.x2) / 2 - r.x1) / zw), 0, nx - 1), j = klemme(Math.floor(((u.y1 + u.y2) / 2 - r.y1) / zh), 0, ny - 1);
+    zellen[j][i]++;
+  }
+  let hoechstens = 0;
+  for (let j = 0; j <= Math.max(0, ny - 5); j++) {
+    for (let i = 0; i <= Math.max(0, nx - 5); i++) {
+      let summe = 0;
+      for (let b = j; b < Math.min(ny, j + 5); b++) for (let a = i; a < Math.min(nx, i + 5); a++) summe += zellen[b][a];
+      hoechstens = Math.max(hoechstens, summe);
+    }
+  }
+  return hoechstens;
 }
 
 // Die Geometrie eines Objekts in Bildpunkten der verschobenen Gruppe
@@ -1661,6 +1865,7 @@ export function zeichnePlan(plan, optionen = {}) {
   const praefix = sichereVorsilbe(optionen.idPraefix, "pb") + "-" + stil;
   const filter = filterWahl(stil, optionen.koernung);
   const vereinfacht = s < STANDARD.vereinfachtUnterPxJeM;
+  const dicht = plan.objekte.length > DICHT_AB_OBJEKTEN && hoechstensImBild(plan, s, breite, hoehe) > DICHT_AB_OBJEKTEN;
   const vorpruefung = optionen.vorpruefung !== false;
   const rahmenS = optionen.etikettRahmen
     ? { x1: optionen.etikettRahmen.x1, y1: optionen.etikettRahmen.y1, x2: optionen.etikettRahmen.x2, y2: optionen.etikettRahmen.y2 }
@@ -1670,10 +1875,10 @@ export function zeichnePlan(plan, optionen = {}) {
   const bildL = { x1: -K - ox, y1: -K - oy, x2: breite + K - ox, y2: hoehe + K - oy };
   const rahmenL = verschobenerKasten(rahmenS, -ox, -oy);
 
-  const speicher = speicherFuer(plan, `${praefix}|${s}`, () => macheStift(stil, praefix));
+  const speicher = speicherFuer(plan, `${praefix}|${s}|${dicht ? "dicht" : "locker"}`, () => macheStift(stil, praefix));
   const stift = speicher.stift;
   const muster = gemeinsameMuster(praefix, stift.skizze);
-  const zKopf = { stift, muster: muster.ids, praefix, s, einfach: vereinfacht };
+  const zKopf = { stift, muster: muster.ids, praefix, s, einfach: vereinfacht, dicht };
 
   // --- Welche Objekte liegen im Bild (samt Kulisse)? ---------------------
   // Ein Objekt ist dabei, wenn sein umgebendes Rechteck (mit etwas Luft für
@@ -1729,6 +1934,10 @@ export function zeichnePlan(plan, optionen = {}) {
     const p = ([x, y]) => [x * s, -y * s];
     const grundPx = (plan.grundstueck || []).map((v) => v.map((ring) => offenerRing(ring).map(p)));
     const grundM = (plan.grundstueck || []).map((v) => v.map((ring) => offenerRing(ring)));
+    // Für die Seitenlängen: dieselben Ringe mit den Ecken der Flurstücke,
+    // die auf einer geraden Seite liegen (siehe seitenLaengen)
+    const seitenRinge = seitenRingeVon(grundM, (plan.flurstuecke || []).map((f) => offenerRing(f.ring)))
+      .map((r) => ({ ...r, px: r.m.map(p) }));
     let svg = "";
     if ((plan.flurstuecke || []).length > 1) {
       for (const f of plan.flurstuecke) {
@@ -1736,7 +1945,7 @@ export function zeichnePlan(plan, optionen = {}) {
       }
     }
     if (grundPx.length) svg += stift.form(grundPx.flat(1), { strich: FARBE.graphit, staerke: 1.6, strichDeckkraft: 0.85, rau: 0.7, seed: 5 });
-    speicher.grund = { grundPx, grundM, svg: `<g class="pb-grundstueck">${svg}</g>` };
+    speicher.grund = { grundPx, seitenRinge, svg: `<g class="pb-grundstueck">${svg}</g>` };
   }
   farbe += speicher.grund.svg;
 
@@ -1751,6 +1960,7 @@ export function zeichnePlan(plan, optionen = {}) {
     ebene = setzeAlleEtiketten({ plan, gezeichnet, offenG, sch, stil, s, praefix, rahmenL, breite, stift, vorpruefung, grund: speicher.grund });
   }
   const zuBildschirm = (k) => verschobenerKasten(k, ox, oy);
+  const eckenZuBildschirm = (ecken) => ecken.map(([x, y]) => [x + ox, y + oy]);
 
   // --- Zusammensetzen ------------------------------------------------------
   const W = breite + 2 * K, H = hoehe + 2 * K;
@@ -1780,12 +1990,12 @@ export function zeichnePlan(plan, optionen = {}) {
     `</svg>`;
 
   return {
-    svg, stil, ansicht: { s, ox, oy }, breite, hoehe, kulisse: K, vereinfacht, koernung: filter.koernung,
+    svg, stil, ansicht: { s, ox, oy }, breite, hoehe, kulisse: K, vereinfacht, dicht, koernung: filter.koernung,
     objekte: gezeichnet.filter((g) => !g.nachbarhaus).map((g) => g.id),
     etiketten: {
-      gesetzt: ebene.gesetzt.map((x) => ({ ...x, box: zuBildschirm(x.box) })),
+      gesetzt: ebene.gesetzt.map((x) => ({ ...x, box: zuBildschirm(x.box), ecken: eckenZuBildschirm(x.ecken) })),
       weggelassen: ebene.weggelassen.slice(),
-      seitenlaengen: ebene.seitenlaengen.map((x) => ({ ...x, box: zuBildschirm(x.box) })),
+      seitenlaengen: ebene.seitenlaengen.map((x) => ({ ...x, box: zuBildschirm(x.box), ecken: eckenZuBildschirm(x.ecken) })),
     },
     etikettenEbene: ebene,
     ms: performance.now() - start,
@@ -1797,7 +2007,7 @@ export function zeichnePlan(plan, optionen = {}) {
 // (SVG-Text) und was gesetzt bzw. weggelassen ist.
 function setzeAlleEtiketten({ plan, gezeichnet, offenG, sch, stil, s, praefix, rahmenL, breite, stift, vorpruefung, grund }) {
   // Seitenlängen zuerst – sie sind fest, die Etiketten weichen ihnen aus.
-  const laengen = grund.grundPx.length ? seitenLaengen(grund.grundPx, grund.grundM, sch, rahmenL) : [];
+  const laengen = grund.seitenRinge.length ? seitenLaengen(grund.seitenRinge, sch, rahmenL) : [];
   const belegt = laengen.map((l) => l.box), fuehrungen = [];
 
   // Was liegt über einem Objekt? Für die Etiketten: wie weit ist es von
@@ -1890,9 +2100,9 @@ function setzeAlleEtiketten({ plan, gezeichnet, offenG, sch, stil, s, praefix, r
   }
   return {
     stil, s, praefix, svg,
-    gesetzt: gesetzt.map((g) => ({ id: g.e.id, text: g.e.text, box: g.box, innen: !!g.innen, fuehrung: !!g.fuehrung, groesse: g.groesse, winkel: g.winkel || 0 })),
+    gesetzt: gesetzt.map((g) => ({ id: g.e.id, text: g.e.text, box: g.box, ecken: g.ecken, innen: !!g.innen, fuehrung: !!g.fuehrung, groesse: g.groesse, winkel: g.winkel || 0, wackeln: g.wackeln })),
     weggelassen,
-    seitenlaengen: laengen.map((l) => ({ text: l.text, box: l.box })),
+    seitenlaengen: laengen.map((l) => ({ text: l.text, box: l.box, ecken: l.ecken })),
   };
 }
 

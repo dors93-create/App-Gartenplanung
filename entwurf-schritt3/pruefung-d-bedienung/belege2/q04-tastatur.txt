@@ -1,0 +1,20 @@
+== Rechner 1280 × 800: mit Enter geöffnet, Fokus: Blatt (dialog)
+Rechner 1280 × 800: Tab-Reihenfolge: Zurück → Verkleinern → Vergrößern → Skizze → Sauber → Legende → Legende schließen → body (außerhalb des Blatts) → Zurück → Verkleinern
+Rechner 1280 × 800: Knöpfe in DOM-Folge mit Lage: Zurück @(16,20) | Verkleinern @(1168,740) | Vergrößern @(1220,740) | Skizze @(969,15) | Sauber @(1050,15) | Legende @(1147,12) | Legende schlie @(1216,72)
+Rechner 1280 × 800: Taste „+“ mit Fokus im Blatt: Maßstab 22.23 (eingepasst 14.82), „Einpassen“ zu sehen: true
+Rechner 1280 × 800: mit Tab angesteuert: Einpassen
+Rechner 1280 × 800: Enter auf „Einpassen“: eingepasst true, Fokus jetzt: body (außerhalb des Blatts)
+Rechner 1280 × 800: danach Taste „+“: Maßstab 14.82 → 14.82 (zoomt NICHT)
+Rechner 1280 × 800: danach Esc: vorher {"blatt":"offen","steckbrief":false,"legende":true,"eintragImVerlauf":true} → nachher {"blatt":"zu","steckbrief":false,"legende":false,"eintragImVerlauf":false}, Fokus Plan ansehen
+Rechner 1280 × 800: Haus angeklickt: {"blatt":"offen","steckbrief":true,"legende":true,"eintragImVerlauf":true}, Fokus: Blatt (dialog)
+Rechner 1280 × 800: Tabs bis „Steckbrief schließen“: 8 (Zurück → Verkleinern → Vergrößern → Skizze → Sauber → Legende → Legende schließen → Steckbrief schließen)
+== Fenster 800 × 500: mit Enter geöffnet, Fokus: Blatt (dialog)
+Fenster 800 × 500: Tab-Reihenfolge: Zurück → Skizze → Sauber → Legende → body (außerhalb des Blatts) → Zurück → Skizze → Sauber → Legende → body (außerhalb des Blatts)
+Fenster 800 × 500: Knöpfe in DOM-Folge mit Lage: Zurück @(10,10) | Skizze @(13,447) | Sauber @(93,447) | Legende @(673,444)
+Fenster 800 × 500: Taste „+“ mit Fokus im Blatt: Maßstab 14.53 (eingepasst 9.68), „Einpassen“ zu sehen: true
+Fenster 800 × 500: mit Tab angesteuert: Einpassen
+Fenster 800 × 500: Enter auf „Einpassen“: eingepasst true, Fokus jetzt: body (außerhalb des Blatts)
+Fenster 800 × 500: danach Taste „+“: Maßstab 9.68 → 9.68 (zoomt NICHT)
+Fenster 800 × 500: danach Esc: vorher {"blatt":"offen","steckbrief":false,"legende":false,"eintragImVerlauf":true} → nachher {"blatt":"zu","steckbrief":false,"legende":false,"eintragImVerlauf":false}, Fokus Plan ansehen
+Fenster 800 × 500: Haus angeklickt: {"blatt":"offen","steckbrief":true,"legende":false,"eintragImVerlauf":true}, Fokus: Blatt (dialog)
+Fenster 800 × 500: Tabs bis „Steckbrief schließen“: 6 (Zurück → Einpassen → Skizze → Sauber → Legende → Steckbrief schließen)

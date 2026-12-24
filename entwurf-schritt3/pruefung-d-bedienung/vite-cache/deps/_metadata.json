@@ -1,0 +1,37 @@
+{
+  "hash": "54ed8399",
+  "configHash": "6ef259fe",
+  "lockfileHash": "912cc005",
+  "browserHash": "00a3f57e",
+  "optimized": {
+    "maplibre-gl": {
+      "src": "../../../../node_modules/maplibre-gl/dist/maplibre-gl.js",
+      "file": "maplibre-gl.js",
+      "fileHash": "13b47922",
+      "needsInterop": true
+    },
+    "polygon-clipping": {
+      "src": "../../../../node_modules/polygon-clipping/dist/polygon-clipping.esm.js",
+      "file": "polygon-clipping.js",
+      "fileHash": "b15c325e",
+      "needsInterop": false
+    },
+    "proj4": {
+      "src": "../../../../node_modules/proj4/lib/index.js",
+      "file": "proj4.js",
+      "fileHash": "2a7a9fc3",
+      "needsInterop": false
+    },
+    "roughjs": {
+      "src": "../../../zeichnen/node_modules/roughjs/bundled/rough.esm.js",
+      "file": "roughjs.js",
+      "fileHash": "f7a8aed0",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "chunk-BUSYA2B4": {
+      "file": "chunk-BUSYA2B4.js"
+    }
+  }
+}

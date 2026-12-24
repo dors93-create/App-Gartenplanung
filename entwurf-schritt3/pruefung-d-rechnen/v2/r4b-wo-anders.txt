@@ -1,0 +1,6 @@
+(1) Skizze „filter“ gegen „aus“, gleiche Ansicht: 64.7 % der Pixel verschieden – die Filter wirken
+(2) Sauber, um (-60, 41) verschoben: 0.22 % abweichend; die meisten an (Bildpunkte, 20er-Raster): 360,520 (80), 360,700 (80), 140,720 (80), 160,720 (79), 180,720 (79), 100,440 (76), 200,720 (73), 240,0 (72)
+    Zelle 360,520: rasen beispiel-9
+    Zelle 360,700: stellplatz beispiel-3
+    Zelle 140,720: haus beispiel-1
+    Zelle 160,720: haus beispiel-1

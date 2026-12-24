@@ -623,3 +623,87 @@ export function kaputterGarten(anzahlKaputt = 1) {
   ].slice(0, anzahlKaputt);
   return { ...g, id: "g-kaputt-" + anzahlKaputt, objekte: [...g.objekte, ...kaputt] };
 }
+
+// =========================================================================
+// E. Gärten aus der Prüfung D (Funde behoben – je Fund ein Garten, an dem
+//    die Prüfung ohne die Behebung scheitert)
+// =========================================================================
+
+// Grundstücke mit Innenecken: eine Nische im Norden (6 m × 6 m), eine
+// Treppe mit Stufen von 5 m, ein Versatz an einer Ecke (3 m × 3 m). An einer
+// Innenecke stießen die Seitenlängen zweier kurzer Seiten früher in der Ecke
+// zusammen (Fund „Seitenlängen überdecken sich“). Je ein Beet, damit der
+// Garten nicht leer ist.
+export const INNENECKEN = {
+  nische: { name: "Nischenweg 1", ecken: [[0, 0], [30, 0], [30, 30], [18, 30], [18, 24], [12, 24], [12, 30], [0, 30]] },
+  treppe: { name: "Treppenweg 2", ecken: [[0, 0], [25, 0], [25, 5], [20, 5], [20, 10], [15, 10], [15, 15], [10, 15], [10, 20], [0, 20]] },
+  versatz: { name: "Versatzweg 3", ecken: [[0, 0], [30, 0], [30, 27], [27, 27], [27, 30], [0, 30]] },
+};
+export function inneneckenGarten(art = "nische") {
+  const G = ort(452400, 5744200);
+  const { name, ecken } = INNENECKEN[art];
+  return kleinGarten(G, {
+    id: "g-innenecken-" + art, name, grundstueck: ecken,
+    objekte: [{ id: "beet", typ: "beet", art: "flaeche", name: "Gemüsebeet", coords: G.ring(R(3, 3, 9, 6)) }],
+  });
+}
+
+// Seitenlängen wie auf der Karte (Fund „gerade liegende Zwischenpunkte“):
+// (1) ein Flurstück 30 m × 20 m mit einem Grenzpunkt mitten auf der
+//     Südseite – 12 m vom Westen, „versatz“ Meter nach Norden verschoben
+//     (0: genau auf der Geraden). Die Karte bemaßt „12 m“ und „18 m“.
+// (2) zwei Flurstücke je 15 m × 20 m nebeneinander: Die Karte bemaßt die
+//     Straßenseite als „15 m“ und „15 m“.
+export function zwischenpunktGarten(versatz = 0) {
+  const G = ort(452500, 5744200);
+  return kleinGarten(G, {
+    id: "g-zwischenpunkt-" + String(versatz).replace(".", "-"), name: "Grenzpunktweg 1",
+    grundstueck: [[0, 0], [12, versatz], [30, 0], [30, 20], [0, 20]],
+    objekte: [{ id: "beet", typ: "beet", art: "flaeche", coords: G.ring(R(3, 8, 9, 12)) }],
+  });
+}
+export function zweiFlurstueckeGarten() {
+  const G = ort(452600, 5744200);
+  return wieGespeichert({
+    format: "gruenriss-garten", version: 5, id: "g-zwei-flurstuecke", name: "Doppelweg 4", geaendert: Date.UTC(2026, 11, 20, 10),
+    flurstuecke: [
+      { id: "BEISPIEL-ZWEI-1", info: "", lage: "Doppelweg 4", amtlicheFlaeche: 300, ring25832: G.ringUtm(R(0, 0, 15, 20)) },
+      { id: "BEISPIEL-ZWEI-2", info: "", lage: "Doppelweg 4", amtlicheFlaeche: 300, ring25832: G.ringUtm(R(15, 0, 30, 20)) },
+    ],
+    objekte: [{ id: "beet", typ: "beet", art: "flaeche", coords: G.ring(R(3, 8, 9, 12)) }],
+  });
+}
+
+// Was in die Umgebung zählt (Fund „Testlücken“, P8): ein Grundstück
+// 30 m × 20 m, ein Baum 40 m östlich davon (weiter als die 15 m der
+// Umgebung – er kommt nicht aufs Blatt) und ein Zaun, der 100 m weit nach
+// Osten läuft (er ist auf dem Blatt, zieht den Rahmen aber nur bis an den
+// Rand der Umgebung: 15 m + 1 m Rand).
+export function umgebungGarten() {
+  const G = ort(453600, 5744500);
+  return kleinGarten(G, {
+    id: "g-umgebung", name: "Umgebungsweg 1", grundstueck: R(0, 0, 30, 20),
+    objekte: [
+      { id: "beet", typ: "beet", art: "flaeche", coords: G.ring(R(2, 2, 8, 6)) },
+      { id: "baum-40m", typ: "baum", art: "kreis", center: G.punkt(72, 10), radius: 2 },
+      { id: "zaun-100m", typ: "zaun", art: "linie", coords: [G.punkt(5, 10), G.punkt(105, 10)] },
+    ],
+  });
+}
+
+// Namen in anderen Schriften (Fund „Zeichen außerhalb der Breiten-Tabelle“):
+// eine Reihe schmaler Beete (1,6 m × 6 m, je 0,6 m Abstand) auf einem
+// Rasen, die Beete mit Namen auf Russisch, Chinesisch oder mit Ziffern im
+// Kästchen („1️⃣“). Wie in der Prüfung D (r9): Mit chinesischen Namen
+// überdeckten sich am iPhone 13 die Etiketten im Browser.
+export const NAMEN_IN_SCHRIFTEN = {
+  russisch: ["Огород у забора", "Клубника и мята", "Малина у сарая", "Укроп и петрушка", "Цветы для мамы", "Огурцы и томаты"],
+  chinesisch: ["玫瑰花坛和菜园", "黄瓜和西红柿园", "草莓和薄荷花坛", "奶奶的小菜园子", "葱和香菜花坛区", "妈妈的花园一角"],
+  tasten: ["Beet 1️⃣2️⃣3️⃣", "Beet 4️⃣5️⃣6️⃣", "Beet 7️⃣8️⃣9️⃣", "Beet #️⃣*️⃣0️⃣", "Beet 🔟🔟", "Beet 1️⃣🔟"],
+};
+export function namenGarten(sprache = "chinesisch") {
+  const G = ort(452800, 5744300);
+  const objekte = NAMEN_IN_SCHRIFTEN[sprache].map((name, i) => ({ id: "beet-" + (i + 1), typ: "beet", art: "flaeche", name, coords: G.ring(R(2 + i * 2.2, 6, 3.6 + i * 2.2, 12)) }));
+  objekte.push({ id: "rasen", typ: "rasen", art: "flaeche", coords: G.ring(R(0, 0, 24, 18)) });
+  return kleinGarten(G, { id: "g-namen-" + sprache, name: "Namensweg " + { russisch: 1, chinesisch: 2, tasten: 3 }[sprache], grundstueck: R(0, 0, 24, 18), objekte });
+}

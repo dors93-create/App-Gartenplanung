@@ -1,0 +1,15 @@
+i13 (CPU ×1), gezoomt ×3.20, nur Ziehen 300 px nach links, 1000 px/s: Streifen ohne Plan bis 0 px, längste Pause 33 ms, 2 Zeichnungen im Zug
+i13 (CPU ×1), gezoomt ×3.20, nur Ziehen 600 px nach oben, 1500 px/s: Streifen ohne Plan bis 0 px, längste Pause 33 ms, 3 Zeichnungen im Zug
+i13 (CPU ×1), gezoomt ×3.20, nur Ziehen schräg 300/300 px, 1000 px/s: Streifen ohne Plan bis 0 px, längste Pause 33 ms, 3 Zeichnungen im Zug
+i13 (CPU ×1), gezoomt ×3.20, nachjustieren 100→106 px, dann 300 px nach links: Streifen ohne Plan bis 297 px, längste Pause 33 ms, 0 Zeichnungen im Zug (CSS-Faktor im Zug 1.94)
+i13 (CPU ×1), gezoomt ×3.20, nachjustieren 100→96 px, dann 300 px nach oben: Streifen ohne Plan bis 0 px, längste Pause 50 ms, 0 Zeichnungen im Zug (CSS-Faktor im Zug 3.099)
+i13 (CPU ×4), gezoomt ×3.20, nur Ziehen 300 px nach links, 1000 px/s: Streifen ohne Plan bis 0 px, längste Pause 50 ms, 2 Zeichnungen im Zug
+i13 (CPU ×4), gezoomt ×3.20, nur Ziehen 600 px nach oben, 1500 px/s: Streifen ohne Plan bis 0 px, längste Pause 67 ms, 4 Zeichnungen im Zug
+i13 (CPU ×4), gezoomt ×3.20, nur Ziehen schräg 300/300 px, 1000 px/s: Streifen ohne Plan bis 0 px, längste Pause 50 ms, 2 Zeichnungen im Zug
+i13 (CPU ×4), gezoomt ×3.20, nachjustieren 100→106 px, dann 300 px nach links: Streifen ohne Plan bis 297 px, längste Pause 33 ms, 0 Zeichnungen im Zug (CSS-Faktor im Zug 1.94)
+i13 (CPU ×4), gezoomt ×3.20, nachjustieren 100→96 px, dann 300 px nach oben: Streifen ohne Plan bis 0 px, längste Pause 33 ms, 0 Zeichnungen im Zug (CSS-Faktor im Zug 3.099)
+se (CPU ×1), gezoomt ×3.20, nur Ziehen 300 px nach links, 1000 px/s: Streifen ohne Plan bis 8 px, längste Pause 17 ms, 2 Zeichnungen im Zug
+se (CPU ×1), gezoomt ×3.20, nur Ziehen 600 px nach oben, 1500 px/s: Streifen ohne Plan bis 47 px, längste Pause 17 ms, 3 Zeichnungen im Zug
+se (CPU ×1), gezoomt ×3.20, nur Ziehen schräg 300/300 px, 1000 px/s: Streifen ohne Plan bis 0 px, längste Pause 17 ms, 3 Zeichnungen im Zug
+se (CPU ×1), gezoomt ×3.20, nachjustieren 100→106 px, dann 300 px nach links: Streifen ohne Plan bis 196 px, längste Pause 17 ms, 0 Zeichnungen im Zug (CSS-Faktor im Zug 1.94)
+se (CPU ×1), gezoomt ×3.20, nachjustieren 100→96 px, dann 300 px nach oben: Streifen ohne Plan bis 0 px, längste Pause 17 ms, 0 Zeichnungen im Zug (CSS-Faktor im Zug 3.15)

@@ -1,0 +1,17 @@
+p1 Zufallsgärten: 300 Gärten, 4489 Etiketten, 2722 Flächen, 1433 Seitenlängen
+a) Zahlen wie die Flächenbilanz: alle gleich
+b) Zahl auf dem Etikett wie im Editor: alle gleich
+c) Fläche auf dem Blatt = Etikett (± 0,05 m²): alle gleich
+d) Seitenlänge auf dem Blatt, die an der Karte so nicht steht: 149
+   Prüfweg 2: Plan „16 m“, an der Karte nur ["5,2 m","64,8 m","5,2 m","64,8 m","10,8 m","64,8 m","10,8 m","64,8 m"]
+   Prüfweg 2: Plan „16 m“, an der Karte nur ["5,2 m","64,8 m","5,2 m","64,8 m","10,8 m","64,8 m","10,8 m","64,8 m"]
+   Prüfweg 6: Plan „20,7 m“, an der Karte nur ["12,5 m","16 m","12,5 m","16 m","8,1 m","16 m","8,1 m","16 m"]
+   Prüfweg 6: Plan „20,7 m“, an der Karte nur ["12,5 m","16 m","12,5 m","16 m","8,1 m","16 m","8,1 m","16 m"]
+   Prüfweg 14: Plan „30 m“, an der Karte nur ["10,6 m","64,1 m","10,6 m","64,1 m","19,3 m","64,1 m","19,3 m","64,1 m"]
+   Prüfweg 14: Plan „30 m“, an der Karte nur ["10,6 m","64,1 m","10,6 m","64,1 m","19,3 m","64,1 m","19,3 m","64,1 m"]
+   Prüfweg 30: Plan „34,5 m“, an der Karte nur ["15,7 m","67,8 m","15,7 m","67,8 m","18,8 m","67,8 m","18,8 m","67,8 m"]
+   Prüfweg 30: Plan „34,5 m“, an der Karte nur ["15,7 m","67,8 m","15,7 m","67,8 m","18,8 m","67,8 m","18,8 m","67,8 m"]
+   Prüfweg 33: Plan „50,3 m“, an der Karte nur ["34 m","65,6 m","34 m","65,6 m","16,3 m","65,6 m","16,3 m","65,6 m"]
+   Prüfweg 33: Plan „50,3 m“, an der Karte nur ["34 m","65,6 m","34 m","65,6 m","16,3 m","65,6 m","16,3 m","65,6 m"]
+   Prüfweg 35: Plan „42,7 m“, an der Karte nur ["27,3 m","24,2 m","27,3 m","24,2 m","15,3 m","24,2 m","15,3 m","24,2 m"]
+   Prüfweg 35: Plan „42,7 m“, an der Karte nur ["27,3 m","24,2 m","27,3 m","24,2 m","15,3 m","24,2 m","15,3 m","24,2 m"]

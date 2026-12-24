@@ -1,0 +1,36 @@
+Stil    | Text                              | geschätzt | Browser | Kasten (+4) reicht?
+skizze  | Kräuterbeet                       |    133.2 |   129.4 | ja
+skizze  | lang (20 Zeichen)                 |    198.9 |   192.6 | ja
+skizze  | breite Buchstaben                 |    334.6 |   320.3 | ja
+skizze  | Ziffern                           |    189.5 |   184.0 | ja
+skizze  | Durchmesser Ø                     |    133.1 |   129.5 | ja
+skizze  | Durchmesser ⌀ (falls F3 nein)     |    131.4 |   131.5 | ja
+skizze  | 3 Emojis (A16)                    |    166.9 |   164.8 | ja
+skizze  | 20 Rosen-Emojis                   |    513.6 |   516.8 | ja
+skizze  | 20 Flaggen                        |    513.6 |   516.8 | ja
+skizze  | 20 Familien                       |    513.6 |   516.8 | ja
+skizze  | Text-Emoji ☀ ❤                    |    177.8 |   166.5 | ja
+skizze  | Türkisch                          |    167.5 |   161.7 | ja
+skizze  | Polnisch                          |    149.2 |   144.9 | ja
+skizze  | Kyrillisch                        |    157.5 |   147.9 | ja
+skizze  | Griechisch                        |    149.5 |   162.0 | NEIN, 8.5 px zu schmal
+skizze  | Vietnamesisch (Akzente)           |    156.2 |   158.5 | ja
+skizze  | Chinesisch                        |     91.9 |   156.6 | NEIN, 60.7 px zu schmal
+sauber  | Kräuterbeet                       |    115.5 |   109.6 | ja
+sauber  | lang (20 Zeichen)                 |    170.2 |   162.0 | ja
+sauber  | breite Buchstaben                 |    290.7 |   279.8 | ja
+sauber  | Ziffern                           |    174.3 |   167.3 | ja
+sauber  | Durchmesser Ø                     |    122.2 |   117.2 | ja
+sauber  | Durchmesser ⌀ (falls F3 nein)     |    121.2 |   115.4 | ja
+sauber  | 3 Emojis (A16)                    |    129.0 |   126.5 | ja
+sauber  | 20 Rosen-Emojis                   |    345.2 |   347.1 | ja
+sauber  | 20 Flaggen                        |    345.2 |   347.1 | ja
+sauber  | 20 Familien                       |    345.2 |   347.1 | ja
+sauber  | Text-Emoji ☀ ❤                    |    147.2 |   137.9 | ja
+sauber  | Türkisch                          |    157.7 |   151.4 | ja
+sauber  | Polnisch                          |    136.2 |   130.4 | ja
+sauber  | Kyrillisch                        |    155.3 |   135.8 | ja
+sauber  | Griechisch                        |    146.6 |   126.8 | ja
+sauber  | Vietnamesisch (Akzente)           |    137.4 |   129.9 | ja
+sauber  | Chinesisch                        |     88.1 |   109.9 | NEIN, 17.7 px zu schmal
+zu schmal: 3 von 34

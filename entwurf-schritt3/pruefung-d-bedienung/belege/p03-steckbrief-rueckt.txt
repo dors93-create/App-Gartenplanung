@@ -1,0 +1,28 @@
+== se: frisch geöffnet {"s":7.23,"fitS":7.23,"lage":"hochkant","selbstVerschoben":false,"einpassenZuSehen":false,"ausserhalbFrei":"0 %","ausserhalbFenster":"0 %","grundstueckOben":121,"freiOben":65,"steckbrief":false,"wahl":null}
+se: nach einem Tipp aufs Haus {"s":7.23,"fitS":7.23,"lage":"hochkant","selbstVerschoben":true,"einpassenZuSehen":true,"ausserhalbFrei":"0 %","ausserhalbFenster":"0 %","grundstueckOben":91,"freiOben":65,"steckbrief":true,"wahl":"beispiel-1"}
+se: Steckbrief mit × geschlossen {"s":7.23,"fitS":7.23,"lage":"hochkant","selbstVerschoben":true,"einpassenZuSehen":true,"ausserhalbFrei":"0 %","ausserhalbFenster":"0 %","grundstueckOben":91,"freiOben":65,"steckbrief":false,"wahl":null}
+se: Handy gedreht auf 568 × 320 {"s":7.23,"fitS":4.71,"lage":"quer","selbstVerschoben":true,"einpassenZuSehen":true,"ausserhalbFrei":"7 %","ausserhalbFenster":"3 %","grundstueckOben":-8,"freiOben":10,"steckbrief":false,"wahl":null}
+se: Fehler []
+== se-quer: frisch geöffnet {"s":4.71,"fitS":4.71,"lage":"quer","selbstVerschoben":false,"einpassenZuSehen":false,"ausserhalbFrei":"0 %","ausserhalbFenster":"0 %","grundstueckOben":69,"freiOben":10,"steckbrief":false,"wahl":null}
+se-quer: nach einem Tipp aufs Haus {"s":4.71,"fitS":4.71,"lage":"quer","selbstVerschoben":true,"einpassenZuSehen":true,"ausserhalbFrei":"12 %","ausserhalbFenster":"7 %","grundstueckOben":-12,"freiOben":10,"steckbrief":true,"wahl":"beispiel-1"}
+se-quer: Steckbrief mit × geschlossen {"s":4.71,"fitS":4.71,"lage":"quer","selbstVerschoben":true,"einpassenZuSehen":true,"ausserhalbFrei":"12 %","ausserhalbFenster":"7 %","grundstueckOben":-12,"freiOben":10,"steckbrief":false,"wahl":null}
+se-quer: Handy gedreht auf 320 × 568 {"s":7.23,"fitS":7.23,"lage":"hochkant","selbstVerschoben":false,"einpassenZuSehen":false,"ausserhalbFrei":"0 %","ausserhalbFenster":"0 %","grundstueckOben":121,"freiOben":65,"steckbrief":false,"wahl":null}
+se-quer: Fehler []
+== i13-quer: frisch geöffnet {"s":7.83,"fitS":7.83,"lage":"quer","selbstVerschoben":false,"einpassenZuSehen":false,"ausserhalbFrei":"0 %","ausserhalbFenster":"0 %","grundstueckOben":45,"freiOben":10,"steckbrief":false,"wahl":null}
+i13-quer: nach einem Tipp aufs Haus {"s":7.83,"fitS":7.83,"lage":"quer","selbstVerschoben":true,"einpassenZuSehen":true,"ausserhalbFrei":"12 %","ausserhalbFenster":"9 %","grundstueckOben":-26,"freiOben":10,"steckbrief":true,"wahl":"beispiel-1"}
+i13-quer: Steckbrief mit × geschlossen {"s":7.83,"fitS":7.83,"lage":"quer","selbstVerschoben":true,"einpassenZuSehen":true,"ausserhalbFrei":"12 %","ausserhalbFenster":"9 %","grundstueckOben":-26,"freiOben":10,"steckbrief":false,"wahl":null}
+i13-quer: Handy gedreht auf 390 × 844 {"s":9.28,"fitS":9.28,"lage":"hochkant","selbstVerschoben":false,"einpassenZuSehen":false,"ausserhalbFrei":"0 %","ausserhalbFenster":"0 %","grundstueckOben":220,"freiOben":65,"steckbrief":false,"wahl":null}
+i13-quer: Fehler []
+== 800x500: frisch geöffnet {"s":9.68,"fitS":9.68,"lage":"quer","selbstVerschoben":false,"einpassenZuSehen":false,"ausserhalbFrei":"0 %","ausserhalbFenster":"0 %","grundstueckOben":65,"freiOben":10,"steckbrief":false,"wahl":null}
+800x500: nach einem Tipp aufs Haus {"s":9.68,"fitS":9.68,"lage":"quer","selbstVerschoben":true,"einpassenZuSehen":true,"ausserhalbFrei":"0 %","ausserhalbFenster":"0 %","grundstueckOben":22,"freiOben":10,"steckbrief":true,"wahl":"beispiel-1"}
+800x500: Steckbrief mit × geschlossen {"s":9.68,"fitS":9.68,"lage":"quer","selbstVerschoben":true,"einpassenZuSehen":true,"ausserhalbFrei":"0 %","ausserhalbFenster":"0 %","grundstueckOben":22,"freiOben":10,"steckbrief":false,"wahl":null}
+800x500: Fehler []
+i13 → 844×390, Haus gewählt: vor dem Drehen unter der Karte 0 % (selbstVerschoben false); nach dem Drehen 75 % (Lage quer, s 7.83 statt eingepasst 7.83, außerhalb des freien Bereichs 0 %)
+i13 → 844×390, Garage gewählt: vor dem Drehen unter der Karte 0 % (selbstVerschoben false); nach dem Drehen 100 % (Lage quer, s 7.83 statt eingepasst 7.83, außerhalb des freien Bereichs 0 %)
+i13 → 844×390, Hecke gewählt: vor dem Drehen unter der Karte 0 % (selbstVerschoben false); nach dem Drehen 0 % (Lage quer, s 7.83 statt eingepasst 7.83, außerhalb des freien Bereichs 0 %)
+i13-quer → 390×844, Haus gewählt: vor dem Drehen unter der Karte 0 % (selbstVerschoben true); nach dem Drehen 0 % (Lage hochkant, s 9.28 statt eingepasst 9.28, außerhalb des freien Bereichs 0 %)
+i13-quer → 390×844, Garage gewählt: vor dem Drehen unter der Karte 0 % (selbstVerschoben true); nach dem Drehen 0 % (Lage hochkant, s 9.28 statt eingepasst 9.28, außerhalb des freien Bereichs 0 %)
+i13-quer → 390×844, Hecke gewählt: vor dem Drehen unter der Karte 0 % (selbstVerschoben false); nach dem Drehen 0 % (Lage hochkant, s 9.28 statt eingepasst 9.28, außerhalb des freien Bereichs 0 %)
+se → 568×320, Haus gewählt: vor dem Drehen unter der Karte 0 % (selbstVerschoben true); nach dem Drehen 100 % (Lage quer, s 7.23 statt eingepasst 4.71, außerhalb des freien Bereichs 7 %)
+se → 568×320, Garage gewählt: vor dem Drehen unter der Karte 0 % (selbstVerschoben true); nach dem Drehen 100 % (Lage quer, s 7.23 statt eingepasst 4.71, außerhalb des freien Bereichs 4 %)
+se → 568×320, Hecke gewählt: vor dem Drehen unter der Karte 0 % (selbstVerschoben false); nach dem Drehen 0 % (Lage quer, s 4.71 statt eingepasst 4.71, außerhalb des freien Bereichs 0 %)

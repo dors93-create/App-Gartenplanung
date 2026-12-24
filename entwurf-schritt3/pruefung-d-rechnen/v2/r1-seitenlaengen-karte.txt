@@ -1,0 +1,12 @@
+Fall A (Zwischenpunkt auf der Südseite)
+  Karte (grundstueck.js, je Flurstück jede Seite): 12 m, 18 m, 20 m, 30 m, 20 m
+  polygon-clipping.union: 4 Ecken (Zwischenpunkt bzw. gemeinsame Grenze fällt weg)
+  Blatt (zeichnePlan, 1000 × 700, eingepasst 29.1 px/m): 30 m, 20 m, 30 m, 20 m
+  auf dem Blatt, aber nicht an der Karte: –
+  an der Karte, aber nicht auf dem Blatt: 12 m, 18 m
+Fall B (zwei Flurstücke nebeneinander)
+  Karte (grundstueck.js, je Flurstück jede Seite): 15 m, 20 m, 15 m, 20 m, 15 m, 20 m, 15 m, 20 m
+  polygon-clipping.union: 4 Ecken (Zwischenpunkt bzw. gemeinsame Grenze fällt weg)
+  Blatt (zeichnePlan, 1000 × 700, eingepasst 29.1 px/m): 30 m, 20 m, 30 m, 20 m
+  auf dem Blatt, aber nicht an der Karte: 30 m, 30 m
+  an der Karte, aber nicht auf dem Blatt: 15 m

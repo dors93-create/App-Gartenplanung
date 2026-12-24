@@ -150,6 +150,13 @@
         { key: "aachen", titel: "Westrand 1", info: "bei Aachen (Norden um 2,26° gedreht)", erzeuge: () => B.aachenGarten() },
         { key: "hoexter", titel: "Ostrand 1", info: "bei Höxter (Norden um −0,30° gedreht)", erzeuge: () => B.hoexterGarten() },
         { key: "alt", titel: "Altweg 1", info: "alter Plan ohne Umriss (Meldung statt Blatt)", erzeuge: () => B.alterPlanOhneUmriss() },
+        // aus der Prüfung D: Innenecken (Seitenlängen), Namen in anderen Schriften
+        { key: "nische", titel: "Nischenweg 1", info: "Grundstück mit einer Nische 6 m × 6 m", erzeuge: () => B.inneneckenGarten("nische") },
+        { key: "treppe", titel: "Treppenweg 2", info: "Grundstück mit Stufen von 5 m", erzeuge: () => B.inneneckenGarten("treppe") },
+        { key: "versatz", titel: "Versatzweg 3", info: "Grundstück mit einem Versatz 3 m × 3 m", erzeuge: () => B.inneneckenGarten("versatz") },
+        { key: "namen-russisch", titel: "Namensweg 1", info: "Beete mit russischen Namen", erzeuge: () => B.namenGarten("russisch") },
+        { key: "namen-chinesisch", titel: "Namensweg 2", info: "Beete mit chinesischen Namen", erzeuge: () => B.namenGarten("chinesisch") },
+        { key: "namen-tasten", titel: "Namensweg 3", info: "Beete mit Ziffern im Kästchen (1️⃣)", erzeuge: () => B.namenGarten("tasten") },
       ];
       const gaertenCache = new Map();
       function gartenFuer(key) {
@@ -217,7 +224,11 @@
         }
         clearTimeout(uhr);
         versteckeSeitenMeldung(TEXT.laden);
-        const ergebnis = await baustein.oeffnePlan(garten, {
+        // Scheitert das Öffnen ganz (ein Fehler im Baustein), soll die Seite
+        // das sagen – nicht stumm bleiben (Prüfung D, ohne showModal)
+        let ergebnis;
+        try {
+          ergebnis = await baustein.oeffnePlan(garten, {
           quelle,
           beimWeiterPlanen: () => {
             protokoll.push("weiter-planen");
@@ -229,7 +240,11 @@
               zeigeSeitenMeldung("In der App öffnet sich hier die Prüf-Karte (Schritt 2).");
             }
             : undefined,
-        });
+          });
+        } catch (fehler) {
+          console.warn("Planansicht: Öffnen gescheitert", fehler);
+          return TEXT.zeichnen;
+        }
         if (ergebnis && ergebnis.fehler === "kein-umriss") return TEXT.keinUmriss;
         if (ergebnis && ergebnis.fehler === "zeichnen") return TEXT.zeichnen;
         return null;

@@ -1,0 +1,25 @@
+eingepasst 1.51 px/m; Zoom-Grenze 80.0 px/m
+skizze  1.51 px/m (1.0-fach):  533 ms, SVG  1150 KB, 1000 Objekte, vereinfacht true
+skizze  2.00 px/m (1.3-fach):  433 ms, SVG  1361 KB, 1000 Objekte, vereinfacht true
+skizze  2.90 px/m (1.9-fach):  502 ms, SVG  1693 KB, 1000 Objekte, vereinfacht true  ÜBER 1,5 MB
+skizze  3.00 px/m (2.0-fach):  587 ms, SVG  1749 KB, 1000 Objekte, vereinfacht false  ÜBER 1,5 MB
+skizze  3.50 px/m (2.3-fach):  458 ms, SVG  1751 KB,  881 Objekte, vereinfacht false  ÜBER 1,5 MB
+skizze  4.00 px/m (2.6-fach):  433 ms, SVG  1738 KB,  767 Objekte, vereinfacht false  ÜBER 1,5 MB
+skizze  4.50 px/m (3.0-fach):  371 ms, SVG  1730 KB,  688 Objekte, vereinfacht false  ÜBER 1,5 MB
+skizze  5.00 px/m (3.3-fach):  429 ms, SVG  1733 KB,  629 Objekte, vereinfacht false  ÜBER 1,5 MB
+skizze  6.00 px/m (4.0-fach):  333 ms, SVG  1564 KB,  491 Objekte, vereinfacht false  ÜBER 1,5 MB
+skizze  8.00 px/m (5.3-fach):  258 ms, SVG  1355 KB,  316 Objekte, vereinfacht false
+skizze 12.00 px/m (7.9-fach):  174 ms, SVG  1120 KB,  174 Objekte, vereinfacht false
+sauber  1.51 px/m (1.0-fach):  157 ms, SVG   919 KB, 1000 Objekte, vereinfacht true
+sauber  2.00 px/m (1.3-fach):  149 ms, SVG  1045 KB, 1000 Objekte, vereinfacht true
+sauber  2.90 px/m (1.9-fach):  139 ms, SVG  1191 KB, 1000 Objekte, vereinfacht true
+sauber  3.00 px/m (2.0-fach):  143 ms, SVG  1220 KB, 1000 Objekte, vereinfacht false
+sauber  3.50 px/m (2.3-fach):  115 ms, SVG  1115 KB,  881 Objekte, vereinfacht false
+sauber  4.00 px/m (2.6-fach):  118 ms, SVG  1024 KB,  767 Objekte, vereinfacht false
+sauber  4.50 px/m (3.0-fach):  110 ms, SVG   954 KB,  688 Objekte, vereinfacht false
+sauber  5.00 px/m (3.3-fach):  105 ms, SVG   908 KB,  629 Objekte, vereinfacht false
+sauber  6.00 px/m (4.0-fach):   81 ms, SVG   750 KB,  491 Objekte, vereinfacht false
+sauber  8.00 px/m (5.3-fach):   63 ms, SVG   541 KB,  316 Objekte, vereinfacht false
+sauber 12.00 px/m (7.9-fach):   58 ms, SVG   389 KB,  174 Objekte, vereinfacht false
+Chromium, Pixeldichte 3: SVG 1150 KB (1.51 px/m) bis zum gemalten Bild 50 ms (Median aus 3)
+Chromium, Pixeldichte 3: SVG 1751 KB (3.50 px/m) bis zum gemalten Bild 47 ms (Median aus 3)

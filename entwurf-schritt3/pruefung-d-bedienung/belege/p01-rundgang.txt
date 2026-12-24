@@ -1,0 +1,24 @@
+se: Lage hochkant, s 7.23 px/m, frei {"links":10,"rechts":10,"oben":64.53125,"unten":116}
+se: nach Tipp aufs Haus: wahl beispiel-1, steckbrief true, selbstVerschoben true
+se: nach Legende-Knopf: legende true, steckbrief false
+se: Fehler [] fremd []
+i13: Lage hochkant, s 9.28 px/m, frei {"links":10,"rechts":10,"oben":64.53125,"unten":116}
+i13: nach Tipp aufs Haus: wahl beispiel-1, steckbrief true, selbstVerschoben false
+i13: nach Legende-Knopf: legende true, steckbrief false
+i13: Fehler [] fremd []
+se-quer: Lage quer, s 4.71 px/m, frei {"links":186.515625,"rechts":168,"oben":10,"unten":12}
+se-quer: nach Tipp aufs Haus: wahl beispiel-1, steckbrief true, selbstVerschoben true
+se-quer: nach Legende-Knopf: legende true, steckbrief false
+se-quer: Fehler [] fremd []
+i13-quer: Lage quer, s 7.83 px/m, frei {"links":248,"rechts":168,"oben":10,"unten":12}
+i13-quer: nach Tipp aufs Haus: wahl beispiel-1, steckbrief true, selbstVerschoben true
+i13-quer: nach Legende-Knopf: legende true, steckbrief false
+i13-quer: Fehler [] fremd []
+800x500: Lage quer, s 9.68 px/m, frei {"links":248,"rechts":168,"oben":10,"unten":12}
+800x500: nach Tipp aufs Haus: wahl beispiel-1, steckbrief true, selbstVerschoben true
+800x500: nach Legende-Knopf: legende true, steckbrief false
+800x500: Fehler [] fremd []
+rechner: Lage breit, s 14.82 px/m, frei {"links":16,"rechts":300,"oben":79.578125,"unten":70}
+rechner: nach Tipp aufs Haus: wahl beispiel-1, steckbrief true, selbstVerschoben false
+rechner: nach Legende-Knopf: legende false, steckbrief true
+rechner: Fehler [] fremd []

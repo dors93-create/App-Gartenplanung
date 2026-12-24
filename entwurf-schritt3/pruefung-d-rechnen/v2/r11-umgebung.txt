@@ -1,0 +1,4 @@
+Objekte auf dem Blatt: zaun100; ausserhalb = 1
+Fuß: ["Grundstück 600 m² · geändert am 20.12.2026","1 Objekt liegt weit außerhalb des Grundstücks und ist nicht gezeichnet."]
+Rahmen rechts 31.09 m, Grundstück rechts 15.09 m → 16.00 m darüber (soll höchstens 16 m: 15 m Umgebung + 1 m Rand)
+Rahmen links -16.09 m, Grundstück links -15.09 m → 1.00 m (Rand 1 m)

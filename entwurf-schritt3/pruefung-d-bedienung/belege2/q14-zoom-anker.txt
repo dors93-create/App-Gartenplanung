@@ -1,0 +1,8 @@
+iPhone 13: zwei Finger 60 → 150 px um (243, 326), × 2.50: derselbe Plan-Punkt steht in der Geste bei (243, 326), nach dem Loslassen bei (243, 326) – Versatz 0 px
+iPhone 13: weiter auseinander (Versuch 1): Maßstab in der Geste 92.0, danach 80.0 px/m (Grenze 80.0); der Punkt unter den Fingern stand in der Geste bei (243, 326), nach dem Zurückfedern bei (237, 335) – Sprung 11 px
+iPhone 13: weiter auseinander (Versuch 2): Maßstab in der Geste 92.0, danach 80.0 px/m (Grenze 80.0); der Punkt unter den Fingern stand in der Geste bei (236, 337), nach dem Zurückfedern bei (231, 344) – Sprung 9 px
+iPhone 13: weiter auseinander (Versuch 3): Maßstab in der Geste 92.0, danach 80.0 px/m (Grenze 80.0); der Punkt unter den Fingern stand in der Geste bei (229, 347), nach dem Zurückfedern bei (224, 354) – Sprung 8 px
+iPhone SE: zwei Finger 60 → 150 px um (198, 204), × 2.50: derselbe Plan-Punkt steht in der Geste bei (198, 204), nach dem Loslassen bei (198, 204) – Versatz 0 px
+iPhone SE: weiter auseinander (Versuch 1): Maßstab in der Geste 72.3, danach 72.3 px/m (Grenze 80.0); der Punkt unter den Fingern stand in der Geste bei (198, 204), nach dem Zurückfedern bei (198, 204) – Sprung 0 px
+iPhone SE: weiter auseinander (Versuch 2): Maßstab in der Geste 92.0, danach 80.0 px/m (Grenze 80.0); der Punkt unter den Fingern stand in der Geste bei (198, 204), nach dem Zurückfedern bei (193, 211) – Sprung 9 px
+iPhone SE: weiter auseinander (Versuch 3): Maßstab in der Geste 92.0, danach 80.0 px/m (Grenze 80.0); der Punkt unter den Fingern stand in der Geste bei (192, 212), nach dem Zurückfedern bei (188, 218) – Sprung 7 px

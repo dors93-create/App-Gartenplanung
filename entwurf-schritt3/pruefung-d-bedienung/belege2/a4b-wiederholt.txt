@@ -1,0 +1,25 @@
+      iPhone 13, Zug 300 px mit 300 px/s: 50 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 33 ms, 4 Zeichnungen schon im Zug
+      iPhone 13, Zug 300 px mit 1000 px/s: 21 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 17 ms, 2 Zeichnungen schon im Zug
+  iPhone 13, Zug 300 px mit 300 px/s: 50 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 33 ms, 4 Zeichnungen schon im Zug
+  iPhone 13, Zug 300 px mit 1000 px/s: 21 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 17 ms, 2 Zeichnungen schon im Zug
+ERGEBNIS: 7 von 7 Prüfungen bestanden
+      iPhone 13, Zug 300 px mit 300 px/s: 54 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 67 ms, 4 Zeichnungen schon im Zug
+      iPhone 13, Zug 300 px mit 1000 px/s: 19 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 67 ms, 3 Zeichnungen schon im Zug
+  iPhone 13, Zug 300 px mit 300 px/s: 54 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 67 ms, 4 Zeichnungen schon im Zug
+  iPhone 13, Zug 300 px mit 1000 px/s: 19 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 67 ms, 3 Zeichnungen schon im Zug
+ERGEBNIS: 5 von 7 Prüfungen bestanden – FEHLER: A4b iPhone 13: ein Finger zieht 300 px mit 300 px/s – in keinem Bild ein Streifen ohne Plan (0 px), längste Pause zwischen zwei Bildern ≤ 60 ms (67 ms) ; A4b iPhone 13: ein Finger zieht 300 px mit 1000 px/s – in keinem Bild ein Streifen ohne Plan (0 px), längste Pause zwischen zwei Bildern ≤ 60 ms (67 ms)
+      iPhone 13, Zug 300 px mit 300 px/s: 49 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 83 ms, 4 Zeichnungen schon im Zug
+      iPhone 13, Zug 300 px mit 1000 px/s: 17 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 100 ms, 2 Zeichnungen schon im Zug
+  iPhone 13, Zug 300 px mit 300 px/s: 49 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 83 ms, 4 Zeichnungen schon im Zug
+  iPhone 13, Zug 300 px mit 1000 px/s: 17 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 100 ms, 2 Zeichnungen schon im Zug
+ERGEBNIS: 5 von 7 Prüfungen bestanden – FEHLER: A4b iPhone 13: ein Finger zieht 300 px mit 300 px/s – in keinem Bild ein Streifen ohne Plan (0 px), längste Pause zwischen zwei Bildern ≤ 60 ms (83 ms) ; A4b iPhone 13: ein Finger zieht 300 px mit 1000 px/s – in keinem Bild ein Streifen ohne Plan (0 px), längste Pause zwischen zwei Bildern ≤ 60 ms (100 ms)
+      iPhone 13, Zug 300 px mit 300 px/s: 45 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 67 ms, 4 Zeichnungen schon im Zug
+      iPhone 13, Zug 300 px mit 1000 px/s: 20 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 50 ms, 2 Zeichnungen schon im Zug
+  iPhone 13, Zug 300 px mit 300 px/s: 45 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 67 ms, 4 Zeichnungen schon im Zug
+  iPhone 13, Zug 300 px mit 1000 px/s: 20 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 50 ms, 2 Zeichnungen schon im Zug
+ERGEBNIS: 6 von 7 Prüfungen bestanden – FEHLER: A4b iPhone 13: ein Finger zieht 300 px mit 300 px/s – in keinem Bild ein Streifen ohne Plan (0 px), längste Pause zwischen zwei Bildern ≤ 60 ms (67 ms)
+      iPhone 13, Zug 300 px mit 300 px/s: 49 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 33 ms, 4 Zeichnungen schon im Zug
+      iPhone 13, Zug 300 px mit 1000 px/s: 19 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 17 ms, 2 Zeichnungen schon im Zug
+  iPhone 13, Zug 300 px mit 300 px/s: 49 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 33 ms, 4 Zeichnungen schon im Zug
+  iPhone 13, Zug 300 px mit 1000 px/s: 19 Bilder, breitester Streifen ohne Plan 0 px, längste Pause 17 ms, 2 Zeichnungen schon im Zug
+ERGEBNIS: 7 von 7 Prüfungen bestanden

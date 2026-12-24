@@ -1,0 +1,17 @@
+ÜBERLEBT  m04-umgebung-150m – Objekte bis 150 m weit weg kommen aufs Blatt (statt 15 m)
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+ÜBERLEBT  m07-rahmen-nicht-begrenzt – Rahmen nicht auf die Umgebung (15 m) begrenzt
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+ÜBERLEBT  m12-seitenlaengen-innen – Seitenlängen des Grundstücks innen statt außen
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+ÜBERLEBT  m13-emoji-halb-so-breit – Emoji nur 0,6 statt 1,2 Schriftgrößen breit geschätzt
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 100 von 100 Prüfungen bestanden
+erkannt   n6-kein-ueber-den-rand – Platz „über den Rand hinaus“ fällt weg
+          plandaten: ERGEBNIS: 127 von 127 Prüfungen bestanden
+          planblatt: ERGEBNIS: 99 von 100 Prüfungen bestanden · der Beispielgarten mit Emoji-Namen besteht: das Etikett „🇩🇪 👨‍👩‍👧 👍🏽 Beet · …“ ist gesetzt (1000 × 700, beide Stile, beide Gärten)  -> f
+
+5 Mutanten, 4 überlebt (beide Einheitstests grün trotz Fehler)

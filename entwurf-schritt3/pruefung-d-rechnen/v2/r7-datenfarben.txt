@@ -1,0 +1,64 @@
+(2) Gezeichnete Merkmale je Maßstab (Sauber; Skizze gleich, sonst angemerkt):
+  haus            rand-kraeftig                | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: alle | 2: alle | 1.5: alle
+  garage          rand-kraeftig+kreuzschraffur | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: alle | 2: alle | 1.5: alle
+  carport         rand-gestrichelt+kreuz+pfosten | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: alle | 2: alle | 1.5: alle
+  ueberdachung    rand-gestrichelt+schraffur-einfach | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: alle | 2: alle | 1.5: alle
+  gartenhaus      walmdach                     | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: alle | 2: alle | 1.5: alle
+  gewaechshaus    sprossen                     | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: alle | 2: alle | 1.5: alle
+  stellplatz      pflaster                     | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: alle | 2: alle | 1.5: alle
+  terrasse        platten                      | 14: alle | 11: ohne platten | 8.9: ohne platten | 6: ohne platten | 2.9: ohne platten | 2: ohne platten | 1.5: ohne platten
+  weg             splitt                       | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: ohne splitt | 2: ohne splitt | 1.5: ohne splitt
+  pool            einfassung+wellen            | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: ohne wellen | 2: ohne wellen | 1.5: ohne wellen
+  beet            buckelrand+tupfen+blueten    | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: ohne tupfen+blueten | 2: ohne tupfen+blueten | 1.5: ohne tupfen+blueten
+  rasen           halme                        | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: ohne halme | 2: ohne halme | 1.5: ohne halme
+  baum            krone+schatten               | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: alle | 2: ohne schatten | 1.5: ohne schatten
+  nachbarbaum     krone-gestrichelt            | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: alle | 2: alle | 1.5: alle
+  hecke           band                         | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: alle | 2: alle | 1.5: alle
+  zaun            linie+pfosten                | 14: alle | 11: alle | 8.9: alle | 6: alle | 2.9: ohne pfosten | 2: ohne pfosten | 1.5: ohne pfosten
+  gartenhaus-L    walmdach                     | 14: ohne walmdach | 11: ohne walmdach | 8.9: ohne walmdach | 6: ohne walmdach | 2.9: ohne walmdach | 2: ohne walmdach | 1.5: ohne walmdach
+  gewaechshaus-L  sprossen                     | 14: ohne sprossen | 11: ohne sprossen | 8.9: ohne sprossen | 6: ohne sprossen | 2.9: ohne sprossen | 2: ohne sprossen | 1.5: ohne sprossen
+
+(1)/(3) Typenpaare unter ΔE00 10 (kleinster Wert der 8 Sichten) – und ob sich ihre GEZEICHNETEN Merkmale bei den Maßstäben unterscheiden:
+  haus/garage: ΔE00 6.4; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  haus/carport: ΔE00 3.6; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  haus/gartenhaus: ΔE00 7.0; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  haus/gewaechshaus: ΔE00 8.0; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  haus/stellplatz: ΔE00 5.7; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  carport/ueberdachung: ΔE00 5.4; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  carport/gartenhaus: ΔE00 6.0; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  carport/gewaechshaus: ΔE00 0.6; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  carport/stellplatz: ΔE00 1.6; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  carport/pool: ΔE00 9.5; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  carport/beet: ΔE00 9.0; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  carport/rasen: ΔE00 5.0; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  carport/nachbarbaum: ΔE00 5.1; Form Fläche / Kreis; Merkmale verschieden bei allen Maßstäben
+  ueberdachung/gartenhaus: ΔE00 3.3; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  ueberdachung/gewaechshaus: ΔE00 2.4; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  ueberdachung/stellplatz: ΔE00 5.6; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  ueberdachung/terrasse: ΔE00 9.9; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  ueberdachung/rasen: ΔE00 8.4; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  ueberdachung/nachbarbaum: ΔE00 7.0; Form Fläche / Kreis; Merkmale verschieden bei allen Maßstäben
+  gartenhaus/gewaechshaus: ΔE00 5.3; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  gartenhaus/stellplatz: ΔE00 4.8; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  gartenhaus/terrasse: ΔE00 7.3; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  gewaechshaus/stellplatz: ΔE00 2.1; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  gewaechshaus/pool: ΔE00 3.6; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  gewaechshaus/beet: ΔE00 7.9; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  gewaechshaus/baum: ΔE00 7.9; Form Fläche / Kreis; Merkmale verschieden bei allen Maßstäben
+  stellplatz/beet: ΔE00 9.2; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  stellplatz/rasen: ΔE00 5.8; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  stellplatz/nachbarbaum: ΔE00 6.5; Form Fläche / Kreis; Merkmale verschieden bei allen Maßstäben
+  terrasse/weg: ΔE00 4.4; Form gleich (Fläche); GLEICHE gezeichnete Merkmale bei 2.9 px/m: beide nur [–]; 2 px/m: beide nur [–]; 1.5 px/m: beide nur [–]
+  terrasse/beet: ΔE00 6.8; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  terrasse/rasen: ΔE00 3.5; Form gleich (Fläche); GLEICHE gezeichnete Merkmale bei 2.9 px/m: beide nur [–]; 2 px/m: beide nur [–]; 1.5 px/m: beide nur [–]
+  terrasse/baum: ΔE00 8.2; Form Fläche / Kreis; Merkmale verschieden bei allen Maßstäben
+  terrasse/nachbarbaum: ΔE00 5.1; Form Fläche / Kreis; Merkmale verschieden bei allen Maßstäben
+  weg/beet: ΔE00 5.4; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  weg/rasen: ΔE00 6.2; Form gleich (Fläche); GLEICHE gezeichnete Merkmale bei 2.9 px/m: beide nur [–]; 2 px/m: beide nur [–]; 1.5 px/m: beide nur [–]
+  weg/baum: ΔE00 6.1; Form Fläche / Kreis; Merkmale verschieden bei allen Maßstäben
+  weg/hecke: ΔE00 8.8; Form Fläche / Linie; Merkmale verschieden bei allen Maßstäben
+  beet/rasen: ΔE00 1.5; Form gleich (Fläche); Merkmale verschieden bei allen Maßstäben
+  beet/baum: ΔE00 0.0; Form Fläche / Kreis; Merkmale verschieden bei allen Maßstäben
+  beet/nachbarbaum: ΔE00 9.6; Form Fläche / Kreis; Merkmale verschieden bei allen Maßstäben
+  rasen/baum: ΔE00 1.5; Form Fläche / Kreis; Merkmale verschieden bei allen Maßstäben
+  rasen/nachbarbaum: ΔE00 3.5; Form Fläche / Kreis; Merkmale verschieden bei allen Maßstäben

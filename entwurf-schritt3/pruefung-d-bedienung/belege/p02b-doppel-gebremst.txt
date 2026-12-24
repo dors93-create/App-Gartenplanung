@@ -1,0 +1,12 @@
+CPU ×1, zweiter Klick nach 0 ms: {"popNachMs":null,"zweiterKlickTrifftKnopf":true} → Adresse danach /tests/daten/  (Seite verlassen)
+CPU ×1, zweiter Klick nach 10 ms: {"popNachMs":5,"zweiterKlickTrifftKnopf":false} → Adresse danach /tests/planansicht-seite.html
+CPU ×1, zweiter Klick nach 20 ms: {"popNachMs":6,"zweiterKlickTrifftKnopf":false} → Adresse danach /tests/planansicht-seite.html
+CPU ×1, zweiter Klick nach 40 ms: {"popNachMs":4,"zweiterKlickTrifftKnopf":false} → Adresse danach /tests/planansicht-seite.html
+CPU ×4, zweiter Klick nach 0 ms: {"popNachMs":null,"zweiterKlickTrifftKnopf":true} → Adresse danach /tests/daten/  (Seite verlassen)
+CPU ×4, zweiter Klick nach 10 ms: {"popNachMs":14,"zweiterKlickTrifftKnopf":false} → Adresse danach /tests/planansicht-seite.html
+CPU ×4, zweiter Klick nach 20 ms: {"popNachMs":13,"zweiterKlickTrifftKnopf":false} → Adresse danach /tests/planansicht-seite.html
+CPU ×4, zweiter Klick nach 40 ms: {"popNachMs":15,"zweiterKlickTrifftKnopf":false} → Adresse danach /tests/planansicht-seite.html
+CPU ×6, zweiter Klick nach 0 ms: {"popNachMs":null,"zweiterKlickTrifftKnopf":true} → Adresse danach /tests/daten/  (Seite verlassen)
+CPU ×6, zweiter Klick nach 10 ms: {"popNachMs":14,"zweiterKlickTrifftKnopf":false} → Adresse danach /tests/planansicht-seite.html
+CPU ×6, zweiter Klick nach 20 ms: {"popNachMs":19,"zweiterKlickTrifftKnopf":false} → Adresse danach /tests/planansicht-seite.html
+CPU ×6, zweiter Klick nach 40 ms: {"popNachMs":19,"zweiterKlickTrifftKnopf":false} → Adresse danach /tests/planansicht-seite.html

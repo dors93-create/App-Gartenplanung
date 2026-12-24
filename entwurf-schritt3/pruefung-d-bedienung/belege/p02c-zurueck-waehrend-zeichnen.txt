@@ -1,0 +1,4 @@
+i13, riesig, CPU ×1: zwei Tipps auf „‹ Zurück“ im Abstand von 120 ms während des Zeichnens (ab 165 ms) → Adresse danach /tests/planansicht-seite.html (Seite bleibt); gezeichnet: 1
+i13, riesig, CPU ×4: zwei Tipps auf „‹ Zurück“ im Abstand von 150 ms während des Zeichnens (ab 204 ms) → Adresse danach /tests/planansicht-seite.html (Seite bleibt); gezeichnet: 1
+i13, gross, CPU ×4: zwei Tipps auf „‹ Zurück“ im Abstand von 120 ms während des Zeichnens (ab 167 ms) → Adresse danach /tests/planansicht-seite.html (Seite bleibt); gezeichnet: 1
+rechner, riesig, CPU ×1: zwei Tipps auf „‹ Zurück“ im Abstand von 120 ms während des Zeichnens (ab 166 ms) → Adresse danach /tests/planansicht-seite.html (Seite bleibt); gezeichnet: 1
