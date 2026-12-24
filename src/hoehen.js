@@ -784,6 +784,8 @@ export async function leseBild(bytes) {
 //   kein-grundstueck  kein Umriss (oder ein leerer Ausschnitt)
 //   zu-gross          mehr als 500 m je Seite samt Rand
 //   nicht-erreichbar  weder das feine Bild noch das Standardbild kam an
+//   abgebrochen       der Aufrufer hat abgebrochen (Option „signal“ – etwa,
+//                     weil der Editor geschlossen wurde)
 // Nur innen (sie führen zum Rückfall auf das Standardbild): adresse-zu-lang,
 // netz, status, kein-bild, bild-lesen, farben.
 export class HoehenFehler extends Error {
@@ -794,33 +796,52 @@ export class HoehenFehler extends Error {
   }
 }
 
+// Der Fehler, wenn der Aufrufer abgebrochen hat (Option „signal“).
+const abgebrochen = () => new HoehenFehler("abgebrochen", "Die Abfrage der Höhen wurde abgebrochen.");
+
 // Eine Adresse holen – mit Zeitgrenze für Antwort und Inhalt zusammen.
-// holen: fetch (in Tests ein Nachbau). Rückgabe: { typ, bytes }.
-async function holeBytes(holen, adresse, wartezeit) {
+// holen: fetch (in Tests ein Nachbau). signal (freiwillig): bricht die
+// Anfrage ab, sobald der Aufrufer abbricht (siehe ladeHoehen).
+// Rückgabe: { typ, bytes }.
+async function holeBytes(holen, adresse, wartezeit, signal) {
+  if (signal && signal.aborted) throw abgebrochen();
   const abbruch = new AbortController();
   const uhr = setTimeout(() => abbruch.abort(), wartezeit);
+  // Bricht der Aufrufer ab, bricht auch diese Anfrage ab – samt Inhalt.
+  const vonAussen = () => abbruch.abort();
+  if (signal) signal.addEventListener("abort", vonAussen, { once: true });
   try {
     let antwort;
     try {
       antwort = await holen(adresse, { signal: abbruch.signal });
     } catch (fehler) {
+      if (signal && signal.aborted) throw abgebrochen();
       // Netzfehler, Zeitgrenze – oder eine Fehlerantwort des Dienstes ohne
       // CORS-Freigabe: Der Browser zeigt sie alle gleich („Failed to fetch“).
       throw new HoehenFehler("netz", abbruch.signal.aborted ? "Der Dienst antwortet nicht (Zeitgrenze)." : `Netzfehler: ${fehler && fehler.message}`);
     }
     if (!antwort.ok) throw new HoehenFehler("status", `Der Dienst antwortet mit Status ${antwort.status}.`);
     const typ = (antwort.headers && antwort.headers.get("content-type")) || "";
-    const bytes = new Uint8Array(await antwort.arrayBuffer());
+    let bytes;
+    try {
+      bytes = new Uint8Array(await antwort.arrayBuffer());
+    } catch (fehler) {
+      // (Bricht der Aufrufer ab, während der Inhalt noch kommt, ist das
+      // kein Fehler des Dienstes.)
+      if (signal && signal.aborted) throw abgebrochen();
+      throw fehler;
+    }
     return { typ, bytes };
   } finally {
     clearTimeout(uhr);
+    if (signal) signal.removeEventListener("abort", vonAussen);
   }
 }
 
 // Ein Höhenbild holen und lesen. Bei Fehlern wirft sie einen HoehenFehler.
 // optionen gehen an gitterAusBild (nurGrob beim Standardbild).
-async function holeGitter(holen, adresse, rahmen, wartezeit, optionen = {}) {
-  const { typ, bytes } = await holeBytes(holen, adresse, wartezeit);
+async function holeGitter(holen, adresse, rahmen, wartezeit, signal, optionen = {}) {
+  const { typ, bytes } = await holeBytes(holen, adresse, wartezeit, signal);
   // Ein Fehler des Kartendienstes kommt als XML mit Status 200.
   if (!/^image\/png/i.test(typ)) {
     throw new HoehenFehler("kein-bild", `Der Dienst schickt kein Bild (${typ || "ohne Angabe"}).`);
@@ -829,9 +850,9 @@ async function holeGitter(holen, adresse, rahmen, wartezeit, optionen = {}) {
 }
 
 // Den Stand der Daten holen – oder null (das Datum ist nicht lebenswichtig).
-async function holeStand(holen, dienst, punkt, wartezeit) {
+async function holeStand(holen, dienst, punkt, wartezeit, signal) {
   try {
-    const { bytes } = await holeBytes(holen, standAdresse(dienst, punkt), wartezeit);
+    const { bytes } = await holeBytes(holen, standAdresse(dienst, punkt), wartezeit, signal);
     return leseStand(new TextDecoder("utf-8").decode(bytes));
   } catch {
     return null;
@@ -847,6 +868,11 @@ async function holeStand(holen, dienst, punkt, wartezeit) {
 //   holen      statt fetch (für Tests)
 //   wartezeit  Millisekunden je Anfrage (Standard 20.000) – auf den Stand
 //              der Daten höchstens WARTEZEIT_STAND_MS (5.000)
+//   signal     (freiwillig) ein AbortSignal: Wird es ausgelöst – der Editor
+//              schließt etwa, während noch gesucht wird –, brechen alle
+//              Anfragen gleich ab, und ladeHoehen wirft einen HoehenFehler
+//              „abgebrochen“ (ohne Rückfall auf das Standardbild: Es wird
+//              ja nicht mehr gebraucht).
 // Rückgabe: das Höhengitter (siehe gitterAusBild) und dazu
 //   stand      { bdom, dgm, kachel } oder null (als Datum: standAlsDatum)
 //   rueckfall  null – oder der Grund, warum nur die groben Klassen kamen
@@ -867,35 +893,43 @@ async function holeStand(holen, dienst, punkt, wartezeit) {
 // braucht es keine zweite Anfrage. Scheitert auch das Standardbild, wirft
 // ladeHoehen einen HoehenFehler („nicht-erreichbar“).
 // -------------------------------------------------------------------------
-export async function ladeHoehen(parcels, { dienst, rand = RAND_M, holen, wartezeit = WARTEZEIT_MS } = {}) {
+export async function ladeHoehen(parcels, { dienst, rand = RAND_M, holen, wartezeit = WARTEZEIT_MS, signal } = {}) {
   // Fehlt die Adresse des Dienstes, sofort melden – vor jeder Anfrage.
   pruefeDienst(dienst);
   const hole = holen || ((adresse, init) => fetch(adresse, init));
   const ms = wartezeit > 0 ? wartezeit : WARTEZEIT_MS;
+  // Hat der Aufrufer abgebrochen? (Dann ist alles Weitere überflüssig.)
+  const abbruchPruefen = () => {
+    if (signal && signal.aborted) throw abgebrochen();
+  };
+  abbruchPruefen();
 
   const rahmen = rahmenUm(parcels, rand);
   // Die Auskunft über den Stand läuft nebenher – mit eigener, kurzer
   // Zeitgrenze: Am Ende wird auf sie gewartet, und ein hängender Stand soll
   // die fertigen Höhen nicht bis zur vollen Wartezeit aufhalten.
-  const standVersprechen = holeStand(hole, dienst, mitteVon(rahmen), Math.min(ms, WARTEZEIT_STAND_MS));
+  const standVersprechen = holeStand(hole, dienst, mitteVon(rahmen), Math.min(ms, WARTEZEIT_STAND_MS), signal);
 
   let gitter = null, grund = null, anfragen = 2;
   try {
-    gitter = await holeGitter(hole, hoehenAdresse(rahmen, { dienst }), rahmen, ms);
+    gitter = await holeGitter(hole, hoehenAdresse(rahmen, { dienst }), rahmen, ms, signal);
   } catch (fehler) {
     grund = fehler;
   }
+  abbruchPruefen();
   if (!gitter) {
     anfragen++;
     try {
       // Ohne Farbstil kommt das Standardbild – und nur das (nurGrob).
-      gitter = await holeGitter(hole, hoehenAdresse(rahmen, { dienst, stil: null }), rahmen, ms, { nurGrob: true });
+      gitter = await holeGitter(hole, hoehenAdresse(rahmen, { dienst, stil: null }), rahmen, ms, signal, { nurGrob: true });
     } catch {
+      abbruchPruefen();
       throw new HoehenFehler("nicht-erreichbar", "Das Höhenmodell des Landes ist gerade nicht zu erreichen. Bitte später noch einmal versuchen.");
     }
   }
   gitter.rueckfall = grund ? grund.message : gitter.genau === "grob" ? "Der Dienst hat den Farbstil nicht angewandt." : null;
   gitter.stand = await standVersprechen;
+  abbruchPruefen();
   gitter.anfragen = anfragen;
   return gitter;
 }

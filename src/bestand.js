@@ -9,13 +9,17 @@
 //
 // Zwei Wege hinein, jeder mit genau einer Anfrage beim Kataster:
 //  - erfasseGebaeude(parcels): die Gebäude auf dem Grundstück, so wie sie
-//    als Objekte in den Garten kommen („Automatisch erfassen“).
-//  - holeGebaeude(parcels, { rand }): ALLE Gebäude im Rahmen um die
+//    als Objekte in den Garten kommen (so fragte „Automatisch erfassen“ in
+//    Schritt 1 – ohne Rand).
+//  - holeGebaeude(parcels, { rand, signal }): ALLE Gebäude im Rahmen um die
 //    Flurstücke, auf Wunsch mit einem Rand drumherum – auch die der
 //    Nachbarn, jedes mit dem Vermerk, ob es auf dem Grundstück steht.
 //    Das brauchen die Vorschläge aus dem Höhenmodell (Bäume, Hecken,
 //    Gartenhäuser): Die Erkennung muss wissen, wo Gebäude stehen – auch
-//    nebenan –, sonst hielte sie ein Dach für eine Baumkrone.
+//    nebenan –, sonst hielte sie ein Dach für eine Baumkrone. So fragt der
+//    Editor heute bei „Automatisch erfassen“ und „Automatisch ergänzen“
+//    (mit 15 m Rand); die Gebäude für den Garten filtert er daraus wie
+//    erfasseGebaeude.
 // Das Lesen der Antwort braucht den DOMParser des Browsers; geprüft wird es
 // darum in den Browser-Tests (etwa `zeichnen` und `rasen-bilanz`).
 //
@@ -349,8 +353,10 @@ function leseGebaeude(xmlText) {
 // Das Kataster nach allen Gebäuden in einem Rahmen fragen (höchstens 500)
 // und die Antwort als Text liefern. Hängt der Dienst, bricht die Anfrage
 // nach WARTEZEIT_MS ab; dann – oder wenn der Dienst einen Fehler meldet –
-// gibt es einen Fehler statt einer Antwort.
-async function frageKataster([west, sued, ost, nord]) {
+// gibt es einen Fehler statt einer Antwort. „signal“ (freiwillig): Bricht
+// der Aufrufer ab (etwa, weil der Editor geschlossen wird), bricht auch die
+// Anfrage gleich ab – mit einem Fehler „AbortError“.
+async function frageKataster([west, sued, ost, nord], signal) {
   const bbox = `${west},${sued},${ost},${nord},urn:ogc:def:crs:EPSG::25832`;
   const url =
     `${WFS_URL}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature` +
@@ -359,12 +365,19 @@ async function frageKataster([west, sued, ost, nord]) {
 
   const abbruch = new AbortController();
   const uhr = setTimeout(() => abbruch.abort(), WARTEZEIT_MS);
+  // Bricht der Aufrufer ab, bricht diese Anfrage mit ab.
+  const vonAussen = () => abbruch.abort();
+  if (signal) {
+    if (signal.aborted) abbruch.abort();
+    else signal.addEventListener("abort", vonAussen, { once: true });
+  }
   try {
     const antwort = await fetch(url, { signal: abbruch.signal });
     if (!antwort.ok) throw new Error("WFS-Status " + antwort.status);
     return await antwort.text();
   } finally {
     clearTimeout(uhr);
+    if (signal) signal.removeEventListener("abort", vonAussen);
   }
 }
 
@@ -415,17 +428,20 @@ function mitteImGrundstueck(ring, grenzen) {
 //  - unterirdisch: true, wenn das Kataster es unter der Erdoberfläche führt
 //    (eine Tiefgarage) – im Höhenmodell ist es nicht zu sehen
 // Die Gebäude für den Garten sind die mit imGrundstueck und einem Typ – so
-// filtert erfasseGebaeude.
-// Wirft einen Fehler, wenn der Dienst nicht (rechtzeitig) antwortet.
+// filtert erfasseGebaeude (und ebenso der Editor bei „Automatisch erfassen“,
+// der die Gebäude mit Rand für die Vorschläge ohnehin holt: eine Anfrage).
+// Wirft einen Fehler, wenn der Dienst nicht (rechtzeitig) antwortet – und
+// einen „AbortError“, wenn der Aufrufer über „signal“ abbricht (siehe
+// frageKataster).
 // -------------------------------------------------------------------------
-export async function holeGebaeude(parcels, { rand = 0 } = {}) {
+export async function holeGebaeude(parcels, { rand = 0, signal } = {}) {
   if (!parcels || !parcels.length) return [];
   // Ein Rand ist eine Zahl von Metern über 0 – alles andere heißt: kein Rand.
   const r = Number.isFinite(rand) && rand > 0 ? rand : 0;
   const rahmen = rahmenUmFlurstuecke(parcels, r);
   if (!rahmen) return [];
 
-  const gebaeude = leseGebaeude(await frageKataster(rahmen));
+  const gebaeude = leseGebaeude(await frageKataster(rahmen, signal));
 
   // Welche Gebäude stehen auf dem Grundstück? Das braucht schon die
   // Bestimmung der Typen: Ein Anbau gehört nur zu einem Haus auf derselben

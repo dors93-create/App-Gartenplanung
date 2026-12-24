@@ -93,6 +93,13 @@ const dopArchivKacheln = (jahrgang) =>
   "&CRS=EPSG:3857&BBOX={bbox-epsg-3857}" +
   "&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg&BGCOLOR=0xF5F6F7";
 
+// Das Höhenmodell des Landes (nDOM: Höhe über dem Gelände, Raster 0,5 m) –
+// daraus erkennt „Automatisch erfassen“ bzw. „Automatisch ergänzen“ Bäume,
+// Hecken und Gartenhäuser (siehe hoehen.js und erkennung.js). Gefragt wird
+// es nur auf Knopfdruck, je Suche zwei Anfragen (Höhenbild und Stand der
+// Daten), im Rückfall drei.
+const NDOM_WMS_URL = "https://www.wms.nrw.de/geobasis/wms_nw_ndom";
+
 // Startansicht: Überblick über NRW (Längengrad, Breitengrad) und Zoomstufe.
 const NRW_CENTER = [7.55, 51.45];
 const NRW_ZOOM = 7;
@@ -202,8 +209,11 @@ const luftbildZeile = initLuftbildZeile(map, {
 
 // Objekt-Editor (Schritt 3a) einrichten. Wird er geschlossen, kann sich die
 // Liste „Meine Gärten“ geändert haben (neuer Garten, neues Änderungsdatum).
+// Für „Automatisch erfassen“ und „Automatisch ergänzen“ bekommt er die
+// Adresse des Höhenmodells.
 const editor = initEditor(map, {
   luftbild: luftbildZeile,
+  hoehenDienst: NDOM_WMS_URL,
   beimSchliessen: () => {
     eingepasst = null; // (siehe passeKarteEin)
     // Das Bedienfeld erscheint wieder. Seine Knöpfe zählen einen Moment lang

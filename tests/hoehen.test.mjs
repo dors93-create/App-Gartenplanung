@@ -644,6 +644,29 @@ for (const [stoerung, wasKommt] of [["netz", "Netzfehler"], ["status", "Status 5
   pruefe("Stand nicht abrufbar: Höhen trotzdem, Stand null", g.genau === "fein" && g.stand === null && H.standAlsDatum(g.stand) === null);
 }
 {
+  // Der Aufrufer bricht ab (Option „signal“ – so der Editor, wenn er
+  // geschlossen wird, während noch gesucht wird): Die Anfragen, die gerade
+  // hängen, brechen gleich ab, und es geht keine weitere hinaus – auch nicht
+  // die nach dem Standardbild. Der Fehler heißt „abgebrochen“.
+  const { holen, protokoll } = nachbauHolen({ fein: "haengt", grob: "haengt", info: "haengt" });
+  const abbruch = new AbortController();
+  const t = performance.now();
+  setTimeout(() => abbruch.abort(), 50);
+  const ergebnis = await wirft(() => H.ladeHoehen([imBlock], { dienst: DIENST, holen, signal: abbruch.signal }), "abgebrochen");
+  const ms = performance.now() - t;
+  pruefe("Abbruch über „signal“, während die Anfragen hängen (Voreinstellung 20 s): HoehenFehler „abgebrochen“ gleich danach – nur die beiden ersten Anfragen (Bild, Stand), kein Rückfall aufs Standardbild", ergebnis && ms < 2000 && protokoll.length === 2 && !protokoll.some((a) => a.art === "grob"), `${Math.round(ms)} ms, ${protokoll.map((a) => a.art).join(",")}`);
+  // Schon abgebrochen, bevor es losgeht: keine einzige Anfrage.
+  const { holen: holen2, protokoll: protokoll2 } = nachbauHolen();
+  const vorher = new AbortController();
+  vorher.abort();
+  const ergebnis2 = await wirft(() => H.ladeHoehen([imBlock], { dienst: DIENST, holen: holen2, signal: vorher.signal }), "abgebrochen");
+  pruefe("… schon vorher abgebrochen: „abgebrochen“, und keine Anfrage geht hinaus", ergebnis2 && protokoll2.length === 0, `${protokoll2.length} Anfragen`);
+  // Ein Signal, das nie auslöst, ändert nichts.
+  const { holen: holen3 } = nachbauHolen();
+  const g = await H.ladeHoehen([imBlock], { dienst: DIENST, holen: holen3, signal: new AbortController().signal });
+  pruefe("… mit einem Signal, das nicht auslöst, kommen die Höhen wie sonst", g.genau === "fein" && g.anfragen === 2 && wieAusschnitt(g, A.gitter));
+}
+{
   // Das Höhenbild ist sofort da, nur die Auskunft über den Stand hängt –
   // mit der Voreinstellung (20 s je Anfrage). Auf den Stand wartet
   // ladeHoehen höchstens 5 s (WARTEZEIT_STAND_MS), dann kommen die Höhen

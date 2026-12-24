@@ -397,6 +397,14 @@ async function loescheEineFlaeche(page) {
 }
 
 (async () => {
+  // Die Texte der Leiste bei „Automatisch erfassen“ – genau so, wie
+  // src/vorschlaege.js sie bildet (LEISTE). Nach dem Kataster fragt die
+  // Suche das Höhenmodell; das ist in diesem Test gesperrt (wie alles auf
+  // www.wms.nrw.de).
+  const V = await import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'src', 'vorschlaege.js')).href);
+  // Ist die Suche zu Ende? Dann steht einer ihrer letzten Hinweise in der
+  // Leiste (nicht mehr „Erfasse …“ oder „… Suche jetzt …“).
+  const sucheFertig = () => /nicht möglich|nicht erreichbar|nicht gefunden|nichts zu finden/.test(document.getElementById('ed-hint').textContent);
   // Das Kataster: echt – oder der Nachbau mit den Werten seiner erfundenen Welt.
   nachbau = await kataster.vorbereiten();
   if (nachbau) setzeWerteA(kataster.WERTE.A);
@@ -453,13 +461,13 @@ async function loescheEineFlaeche(page) {
     // ---- „Automatisch erfassen“ ----
     for (let versuch = 1; versuch <= 2; versuch++) {
       await page.click('#ed-auto');
-      await page.waitForFunction(() => /übernommen|gefunden|nicht möglich/.test(document.getElementById('ed-hint').textContent)); await page.waitForTimeout(500);
+      await page.waitForFunction(sucheFertig); await page.waitForTimeout(500);
       if (!/nicht möglich/.test(await page.text('#ed-hint')) || versuch === 2) break;
       verzeiheAussetzer(page); await page.waitForTimeout(2000);
     }
     let werte = await page.werte(); b = await page.bilanz(); let g = (await page.gaerten())[0];
     const ausKataster = gebaeudeAusKataster(g);
-    pruefe('R1 „Automatisch erfassen“: die 7 Gebäude aus dem Kataster – jedes mit seiner Art und Herkunft (Stand, Kennung, amtliche Bezeichnung), kein Rasen', werte.length === 7 && g.objekte.length === 7 && ausKataster.length === 7 && ausKataster.every((o) => TYPEN_BEBAUT.includes(o.typ) && /^\d{4}-\d{2}-\d{2}$/.test(o.herkunft.stand) && !!o.herkunft.kennung && !!o.herkunft.art) && !g.objekte.some((o) => o.typ === 'rasen') && /^7 Gebäude aus dem Kataster übernommen: .+\. Der Rest ist noch offen – für Rasen „Rasen“ wählen\.$/.test(await page.text('#ed-hint')), (await page.text('#ed-hint')) + ' | ' + ausKataster.map((o) => `${o.typ} (${o.herkunft.art})`).join(', '));
+    pruefe('R1 „Automatisch erfassen“: die 7 Gebäude aus dem Kataster – jedes mit seiner Art und Herkunft (Stand, Kennung, amtliche Bezeichnung), kein Rasen; die Leiste: „7 Gebäude aus dem Kataster übernommen. Das Höhenmodell ist gerade nicht erreichbar – …“ (Text aus vorschlaege.js – das Höhenmodell ist hier gesperrt)', werte.length === 7 && g.objekte.length === 7 && ausKataster.length === 7 && ausKataster.every((o) => TYPEN_BEBAUT.includes(o.typ) && /^\d{4}-\d{2}-\d{2}$/.test(o.herkunft.stand) && !!o.herkunft.kennung && !!o.herkunft.art) && !g.objekte.some((o) => o.typ === 'rasen') && (await page.text('#ed-hint')) === V.LEISTE.hoehenNichtErreichbar(7), (await page.text('#ed-hint')) + ' | ' + ausKataster.map((o) => `${o.typ} (${o.herkunft.art})`).join(', '));
     pruefe(nb('B1 Bilanz danach: „Bebaut“ und „Noch offen“ – der Rest wird nicht ungefragt Rasen'), namen(b) === 'Bebaut – Noch offen' && summeQm(b) === QM_A && summeProzent(b) === 100, kurz(b));
     // Den Rasen legt man selbst an: „Rasen“ wählen, dann „Restfläche als Rasen“.
     await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
@@ -820,14 +828,16 @@ async function loescheEineFlaeche(page) {
     pruefe(nb('R2 Der Editor misst wie das Kataster: Ein Rest-Rasen über das ganze Grundstück ist genau so groß wie das Grundstück (2.146 m²), und jede seiner Seiten ist so lang wie die des Grundstücks'), flaecheGrundstueck === QM_A_TEXT && flaecheRasen.length === 1 && flaecheRasen[0] === flaecheGrundstueck && seitenGrundstueck.length >= 4 && seitenAlle.length === 2 * seitenGrundstueck.length && jedeSeiteDoppelt, `Grundstück ${flaecheGrundstueck}: ${seitenGrundstueck.map((s) => s.text).join(', ')} | Rasen ${flaecheRasen.join(', ')}: ${seitenAlle.length - seitenGrundstueck.length} Seiten, jede doppelt: ${jedeSeiteDoppelt}`);
     let b = await page.bilanz(); let g = (await page.gaerten())[0];
     pruefe(nb('R1 Während die Gebäude noch gesucht werden: „Restfläche als Rasen“ legt den Rest-Rasen über das ganze Grundstück'), g.objekte.length === 1 && restVon(g).length === 1 && namen(b) === 'Grün' && qmVon(b, 'gruen') === QM_A, kurz(b));
-    await page.waitForFunction(() => /übernommen|gefunden|nicht möglich/.test(document.getElementById('ed-hint').textContent)); await page.waitForTimeout(500);
+    await page.waitForFunction(sucheFertig); await page.waitForTimeout(500);
     page.katasterWarteMs = 0;
     const hinweis = await page.text('#ed-hint');
     b = await page.bilanz(); g = (await page.gaerten())[0];
     pruefe('R1 Dann kommen die Gebäude: Es bleibt bei EINEM Rest-Rasen (demselben) – und er spart die Gebäude aus', g.objekte.length === 8 && gebaeudeAusKataster(g).length === 7 && g.objekte.filter((o) => o.typ === 'rasen').length === 1 && restVon(g).length === 1 && groesstes(await page.werte()) === rasenAuto, g.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
     // Offen ist dann nichts mehr – die Leiste rät also nicht, „Rasen“ zu wählen
-    // (dort gäbe es jetzt keinen Knopf „Restfläche als Rasen“).
-    pruefe('R1 … die Leiste nennt die Gebäude und sagt: „Der Rest-Rasen spart sie aus.“ (nicht „Der Rest ist noch offen …“)', /^7 Gebäude aus dem Kataster übernommen: .+\. Der Rest-Rasen spart sie aus\.$/.test(hinweis), hinweis);
+    // (dort gäbe es jetzt keinen Knopf „Restfläche als Rasen“). Sie nennt die
+    // Zahl der Gebäude (mit den Texten aus vorschlaege.js – das Höhenmodell
+    // ist hier gesperrt).
+    pruefe('R1 … die Leiste nennt die Gebäude („7 Gebäude aus dem Kataster übernommen. …“) und rät nicht, „Rasen“ zu wählen', hinweis === V.LEISTE.hoehenNichtErreichbar(7) && !/Rasen/.test(hinweis), hinweis);
     pruefe(nb('B6 … die Bilanz zeigt dasselbe wie nach „Automatisch erfassen“ und „Restfläche als Rasen“: Bebaut und Grün'), namen(b) === 'Bebaut – Grün' && qmVon(b, 'bebaut') === bebautAuto && summeQm(b) === QM_A && summeProzent(b) === 100, kurz(b));
 
     // ---- Über Kreuz angetippt: Die Ecken werden der Reihe nach verbunden ----

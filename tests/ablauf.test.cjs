@@ -151,7 +151,13 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 
   await page.click('#ed-auto'); await page.waitForTimeout(5000);
   console.log('      Automatik: ' + (await text('#ed-hint')));
-  pruefe('1 Automatik: die Gebäude aus dem Kataster – der Rest bleibt offen (kein Rasen von selbst)', /Gebäude aus dem Kataster übernommen: .+ Der Rest ist noch offen – für Rasen „Rasen“ wählen\.$/.test(await text('#ed-hint')), await text('#ed-hint'));
+  // Nach dem Kataster fragt die Suche das Höhenmodell – in diesem Test
+  // gesperrt (wie alles auf www.wms.nrw.de). Die Leiste sagt das mit dem
+  // Text aus src/vorschlaege.js; die Gebäude sind trotzdem im Plan, und den
+  // Rest füllt keiner von selbst mit Rasen.
+  const nachAuto = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('gruenriss:garten:')).map((k) => JSON.parse(localStorage.getItem(k)).objekte.map((o) => o.typ)));
+  pruefe('1 Automatik: die Gebäude aus dem Kataster – der Rest bleibt offen (kein Rasen von selbst); das Höhenmodell ist hier gesperrt, die Leiste sagt es: „7 Gebäude aus dem Kataster übernommen. Das Höhenmodell ist gerade nicht erreichbar – …“',
+    /^\d+ Gebäude aus dem Kataster übernommen\. Das Höhenmodell ist gerade nicht erreichbar – später „Automatisch ergänzen“\.$/.test(await text('#ed-hint')) && nachAuto.some((typen) => typen.length > 0) && nachAuto.every((typen) => !typen.includes('rasen')), (await text('#ed-hint')) + ' | ' + JSON.stringify(nachAuto));
   // Den Rasen legt man selbst an: „Rasen“ wählen, „Restfläche als Rasen“.
   await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
   await page.click('#ed-rest'); await page.waitForTimeout(600);

@@ -341,19 +341,27 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Bauteile (sie liegen im Umriss ihres Gebäudes) und Unterirdisches
   (Tiefgarage) bleiben weg. Jedes Gebäude
   merkt sich seine Herkunft: Stand der Daten, Kennung und amtliche
-  Bezeichnung. Die Leiste sagt, was übernommen wurde und was mit dem Rest
-  geht („3 Gebäude aus dem Kataster übernommen: Haus, Garage, Gartenhaus.
-  Der Rest ist noch offen – für Rasen „Rasen“ wählen.“ – gibt es schon
-  einen Rest-Rasen, angelegt, während die Antwort unterwegs war: „… Der
-  Rest-Rasen spart sie aus.“). Den Rest füllt die
+  Bezeichnung. Gefragt wird das Kataster dabei mit 15 m Rand um das
+  Grundstück (eine Anfrage, `holeGebaeude`): So sieht die App auch die
+  Gebäude der Nachbarn – für die Typen (eine Garagenzeile über die Grenze)
+  und für die Suche im Höhenmodell (siehe unten). In den Garten kommen nur
+  die eigenen. Danach sucht „Automatisch erfassen“ im Höhenmodell Bäume,
+  Hecken und Gartenhäuser – sie kommen als Vorschläge (siehe „Vorschläge
+  prüfen“). Die Leiste sagt derweil „3 Gebäude aus dem Kataster übernommen.
+  Suche jetzt Bäume, Hecken und Gartenhäuser …“; alle Texte der Suche stehen
+  in `src/vorschlaege.js` (LEISTE). Den Rest füllt die
   App nicht mehr ungefragt mit Rasen – ob dort Rasen, eine Einfahrt oder eine
   Terrasse liegt, weiß das Kataster nicht; er bleibt „noch offen“ (Rasen:
-  „Restfläche als Rasen“). Kennt das Kataster keine Gebäude, wird nichts
-  gespeichert (kein leerer Garten in „Meine Gärten“). Antwortet es nicht
-  binnen 20 Sekunden, sagt die Leiste das. Alles bleibt editierbar. Kommt die
-  Antwort des Katasters erst, während schon gezeichnet wird, bleibt die
-  angefangene Zeichnung; „Rückgängig“ nimmt alle Gebäude in einem Schritt
-  zurück.
+  „Restfläche als Rasen“; ein Rest-Rasen, angelegt, während die Antwort
+  unterwegs war, spart die Gebäude von selbst aus). Kennt das Kataster
+  keine Gebäude und findet das Höhenmodell nichts, wird nichts gespeichert
+  (kein leerer Garten in „Meine Gärten“): „Im Kataster und im Höhenmodell
+  ist nichts zu finden – jetzt selbst einzeichnen.“ Antwortet das Kataster
+  nicht binnen 20 Sekunden, sagt die Leiste das („Automatische Erfassung
+  nicht möglich (Dienst nicht erreichbar).“) – ohne die Gebäude wird auch
+  nicht im Höhenmodell gesucht. Alles bleibt editierbar. Kommt die Antwort
+  des Katasters erst, während schon gezeichnet wird, bleibt die angefangene
+  Zeichnung; „Rückgängig“ nimmt alle Gebäude in einem Schritt zurück.
 - Garage und Überdachung stehen nicht in der Reihe der Typen zum Zeichnen
   (sie kommen meist aus dem Kataster), sind aber beim Bearbeiten in der Zeile
   „Typ“ wählbar.
@@ -441,15 +449,49 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
     auf das Sommerbild und danach wieder zurück. Hat man es selbst
     eingeschaltet, bleibt es an; schaltet man es während der Prüfung aus,
     bleibt es aus.
-  - Was von außen kommt (die Antwort des Katasters, später die Ergebnisse
-    einer Suche), wartet, solange ein Griff gezogen wird oder „Ändern“
-    läuft: So setzt „Rückgängig“ nichts auf eine Zwischenlage, und das
-    Gekommene bleibt ein eigener Schritt.
+  - Was von außen kommt (die Antwort des Katasters, die Ergebnisse einer
+    Suche), wartet, solange ein Griff gezogen wird oder „Ändern“ läuft: So
+    setzt „Rückgängig“ nichts auf eine Zwischenlage, und das Gekommene
+    bleibt ein eigener Schritt.
   - Den Ablauf rechnet `src/pruefung.js` (ohne Karte/Oberfläche), die
-    Prüf-Karte zeigt `src/vorschlagkarte.js`. Die Suche selbst
-    („Automatisch ergänzen“: Höhenmodell und Kataster) wird als Nächstes
-    angebunden; bis dahin kommen Vorschläge nur mit einem Garten, der sie
-    schon trägt (etwa aus einer Datei).
+    Prüf-Karte zeigt `src/vorschlagkarte.js`.
+- Die Suche: „Automatisch erfassen“ (im leeren Plan) und „Automatisch
+  ergänzen“ (im Plan mit Objekten – derselbe Platz in der Leiste, ein
+  ruhiger grauer Knopf; am Rechner sagt ein Hinweis unter der Maus, was er
+  tut). Beide fragen das Kataster nach allen Gebäuden mit 15 m Rand und
+  das Höhenmodell des Landes (nDOM, WMS `wms_nw_ndom`, Raster 0,5 m) mit
+  demselben Rand; `src/erkennung.js` findet darin Bäume, Hecken und
+  Gartenhäuser, `src/vorschlaege.js` macht Vorschläge daraus und ordnet
+  sie: Was schon im Plan steckt oder schon beantwortet ist, fällt weg –
+  auch, was man während der Suche selbst eingezeichnet hat. Dann beginnt
+  die Prüfung von selbst („6 Vorschläge – zählen erst nach „Stimmt““).
+  Beim Erfassen kommen die eigenen Gebäude gleich in den Plan (siehe oben),
+  beim Ergänzen wird ein Gebäude des Katasters, das im Plan fehlt, ein
+  Vorschlag wie die Funde („Garage laut Kataster“). Die Leiste sagt, wie
+  weit die Suche ist („Suche Bäume, Hecken und Gartenhäuser – und Gebäude
+  im Kataster …“); solange sie läuft, sind beide Knöpfe gesperrt.
+  - Neue Vorschläge ersetzen die offenen von früher (was davon noch da ist,
+    findet die Suche wieder); die Antworten bleiben. Gebäude und Vorschläge
+    sind je ein Schritt für „Rückgängig“. Findet die Suche nichts:
+    „Bäume, Hecken oder Gartenhäuser hat das Höhenmodell nicht gefunden.“
+    bzw. beim Ergänzen „Nichts Neues gefunden – alles ist schon im Plan
+    oder geprüft.“ – gespeichert wird dann nichts.
+  - Wird gerade gezeichnet oder ein Objekt bearbeitet, wenn die Antwort
+    kommt, bleibt das, wie es ist: Die Leiste sagt einmal „6 Vorschläge sind
+    noch offen – …“, geprüft wird mit „Vorschläge prüfen (6)“. „Schließen“
+    bricht die Suche ab – auch ihre Anfragen, die noch unterwegs sind.
+  - Ist das Höhenmodell nicht erreichbar, bleiben beim Erfassen die
+    Gebäude („… später „Automatisch ergänzen“.“), beim Ergänzen ändert sich
+    nichts („… bitte später noch einmal.“); ist das Kataster nicht
+    erreichbar, wird das Höhenmodell gar nicht gefragt. Wartezeit je Anfrage
+    20 Sekunden; nimmt der Dienst unseren Farbstil nicht an, kommen grobe
+    Höhenklassen („Baum, 5 bis 10 m hoch“). Für ein Grundstück über 469 m
+    je Seite sucht Grünriss keine Bäume und Hecken (die Gebäude kommen
+    trotzdem; die Leiste sagt es, die Prüfung beginnt dann nicht von
+    selbst).
+  - Anbindung in `src/editor.js` (sucheBeginnen, sucheAusfuehren,
+    vorschlaegeEintragen); die Adresse des Höhen-Dienstes steht oben in
+    `src/main.js` (`NDOM_WMS_URL`).
 
 **Geplant (jeweils als eigener, späterer Schritt):**
 
@@ -461,7 +503,10 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
 - **Build-Tool:** [Vite](https://vitejs.dev/) (schneller Dev-Server + Build).
 - **Karte:** [MapLibre GL JS](https://maplibre.org/) (freie Karten-Bibliothek).
 - **Geocoding:** [Nominatim](https://nominatim.org/) (OpenStreetMap, kostenlos).
-- **Kataster:** WFS `wfs_nw_alkis_vereinfacht` (Geobasis NRW) für Flurstücke.
+- **Kataster:** WFS `wfs_nw_alkis_vereinfacht` (Geobasis NRW) für Flurstücke
+  und Gebäude.
+- **Höhenmodell:** WMS `wms_nw_ndom` (Geobasis NRW, nDOM: Höhe über dem
+  Gelände, 0,5 m) für Bäume, Hecken und Gartenhäuser – nur auf Knopfdruck.
 - **Umrechnung:** [proj4](https://github.com/proj4js/proj4js) (EPSG:25832 ↔ 4326).
 - **Schrift:** Geist (über `@fontsource-variable/geist` selbst gehostet).
 - Reines JavaScript (kein Framework), damit der Code leicht lesbar bleibt.
@@ -473,7 +518,9 @@ index.html            Grundgerüst (Karte, Suchleiste, Panel, Editor-Leiste)
 src/main.js           Karte, Luftbild-Layer, Adresssuche/-vervollständigung
 src/grundstueck.js    Schritt 2: Flurstück abrufen, ausblenden, bemaßen
 src/editor.js         Schritt 3a: Objekte zeichnen/setzen, bearbeiten (Griffe,
-                      Drehen, Ecken, Typ und Name), bemaßen, speichern
+                      Drehen, Ecken, Typ und Name), bemaßen, speichern; die
+                      Prüfung der Vorschläge und die Suche („Automatisch
+                      erfassen“ / „Automatisch ergänzen“)
 src/typen.js          Objekt-Typen (Name, Art, Farben, Stapelfolge, bei Linien
                       die Strichbreite, ob ein Typ in der Reihe zum
                       Zeichnen steht und ob sein Rand gestrichelt ist) und
@@ -641,7 +688,10 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
 - Sie brauchen Playwright mit Chromium (in den Claude-Sitzungen vorinstalliert,
   bewusst nicht in `package.json`) und Netzzugriff auf `www.wfs.nrw.de`: Das
   Kataster wird echt abgefragt (wenige Anfragen). Luftbild und Adresssuche
-  werden in den Tests nicht belastet.
+  werden in den Tests nicht belastet – das Höhenmodell auch nicht: Wo eine
+  Suche Höhen braucht, antwortet der Nachbau `tests/hoehen-nachbau.cjs`;
+  sonst ist es gesperrt, und die Leiste sagt nach „Automatisch erfassen“
+  „… Das Höhenmodell ist gerade nicht erreichbar – …“.
 - Antwortet das Kataster nicht (etwa weil der Dienst eine Arbeitsumgebung
   sperrt), antwortet in ablauf, feinheiten, gaerten und rasen-bilanz statt
   seiner ein Nachbau (`tests/kataster-nachbau.cjs`) – mit einer erfundenen
@@ -669,7 +719,8 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   „Automatisch erfassen“ am echten Kataster: die Gebäude mit ihrer Art und
   Herkunft (ihre Etiketten nennen den Typ, wo Platz ist), der Rest bleibt
   offen, bis man „Restfläche als Rasen“ wählt; kommt die Antwort erst
-  danach, spart der Rest-Rasen die Gebäude aus, und die Leiste sagt das. Der
+  danach, spart der Rest-Rasen die Gebäude aus, und die Leiste rät nicht,
+  „Rasen“ zu wählen (ihre Texte stehen in `vorschlaege.js`). Der
   Rasen folgt
   beim Zeichnen, Ziehen und Löschen; Gärten von früher werden umgestellt, ohne
   dass das bloße Öffnen etwas speichert; die Zahlen der Bilanz gehen genau auf
@@ -727,7 +778,8 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   neben einer Linie wählt; „Automatisch erfassen“, während schon gezeichnet
   wird (die Antwort des Katasters ist dabei nachgestellt – eine Garage mit
   ihrer Herkunft und dem Etikett „Garage · 80 m²“, ein Bauteil, das
-  wegbleibt –, ohne Gebäude wird nichts gespeichert; ist das Kataster nicht
+  wegbleibt –, ohne Gebäude und ohne Funde im Höhenmodell – nachgestellt,
+  ganz flach – wird nichts gespeichert; ist das Kataster nicht
   erreichbar, sagt die Leiste das, gespeichert wird nichts, und ein zweiter
   Versuch geht; ein Anbau am eigenen Haus wird ein Haus, ein Schuppen am
   Haus des Nachbarn bleibt ein Gartenhaus); die Etiketten von Gebäuden
@@ -793,8 +845,23 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   (jede Knopfreihe eine Zeile, nichts ragt heraus, kein leerer Streifen,
   jede Begründung hochkant ganz, die runden Knöpfe frei, das Grundstück
   nicht verdeckt) – quer vermerkt der Test eine abgeschnittene Begründung
-  als „HINWEIS (offen)“. Für die Suche gibt es schon den nachgestellten
-  Höhen-Dienst `tests/hoehen-nachbau.cjs` (geprüft in `npm test`).
+  als „HINWEIS (offen)“. Dazu die Suche selbst – „Automatisch erfassen“
+  und „Automatisch ergänzen“ mit dem nachgestellten Höhen-Dienst
+  `tests/hoehen-nachbau.cjs` (seine Szene steht auf demselben Grundstück;
+  geprüft in `npm test`) und nachgestelltem Kataster: was die Leiste
+  währenddessen sagt (der Knopf gesperrt), dass die Prüfung von selbst
+  beginnt – mit genau den Vorschlägen, die der Nachbau verspricht (Nummern,
+  Runden, Texte, Lage), gefragt mit 15 m Rand –, Antworten, Neuladen, dass
+  „Automatisch ergänzen“ nur Neues vorschlägt (auch die Garage aus dem
+  Kataster) und sonst „Nichts Neues gefunden …“ sagt, ein Doppelklick auf
+  „Automatisch erfassen“, Höhenmodell oder Kataster nicht erreichbar, ein
+  Grundstück zu groß für die Höhen, Zeichnen während der Suche (die
+  Zeichnung bleibt, ein dabei gesetzter Baum kommt nicht als Vorschlag),
+  „Schließen“ bricht die Suche samt ihren Anfragen ab, „Rückgängig“ und
+  „Wiederholen“ danach, der Rückfall auf grobe Höhenklassen, das
+  Sommerbild, und am iPhone SE die Leiste mit den längsten Hinweisen der
+  Suche (das Grundstück bleibt frei), die Prüf-Karte und „Alle 3
+  übernehmen“ mit dem Finger.
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
   gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, weder
   Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche

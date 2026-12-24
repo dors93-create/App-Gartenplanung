@@ -564,6 +564,12 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
 
 (async () => {
   const browser = await chromium.launch();
+  // Die Texte der Leiste bei „Automatisch erfassen“ – genau so, wie
+  // src/vorschlaege.js sie bildet (LEISTE). Das Höhenmodell ist hier
+  // gesperrt (wie alles auf www.wms.nrw.de); wo es antworten soll, antwortet
+  // der Nachbau tests/hoehen-nachbau.cjs.
+  const V = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'vorschlaege.js')).href);
+  const hoehenNachbau = require('./hoehen-nachbau.cjs');
 
   // Ein Teil des Tests: frische Seite, Ablauf, am Ende die Fehler der Seite.
   async function teil(nr, name, optionen, ablauf) {
@@ -1488,10 +1494,15 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     pruefe('Q1 Doppelklick auf „Fläche fertig“ (aus Gewohnheit): Das Beet ist angelegt und bleibt ausgewählt, der Editor bleibt offen – obwohl an der Stelle des Knopfs jetzt „Schließen“ steht', q1.offen && q1.beete === 1 && q1.ausgewaehlt && q1.dortJetzt === 'ed-close', JSON.stringify(q1));
 
     // ---- Doppelklick auf „Fertig“ ----
+    // An seine Stelle rückt „Automatisch ergänzen“ (der Plan hat ja jetzt ein
+    // Objekt; vor Schritt 2 war es „Schließen“). Der zweite Klick trifft ihn
+    // nicht: Der Editor bleibt offen, und es beginnt keine Suche – keine
+    // Anfrage ans Kataster, die Leiste sagt nichts von einer Suche.
     [kx, ky] = await mitte('#ed-confirm');
+    const katasterVorQ2 = page.netz.kataster;
     await page.mouse.dblclick(kx, ky); await page.waitForTimeout(700);
-    const q2 = { offen: await offen(), ausgewaehlt: !!(await page.pille()), beete: (await vom('beet')).length, dortJetzt: await dort(kx, ky) };
-    pruefe('Q2 Doppelklick auf „Fertig“: Die Bearbeitung ist beendet, der Editor bleibt offen – obwohl an der Stelle jetzt „Schließen“ steht', q2.offen && !q2.ausgewaehlt && q2.beete === 1 && q2.dortJetzt === 'ed-close', JSON.stringify(q2));
+    const q2 = { offen: await offen(), ausgewaehlt: !!(await page.pille()), beete: (await vom('beet')).length, dortJetzt: await dort(kx, ky), kataster: page.netz.kataster - katasterVorQ2, hinweis: await page.hinweis() };
+    pruefe('Q2 Doppelklick auf „Fertig“: Die Bearbeitung ist beendet, der Editor bleibt offen – und obwohl an der Stelle jetzt „Automatisch ergänzen“ steht, beginnt keine Suche (keine Anfrage ans Kataster)', q2.offen && !q2.ausgewaehlt && q2.beete === 1 && q2.dortJetzt === 'ed-ergaenzen' && q2.kataster === 0 && q2.hinweis === HINWEIS_NEUTRAL, JSON.stringify(q2));
 
     // ---- Doppelklick auf „Linie fertig“ ----
     await page.tippe('.chip[data-typ="zaun"]'); await page.waitForTimeout(150);
@@ -1750,11 +1761,13 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippe('#ed-form-frei');
     await page.tippeMeter(25, 20); await page.waitForTimeout(300); await page.tippeMeter(32, 20); await page.waitForTimeout(300);
     const v1 = { hinweis: await page.hinweis(), objekte: (await page.garten()).objekte.length };
-    await page.waitForFunction(() => /Gebäude aus dem Kataster übernommen/.test(document.getElementById('ed-hint').textContent), null, { timeout: 8000 });
+    // (Nach dem Kataster fragt die Suche das Höhenmodell – hier gesperrt: Die
+    // Leiste sagt es, sobald auch das geklärt ist.)
+    await page.waitForFunction(() => /Gebäude aus dem Kataster übernommen\. Das Höhenmodell/.test(document.getElementById('ed-hint').textContent), null, { timeout: 8000 });
     const typen = async () => (await page.garten()).objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', ');
     // (Das Etikett der Garage steht in ihrer Mitte, bei x 10, y 9.)
     const v1b = { typen: await typen(), hinweis: await page.hinweis(), herkunft: (await page.garten()).objekte.map((o) => o.herkunft), etikett: await page.etikettBei(10, 9), chip: await page.chip(), punktZurueck: (await page.knopf('#ed-undo')).da, abbrechen: (await page.knopf('#ed-cancel')).da };
-    pruefe('V1 „Automatisch erfassen“, dann gleich eine Terrasse angefangen (2 Ecken), während die Antwort noch unterwegs ist: Sie bringt die Garage mit ihrer Herkunft und dem Etikett „Garage · 80 m²“ (das Bauteil in ihr nicht, und keinen Rasen) – das Werkzeug bleibt, samt der beiden Ecken', v1.objekte === 0 && v1.hinweis === '2 Punkt(e) – weiter tippen oder „Fläche fertig“.' && v1b.typen === 'garage' && v1b.hinweis === '1 Gebäude aus dem Kataster übernommen: Garage. Der Rest ist noch offen – für Rasen „Rasen“ wählen.' && JSON.stringify(v1b.herkunft) === JSON.stringify([{ quelle: 'kataster', stand: '2024-10-15', kennung: 'DENWTEST0000GARAGE', art: 'Gebäude zum Parken' }]) && v1b.etikett === 'Garage · 80 m²' && v1b.chip === 'terrasse' && v1b.punktZurueck && v1b.abbrechen, JSON.stringify({ v1, v1b }));
+    pruefe('V1 „Automatisch erfassen“, dann gleich eine Terrasse angefangen (2 Ecken), während die Antwort noch unterwegs ist: Sie bringt die Garage mit ihrer Herkunft und dem Etikett „Garage · 80 m²“ (das Bauteil in ihr nicht, und keinen Rasen) – das Werkzeug bleibt, samt der beiden Ecken; die Leiste sagt „1 Gebäude aus dem Kataster übernommen. Das Höhenmodell ist gerade nicht erreichbar – …“ (Text aus vorschlaege.js)', v1.objekte === 0 && v1.hinweis === '2 Punkt(e) – weiter tippen oder „Fläche fertig“.' && v1b.typen === 'garage' && v1b.hinweis === V.LEISTE.hoehenNichtErreichbar(1) && JSON.stringify(v1b.herkunft) === JSON.stringify([{ quelle: 'kataster', stand: '2024-10-15', kennung: 'DENWTEST0000GARAGE', art: 'Gebäude zum Parken' }]) && v1b.etikett === 'Garage · 80 m²' && v1b.chip === 'terrasse' && v1b.punktZurueck && v1b.abbrechen, JSON.stringify({ v1, v1b }));
     await page.tippeMeter(30, 26); await page.waitForTimeout(300);
     const v2hinweis = await page.hinweis();
     await page.tippe('#ed-finish'); await page.waitForTimeout(500);
@@ -3880,19 +3893,22 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       '<?xml version="1.0"?><wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:ave="urn:ave">' +
       gebaeudeGml('<ave:oid>DENWTEST0000BAUTEIL</ave:oid><ave:gebnutzbez>Bauteil</ave:gebnutzbez><ave:funktion>Sonstiges</ave:funktion>', 6, 6, 9, 9) +
       '</wfs:FeatureCollection>' }));
+    // Und im Höhenmodell (nachgestellt, ganz flach) steht auch nichts.
+    await hoehenNachbau.hoehenNachbau({ modus: 'flach' }).anbinden(page);
     await oeffneGarten(page);
     const roh = () => page.evaluate(() => localStorage.getItem('gruenriss:garten:g-probe'));
     const vorher = await roh();
+    const nichtsDa = V.LEISTE.nichtsGefunden(0);
     await page.tippe('#ed-auto');
-    await page.waitForFunction(() => /Keine Gebäude/.test(document.getElementById('ed-hint').textContent), null, { timeout: 8000 });
+    await page.waitForFunction((t) => document.getElementById('ed-hint').textContent === t, nichtsDa, { timeout: 8000 });
     const nachher = await roh();
     const k1 = { hinweis: await page.hinweis(), gleich: nachher === vorher, knopf: (await page.knopf('#ed-auto')).da, verlauf: await page.verlauf() };
-    pruefe('V4 Kennt das Kataster keine Gebäude: „Keine Gebäude im Kataster gefunden – jetzt selbst einzeichnen.“ – der gespeicherte Garten bleibt, wie er war (nicht neu geschrieben, keine neue Versionsnummer), nichts zum Zurücknehmen', k1.hinweis === 'Keine Gebäude im Kataster gefunden – jetzt selbst einzeichnen.' && k1.gleich && k1.knopf && k1.verlauf === 'aus/aus', JSON.stringify(k1));
+    pruefe('V4 Kennt das Kataster keine Gebäude (und findet das Höhenmodell nichts): „Im Kataster und im Höhenmodell ist nichts zu finden – jetzt selbst einzeichnen.“ (Text aus vorschlaege.js) – der gespeicherte Garten bleibt, wie er war (nicht neu geschrieben, keine neue Versionsnummer), nichts zum Zurücknehmen', k1.hinweis === nichtsDa && k1.gleich && k1.knopf && k1.verlauf === 'aus/aus', JSON.stringify(k1));
     // Ein Garten, der noch nicht gespeichert ist (so wie gleich nach „Garten
     // erfassen“): Auch dann landet er nicht leer in „Meine Gärten“.
     await page.evaluate(() => localStorage.removeItem('gruenriss:garten:g-probe'));
     await page.tippe('#ed-auto');
-    await page.waitForFunction(() => /Keine Gebäude/.test(document.getElementById('ed-hint').textContent), null, { timeout: 8000 });
+    await page.waitForFunction((t) => document.getElementById('ed-hint').textContent === t, nichtsDa, { timeout: 8000 });
     await page.waitForTimeout(300);
     const k2 = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('gruenriss:garten:')));
     pruefe('V5 … und ein noch nicht gespeicherter Garten wird dabei nicht angelegt (kein leerer Garten in „Meine Gärten“)', k2.length === 0, JSON.stringify(k2));
@@ -3935,13 +3951,15 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     // Haus gehört zum Haus; der Schuppen an der Grenze steht zwar Wand an
     // Wand mit einem Haus – aber mit dem des Nachbarn: Er bleibt ein
     // Gartenhaus. Das Haus des Nachbarn kommt nicht in den Garten.
+    // (Danach fragt die Suche das Höhenmodell – hier gesperrt: Die Leiste
+    // sagt es, sobald auch das geklärt ist.)
     await page.tippe('#ed-auto');
-    await page.waitForFunction(() => /übernommen/.test(document.getElementById('ed-hint').textContent), null, { timeout: 8000 });
+    await page.waitForFunction(() => /übernommen\. Das Höhenmodell/.test(document.getElementById('ed-hint').textContent), null, { timeout: 8000 });
     await page.waitForTimeout(300);
     const g = await page.garten();
     const typVon = (kennung) => { const o = g.objekte.find((x) => x.herkunft && x.herkunft.kennung === kennung); return o ? o.typ : 'fehlt'; };
     const v7 = { anfragen, objekte: g.objekte.length, haus: typVon('DENWTEST0000HAUS'), anbau: typVon('DENWTEST0000ANBAU'), schuppen: typVon('DENWTEST0000SCHUPPEN'), nachbarhaus: typVon('DENWTEST0000NACHBAR'), hinweis: await page.hinweis(), schuppenEtikett: await page.etikettBei(38.5, 8) };
-    pruefe('V7 … der zweite Versuch geht: Haus und Anbau (an seiner Wand) werden „Haus“, der Schuppen an der Grenze – Wand an Wand mit dem Haus des Nachbarn – bleibt ein Gartenhaus („Gartenhaus · 12 m²“); das Haus des Nachbarn kommt nicht in den Garten', v7.anfragen === 2 && v7.objekte === 3 && v7.haus === 'haus' && v7.anbau === 'haus' && v7.schuppen === 'gartenhaus' && v7.nachbarhaus === 'fehlt' && v7.hinweis === '3 Gebäude aus dem Kataster übernommen: 2 × Haus, Gartenhaus. Der Rest ist noch offen – für Rasen „Rasen“ wählen.' && v7.schuppenEtikett === 'Gartenhaus · 12 m²', JSON.stringify(v7));
+    pruefe('V7 … der zweite Versuch geht: Haus und Anbau (an seiner Wand) werden „Haus“, der Schuppen an der Grenze – Wand an Wand mit dem Haus des Nachbarn – bleibt ein Gartenhaus („Gartenhaus · 12 m²“); das Haus des Nachbarn kommt nicht in den Garten', v7.anfragen === 2 && v7.objekte === 3 && v7.haus === 'haus' && v7.anbau === 'haus' && v7.schuppen === 'gartenhaus' && v7.nachbarhaus === 'fehlt' && v7.hinweis === V.LEISTE.hoehenNichtErreichbar(3) && v7.schuppenEtikett === 'Gartenhaus · 12 m²', JSON.stringify(v7));
   });
 
   // =======================================================================

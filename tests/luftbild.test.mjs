@@ -239,6 +239,43 @@ for (const [nurKopf, wie] of [[false, "antwortet gar nicht"], [true, "schickt nu
   pruefe(`Kataster ${wie}: Die Abfrage gibt nach 20 Sekunden auf (Abbruch über das Signal an fetch; geprüft mit 1000-mal schnellerer Uhr)`, r.ausgang === "AbortError" && r.mitSignal && r.wartezeiten.includes(20000), JSON.stringify(r));
 }
 
+// --- Abbruch durch den Aufrufer --------------------------------------------
+// Der Editor bricht eine Suche ab, wenn er geschlossen wird – auch die
+// Anfrage beim Kataster, die noch unterwegs ist (Option „signal“ von
+// holeGebaeude). Sie endet dann gleich mit einem „AbortError“, nicht erst
+// nach den 20 Sekunden der Zeitgrenze. Der nachgestellte Dienst antwortet
+// wieder nie (wie oben, mit echter Uhr).
+async function abgebrochenesKataster(schonVorher) {
+  const echtesFetch = globalThis.fetch;
+  let signalAnFetch = null;
+  globalThis.fetch = async (adresse, optionen = {}) => {
+    signalAnFetch = optionen.signal || null;
+    return new Promise((_, scheitere) => {
+      const s = optionen.signal;
+      if (!s) return;
+      if (s.aborted) scheitere(s.reason);
+      else s.addEventListener("abort", () => scheitere(s.reason));
+    });
+  };
+  const abbruch = new AbortController();
+  if (schonVorher) abbruch.abort();
+  else setTimeout(() => abbruch.abort(), 30);
+  const beginn = Date.now();
+  try {
+    const ausgang = await B.holeGebaeude([{ ring25832: rechteck(0, 0, 40, 30) }], { rand: 15, signal: abbruch.signal }).then(
+      () => "ohne Fehler zurück",
+      (fehler) => fehler.name,
+    );
+    return { ausgang, abgebrochen: !!signalAnFetch && signalAnFetch.aborted, dauerMs: Date.now() - beginn };
+  } finally {
+    globalThis.fetch = echtesFetch;
+  }
+}
+for (const [schonVorher, wann] of [[false, "während die Anfrage läuft"], [true, "schon bevor sie losgeht"]]) {
+  const r = await abgebrochenesKataster(schonVorher);
+  pruefe(`Kataster: Bricht der Aufrufer ab (${wann}), endet holeGebaeude gleich mit einem „AbortError“ – die Anfrage selbst ist abgebrochen, ohne auf die 20 Sekunden zu warten`, r.ausgang === "AbortError" && r.abgebrochen && r.dauerMs < 2000, JSON.stringify(r));
+}
+
 // Ohne Laub (die Prüfung der Vorschläge schaltet dann von selbst auf das
 // Sommerbild): November bis März – nicht im April und Oktober (dort sagt
 // die Zeile nichts zum Laub), nicht im Sommer.

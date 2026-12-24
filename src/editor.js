@@ -27,11 +27,16 @@
 //   Teil des Grundstücks füllt und sich nach jeder Änderung selbst anpasst.
 //   Er hat deshalb keine Griffe.
 //
-//   „Automatisch erfassen“ übernimmt die amtlichen Gebäude aus dem Kataster
-//   – mit ihrer Art (Haus, Garage, Carport, Überdachung, Gartenhaus) und
-//   ihrer Herkunft (siehe bestand.js). Der Rest des Grundstücks bleibt
-//   „noch offen“: Ob dort Rasen, eine Einfahrt oder eine Terrasse liegt,
-//   weiß das Kataster nicht.
+//   „Automatisch erfassen“ (im leeren Plan) übernimmt die amtlichen Gebäude
+//   aus dem Kataster – mit ihrer Art (Haus, Garage, Carport, Überdachung,
+//   Gartenhaus) und ihrer Herkunft (siehe bestand.js). Dann sucht es im
+//   Höhenmodell Bäume, Hecken und Gartenhäuser (hoehen.js, erkennung.js) –
+//   sie kommen als Vorschläge, nicht gleich in den Plan (siehe „Vorschläge
+//   prüfen“). „Automatisch ergänzen“ (im Plan mit Objekten) sucht dasselbe
+//   noch einmal und schlägt nur vor, was weder im Plan steckt noch schon
+//   beantwortet ist – auch Gebäude des Katasters, die im Plan fehlen. Der
+//   Rest des Grundstücks bleibt „noch offen“: Ob dort Rasen, eine Einfahrt
+//   oder eine Terrasse liegt, weiß weder das Kataster noch das Höhenmodell.
 //
 //   Rückgängig / Wiederholen: Jede Änderung am Plan lässt sich zurücknehmen
 //   (zwei runde Knöpfe über der Werkzeugleiste, am Rechner auch Strg + Z und
@@ -61,7 +66,12 @@
 
 import maplibregl from "maplibre-gl";
 import polygonClipping from "polygon-clipping";
-import { erfasseGebaeude } from "./bestand.js";
+// Die automatische Bestandsaufnahme: Gebäude aus dem Kataster, Höhen aus
+// dem Höhenmodell und was darin zu erkennen ist (Bäume, Hecken,
+// Gartenhäuser).
+import { holeGebaeude } from "./bestand.js";
+import { HoehenFehler, RAND_M, ladeHoehen, standAlsDatum } from "./hoehen.js";
+import { erkenne } from "./erkennung.js";
 import { speichereGarten } from "./gaerten.js";
 // Objekt-Typen (Name, Art, Farben) und ihre Stapelfolge („rang“).
 import { TYPEN, gruppeVon, istBekannterTyp, rangVon, typNameVon } from "./typen.js";
@@ -89,7 +99,17 @@ import {
   teilstuecke,
 } from "./messen.js";
 // Die Vorschläge der automatischen Bestandsaufnahme: Texte und Regeln …
-import { KNOEPFE, LAENGSTE_TEXTE, LEISTE, OFFEN_MAX, etikett, ortVon } from "./vorschlaege.js";
+import {
+  KNOEPFE,
+  LAENGSTE_TEXTE,
+  LEISTE,
+  OFFEN_MAX,
+  ausErkennung,
+  ausKataster,
+  etikett,
+  ordne,
+  ortVon,
+} from "./vorschlaege.js";
 // … der Ablauf ihrer Prüfung (nur das Rechnen) …
 import {
   alleAnzahl,
@@ -305,39 +325,10 @@ const hinweisEcken = (typ) => `„${TYPEN[typ].name}“: Ecken nacheinander anti
 const hinweisPunkte = (anzahl, fertigKnopf) =>
   `${anzahl} Punkt(e) – weiter tippen oder „${fertigKnopf}“.`;
 const HINWEIS_AUF_EINER_LINIE = "Die Ecken liegen auf einer Linie – tippe noch eine Ecke daneben an.";
-// Nach „Automatisch erfassen“: was aus dem Kataster übernommen wurde.
-// „typen“ ist eine Liste von Typ-Kürzeln (eines je Gebäude). Genannt werden
-// höchstens vier Typen, die häufigsten zuerst (bei Gleichstand in der Folge
-// unten) – so bleibt der Hinweis kurz.
-// Was danach mit dem Rest des Grundstücks geht: Wer „Rasen“ wählt, findet
-// dort den Knopf „Restfläche als Rasen“. Gibt es aber schon einen Rest-Rasen
-// (angelegt, während die Antwort des Katasters noch unterwegs war), ist
-// nichts mehr offen: Er spart die Gebäude von selbst aus („mitRestRasen“).
-const HINWEIS_REST_OFFEN = "Der Rest ist noch offen – für Rasen „Rasen“ wählen.";
-const HINWEIS_REST_RASEN_SPART_AUS = "Der Rest-Rasen spart sie aus.";
-const HINWEIS_KEINE_GEBAEUDE = "Keine Gebäude im Kataster gefunden – jetzt selbst einzeichnen.";
-const FOLGE_GEBAEUDE = ["haus", "garage", "gartenhaus", "carport", "ueberdachung", "gewaechshaus"];
-function hinweisKataster(typen, mitRestRasen = false) {
-  if (typen.length === 0) return HINWEIS_KEINE_GEBAEUDE;
-  const anzahl = new Map();
-  typen.forEach((t) => anzahl.set(t, (anzahl.get(t) || 0) + 1));
-  const platz = (t) => (FOLGE_GEBAEUDE.includes(t) ? FOLGE_GEBAEUDE.indexOf(t) : FOLGE_GEBAEUDE.length);
-  const sortiert = [...anzahl].sort((a, b) => b[1] - a[1] || platz(a[0]) - platz(b[0]));
-  const namen = sortiert
-    .slice(0, 4)
-    .map(([t, n]) => (n > 1 ? `${n} × ` : "") + typNameVon(t));
-  return (
-    `${typen.length} Gebäude aus dem Kataster übernommen: ` +
-    namen.join(", ") +
-    (sortiert.length > 4 ? " u. a. " : ". ") +
-    (mitRestRasen ? HINWEIS_REST_RASEN_SPART_AUS : HINWEIS_REST_OFFEN)
-  );
-}
-// Der längste dieser Hinweise (für platzFuerLeiste) – ohne Rest-Rasen: „Der
-// Rest ist noch offen …“ ist länger als „Der Rest-Rasen spart sie aus.“
-const HINWEIS_KATASTER_LANG = hinweisKataster(
-  ["ueberdachung", "gewaechshaus", "gartenhaus", "carport", "garage"].flatMap((t, i) => Array(6 - i).fill(t)),
-);
+// (Was „Automatisch erfassen“ und „Automatisch ergänzen“ in der Leiste
+// sagen – „Erfasse amtliche Gebäude …“, „3 Gebäude aus dem Kataster
+// übernommen. Suche jetzt Bäume, Hecken und Gartenhäuser …“ und so weiter –,
+// steht mit allen Texten der Prüfung in vorschlaege.js: LEISTE.)
 // Beim Setzen von Bäumen, sobald einer gesetzt ist:
 const HINWEIS_BAEUME_WEITER =
   "Weitere Stellen antippen setzt weitere Bäume (gleich groß). „Fertig“ beendet das Setzen.";
@@ -440,7 +431,8 @@ export function initEditor(map, optionen = {}) {
   const btnCancel = document.getElementById("ed-cancel");
   const btnClose = document.getElementById("ed-close");
   const btnRest = document.getElementById("ed-rest");
-  const btnAuto = document.getElementById("ed-auto");
+  const btnAuto = document.getElementById("ed-auto"); // „Automatisch erfassen“
+  const btnErgaenzen = document.getElementById("ed-ergaenzen"); // „Automatisch ergänzen“
   const btnPruefen = document.getElementById("ed-pruefen"); // „Vorschläge prüfen (n)“
   const pruefKarteEl = document.getElementById("ed-pruefkarte");
   // Die Reihe der Knöpfe unten in der Leiste (während der Prüfung leer und
@@ -549,6 +541,20 @@ export function initEditor(map, optionen = {}) {
   let vorschlagMarker = []; // Nummern und „Vorschlag 3“ auf der Karte
   // Was warten muss, bis kein Griff mehr gezogen wird (siehe wennFrei).
   let wartetAufFrei = [];
+  // Die automatische Suche („Automatisch erfassen“, „Automatisch ergänzen“),
+  // solange sie läuft: { nr, art, text, abbruch } – art: "erfassen" oder
+  // "ergaenzen"; text: was die Leiste derweil sagt; abbruch: bricht die
+  // Anfragen ab (siehe sucheAbbrechen). Sonst null. „sucheNr“ zählt die
+  // Suchen: Eine Antwort, die zu einer älteren gehört, zählt nicht mehr.
+  let suche = null;
+  let sucheNr = 0;
+
+  // Die Knöpfe der automatischen Bestandsaufnahme – beschriftet mit den
+  // Texten aus vorschlaege.js („Automatisch ergänzen“ am Rechner mit einem
+  // Hinweis unter der Maus, was es tut).
+  btnAuto.textContent = KNOEPFE.erfassen;
+  btnErgaenzen.textContent = KNOEPFE.ergaenzen;
+  btnErgaenzen.title = KNOEPFE.ergaenzenTipp;
 
   // -----------------------------------------------------------------------
   // Werkzeugleiste: Chips je Typ erzeugen.
@@ -1666,20 +1672,27 @@ export function initEditor(map, optionen = {}) {
       },
       // Bäume setzen, sobald einer steht:
       { knoepfe: [btnConfirm, btnDelete], hinweise: [HINWEIS_BAEUME_WEITER, HINWEIS_DOPPELTIPP_BAUM] },
-      // Ein leerer Plan (auch, wenn das Kataster keine Gebäude kennt) – und
-      // gleich nach „Automatisch erfassen“: Dann ist der Plan nicht mehr
-      // leer, der Knopf also weg.
-      { knoepfe: [btnAuto], hinweise: [HINWEIS_NEUTRAL, HINWEIS_KEINE_GEBAEUDE] },
-      { knoepfe: [], hinweise: [HINWEIS_KATASTER_LANG] },
+      // Ohne Werkzeug: im leeren Plan „Automatisch erfassen“, sonst
+      // „Automatisch ergänzen“ – mit dem gewohnten Hinweis und mit jedem
+      // Hinweis der Suche (alle aus vorschlaege.js: „Erfasse amtliche
+      // Gebäude …“, „3 Gebäude aus dem Kataster übernommen. Suche jetzt …“,
+      // „… nicht erreichbar …“ und so weiter). Gesucht werden kann in jedem
+      // Garten.
+      { knoepfe: [btnAuto], hinweise: [HINWEIS_NEUTRAL, ...LAENGSTE_TEXTE.leiste] },
+      { knoepfe: [btnErgaenzen], hinweise: [HINWEIS_NEUTRAL, ...LAENGSTE_TEXTE.leiste] },
     ];
     // Die Prüfung der Vorschläge – nur, wenn in diesem Garten schon gesucht
     // wurde (sonst bekäme jedes Grundstück weniger Platz, ohne dass dort je
     // etwas zu prüfen ist): die Leiste ohne Werkzeug mit den Hinweisen zu
-    // den Vorschlägen (aus vorschlaege.js) und „Vorschläge prüfen (200)“ –
-    // und, solange welche offen sind, die Prüf-Karte mit ihren längsten
-    // Texten (siehe missMitLaengstenTexten in vorschlagkarte.js). Sie steht
-    // an Stelle der übrigen Leiste: ohne Typen, Hinweis und „Schließen“.
-    if (vorschlaege) zustaende.push({ knoepfe: [btnAuto, btnPruefen], hinweise: LAENGSTE_TEXTE.leiste });
+    // den Vorschlägen (aus vorschlaege.js), „Automatisch erfassen“ bzw.
+    // „Automatisch ergänzen“ und „Vorschläge prüfen (200)“ – und, solange
+    // welche offen sind, die Prüf-Karte mit ihren längsten Texten (siehe
+    // missMitLaengstenTexten in vorschlagkarte.js). Sie steht an Stelle der
+    // übrigen Leiste: ohne Typen, Hinweis und „Schließen“.
+    if (vorschlaege) {
+      zustaende.push({ knoepfe: [btnAuto, btnPruefen], hinweise: LAENGSTE_TEXTE.leiste });
+      zustaende.push({ knoepfe: [btnErgaenzen, btnPruefen], hinweise: LAENGSTE_TEXTE.leiste });
+    }
     if (offeneZahl() > 0 || pruefung) zustaende.push({ pruefkarte: true });
     // Was in allen Zuständen außer der Prüf-Karte zu sehen ist (die Reihe
     // der Knöpfe unten auch dann, wenn gerade keiner ihrer Knöpfe dran ist).
@@ -1696,6 +1709,7 @@ export function initEditor(map, optionen = {}) {
       btnCancel,
       btnRest,
       btnAuto,
+      btnErgaenzen,
       btnPruefen,
       chipBox,
       btnClose,
@@ -2870,8 +2884,13 @@ export function initEditor(map, optionen = {}) {
     // (So ist die Leiste beim Zeichnen auch nicht höher, als platzFuerLeiste
     // misst.)
     btnRest.hidden = !(aktiverTyp === "rasen" && punkte.length === 0 && !objekte.some(istRestRasen));
-    // „Automatisch erfassen“ nur am Anfang (leerer Plan, kein Werkzeug aktiv).
+    // Die automatische Bestandsaufnahme, ohne Werkzeug: im leeren Plan
+    // „Automatisch erfassen“, sonst an derselben Stelle „Automatisch
+    // ergänzen“. Solange eine Suche läuft, sind beide gesperrt.
     btnAuto.hidden = !(modus === "neutral" && objekte.length === 0);
+    btnErgaenzen.hidden = !(modus === "neutral" && objekte.length > 0);
+    btnAuto.disabled = !!suche;
+    btnErgaenzen.disabled = !!suche;
     formBox.hidden = !istFlaeche;
 
     // Während der Prüfung der Vorschläge steht die Prüf-Karte an Stelle der
@@ -2902,9 +2921,12 @@ export function initEditor(map, optionen = {}) {
     // Wichtig: Welche Knöpfe und Hinweise hier zusammen zu sehen sind, misst
     // auch platzFuerLeiste – wer hier etwas ändert, gleicht es dort an.
     if (modus === "neutral") {
-      // Sind Vorschläge offen, sagt die Leiste das – sie zählen ja erst,
-      // wenn sie bestätigt sind (auch nach „Später“ und beim nächsten Öffnen).
-      hint.textContent = offeneZahl() > 0 ? LEISTE.offen(offeneZahl()) : HINWEIS_NEUTRAL;
+      // Läuft eine Suche, sagt die Leiste, wie weit sie ist („Erfasse
+      // amtliche Gebäude …“). Sonst: Sind Vorschläge offen, sagt die Leiste
+      // das – sie zählen ja erst, wenn sie bestätigt sind (auch nach
+      // „Später“ und beim nächsten Öffnen).
+      if (suche) hint.textContent = suche.text;
+      else hint.textContent = offeneZahl() > 0 ? LEISTE.offen(offeneZahl()) : HINWEIS_NEUTRAL;
     } else if (modus === "frei") {
       hint.textContent =
         punkte.length === 0
@@ -3823,39 +3845,173 @@ export function initEditor(map, optionen = {}) {
     neuesObjekt(neuerRestRasen(frei));
   });
 
-  // „Automatisch erfassen“: die amtlichen Gebäude mit ihrer Art eintragen
-  // (zuverlässige Daten als Startpunkt; alles editierbar). Den Rest füllt
-  // die App bewusst nicht mit Rasen: Was dort liegt – Rasen, Einfahrt,
-  // Terrasse –, weiß das Kataster nicht. Er bleibt „noch offen“, bis man ihn
-  // selbst einzeichnet (oder „Restfläche als Rasen“ wählt).
-  btnAuto.addEventListener("click", async () => {
-    hint.textContent = "Erfasse amtliche Gebäude …";
-    btnAuto.disabled = true;
-    const gartenBeimStart = garten; // für welchen Garten wird hier gefragt?
-    try {
-      const gebaeude = await erfasseGebaeude(parcelsData);
-      // Wurde der Editor inzwischen geschlossen oder ein anderer Garten
-      // geöffnet? Dann gehört die verspätete Antwort nicht mehr hierher –
-      // sonst lägen die Gebäude plötzlich auf einer aufgeräumten Karte.
-      if (!aktiv || garten !== gartenBeimStart) return;
-      // Wird gerade ein Griff gezogen, warten die Gebäude, bis das vorbei ist
-      // (siehe wennFrei) – dann prüfen wir das eben Gesagte noch einmal.
-      wennFrei(() => {
-        if (aktiv && garten === gartenBeimStart) gebaeudeEintragen(gebaeude);
-      });
-    } catch (e) {
-      console.error(e);
-      // Auch die Fehlermeldung gehört nur zu dem Garten, für den gefragt wurde.
-      if (!aktiv || garten !== gartenBeimStart) return;
-      hint.textContent = "Automatische Erfassung nicht möglich (Dienst nicht erreichbar).";
-    } finally {
-      btnAuto.disabled = false;
-    }
-  });
+  // -----------------------------------------------------------------------
+  // Die automatische Bestandsaufnahme: „Automatisch erfassen“ (im leeren
+  // Plan) und „Automatisch ergänzen“ (im Plan mit Objekten)
+  // -----------------------------------------------------------------------
+  // Beide fragen zuerst das Kataster nach ALLEN Gebäuden im Rahmen um das
+  // Grundstück – mit 15 m Rand, also auch nach denen der Nachbarn (bestand.js,
+  // holeGebaeude) –, dann das Höhenmodell mit demselben Rand (hoehen.js,
+  // ladeHoehen). Darin erkennt erkennung.js Bäume, Hecken und Gartenhäuser;
+  // die Gebäude braucht sie dafür (ein Dach sähe sonst aus wie eine
+  // Baumkrone). Aus den Funden macht vorschlaege.js Vorschläge (ausErkennung)
+  // und ordnet sie (ordne): Was schon im Plan steckt oder schon beantwortet
+  // ist, fällt weg. Dann beginnt die Prüfung (siehe „Die Prüfung der
+  // Vorschläge“). Der Unterschied der beiden:
+  //   erfassen   Die eigenen Gebäude des Katasters kommen gleich in den Plan
+  //              (wie in Schritt 1) – ein eigener Schritt für „Rückgängig“.
+  //   ergänzen   Nichts kommt gleich in den Plan: Ein Gebäude des Katasters,
+  //              das im Plan fehlt, wird ein Vorschlag wie die Funde
+  //              („Garage laut Kataster“, siehe ausKataster).
+  // Die neuen Vorschläge ersetzen die offenen von früher (was davon noch da
+  // ist, hat die Suche wiedergefunden); die Antworten bleiben. Auch das ist
+  // ein eigener Schritt für „Rückgängig“.
+  // Was die Leiste dabei sagt, steht in vorschlaege.js (LEISTE). Ist das
+  // Kataster nicht erreichbar, endet die Suche dort: Ohne die Gebäude sucht
+  // Grünriss keine Bäume. Ist das Höhenmodell nicht erreichbar, bleibt es
+  // beim Erfassen bei den Gebäuden; beim Ergänzen ändert sich gar nichts.
+  // Die Zeitgrenzen stehen in bestand.js und hoehen.js (je Anfrage 20 s).
+  // Was von außen kommt, wartet, solange ein Griff gezogen wird oder „Ändern“
+  // läuft (siehe wennFrei). Wird gerade gezeichnet oder ein Objekt
+  // bearbeitet, bleibt das, wie es ist: Die Vorschläge warten dann, bis man
+  // „Vorschläge prüfen“ wählt – die Leiste sagt, dass welche offen sind.
+  // „Schließen“ (und das Öffnen eines anderen Gartens) bricht die Suche ab,
+  // samt den Anfragen, die noch unterwegs sind (siehe sucheAbbrechen).
+  btnAuto.addEventListener("click", () => sucheBeginnen("erfassen"));
+  btnErgaenzen.addEventListener("click", () => sucheBeginnen("ergaenzen"));
 
-  // Die Gebäude aus dem Kataster in den Plan eintragen (siehe „Automatisch
+  // Eine Suche beginnen („art“: "erfassen" oder "ergaenzen").
+  function sucheBeginnen(art) {
+    if (!aktiv || suche) return;
+    nameUebernehmen(); // (ein eben getippter Name ist ein eigener Schritt)
+    const s = {
+      nr: ++sucheNr,
+      art,
+      text: art === "erfassen" ? LEISTE.erfasse : LEISTE.sucheErgaenzen,
+      abbruch: new AbortController(),
+    };
+    suche = s;
+    aktualisiere();
+    sucheAusfuehren(s).catch((fehler) => {
+      // Ein Fehler im Programm (nicht im Netz – das fängt sucheAusfuehren
+      // selbst ab): Er soll auffallen, und die Suche darf nicht ewig als
+      // „laufend“ stehen bleiben.
+      console.error(fehler);
+      if (suche === s) sucheEnde(null);
+    });
+  }
+
+  // Die laufende Suche abbrechen (beim Schließen, Leeren und Öffnen eines
+  // Gartens): Ihre Anfragen brechen ab, und was noch kommt, zählt nicht mehr.
+  function sucheAbbrechen() {
+    if (!suche) return;
+    suche.abbruch.abort();
+    suche = null;
+  }
+
+  // Die Suche ist zu Ende – „hinweis“: was die Leiste jetzt einmal sagt
+  // (oder null).
+  function sucheEnde(hinweis) {
+    suche = null;
+    einmalHinweis = hinweis;
+    aktualisiere();
+  }
+
+  // Der Ablauf einer Suche „s“ (siehe sucheBeginnen).
+  async function sucheAusfuehren(s) {
+    const { nr, art } = s;
+    const signal = s.abbruch.signal;
+    // Gilt diese Suche noch? Nach „Schließen“ oder nach dem Öffnen eines
+    // anderen Gartens nicht mehr – dann gehört nichts mehr hierher (sonst
+    // lägen ihre Gebäude plötzlich auf einer aufgeräumten Karte).
+    const gilt = () => aktiv && suche !== null && suche.nr === nr;
+    // Was in den Plan oder die Leiste kommt, wartet, solange ein Griff
+    // gezogen wird oder „Ändern“ läuft – der Reihe nach (siehe wennFrei).
+    const danach = (aufgabe) =>
+      wennFrei(() => {
+        if (gilt()) aufgabe();
+      });
+
+    // 1. Das Kataster: alle Gebäude im Rahmen um das Grundstück, mit Rand.
+    let gebaeude;
+    try {
+      gebaeude = await holeGebaeude(parcelsData, { rand: RAND_M, signal });
+    } catch (fehler) {
+      if (!gilt()) return;
+      console.error(fehler);
+      danach(() =>
+        sucheEnde(art === "erfassen" ? LEISTE.katasterNichtErreichbar : LEISTE.katasterNichtErreichbarErgaenzen),
+      );
+      return;
+    }
+    if (!gilt()) return;
+    // Die eigenen Gebäude: auf dem Grundstück und mit einem Typ (so filtert
+    // auch erfasseGebaeude in bestand.js – ohne Bauteile, Unterirdisches und
+    // Winziges).
+    const eigene = gebaeude.filter((g) => g.imGrundstueck && g.typ);
+    if (art === "erfassen") {
+      danach(() => {
+        suche.text = LEISTE.sucheNachKataster(eigene.length);
+        // Wird gerade gezeichnet, steht das einmal an Stelle des Hinweises
+        // zum Zeichnen (ohne Werkzeug steht es ohnehin da, siehe aktualisiere).
+        if (modus !== "neutral") einmalHinweis = suche.text;
+        gebaeudeEintragen(eigene);
+      });
+    }
+
+    // 2. Das Höhenmodell – mit demselben Rand. Ist das Grundstück zu groß
+    //    dafür, kommen beim Ergänzen trotzdem die Gebäude des Katasters.
+    let gitter = null;
+    let zuGross = false;
+    try {
+      gitter = await ladeHoehen(parcelsData, { dienst: optionen.hoehenDienst, rand: RAND_M, signal });
+    } catch (fehler) {
+      if (!gilt()) return;
+      if (fehler instanceof HoehenFehler && fehler.grund === "zu-gross") {
+        zuGross = true;
+      } else {
+        // Nicht erreichbar (das kommt vor – darum nur eine Warnung); ein
+        // anderer Fehler ist einer im Programm.
+        if (fehler instanceof HoehenFehler) console.warn("Höhenmodell:", fehler.message);
+        else console.error(fehler);
+        danach(() =>
+          sucheEnde(
+            art === "erfassen" ? LEISTE.hoehenNichtErreichbar(eigene.length) : LEISTE.hoehenNichtErreichbarErgaenzen,
+          ),
+        );
+        return;
+      }
+    }
+    if (!gilt()) return;
+
+    // 3. Erkennen – mit allen Gebäuden des Katasters, auch denen der
+    //    Nachbarn, aber ohne die unterirdischen (die sieht das Höhenmodell
+    //    nicht) – und Kandidaten daraus machen.
+    const kandidaten = art === "ergaenzen" ? ausKataster(gebaeude) : [];
+    let funde = 0;
+    let stand = null;
+    let genau = null;
+    if (gitter) {
+      const ergebnis = erkenne({
+        gitter,
+        grundstueck: parcelsData.map((p) => p.ring25832).filter(Array.isArray),
+        gebaeude: gebaeude.filter((g) => !g.unterirdisch).map((g) => g.ring25832),
+      });
+      stand = standAlsDatum(gitter.stand);
+      genau = gitter.genau;
+      const ausHoehen = ausErkennung(ergebnis, { stand, genau });
+      funde = ausHoehen.length;
+      kandidaten.push(...ausHoehen);
+    }
+    danach(() => vorschlaegeEintragen({ art, kandidaten, funde, mitHoehen: !!gitter, stand, genau, zuGross, gebaeude: eigene.length }));
+  }
+
+  // Die Gebäude aus dem Kataster in den Plan eintragen („Automatisch
   // erfassen“). Sie kommen nicht von Hand – darum machen sie auch keinen
-  // Vorschlag überflüssig („uebernommen“, siehe speichere).
+  // Vorschlag überflüssig („uebernommen“, siehe speichere). Hat jemand schon
+  // einen Rest-Rasen angelegt, während die Antwort des Katasters noch
+  // unterwegs war, passt er sich beim Speichern gleich an die Gebäude an
+  // (siehe fuehreNach).
   function gebaeudeEintragen(gebaeude) {
     gebaeude.forEach(({ ring, typ, herkunft }) => {
       const r = [...ring];
@@ -3864,18 +4020,10 @@ export function initEditor(map, optionen = {}) {
       if (a[0] !== z[0] || a[1] !== z[1]) r.push(a); // Ring schließen
       objekte.push({ id: neueId(), typ, art: "flaeche", coords: r, herkunft });
     });
-    // Hat jemand schon einen Rest-Rasen angelegt, während die Antwort des
-    // Katasters noch unterwegs war, passt er sich beim Speichern gleich an
-    // die Gebäude an (siehe fuehreNach) – dann ist nichts mehr offen, und
-    // der Hinweis sagt das.
     // Gespeichert wird nur, wenn wirklich Gebäude dazukamen: Ein Garten
     // ohne jedes Objekt soll nicht in „Meine Gärten“ landen (und ein
     // gespeicherter nicht ohne Änderung neu geschrieben werden).
     if (gebaeude.length > 0) speichere({ uebernommen: true });
-    einmalHinweis = hinweisKataster(
-      gebaeude.map((g) => g.typ),
-      objekte.some(istRestRasen),
-    );
     // Neu zeichnen und bemaßen. Hat inzwischen jemand angefangen zu
     // zeichnen (die Antwort des Katasters kann dauern), bleibt das Werkzeug
     // samt der gesetzten Punkte, wie es ist.
@@ -3884,6 +4032,79 @@ export function initEditor(map, optionen = {}) {
     } else {
       zeichneObjekte();
       aktualisiereMasse();
+      aktualisiere();
+    }
+  }
+
+  // Die Vorschläge einer Suche eintragen (Schritt 3 in sucheAusfuehren).
+  // Geordnet wird erst jetzt, mit dem Plan, wie er JETZT ist: Die Gebäude
+  // des Katasters sind dann schon darin, und was die Nutzerin während der
+  // Suche gezeichnet hat, zählt mit (ein Baum, den sie selbst gesetzt hat,
+  // kommt nicht noch einmal als Vorschlag) – ebenso jede Antwort bis jetzt.
+  //   kandidaten  aus ausKataster (beim Ergänzen) und ausErkennung
+  //   funde       wie viele davon aus dem Höhenmodell kamen
+  //   mitHoehen   kamen Höhen? (nicht, wenn das Grundstück zu groß war)
+  //   stand       Datum der Höhen ("2024-06-29") oder null
+  //   genau       "fein" oder "grob" (oder null ohne Höhen)
+  //   zuGross     das Grundstück war zu groß für die Höhenabfrage
+  //   gebaeude    wie viele Gebäude beim Erfassen in den Plan kamen
+  function vorschlaegeEintragen({ art, kandidaten, funde, mitHoehen, stand, genau, zuGross, gebaeude }) {
+    const alt = vorschlaege;
+    const erledigt = alt ? alt.erledigt : [];
+    const offen = ordne(kandidaten, { objekte, erledigt, stand });
+    // Hat sich etwas geändert? Gab es vorher keine offenen Vorschläge und
+    // jetzt auch keine, bleibt alles, wie es war – es wird nichts
+    // gespeichert (ein leerer Garten landet so auch nicht in „Meine
+    // Gärten“), und „Rückgängig“ bekommt keinen leeren Schritt, der nichts
+    // Sichtbares zurücknähme. (Hat in diesem Garten noch keine Suche etwas
+    // vorgeschlagen, fehlt das Feld „vorschlaege“ darum auch nach einer
+    // Suche ohne Fund – für den Plan ändert sich ja nichts.)
+    if (offen.length > 0 || (alt && alt.offen.length > 0)) {
+      // Stand und Genauigkeit sind die der Höhen dieser Suche – ohne Höhen
+      // (Grundstück zu groß) bleiben die der früheren Suche.
+      const neu = {};
+      const neuerStand = mitHoehen ? stand : alt && alt.stand;
+      const neueGenauigkeit = mitHoehen ? genau : alt && alt.genau;
+      if (neuerStand) neu.stand = neuerStand;
+      if (neueGenauigkeit) neu.genau = neueGenauigkeit;
+      neu.offen = offen;
+      neu.erledigt = [...erledigt];
+      vorschlaege = neu;
+      // Der Hinweis am Ende der Prüfung („3 übernommen, 2 verworfen“) zählt
+      // die Antworten ab jetzt.
+      pruefStart = erledigt.length;
+      speichere({ uebernommen: true });
+    }
+    if (offen.length === 0) {
+      // Nichts zu prüfen. Was die Leiste sagt: Beim Erfassen, wenn das
+      // Höhenmodell gar nichts fand, „… hat das Höhenmodell nicht
+      // gefunden“; fand es etwas, das schon im Plan steckt oder beantwortet
+      // ist, „Nichts Neues gefunden …“ (so auch beim Ergänzen).
+      let hinweis = LEISTE.nichtsNeues;
+      if (zuGross) hinweis = LEISTE.zuGross;
+      else if (art === "erfassen" && funde === 0) hinweis = LEISTE.nichtsGefunden(gebaeude);
+      // (Lief noch die Prüfung früherer Vorschläge, ist sie damit vorbei.)
+      if (pruefung) {
+        suche = null;
+        pruefungBeenden(hinweis);
+      } else {
+        sucheEnde(hinweis);
+      }
+      return;
+    }
+    suche = null;
+    if (pruefung) {
+      // Läuft gerade die Prüfung früherer Vorschläge, geht sie mit den neuen
+      // weiter – von vorn.
+      pruefungZeigen(ersterDerLadung(offen), statusZeile("start", { offen }));
+    } else if (modus === "neutral" && !zuGross) {
+      // Ohne Werkzeug beginnt gleich die Prüfung.
+      pruefungBeginnen();
+    } else {
+      // Sonst (beim Zeichnen, beim Bearbeiten – und wenn die Bäume fehlen,
+      // weil das Grundstück zu groß war) sagt die Leiste, was los ist;
+      // „Vorschläge prüfen (n)“ beginnt die Prüfung, wann man will.
+      einmalHinweis = zuGross ? LEISTE.zuGross : LEISTE.offen(offen.length);
       aktualisiere();
     }
   }
@@ -3945,6 +4166,9 @@ export function initEditor(map, optionen = {}) {
   // -----------------------------------------------------------------------
   function beenden() {
     nameUebernehmen();
+    // Läuft noch eine Suche („Automatisch erfassen“ / „… ergänzen“), bricht
+    // sie ab – nichts von ihr kommt danach noch in den Plan.
+    sucheAbbrechen();
     // Läuft gerade „Ändern“, gilt das Objekt als übernommen (wie mit
     // „Fertig“); die Prüfung ist vorbei, die Vorschläge bleiben offen.
     if (aenderung) aenderungAbschliessen();
@@ -3988,6 +4212,8 @@ export function initEditor(map, optionen = {}) {
     // Garten aber gerade auf andere Flurstücke umgestellt, ist das schon eine
     // Änderung – dann wird auch der angepasste Rest-Rasen gleich gespeichert.
     starten(parcels, geoeffneterGarten, gleichSpeichern = false) {
+      // (Eine Suche, die noch für den vorigen Garten läuft, gilt nicht mehr.)
+      sucheAbbrechen();
       // Ein anderer Garten als bisher? Dann gilt eine frühere Speicher-Warnung
       // nicht mehr. (Derselbe Garten – nach „Schließen“ erneut geöffnet –
       // behält sie: Er ist ja immer noch nicht gespeichert.)
@@ -4119,6 +4345,7 @@ export function initEditor(map, optionen = {}) {
     },
 
     leeren() {
+      sucheAbbrechen();
       garten = null;
       speicherFehler = false;
       warnung.hidden = true;
