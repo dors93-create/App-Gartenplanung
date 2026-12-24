@@ -1,0 +1,14 @@
+Stichprobe Einheitstests der Entwürfe – 2026-12-24T09:46:30Z
+Node v22.24.0
+
+== Entwurf zeichnen: planblatt.test.mjs ==
+ERGEBNIS: 56 von 56 Prüfungen bestanden
+
+== Entwurf einbau: plandaten.test.mjs (Kopie) ==
+OK     Rahmen: reicht bis zur Krone des Nachbarbaums (x bis 46 m + Rand), nicht bis zum Baum 5 km weiter  -> {"x1":0,"y1":0,"x2":48,"y2":32}
+OK     Großer Garten (95 m × 95 m, 301 Objekte, Rest-Rasen mit 100 Löchern): Blatt in unter 1 s gerechnet  -> 63 ms
+ERGEBNIS: 25 von 25 Prüfungen bestanden
+
+== ist3: vorschlaege.test.mjs (unverändert) ==
+OK     … dazugekommen, sonst nichts: messen.js bietet dieselben Funktionen wie bisher und nachLngLat  -> abstandMeter, kreisRing, linienLaenge, linienMitte, meterJeGrad, nachLngLat, objektFlaeche, polygonFlaeche, radiusPunkt, ringFlaeche, ringMitte, teilstuecke
+ERGEBNIS: 228 von 228 Prüfungen bestanden

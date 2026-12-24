@@ -1,0 +1,14 @@
+Rechenzeit erstellePlan (Entwurf zeichnen), Node v22.24.0, Intel(R) Xeon(R) Processor @ 2.10GHz, Last 0.7/0.9/1.1 – 2026-12-24T09:50:59.018Z
+
+Blatt 1000 px breit:
+  Beispielgarten         skizze 26 ms, 173 KB, Etiketten 12 gesetzt / 0 weg | sauber 5 ms, 47 KB, Etiketten 12 gesetzt / 0 weg
+  mittel (60 Objekte)    skizze 87 ms, 561 KB, Etiketten 24 gesetzt / 37 weg | sauber 20 ms, 171 KB, Etiketten 26 gesetzt / 35 weg
+  groß (300 Objekte)     skizze 232 ms, 1032 KB, Etiketten 16 gesetzt / 285 weg | sauber 62 ms, 458 KB, Etiketten 22 gesetzt / 279 weg
+  groß mit Rest-Rasen    skizze 290 ms, 1057 KB, Etiketten 16 gesetzt / 284 weg | sauber 114 ms, 466 KB, Etiketten 22 gesetzt / 278 weg
+
+Blatt 390 px breit:
+  Beispielgarten         skizze 18 ms, 110 KB, Etiketten 7 gesetzt / 5 weg | sauber 7 ms, 37 KB, Etiketten 10 gesetzt / 2 weg
+  mittel (60 Objekte)    skizze 62 ms, 288 KB, Etiketten 8 gesetzt / 53 weg | sauber 24 ms, 117 KB, Etiketten 10 gesetzt / 51 weg
+  groß (300 Objekte)     skizze 155 ms, 587 KB, Etiketten 7 gesetzt / 294 weg | sauber 72 ms, 367 KB, Etiketten 9 gesetzt / 292 weg
+  groß mit Rest-Rasen    skizze 213 ms, 606 KB, Etiketten 7 gesetzt / 293 weg | sauber 90 ms, 375 KB, Etiketten 10 gesetzt / 290 weg
+

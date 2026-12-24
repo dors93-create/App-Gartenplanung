@@ -1,0 +1,15 @@
+„noch offen“: Blatt (Entwurf zeichnen) gegen Flächenbilanz (Entwurf einbau) – 2026-12-24T09:49:46.441Z
+
+Beispielgarten                     Blatt    467.75 m² →   468 · Bilanz   468 m²  gleich · planAusGarten 10 ms
+klein                              Blatt    171.93 m² →   172 · Bilanz   172 m²  gleich · planAusGarten 4 ms
+mittel                             Blatt    589.59 m² →   590 · Bilanz   590 m²  gleich · planAusGarten 9 ms
+groß                               Blatt   4374.08 m² →  4374 · Bilanz  4374 m²  gleich · planAusGarten 27 ms
+groß mit Rest-Rasen                Blatt      0.00 m² →     0 · Bilanz     0 m²  gleich · planAusGarten 15 ms
+erzeugt 42×56 m (16)               Blatt   1246.48 m² →  1246 · Bilanz  1247 m²  ANDERS · planAusGarten 2 ms
+erzeugt 44×32 m (22)               Blatt    797.44 m² →   797 · Bilanz   798 m²  ANDERS · planAusGarten 2 ms
+erzeugt 39×42 m (27)               Blatt    944.53 m² →   945 · Bilanz   944 m²  ANDERS · planAusGarten 1 ms
+erzeugt 34×52 m (32)               Blatt    931.44 m² →   931 · Bilanz   932 m²  ANDERS · planAusGarten 1 ms
+erzeugt 36×28 m (38)               Blatt    589.55 m² →   590 · Bilanz   589 m²  ANDERS · planAusGarten 1 ms
+erzeugt 43×39 m (39)               Blatt   1002.62 m² →  1003 · Bilanz  1002 m²  ANDERS · planAusGarten 1 ms
+
+35 Gärten: 29 gleich, 6 anders. Längste Rechenzeit planAusGarten: 27 ms

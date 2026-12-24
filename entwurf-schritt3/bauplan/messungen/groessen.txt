@@ -1,0 +1,19 @@
+Paketgrößen (gzip Stufe 9), nachgerechnet – 2026-12-24T09:49:13.700Z
+
+heutige App (dist-0-basis):
+  beim Start: 314.2 KB
+
+App + Probe-Einbau, dynamisch (dist-B-dynamisch):
+  beim Start: 315.8 KB
+  später: assets/planblatt-probe-BQFoMw0a.js  71.2 KB roh, 24.7 KB gzip
+  später: assets/planblatt-probe-tBLxMPRF.css  3.8 KB roh, 1.3 KB gzip
+  Schrift: assets/caveat-latin-wght-normal-C1hSzPvX.woff2  73.2 KB
+
+Vorschau Entwurf „zeichnen“ (vorschau/dist):
+  beim Start: 59.0 KB
+  später: assets/planansicht-BG9wDOiv.css  1.2 KB roh, 0.4 KB gzip
+  später: assets/planansicht-DhBYHuM1.js  1.7 KB roh, 0.9 KB gzip
+  später: assets/planblatt-D9PH1IAN.js  80.1 KB roh, 28.6 KB gzip
+  Schrift: assets/caveat-latin-wght-normal-C1hSzPvX.woff2  73.2 KB
+
+Mehr beim Start durch den dynamischen Einbau: 1.6 KB (0.5 %)

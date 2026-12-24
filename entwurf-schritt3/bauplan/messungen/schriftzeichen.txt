@@ -1,0 +1,42 @@
+Zeichen in den Schriftdateien (cmap) und im unicode-range der Pakete – 2026-12-24T09:48:41.338Z
+
+Caveat (Skizze):
+  ⌀ U+2300  in Datei: nein  ·  im unicode-range: nein  →  Ersatzschrift des Systems
+  Ø U+00D8  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ø U+00F8  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ² U+00B2  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  · U+00B7  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  … U+2026  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  – U+2013  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ä U+00E4  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ö U+00F6  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ü U+00FC  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ß U+00DF  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  „ U+201E  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  “ U+201C  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  € U+20AC  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  × U+00D7  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ° U+00B0  in Datei: caveat-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ↑ U+2191  in Datei: nein  ·  im unicode-range: ja  →  Ersatzschrift des Systems
+  ≈ U+2248  in Datei: nein  ·  im unicode-range: nein  →  Ersatzschrift des Systems
+
+Geist (Sauber, App):
+  ⌀ U+2300  in Datei: nein  ·  im unicode-range: nein  →  Ersatzschrift des Systems
+  Ø U+00D8  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ø U+00F8  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ² U+00B2  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  · U+00B7  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  … U+2026  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  – U+2013  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ä U+00E4  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ö U+00F6  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ü U+00FC  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ß U+00DF  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  „ U+201E  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  “ U+201C  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  € U+20AC  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  × U+00D7  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ° U+00B0  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ↑ U+2191  in Datei: geist-latin  ·  im unicode-range: ja  →  kommt aus dieser Schrift
+  ≈ U+2248  in Datei: nein  ·  im unicode-range: nein  →  Ersatzschrift des Systems
+

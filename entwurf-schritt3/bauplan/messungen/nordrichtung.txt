@@ -1,0 +1,19 @@
+Abweichung Gitter-Nord (EPSG:25832) gegen geografisch Nord – 2026-12-24T09:46:53.417Z
+positiv: geografisch Nord liegt im UTM-Plan im Uhrzeigersinn neben „oben“
+
+Aachen (Westrand NRW)                  2.26°
+Selfkant (westlichster Punkt NRW)      2.44°
+Köln                                   1.58°
+Coesfeld                               1.44°
+Münster                                1.08°
+Paderborn                              0.19°
+Höxter (Ostrand NRW)                  -0.30°
+
+Näherung (λ − 9°) · sin φ zum Vergleich:
+Aachen (Westrand NRW)                 -2.26°
+Selfkant (westlichster Punkt NRW)     -2.44°
+Köln                                  -1.58°
+Coesfeld                              -1.44°
+Münster                               -1.08°
+Paderborn                             -0.19°
+Höxter (Ostrand NRW)                   0.30°
