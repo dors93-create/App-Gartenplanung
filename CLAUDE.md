@@ -832,6 +832,12 @@ public/vendor/three-r170.min.js
                         three.js (3D-Bibliothek, MIT) als eigene Datei, damit
                         die 3D-Seite ohne fremde Server läuft. Gebündelt mit
                         esbuild: Kern + OrbitControls + RoundedBoxGeometry
+public/luftbild-holen.html
+                        Vorübergehende Testseite für Fahrplan-Schritt 4 (Rasen
+                        und Wege aus dem Luftbild): holt Luftbilder
+                        öffentlicher Orte – freiwillig auch den eigenen
+                        Garten, ohne Name und Adresse – als Datei zum
+                        Abstimmen; wird danach wieder entfernt
 CLAUDE.md             Diese Übersicht
 KEGELPEGEL.md         Bedienung und Einrichtung des Olympiade-Punktestands
 MEHRSPIELER.md        Zu zweit im Inselspiel: Code vergeben, beitreten,
