@@ -93,3 +93,12 @@ Die Prüfung lief nicht zu Ende; bekannt sind:
 
 ## Arbeitsweise seit dem Neustart
 - Zwischenstände nach jeder Stufe eines Ablaufs auf Sicherungszweige pushen.
+
+## Laufende Neuaufbauten (24.12., ab ca. 09:45 Uhr)
+- Schritt 2: Zweig arbeit-ist2-neu (Basis 2d71b6e = Stand von Schritt 2 + Erkennung
+  Runde 2 + veröffentlichter Nachtrag, gesichert als claude/ist-zustand-2-neu);
+  Zwischenstände nach jeder Stufe auf claude/wip-schritt2.
+- Schritt 3: Entwürfe in entwurf-schritt3/, Zwischenstände auf claude/wip-schritt3.
+- Schritt 4: Bauplan und Rechenteile, Zwischenstände auf claude/wip-schritt4.
+- Die Ablauf-Skripte (Aufträge an die Agenten) liegen in ablaeufe/ – nach einem
+  erneuten Neustart damit von den Zwischenständen aus weitermachen.
