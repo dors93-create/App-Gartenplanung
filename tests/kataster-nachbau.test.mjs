@@ -236,9 +236,11 @@ await teil("3 Klick-Stellen", () => {
     ["… zweiter Versuch", 280, 300, [560, 700], "A"],
     ["feinheiten: iPhone 13 (195,242)", 195, 242, [390, 664], "A"],
     ["feinheiten: iPhone 13, Doppeltipp (197,243)", 197, 243, [390, 664], "A"],
-    // Der Handy-Teil von „feinheiten“ fliegt zur „Sehr-lange-Beispielstraße 1“
-    // (lat 51,85, lon 8,29): Er wählt den ersten Treffer, solange noch die
-    // der vorigen Suche in der Liste stehen.
+    // Bei der „Sehr-lange-Beispielstraße 1“ (lat 51,85, lon 8,29), einem
+    // Treffer der Suche „Viele Treffer“ in „feinheiten“: Dorthin flog der
+    // Handy-Teil, solange er den ersten Treffer antippte, während noch die
+    // Liste der vorigen Suche stand (jetzt wartet er auf den neuen Treffer).
+    // Die Stelle trifft weiter ein Flurstück (siehe L1 … SL in der Welt).
     ["feinheiten: iPhone 13 bei der Sehr-lange-Beispielstraße (195,242)", 195, 242, [390, 664], "L2", { lat: 51.85, lon: 8.29 }],
     ["… Doppeltipp (197,243)", 197, 243, [390, 664], "L2", { lat: 51.85, lon: 8.29 }],
   ];

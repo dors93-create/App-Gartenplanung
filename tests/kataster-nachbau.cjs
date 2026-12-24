@@ -191,11 +191,14 @@ function flaecheVon(r) {
 //   H  rund 200 m östlich der Adresse (Test „gaerten“, Teil 4)
 //   S  die Straße selbst (Beispielweg)
 //   L1, L2, L3, SL  an der Sehr-lange-Beispielstraße (L1 ohne
-//      Lagebezeichnung). Dorthin fliegt die Karte im Handy-Teil des Tests
-//      „feinheiten“: Er tippt den ersten Treffer an, solange in der Liste
-//      noch die Treffer der vorigen Suche „Viele Treffer“ stehen – und wählt
-//      so „Sehr-lange-Beispielstraße 1“ (lat 51,85, lon 8,29) statt der
-//      Mozartstraße. Sein Tipp 90 Bildpunkte über der Bildmitte trifft L2.
+//      Lagebezeichnung): Dort liegen die Treffer der nachgestellten Suche
+//      „Viele Treffer“ im Handy-Teil des Tests „feinheiten“ (lat 51,85,
+//      lon 8,29). Der Test fliegt nicht mehr dorthin: Er wartet auf den
+//      Treffer „Mozartstraße“, bevor er tippt, und prüft, dass die Karte
+//      dorthin fliegt (früher tippte er den ersten Treffer an, solange noch
+//      die Liste der vorigen Suche stand). Das Stück bleibt, damit ein Tipp
+//      auf einen dieser Treffer wie beim echten Kataster Flurstücke findet:
+//      Ein Tipp 90 Bildpunkte über der Bildmitte trifft L2.
 const FLURSTUECKE = [
   { name: 'W', nummer: 540, lage: 'Beispielweg 1', nutzung: 'Wohnbaufläche', abweichung: 2, stand: '2022-09-12', ring: ring('s1', 's2', 'b6', 'b5', 'w5') },
   { name: 'D', nummer: 541, lage: 'Beispielweg 3', nutzung: 'Wohnbaufläche', abweichung: -1, stand: '2022-09-12', ring: ring('s2', 's3', 'a9', 'b7', 'b6') },

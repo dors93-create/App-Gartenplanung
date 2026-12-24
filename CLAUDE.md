@@ -52,12 +52,6 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Bildpunkten) setzt dagegen keinen weiteren Baum. Zaun und Hecke als Linie:
   Punkte antippen, „Linie fertig“ (Speicherform `art: "linie"`, offene
   Punktfolge).
-- Nachbarbaum: ein Baum, der beim Nachbarn steht und dessen Krone in den
-  Garten ragt (Typ `nachbarbaum`). Er ist ein Kreis wie der Baum, aber heller
-  gefüllt und mit gestricheltem Rand (eine eigene Ebene der Karte). In der
-  Reihe der Typen zum Zeichnen steht er nicht (er kommt meist als Vorschlag
-  aus dem Höhenmodell, siehe `src/vorschlaege.js`); aus einem Baum wird er
-  beim Bearbeiten in der Zeile „Typ“ – und umgekehrt.
 - Beim Zeichnen zoomt ein Doppeltipp die Karte nicht – auch nicht der, mit
   dem eine Form fertig wird. Ein Tipp (fast) auf den zuletzt gesetzten Punkt
   oder Baum zählt nicht – bei Bäumen auch der zweite Tipp eines Doppeltipps
@@ -135,10 +129,10 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   wird nicht angelegt – ein „Rechteck“ aus zwei Tipps auf gleicher Höhe, eine
   Fläche aus Ecken auf einer Linie; die Leiste sagt dann, was zu tun ist.
 - Doppelklicks aus Gewohnheit: Rückt nach einem Klick ein anderer Knopf an
-  dieselbe Stelle (etwa „Schließen“ nach „Fertig“), trifft ihn der zweite
-  Klick eines Doppelklicks nicht; ein Doppelklick auf einen Typ wählt ihn
-  (statt ihn gleich wieder abzuwählen). Zweimal derselbe Knopf – etwa
-  „Rückgängig“ – zählt zweimal: Ändert die Leiste nach einem Tipp auf
+  dieselbe Stelle (etwa „Automatisch ergänzen“ nach „Fertig“), trifft ihn
+  der zweite Klick eines Doppelklicks nicht; ein Doppelklick auf einen Typ
+  wählt ihn (statt ihn gleich wieder abzuwählen). Zweimal derselbe Knopf –
+  etwa „Rückgängig“ – zählt zweimal: Ändert die Leiste nach einem Tipp auf
   „Rückgängig“ oder „Wiederholen“ ihre Höhe, bleiben die beiden runden Knöpfe
   einen Moment (0,8 s) stehen, wo sie waren, und gleiten erst dann an ihren
   Platz. Tippt man in diesem Moment woanders hin (ein Objekt, einen Typ) oder
@@ -305,19 +299,21 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
 - Pläne aus der ersten Version (Schlüssel `gruenriss:plan:…`) werden beim
   Start einmalig übernommen; das Original bleibt im Archiv
   (`gruenriss:archiv:…`). Logik und Speicherformat: `src/gaerten.js`.
-- Das Speicherformat hat eine Versionsnummer (`version`), jetzt 4 – seit es
-  die Typen Garage und Überdachung gibt und Objekte ihre Herkunft tragen
-  (Gebäude aus dem Kataster: `herkunft: { quelle: "kataster", stand,
-  kennung, art }`). Vorbereitet sind schon die Quellen „hoehenmodell“ und
-  „luftbild“ und eine Höhe am Objekt (`hoehe` in m) – für die nächsten
-  Schritte, ohne neue Versionsnummer. Version 3 brachte Zaun und Hecke (Linien) und Namen an
-  den Objekten. Gärten und Dateien der Versionen 2 und 3 werden weiter
-  gelesen, gespeichert wird immer Version 4. So lehnt eine ältere Fassung der
-  App (etwa in einem Browserfenster, das seit dem letzten Update offen ist)
-  einen neueren Garten beim Öffnen ab, statt Zaun und Hecke stillschweigend
-  wegzulassen oder eine Garage falsch zu zählen. Hat ein solches Fenster den
-  Garten aber schon offen, überschreibt es ihn bei seiner nächsten Änderung
-  noch mit seinem älteren Stand – so wie sich zwei offene Fenster auch sonst
+- Das Speicherformat hat eine Versionsnummer (`version`), jetzt 5 – seit ein
+  Garten seine Vorschläge aus dem Höhenmodell mitträgt (siehe Schritt 2
+  unten, „Speicherformat 5“). Version 4 brachte die Typen Garage und
+  Überdachung und die Herkunft der Objekte (Gebäude aus dem Kataster:
+  `herkunft: { quelle: "kataster", stand, kennung, art }`), Version 3 Zaun
+  und Hecke (Linien) und Namen an den Objekten. Die Quelle „luftbild“ ist
+  schon vorbereitet – für einen späteren Schritt, ohne neue Versionsnummer.
+  Gärten und Dateien der Versionen 2 bis 4 werden weiter gelesen,
+  gespeichert wird immer Version 5. So lehnt eine ältere Fassung der App
+  (etwa in einem Browserfenster, das seit dem letzten Update offen ist)
+  einen neueren Garten beim Öffnen ab, statt Zaun und Hecke oder die
+  Vorschläge stillschweigend wegzulassen oder eine Garage oder einen
+  Nachbarbaum falsch zu zählen. Hat ein solches Fenster den Garten aber
+  schon offen, überschreibt es ihn bei seiner nächsten Änderung noch mit
+  seinem älteren Stand – so wie sich zwei offene Fenster auch sonst
   gegenseitig überschreiben.
 
 **Schritt 3b ist begonnen – Automatische Bestandsaufnahme:**
@@ -344,10 +340,10 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Bezeichnung. Gefragt wird das Kataster dabei mit 15 m Rand um das
   Grundstück (eine Anfrage, `holeGebaeude`): So sieht die App auch die
   Gebäude der Nachbarn – für die Typen (eine Garagenzeile über die Grenze)
-  und für die Suche im Höhenmodell (siehe unten). In den Garten kommen nur
-  die eigenen. Danach sucht „Automatisch erfassen“ im Höhenmodell Bäume,
-  Hecken und Gartenhäuser – sie kommen als Vorschläge (siehe „Vorschläge
-  prüfen“). Die Leiste sagt derweil „3 Gebäude aus dem Kataster übernommen.
+  und für die Suche im Höhenmodell. In den Garten kommen nur die eigenen.
+  Danach sucht „Automatisch erfassen“ im Höhenmodell Bäume, Hecken und
+  Gartenhäuser – sie kommen als Vorschläge (siehe Schritt 2 unten). Die
+  Leiste sagt derweil „3 Gebäude aus dem Kataster übernommen.
   Suche jetzt Bäume, Hecken und Gartenhäuser …“; alle Texte der Suche stehen
   in `src/vorschlaege.js` (LEISTE). Den Rest füllt die
   App nicht mehr ungefragt mit Rasen – ob dort Rasen, eine Einfahrt oder eine
@@ -401,102 +397,229 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   `src/luftbild.js`, Anzeige in `src/luftbildzeile.js`.
 - Logik in `src/bestand.js` (WFS-Abruf, GML auslesen, Typ aus Funktion,
   Größe und Nachbarn, EPSG:25832 → Lat/Lon).
-- Vorschläge prüfen (neu mit dem Höhenmodell): Was die Suche findet – Bäume,
-  Hecken und Gartenhäuser im Höhenmodell, beim Ergänzen auch Gebäude aus dem
-  Kataster, die im Plan fehlen –, kommt nicht gleich in den Plan, sondern
-  wartet als Vorschlag im Garten (Speicherformat 5, `vorschlaege`). Offene
-  Vorschläge zählen nirgends mit: Die Flächenbilanz sagt „Nicht mitgezählt:
-  9 offene Vorschläge“, die Leiste „9 Vorschläge sind noch offen – sie
-  zählen erst, wenn du sie bestätigst.“ (auch nach „Später“ und nach dem
-  Neuladen), daneben steht „Vorschläge prüfen (9)“. Dieser Knopf öffnet an
-  Stelle der Leiste die Prüf-Karte: die Nummer („Vorschlag 3“), Titel und
-  Stand der Daten („Baum, etwa 8 m hoch“ · „Stand Juni 2024“), die
-  Begründung (höchstens zwei Zeilen – am kleinsten Handy hochkant drei, weil
-  zwei dort für keine Hecke reichen; quer wird sie dort noch abgeschnitten,
-  offen wie die Höhe der Leiste im Querformat), die Knöpfe „Stimmt“,
-  „Ändern“, „Gibt es nicht“, in Runde 1 „Alle n übernehmen“, „Überspringen“
-  und „Später“, darunter eine Statuszeile („Übernommen · Vorschlag 2 von
-  9“). Geprüft wird erst Runde 1 (die sicheren), dann Runde 2 („Weitere,
-  etwas unsicherer“), in Ladungen zu höchstens 10. Auf der Karte stehen die
-  Vorschläge der Ladung gestrichelt und nummeriert (ein Nachbarbaum in
-  seinen Farben), der gezeigte kräftiger und mit „Vorschlag 3“ darüber –
+
+**Schritt 2 ist umgesetzt – Bestand aus dem Höhenmodell:**
+
+(Die Schritte der Bestandsaufnahme zählen für sich: Schritt 1 – die Gebäude
+mit ihrer Art, das Flugdatum und das Sommerbild – steht oben unter
+„Schritt 3b“.)
+
+- „Automatisch erfassen“ holt nach den Gebäuden des Katasters auch Bäume,
+  Hecken und Gartenhäuser – aus dem Höhenmodell des Landes. Was es dort
+  findet, kommt nicht gleich in den Plan: Es wartet als Vorschlag, bis man
+  es geprüft hat („Stimmt“, „Ändern“, „Gibt es nicht“), und zählt erst
+  danach – in der Flächenbilanz, beim Rest-Rasen und überall sonst. Ist
+  schon etwas eingezeichnet, steht an derselben Stelle „Automatisch
+  ergänzen“: Es schlägt nur vor, was im Plan noch fehlt – auch Gebäude des
+  Katasters.
+- Das Höhenmodell: das nDOM von Geobasis NRW (WMS `wms_nw_ndom`, Ebene
+  `nw_ndom`, Datenlizenz Deutschland – Zero) – die Höhe über dem Gelände je
+  halben Meter, aus einem Sommerflug, die Bäume also mit Laub. Gefragt wird
+  es nur auf Knopfdruck, für das Grundstück mit 15 m Rand (so kommen auch
+  Kronen herein, die vom Nachbarn herüberragen). Der Dienst liefert Bilder,
+  keine Zahlen: Die App schickt einen eigenen Farbstil mit (SLD), der jeder
+  Höhenstufe eine Farbe gibt – bis 3 m Höhe in Stufen von 0,1 m, darüber
+  gröber –, und liest die Stufe aus der Farbe zurück. Nimmt der Dienst den
+  Farbstil nicht an, nimmt sie sein Standardbild mit 10 groben Klassen; die
+  Höhen sind dann Spannen („Baum, 5 bis 10 m hoch“). Den Stand der Daten
+  (Ebene `nw_ndom_info`) trägt jeder Vorschlag („Stand Juni 2024“).
+  Gewartet wird höchstens 20 Sekunden auf das Bild und 5 auf den Stand. Für
+  ein Grundstück über 469 m je Seite sucht Grünriss keine Bäume und Hecken
+  (das Bild fasst 500 m samt Rand). Rechnen in `src/hoehen.js`; die Adresse
+  des Dienstes steht oben in `src/main.js` (`NDOM_WMS_URL`).
+- Die Erkennung (`src/erkennung.js`, nur Rechnen) findet darin Bäume ab 3 m
+  Höhe (Mitte, Krone, Höhe – zwei verwachsene Kronen mit einer deutlichen
+  Senke dazwischen werden zwei Bäume), Hecken an der Grundstücksgrenze (1
+  bis 6,5 m hoch, höchstens 3,5 m breit, innen, auf der Grenze oder beim
+  Nachbarn – auch über den Fuß eines Baums in ihrer Flucht hinweg) und
+  Gartenhäuser, die nicht im Kataster stehen (ein Rechteck bis 40 m², 1,8
+  bis 5 m hoch; an ein Gebäude angebaut: „Anbau oder Überdachung?“). Die
+  Gebäude des Katasters – auch die der Nachbarn – braucht sie dafür: Ein
+  Dach sähe sonst aus wie eine Krone. Jeder Fund trägt eine Sicherheit (0
+  bis 1, zum Ordnen – keine gemessene Trefferquote) und Merkmale (feste
+  Kennwörter wie „an-grenze“ oder „flach“); Worte für die Nutzerin macht
+  erst `src/vorschlaege.js`. Die Schwellen sind per Sichtprüfung an zwei
+  Wohnblöcken eingestellt (Coesfeld, Münster-Roxel) und an einem
+  Probegarten mit bekanntem Bestand nachgeschärft. Bekannte Grenzen (im
+  Kopf von `erkennung.js` beschrieben, manche vermerkt `npm test` als
+  „HINWEIS (offen)“): Eine Hecke direkt an einer Hauswand findet sie erst
+  ab der Hausecke, einen kleinen Baum dicht an einer großen Krone und Bäume
+  unter 3 m gar nicht; ein Haus, das im Kataster fehlt, kann als Baum
+  vorgeschlagen werden – mit flacherem Dach auch in Runde 1. Solches
+  zeichnet man selbst ein oder stellt es mit „Ändern“ um.
+- Die Vorschläge (`src/vorschlaege.js`): Aus den Funden – beim Ergänzen
+  auch aus den Gebäuden des Katasters, die im Plan fehlen („Garage laut
+  Kataster“ · „Steht so im Kataster, fehlt aber noch im Plan.“) – werden
+  Vorschläge, nummeriert vom sichersten an. Was schon im Plan steckt, fällt
+  weg: ein Baum, dessen Mitte in einem eingezeichneten Baum liegt (oder
+  umgekehrt) oder dessen höchste Stelle in einem Gebäude oder Pool; eine
+  Hecke, neben der auf ganzer Länge schon Zaun oder Hecke läuft (höchstens
+  1,5 m daneben); ein Gartenhaus oder Gebäude, das zu mehr als einem
+  Viertel auf eingezeichneten Flächen liegt (Rasen zählt dabei nicht).
+  Ebenso, was schon beantwortet ist (gleicher Typ, höchstens 1,5 m daneben;
+  Baum und Nachbarbaum gelten dabei als derselbe Typ): Es kommt bei keiner
+  Suche wieder – außer das Land hat neu gemessen. Geprüft wird in zwei
+  Runden, je in Ladungen zu höchstens 10:
+  - Runde 1 – die sicheren (höchstens 10), mit „Alle n übernehmen“: die
+    Gebäude aus dem Kataster und, was das Höhenmodell mit einer Sicherheit
+    ab 0,6 findet (`SICHER_AB`).
+  - Runde 2 („Weitere, etwas unsicherer“): der Rest – und immer
+    Gartenhäuser, Nachbarbäume, Bäume auf der Grenze und Hecken beim
+    Nachbarn. Sie kommen nie über „Alle übernehmen“ in den Plan.
+- Nachbarbäume: Ragt die Krone eines Baums beim Nachbarn herein (mindestens
+  1 m²), wird auch er vorgeschlagen. Liegt die höchste Stelle seiner Krone –
+  dort steht meist der Stamm – mehr als 1 m jenseits der Grenze, wird er ein
+  Nachbarbaum (Typ `nachbarbaum`: „Nachbarbaum, etwa 9 m hoch“ · „Krone
+  rund 9,5 m breit, ragt vom Nachbarn herein.“). Liegt sie höchstens 1 m
+  jenseits, kann es auch ein eigener Baum sein: Dann bleibt es ein Baum
+  („… steht auf der Grenze – vielleicht ein Nachbarbaum.“). Sieht ein
+  Nachbarbaum eher aus wie ein Stück des Nachbarhauses (dicht am Haus,
+  eckig oder oben flach), wird er nicht vorgeschlagen. Auf der Karte ist ein
+  Nachbarbaum ein Kreis wie der Baum, aber heller gefüllt und mit
+  gestricheltem Rand (eine eigene Ebene der Karte); er liegt über den
+  Gebäuden und unter den eigenen Bäumen (`rang` 4.5 in `TYPEN`). Sein
+  Etikett nennt den Typ, wo Platz ist („Nachbarbaum · ⌀ 8 m“, sonst nur
+  „⌀ 8 m“ – wie bei Gebäuden, `typNurMitPlatz`); mit Namen steht immer
+  „Walnuss · ⌀ 6 m“ da, und die Pille trägt immer den vollen Text. Die
+  Flächenbilanz zählt Nachbarbäume für sich („1 Baum · 6 beim Nachbarn“,
+  ganz ohne eigene „6 Nachbarbäume“; wer nur eigene Bäume hat, sieht „3
+  Bäume“ wie bisher). In der Reihe der Typen zum Zeichnen steht er nicht
+  (er kommt meist als Vorschlag); beim Bearbeiten wird in der Zeile „Typ“
+  aus einem Baum ein Nachbarbaum und umgekehrt.
+- Prüfen: Offene Vorschläge zählen nirgends mit. Die Flächenbilanz sagt
+  „Nicht mitgezählt: 9 offene Vorschläge“, die Leiste „9 Vorschläge sind
+  noch offen – sie zählen erst, wenn du sie bestätigst.“ (auch nach
+  „Später“ und nach dem Neuladen), daneben steht „Vorschläge prüfen (9)“.
+  Dieser Knopf öffnet an Stelle der Leiste die Prüf-Karte: die Nummer
+  („Vorschlag 3“), Titel und Stand der Daten („Baum, etwa 8 m hoch“ ·
+  „Stand Juni 2024“), die Begründung („Krone rund 6,5 m breit. Inzwischen
+  gefällt? Dann „Gibt es nicht“.“ – höchstens zwei Zeilen; am kleinsten
+  Handy hochkant, bis 374 Bildpunkte breit, drei, weil zwei dort für keine
+  Hecke reichen), die Knöpfe „Stimmt“, „Ändern“, „Gibt es nicht“, in Runde
+  1 „Alle n übernehmen“ (ab zwei offenen), „Überspringen“ (wenn in der
+  Ladung noch ein anderer offen ist) und „Später“, darunter eine
+  Statuszeile („Übernommen · Vorschlag 2 von 9“). Während der Prüfung
+  stehen auf der Karte die Vorschläge der Ladung gestrichelt und nummeriert
+  (ein Nachbarbaum in seinen Farben; nach „Später“ sind sie dort nicht mehr
+  zu sehen), der gezeigte kräftiger und mit „Vorschlag 3“ darüber –
   darunter, wenn oben kein Platz ist. Ein Tipp auf einen von ihnen (Schild,
   Fläche, Krone, eine Hecke auch knapp daneben) zeigt ihn in der
   Prüf-Karte. Ragt der gezeigte aus dem Bild oder liegt er unter Leiste,
   Knöpfen oder Flächenbilanz (etwa ein Nachbarbaum jenseits der Grenze),
   rückt die Karte ihn herein – nur so weit wie nötig, damit die übrigen
-  Schilder antippbar bleiben.
+  Schilder antippbar bleiben; passt er gar nicht ins freie Bild, zoomt sie
+  hinaus.
   - „Stimmt“ legt das Objekt mit seiner Herkunft in den Plan. „Ändern“ legt
     es hinein und wählt es mit seinen Griffen aus (Typ und Name lassen sich
     umstellen): „Fertig“, Esc oder ein Tipp daneben übernimmt es
     („Geändert übernommen“ – ohne Änderung zählt es wie „Stimmt“),
     „Löschen“ zählt als „Gibt es nicht“. „Gibt es nicht“ merkt sich die
-    Antwort: Der Vorschlag kommt bei keiner Suche wieder (außer das Land hat
-    neu gemessen). Jede Antwort ist ein Schritt für „Rückgängig“ – auch
-    „Ändern“ mit allem Ziehen dabei und „Alle n übernehmen“; nimmt
-    „Rückgängig“ eine Antwort zurück, zeigt die Prüf-Karte den Vorschlag
-    wieder („Zurückgenommen · …“). Ein Doppelklick auf eine Antwort zählt
-    nur einmal. Am Ende sagt die Leiste „Alle Vorschläge geprüft: 3
-    übernommen, 2 verworfen.“ (nach „Alle n übernehmen“: „n Vorschläge
-    übernommen – „Rückgängig“ nimmt sie zurück.“). Alle Texte stehen in
-    `src/vorschlaege.js`.
+    Antwort (siehe oben: der Vorschlag kommt nicht wieder). Jede Antwort ist
+    ein Schritt für „Rückgängig“ – auch „Ändern“ mit allem Ziehen dabei und
+    „Alle n übernehmen“; nimmt „Rückgängig“ eine Antwort zurück, zeigt die
+    Prüf-Karte den Vorschlag wieder („Zurückgenommen · …“). Ein Doppelklick
+    auf eine Antwort zählt nur einmal. Am Ende sagt die Leiste „Alle
+    Vorschläge geprüft: 3 übernommen, 2 verworfen.“ (nach „Alle n
+    übernehmen“: „n Vorschläge übernommen – „Rückgängig“ nimmt sie
+    zurück.“).
   - Was man selbst einzeichnet oder verschiebt, macht einen Vorschlag an
     derselben Stelle überflüssig (er entfällt ohne Antwort; „Rückgängig“
     bringt ihn wieder). Was aus einem Vorschlag übernommen wurde, nicht –
     und eine kleine Korrektur mit „Ändern“ lässt einen Nachbarbaum, dessen
     Krone sich schon vorher mit ihm überlappte, offen.
-  - Ist das aktuelle Luftbild ohne Laub, schaltet die Prüfung von selbst
-    auf das Sommerbild und danach wieder zurück. Hat man es selbst
-    eingeschaltet, bleibt es an; schaltet man es während der Prüfung aus,
-    bleibt es aus.
   - Was von außen kommt (die Antwort des Katasters, die Ergebnisse einer
     Suche), wartet, solange ein Griff gezogen wird oder „Ändern“ läuft: So
     setzt „Rückgängig“ nichts auf eine Zwischenlage, und das Gekommene
     bleibt ein eigener Schritt.
-  - Den Ablauf rechnet `src/pruefung.js` (ohne Karte/Oberfläche), die
-    Prüf-Karte zeigt `src/vorschlagkarte.js`.
-- Die Suche: „Automatisch erfassen“ (im leeren Plan) und „Automatisch
-  ergänzen“ (im Plan mit Objekten – derselbe Platz in der Leiste, ein
-  ruhiger grauer Knopf; am Rechner sagt ein Hinweis unter der Maus, was er
-  tut). Beide fragen das Kataster nach allen Gebäuden mit 15 m Rand und
-  das Höhenmodell des Landes (nDOM, WMS `wms_nw_ndom`, Raster 0,5 m) mit
-  demselben Rand; `src/erkennung.js` findet darin Bäume, Hecken und
-  Gartenhäuser, `src/vorschlaege.js` macht Vorschläge daraus und ordnet
-  sie: Was schon im Plan steckt oder schon beantwortet ist, fällt weg –
-  auch, was man während der Suche selbst eingezeichnet hat. Dann beginnt
-  die Prüfung von selbst („6 Vorschläge – zählen erst nach „Stimmt““).
-  Beim Erfassen kommen die eigenen Gebäude gleich in den Plan (siehe oben),
-  beim Ergänzen wird ein Gebäude des Katasters, das im Plan fehlt, ein
-  Vorschlag wie die Funde („Garage laut Kataster“). Die Leiste sagt, wie
-  weit die Suche ist („Suche Bäume, Hecken und Gartenhäuser – und Gebäude
-  im Kataster …“); solange sie läuft, sind beide Knöpfe gesperrt.
-  - Neue Vorschläge ersetzen die offenen von früher (was davon noch da ist,
-    findet die Suche wieder); die Antworten bleiben. Gebäude und Vorschläge
-    sind je ein Schritt für „Rückgängig“. Findet die Suche nichts:
-    „Bäume, Hecken oder Gartenhäuser hat das Höhenmodell nicht gefunden.“
-    bzw. beim Ergänzen „Nichts Neues gefunden – alles ist schon im Plan
-    oder geprüft.“ – gespeichert wird dann nichts.
+- Das Sommerbild während der Prüfung: Bäume und Hecken erkennt man auf
+  einem Luftbild ohne Laub schlecht. Ist das aktuelle Luftbild ohne Laub,
+  schaltet die Prüfung darum von selbst auf das Sommerbild (siehe
+  „Flugdatum des Luftbilds“ unter Schritt 3b) und danach wieder zurück. Hat
+  man es selbst eingeschaltet, bleibt es an; schaltet man es während der
+  Prüfung aus, bleibt es aus. Kommt das Flugdatum erst während der Prüfung,
+  kommt das Sommerbild dann; endet die Prüfung, während das Archiv noch
+  sucht, kommt es nicht mehr (`src/luftbildzeile.js`).
+- Die Suche im Einzelnen: Beide Knöpfe fragen erst das Kataster nach allen
+  Gebäuden im Rahmen um das Grundstück (15 m Rand, eine Anfrage), dann das
+  Höhenmodell mit demselben Rand. Beim Erfassen kommen die eigenen Gebäude
+  gleich in den Plan (wie in Schritt 1); die Leiste sagt nacheinander
+  „Erfasse amtliche Gebäude …“ und „3 Gebäude aus dem Kataster übernommen.
+  Suche jetzt Bäume, Hecken und Gartenhäuser …“. „Automatisch ergänzen“ –
+  ein ruhiger grauer Knopf; am Rechner sagt ein Hinweis unter der Maus, was
+  er tut – legt nichts gleich in den Plan: „Suche Bäume, Hecken und
+  Gartenhäuser – und Gebäude im Kataster …“. Solange die Suche läuft, sind
+  beide Knöpfe gesperrt; ein Doppelklick auf „Automatisch erfassen“ sucht
+  nur einmal. Danach beginnt die Prüfung von selbst („6 Vorschläge – zählen
+  erst nach „Stimmt““).
+  - Geordnet wird erst, wenn die Antworten da sind – mit dem Plan, wie er
+    dann ist: Was man während der Suche selbst eingezeichnet hat, kommt
+    nicht noch einmal als Vorschlag. Neue Vorschläge ersetzen die offenen
+    von früher (was davon noch da ist, findet die Suche wieder); die
+    Antworten bleiben. Gebäude und Vorschläge sind je ein Schritt für
+    „Rückgängig“.
+  - Findet die Suche nichts, sagt die Leiste „3 Gebäude aus dem Kataster
+    übernommen. Bäume, Hecken oder Gartenhäuser hat das Höhenmodell nicht
+    gefunden.“, beim Ergänzen „Nichts Neues gefunden – alles ist schon im
+    Plan oder geprüft.“, ganz ohne Gebäude und Funde „Im Kataster und im
+    Höhenmodell ist nichts zu finden – jetzt selbst einzeichnen.“ – dann
+    wird auch nichts gespeichert (kein leerer Garten in „Meine Gärten“).
   - Wird gerade gezeichnet oder ein Objekt bearbeitet, wenn die Antwort
-    kommt, bleibt das, wie es ist: Die Leiste sagt einmal „6 Vorschläge sind
-    noch offen – …“, geprüft wird mit „Vorschläge prüfen (6)“. „Schließen“
-    bricht die Suche ab – auch ihre Anfragen, die noch unterwegs sind.
-  - Ist das Höhenmodell nicht erreichbar, bleiben beim Erfassen die
-    Gebäude („… später „Automatisch ergänzen“.“), beim Ergänzen ändert sich
-    nichts („… bitte später noch einmal.“); ist das Kataster nicht
-    erreichbar, wird das Höhenmodell gar nicht gefragt. Wartezeit je Anfrage
-    20 Sekunden; nimmt der Dienst unseren Farbstil nicht an, kommen grobe
-    Höhenklassen („Baum, 5 bis 10 m hoch“). Für ein Grundstück über 469 m
-    je Seite sucht Grünriss keine Bäume und Hecken (die Gebäude kommen
-    trotzdem; die Leiste sagt es, die Prüfung beginnt dann nicht von
-    selbst).
-  - Anbindung in `src/editor.js` (sucheBeginnen, sucheAusfuehren,
-    vorschlaegeEintragen); die Adresse des Höhen-Dienstes steht oben in
-    `src/main.js` (`NDOM_WMS_URL`).
+    kommt, bleibt das, wie es ist: Die Leiste sagt einmal „6 Vorschläge
+    sind noch offen – …“, geprüft wird mit „Vorschläge prüfen (6)“.
+    „Schließen“ (ebenso das Öffnen eines anderen Gartens) bricht die Suche
+    ab – auch ihre Anfragen, die noch unterwegs sind.
+  - Ist das Kataster nicht erreichbar, wird das Höhenmodell gar nicht
+    gefragt (ohne die Gebäude sähen Dächer aus wie Kronen): „Automatische
+    Erfassung nicht möglich (Dienst nicht erreichbar).“ bzw. „Das Kataster
+    ist gerade nicht erreichbar – bitte später noch einmal.“ Ist das
+    Höhenmodell nicht erreichbar, bleiben beim Erfassen die Gebäude („…
+    Das Höhenmodell ist gerade nicht erreichbar – später „Automatisch
+    ergänzen“.“), beim Ergänzen ändert sich nichts („… bitte später noch
+    einmal.“). Ist das Grundstück zu groß für die Höhen, kommen die
+    Gebäude trotzdem; die Leiste sagt „Für so ein großes Grundstück sucht
+    Grünriss keine Bäume und Hecken (höchstens 469 m je Seite).“, und die
+    Prüfung beginnt nicht von selbst.
+- Speicherformat 5 (`src/gaerten.js`): Ein Garten trägt seine Vorschläge
+  mit – `vorschlaege: { stand, genau, offen, erledigt }`: Stand und
+  Genauigkeit der Höhen („fein“ oder im Rückfall „grob“), die offenen
+  Vorschläge (Kennung, Nummer, Quelle, Sicherheit, Merkmale und genau das
+  Objekt, das „Stimmt“ in den Plan legt; höchstens 200) und die Antworten
+  (Typ, Ort, Antwort, Stand; höchstens 1.000, die neuesten). Fehlt das
+  Feld, wurde in dem Garten nie gesucht. Objekte aus dem Höhenmodell
+  tragen ihre Höhe (`hoehe` in m), eine Hecke auch ihre Breite (`breite` in
+  m), dazu die Herkunft (`herkunft: { quelle: "hoehenmodell", stand }`, im
+  Rückfall mit `genau: "grob"`). Die Datei von „Als Datei sichern“ hat
+  dieselbe Form. Wird ein Garten auf andere Flurstücke umgestellt, fallen
+  die offenen Vorschläge weg (sie gehörten zum alten Grundstück); die
+  Antworten bleiben.
+- Alle Texte der Suche und der Prüfung stehen an einer Stelle:
+  `src/vorschlaege.js` (KNOEPFE, LEISTE, status, titel, begruendung,
+  bilanzZeile). Mit ihren längsten Fassungen (`LAENGSTE_TEXTE`) misst der
+  Editor die Leiste aus, bevor er das Grundstück einpasst – solange
+  Vorschläge offen sind, auch die Prüf-Karte (`platzFuerLeiste`). Den
+  Ablauf der Prüfung rechnet `src/pruefung.js` (ohne Karte/Oberfläche), die
+  Prüf-Karte zeigt `src/vorschlagkarte.js`, die Anbindung steht in
+  `src/editor.js` (sucheBeginnen, sucheAusfuehren, vorschlaegeEintragen,
+  pruefungZeigen).
+- Noch offen, am kleinsten Handy (iPhone SE): Quer wird eine lange
+  Begründung nach zwei Zeilen mit „…“ abgeschnitten (eine dritte Zeile
+  machte die knappe Leiste höher), und die Leiste verdeckt quer den Süden
+  des Grundstücks – wie schon beim Bearbeiten. In der Zeile „Typ“ ist
+  „Nachbarbaum“ abgeschnitten, wie schon „Gewächshaus“. Die Tests vermerken
+  es als „HINWEIS (offen)“; es kommt mit der Überarbeitung der
+  Handy-Bedienung.
 
 **Geplant (jeweils als eigener, späterer Schritt):**
 
-- Schritt 3b (Teil 2) – Luftbild-/Nutzungs-Analyse für Terrasse/Wege/Bäume
-  (z. B. ALKIS `ave:Nutzung` und Farb-/Textur-Auswertung des Luftbilds).
+- Schritt 3 – Planansicht: „Plan ansehen“ für jeden gespeicherten Garten,
+  ein Bestandsplan im Skizzen-Stil (umschaltbar auf „Sauber“) mit Legende,
+  Maßstab und Nordpfeil – nur zum Ansehen, das Speicherformat bleibt.
+- Schritt 4 – Rasen und Wege aus dem Luftbild (mit dem Infrarotbild) und
+  ein „Zauberstab“: Rasen, Terrasse, Weg, Stellplatz und Pool als
+  Vorschläge zum Prüfen, wie die Bäume und Hecken aus Schritt 2.
+- Schritt 5 – Sonnenkarte und Boden.
+- Die Überarbeitung der Handy-Bedienung (u. a. die Leiste im Querformat,
+  siehe die „HINWEIS (offen)“ der Tests).
 
 ## Technik
 
@@ -514,7 +637,8 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
 ## Projektstruktur
 
 ```
-index.html            Grundgerüst (Karte, Suchleiste, Panel, Editor-Leiste)
+index.html            Grundgerüst (Karte, Suchleiste, Panel, Editor-Leiste,
+                      Prüf-Karte)
 src/main.js           Karte, Luftbild-Layer, Adresssuche/-vervollständigung
 src/grundstueck.js    Schritt 2: Flurstück abrufen, ausblenden, bemaßen
 src/editor.js         Schritt 3a: Objekte zeichnen/setzen, bearbeiten (Griffe,
@@ -540,8 +664,9 @@ src/messen.js         Längen und Flächen der Objekte messen – in UTM-Metern,
                       Karte/Oberfläche)
 src/bestand.js        Schritt 3b: amtliche Gebäude automatisch erfassen
                       (mit ihrer Art aus der Funktion des Katasters)
-src/hoehen.js         Das Höhenmodell (nDOM) des Landes lesen (ohne
-                      Karte/Oberfläche)
+src/hoehen.js         Das Höhenmodell (nDOM) des Landes lesen – Farbstil,
+                      Anfrage, Bild in Höhen umrechnen, Stand der Daten
+                      (ohne Karte/Oberfläche)
 src/erkennung.js      Bäume, Hecken und Gartenhäuser im Höhenmodell erkennen
                       (nur das Rechnen)
 src/vorschlaege.js    Vorschläge: ordnen, Runden und Ladungen, Antworten –
@@ -559,7 +684,13 @@ src/gaerten.js        „Meine Gärten“: Speicherformat, Prüfung, Sichern/Lad
                       als Datei, Übernahme alter Pläne (ohne Karte/Oberfläche)
 src/rueckfrage.js     Rückfrage-Fenster mit beschrifteten Knöpfen (wenn eine
                       Entscheidung mehr als „Ja/Nein“ braucht)
-tests/                Automatische Tests (siehe Abschnitt „Tests“)
+tests/                Automatische Tests (siehe Abschnitt „Tests“) – dazu
+                      die Nachbauten der Dienste für die Browser-Tests
+                      (hoehen-nachbau.cjs, kataster-nachbau.cjs,
+                      firebase-nachbau.cjs), künstliche Gärten für die
+                      Erkennung (kuenstlich.mjs), kleine PNG-Bilder für die
+                      Tests (png-schreiben.mjs) und echte Antworten der
+                      Dienste als Prüfdaten (daten/)
 src/style.css         Gestaltung (Design-Tokens, Suchleiste, Panel, Editor)
 public/inselspiel.html  Eigenständiges Insel-Aufbauspiel (Bonus): eine einzelne
                         Datei, läuft auch ohne Server; wird mit veröffentlicht.
@@ -671,9 +802,11 @@ npm test               # die Bausteine ohne Oberfläche (gaerten.js, bilanz.js,
                        # Nachbarn – und die Zeitgrenze der Kataster-Abfrage;
                        # dazu die Nachbauten von Höhenmodell und Kataster,
                        # siehe unten), ohne Browser, Sekunden
-npm run test:browser   # alle Browser-Tests, gut eine halbe Stunde
+npm run test:browser   # alle Browser-Tests, knapp 40 Minuten
 TEST_PORT=5301 npm run test:browser   # dasselbe mit einem anderen Port für
                                       # den Dev-Server (sonst 5199)
+KATASTER=nachbau npm run test:browser # das Kataster aus dem Nachbau – ohne
+                                      # jede Anfrage an www.wfs.nrw.de
 npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten,
                                   # rasen-bilanz, zeichnen, vorschlaege
                                   # (Gartenplaner), inselspiel, zuzweit,
@@ -709,10 +842,48 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Welt zu den Klick-Stellen der Tests passt, prüft
   `tests/kataster-nachbau.test.mjs` (in `npm test`). Die echte Verbindung
   zum Kataster prüft der Nachbau natürlich nicht.
+- Statt des Höhenmodells antwortet in `vorschlaege` und `zeichnen` der
+  Nachbau des Höhen-Dienstes (`tests/hoehen-nachbau.cjs`) – mit einer
+  erfundenen Szene auf dem Grundstück von `zeichnen` (40 m × 30 m): ein Haus
+  (es steht auch im nachgestellten Kataster), zwei eigene Bäume, eine Hecke
+  an der Ostgrenze, ein Häuschen, das nicht im Kataster steht, ein Baum auf
+  der Grenze und ein Nachbarbaum, dessen Krone hereinragt. Was die App
+  daraus machen muss – Nummern, Runden, Titel, Begründungen –, steht in
+  seiner Liste `ERWARTET`; dass genau das herauskommt, prüft
+  `tests/hoehen-nachbau.test.mjs` (in `npm test`). Er kann sich auch anders
+  verhalten: nur das Standardbild (der Rückfall auf grobe Klassen), gar
+  nicht erreichbar, langsam, ganz flach. Die echte Verbindung zum
+  Höhenmodell prüft er nicht.
+- Die Bausteine von Schritt 2 prüft `npm test` ohne Netz:
+  `hoehen.test.mjs` (Höhenstufen und Farben, Farbstil und Anfrage – Zeichen
+  für Zeichen so, wie der Dienst sie angenommen hat –, der Ausschnitt samt
+  Obergrenze, der eigene PNG-Leser, Rückfall, Abbruch und ein hängender
+  Stand der Daten), `erkennung.test.mjs` (künstliche Gärten aus
+  `tests/kuenstlich.mjs`, je in mehreren Rasterlagen und teils unter
+  Messrauschen: Kronen, Hecken über Eck und über einen Baum hinweg, Autos,
+  Carports, Schuppen, Häuser ohne Eintrag im Kataster),
+  `vorschlaege.test.mjs` (jede Regel für „schon im Plan“ und „schon
+  beantwortet“, Runden und Ladungen, alle Texte wörtlich, die längsten
+  Texte), `pruefung.test.mjs` (jede Antwort, „Ändern“, Rückgängig und
+  Wiederholen, welcher Vorschlag als nächster kommt) und
+  `speicher.test.mjs` (Speicherformat 5: Vorschläge, Höhe und Breite, die
+  Versionen 2 bis 6, das Umstellen auf andere Flurstücke, der
+  Nachbarbaum). Als Prüfdaten dienen auch echte Antworten des
+  Höhen-Dienstes für einen Wohnblock in Coesfeld (Probe vom 23.12.2026,
+  `tests/daten/hoehen/`, dazu ein Auszug des Katasters in
+  `tests/daten/erkennung/`). Die Suche im Browser ist nur mit den
+  Nachbauten geprüft.
 - Neue Funktionen bekommen eigene Prüfungen; ein Fehler, der einmal gefunden
   wurde, bekommt eine Prüfung, damit er nicht zurückkommt.
 - Ein Seitenfehler oder ein unerwartetes Browser-Fenster lässt den Test
   scheitern – auch wenn sonst alles stimmt.
+- In `zeichnen` stellt `page.doppeltipp` einen Doppeltipp mit vorgegebenen
+  Zeitstempeln nach (Teile 47 und 49, ein Doppeltipp auf eine Ecke nah an
+  der ersten): Playwright schickt jedes Ereignis erst, wenn die Seite das
+  vorige verarbeitet hat – zeichnete sich die Karte gerade neu, lagen die
+  beiden Tipps für den Browser sonst manchmal mehr als 0,5 s auseinander,
+  und die Prüfung scheiterte ohne Fehler in der App. Ein echter Finger kennt
+  das nicht; der Editor rechnet mit dem Zeitpunkt der Berührung.
 - Der Garten-Test (`tests/gaerten.test.cjs`) besteht aus Teilen mit je einer
   frischen Seite; jede Kataster-Abfrage geht dabei nur einmal hinaus.
 - `rasen-bilanz` prüft den Rest-Rasen und die Flächenbilanz – und
@@ -856,9 +1027,11 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Kataster) und sonst „Nichts Neues gefunden …“ sagt, ein Doppelklick auf
   „Automatisch erfassen“, Höhenmodell oder Kataster nicht erreichbar, ein
   Grundstück zu groß für die Höhen, Zeichnen während der Suche (die
-  Zeichnung bleibt, ein dabei gesetzter Baum kommt nicht als Vorschlag),
-  „Schließen“ bricht die Suche samt ihren Anfragen ab, „Rückgängig“ und
-  „Wiederholen“ danach, der Rückfall auf grobe Höhenklassen, das
+  Zeichnung bleibt, ein dabei gesetzter Baum kommt nicht als Vorschlag;
+  kommen die Vorschläge, während eine Ecke gezogen wird, warten sie bis zum
+  Loslassen und sind ein eigener Schritt), „Schließen“ bricht die Suche
+  samt ihren Anfragen ab, „Rückgängig“ und „Wiederholen“ danach, der
+  Rückfall auf grobe Höhenklassen, das
   Sommerbild, und am iPhone SE die Leiste mit den längsten Hinweisen der
   Suche (das Grundstück bleibt frei), die Prüf-Karte und „Alle 3
   übernehmen“ mit dem Finger.

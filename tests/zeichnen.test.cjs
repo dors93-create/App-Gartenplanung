@@ -395,6 +395,34 @@ async function neueSeite(browser, optionen = {}) {
   const handy = !!optionen.hasTouch;
   page.tippe = (sel) => (handy ? page.tap(sel) : page.click(sel));
   page.tippeAuf = (x, y) => (handy ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  // Ein Doppeltipp mit dem Finger: zweimal dieselbe Stelle, „abstand“
+  // Millisekunden auseinander – auch für den Browser. Die Zeitstempel der
+  // Ereignisse geben wir dafür selbst vor (CDP, Input.dispatchTouchEvent mit
+  // „timestamp“). Mit page.touchscreen.tap stempelt der Browser jedes
+  // Ereignis erst, wenn Playwright es schickt – und Playwright schickt es
+  // erst, wenn die Seite das vorige verarbeitet hat. Zeichnete sich die
+  // Karte gerade neu, lagen die beiden Tipps für den Browser so oft rund
+  // 0,4 s auseinander, manchmal mehr als 0,5 s (gemessen am 24.12.2026 in
+  // Teil 47): Dann war es für den Editor kein Doppeltipp mehr, sondern ein
+  // zweiter Tipp mit Absicht (siehe DOPPELKLICK_MS in editor.js), und die
+  // Prüfung R1 scheiterte – ohne Fehler in der App. Ein echter Finger kennt
+  // das nicht: Bei ihm zählt der Augenblick der Berührung, auch wenn die
+  // Seite gerade beschäftigt ist – darauf verlässt sich der Editor
+  // (tippZeit), und das prüfen die Teile, die diese Hilfe nutzen.
+  page.doppeltipp = async (x, y, abstand = 130) => {
+    const cdp = await page.context().newCDPSession(page);
+    // (Beginn und Ende eines Tipps tragen denselben Zeitstempel – so kommen
+    // sie auch mit page.touchscreen.tap an.)
+    const tipp = async (zeit) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: zeit });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: zeit });
+    };
+    const beginn = Date.now() / 1000; // Sekunden, wie CDP sie erwartet
+    await tipp(beginn);
+    await page.waitForTimeout(abstand);
+    await tipp(beginn + abstand / 1000);
+    await cdp.detach();
+  };
 
   // Kleine Abfragen der Oberfläche.
   page.text = (sel) => page.evaluate((s) => (document.querySelector(s) || {}).innerText || '', sel);
@@ -3319,8 +3347,9 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const ZU_NAH = 'Zu nah an der ersten Ecke – zum Schließen „Fläche fertig“, sonst hineinzoomen.';
     const WIEDER_OFFEN = 'Wieder offen – weiter tippen. Für eine Ecke nah an der ersten hineinzoomen.';
     const LINIE_WIEDER_OFFEN = 'Linie wieder offen – weiter tippen oder „Linie fertig“.';
-    // Ein Doppeltipp: zweimal dieselbe Stelle, 0,13 s auseinander.
-    const doppeltipp = async ([x, y]) => { await page.touchscreen.tap(x, y); await page.waitForTimeout(130); await page.touchscreen.tap(x, y); await page.waitForTimeout(400); };
+    // Ein Doppeltipp: zweimal dieselbe Stelle, 0,13 s auseinander (auch für
+    // den Browser – siehe page.doppeltipp).
+    const doppeltipp = async ([x, y]) => { await page.doppeltipp(x, y, 130); await page.waitForTimeout(400); };
 
     // ---- R1: Eine Ecke nah an der ersten, mit einem Doppeltipp gesetzt ----
     await h.waehle('terrasse');
@@ -3488,7 +3517,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     let vorher = (await h.vom('weg')).length;
     const W = h.bild([[10, 5], [13, 5], [13, 23], [11.75, 23], [11.75, 6.25], [10, 6.25]]);
     await h.tippe(W.slice(0, 4));
-    await page.touchscreen.tap(...W[4]); await page.waitForTimeout(130); await page.touchscreen.tap(...W[4]); await page.waitForTimeout(400);
+    await page.doppeltipp(...W[4], 130); await page.waitForTimeout(400); // (0,13 s auseinander, siehe page.doppeltipp)
     const r10a = await h.ergebnis('weg', vorher);
     await h.tippe([W[5], W[0]]);
     const r10b = await h.ergebnis('weg', vorher);

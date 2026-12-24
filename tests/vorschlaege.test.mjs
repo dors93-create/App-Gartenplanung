@@ -20,8 +20,8 @@
 //     höchstens 10, die Ladung bleibt beisammen; was ebenso gut etwas
 //     anderes sein kann (der abgetrennte Baum einer verwachsenen Krone, ein
 //     Auto oder eine kurze geschnittene Hecke), kommt nie in Runde 1;
-//   - alsObjekt besteht pruefeObjekte aus gaerten.js (Format 4 – was erst
-//     Format 5 kann, steht als „HINWEIS (offen)“ in der Ausgabe), erledige
+//   - alsObjekt besteht pruefeObjekte aus gaerten.js (Format 5: auch die
+//     Breite der Hecke und die Angabe „genau“ bleiben), erledige
 //     und entfallenDurch – samt seinem Vertrag: nur mit dem, was die
 //     Nutzerin selbst gezeichnet oder geändert hat (ein Baum dicht am Haus
 //     und zwei Bäume mit überlappender Krone bleiben offen, auch an den
@@ -440,7 +440,7 @@ const bis = (von, n) => Array.from({ length: n - von + 1 }, (_, i) => von + i);
 }
 
 // -------------------------------------------------------------------------
-// 8. alsObjekt – und was gaerten.js (Format 4) daraus liest
+// 8. alsObjekt – und was gaerten.js (Format 5) daraus liest
 // -------------------------------------------------------------------------
 {
   const offen = V.ordne([
@@ -459,19 +459,21 @@ const bis = (von, n) => Array.from({ length: n - von + 1 }, (_, i) => von + i);
   pruefe("… kein Vorschlag, kein Objekt: null", V.alsObjekt(null, "x") === null && V.alsObjekt({}, "x") === null && V.alsObjekt({ objekt: { typ: "baum" } }, "x") === null);
   const gelesen = G.pruefeObjekte(objekte);
   pruefe("pruefeObjekte (gaerten.js) nimmt alle vier an – Baum, Hecke, Gartenhaus, Gebäude aus dem Kataster", gelesen.verworfen === 0 && gelesen.objekte.length === 4, JSON.stringify(gelesen.verworfen));
-  // Was Format 4 schon kann: Form, Höhe und Herkunft (Quelle „hoehenmodell“ und Stand) bleiben genau so.
+  // Was schon Format 4 konnte: Form, Höhe und Herkunft (Quelle „hoehenmodell“ und Stand) bleiben genau so.
   const kern = (o) => ({ id: o.id, typ: o.typ, art: o.art, center: o.center, radius: o.radius, coords: o.coords, hoehe: o.hoehe, herkunft: o.herkunft && { quelle: o.herkunft.quelle, stand: o.herkunft.stand, kennung: o.herkunft.kennung, art: o.herkunft.art } });
   const gelesenVom = (typ) => gelesen.objekte.find((o) => o.typ === typ);
   pruefe("… dabei bleiben Kennung, Typ, Form, Höhe und Herkunft (Quelle „hoehenmodell“ samt Stand; beim Kataster Kennung und Bezeichnung) genau erhalten", gelesen.objekte.every((o, i) => gleich(kern(o), kern(objekte[i]))) && gelesenVom("baum").hoehe === 7 && gleich(gelesenVom("baum").herkunft, { quelle: "hoehenmodell", stand: STAND }) && gleich(gelesenVom("garage").herkunft, { quelle: "kataster", stand: "2024-10-22", kennung: "DENW51AL2000G0KaBL", art: "Gebäude zum Parken" }), JSON.stringify(gelesen.objekte.map((o) => [o.typ, o.hoehe, o.herkunft])));
   pruefe("… das Gartenhaus bleibt ein Rechteck (istRechteck)", F.istRechteck(gelesenVom("gartenhaus").coords));
-  // Was erst Format 5 kann (Bauschritt B5): die Breite prüfen, genau: "grob" behalten
+  // Was erst Format 5 kann: die Breite der Hecke (gaerten.js prüft sie –
+  // 1,3 m ist eine gewöhnliche Hecke) und genau: "grob" in der Herkunft.
+  // (Solange gaerten.js noch Format 4 war, stand hier je ein „HINWEIS
+  // (offen)“; seit Format 5 sind es Prüfungen.)
   const hecke = gelesenVom("hecke");
-  if (hecke.breite === 1.3) hinweisOffen("Format 4 reicht „breite“ der Hecke ungeprüft durch (1,3 m kommt an) – geprüft wird sie erst mit Format 5 (B5).");
-  else pruefe("… die Breite der Hecke bleibt", hecke.breite === 1.3, String(hecke.breite));
+  pruefe("… die Breite der Hecke bleibt (1,3 m)", hecke.breite === 1.3, String(hecke.breite));
   const [grob] = V.ordne(kandidatenAus({ baeume: [fundBaum(10, 10, 3, { hoehe: 7.5 })] }, { genau: "grob" }), {});
   const grobGelesen = G.pruefeObjekte([V.alsObjekt(grob, "g")]);
   pruefe("… auch ein Vorschlag aus dem Rückfall wird gelesen (Höhe 7,5 m = Mitte von „5 bis 10 m“)", grobGelesen.verworfen === 0 && grobGelesen.objekte[0].hoehe === 7.5);
-  if (!grobGelesen.objekte[0].herkunft.genau) hinweisOffen("Format 4 lässt herkunft.genau („grob“) beim Lesen weg – das behält erst Format 5 (B5); bis dahin zeigt ein übernommener Baum aus dem Rückfall nach dem Neuladen „etwa 7,5 m“ statt „5 bis 10 m“.");
+  pruefe("… und mit ihm die Angabe genau: „grob“ in seiner Herkunft", grobGelesen.objekte[0].herkunft.genau === "grob", JSON.stringify(grobGelesen.objekte[0].herkunft));
 }
 
 // -------------------------------------------------------------------------

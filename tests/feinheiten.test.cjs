@@ -242,7 +242,13 @@ async function suchAttrappe(page, protokoll) {
   await p.evaluate(() => { document.getElementById('search-results').scrollTop = 200; });
   await p.fill('#search-input', 'Viele Treffer bitte'); await p.waitForTimeout(1200);
   pruefe('Handy: neue Treffer erscheinen von oben', (await p.evaluate(() => document.getElementById('search-results').scrollTop)) === 0);
-  await p.fill('#search-input', 'Mozartstraße'); await p.waitForSelector('.results__item'); await p.tap('.results__item'); await p.waitForTimeout(7000);
+  // Zur Testadresse. Erst auf ihren Treffer warten: Bis die Antwort der
+  // Suche da ist, steht noch die Liste der vorigen Suche („Viele Treffer
+  // bitte“) – ein Tipp darauf flöge zur „Sehr-lange-Beispielstraße 1“.
+  await p.fill('#search-input', 'Mozartstraße');
+  await p.waitForFunction(() => (document.querySelector('.results__title') || {}).innerText === 'Mozartstraße', null, { timeout: 8000 });
+  await p.tap('.results__item'); await p.waitForTimeout(7000);
+  pruefe('Handy: Der Tipp gilt dem neuen Treffer – die Karte fliegt zur Mozartstraße, nicht zu einem Treffer der vorigen Suche', (await p.inputValue('#search-input')) === 'Mozartstraße', `Suchfeld „${await p.inputValue('#search-input')}“`);
   // Doppeltipp auf den Knopf „Grundstück auswählen“
   const k = await p.evaluate(() => { const r = document.getElementById('gp-aktion').getBoundingClientRect(); return { x: r.left + r.width * 0.8, y: r.top + r.height / 2 }; });
   await p.touchscreen.tap(k.x, k.y); await warte(150); await p.touchscreen.tap(k.x, k.y); await p.waitForTimeout(500);
