@@ -51,6 +51,10 @@ import {
 // Rückfrage-Fenster für Entscheidungen mit mehr als zwei Möglichkeiten.
 import { frage } from "./rueckfrage.js";
 
+// Der Text für offene Vorschläge in der Liste „Meine Gärten“ (alle Texte
+// der Vorschläge stehen in vorschlaege.js).
+import { listenZeile } from "./vorschlaege.js";
+
 // -------------------------------------------------------------------------
 // 1. Konfiguration
 // -------------------------------------------------------------------------
@@ -700,13 +704,25 @@ function aktualisiereFlurstuecke(garten, parcels) {
 }
 
 // Kurzbeschreibung für die Liste: „2.146 m² · 12 Objekte · geändert am 24.11.2026“.
+// Ein Garten ohne Objekte, in dem aber Vorschläge der automatischen
+// Bestandsaufnahme warten (das Kataster kennt dort kein Gebäude, das
+// Höhenmodell fand etwas), heißt nicht „noch leer“, sondern „7 Vorschläge
+// offen“ – sonst hielte man ihn für leer und löschte ihn vielleicht (Fund
+// der Prüfung von Schritt 2).
 function beschreibeGarten(garten) {
   const teile = [];
   const flaeche = flaecheVon(garten);
   if (flaeche != null) teile.push(alsFlaeche(flaeche));
   const anzahl = garten.objekte.length;
+  const offen = garten.vorschlaege && Array.isArray(garten.vorschlaege.offen) ? garten.vorschlaege.offen.length : 0;
   teile.push(
-    anzahl === 0 ? "noch leer" : anzahl === 1 ? "1 Objekt" : anzahl + " Objekte",
+    anzahl === 0
+      ? offen > 0
+        ? listenZeile(offen)
+        : "noch leer"
+      : anzahl === 1
+        ? "1 Objekt"
+        : anzahl + " Objekte",
   );
   teile.push(
     "geändert am " + new Date(garten.geaendert).toLocaleDateString("de-DE"),
@@ -1120,7 +1136,8 @@ async function oeffneEditorFuer(parcels) {
 }
 
 // Ein neuer Garten für die gewählten Flurstücke, mit einem Namen, den noch
-// kein anderer trägt. Gespeichert wird er erst mit dem ersten Objekt – sonst
+// kein anderer trägt. Gespeichert wird er erst mit dem ersten Objekt (oder
+// mit den ersten Vorschlägen der automatischen Bestandsaufnahme) – sonst
 // stünde jedes nur angesehene Grundstück in der Liste.
 function neuerGartenFuer(parcels) {
   return neuerGarten(parcels, freierName(vorschlagName(parcels)));

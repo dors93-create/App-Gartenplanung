@@ -49,10 +49,12 @@
 //               Metern – nicht zu verwechseln mit der Strichbreite in
 //               typen.js).
 // Alle Vorschläge eines Gartens stehen zusammen in
-//   vorschlaege: { stand, genau, offen: [Vorschlag, …], erledigt: [Eintrag, …] }
+//   vorschlaege: { stand, genau, gesamt, offen: [Vorschlag, …], erledigt: [Eintrag, …] }
 //   stand       Datum der Höhen, z. B. "2024-06-29" (hoehen.js, standAlsDatum)
 //   genau       "fein" – oder "grob", wenn nur die groben Klassen des
 //               Standardbilds kamen (Rückfall; die Höhen sind dann Spannen)
+//   gesamt      wie viele Vorschläge die letzte Suche brachte – die Zahl
+//               hinter „von“ in „Vorschlag 4 von 9“ (setzt der Editor)
 //   erledigt    je Antwort { typ, ort, antwort, stand }: So kommt nicht
 //               wieder, was schon beantwortet ist (siehe ordne).
 //
@@ -447,6 +449,14 @@ export function ausKataster(gebaeude) {
 //                nicht mehr – dann zählt die Kreismitte. Darum bekommt
 //                entfallenDurch nur, was die Nutzerin selbst gezeichnet
 //                oder geändert hat, nie den ganzen Plan – siehe dort.)
+//                Beim Nachbarbaum gilt „oder umgekehrt“ nur beim Suchen,
+//                nicht für das, was die Nutzerin selbst zeichnet („vonHand“,
+//                siehe entfallenDurch): Seine Krone ragt oft mehrere Meter
+//                herein, und ein kleiner eigener Baum darunter – den sie
+//                selbst einzeichnet, weil die Erkennung ihn neben der großen
+//                Krone nicht findet – ist ein anderer Baum. Von Hand macht
+//                ihn darum nur ein Baum überflüssig, in dem seine Mitte (dort
+//                steht sein Stamm) liegt.
 //   Hecke        Vorhandene Linien (Zaun, Hecke) laufen auf ihrer ganzen
 //                Länge höchstens 1,5 m daneben – eine allein oder mehrere
 //                zusammen.
@@ -454,20 +464,26 @@ export function ausKataster(gebaeude) {
 //   und Gebäude  Flächen (Rasen zählt nicht – Rasen liegt ja überall unten;
 //   aus dem      Bäume auch nicht – eine Krone darf über ein Häuschen
 //   Kataster     ragen).
-function ueberschneidet(k, objekte) {
+// vonHand: true, wenn „objekte“ nur das ist, was die Nutzerin eben selbst
+// gezeichnet oder geändert hat (siehe entfallenDurch) – dann gilt beim
+// Nachbarbaum die engere Regel (siehe oben).
+function ueberschneidet(k, objekte, vonHand = false) {
   const o = k.objekt;
-  if (o.art === "kreis") return baumSchonDa(o, istPunkt(k.spitze) ? k.spitze : o.center, objekte);
+  if (o.art === "kreis") return baumSchonDa(o, istPunkt(k.spitze) ? k.spitze : o.center, objekte, vonHand);
   if (o.art === "linie") return linieDaneben(o.coords, objekte);
   if (o.art === "flaeche") return anteilBedeckt(o, objekte) > GRENZWERTE.bedeckt;
   return false;
 }
 
-function baumSchonDa(baum, spitze, objekte) {
+function baumSchonDa(baum, spitze, objekte, vonHand = false) {
+  // Zählt auch „umgekehrt“ – die Mitte eines vorhandenen Baums in dieser
+  // Krone? Nicht beim Nachbarbaum gegen das, was von Hand kam (siehe oben).
+  const auchUmgekehrt = !(vonHand && baum.typ === "nachbarbaum");
   return objekte.some((o) => {
     if (!o || typeof o !== "object") return false;
     if (o.art === "kreis" && istPunkt(o.center) && Number.isFinite(o.radius)) {
       const abstand = abstandMeter(baum.center, o.center);
-      return abstand < o.radius || abstand < baum.radius;
+      return abstand < o.radius || (auchUmgekehrt && abstand < baum.radius);
     }
     // Gebäude: alles, was in der Flächenbilanz „bebaut“ ist (Haus,
     // Gartenhaus, Garage, Carport …) – und der Pool.
@@ -547,24 +563,45 @@ function schonErledigt(k, erledigt, ersatzStand) {
 // -------------------------------------------------------------------------
 // 5. Ordnen und nummerieren
 // -------------------------------------------------------------------------
-// ordne(kandidaten, { objekte, erledigt, stand }) → offene Vorschläge
+// ordne(kandidaten, { objekte, erledigt, stand, offen }) → offene Vorschläge
 //   kandidaten  aus ausKataster und ausErkennung (beliebig gemischt)
 //   objekte     die Objekte des Plans
 //   erledigt    die schon beantworteten Vorschläge des Gartens
 //   stand       Datum der Höhen – gilt für jeden Kandidaten ohne eigenes
 //               Datum (Gebäude aus dem Kataster haben ihr eigenes)
+//   offen       die Vorschläge, die bis jetzt offen sind (die neuen
+//               ersetzen sie – siehe unten)
 // Was sich mit dem Plan überschneidet oder schon beantwortet ist, fällt
-// weg, ebenso Merkmale, die es für den Typ nicht gibt. Der Rest bekommt
-// Kennung (id) und Nummer (rang), in dieser Folge:
+// weg, ebenso Merkmale, die es für den Typ nicht gibt.
+// Ein Kandidat, der einem noch offenen Vorschlag entspricht (gleicher Typ,
+// höchstens 1,5 m daneben – wie bei „erledigt“), bleibt so, wie er war: Ihn
+// hält nur fern, was ihn auch beim Zeichnen hätte entfallen lassen (siehe
+// entfallenDurch). Was aus dem Höhenmodell übernommen wurde („Stimmt“,
+// „Alle übernehmen“, „Ändern“), zählt dabei nicht – sonst verschwände bei
+// „Automatisch ergänzen“ still, was eben noch offen war: etwa ein
+// Nachbarbaum, dessen Krone sich mit der eines übernommenen eigenen Baums
+// überlappt (beim Übernehmen bleibt er ja ausdrücklich offen, siehe
+// entfallenDurch). Was die Nutzerin selbst gezeichnet hat, hätte einen
+// solchen Vorschlag schon beim Zeichnen entfallen lassen – ein noch offener
+// Vorschlag steckt also nicht in ihrer Handarbeit.
+// Der Rest bekommt Kennung (id) und Nummer (rang), in dieser Folge:
 //   1. Runde 1 – die ersten (höchstens 10), die für sie in Frage kommen
 //      (siehe kommtInRunde1): Kataster zuerst, dann die sichersten;
 //   2. alle anderen: ebenso Kataster zuerst, dann die sichersten.
 // Bei gleicher Sicherheit bleibt die gelieferte Reihenfolge. Höchstens
 // OFFEN_MAX Vorschläge (die ersten). Die Eingaben bleiben unverändert.
 export function ordne(kandidaten, optionen) {
-  const { objekte = [], erledigt = [], stand = null } = optionen || {};
+  const { objekte = [], erledigt = [], stand = null, offen = [] } = optionen || {};
   const plan = liste(objekte);
   const schon = liste(erledigt);
+  // Für Kandidaten, die noch offen sind: der Plan ohne das, was aus dem
+  // Höhenmodell übernommen wurde (siehe oben).
+  const ohneUebernommene = plan.filter((o) => !(o && o.herkunft && o.herkunft.quelle === "hoehenmodell"));
+  const bisher = liste(offen).filter(istVorschlag);
+  const nochOffen = (k) =>
+    bisher.some(
+      (v) => gleicherTyp(v.objekt.typ, k.objekt.typ) && abstandMeter(ortVon(v.objekt), k.ort) <= GRENZWERTE.erledigtDaneben,
+    );
   const uebrig = [];
   liste(kandidaten).forEach((k, nr) => {
     if (!k || !istBrauchbaresObjekt(k.objekt)) return;
@@ -576,7 +613,8 @@ export function ordne(kandidaten, optionen) {
       ort: istPunkt(k.ort) ? k.ort : ortVon(k.objekt),
       nr,
     };
-    if (ueberschneidet(kandidat, plan)) return;
+    const steckt = nochOffen(kandidat) ? ueberschneidet(kandidat, ohneUebernommene, true) : ueberschneidet(kandidat, plan);
+    if (steckt) return;
     if (schonErledigt(kandidat, schon, stand)) return;
     uebrig.push(kandidat);
   });
@@ -650,7 +688,8 @@ export function ladung(offen) {
   };
 }
 
-// Die Zahl hinter „von“ in „Vorschlag 7 von 9“: die höchste Nummer der
+// Die Zahl hinter „von“ in „Vorschlag 7 von 9“, wenn der Garten „gesamt“
+// nicht kennt (siehe statusZeile in pruefung.js): die höchste Nummer der
 // offenen Vorschläge – die Zahl aller Vorschläge dieser Suche, solange der
 // letzte noch offen ist. (Die Zahl der offenen Vorschläge taugt dafür
 // nicht: Nach zwei Antworten stünde sonst „Vorschlag 9 von 7“ da.)
@@ -728,9 +767,12 @@ export function erledige(zustand, id, antwort) {
 // Ändert die Nutzerin ein übernommenes Objekt danach selbst (etwa nach
 // „Ändern“ den Baum verschieben), ist das eine Änderung von Hand wie jede
 // andere.
+// Einen Nachbarbaum macht von Hand nur ein Baum überflüssig, in dem seine
+// Mitte liegt – nicht ein kleiner eigener Baum unter seiner Krone (siehe
+// Abschnitt 4).
 export function entfallenDurch(offen, vonHand) {
   const objekte = liste(vonHand);
-  return liste(offen).filter((v) => !(istVorschlag(v) && ueberschneidet({ objekt: v.objekt }, objekte)));
+  return liste(offen).filter((v) => !(istVorschlag(v) && ueberschneidet({ objekt: v.objekt }, objekte, true)));
 }
 
 // Wie viele Antworten waren „übernommen“ (Stimmt und Ändern) und wie viele
@@ -992,6 +1034,11 @@ export const LEISTE = {
 // Die Zeile in der Flächenbilanz: „Nicht mitgezählt: 9 offene Vorschläge“.
 export const bilanzZeile = (n) =>
   n === 1 ? "Nicht mitgezählt: 1 offener Vorschlag" : `Nicht mitgezählt: ${n} offene Vorschläge`;
+
+// In der Liste „Meine Gärten“, für einen Garten ohne Objekte, in dem aber
+// Vorschläge warten – statt „noch leer“: „2.146 m² · 7 Vorschläge offen ·
+// geändert am …“ (siehe beschreibeGarten in main.js).
+export const listenZeile = (n) => (n === 1 ? "1 Vorschlag offen" : `${n} Vorschläge offen`);
 
 // -------------------------------------------------------------------------
 // Die längsten Texte – für platzFuerLeiste im Editor

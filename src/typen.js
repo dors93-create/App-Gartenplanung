@@ -37,9 +37,11 @@
 // auf den ersten Blick von den eigenen Bäumen unterscheidet. Meist kommt er
 // als Vorschlag aus dem Höhenmodell (siehe vorschlaege.js); auch er steht
 // darum nicht in der Reihe zum Zeichnen. Aus einem Baum wird er in der Zeile
-// „Typ“ (und umgekehrt). In der Stapelfolge liegt er zwischen den Gebäuden
-// und den eigenen Bäumen („rang: 4.5“): Ragt seine Krone über die eines
-// eigenen Baums, liegt der eigene Baum oben.
+// „Typ“ (und umgekehrt). In der Stapelfolge liegt seine Füllung zwischen
+// den Gebäuden und den eigenen Bäumen („rang: 4.5“): Ragt seine Krone über
+// die eines eigenen Baums, liegt der eigene Baum oben. Sein gestrichelter
+// Rand ist eine eigene Ebene der Karte und liegt obenauf – so sieht man
+// auch, wo seine Krone über einen eigenen Baum reicht.
 // -------------------------------------------------------------------------
 export const TYPEN = {
   haus: { name: "Haus", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#9aa0a6", rand: "#6b7280" },

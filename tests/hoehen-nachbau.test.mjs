@@ -136,7 +136,7 @@ await teil("Teil 1 (Angebot und Lage)", async () => {
   const werte = ["ARTEN", "BETRIEBSARTEN", "BREITE", "DIENST", "EBENE_HOEHEN", "EBENE_INFO", "ERWARTET", "GARAGE", "GRUNDSTUECK_RING", "MAX_BILDPUNKTE", "MUSTER", "NORD0", "OST0", "STAND", "SZENE", "TIEFE", "VERZOEGERUNG_MS", "WEICH_M", "ZELLE"];
   pruefe("Der Nachbau bietet genau diese Funktionen und Werte an", funktionen.every((n) => typeof N[n] === "function") && gleich(Object.keys(N).sort(), [...funktionen, ...werte].sort()), Object.keys(N).sort().join(", "));
   pruefe("… Adresse und Muster wie im Bauplan (6.2): wms_nw_ndom, Ebenen und Zelle wie in hoehen.js, Weichzeichnen wie in kuenstlich.mjs (0,5 m)", N.DIENST === "https://www.wms.nrw.de/geobasis/wms_nw_ndom" && N.MUSTER === "**/www.wms.nrw.de/geobasis/wms_nw_ndom**" && N.EBENE_HOEHEN === H.EBENE_HOEHEN && N.EBENE_INFO === H.EBENE_INFO && N.ZELLE === H.ZELLE_M && N.WEICH_M === 0.5);
-  pruefe("… die Betriebsarten fein, nur-standard, aus, langsam, flach; „langsam“ wartet 3 s", gleich(N.BETRIEBSARTEN, ["fein", "nur-standard", "aus", "langsam", "flach"]) && N.VERZOEGERUNG_MS === 3000 && gleich(N.ARTEN, ["karte-fein", "karte-standard", "stand", "fremd"]));
+  pruefe("… die Betriebsarten fein, nur-standard, aus, langsam, flach, leer; „langsam“ wartet 3 s", gleich(N.BETRIEBSARTEN, ["fein", "nur-standard", "aus", "langsam", "flach", "leer"]) && N.VERZOEGERUNG_MS === 3000 && gleich(N.ARTEN, ["karte-fein", "karte-standard", "stand", "fremd"]));
   // Auf den Stand der Daten wartet hoehen.js höchstens 5 s
   // (WARTEZEIT_STAND_MS). Bliebe „langsam“ nicht darunter, käme der Stand im
   // Browser-Test nie an.
@@ -322,6 +322,17 @@ await teil("Teil 6 (Betriebsarten)", async () => {
   const flachGrob = H.gitterAusBild(flachBild, RAHMEN, { nurGrob: true });
   const flachErkannt = E.erkenne({ gitter: flachGrob, grundstueck: [N.GRUNDSTUECK_RING], gebaeude: [] });
   pruefe("… das ganz durchsichtige Standardbild, so gelesen wie von ladeHoehen im Rückfall (nurGrob): grob, überall 0 m – die Erkennung findet nichts und meldet nur „grob“ (nicht „keine-hoehen“)", flachGrob.genau === "grob" && flachGrob.werte.every((v) => v === 0) && flachGrob.zaehlung.daten === 140 * 120 && flachErkannt.baeume.length + flachErkannt.hecken.length + flachErkannt.gartenhaeuser.length === 0 && gleich(flachErkannt.hinweise, ["grob"]), JSON.stringify({ genau: flachGrob.genau, zaehlung: flachGrob.zaehlung, hinweise: flachErkannt.hinweise }));
+  // leer: Das Bild mit Farbstil ist ganz durchsichtig – so liest ladeHoehen
+  // es: „fein“, aber ohne eine einzige Höhe; die Erkennung meldet dann
+  // „keine-hoehen“ (der Editor behandelt das wie ein Höhenmodell, das nicht
+  // erreichbar ist).
+  const leerAntwort = await N.baueAntwort(FEIN, { modus: "leer" });
+  const leerBild = await H.pngZuRgba(new Uint8Array(leerAntwort.body));
+  let leerDurchsichtig = 0;
+  for (let i = 3; i < leerBild.rgba.length; i += 4) if (leerBild.rgba[i] === 0) leerDurchsichtig++;
+  const leerGeladen = await ladeMit(N.hoehenNachbau({ modus: "leer" }));
+  const leerErkannt = E.erkenne({ gitter: leerGeladen, grundstueck: [N.GRUNDSTUECK_RING], gebaeude: [] });
+  pruefe("leer: das Bild mit Farbstil in voller Größe, ganz durchsichtig – ladeHoehen liest es als „fein“ ohne Daten, die Erkennung meldet „keine-hoehen“", leerAntwort.contentType === "image/png" && leerDurchsichtig === 280 * 240 && leerGeladen.genau === "fein" && leerGeladen.zaehlung.daten === 0 && gleich(leerErkannt.hinweise, ["keine-hoehen"]), JSON.stringify({ durchsichtig: leerDurchsichtig, genau: leerGeladen.genau, zaehlung: leerGeladen.zaehlung, hinweise: leerErkannt.hinweise }));
   let unbekannt = null;
   try { await N.baueAntwort(FEIN, { modus: "kaputt" }); } catch (e) { unbekannt = e.message; }
   pruefe("Eine unbekannte Betriebsart ist ein Fehler im Test", /unbekannte Betriebsart/.test(unbekannt || ""), unbekannt);

@@ -881,9 +881,21 @@ body {
    (Oben und unten etwas in den Rand hinein, damit die Zeile nicht höher
    wird; seitlich nicht – sonst ragte er am kleinsten Handy aus der Karte.) */
 .pruefkarte .pruefkarte__spaeter {
+  position: relative;
   padding: 3px 8px;
   margin: -3px 0;
   font-size: 13px;
+}
+/* So ist er nur gut 20 Bildpunkte hoch – für den Finger knapp. Ein
+   unsichtbarer Rand darüber und darunter zählt beim Antippen mit (wie bei
+   den Schildern auf der Karte), ohne die Zeile höher zu machen: oben bis an
+   die Oberkante der Leiste (ihr Innenrand ist 12 Bildpunkte, 3 davon nimmt
+   schon der Knopf selbst), unten 6 Bildpunkte. Seitlich nicht: Am kleinsten
+   Handy ragte er sonst aus der Karte. */
+.pruefkarte .pruefkarte__spaeter::before {
+  content: "";
+  position: absolute;
+  inset: -9px 0 -6px;
 }
 /* Titel und Stand in einer Zeile; reicht der Platz nicht, rutscht der Stand
    darunter. */

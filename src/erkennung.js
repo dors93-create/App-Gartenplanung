@@ -2332,10 +2332,39 @@ function findeGartenhaeuser(r, E, auchNachbar = false) {
       continue;
     }
     // Hängt etwas daran (Hecke, Strauch)? Mit kräftigerem Öffnen abtrennen.
+    // Gerechnet wird nur im Rechteck um den Fleck (mit 3 Zellen Saum), nicht
+    // im ganzen Gitter: Bei einem großen Grundstück gibt es viele solche
+    // Flecken, und jedes Mal das ganze Gitter zu öffnen, ließ die Rechenzeit
+    // mit Fläche mal Fläche wachsen – über eine Minute Stillstand bei 400 m
+    // je Seite (Fund der Prüfung von Schritt 2). Das Ergebnis ist dasselbe:
+    // Das Öffnen mit 2 Zellen sieht nur 2 Zellen weit, und rings um den
+    // Fleck ist ohnehin alles leer.
     if (zellen.length * r.z * r.z > 8) {
-      const teil = new Uint8Array(N);
-      for (const k of zellen) teil[k] = 1;
-      for (const z2 of flecken(oeffne(teil, w, h, 2), w, h)) {
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (const k of zellen) {
+        const x = k % w, y = (k - x) / w;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+      const SAUM = 3;
+      x0 = Math.max(0, x0 - SAUM);
+      y0 = Math.max(0, y0 - SAUM);
+      x1 = Math.min(w - 1, x1 + SAUM);
+      y1 = Math.min(h - 1, y1 + SAUM);
+      const fw = x1 - x0 + 1, fh = y1 - y0 + 1;
+      const teil = new Uint8Array(fw * fh);
+      for (const k of zellen) {
+        const x = k % w, y = (k - x) / w;
+        teil[(y - y0) * fw + (x - x0)] = 1;
+      }
+      for (const imFenster of flecken(oeffne(teil, fw, fh, 2), fw, fh)) {
+        // Die Zellen zurück ins ganze Gitter rechnen.
+        const z2 = imFenster.map((kf) => {
+          const x = kf % fw, y = (kf - x) / fw;
+          return (y + y0) * w + (x + x0);
+        });
         f = pruefeHaeuschen(z2, r, E, auchNachbar);
         if (f) funde.push(f);
       }

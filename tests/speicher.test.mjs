@@ -564,6 +564,14 @@ pruefe("löschen entfernt den Garten", g.ladeGarten(neu.id) === null);
   pruefe("unlesbare offene Vorschläge fallen still weg (ohne brauchbare Kennung, mit falschem Rang, ohne Quelle – weder am Vorschlag noch in der Herkunft seines Objekts – oder mit unbrauchbarem Objekt) – die übrigen bleiben in ihrer Reihenfolge", !!mitKaputten.garten && !mitKaputten.fehler && kennungen(mitKaputten.garten.vorschlaege.offen) === "v-1,v-3", JSON.stringify(mitKaputten.fehler || kennungen(mitKaputten.garten.vorschlaege.offen)));
   pruefe("… „verworfen“ zählt weiter nur Objekte (hier keines)", mitKaputten.garten.verworfen === 0 && mitKaputten.garten.objekte.length === 3);
   pruefe("… eine Kennung mit genau 80 Zeichen ist noch kurz genug", offenMit({ ...offeneHecke, id: "k".repeat(80) }).length === 1);
+  // Ein Vorschlag muss sich zeigen und prüfen lassen: ein bekannter Typ und
+  // eine einfache Form. Sonst stünde „Vorschläge prüfen (1)“ da, und die
+  // Prüf-Karte fände nichts zu zeigen (Fund der Prüfung von Schritt 2).
+  const teich = { ...offeneGarage, id: "t1", quelle: "hoehenmodell", objekt: { typ: "teich", art: "flaeche", coords: ringLL, herkunft: HM } };
+  const vielteilig = { ...offeneGarage, id: "t2", quelle: "hoehenmodell", objekt: { typ: "rasen", art: "flaeche", multi: [[ringLL]], herkunft: HM } };
+  pruefe("ein offener Vorschlag mit unbekanntem Typ („teich“) oder mit einer zusammengesetzten Fläche (Rasen als „multi“, wie der Rest-Rasen) fällt still weg – die Prüf-Karte könnte ihn nicht zeigen; die übrigen bleiben", offenMit(teich).length === 0 && offenMit(vielteilig).length === 0 && kennungen(offenMit(offenerBaum, teich, vielteilig, offeneGarage)) === "v-1,v-3", kennungen(offenMit(offenerBaum, teich, vielteilig, offeneGarage)));
+  const ausDatei = g.ausDateiText(JSON.stringify(v5({ vorschlaege: { ...VORSCHLAEGE, offen: [teich] } })));
+  pruefe("… auch aus einer Datei: Der Garten kommt ohne diesen Vorschlag", !!ausDatei.garten && !ausDatei.fehler && ausDatei.garten.vorschlaege.offen.length === 0, JSON.stringify(ausDatei.fehler || ausDatei.garten.vorschlaege.offen));
   speicher.set(GARTEN + "g-kaputt", JSON.stringify(v5({ id: "g-kaputt", vorschlaege: { stand: "gestern", genau: "mittel", offen: [...kaputte, offenerBaum], erledigt: "nichts" } })));
   vorher = abbild();
   const geoeffnet = g.ladeGarten("g-kaputt");
@@ -593,6 +601,13 @@ pruefe("löschen entfernt den Garten", g.ladeGarten(neu.id) === null);
   pruefe("… ein Stand, der kein Datum ist, fällt weg – der Eintrag bleibt (ohne fremde Angaben, der Ort ohne Zusätze)", gleich(ohneStand, { typ: "baum", ort: [8.2801, 51.8401], antwort: "gibt-es-nicht" }), JSON.stringify(ohneStand));
   const lange = erledigtMit(...Array.from({ length: 1100 }, (_, i) => ({ ...erledigtBaum, ort: [8 + i / 10000, 51.84] })));
   pruefe("höchstens 1.000 erledigte Vorschläge – die hinteren bleiben (neue Antworten kommen ans Ende, so bleiben die neuesten)", lange.length === 1000 && lange[0].ort[0] === 8 + 100 / 10000 && lange[999].ort[0] === 8 + 1099 / 10000, String(lange.length));
+  const gesamtVon = (gesamt) => g.bereinigeVorschlaege({ ...VORSCHLAEGE, gesamt }).gesamt;
+  pruefe("„gesamt“ (wie viele Vorschläge die letzte Suche brachte): eine ganze Zahl von 1 bis 200 bleibt – sonst fällt sie weg, die Vorschläge bleiben", gesamtVon(9) === 9 && gesamtVon(1) === 1 && gesamtVon(200) === 200 && [0, 201, 2.5, "9", null, -1, NaN].every((x) => gesamtVon(x) === undefined && g.bereinigeVorschlaege({ ...VORSCHLAEGE, gesamt: x }).offen.length === 3));
+  const mitGesamt = g.ausDateiText(JSON.stringify(v5({ vorschlaege: { ...VORSCHLAEGE, gesamt: 9 } })));
+  pruefe("… sie übersteht Datei und Speicher", !!mitGesamt.garten && mitGesamt.garten.vorschlaege.gesamt === 9 && JSON.parse(g.alsDateiText(mitGesamt.garten)).vorschlaege.gesamt === 9);
+  const umgestellt = { flurstuecke: [g.alsGespeichertesFlurstueck(flurstueck("A"))], vorschlaege: { ...VORSCHLAEGE, gesamt: 9 } };
+  g.setzeFlurstuecke(umgestellt, [flurstueck("B")]);
+  pruefe("… auf andere Flurstücke umgestellt, fällt sie mit den offenen Vorschlägen weg (die Antworten bleiben)", umgestellt.vorschlaege.offen.length === 0 && !("gesamt" in umgestellt.vorschlaege) && umgestellt.vorschlaege.erledigt.length === 2, JSON.stringify(umgestellt.vorschlaege));
   pruefe("Stand und Genauigkeit der Suche: nur ein Datum bzw. „fein“ oder „grob“, sonst fallen sie weg; fehlen die Listen, sind sie leer", gleich(g.bereinigeVorschlaege({ stand: "2024-6-29", genau: "mittel" }), { offen: [], erledigt: [] }) && gleich(g.bereinigeVorschlaege({ stand: "2024-06-29", genau: "grob", offen: "x", erledigt: { 0: erledigtBaum } }), { stand: "2024-06-29", genau: "grob", offen: [], erledigt: [] }) && gleich(g.bereinigeVorschlaege({}), { offen: [], erledigt: [] }) && g.bereinigeVorschlaege(undefined) === null && g.bereinigeVorschlaege([]) === null);
   const roh = JSON.stringify(v5({ vorschlaege: { ...VORSCHLAEGE, offen: [offenerBaum, ...kaputte], erledigt: [erledigtBaum, { ...erledigtBaum, stand: "gestern" }] } }));
   const daten = JSON.parse(roh);

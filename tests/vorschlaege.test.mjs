@@ -559,6 +559,86 @@ const bis = (von, n) => Array.from({ length: n - von + 1 }, (_, i) => von + i);
   pruefe("… nach „Stimmt“ auf einen anderen Vorschlag und einem Beet, das die Nutzerin woanders zeichnet, bleibt er offen", z.offen.length === 1 && z.offen[0].id === amHausV.id, JSON.stringify(z.offen.map((v) => v.rang)));
   pruefe("… Gegenprobe, warum nie der ganze Plan: Mit Haus, Beet und dem übernommenen Baum verschwände er still – seine Kreismitte liegt im Haus – und stünde nicht unter „erledigt“", V.entfallenDurch(z.offen, [haus, beet, V.alsObjekt(andererV, "b1")]).length === 0 && z.erledigt.length === 1);
 }
+{
+  // Ein Nachbarbaum, dessen große Krone herüberragt (Stamm 4 m jenseits der
+  // Grenze bei y = 0, Krone 4,8 m) – und darunter zeichnet die Nutzerin
+  // selbst einen kleinen eigenen Baum (Mitte 0,6 m innen, 4,6 m vom Stamm).
+  // Das ist ein anderer Baum: Der Nachbarbaum bleibt offen (Fund der Prüfung
+  // von Schritt 2 – er verschwand still, ohne Antwort). Macht ihn ein Baum
+  // überflüssig, in dem sein Stamm liegt? Ja.
+  const [nk] = kandidatenAus({ baeume: [fundBaum(30, -4, 4.8, { merkmale: ["nachbar"], sicherheit: 0.7 })] });
+  const [nachbarV] = V.ordne([nk], { stand: STAND });
+  pruefe("entfallenDurch beim Nachbarbaum: Vorbereitung – ein Nachbarbaum-Vorschlag (Stamm 4 m jenseits der Grenze, Krone 4,8 m)", !!nachbarV && nachbarV.objekt.typ === "nachbarbaum");
+  pruefe("… ein kleiner eigener Baum, von Hand unter seine Krone gesetzt (4,6 m vom Stamm): Der Nachbarbaum bleibt offen", V.entfallenDurch([nachbarV], [planBaum(30, 0.6, 3)]).length === 1);
+  pruefe("… ein Baum, in dem sein Stamm liegt (von Hand über ihn gezogen): Er entfällt", V.entfallenDurch([nachbarV], [planBaum(30, -3, 2)]).length === 0);
+  // Bei einem eigenen Baum – auch dem auf der Grenze („vielleicht ein
+  // Nachbarbaum“) – bleibt es bei „oder umgekehrt“: Wer dort einen Baum
+  // zeichnet, meint ihn.
+  const [gk] = kandidatenAus({ baeume: [fundBaum(30, 0.5, 4.8, { merkmale: ["nachbar", "an-grenze"], sicherheit: 0.7 })] });
+  const [grenzV] = V.ordne([gk], { stand: STAND });
+  pruefe("… ein Baum auf der Grenze (Typ Baum) entfällt weiter auch, wenn die Mitte des gezeichneten Baums in seiner Krone liegt", !!grenzV && grenzV.objekt.typ === "baum" && V.entfallenDurch([grenzV], [planBaum(30, 3.5, 3)]).length === 0);
+}
+
+// -------------------------------------------------------------------------
+// 9b. „Automatisch ergänzen“: Was noch offen ist, bleibt offen
+// -------------------------------------------------------------------------
+// Neue Vorschläge ersetzen die offenen (editor.js, vorschlaegeEintragen).
+// Was davon wiederkommt, darf dabei nicht still verschwinden, nur weil
+// inzwischen ein anderer Vorschlag übernommen wurde – etwa ein Nachbarbaum,
+// dessen Krone sich mit der eines übernommenen eigenen Baums überlappt
+// (Fund der Prüfung von Schritt 2). Darum bekommt ordne die bisher offenen
+// Vorschläge mit (Option „offen“).
+{
+  // Ein eigener Baum (Mitte 2 m innen, Krone 3 m) und ein Nachbarbaum
+  // (Stamm 3 m jenseits, Krone 6 m): Die Mitte des eigenen Baums liegt in
+  // der Krone des Nachbarbaums.
+  const fundeEB = () => kandidatenAus({ baeume: [fundBaum(30, 2, 3, { sicherheit: 0.9 }), fundBaum(30, -3, 6, { merkmale: ["nachbar"], sicherheit: 0.7 })] });
+  const erste = V.ordne(fundeEB(), { stand: STAND });
+  const eigenerV = erste.find((v) => v.objekt.typ === "baum");
+  const nachbarV = erste.find((v) => v.objekt.typ === "nachbarbaum");
+  pruefe("Ergänzen: Vorbereitung – die erste Suche schlägt beide vor (der eigene Baum in Runde 1, der Nachbarbaum in Runde 2)", erste.length === 2 && !!eigenerV && !!nachbarV && V.runde(eigenerV) === 1 && V.runde(nachbarV) === 2, JSON.stringify(erste.map((v) => [v.rang, v.objekt.typ])));
+  // „Stimmt“ (oder „Alle übernehmen“) auf den eigenen Baum; der Nachbarbaum
+  // bleibt offen („Später“). Dann „Automatisch ergänzen“.
+  const z = V.erledige({ stand: STAND, genau: "fein", offen: erste, erledigt: [] }, eigenerV.id, "stimmt");
+  const plan = [V.alsObjekt(eigenerV, "b1")];
+  const zweite = V.ordne(fundeEB(), { objekte: plan, erledigt: z.erledigt, stand: STAND, offen: z.offen });
+  pruefe("Ergänzen nach „Stimmt“ auf den eigenen Baum: Der noch offene Nachbarbaum kommt wieder (die Suche findet ihn ja wieder) – der übernommene eigene Baum hält ihn nicht fern", zweite.length === 1 && zweite[0].objekt.typ === "nachbarbaum", JSON.stringify(zweite.map((v) => v.objekt.typ)));
+  pruefe("… Gegenprobe: Ohne die bisher offenen Vorschläge fiele er weg – die Prüfung oben ist nicht blind", V.ordne(fundeEB(), { objekte: plan, erledigt: z.erledigt, stand: STAND }).length === 0);
+  // Umgekehrt: Der Nachbarbaum ist übernommen, der eigene Baum noch offen.
+  const z2 = V.erledige({ stand: STAND, genau: "fein", offen: erste, erledigt: [] }, nachbarV.id, "stimmt");
+  const plan2 = [V.alsObjekt(nachbarV, "n1")];
+  const dritte = V.ordne(fundeEB(), { objekte: plan2, erledigt: z2.erledigt, stand: STAND, offen: z2.offen });
+  pruefe("… ebenso umgekehrt: Der Nachbarbaum ist übernommen – der noch offene eigene Baum unter seiner Krone kommt wieder", dritte.length === 1 && dritte[0].objekt.typ === "baum" && V.ordne(fundeEB(), { objekte: plan2, erledigt: z2.erledigt, stand: STAND }).length === 0, JSON.stringify(dritte.map((v) => v.objekt.typ)));
+}
+{
+  // Zwei eigene Bäume mit überlappender Krone (Mitte des einen in der Krone
+  // des anderen) – einer übernommen, der andere noch offen.
+  const funde2 = () => kandidatenAus({ baeume: [fundBaum(10, 10, 4, { sicherheit: 0.9 }), fundBaum(13, 10, 3, { sicherheit: 0.5 })] });
+  const erste = V.ordne(funde2(), { stand: STAND });
+  const z = V.erledige({ stand: STAND, genau: "fein", offen: erste, erledigt: [] }, erste[0].id, "stimmt");
+  const plan = [V.alsObjekt(erste[0], "b1")];
+  const zweite = V.ordne(funde2(), { objekte: plan, erledigt: z.erledigt, stand: STAND, offen: z.offen });
+  pruefe("Ergänzen: Zwei eigene Bäume mit überlappender Krone, einer übernommen – der andere, noch offen, kommt wieder", erste.length === 2 && zweite.length === 1 && gleich(zweite[0].objekt.center, erste[1].objekt.center), JSON.stringify({ erste: erste.length, zweite: zweite.map((v) => v.objekt.center) }));
+}
+{
+  // Was dagegen weiter fernhält, auch wenn der Vorschlag noch offen ist:
+  const [nk] = kandidatenAus({ baeume: [fundBaum(30, -4, 4.8, { merkmale: ["nachbar"], sicherheit: 0.7 })] });
+  const [nachbarV] = V.ordne([nk], { stand: STAND });
+  const nochmal = (objekte, offen = [nachbarV]) => V.ordne(kandidatenAus({ baeume: [fundBaum(30, -4, 4.8, { merkmale: ["nachbar"], sicherheit: 0.7 })] }), { objekte, stand: STAND, offen }).length;
+  // Ein kleiner Baum, von Hand unter seine Krone gezeichnet, ließ ihn offen
+  // (siehe oben, entfallenDurch) – dann hält er ihn auch beim Ergänzen
+  // nicht fern. Liegt der Baum schon vor der ersten Suche dort, bleibt es
+  // bei „oder umgekehrt“: So kommt ein früher von Hand gezeichneter
+  // Überhang nicht doppelt.
+  pruefe("Ergänzen: Ein kleiner Baum, von Hand unter die Krone eines noch offenen Nachbarbaums gezeichnet, hält ihn nicht fern", nochmal([planBaum(30, 0.6, 3)]) === 1);
+  pruefe("… liegt derselbe Baum schon vor der Suche im Plan (ohne offenen Vorschlag), kommt der Nachbarbaum nicht (ein von Hand gezeichneter Überhang soll nicht doppelt kommen)", nochmal([planBaum(30, 0.6, 3)], []) === 0);
+  pruefe("… ein Baum von Hand, in dem sein Stamm liegt, hält ihn fern – auch wenn er noch offen war", nochmal([planBaum(30, -3, 2)]) === 0);
+  // Gebäude zählen weiter – auch aus dem Kataster: Liegt die höchste Stelle
+  // eines noch offenen Baums in einem Gebäude des Plans, ist es ein Dach.
+  const [baumV] = V.ordne(kandidatenAus({ baeume: [fundBaum(10, 10, 3, { spitze: utm(10, 11), sicherheit: 0.9 })] }), { stand: STAND });
+  const haus = planFlaeche("haus", rechteck(8, 10.5, 5, 4), { herkunft: { quelle: "kataster", stand: "2024-10-22" } });
+  pruefe("… ein Gebäude aus dem Kataster über der höchsten Stelle eines noch offenen Baums: Er fällt weg (es ist ein Dach)", V.ordne(kandidatenAus({ baeume: [fundBaum(10, 10, 3, { spitze: utm(10, 11), sicherheit: 0.9 })] }), { objekte: [haus], stand: STAND, offen: [baumV] }).length === 0);
+}
 
 // -------------------------------------------------------------------------
 // 10. Alle Texte aus Bauplan 5.4 – wörtlich
@@ -652,6 +732,7 @@ function t(text) {
   pruefe("… Kataster nicht erreichbar: „Automatische Erfassung nicht möglich (Dienst nicht erreichbar).“ · beim Ergänzen: „Das Kataster ist gerade nicht erreichbar – bitte später noch einmal.“", t(L.katasterNichtErreichbar) === "Automatische Erfassung nicht möglich (Dienst nicht erreichbar)." && t(L.katasterNichtErreichbarErgaenzen) === "Das Kataster ist gerade nicht erreichbar – bitte später noch einmal.");
   pruefe("… Grundstück zu groß: „Für so ein großes Grundstück sucht Grünriss keine Bäume und Hecken (höchstens 469 m je Seite).“ – 469 = 1.000 Zellen × 0,5 m − 2 × 15 m Rand − 1 m fürs Aufrunden (hoehen.js)", t(L.zuGross) === "Für so ein großes Grundstück sucht Grünriss keine Bäume und Hecken (höchstens 469 m je Seite)." && H.MAX_SEITE_ZELLEN * H.ZELLE_M - 2 * H.RAND_M - 1 === 469);
   pruefe("Flächenbilanz: „Nicht mitgezählt: 9 offene Vorschläge“ · bei einem: „Nicht mitgezählt: 1 offener Vorschlag“", t(V.bilanzZeile(9)) === "Nicht mitgezählt: 9 offene Vorschläge" && t(V.bilanzZeile(1)) === "Nicht mitgezählt: 1 offener Vorschlag");
+  pruefe("„Meine Gärten“, ein Garten ohne Objekte, aber mit offenen Vorschlägen: „7 Vorschläge offen“ · bei einem: „1 Vorschlag offen“ (statt „noch leer“)", t(V.listenZeile(7)) === "7 Vorschläge offen" && t(V.listenZeile(1)) === "1 Vorschlag offen");
 }
 {
   // Die Zahl im Hinweis „zu groß“ muss stimmen: Ein Grundstück, genau so
@@ -961,7 +1042,8 @@ function imRing([x, y], r) {
 // Was der Baustein nach außen anbietet
 // -------------------------------------------------------------------------
 {
-  const funktionen = ["alsObjekt", "antwortZahlen", "ausErkennung", "ausKataster", "begruendung", "bilanzZeile", "entfallenDurch", "erledige", "etikett", "gesamtzahl", "ladung", "ordne", "ortVon", "runde", "standAngabe", "standKurz", "status", "titel", "titelTeile"];
+  const funktionen = ["alsObjekt", "antwortZahlen", "ausErkennung", "ausKataster", "begruendung", "bilanzZeile", "entfallenDurch", "erledige", "etikett", "gesamtzahl", "ladung", "listenZeile", "ordne", "ortVon", "runde", "standAngabe", "standKurz", "status", "titel", "titelTeile"];
+  // (listenZeile: der Text für „Meine Gärten“ – geprüft bei den Texten.)
   const werte = ["ANTWORTEN", "ERLEDIGT_MAX", "GRENZWERTE", "KNOEPFE", "LADUNG_MAX", "LAENGSTE_TEXTE", "LEISTE", "MERKMALE_JE_TYP", "OFFEN_MAX", "SICHER_AB", "STATUS_VORNE"];
   pruefe("Alles, was der Editor braucht, ist da (Funktionen und Konstanten)", funktionen.every((n) => typeof V[n] === "function") && werte.every((n) => n in V) && gleich(Object.keys(V).sort(), [...funktionen, ...werte].sort()), Object.keys(V).sort().join(", "));
   pruefe("… die Schwellen wie im Bauplan: Runde 1 ab 0,6, je Ladung höchstens 10, 1,5 m, ein Viertel, 1,5 m", V.SICHER_AB === 0.6 && V.LADUNG_MAX === 10 && gleich(V.GRENZWERTE, { heckeDaneben: 1.5, bedeckt: 0.25, erledigtDaneben: 1.5 }));

@@ -266,15 +266,22 @@ export function weiterNach(offenVorher, offenNachher, rang) {
 //   art "start"   „9 Vorschläge – zählen erst nach „Stimmt““ – offen: alle
 //                 offenen Vorschläge
 //   sonst         „Übernommen · Vorschlag 2 von 9“ – rang: die Nummer, um
-//                 die es geht; offen: die Vorschläge, aus denen die Zahl
-//                 hinter „von“ kommt. Nach einer Antwort sind das die
+//                 die es geht; gesamt: wie viele Vorschläge die letzte
+//                 Suche brachte („gesamt“ in den Vorschlägen des Gartens,
+//                 siehe gaerten.js) – so bleibt die Zahl hinter „von“
+//                 während der Prüfung gleich, auch wenn der Vorschlag mit
+//                 der höchsten Nummer schon beantwortet ist (Fund der
+//                 Prüfung von Schritt 2: auf „Vorschlag 6 von 6“ folgte
+//                 sonst „Vorschlag 4 von 5“). Fehlt sie (ein Garten von
+//                 vorher), kommt die Zahl aus „offen“: die höchste Nummer
+//                 darin (siehe gesamtzahl). Nach einer Antwort sind das die
 //                 offenen VOR der Antwort: Sonst stünde nach einer Antwort
-//                 auf den letzten Vorschlag „Vorschlag 9 von 8“ da (siehe
-//                 gesamtzahl).
-export function statusZeile(art, { rang, offen } = {}) {
+//                 auf den letzten Vorschlag „Vorschlag 9 von 8“ da.
+export function statusZeile(art, { rang, offen, gesamt = 0 } = {}) {
   const alle = liste(offen);
   if (art === "start") return status("start", { gesamt: alle.length });
-  return status(art, { nummer: rang, gesamt: gesamtzahl(alle) });
+  const zahl = Math.max(Number.isInteger(gesamt) ? gesamt : 0, gesamtzahl(alle));
+  return status(art, { nummer: rang, gesamt: zahl });
 }
 
 // Der Hinweis der Leiste, wenn nichts mehr offen ist: nach „Alle n

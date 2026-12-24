@@ -319,8 +319,20 @@ function feld(element, name) {
 // Alle Gebäude aus der GML-Antwort lesen: je Teilfläche (ein Gebäude kann
 // aus mehreren bestehen) ihr Außenring in Lat/Lon, ihre Fläche in m² und
 // die Angaben des Katasters dazu.
+// Ist die Antwort gar keine Liste von Gebäuden (eine wfs:FeatureCollection),
+// gibt es einen Fehler – wie bei einem Dienst, der nicht antwortet: etwa
+// eine Fehlermeldung des Dienstes, die mit Status 200 kommt
+// (ows:ExceptionReport – so schickt derselbe Anbieter Fehler seiner
+// Kartendienste), eine HTML-Seite oder unlesbares XML. Sonst gälte so eine
+// Antwort als „keine Gebäude“, und die Suche im Höhenmodell hielte die
+// Dächer für Baumkronen (Fund der Prüfung von Schritt 2). Eine leere Liste
+// – das Kataster kennt dort wirklich kein Gebäude – ist dagegen in Ordnung.
 function leseGebaeude(xmlText) {
   const xml = new DOMParser().parseFromString(xmlText, "application/xml");
+  const wurzel = xml.documentElement;
+  if (!wurzel || wurzel.localName !== "FeatureCollection" || xml.getElementsByTagName("parsererror").length > 0) {
+    throw new Error("Kataster: Die Antwort ist keine Liste von Gebäuden (" + (wurzel ? wurzel.localName : "leer") + ")");
+  }
   const gebaeude = [];
   for (const m of xml.getElementsByTagNameNS("*", "member")) {
     const angaben = {

@@ -47,6 +47,10 @@
 //                 414 ohne CORS-Freigabe aus („Failed to fetch“).
 //   langsam       wie „fein“, aber jede Antwort erst nach 3 Sekunden
 //   flach         wie „fein“, aber die Szene ist ganz flach: nichts zu finden
+//   leer          wie „fein“, aber das Bild mit Farbstil ist ganz
+//                 durchsichtig – keine einzige Höhe (so sähe eine Lücke im
+//                 Datenbestand des Landes aus). hoehen.js liest das als
+//                 „fein, ohne Daten“, die Erkennung meldet „keine-hoehen“.
 //
 // Nur Node, kein Browser: Die Antworten baut baueAntwort(adresse, { modus })
 // – ohne Playwright aufrufbar (so prüft es der Selbsttest). Die Bausteine
@@ -95,7 +99,7 @@ const VERZOEGERUNG_MS = 3000;
 // Selbstauskunft GetCapabilities).
 const MAX_BILDPUNKTE = 5000;
 
-const BETRIEBSARTEN = ['fein', 'nur-standard', 'aus', 'langsam', 'flach'];
+const BETRIEBSARTEN = ['fein', 'nur-standard', 'aus', 'langsam', 'flach', 'leer'];
 
 // Die Arten von Anfragen, die der Nachbau zählt:
 //   karte-fein      GetMap mit Farbstil (SLD_BODY)
@@ -332,6 +336,13 @@ async function bildFuer({ rahmen, breite, hoehe }, { grob = false, flach = false
   return P.schreibePng({ breite, hoehe, farbtyp: 3, tiefe: 8, punkte, palette });
 }
 
+// Ein ganz durchsichtiges Bild in der Größe des Ausschnitts (Betriebsart
+// „leer“): eine Palette mit einer einzigen Farbe, die durchsichtig ist.
+async function leeresBild({ breite, hoehe }) {
+  const { P } = await bausteine();
+  return P.schreibePng({ breite, hoehe, farbtyp: 3, tiefe: 8, punkte: new Uint8Array(breite * hoehe), palette: [[0, 0, 0]], alpha: [0] });
+}
+
 // Die Auskunft über den Stand der Daten – ein GML wie beim echten Dienst
 // (Beleg: tests/daten/hoehen/coesfeld_info.xml), für die Kachel
 // (1 km × 1 km), in der der gefragte Punkt liegt. Die Feldnamen enthalten
@@ -402,7 +413,7 @@ async function baueAntwort(adresse, { modus = 'fein', verzoegerung = VERZOEGERUN
     const stilGleich = q.SLD_BODY === H.farbstil();
     if (modus === 'nur-standard') return mit({ ...fehlerXml(art, null, 'msSLDApplySLD(): Invalid layer. Invalid layer name in SLD.'), stilGleich });
     if (!stilGleich) return mit({ ...fehlerXml(art, null, 'msSLDApplySLD(): Der Nachbau kennt nur den Farbstil von hoehen.js (farbstil()).'), stilGleich });
-    const body = await bildFuer(ausschnitt, { flach: modus === 'flach' });
+    const body = modus === 'leer' ? await leeresBild(ausschnitt) : await bildFuer(ausschnitt, { flach: modus === 'flach' });
     return mit({ art, status: 200, contentType: 'image/png', headers: { ...KOPF }, body, stilGleich });
   }
   const body = await bildFuer(ausschnitt, { grob: true, flach: modus === 'flach' });

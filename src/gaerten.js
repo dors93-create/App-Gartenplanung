@@ -48,9 +48,15 @@
 //   vorschlaege: {
 //     stand: "2024-06-29",        Datum der Daten, in denen gesucht wurde
 //     genau: "fein" oder "grob",  wie genau die Höhen dabei waren
+//     gesamt: 9,                  wie viele Vorschläge die letzte Suche
+//                                 brachte (freiwillig, siehe unten)
 //     offen: [{ id, rang, quelle, sicherheit, merkmale, objekt, ort }],
 //     erledigt: [{ typ, ort, antwort, stand }]
 //   }
+//   gesamt    die Zahl hinter „von“ in „Vorschlag 4 von 9“ – sie bleibt
+//             während der Prüfung gleich, auch wenn der Vorschlag mit der
+//             höchsten Nummer schon beantwortet ist (eine ganze Zahl von 1
+//             bis 200; fehlt sie, gilt die höchste offene Nummer)
 //   offen     noch zu prüfen. rang ist die Nummer auf der Karte (1 = der
 //             sicherste), quelle sagt, woher der Vorschlag stammt (fehlt
 //             sie, gilt die Herkunft seines Objekts), sicherheit ist eine
@@ -67,7 +73,9 @@
 // hängt (etwa „seite“ bei einer Hecke – dafür gibt es die Merkmale „innen“,
 // „grenze“ und „aussen“), fehlt nach dem Neuladen und in der Datei. Texte
 // und Antworten dürfen sich darum nur auf diese Angaben stützen.
-// Fehlt das Feld, wurde nie gesucht – so bei allen Gärten bis Version 4.
+// Fehlt das Feld, hat in dem Garten noch keine Suche etwas vorgeschlagen
+// (eine Suche ohne Fund speichert es nicht, siehe vorschlaegeEintragen in
+// editor.js) – so auch bei allen Gärten bis Version 4.
 //
 // Dieselbe Form hat auch die Datei, die „Als Datei sichern“ erzeugt.
 //
@@ -425,6 +433,14 @@ function bereinigeVorschlag(v) {
   // … und ein Objekt, das sich so prüfen lässt wie jedes andere.
   const gut = bereinigeObjekt(v.objekt);
   if (!gut) return null;
+  // Strenger als bei Objekten des Plans: Ein Vorschlag muss sich zeigen und
+  // prüfen lassen (siehe istBrauchbaresObjekt in vorschlaege.js) – ein
+  // bekannter Typ und eine einfache Form (Kreis, Linie oder Fläche mit
+  // Ecken), keine zusammengesetzte Fläche wie der Rest-Rasen. Sonst stünde
+  // „Vorschläge prüfen (1)“ da, aber die Prüf-Karte fände nichts, was sie
+  // zeigen könnte – ein Knopf ohne Wirkung (Fund der Prüfung von Schritt 2;
+  // so etwas kommt etwa aus einer von Hand geänderten Datei).
+  if (!istBekannterTyp(gut.typ) || gut.multi || (gut.art !== "kreis" && !Array.isArray(gut.coords))) return null;
   // Eine Kennung bekommt das Objekt erst mit „Stimmt“ (bereinigeObjekt hat
   // ihm eine gegeben), und einen Namen hat ein Vorschlag nicht.
   const { id, name, ...objekt } = gut;
@@ -471,8 +487,8 @@ function bereinigeErledigt(e) {
 
 // Die Vorschläge eines Gartens prüfen. Rückgabe: die sauberen Vorschläge,
 // immer mit den Listen „offen“ und „erledigt“ (vielleicht leer) – oder null,
-// wenn das Feld fehlt oder gar kein Objekt ist. Dann wurde nie gesucht, und
-// das Feld bleibt am Garten weg.
+// wenn das Feld fehlt oder gar kein Objekt ist. Dann hat noch keine Suche
+// etwas vorgeschlagen, und das Feld bleibt am Garten weg.
 export function bereinigeVorschlaege(v) {
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
   const sauber = {};
@@ -480,6 +496,9 @@ export function bereinigeVorschlaege(v) {
   // „grob“ ist, fällt weg.
   if (istDatum(v.stand)) sauber.stand = v.stand;
   if (GENAUIGKEITEN.includes(v.genau)) sauber.genau = v.genau;
+  // Wie viele Vorschläge die letzte Suche brachte (siehe oben, „gesamt“):
+  // eine ganze Zahl von 1 bis OFFEN_MAX – sonst fällt sie weg.
+  if (Number.isInteger(v.gesamt) && v.gesamt >= 1 && v.gesamt <= OFFEN_MAX) sauber.gesamt = v.gesamt;
 
   // Offen: Jede Kennung zählt nur einmal (eine Antwort träfe sonst mehrere
   // Vorschläge). Höchstens OFFEN_MAX – die vorderen, denn die Liste beginnt
@@ -565,8 +584,9 @@ export function bereinigeGarten(daten) {
 
 // Die Form, in der ein Garten gespeichert und als Datei ausgegeben wird:
 // ohne das Zusatzfeld „verworfen“ – und ohne „vorschlaege“, solange es
-// keine gibt (das Feld fehlt dann, wie bei einem Garten, in dem nie gesucht
-// wurde). So steht ein Garten immer gleich im Speicher und in der Datei.
+// keine gibt (das Feld fehlt dann, wie bei einem Garten, in dem noch keine
+// Suche etwas vorgeschlagen hat). So steht ein Garten immer gleich im
+// Speicher und in der Datei.
 function zumSpeichern(garten) {
   const { verworfen, vorschlaege, ...rest } = garten;
   return vorschlaege ? { ...rest, vorschlaege } : rest;
@@ -619,9 +639,9 @@ export function loescheGarten(id) {
 
 // Legt einen neuen, leeren Garten für die gewählten Flurstücke an (noch nicht
 // gespeichert – das übernimmt speichereGarten). Vorschläge hat er noch
-// keine: Das Feld „vorschlaege“ fehlt, denn gesucht wurde in ihm noch nie.
-// Der Editor setzt es mit der ersten Suche; speichereGarten schreibt es
-// dann mit (auch in die Datei von „Als Datei sichern“).
+// keine: Das Feld „vorschlaege“ fehlt. Der Editor setzt es mit der ersten
+// Suche, die etwas vorschlägt; speichereGarten schreibt es dann mit (auch in
+// die Datei von „Als Datei sichern“).
 export function neuerGarten(flurstuecke, name) {
   return {
     format: FORMAT_NAME,
@@ -665,7 +685,9 @@ export function setzeFlurstuecke(garten, flurstuecke) {
   const andere =
     vorher.size !== nachher.size || [...vorher].some((id) => !nachher.has(id));
   if (andere && garten.vorschlaege) {
-    garten.vorschlaege = { ...garten.vorschlaege, offen: [] };
+    // (Mit den offenen Vorschlägen gilt auch ihre Zahl „gesamt“ nicht mehr.)
+    const { gesamt, ...rest } = garten.vorschlaege;
+    garten.vorschlaege = { ...rest, offen: [] };
   }
 }
 

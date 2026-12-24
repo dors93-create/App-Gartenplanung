@@ -639,6 +639,18 @@ for (const [stoerung, wasKommt] of [["netz", "Netzfehler"], ["status", "Status 5
   const { holen: haengt } = nachbauHolen({ fein: "haengt", grob: "haengt", info: "haengt" });
   const ergebnis = await wirft(() => H.ladeHoehen([imBlock], { dienst: DIENST, holen: haengt, wartezeit: 60 }), "nicht-erreichbar");
   pruefe("Dienst antwortet nicht: nach der Zeitgrenze Fehler statt ewig warten", ergebnis && performance.now() - t < 2000, `${Math.round(performance.now() - t)} ms`);
+  // Wie lange genau? Je Bild die volle Wartezeit: Erst wartet ladeHoehen auf
+  // das feine Bild, dann noch einmal auf das Standardbild (der Rückfall gilt
+  // auch nach der Zeitgrenze – ein großer Ausschnitt mit Farbstil kann zu
+  // Recht langsam sein). Zusammen also gut das Doppelte; so steht es auch in
+  // CLAUDE.md („bis 40 Sekunden“, Fund der Prüfung von Schritt 2: dort stand
+  // „höchstens 20 Sekunden“).
+  const { holen: haengt2, protokoll: protokoll2 } = nachbauHolen({ fein: "haengt", grob: "haengt", info: "haengt" });
+  const t2 = performance.now();
+  const ergebnis2 = await wirft(() => H.ladeHoehen([imBlock], { dienst: DIENST, holen: haengt2, wartezeit: 300 }), "nicht-erreichbar");
+  const ms2 = performance.now() - t2;
+  const bilder2 = protokoll2.filter((a) => a.art === "fein" || a.art === "grob").map((a) => a.art);
+  pruefe("… und zwar nach gut der doppelten Wartezeit (je Bild einmal: erst das feine Bild, dann das Standardbild) – hier 300 ms je Anfrage, also gut 600 ms", ergebnis2 && ms2 >= 550 && ms2 < 1500 && gleich(bilder2, ["fein", "grob"]), `${Math.round(ms2)} ms, Bilder: ${bilder2.join(", ")}`);
   const { holen: ohneStand } = nachbauHolen({ info: "netz" });
   const g = await H.ladeHoehen([imBlock], { dienst: DIENST, holen: ohneStand });
   pruefe("Stand nicht abrufbar: Höhen trotzdem, Stand null", g.genau === "fein" && g.stand === null && H.standAlsDatum(g.stand) === null);

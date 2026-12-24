@@ -42,7 +42,7 @@ function titelZerlegt(text) {
 // -------------------------------------------------------------------------
 // Richtet die Karte ein. „aktionen“: was bei einem Knopf geschieht –
 // { stimmt, aendern, gibtEsNicht, alle, ueberspringen, spaeter } (je eine
-// Funktion ohne Angaben). Rückgabe: { zeige, verberge, zuSehen,
+// Funktion ohne Angaben). Rückgabe: { zeige, fokus, verberge, zuSehen,
 // missMitLaengstenTexten }.
 // -------------------------------------------------------------------------
 export function initVorschlagKarte(aktionen) {
@@ -171,8 +171,20 @@ export function initVorschlagKarte(aktionen) {
     }
   }
 
+  // Den Fokus in die Karte setzen: auf die Nummer („Vorschlag 3“). So
+  // landen Tastatur und Vorlese-Programme beim Öffnen (und nach „Ändern“)
+  // in der Prüf-Karte, nicht auf der Seite selbst – der nächste Tab geht zu
+  // „Später“, dann zu den Antworten. Die Nummer ist kein Knopf: Hält man
+  // die Eingabetaste gedrückt, beantwortet das nichts aus Versehen. (Mit
+  // dem Finger oder der Maus sieht man davon nichts – der Fokusrahmen
+  // erscheint nur bei Bedienung mit der Tastatur.)
+  function fokus() {
+    elNummer.focus({ preventScroll: true });
+  }
+
   return {
     zeige,
+    fokus,
     verberge() {
       karte.hidden = true;
     },

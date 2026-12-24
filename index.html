@@ -223,10 +223,12 @@
            dem Stand der Daten rechts daneben, die Begründung, die Knöpfe für
            die Antwort und eine Statuszeile. Alle Texte kommen aus
            src/vorschlaege.js; die Antwort-Knöpfe zählen bei einem Doppelklick
-           nur einmal („data-einmal“, siehe editor.js). -->
+           nur einmal („data-einmal“, siehe editor.js). Die Nummer bekommt
+           beim Öffnen den Fokus (tabindex="-1": nur per Programm, siehe
+           vorschlagkarte.js – fokus). -->
       <section id="ed-pruefkarte" class="pruefkarte" aria-label="Vorschlag prüfen" hidden>
         <div class="pruefkarte__kopf">
-          <span id="pk-nummer" class="pruefkarte__nummer"></span>
+          <span id="pk-nummer" class="pruefkarte__nummer" tabindex="-1"></span>
           <button id="pk-spaeter" class="btn btn--ghost pruefkarte__spaeter" type="button"></button>
         </div>
         <p class="pruefkarte__titelzeile">

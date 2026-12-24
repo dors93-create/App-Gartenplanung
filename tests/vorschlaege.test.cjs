@@ -82,6 +82,31 @@
 //       dem Finger), danach die Leiste mit „Automatisch ergänzen“ und
 //       „Vorschläge prüfen“ – das Grundstück bleibt frei.
 //
+// Die Funde der Prüfung von Schritt 2 (Teile 16 bis 27), je mit einer
+// Prüfung, damit sie nicht zurückkommen:
+//   RP  „Rückgängig“ gleich nach „Vorschläge prüfen“ (nach einer eben fertig
+//       gezeichneten Fläche) nimmt die Fläche zurück – die Zeichnung öffnet
+//       sich nicht wieder unter der Prüf-Karte.
+//   DS  Ein Doppelklick / Doppeltipp auf ein Schild zoomt die Karte nicht
+//       (Desktop, iPhone 13).
+//   SR  Schilder am Bildrand (eine Hecke an der Ostgrenze, ein Nachbarbaum in
+//       der Nordost-Ecke) stehen ganz im Bild, frei; nach dem Drehen des
+//       Handys rückt die Karte den Vorschlag wieder herein (iPhone SE, 13).
+//   SP  Scheitert die Suche, während die Prüf-Karte offen ist, sagt die
+//       Leiste es nach „Später“.
+//   AN  Neuladen mitten in „Ändern“: gespeichert wie nach „Fertig“.
+//   HL  Ein Höhenbild ohne eine einzige Höhe gilt wie „nicht erreichbar“.
+//   KF  Eine Antwort des Katasters mit Status 200, aber ohne Liste von
+//       Gebäuden, gilt wie „nicht erreichbar“.
+//   MG  „Meine Gärten“: „7 Vorschläge offen“ statt „noch leer“.
+//   NO  Ein offener Nachbarbaum bleibt offen – neben einem übernommenen und
+//       unter einem selbst gezeichneten Baum, auch bei „Automatisch
+//       ergänzen“.
+//   VZ  „Vorschlag 4 von 6“: Die Zahl hinter „von“ bleibt.
+//   FK  Der Fokus folgt der Prüf-Karte (Tastatur): beim Öffnen in die Karte,
+//       bei „Ändern“ auf „Fertig“, nach „Später“ auf „Vorschläge prüfen“.
+//   ST  „Später“ trifft am Handy auch ein Tipp knapp darüber oder darunter.
+//
 // Der Test braucht kein Netz: Luftbild, Kataster, Höhenmodell und
 // Adresssuche sind blockiert bzw. nachgestellt. Das erfundene Grundstück
 // (40 m × 30 m) ist das des Tests „zeichnen“; Stellen werden in Metern
@@ -1334,6 +1359,393 @@ function abweichungen(V, offen, erwartet, genau) {
     await zurueck(page);
     const beetZ2 = (await page.garten('g-suche')).objekte.find((o) => o.typ === 'beet').coords.map(meter);
     pruefe('SZ13 Das zweite „Rückgängig“ setzt die Ecke genau dorthin zurück, wo sie vor dem Ziehen war', J(beetZ2) === J(vorDemZug), J({ beetZ2: beetZ2.map((p) => p.map((z) => z.toFixed(2))), vorDemZug: vorDemZug.map((p) => p.map((z) => z.toFixed(2))) }));
+  });
+
+  // =======================================================================
+  // Teile 16 bis 27: Funde der Prüfung von Schritt 2 – jeder bekommt eine
+  // Prüfung, damit er nicht zurückkommt
+  // =======================================================================
+
+  // -----------------------------------------------------------------------
+  // Teil 16: „Rückgängig“ in der Prüfung, gleich nach einer fertig
+  // gezeichneten Fläche (Desktop)
+  // -----------------------------------------------------------------------
+  // Gleich nach dem Fertigstellen öffnet „Rückgängig“ eine Fläche wieder (zum
+  // Weiterzeichnen) – aber nicht unter der Prüf-Karte: Dort nimmt es Antworten
+  // zurück. Vorher stand danach eine halbe Zeichnung unter der Prüf-Karte, und
+  // „Rückgängig“ nahm einen unsichtbaren Punkt statt der Antwort zurück.
+  const beetZeichnen = async (page) => {
+    await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(150); await page.tippe('#ed-form-frei');
+    await page.tippeMeter(16, 2); await page.waitForTimeout(300);
+    await page.tippeMeter(21, 2); await page.waitForTimeout(300);
+    await page.tippeMeter(18.5, 6); await page.waitForTimeout(300);
+    await page.tippe('#ed-finish'); await page.waitForTimeout(700);
+    await page.tippe('#ed-confirm'); await page.waitForTimeout(700);
+  };
+  // Zeichnet gerade etwas? Ein aktiver Typ, die Zeile „Frei zeichnen /
+  // Rechteck“, „Punkt zurück“.
+  const zeichnung = (page) => page.evaluate(() => {
+    const c = document.querySelector('.chip.is-active');
+    const da = (id) => document.getElementById(id).getClientRects().length > 0;
+    return { aktiverTyp: c ? c.dataset.typ : null, form: da('ed-form'), punktZurueck: da('ed-undo') };
+  });
+  await teil(16, '„Rückgängig“ in der Prüfung nach einer eben fertig gezeichneten Fläche (Desktop)', {}, async (page) => {
+    await oeffneGarten(page);
+    await beetZeichnen(page);
+    pruefe('RP0 Vorbereitung: ein Beet, frei gezeichnet (3 Ecken), ist fertig', (await page.garten()).objekte.some((o) => o.typ === 'beet'));
+    await page.tippe(PRUEFEN); await page.waitForTimeout(600);
+    await zurueck(page);
+    const p1 = { karte: await page.karte(), ...(await zeichnung(page)), objekte: (await page.garten()).objekte.map((o) => o.typ) };
+    pruefe('RP1 „Vorschläge prüfen“, dann „Rückgängig“: Das Beet ist zurückgenommen, die Prüf-Karte bleibt („Vorschlag 1 von 7“) – die Zeichnung öffnet sich nicht wieder unter ihr (kein Typ aktiv, keine Zeile „Frei zeichnen / Rechteck“, kein „Punkt zurück“)', !!p1.karte && p1.karte.status === 'Vorschlag 1 von 7' && !p1.objekte.includes('beet') && p1.aktiverTyp === null && !p1.form && !p1.punktZurueck, J(p1));
+    await antworte(page, STIMMT);
+    await zurueck(page);
+    const k2 = await page.karte();
+    pruefe('RP2 … „Stimmt“, dann „Rückgängig“: Die Antwort ist zurückgenommen – „Zurückgenommen · Vorschlag 1 von 7“', !!k2 && k2.status === 'Zurückgenommen · Vorschlag 1 von 7', J(k2));
+    await antworte(page, SPAETER);
+    const p3 = { ...(await zeichnung(page)), hinweis: await page.hinweis() };
+    pruefe('RP3 … „Später“: kein Typ aktiv, keine halbe Zeichnung – die Leiste sagt, dass 7 Vorschläge offen sind', p3.aktiverTyp === null && !p3.form && !p3.punktZurueck && p3.hinweis === V.LEISTE.offen(7), J(p3));
+    // Noch einmal – mit „Stimmt“ vor den beiden „Rückgängig“
+    await page.waitForTimeout(600);
+    await beetZeichnen(page);
+    await page.tippe(PRUEFEN); await page.waitForTimeout(600);
+    await antworte(page, STIMMT);
+    await zurueck(page); await zurueck(page);
+    const p4 = { karte: await page.karte(), ...(await zeichnung(page)), objekte: (await page.garten()).objekte.map((o) => o.typ) };
+    pruefe('RP4 Beet fertig, „Vorschläge prüfen“, „Stimmt“, zweimal „Rückgängig“: erst die Antwort, dann das Beet – die Prüf-Karte bleibt („Vorschlag 1 von 7“), die Zeichnung öffnet sich nicht wieder', !!p4.karte && p4.karte.status === 'Vorschlag 1 von 7' && !p4.objekte.includes('beet') && !p4.objekte.includes('garage') && p4.aktiverTyp === null && !p4.form && !p4.punktZurueck, J(p4));
+  });
+
+  // -----------------------------------------------------------------------
+  // Teile 17 und 18: Ein Doppeltipp auf ein Schild zoomt nicht
+  // -----------------------------------------------------------------------
+  // Der erste Tipp zeigt den Vorschlag – sein Schild rückt dabei als
+  // „Vorschlag 3“ über ihn. Der zweite Tipp traf deshalb die Karte, und sie
+  // zoomte auf das Doppelte. Gemessen wird der Maßstab (Bildpunkte je Meter)
+  // an den Seitenlängen des Grundstücks.
+  const doppeltippAufSchild = async (page) => {
+    await oeffneGarten(page);
+    await page.tippe(PRUEFEN); await page.waitForTimeout(800);
+    await page.messeGrundstueck();
+    const vorher = page.pxJeMeter;
+    const s = (await page.schilder()).find((x) => x.text === '3');
+    if (!s) throw new Error('Kein Schild „3“ auf der Karte');
+    if (page.handy) { await page.touchscreen.tap(s.x, s.y); await page.waitForTimeout(110); await page.touchscreen.tap(s.x, s.y); }
+    else await page.mouse.dblclick(s.x, s.y);
+    await page.waitForTimeout(1000);
+    await page.messeGrundstueck();
+    return { vorher: +vorher.toFixed(2), nachher: +page.pxJeMeter.toFixed(2), karte: ((await page.karte()) || {}).nummer || null };
+  };
+  await teil(17, 'Ein Doppelklick auf ein Schild zoomt die Karte nicht (Desktop)', {}, async (page) => {
+    const r = await doppeltippAufSchild(page);
+    pruefe('DS1 Ein Doppelklick auf das Schild „3“: Die Prüf-Karte zeigt Vorschlag 3 – und die Karte zoomt nicht (Maßstab gleich)', r.karte === 'Vorschlag 3' && Math.abs(r.nachher / r.vorher - 1) < 0.02, J(r));
+  });
+  await teil(18, 'Ein Doppeltipp auf ein Schild zoomt die Karte nicht (iPhone 13)', { ...devices['iPhone 13'] }, async (page) => {
+    const r = await doppeltippAufSchild(page);
+    pruefe('DS2 Am iPhone ein Doppeltipp auf das Schild „3“: Vorschlag 3 – die Karte zoomt nicht (Maßstab gleich)', r.karte === 'Vorschlag 3' && Math.abs(r.nachher / r.vorher - 1) < 0.02, J(r));
+  });
+
+  // -----------------------------------------------------------------------
+  // Teile 19 und 20: Schilder am Bildrand, nach dem Drehen des Handys
+  // (iPhone SE und iPhone 13)
+  // -----------------------------------------------------------------------
+  // Eine Hecke an der Ostgrenze und ein Nachbarbaum in der Nordost-Ecke
+  // (Krone 6 m, Mitte 1,5 m östlich und 1 m nördlich der Ecke). Ihre
+  // Schilder sind breiter als sie selbst: Die Karte muss mit der Breite des
+  // Schilds rechnen, sonst ragte es aus dem Bild oder läge unter der
+  // Flächenbilanz. Dazu ein Nachbarbaum weit im Westen (Krone 28 m, wie in
+  // Teil 7): Die Karte rückt ihn herein – und nach dem Drehen des Handys
+  // (main.js passt das Grundstück dann neu ein und höbe das Hereinrücken
+  // auf) rückt sie ihn wieder herein, samt Schild.
+  const randVorschlaege = () => [
+    vor('v-ost', 1, 0.8, ['innen'], { typ: 'hecke', art: 'linie', coords: [lngLat([39, 4.5]), lngLat([39, 21.5])], hoehe: 1.4, breite: 1.5, herkunft: H }),
+    baumV('v-ecke', 2, 41.5, 31, 3, { typ: 'nachbarbaum', merkmale: ['nachbar'], sicherheit: 0.7, hoehe: 9 }),
+    baumV('v-weit', 3, -13, 15, 14, { typ: 'nachbarbaum', merkmale: ['nachbar'], sicherheit: 0.7, hoehe: 12.5 }),
+  ];
+  // Wo steht die Krone des Nachbarbaums weit im Westen auf dem Bildschirm –
+  // ganz im Bild, über der Leiste und unter der Flächenbilanz? Und steht sein
+  // Schild bei ihr (seine Mitte über der Krone)?
+  const weitImBild = async (page) => {
+    await page.messeGrundstueck();
+    const [cx, cy] = page.px(-13, 15);
+    const r = 14 * page.pxJeMeter;
+    const rand = await page.evaluate(() => ({ b: window.innerWidth, leiste: document.getElementById('ed-toolbar').getBoundingClientRect().top, bilanz: document.getElementById('bilanz').getBoundingClientRect().bottom }));
+    const schild = await page.schildFrei();
+    const krone = { l: Math.round(cx - r), r: Math.round(cx + r), o: Math.round(cy - r), u: Math.round(cy + r) };
+    const mitteSchild = (schild.l + schild.r) / 2;
+    return { imBild: krone.l >= 0 && krone.r <= rand.b && krone.o >= rand.bilanz && krone.u <= rand.leiste, beiDerKrone: mitteSchild >= krone.l && mitteSchild <= krone.r, krone, rand, schild };
+  };
+  const randUndDrehen = async (page, name) => {
+    await oeffneGarten(page, [vorschlagGarten(randVorschlaege())]);
+    await page.tippe(PRUEFEN); await page.waitForTimeout(1000);
+    const hecke = await page.schildFrei();
+    await antworte(page, GIBT_ES_NICHT); await page.waitForTimeout(800);
+    const ecke = await page.schildFrei();
+    const karte = ((await page.karte()) || {}).nummer || null;
+    await page.screenshot({ path: `v${name}-schild-ecke.png` });
+    await antworte(page, UEBERSPRINGEN); await page.waitForTimeout(800);
+    const weitKarte = ((await page.karte()) || {}).nummer || null;
+    const weit = await weitImBild(page);
+    const vp = page.viewportSize();
+    await page.setViewportSize({ width: vp.height, height: vp.width }); await page.waitForTimeout(1200);
+    const quer = await page.schildFrei();
+    await page.setViewportSize(vp); await page.waitForTimeout(1200);
+    const wieder = await weitImBild(page);
+    await page.screenshot({ path: `v${name}-schild-gedreht.png` });
+    return { hecke, ecke, karte, weitKarte, weit, quer, wieder };
+  };
+  for (const [nr, geraet, name] of [[19, 'iPhone SE', 'iPhone SE'], [20, 'iPhone 13', 'iPhone 13']]) {
+    await teil(nr, `Schilder am Bildrand und nach dem Drehen (${name})`, { ...devices[geraet] }, async (page) => {
+      const r = await randUndDrehen(page, nr);
+      pruefe(`SR1 ${name}: „Vorschlag 1“ über einer Hecke an der Ostgrenze steht ganz im Bild, frei – nicht halb aus dem Bild`, r.hecke.frei && r.hecke.text === 'Vorschlag 1', J(r.hecke));
+      pruefe(`SR2 ${name}: „Vorschlag 2“ über einem Nachbarbaum in der Nordost-Ecke steht ganz im Bild, frei – nicht hinter der Flächenbilanz`, r.karte === 'Vorschlag 2' && r.ecke.frei && r.ecke.text === 'Vorschlag 2', J(r.ecke));
+      pruefe(`SR3 ${name}: „Vorschlag 3“, ein Nachbarbaum weit im Westen (Krone 28 m): Die Karte rückt ihn herein – Krone und Schild frei im Bild`, r.weitKarte === 'Vorschlag 3' && r.weit.imBild && r.weit.beiDerKrone && r.weit.schild.frei && r.weit.schild.text === 'Vorschlag 3', J(r.weit));
+      pruefe(`SR4 ${name}: … quer gedreht und wieder hochkant: Die Karte rückt ihn nach dem Einpassen wieder herein – Krone und Schild frei im Bild, das Schild bei ihr`, r.wieder.imBild && r.wieder.beiDerKrone && r.wieder.schild.frei && r.wieder.schild.text === 'Vorschlag 3', J(r.wieder));
+      // Quer: Am iPhone 13 steht das Schild auch dort frei. Am kleinsten
+      // iPhone (568 × 320) bleibt quer über der hohen Leiste und unter der
+      // Flächenbilanz kaum ein Streifen frei – noch offen, wie die Höhe der
+      // Leiste im Querformat (kommt mit der Überarbeitung der
+      // Handy-Bedienung).
+      if (geraet === 'iPhone SE') {
+        if (!r.quer.frei) console.log(`HINWEIS (offen) iPhone SE quer: Das Schild „${r.quer.text}“ steht nicht frei (l ${r.quer.l}, o ${r.quer.o}) – über der hohen Leiste bleibt quer kaum Platz (kommt mit der Überarbeitung der Handy-Bedienung).`);
+      } else {
+        pruefe(`SR5 ${name}: quer gedreht steht das Schild „Vorschlag 3“ frei`, r.quer.frei && r.quer.text === 'Vorschlag 3', J(r.quer));
+      }
+    });
+  }
+
+  // -----------------------------------------------------------------------
+  // Teil 21: Die Suche scheitert, während die Prüf-Karte offen ist (Desktop)
+  // -----------------------------------------------------------------------
+  // „Vorschläge prüfen“ lässt sich auch während einer Suche öffnen. Scheitert
+  // die Suche dann, ist die Leiste verborgen – die Meldung kommt, sobald die
+  // Prüfung endet (vorher sah man sie nie).
+  await teil(21, 'Die Suche scheitert, während die Prüf-Karte offen ist: Die Meldung kommt nach „Später“ (Desktop)', {}, async (page) => {
+    await sucheEinrichten(page, { hoehen: 'aus' });
+    await oeffneGarten(page);
+    page.kat.warten = 2000;
+    await ergaenze(page); await page.waitForTimeout(300);
+    await page.tippe(PRUEFEN); await page.waitForTimeout(500);
+    const waehrend = ((await page.karte()) || {}).nummer || null;
+    await page.warteAufSuche(); await page.waitForTimeout(300);
+    const danach = ((await page.karte()) || {}).nummer || null;
+    await antworte(page, SPAETER);
+    const p1 = { waehrend, danach, hinweis: await page.hinweis() };
+    pruefe('SP1 Höhenmodell nicht erreichbar, während die Prüf-Karte offen ist: Sie bleibt, bis man „Später“ tippt – dann sagt die Leiste „Das Höhenmodell ist gerade nicht erreichbar – bitte später noch einmal.“', p1.waehrend === 'Vorschlag 1' && p1.danach === 'Vorschlag 1' && p1.hinweis === V.LEISTE.hoehenNichtErreichbarErgaenzen, J(p1));
+    page.kat.aus = true;
+    await ergaenze(page); await page.waitForTimeout(300);
+    await page.tippe(PRUEFEN); await page.waitForTimeout(500);
+    await page.warteAufSuche(); await page.waitForTimeout(300);
+    await antworte(page, SPAETER);
+    const h2 = await page.hinweis();
+    pruefe('SP2 … ebenso, wenn das Kataster nicht erreichbar ist: „Das Kataster ist gerade nicht erreichbar – bitte später noch einmal.“', h2 === V.LEISTE.katasterNichtErreichbarErgaenzen, h2);
+    // (Die App meldet den Fehler des Katasters auch in der Konsole – das
+    // gehört hier zum Ablauf.)
+    page.fehler = page.fehler.filter((f) => !/Failed to fetch/.test(f));
+  });
+
+  // -----------------------------------------------------------------------
+  // Teil 22: Neuladen mitten in „Ändern“ (Desktop)
+  // -----------------------------------------------------------------------
+  // Während „Ändern“ wird schon gespeichert – so, wie „Fertig“ es
+  // hinterließe: Ein Vorschlag, auf den das Objekt gezogen wurde, ist dann
+  // nicht mehr offen. (Vorher blieb er nach dem Neuladen offen, und „Stimmt“
+  // darauf legte einen zweiten Baum an dieselbe Stelle.)
+  await teil(22, 'Neuladen mitten in „Ändern“: Der Vorschlag, auf den das Objekt gezogen wurde, ist nicht mehr offen (Desktop)', {}, async (page) => {
+    await oeffneGarten(page);
+    await page.tippe(PRUEFEN); await page.waitForTimeout(500);
+    await antworte(page, UEBERSPRINGEN); // Vorschlag 2: der Baum
+    await page.messeGrundstueck();
+    await antworte(page, AENDERN);
+    const pille = (await page.griffe()).find((g) => g.verschieben);
+    if (!pille) throw new Error('Der Baum hat keine Pille zum Verschieben');
+    await page.ziehe([pille.x, pille.y], page.px(24, 9)); // auf Vorschlag 7, den kleinen Baum
+    await page.reload(); await page.waitForTimeout(1200);
+    const g = await page.garten();
+    const baeume = g.objekte.filter((o) => o.typ === 'baum').map((o) => meter(o.center).map((z) => +z.toFixed(1)));
+    pruefe('AN1 „Ändern“ auf den Baum Nr. 2, auf den Vorschlag 7 gezogen, dann die Seite neu geladen (statt „Fertig“): Vorschlag 7 ist nicht mehr offen – wie nach „Fertig“; die Antwort „geaendert“ ist gemerkt, ein einziger Baum steht dort', !g.vorschlaege.offen.some((v) => v.id === 'v-kegel') && g.vorschlaege.erledigt.some((e) => e.typ === 'baum' && e.antwort === 'geaendert') && baeume.length === 1 && Math.hypot(baeume[0][0] - 24, baeume[0][1] - 9) < 1, J({ offen: g.vorschlaege.offen.map((v) => v.rang), erledigt: g.vorschlaege.erledigt.map((e) => e.typ + ':' + e.antwort), baeume }));
+  });
+
+  // -----------------------------------------------------------------------
+  // Teil 23: Ein Höhenbild ohne eine einzige Höhe (Desktop)
+  // -----------------------------------------------------------------------
+  // Schickt der Dienst ein ganz durchsichtiges Bild (etwa eine Lücke im
+  // Datenbestand), hat die Suche nichts gesehen. Das gilt wie „nicht
+  // erreichbar“: Die offenen Vorschläge bleiben (vorher ersetzte eine leere
+  // Liste sie, und die Leiste sagte „Nichts Neues gefunden …“).
+  await teil(23, 'Suche: Höhenbild ohne Daten – wie „nicht erreichbar“, die offenen Vorschläge bleiben (Desktop)', {}, async (page) => {
+    const { dienst } = await sucheEinrichten(page, { hoehen: 'leer' });
+    await oeffneGarten(page, [vorschlagGarten(), suchGarten()]);
+    const vorher = await roh(page, 'g-probe');
+    await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(400);
+    const p1 = { hinweis: await page.hinweis(), gleich: (await roh(page, 'g-probe')) === vorher, knopf: await page.zeile('ed-pruefen'), bilanz: await page.zeile('bilanz-vorschlaege'), bilder: dienst.zahl('karte-fein') };
+    pruefe('HL1 „Automatisch ergänzen“, das Höhenbild ist ganz durchsichtig: „Das Höhenmodell ist gerade nicht erreichbar – bitte später noch einmal.“ – die 7 offenen Vorschläge bleiben („Vorschläge prüfen (7)“, „Nicht mitgezählt: 7 offene Vorschläge“), im Garten ändert sich nichts', p1.hinweis === V.LEISTE.hoehenNichtErreichbarErgaenzen && p1.gleich && p1.knopf === V.KNOEPFE.pruefen(7) && p1.bilanz === V.bilanzZeile(7) && p1.bilder >= 1, J(p1));
+    await page.tippe('#ed-close'); await page.waitForTimeout(500);
+    await oeffneAusListe(page, 'Suchgarten');
+    await page.tippe('#ed-auto'); await page.warteAufSuche(); await page.waitForTimeout(400);
+    const g2 = await page.garten('g-suche');
+    const p2 = { hinweis: await page.hinweis(), objekte: g2.objekte.map((o) => o.typ), vorschlaege: 'vorschlaege' in g2, karte: await page.karte() };
+    pruefe('HL2 … „Automatisch erfassen“ im leeren Garten: Das Haus kommt, die Leiste sagt „1 Gebäude aus dem Kataster übernommen. Das Höhenmodell ist gerade nicht erreichbar – später „Automatisch ergänzen“.“ – keine Prüf-Karte, keine Vorschläge', p2.hinweis === V.LEISTE.hoehenNichtErreichbar(1) && J(p2.objekte) === J(['haus']) && !p2.vorschlaege && p2.karte === null, J(p2));
+  });
+
+  // -----------------------------------------------------------------------
+  // Teil 24: Das Kataster antwortet mit Status 200, aber ohne Liste von
+  // Gebäuden (Desktop)
+  // -----------------------------------------------------------------------
+  // Eine Fehlermeldung des Dienstes mit Status 200 (ows:ExceptionReport) oder
+  // eine HTML-Seite galt vorher als „keine Gebäude“ – dann hielt die Suche im
+  // Höhenmodell das Wohnhaus für einen Baum (sicher, in Runde 1). Jetzt gilt
+  // sie wie „nicht erreichbar“: Das Höhenmodell wird gar nicht gefragt.
+  const KATASTER_FEHLER_200 =
+    '<?xml version="1.0" encoding="UTF-8"?><ows:ExceptionReport xmlns:ows="http://www.opengis.net/ows/1.1" version="2.0.0">' +
+    '<ows:Exception exceptionCode="NoApplicableCode"><ows:ExceptionText>Interner Fehler</ows:ExceptionText></ows:Exception></ows:ExceptionReport>';
+  const KATASTER_HTML_200 = '<!DOCTYPE html><html><head><title>Wartung</title></head><body><p>Der Dienst wird gerade gewartet.</p></body></html>';
+  await teil(24, 'Suche: Das Kataster antwortet mit Status 200, aber ohne Liste von Gebäuden – wie „nicht erreichbar“ (Desktop)', {}, async (page) => {
+    const { dienst } = await sucheEinrichten(page);
+    page.kat.antwort = () => KATASTER_FEHLER_200;
+    await oeffneGarten(page, [suchGarten(), vorschlagGarten()], 'Suchgarten');
+    const vorher1 = await roh(page, 'g-suche');
+    await page.tippe('#ed-auto'); await page.warteAufSuche(); await page.waitForTimeout(400);
+    const p1 = { hinweis: await page.hinweis(), hoehen: dienst.anfragen, gleich: (await roh(page, 'g-suche')) === vorher1, karte: await page.karte() };
+    pruefe('KF1 „Automatisch erfassen“, das Kataster schickt eine Fehlermeldung mit Status 200: „Automatische Erfassung nicht möglich (Dienst nicht erreichbar).“ – das Höhenmodell wird nicht gefragt, nichts gespeichert, keine Prüf-Karte (kein Wohnhaus als Baum)', p1.hinweis === V.LEISTE.katasterNichtErreichbar && p1.hoehen === 0 && p1.gleich && p1.karte === null, J(p1));
+    page.kat.antwort = () => KATASTER_HTML_200;
+    await page.tippe('#ed-close'); await page.waitForTimeout(500);
+    await oeffneAusListe(page, 'Probegarten');
+    const vorher2 = await roh(page, 'g-probe');
+    await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(400);
+    const p2 = { hinweis: await page.hinweis(), hoehen: dienst.anfragen, gleich: (await roh(page, 'g-probe')) === vorher2 };
+    pruefe('KF2 … „Automatisch ergänzen“, das Kataster schickt eine HTML-Seite mit Status 200: „Das Kataster ist gerade nicht erreichbar – bitte später noch einmal.“ – kein Höhenmodell, im Garten ändert sich nichts', p2.hinweis === V.LEISTE.katasterNichtErreichbarErgaenzen && p2.hoehen === 0 && p2.gleich, J(p2));
+    // (Die App meldet die unbrauchbare Antwort auch in der Konsole – das
+    // gehört hier zum Ablauf.)
+    page.fehler = page.fehler.filter((f) => !/keine Liste von Gebäuden/.test(f));
+  });
+
+  // -----------------------------------------------------------------------
+  // Teil 25: „Meine Gärten“ – ein Garten nur mit offenen Vorschlägen
+  // (Desktop)
+  // -----------------------------------------------------------------------
+  // Kennt das Kataster kein Gebäude und findet das Höhenmodell etwas, wird
+  // der Garten mit seinen Vorschlägen gespeichert, ohne ein Objekt. In der
+  // Liste stand er als „noch leer“ – jetzt „7 Vorschläge offen“.
+  await teil(25, '„Meine Gärten“: ein Garten ohne Objekte, aber mit offenen Vorschlägen (Desktop)', {}, async (page) => {
+    await saeen(page, [vorschlagGarten(SIEBEN(), { objekte: [] }), suchGarten()]);
+    await page.goto(URL_APP); await page.waitForTimeout(1200);
+    const liste = await page.evaluate(() => [...document.querySelectorAll('.garten')].map((g) => ({ name: g.querySelector('.garten__name').textContent, info: g.querySelector('.garten__info').textContent })));
+    const probe = liste.find((x) => x.name === 'Probegarten');
+    const leer = liste.find((x) => x.name === 'Suchgarten');
+    pruefe('MG1 In „Meine Gärten“ steht ein Garten ohne Objekte, aber mit 7 offenen Vorschlägen als „… · 7 Vorschläge offen · …“ (nicht „noch leer“); ein Garten ohne beides bleibt „noch leer“', !!probe && probe.info.includes(' · ' + V.listenZeile(7) + ' · ') && !probe.info.includes('noch leer') && !!leer && leer.info.includes('noch leer'), J(liste));
+  });
+
+  // -----------------------------------------------------------------------
+  // Teil 26: „Automatisch ergänzen“ – ein offener Nachbarbaum bleibt offen
+  // (Desktop)
+  // -----------------------------------------------------------------------
+  // Der Nachbarbaum der Szene (Stamm 4 m jenseits der Südgrenze, Krone gut
+  // 4,7 m) wartet als offener Vorschlag. Im Plan steht ein Baum unter seiner
+  // Krone – einmal übernommen (aus dem Höhenmodell), einmal von Hand
+  // gezeichnet. Beide halten ihn nicht fern: Er bleibt offen – beim Zeichnen
+  // und bei „Automatisch ergänzen“ (vorher verschwand er still, und die
+  // Leiste sagte womöglich „Nichts Neues gefunden – alles ist schon im Plan
+  // oder geprüft.“).
+  await teil(26, '„Automatisch ergänzen“: Ein offener Nachbarbaum bleibt offen – neben einem übernommenen und unter einem selbst gezeichneten Baum (Desktop)', {}, async (page) => {
+    await sucheEinrichten(page);
+    const hausSzene = { id: 'haus', typ: 'haus', art: 'flaeche', coords: ring(4, 17, 15, 26), herkunft: { quelle: 'kataster', stand: '2024-10-15', kennung: 'DENWTEST0000HAUS', art: 'Wohngebäude' } };
+    const nachbarOffen = () => baumV('v-nb', 5, 30, -4, 4.75, { typ: 'nachbarbaum', merkmale: ['nachbar'], sicherheit: 0.7, hoehe: 9 });
+    const uebernommen = { id: 'b-ueb', typ: 'baum', art: 'kreis', center: lngLat([30, 0]), radius: 3, hoehe: 7, herkunft: H };
+    const gA = suchGarten({ id: 'g-nb-a', name: 'Nachbargarten A', objekte: [hausSzene, uebernommen], vorschlaege: { stand: '2024-06-29', genau: 'fein', offen: [nachbarOffen()], erledigt: [{ typ: 'baum', ort: lngLat([30, 0]), antwort: 'stimmt', stand: '2024-06-29' }] } });
+    const gB = suchGarten({ id: 'g-nb-b', name: 'Nachbargarten B', objekte: [kopie(hausSzene)], vorschlaege: { stand: '2024-06-29', genau: 'fein', offen: [nachbarOffen()], erledigt: [] } });
+    const nachbarDa = (g) => !!g && !!g.vorschlaege && g.vorschlaege.offen.some((v) => v.objekt.typ === 'nachbarbaum' && Math.hypot(meter(v.objekt.center)[0] - 30, meter(v.objekt.center)[1] + 4) < 1.5);
+    await oeffneGarten(page, [gA, gB], 'Nachbargarten A');
+    await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(600);
+    const a = await page.garten('g-nb-a');
+    pruefe('NO1 Ein übernommener eigener Baum (Mitte in der Krone des Nachbarbaums): „Automatisch ergänzen“ findet den Nachbarbaum wieder – er bleibt offen', nachbarDa(a), J(a.vorschlaege.offen.map((v) => v.objekt.typ + '@' + meter(v.objekt.center || v.objekt.coords[0]).map((z) => z.toFixed(1)))));
+    // (Die Prüfung hat von selbst begonnen – erst „Später“, dann „Schließen“.)
+    if (await page.karte()) await antworte(page, SPAETER);
+    await page.tippe('#ed-close'); await page.waitForTimeout(500);
+    await oeffneAusListe(page, 'Nachbargarten B');
+    await page.messeGrundstueck();
+    await page.tippe('.chip[data-typ="baum"]'); await page.waitForTimeout(200);
+    await page.tippeMeter(30, 0.5); await page.waitForTimeout(500);
+    await page.tippe('#ed-confirm'); await page.waitForTimeout(500);
+    const b1 = await page.garten('g-nb-b');
+    pruefe('NO2 Ein kleiner eigener Baum, von Hand unter die hereinragende Krone gesetzt (4,5 m von ihrem Stamm): Der Nachbarbaum bleibt offen – „Vorschläge prüfen (1)“', b1.objekte.some((o) => o.typ === 'baum') && nachbarDa(b1) && (await page.zeile('ed-pruefen')) === V.KNOEPFE.pruefen(1), J({ objekte: b1.objekte.map((o) => o.typ), offen: b1.vorschlaege.offen.map((v) => v.objekt.typ) }));
+    await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(600);
+    const b2 = await page.garten('g-nb-b');
+    pruefe('NO3 … und nach „Automatisch ergänzen“ ist er weiter offen', nachbarDa(b2), J(b2.vorschlaege.offen.map((v) => v.objekt.typ)));
+  });
+
+  // -----------------------------------------------------------------------
+  // Teil 27: „Vorschlag 4 von 6“ – die Zahl hinter „von“ bleibt (Desktop)
+  // -----------------------------------------------------------------------
+  // Wird zuerst der Vorschlag mit der höchsten Nummer beantwortet (ein Tipp
+  // auf sein Schild), bleibt „von 6“ stehen – vorher folgte auf „Vorschlag 6
+  // von 6“ ein „Vorschlag 4 von 5“. Der Garten merkt sich dafür, wie viele
+  // die Suche brachte („gesamt“).
+  await teil(27, 'Statuszeile: „von 6“ bleibt, auch wenn zuerst der letzte Vorschlag beantwortet ist (Desktop)', {}, async (page) => {
+    await sucheEinrichten(page);
+    await oeffneGarten(page, [suchGarten()], 'Suchgarten');
+    await page.tippe('#ed-auto'); await page.warteAufSuche(); await page.waitForTimeout(800);
+    await antworte(page, ALLE); await page.waitForTimeout(400);
+    const k4 = await page.karte();
+    const s6 = (await page.schilder()).find((x) => x.text === '6');
+    if (!s6) throw new Error('Kein Schild „6“ auf der Karte');
+    await page.tippeAuf(s6.x, s6.y); await page.waitForTimeout(700);
+    const k6 = await page.karte();
+    await antworte(page, GIBT_ES_NICHT);
+    const k6b = await page.karte();
+    await antworte(page, GIBT_ES_NICHT);
+    const k4b = await page.karte();
+    const g = await page.garten('g-suche');
+    pruefe('VZ1 Nach „Alle 3 übernehmen“ (Runde 2: Nr. 4 bis 6) ein Tipp auf Schild „6“, „Gibt es nicht“: „Verworfen · Vorschlag 6 von 6“ – dann „Gibt es nicht“ auf Nr. 4: „Verworfen · Vorschlag 4 von 6“ (nicht „von 5“); der Garten merkt sich „gesamt“ 6', !!k4 && k4.nummer === 'Vorschlag 4' && !!k6 && k6.nummer === 'Vorschlag 6' && !!k6b && k6b.status === 'Verworfen · Vorschlag 6 von 6' && k6b.nummer === 'Vorschlag 4' && !!k4b && k4b.status === 'Verworfen · Vorschlag 4 von 6' && g.vorschlaege.gesamt === 6, J({ k4: k4 && k4.status, k6: k6 && k6.nummer, k6b: k6b && k6b.status, k4b: k4b && k4b.status, gesamt: g.vorschlaege.gesamt }));
+  });
+
+  // -----------------------------------------------------------------------
+  // Teil 28: Der Fokus folgt der Prüf-Karte (Desktop, Tastatur)
+  // -----------------------------------------------------------------------
+  // Wer mit der Tastatur (oder einem Vorlese-Programm) prüft, landet beim
+  // Öffnen in der Prüf-Karte, bei „Ändern“ auf „Fertig“ und nach „Später“
+  // auf „Vorschläge prüfen“ – vorher lag der Fokus jedes Mal auf der Seite
+  // selbst, und Tab ging zuerst in die Karte.
+  await teil(28, 'Der Fokus folgt der Prüf-Karte – mit der Tastatur (Desktop)', {}, async (page) => {
+    await oeffneGarten(page);
+    const fokus = () => page.evaluate(() => { const a = document.activeElement; return a ? (a.id || a.tagName) : null; });
+    await page.focus(PRUEFEN); await page.keyboard.press('Enter'); await page.waitForTimeout(600);
+    const f1 = await fokus();
+    await page.keyboard.press('Tab');
+    const f2 = await fokus();
+    pruefe('FK1 Enter auf „Vorschläge prüfen“: Der Fokus liegt in der Prüf-Karte (auf „Vorschlag 1“), der nächste Tab geht zu „Später“', f1 === 'pk-nummer' && f2 === 'pk-spaeter', J({ f1, f2 }));
+    await page.focus(UEBERSPRINGEN); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+    await page.focus(AENDERN); await page.keyboard.press('Enter'); await page.waitForTimeout(600);
+    const f3 = await fokus();
+    await page.keyboard.press('Enter'); await page.waitForTimeout(700);
+    const f4 = await fokus();
+    const k4 = await page.karte();
+    pruefe('FK2 Enter auf „Ändern“: Der Fokus liegt auf „Fertig“ – Enter darauf übernimmt, und der Fokus ist wieder in der Prüf-Karte (beim nächsten Vorschlag)', f3 === 'ed-confirm' && f4 === 'pk-nummer' && !!k4 && k4.status === 'Übernommen · Vorschlag 2 von 7', J({ f3, f4, k4: k4 && k4.status }));
+    await page.focus(SPAETER); await page.keyboard.press('Enter'); await page.waitForTimeout(600);
+    const f5 = await fokus();
+    pruefe('FK3 Enter auf „Später“: Der Fokus liegt auf „Vorschläge prüfen (6)“', f5 === 'ed-pruefen' && (await page.zeile('ed-pruefen')) === V.KNOEPFE.pruefen(6), J({ f5 }));
+  });
+
+  // -----------------------------------------------------------------------
+  // Teil 29: „Später“ trifft auch ein Tipp knapp daneben (iPhone SE)
+  // -----------------------------------------------------------------------
+  // Der Knopf ist klein (gut 20 Bildpunkte hoch). Ein unsichtbarer Rand
+  // darüber (bis an die Oberkante der Leiste) und darunter zählt beim
+  // Antippen mit – ohne die Zeile höher zu machen.
+  await teil(29, '„Später“ trifft auch ein Tipp knapp darüber oder darunter (iPhone SE)', { ...devices['iPhone SE'] }, async (page) => {
+    await oeffneGarten(page, [vorschlagGarten(handyVorschlaege())]);
+    await page.tippe(PRUEFEN); await page.waitForTimeout(600);
+    const treffer = await page.evaluate(() => {
+      const k = document.getElementById('pk-spaeter').getBoundingClientRect();
+      const leiste = document.getElementById('ed-toolbar').getBoundingClientRect();
+      const x = k.left + k.width / 2;
+      const wer = (y) => { const e = document.elementFromPoint(x, y); return e ? (e.closest('#pk-spaeter') ? 'pk-spaeter' : e.id || e.className) : null; };
+      return { hoehe: Math.round(k.height), darueber: wer(k.top - 6), darunter: wer(k.bottom + 4), leisteOben: Math.round(leiste.top), knopfOben: Math.round(k.top) };
+    });
+    pruefe('ST1 iPhone SE: Ein Tipp 6 Bildpunkte über „Später“ und einer 4 Bildpunkte darunter treffen „Später“ (der Knopf selbst ist gut 20 Bildpunkte hoch)', treffer.darueber === 'pk-spaeter' && treffer.darunter === 'pk-spaeter', J(treffer));
+    await page.touchscreen.tap(...(await page.evaluate(() => { const k = document.getElementById('pk-spaeter').getBoundingClientRect(); return [k.left + k.width / 2, k.top - 6]; })));
+    await page.waitForTimeout(600);
+    pruefe('ST2 … und der Tipp dorthin beendet die Prüfung wie „Später“', (await page.karte()) === null && (await page.hinweis()) === V.LEISTE.offen(6), await page.hinweis());
+    const m = await misseHandy(page);
+    pruefe('ST3 … dabei ragt nichts aus der Prüf-Karte heraus (der Rand reicht seitlich nicht über den Knopf)', !m.ueberlauf, J({ ueberlauf: m.ueberlauf }));
   });
 
   const bad = ergebnisse.filter((e) => !e.ok);

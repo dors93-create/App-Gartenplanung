@@ -1433,6 +1433,58 @@ const funde = (e) => `${e.baeume.filter((b) => !hat(b, "nachbar")).length} eigen
 }
 
 // -------------------------------------------------------------------------
+// Rechenzeit großer Grundstücke: Sie wächst mit der Fläche, nicht mit
+// Fläche mal Fläche
+// -------------------------------------------------------------------------
+// Das echte Bild A (102 m × 102 m) 3 × 3-mal aneinandergelegt – 306 m je
+// Seite, mit seinen Gebäuden an jeder Stelle, das Grundstück ist der Rahmen
+// ohne 15 m Rand. Neunmal die Fläche braucht etwa die neunfache Zeit
+// (gemessen: das 10-Fache), nicht die achtzigfache: Vorher öffnete die
+// Suche nach Gartenhäusern für jeden Fleck das ganze Gitter (gemessen: das
+// 82-Fache), und die Seite stand bei so einem Grundstück fast 20 Sekunden
+// still (Fund der Prüfung von Schritt 2). Die Grenze, das 30-Fache, lässt
+// nach beiden Seiten viel Luft. Verglichen wird mit Bild A allein im selben
+// Lauf – so hängt es kaum am Rechner; es zählt je der schnellere von zwei
+// Läufen (eine kurze Last nebenher stört dann nicht). Die Funde bleiben
+// dieselben wie vorher (gezählt mit der alten Rechnung: 607 Bäume, 15
+// Hecken, 28 Gartenhäuser).
+{
+  const info = JSON.parse(fs.readFileSync(new URL("A_coesfeld_block.json", HOEHEN), "utf-8")).rahmen;
+  const bild = await H.pngZuRgba(new Uint8Array(fs.readFileSync(new URL("A_coesfeld_block.png", HOEHEN))));
+  const seite = info.ost - info.west;
+  const gekachelt = (n) => {
+    const breite = bild.breite * n, hoehe = bild.hoehe * n;
+    const rgba = new Uint8ClampedArray(breite * hoehe * 4);
+    for (let ty = 0; ty < n; ty++) for (let tx = 0; tx < n; tx++)
+      for (let y = 0; y < bild.hoehe; y++)
+        rgba.set(bild.rgba.subarray(4 * y * bild.breite, 4 * (y + 1) * bild.breite), 4 * ((ty * bild.hoehe + y) * breite + tx * bild.breite));
+    const rahmen = { west: info.west, nord: info.nord, ost: info.west + n * seite, sued: info.nord - n * seite };
+    const gitter = H.gitterAusBild({ breite, hoehe, rgba }, H.mitGroesse(rahmen));
+    const gebaeude = [];
+    for (let ty = 0; ty < n; ty++) for (let tx = 0; tx < n; tx++)
+      for (const ring of GEBAEUDE) gebaeude.push(ring.map(([x, y]) => [x + tx * seite, y - ty * seite]));
+    const g = 15;
+    const grund = [[rahmen.west + g, rahmen.sued + g], [rahmen.ost - g, rahmen.sued + g], [rahmen.ost - g, rahmen.nord - g], [rahmen.west + g, rahmen.nord - g], [rahmen.west + g, rahmen.sued + g]];
+    return { gitter, grundstueck: [grund], gebaeude };
+  };
+  const schnellster = (eingabe) => {
+    let best = Infinity, erg = null;
+    for (let i = 0; i < 2; i++) {
+      const t0 = performance.now();
+      erg = E.erkenne(eingabe);
+      best = Math.min(best, performance.now() - t0);
+    }
+    return { ms: best, erg };
+  };
+  const eins = schnellster(gekachelt(1));
+  const neun = schnellster(gekachelt(3));
+  alleErgebnisse.push(neun.erg);
+  const faktor = neun.ms / eins.ms;
+  pruefe("Rechenzeit: Bild A 3 × 3-mal aneinandergelegt (306 m je Seite, 612 × 612 Zellen) braucht höchstens das 30-Fache von Bild A allein (neunmal die Fläche) – die Zeit wächst mit der Fläche, nicht mit Fläche mal Fläche", faktor <= 30, `Bild A ${eins.ms.toFixed(0)} ms, 3 × 3 ${neun.ms.toFixed(0)} ms – Faktor ${faktor.toFixed(1)}`);
+  pruefe("… dabei dieselben Funde wie mit der alten Rechnung: 607 Bäume, 15 Hecken, 28 Gartenhäuser", neun.erg.baeume.length === 607 && neun.erg.hecken.length === 15 && neun.erg.gartenhaeuser.length === 28, `${neun.erg.baeume.length} Bäume, ${neun.erg.hecken.length} Hecken, ${neun.erg.gartenhaeuser.length} Gartenhäuser`);
+}
+
+// -------------------------------------------------------------------------
 // Kennwörter und Felder – über alle Ergebnisse dieses Tests
 // -------------------------------------------------------------------------
 pruefe("Kennwörter: die festen Listen aus dem Bauplan (Merkmale, Seiten, Hinweise – dazu vier Hinweise für ein leeres Ergebnis)", gleich(E.MERKMALE, { baum: ["nachbar", "an-grenze", "am-haus", "laenglich", "flach", "eckig"], gartenhaus: ["anbau"] }) && gleich(E.SEITEN, ["innen", "grenze", "aussen"]) && gleich(E.HINWEISE, ["grob", "doppelt", "rand-knapp", "luecken", "kein-gitter", "kein-grundstueck", "ausserhalb", "keine-hoehen"]));

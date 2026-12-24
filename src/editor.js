@@ -475,6 +475,10 @@ export function initEditor(map, optionen = {}) {
   let sperreNr = 0; // laufende Nummer der Start-Sperre (ältere gelten nicht mehr)
   let zoomGesperrt = false; // Start-Sperre: Doppelklick-Zoom noch aus?
   let letzteSetzung = -Infinity; // wann zuletzt ein Punkt oder Baum gesetzt wurde
+  // Wann zuletzt ein Vorschlag auf der Karte angetippt wurde (sein Schild
+  // oder seine Fläche) – ein Doppeltipp darauf zoomt die Karte nicht (siehe
+  // vorschlagTippMerken).
+  let letzterVorschlagTipp = -Infinity;
   let zoomTimer = null; // schaltet den Doppelklick-Zoom danach wieder ein
   // Der erste Klick eines möglichen Doppelklicks (siehe DOPPELKLICK_MS):
   // { bis, x, y, knopf } – bis wann er wirkt, wo er war (auf dem Bildschirm)
@@ -519,8 +523,14 @@ export function initEditor(map, optionen = {}) {
   // Eine Meldung, die einmal statt des üblichen Hinweistexts erscheint (siehe
   // „aktualisiere“) – z. B. wenn der Rest-Rasen weggefallen ist.
   let einmalHinweis = null;
+  // Endet eine Suche mit einem Fehler, während die Prüf-Karte offen ist (die
+  // Leiste mit dem Hinweis ist dann verborgen), wartet die Meldung hier bis
+  // zum Ende der Prüfung (siehe sucheEnde und pruefungBeenden) – sonst sähe
+  // man sie nie.
+  let hinweisNachPruefung = null;
   // Die Vorschläge des Gartens ({ stand, genau, offen, erledigt }, siehe
-  // gaerten.js) – oder null, wenn in ihm nie gesucht wurde. Sie gehören zum
+  // gaerten.js) – oder null, wenn in ihm noch keine Suche etwas
+  // vorgeschlagen hat (siehe vorschlaegeEintragen). Sie gehören zum
   // Stand für „Rückgängig“ (siehe planAlsText): Jede Antwort ist ein Schritt.
   let vorschlaege = null;
   // Die Prüfung der Vorschläge läuft: { gezeigt, status } – der Vorschlag,
@@ -866,7 +876,7 @@ export function initEditor(map, optionen = {}) {
     objekte = mitAktuellemRestRasen(objekte, parcelGeom);
     if (garten) {
       garten.objekte = objekte;
-      if (vorschlaege) garten.vorschlaege = vorschlaege;
+      if (vorschlaege) garten.vorschlaege = vorschlaegeZumSpeichern();
       else delete garten.vorschlaege;
       if (mitSpeichern) {
         // Klappt das Speichern nicht (Speicher des Browsers voll oder
@@ -891,6 +901,26 @@ export function initEditor(map, optionen = {}) {
 
   // Wie viele Vorschläge sind noch offen?
   const offeneZahl = () => (vorschlaege ? vorschlaege.offen.length : 0);
+
+  // Die Vorschläge, wie sie gespeichert werden. Läuft gerade „Ändern“, so,
+  // wie „Fertig“ sie hinterließe: Was das Objekt inzwischen neu abdeckt (ein
+  // Vorschlag, auf den es gezogen wurde), ist darin schon entfallen (siehe
+  // schliesseAenderung in pruefung.js). Im Editor bleibt das bis zum Ende von
+  // „Ändern“ aufgeschoben – aber wird die Seite vorher neu geladen (am iPhone
+  // lädt Safari Seiten im Hintergrund oft neu), stünde sonst ein Vorschlag
+  // offen, den das Objekt längst abdeckt, und „Stimmt“ darauf legte einen
+  // zweiten Baum an dieselbe Stelle (Fund der Prüfung von Schritt 2). (Fehlt
+  // das Objekt – „Rückgängig“ hat auch „Ändern“ selbst zurückgenommen –,
+  // gilt der Stand, wie er ist.)
+  function vorschlaegeZumSpeichern() {
+    if (!aenderung || !objekte.some((o) => o.id === aenderung.objektId)) return vorschlaege;
+    return schliesseAenderung({
+      objekte,
+      vorschlaegeVorher: aenderung.vorschlaegeVorher,
+      vorschlag: aenderung.vorschlag,
+      objektId: aenderung.objektId,
+    }).vorschlaege;
+  }
 
   // Nach jeder Änderung am Plan aufzurufen. „uebernommen“: Die Änderung kam
   // nicht von Hand, sondern aus einem Vorschlag („Stimmt“, „Alle
@@ -1014,8 +1044,12 @@ export function initEditor(map, optionen = {}) {
     // War die letzte Änderung, dass eine Fläche oder Linie fertig wurde (und
     // ist der Plan seitdem unverändert)? Dann kommt die Zeichnung wieder –
     // mit allen Ecken, zum Weiterzeichnen. So kostet eine zu früh
-    // geschlossene Fläche (siehe ERSTE_ECKE_PX) nur einen Tipp.
-    const oeffnen = zuletztFertig && zuletztFertig.nachher === letzterStand ? zuletztFertig : null;
+    // geschlossene Fläche (siehe ERSTE_ECKE_PX) nur einen Tipp. Nicht aber,
+    // solange die Vorschläge geprüft werden (auch während „Ändern“): Dort
+    // nimmt „Rückgängig“ Antworten zurück – eine Zeichnung unter der
+    // Prüf-Karte bliebe sonst halb offen liegen (Fund der Prüfung von
+    // Schritt 2). Dann nimmt es die Fläche einfach zurück.
+    const oeffnen = !pruefung && zuletztFertig && zuletztFertig.nachher === letzterStand ? zuletztFertig : null;
     const stand = verlauf.zurueck(letzterStand);
     if (stand === null) return;
     stelleHer(stand, oeffnen ? null : "Die letzte Änderung ist zurückgenommen.", "rueckgaengig");
@@ -1406,10 +1440,12 @@ export function initEditor(map, optionen = {}) {
   //     eines Rechtecks, die erste Ecke einer Fläche noch einmal): Ein
   //     Doppeltipp darauf soll die Karte ebenso wenig zoomen (siehe
   //     DOPPELKLICK_MS). Danach schaltet ein Zeitgeber den Zoom wieder ein.
+  //   - und kurz nach einem Tipp auf einen Vorschlag während der Prüfung
+  //     (siehe vorschlagTippMerken).
   // Wird nach jedem Wechsel des Werkzeugs aufgerufen (siehe aktualisiere).
   function doppeltippZoomAnpassen() {
     clearTimeout(zoomTimer);
-    const nochKurz = letzteSetzung + DOPPELKLICK_MS - performance.now();
+    const nochKurz = Math.max(letzteSetzung, letzterVorschlagTipp) + DOPPELKLICK_MS - performance.now();
     if (aktiv && (zoomGesperrt || imZeichenModus() || nochKurz > 0)) {
       map.doubleClickZoom.disable();
       if (nochKurz > 0) zoomTimer = setTimeout(doppeltippZoomAnpassen, nochKurz);
@@ -3052,6 +3088,12 @@ export function initEditor(map, optionen = {}) {
     aufgaben.forEach((aufgabe) => aufgabe());
   }
 
+  // Die Statuszeile der Prüf-Karte (siehe statusZeile in pruefung.js) – mit
+  // der Zahl aller Vorschläge der letzten Suche: So bleibt „von 9“ während
+  // der Prüfung gleich, auch wenn der letzte schon beantwortet ist.
+  const statusMitGesamt = (art, angaben) =>
+    statusZeile(art, { ...angaben, gesamt: vorschlaege && vorschlaege.gesamt });
+
   // Der Vorschlag, den die Prüf-Karte gerade zeigt (oder null).
   function gezeigterVorschlag() {
     if (!pruefung || !vorschlaege) return null;
@@ -3090,9 +3132,11 @@ export function initEditor(map, optionen = {}) {
       // (Dasselbe steht in der Prüf-Karte – für Vorlese-Programme genügt sie.)
       el.setAttribute("aria-hidden", "true");
       // Ein Tipp auf das Schild zeigt den Vorschlag (die Karte selbst
-      // bekommt den Tipp nicht); ein Doppeltipp zoomt nicht.
+      // bekommt den Tipp nicht); ein Doppeltipp zoomt nicht (siehe
+      // vorschlagTippMerken).
       el.addEventListener("click", (e) => {
         e.stopPropagation();
+        vorschlagTippMerken(e);
         vorschlagAngetippt(v.id);
       });
       el.addEventListener("dblclick", (e) => {
@@ -3122,14 +3166,32 @@ export function initEditor(map, optionen = {}) {
     return bildRahmen(o.coords);
   }
 
+  // Ein Tipp auf einen Vorschlag während der Prüfung (sein Schild oder seine
+  // Fläche): Ein Doppeltipp darauf zoomt die Karte nicht. Der erste Tipp
+  // zeigt ihn schon – und sein Schild rückt dabei als „Vorschlag 3“ über ihn,
+  // der zweite Tipp träfe also die Karte (Fund der Prüfung von Schritt 2).
+  // Wie nach dem Setzen einer Ecke ist der Doppeltipp-Zoom darum kurz aus
+  // (siehe doppeltippZoomAnpassen).
+  function vorschlagTippMerken(ereignis) {
+    letzterVorschlagTipp = tippZeit(ereignis);
+    doppeltippZoomAnpassen();
+  }
+
   // Wo „Vorschlag 3“ steht: mittig über dem gezeigten Vorschlag. Ist dort
   // kein Platz (oben aus dem Bild, unter der Flächenbilanz), darunter aber
   // schon, steht es mittig darunter – wie der Dreh-Griff (siehe drehLage).
+  // Ragte es dabei seitlich aus dem Bild (ein schmaler Vorschlag am Rand,
+  // etwa eine Hecke an der Ostgrenze oder ein Nachbarbaum in der Ecke), rückt
+  // es waagerecht so weit herein, dass es ganz zu sehen ist – wie die Pille.
   // „breite“: wie breit das Schild ist (Bildpunkte). Rückgabe: die Mitte des
   // Schilds als [lng, lat].
   function schildLage(o, breite) {
     const r = vorschlagRahmen(o);
-    const x = (r.l + r.r) / 2;
+    const bild = map.getContainer().getBoundingClientRect();
+    const mitte = (r.l + r.r) / 2;
+    const links = FREI_RAND_PX + breite / 2;
+    const rechts = bild.width - FREI_RAND_PX - breite / 2;
+    const x = links <= rechts ? Math.min(Math.max(mitte, links), rechts) : bild.width / 2;
     const h = SCHILD_HOEHE_PX;
     const oben = r.o - SCHILD_ABSTAND_PX - h / 2;
     const unten = r.u + SCHILD_ABSTAND_PX + h / 2;
@@ -3208,9 +3270,17 @@ export function initEditor(map, optionen = {}) {
     if (!v) return;
     const r = vorschlagRahmen(v.objekt);
     const schild = SCHILD_HOEHE_PX + SCHILD_ABSTAND_PX;
+    // Auch die Breite des Schilds zählt: Bei einer schmalen Krone oder einer
+    // Hecke, die von Nord nach Süd läuft, ist es breiter als der Vorschlag
+    // selbst – am Bildrand ragte es sonst hinaus (Fund der Prüfung von
+    // Schritt 2).
+    const gezeigtesSchild = vorschlagMarker.map((m) => m.getElement()).find((e) => e.classList.contains("ist-gezeigt"));
+    const halb = gezeigtesSchild ? gezeigtesSchild.getBoundingClientRect().width / 2 : 0;
+    const mitte = (r.l + r.r) / 2;
+    const breit = { l: Math.min(r.l, mitte - halb), r: Math.max(r.r, mitte + halb) };
     const mitSchild = [
-      { ...r, o: r.o - schild }, // das Schild darüber
-      { ...r, u: r.u + schild }, // … oder darunter
+      { ...r, ...breit, o: r.o - schild }, // das Schild darüber
+      { ...r, ...breit, u: r.u + schild }, // … oder darunter
     ];
     const flaechen = freieRechtecke();
     // Der kürzeste Weg [dx, dy], der ihn in eines der freien Rechtecke
@@ -3227,7 +3297,10 @@ export function initEditor(map, optionen = {}) {
       });
     });
     if (weg) {
-      if (weg[0] || weg[1]) map.panBy(weg, { duration: 300 });
+      if (weg[0] || weg[1]) {
+        map.panBy(weg, { duration: 300 });
+        map.once("moveend", schildNachfuehren);
+      }
       return;
     }
     // Zu groß fürs freie Bild: Er kommt ganz hinein – in das größte freie
@@ -3242,7 +3315,29 @@ export function initEditor(map, optionen = {}) {
       bearing: map.getBearing(),
       duration: 300,
     });
+    map.once("moveend", schildNachfuehren);
   }
+
+  // Ist die Karte gerückt (siehe zeigeImFreien), steht das Schild des
+  // gezeigten Vorschlags vielleicht nicht mehr richtig: Es war für die Lage
+  // davor gesetzt – über oder unter dem Vorschlag, waagerecht ins Bild
+  // gerückt. Jetzt wird es für die neue Lage neu gesetzt (siehe schildLage).
+  function schildNachfuehren() {
+    const v = gezeigterVorschlag();
+    if (!aktiv || !v || aenderung) return;
+    const m = vorschlagMarker.find((mk) => mk.getElement().classList.contains("ist-gezeigt"));
+    if (m) m.setLngLat(schildLage(v.objekt, m.getElement().getBoundingClientRect().width));
+  }
+
+  // Wird das Handy gedreht (oder das Fenster größer oder kleiner), passt
+  // main.js das Grundstück neu ein – und höbe damit auf, dass die Karte den
+  // gezeigten Vorschlag hereingerückt hat (ein Nachbarbaum jenseits der
+  // Grenze stünde wieder aus dem Bild). Darum rückt sie ihn danach noch
+  // einmal herein (Fund der Prüfung von Schritt 2). „requestAnimationFrame“:
+  // erst, wenn main.js eingepasst hat.
+  map.on("resize", () => {
+    if (aktiv && pruefung && !aenderung) requestAnimationFrame(() => zeigeImFreien(gezeigterVorschlag()));
+  });
 
   // Die Prüf-Karte mit dem Vorschlag „id“ zeigen – und die Statuszeile mit
   // „statusText“. Läuft die Prüfung noch nicht, beginnt sie: Werkzeug und
@@ -3253,6 +3348,9 @@ export function initEditor(map, optionen = {}) {
       zeichneFortschritt();
       aktiverTyp = null;
       chipEls.forEach((c) => c.classList.remove("is-active"));
+      // Mit der Prüfung ist es nicht mehr „gleich nach dem Fertigstellen“
+      // einer Zeichnung (siehe rueckgaengig).
+      zuletztFertig = null;
       if (optionen.luftbild) optionen.luftbild.pruefungBeginnt();
     }
     griffeWeg();
@@ -3272,6 +3370,12 @@ export function initEditor(map, optionen = {}) {
     aktualisiere();
     zeichneVorschlaege();
     zeigeImFreien(v);
+    // Der Fokus (Tastatur, Vorlese-Programme) gehört in die Prüf-Karte – es
+    // sei denn, er ist schon darin (nach „Stimmt“ bleibt er auf „Stimmt“).
+    // Sonst läge er nach „Vorschläge prüfen“ oder „Fertig“ auf der Seite
+    // selbst, und Tab ginge zuerst in die Karte (Fund der Prüfung von
+    // Schritt 2). Siehe fokus in vorschlagkarte.js.
+    if (!pruefKarteEl.contains(document.activeElement)) vorschlagKarte.fokus();
   }
 
   // „Vorschläge prüfen (n)“: mit dem ersten Vorschlag der Ladung beginnen.
@@ -3280,13 +3384,16 @@ export function initEditor(map, optionen = {}) {
     const id = ersterDerLadung(offen);
     if (!id) return;
     nameUebernehmen();
-    pruefungZeigen(id, statusZeile("start", { offen }));
+    pruefungZeigen(id, statusMitGesamt("start", { offen }));
   }
   btnPruefen.addEventListener("click", pruefungBeginnen);
 
   // Die Prüfung endet: „Später“ (die Vorschläge bleiben offen – die Leiste
   // sagt es), oder es ist nichts mehr offen („hinweis“: was die Leiste dann
-  // sagt). Das Sommerbild geht, wenn die Prüfung es gebracht hat.
+  // sagt). Das Sommerbild geht, wenn die Prüfung es gebracht hat. Ist
+  // während der Prüfung eine Suche gescheitert, sagt die Leiste das – das
+  // geht vor (siehe hinweisNachPruefung): Die Suche, die man gestartet hat,
+  // hat nichts gebracht.
   function pruefungBeenden(hinweis = null) {
     if (aenderung) aenderungAbschliessen();
     pruefung = null;
@@ -3299,8 +3406,17 @@ export function initEditor(map, optionen = {}) {
     zeichneVorschlaege();
     zeichneObjekte();
     aktualisiereMasse();
-    einmalHinweis = hinweis;
+    einmalHinweis = hinweisNachPruefung || hinweis;
+    hinweisNachPruefung = null;
     aktualisiere();
+    // Lag der Fokus in der Prüf-Karte (jetzt verborgen), kommt er auf den
+    // Knopf, mit dem es weitergeht: „Vorschläge prüfen (n)“ – oder, ist
+    // nichts mehr offen, „Automatisch ergänzen“ bzw. „… erfassen“.
+    const fokus = document.activeElement;
+    if (!fokus || fokus === document.body || pruefKarteEl.contains(fokus)) {
+      const weiter = [btnPruefen, btnErgaenzen, btnAuto].find((k) => !k.hidden);
+      if (weiter) weiter.focus({ preventScroll: true });
+    }
   }
 
   // Nach einer Antwort auf den Vorschlag mit der Nummer „rang“ („art“: wie
@@ -3319,8 +3435,8 @@ export function initEditor(map, optionen = {}) {
     const naechster = vorschlaege.offen.find((v) => v.id === w.id);
     const text =
       w.neueLadung && w.runde === 2
-        ? statusZeile("runde2", { rang: naechster.rang, offen: vorschlaege.offen })
-        : statusZeile(art, { rang, offen: offenVorher });
+        ? statusMitGesamt("runde2", { rang: naechster.rang, offen: vorschlaege.offen })
+        : statusMitGesamt(art, { rang, offen: offenVorher });
     pruefungZeigen(w.id, text);
   }
 
@@ -3369,7 +3485,7 @@ export function initEditor(map, optionen = {}) {
     const id = naechsterInLadung(vorschlaege.offen, v.id);
     if (!id) return;
     const n = vorschlaege.offen.find((x) => x.id === id);
-    pruefungZeigen(id, statusZeile("nummer", { rang: n.rang, offen: vorschlaege.offen }));
+    pruefungZeigen(id, statusMitGesamt("nummer", { rang: n.rang, offen: vorschlaege.offen }));
   }
 
   // Ein Tipp auf einen Vorschlag auf der Karte (sein Schild, seine Fläche):
@@ -3383,7 +3499,7 @@ export function initEditor(map, optionen = {}) {
     }
     if (id === pruefung.gezeigt) return;
     const v = vorschlaege.offen.find((x) => x.id === id);
-    pruefungZeigen(id, statusZeile("nummer", { rang: v.rang, offen: vorschlaege.offen }));
+    pruefungZeigen(id, statusMitGesamt("nummer", { rang: v.rang, offen: vorschlaege.offen }));
   }
 
   // „Ändern“: Das Objekt kommt gleich in den Plan (so steht es nach einem
@@ -3410,6 +3526,9 @@ export function initEditor(map, optionen = {}) {
     vorschlagKarte.verberge();
     selektiere(r.objekt.id); // Griffe, Zeile „Typ / Name“, „Fertig“ und „Löschen“
     zeichneVorschlaege(); // die übrigen der Ladung bleiben zu sehen
+    // Die Prüf-Karte ist jetzt verborgen – der Fokus kommt auf „Fertig“
+    // (sonst läge er auf der Seite selbst).
+    btnConfirm.focus({ preventScroll: true });
   }
 
   // Das Ende von „Ändern“ („loeschen“: mit „Löschen“). Die Antwort steht
@@ -3447,7 +3566,7 @@ export function initEditor(map, optionen = {}) {
     const e = aenderungAbschliessen({ loeschen });
     if (!e) return;
     if (zeigen && inDerLadung(vorschlaege.offen, zeigen)) {
-      pruefungZeigen(zeigen, statusZeile(e.art, { rang: e.a.vorschlag.rang, offen: e.a.offenVorher }));
+      pruefungZeigen(zeigen, statusMitGesamt(e.art, { rang: e.a.vorschlag.rang, offen: e.a.offenVorher }));
       return;
     }
     weiterNachAntwort(e.a.offenVorher, e.a.vorschlag.rang, e.art);
@@ -3476,7 +3595,7 @@ export function initEditor(map, optionen = {}) {
     if (wie === "rueckgaengig" && f.beantwortetZurueck.length) {
       const v = f.beantwortetZurueck[0];
       if (inDerLadung(offen, v.id)) {
-        pruefungZeigen(v.id, statusZeile("rueckgaengig", { rang: v.rang, offen }));
+        pruefungZeigen(v.id, statusMitGesamt("rueckgaengig", { rang: v.rang, offen }));
         return true;
       }
     }
@@ -3491,7 +3610,7 @@ export function initEditor(map, optionen = {}) {
       return true;
     }
     const v = offen.find((x) => x.id === id);
-    pruefungZeigen(id, statusZeile("nummer", { rang: v.rang, offen }));
+    pruefungZeigen(id, statusMitGesamt("nummer", { rang: v.rang, offen }));
     return true;
   }
 
@@ -3538,7 +3657,11 @@ export function initEditor(map, optionen = {}) {
         aenderungFertig({ zeigen: id });
         return;
       }
-      if (id) vorschlagAngetippt(id);
+      if (id) {
+        // (Ein Doppeltipp darauf zoomt nicht – siehe vorschlagTippMerken.)
+        vorschlagTippMerken(e.originalEvent);
+        vorschlagAngetippt(id);
+      }
       return;
     }
 
@@ -3884,6 +4007,7 @@ export function initEditor(map, optionen = {}) {
   function sucheBeginnen(art) {
     if (!aktiv || suche) return;
     nameUebernehmen(); // (ein eben getippter Name ist ein eigener Schritt)
+    hinweisNachPruefung = null; // (eine ältere Meldung gilt nicht mehr)
     const s = {
       nr: ++sucheNr,
       art,
@@ -3910,10 +4034,14 @@ export function initEditor(map, optionen = {}) {
   }
 
   // Die Suche ist zu Ende – „hinweis“: was die Leiste jetzt einmal sagt
-  // (oder null).
+  // (oder null). Läuft gerade die Prüfung (man kann sie während der Suche
+  // öffnen), ist die Leiste verborgen: Dann kommt die Meldung, sobald die
+  // Prüfung endet (Fund der Prüfung von Schritt 2 – „Das Höhenmodell ist
+  // gerade nicht erreichbar …“ war sonst nie zu sehen).
   function sucheEnde(hinweis) {
     suche = null;
-    einmalHinweis = hinweis;
+    if (pruefung) hinweisNachPruefung = hinweis;
+    else einmalHinweis = hinweis;
     aktualisiere();
   }
 
@@ -3997,6 +4125,24 @@ export function initEditor(map, optionen = {}) {
         grundstueck: parcelsData.map((p) => p.ring25832).filter(Array.isArray),
         gebaeude: gebaeude.filter((g) => !g.unterirdisch).map((g) => g.ring25832),
       });
+      // Kamen Höhen, aber keine einzige für das Grundstück (ein ganz
+      // durchsichtiges Bild, etwa eine Lücke im Datenbestand – siehe
+      // hoehen.js, „die vorsichtige Lesart“) – oder ließ sich gar nicht
+      // rechnen? Dann hat die Suche nichts gesehen, und „nichts gefunden“
+      // wäre falsch: Die offenen Vorschläge würden durch eine leere Liste
+      // ersetzt, und die Leiste sagte „Nichts Neues gefunden – alles ist schon
+      // im Plan oder geprüft.“ (Fund der Prüfung von Schritt 2). Es gilt
+      // darum dasselbe wie bei einem Höhenmodell, das nicht erreichbar ist:
+      // Beim Erfassen bleiben die Gebäude, beim Ergänzen ändert sich nichts.
+      if (["keine-hoehen", "kein-gitter", "ausserhalb", "kein-grundstueck"].some((h) => ergebnis.hinweise.includes(h))) {
+        console.warn("Höhenmodell: keine Höhen für das Grundstück –", ergebnis.hinweise.join(", "));
+        danach(() =>
+          sucheEnde(
+            art === "erfassen" ? LEISTE.hoehenNichtErreichbar(eigene.length) : LEISTE.hoehenNichtErreichbarErgaenzen,
+          ),
+        );
+        return;
+      }
       stand = standAlsDatum(gitter.stand);
       genau = gitter.genau;
       const ausHoehen = ausErkennung(ergebnis, { stand, genau });
@@ -4051,7 +4197,11 @@ export function initEditor(map, optionen = {}) {
   function vorschlaegeEintragen({ art, kandidaten, funde, mitHoehen, stand, genau, zuGross, gebaeude }) {
     const alt = vorschlaege;
     const erledigt = alt ? alt.erledigt : [];
-    const offen = ordne(kandidaten, { objekte, erledigt, stand });
+    // (Die bisher offenen Vorschläge gehen mit: Was davon wiederkommt, hält
+    // nur fern, was ihn auch beim Zeichnen hätte entfallen lassen – nicht,
+    // was inzwischen aus einem anderen Vorschlag übernommen wurde. Siehe
+    // ordne in vorschlaege.js.)
+    const offen = ordne(kandidaten, { objekte, erledigt, stand, offen: alt ? alt.offen : [] });
     // Hat sich etwas geändert? Gab es vorher keine offenen Vorschläge und
     // jetzt auch keine, bleibt alles, wie es war – es wird nichts
     // gespeichert (ein leerer Garten landet so auch nicht in „Meine
@@ -4067,6 +4217,9 @@ export function initEditor(map, optionen = {}) {
       const neueGenauigkeit = mitHoehen ? genau : alt && alt.genau;
       if (neuerStand) neu.stand = neuerStand;
       if (neueGenauigkeit) neu.genau = neueGenauigkeit;
+      // Wie viele es sind – die Zahl hinter „von“ in „Vorschlag 4 von 9“
+      // (ordne nummeriert sie von 1 an).
+      if (offen.length) neu.gesamt = offen.length;
       neu.offen = offen;
       neu.erledigt = [...erledigt];
       vorschlaege = neu;
@@ -4096,7 +4249,7 @@ export function initEditor(map, optionen = {}) {
     if (pruefung) {
       // Läuft gerade die Prüfung früherer Vorschläge, geht sie mit den neuen
       // weiter – von vorn.
-      pruefungZeigen(ersterDerLadung(offen), statusZeile("start", { offen }));
+      pruefungZeigen(ersterDerLadung(offen), statusMitGesamt("start", { offen }));
     } else if (modus === "neutral" && !zuGross) {
       // Ohne Werkzeug beginnt gleich die Prüfung.
       pruefungBeginnen();
@@ -4174,6 +4327,7 @@ export function initEditor(map, optionen = {}) {
     if (aenderung) aenderungAbschliessen();
     pruefung = null;
     alleZuletzt = 0;
+    hinweisNachPruefung = null;
     vorschlagKarte.verberge();
     aktiv = false;
     // Die Start-Sperre ist damit erledigt; der Doppelklick-Zoom gilt wieder.
@@ -4260,6 +4414,7 @@ export function initEditor(map, optionen = {}) {
       letzterStand = planAlsText();
       zuletztFertig = null;
       einmalHinweis = null;
+      hinweisNachPruefung = null;
       baumRadius = BAUM_RADIUS;
 
       aktiv = true;
@@ -4352,6 +4507,7 @@ export function initEditor(map, optionen = {}) {
       verlauf.leere();
       zuletztFertig = null;
       einmalHinweis = null;
+      hinweisNachPruefung = null;
       objekte = [];
       vorschlaege = null;
       pruefung = null;
