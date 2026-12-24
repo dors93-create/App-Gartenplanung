@@ -1,0 +1,4 @@
+568×320: Bauplan-Regel → hochkant; Attrappe → quer (Grundstück 144×248 px, 6.53 px/m); in der Lage nach Bauplan (hochkant): Grundstück 52×90 px, 2.36 px/m
+667×375: Bauplan-Regel → quer; Attrappe → quer (Grundstück 175×303 px, 7.97 px/m)
+844×390: Bauplan-Regel → quer; Attrappe → quer (Grundstück 184×318 px, 8.37 px/m)
+320×568: Bauplan-Regel → hochkant; Attrappe → hochkant (Grundstück 196×338 px, 8.89 px/m)

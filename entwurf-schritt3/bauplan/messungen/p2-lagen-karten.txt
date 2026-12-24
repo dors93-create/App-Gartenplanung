@@ -1,0 +1,38 @@
+Lagen, Kopf und Karten an der Attrappe – Chromium 159.0.8154.112 – 2026-12-24T11:37:17.081Z
+
+1. Lage und Größe des eingepassten Grundstücks (Anteil = Maßstab / Maßstab ohne Bedienelemente)
+  320×568 (kleinstes Handy): Lage nach Bauplan hochkant · nach Orientierung hochkant · nach Attrappe hochkant
+    als hochkant: beispiel 196×338 px 8.89 px/m Anteil 0.73 | leer 203×338 px 11.26 px/m Anteil 0.76 | gebaeude 217×338 px 10.55 px/m Anteil 0.81 | gross 248×146 px 2.03 px/m Anteil 0.93 | schmal 60×338 px 9.93 px/m Anteil 0.65 | vorschlaege 222×277 px 9.25 px/m Anteil 0.83
+  390×844 (iPhone 13): Lage nach Bauplan hochkant · nach Orientierung hochkant · nach Attrappe hochkant
+    als hochkant: beispiel 318×549 px 14.45 px/m Anteil 0.94 | leer 318×530 px 17.67 px/m Anteil 0.94 | gebaeude 318×494 px 15.44 px/m Anteil 0.94 | gross 318×188 px 2.61 px/m Anteil 0.94 | schmal 108×614 px 18.05 px/m Anteil 0.77 | vorschlaege 318×398 px 13.25 px/m Anteil 0.94
+  844×390 (iPhone 13 quer): Lage nach Bauplan quer · nach Orientierung quer · nach Attrappe quer
+    als quer    : beispiel 184×318 px 8.37 px/m Anteil 0.94 | leer 191×318 px 10.60 px/m Anteil 0.94 | gebaeude 205×318 px 9.94 px/m Anteil 0.94 | gross 408×241 px 3.34 px/m Anteil 0.71 | schmal 56×318 px 9.35 px/m Anteil 0.94 | vorschlaege 254×318 px 10.60 px/m Anteil 0.94
+  568×320 (kleinstes Handy quer): Lage nach Bauplan hochkant · nach Orientierung quer · nach Attrappe quer
+    als hochkant: beispiel 52×90 px 2.36 px/m Anteil 0.33 | leer 54×90 px 2.99 px/m Anteil 0.33 | gebaeude 58×90 px 2.80 px/m Anteil 0.33 | gross 152×90 px 1.25 px/m Anteil 0.33 | schmal 16×90 px 2.64 px/m Anteil 0.33 | vorschlaege 32×40 px 1.33 px/m Anteil 0.15
+    als quer    : beispiel 144×248 px 6.53 px/m Anteil 0.93 | leer 149×248 px 8.27 px/m Anteil 0.93 | gebaeude 149×231 px 7.23 px/m Anteil 0.86 | gross 159×94 px 1.30 px/m Anteil 0.35 | schmal 44×248 px 7.29 px/m Anteil 0.93 | vorschlaege 159×199 px 6.63 px/m Anteil 0.74
+  667×375 (iPhone SE 2/3 quer): Lage nach Bauplan quer · nach Orientierung quer · nach Attrappe quer
+    als quer    : beispiel 175×303 px 7.97 px/m Anteil 0.94 | leer 182×303 px 10.10 px/m Anteil 0.94 | gebaeude 195×303 px 9.47 px/m Anteil 0.94 | gross 236×139 px 1.93 px/m Anteil 0.43 | schmal 53×303 px 8.91 px/m Anteil 0.94 | vorschlaege 241×301 px 10.04 px/m Anteil 0.93
+  800×500 (kleines Fenster): Lage nach Bauplan hochkant · nach Orientierung hochkant · nach Attrappe quer
+    als hochkant: beispiel 156×270 px 7.10 px/m Anteil 0.60 | leer 162×270 px 8.99 px/m Anteil 0.60 | gebaeude 174×270 px 8.43 px/m Anteil 0.60 | gross 457×270 px 3.75 px/m Anteil 0.61 | schmal 48×270 px 7.93 px/m Anteil 0.60 | vorschlaege 213×266 px 8.86 px/m Anteil 0.59 GEKÜRZT: blatt-unterzeile
+    als quer    : beispiel 248×428 px 11.26 px/m Anteil 0.96 | leer 257×428 px 14.27 px/m Anteil 0.96 | gebaeude 276×428 px 13.38 px/m Anteil 0.96 | gross 397×234 px 3.25 px/m Anteil 0.53 | schmal 76×428 px 12.59 px/m Anteil 0.96 | vorschlaege 342×428 px 14.27 px/m Anteil 0.96
+  1280×800 (Rechner): Lage nach Bauplan breit · nach Orientierung breit · nach Attrappe breit
+    als breit   : beispiel 349×603 px 15.87 px/m Anteil 0.81 | leer 362×603 px 20.10 px/m Anteil 0.81 | gebaeude 388×603 px 18.85 px/m Anteil 0.81 | gross 912×538 px 7.48 px/m Anteil 0.74 | schmal 106×603 px 17.74 px/m Anteil 0.81 | vorschlaege 482×603 px 20.10 px/m Anteil 0.81 GEKÜRZT: blatt-name+blatt-unterzeile
+
+  Kleinster Anteil je Regel (alle Lagen, alle Gärten):
+    bauplan      0.15 (568×320 (kleinstes Handy quer))
+    orientierung 0.35 (568×320 (kleinstes Handy quer))
+    attrappe     0.35 (568×320 (kleinstes Handy quer))
+
+2. Rechner 1280×800, Garten mit 4 offenen Vorschlägen: Kopf
+  heute (Karte daneben): gekürzt blatt-name, blatt-unterzeile, Titel 133 px breit, Karte unter dem Titel: nein
+  Karte in eigener Zeile (CSS nachgestellt): gekürzt nichts, Titel 665 px breit, Karte unter dem Titel: ja, Grundstück 434×543 px, Anteil 0.73
+
+3. Steckbrief (Rasen, beispiel-8) und Legende im Beispielgarten
+  320×568 (kleinstes Handy) (hochkant): mit Steckbrief Zurück frei · Skizze VERDECKT von steckbrief-angaben · Sauber VERDECKT von steckbrief-angaben · Legende-Knopf VERDECKT von steckbrief-angaben; vom Grundstück verdeckt: ohne Karte 0 %, nur Steckbrief 0 %; Legende + Zoom-Hinweis dazu: Steckbrief geht zu, verdeckt 42 %, Hinweis liegt über: blatt-legende
+  390×844 (iPhone 13) (hochkant): mit Steckbrief Zurück frei · Skizze VERDECKT von steckbrief-angaben · Sauber VERDECKT von steckbrief-angaben · Legende-Knopf VERDECKT von steckbrief-angaben; vom Grundstück verdeckt: ohne Karte 0 %, nur Steckbrief 0 %; Legende + Zoom-Hinweis dazu: Steckbrief geht zu, verdeckt 37 %, Hinweis liegt über: blatt-legende
+  844×390 (iPhone 13 quer) (quer): mit Steckbrief Zurück frei · Skizze VERDECKT von steckbrief-angaben · Sauber VERDECKT von steckbrief-angaben · Legende-Knopf frei; vom Grundstück verdeckt: ohne Karte 0 %, nur Steckbrief 0 %; Legende + Zoom-Hinweis dazu: Steckbrief bleibt offen, verdeckt 0 %, Hinweis liegt über: nichts
+  568×320 (kleinstes Handy quer) (quer): mit Steckbrief Zurück frei · Skizze VERDECKT von steckbrief-angaben · Sauber VERDECKT von steckbrief-angaben · Legende-Knopf frei; vom Grundstück verdeckt: ohne Karte 0 %, nur Steckbrief 20 %; Legende + Zoom-Hinweis dazu: Steckbrief bleibt offen, verdeckt 56 %, Hinweis liegt über: steckbrief, blatt-legende
+  667×375 (iPhone SE 2/3 quer) (quer): mit Steckbrief Zurück frei · Skizze VERDECKT von steckbrief-angaben · Sauber VERDECKT von steckbrief-angaben · Legende-Knopf frei; vom Grundstück verdeckt: ohne Karte 0 %, nur Steckbrief 9 %; Legende + Zoom-Hinweis dazu: Steckbrief bleibt offen, verdeckt 14 %, Hinweis liegt über: steckbrief, blatt-legende
+  1280×800 (Rechner) (breit): mit Steckbrief Zurück frei · Skizze frei · Sauber frei · Legende-Knopf frei; vom Grundstück verdeckt: ohne Karte 0 %, nur Steckbrief 1 %; Legende + Zoom-Hinweis dazu: Steckbrief bleibt offen, verdeckt 1 %, Hinweis liegt über: nichts
+
+Seitenfehler: keine

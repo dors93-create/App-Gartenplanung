@@ -1,0 +1,24 @@
+Ziehen nach dem Zoomen – Attrappe mit Probe, Chromium 159.0.8154.112 (ohne Grafikkarte), iPhone 13 (390×844, Pixeldichte 3), Beispielgarten, Skizze, 3,2-fach gezoomt, Zug 300 px nach rechts – 2026-12-24T11:40:40.722Z
+Nachzeichnen im Zug höchstens alle 120 ms, sobald die halbe Kulisse aufgebraucht ist. „frei“ = breitester Streifen ohne Plan in einem Bild; „Pause“ = längste Zeit zwischen zwei Bildern.
+
+A wie Bauplan bisher (SVG = Bildschirm, kein Nachzeichnen)
+  CPU ×1: Zeichnen in Ruhe 50 ms (40–58) | 300 px/s: frei 291 px, 0 Zeichnungen im Zug, Pause 17 ms, Bilder > 50 ms: 0 von 62, danach 21 ms | 1000 px/s: frei 275 px, 0 Zeichnungen im Zug, Pause 17 ms, Bilder > 50 ms: 0 von 19, danach 28 ms
+  CPU ×4: Zeichnen in Ruhe 150 ms (133–157) | 300 px/s: frei 294 px, 0 Zeichnungen im Zug, Pause 17 ms, Bilder > 50 ms: 0 von 63, danach 101 ms | 1000 px/s: frei 264 px, 0 Zeichnungen im Zug, Pause 17 ms, Bilder > 50 ms: 0 von 21, danach 112 ms
+B Kulisse 60 px, Nachzeichnen im Zug
+  CPU ×1: Zeichnen in Ruhe 50 ms (48–67) | 300 px/s: frei 0 px, 5 Zeichnungen im Zug (33/40/34/30/32 ms), Pause 33 ms, Bilder > 50 ms: 0 von 60, danach 22 ms | 1000 px/s: frei 8 px, 2 Zeichnungen im Zug (27/38 ms), Pause 33 ms, Bilder > 50 ms: 0 von 25, danach 24 ms
+  CPU ×4: Zeichnen in Ruhe 134 ms (133–228) | 300 px/s: frei 0 px, 4 Zeichnungen im Zug (131/139/131/96 ms), Pause 150 ms, Bilder > 50 ms: 4 von 42, danach 93 ms | 1000 px/s: frei 1 px, 1 Zeichnungen im Zug (127 ms), Pause 133 ms, Bilder > 50 ms: 1 von 17, danach 100 ms
+C Kulisse 120 px, Nachzeichnen im Zug
+  CPU ×1: Zeichnen in Ruhe 50 ms (45–67) | 300 px/s: frei 0 px, 4 Zeichnungen im Zug (28/31/28/27 ms), Pause 33 ms, Bilder > 50 ms: 0 von 64, danach 26 ms | 1000 px/s: frei 0 px, 2 Zeichnungen im Zug (52/26 ms), Pause 50 ms, Bilder > 50 ms: 0 von 24, danach 21 ms
+  CPU ×4: Zeichnen in Ruhe 151 ms (137–206) | 300 px/s: frei 0 px, 3 Zeichnungen im Zug (130/136/132 ms), Pause 150 ms, Bilder > 50 ms: 3 von 45, danach 99 ms | 1000 px/s: frei 0 px, 1 Zeichnungen im Zug (128 ms), Pause 133 ms, Bilder > 50 ms: 1 von 17, danach 123 ms
+D Kulisse 200 px, Nachzeichnen im Zug
+  CPU ×1: Zeichnen in Ruhe 51 ms (44–67) | 300 px/s: frei 0 px, 2 Zeichnungen im Zug (39/32 ms), Pause 33 ms, Bilder > 50 ms: 0 von 62, danach 33 ms | 1000 px/s: frei 0 px, 2 Zeichnungen im Zug (37/30 ms), Pause 33 ms, Bilder > 50 ms: 0 von 23, danach 37 ms
+  CPU ×4: Zeichnen in Ruhe 183 ms (165–232) | 300 px/s: frei 0 px, 2 Zeichnungen im Zug (165/178 ms), Pause 183 ms, Bilder > 50 ms: 2 von 53, danach 144 ms | 1000 px/s: frei 0 px, 1 Zeichnungen im Zug (156 ms), Pause 167 ms, Bilder > 50 ms: 1 von 21, danach 122 ms
+E Kulisse 120 px, ohne Nachzeichnen
+  CPU ×1: Zeichnen in Ruhe 66 ms (50–67) | 300 px/s: frei 163 px, 0 Zeichnungen im Zug, Pause 17 ms, Bilder > 50 ms: 0 von 62, danach 24 ms | 1000 px/s: frei 132 px, 0 Zeichnungen im Zug, Pause 17 ms, Bilder > 50 ms: 0 von 21, danach 23 ms
+  CPU ×4: Zeichnen in Ruhe 165 ms (147–266) | 300 px/s: frei 180 px, 0 Zeichnungen im Zug, Pause 17 ms, Bilder > 50 ms: 0 von 66, danach 116 ms | 1000 px/s: frei 127 px, 0 Zeichnungen im Zug, Pause 17 ms, Bilder > 50 ms: 0 von 21, danach 98 ms
+
+Bild p1-zug-A-wie-bauplan.png: A wie Bauplan bisher (SVG = Bildschirm, kein Nachzeichnen) – Foto bei 240 von 300 px; frei im ganzen Zug 245 px
+Bild p1-zug-C-nachzeichnen.png: C Kulisse 120 px, Nachzeichnen im Zug – Foto bei 240 von 300 px; frei im ganzen Zug 0 px
+Bild p1-zug-E-ohne-nachzeichnen-mit-papierebene.png: E Kulisse 120 px, ohne Nachzeichnen + feste Papier-Ebene – Foto bei 240 von 300 px; frei im ganzen Zug 122 px
+
+Seitenfehler: keine

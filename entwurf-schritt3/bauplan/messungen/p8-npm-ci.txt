@@ -1,0 +1,7 @@
+npm 10.9.9, node v22.24.0 – 2026-12-24T11:43:53Z
+1. leeres Projekt: md5 package.json/Lock = 6a46e9ca4eef 23550e2c99de 
+   npm install --no-save: Ende 0
+2. danach: roughjs da, caveat da; md5 = 6a46e9ca4eef 23550e2c99de  (unverändert)
+3. nach npm ci (Ende 0): roughjs FEHLT, caveat FEHLT
+4. Node ohne roughjs:
+   Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'roughjs' imported from …/baustein.mjs

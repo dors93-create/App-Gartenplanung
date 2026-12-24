@@ -1,0 +1,36 @@
+Datenfarben PLAN_TYPEN (Entwurf zeichnen) – eigene Rechnung, 2026-12-24T11:46:59.549Z
+Selbstprobe ΔE00 gegen die Prüfwerte von Sharma u. a. (2005): stimmt
+16 Typen: haus #a9adb3, garage #8d98a8, carport #b4bac2, ueberdachung #cbc5bb, gartenhaus #c2b7b1, gewaechshaus #a9d6cf, stellplatz #bfc2c6, terrasse #dcc69a, weg #c9a46c, pool #a3c7e6, beet #a6cf62, rasen #b5d36b, baum #a6cf62, nachbarbaum #d5e6b3, hecke #5c9a3f, zaun #6f4a2c
+
+Grundton:
+  normal       13 Paare unter 10: beet/baum 0.0 · beet/rasen 2.6 · rasen/baum 2.6 · carport/stellplatz 3.0 · haus/carport 3.7 · ueberdachung/gartenhaus 5.0 · haus/stellplatz 5.8 · ueberdachung/stellplatz 7.6 · gartenhaus/stellplatz 7.8 · haus/garage 8.1 · haus/gartenhaus 9.0 · carport/gartenhaus 9.4 · terrasse/weg 9.8
+  protanopie   21 Paare unter 10: beet/baum 0.0 · beet/rasen 1.5 · rasen/baum 1.5 · carport/stellplatz 2.9 · ueberdachung/gartenhaus 3.7 · haus/carport 3.7 · gewaechshaus/stellplatz 4.9 · ueberdachung/gewaechshaus 5.0 · haus/stellplatz 5.7 · terrasse/nachbarbaum 6.3 · gartenhaus/stellplatz 6.5 · gartenhaus/gewaechshaus 6.8 · ueberdachung/stellplatz 7.4 · haus/gartenhaus 7.6 · haus/garage 7.7 · carport/gewaechshaus 7.8 · carport/gartenhaus 8.0 · weg/hecke 8.8 · carport/pool 9.5 · terrasse/weg 9.7 · carport/ueberdachung 9.8 (GLEICHE Kennung)
+  deuteranopie 25 Paare unter 10: beet/baum 0.0 · beet/rasen 1.7 · rasen/baum 1.7 · gewaechshaus/stellplatz 2.3 · carport/stellplatz 3.1 · ueberdachung/gartenhaus 3.3 · haus/carport 3.6 · carport/gewaechshaus 4.9 · terrasse/nachbarbaum 5.1 · haus/stellplatz 5.8 · weg/beet 6.6 · weg/baum 6.6 · gartenhaus/stellplatz 7.2 · terrasse/rasen 7.8 · weg/rasen 7.9 · ueberdachung/stellplatz 7.9 · haus/gewaechshaus 8.0 · ueberdachung/gewaechshaus 8.3 · haus/garage 8.4 · gartenhaus/gewaechshaus 8.5 · terrasse/beet 8.5 · terrasse/baum 8.5 · terrasse/weg 8.7 · haus/gartenhaus 8.9 · carport/gartenhaus 9.2
+  tritanopie   19 Paare unter 10: beet/baum 0.0 · carport/stellplatz 3.2 · gewaechshaus/pool 3.6 · haus/carport 3.8 · ueberdachung/gartenhaus 4.1 · beet/rasen 4.7 · rasen/baum 4.7 · haus/stellplatz 5.8 · rasen/nachbarbaum 7.0 · ueberdachung/stellplatz 8.1 · carport/rasen 8.3 · haus/garage 8.4 · stellplatz/nachbarbaum 8.4 · stellplatz/rasen 8.5 · gartenhaus/terrasse 8.6 · gewaechshaus/beet 9.1 · gewaechshaus/baum 9.1 · terrasse/weg 9.9 · ueberdachung/terrasse 9.9
+
+Sauber auf Papier:
+  normal       16 Paare unter 10: carport/stellplatz 1.7 · rasen/nachbarbaum 3.7 · beet/baum 3.7 · terrasse/weg 5.2 · ueberdachung/gartenhaus 5.5 · carport/ueberdachung 5.6 (GLEICHE Kennung) · ueberdachung/stellplatz 5.8 · gartenhaus/stellplatz 5.8 · haus/stellplatz 6.1 · beet/rasen 6.2 · haus/garage 6.6 · carport/gartenhaus 6.9 · haus/carport 7.6 · haus/gartenhaus 8.0 · beet/nachbarbaum 9.6 · rasen/baum 9.8
+  protanopie   28 Paare unter 10: carport/stellplatz 1.7 · ueberdachung/gewaechshaus 2.4 · carport/gewaechshaus 3.2 · beet/baum 3.8 · rasen/nachbarbaum 3.8 · gewaechshaus/stellplatz 3.8 · terrasse/nachbarbaum 4.7 · terrasse/weg 4.8 · gartenhaus/stellplatz 4.8 · ueberdachung/gartenhaus 4.8 · gartenhaus/gewaechshaus 5.3 · carport/ueberdachung 5.4 (GLEICHE Kennung) · terrasse/rasen 5.6 · ueberdachung/stellplatz 5.6 · beet/rasen 5.7 · carport/gartenhaus 6.0 · haus/stellplatz 6.0 · haus/garage 6.4 · haus/gartenhaus 7.0 · haus/carport 7.5 · weg/rasen 8.3 · weg/beet 8.8 · weg/nachbarbaum 9.1 · terrasse/beet 9.1 · beet/nachbarbaum 9.4 · rasen/baum 9.5 · haus/gewaechshaus 9.6 · carport/pool 9.9
+  deuteranopie 28 Paare unter 10: carport/gewaechshaus 0.6 · carport/stellplatz 1.6 · gewaechshaus/stellplatz 2.1 · terrasse/rasen 3.5 · terrasse/nachbarbaum 3.5 · beet/baum 3.6 · rasen/nachbarbaum 3.7 · terrasse/weg 4.4 · ueberdachung/gartenhaus 4.6 · gartenhaus/stellplatz 5.3 · beet/rasen 5.4 · weg/beet 5.4 · ueberdachung/gewaechshaus 5.5 · carport/ueberdachung 5.9 (GLEICHE Kennung) · ueberdachung/stellplatz 6.1 · haus/stellplatz 6.1 · weg/rasen 6.2 · carport/gartenhaus 6.4 · gartenhaus/gewaechshaus 6.4 · terrasse/beet 6.8 · haus/garage 6.9 · weg/baum 7.4 · haus/carport 7.6 · weg/nachbarbaum 7.9 · haus/gartenhaus 8.0 · haus/gewaechshaus 8.1 · beet/nachbarbaum 8.8 · rasen/baum 9.0
+  tritanopie   29 Paare unter 10: rasen/nachbarbaum 1.6 · carport/stellplatz 1.7 · beet/baum 3.2 · gewaechshaus/pool 4.7 · carport/nachbarbaum 4.8 · carport/rasen 5.0 · ueberdachung/gartenhaus 5.4 · terrasse/weg 5.4 · stellplatz/rasen 5.8 · stellplatz/nachbarbaum 6.0 · ueberdachung/stellplatz 6.0 · haus/stellplatz 6.1 · carport/ueberdachung 6.1 (GLEICHE Kennung) · beet/rasen 6.7 · haus/garage 6.9 · gartenhaus/terrasse 7.3 · beet/nachbarbaum 7.4 · haus/carport 7.5 · gewaechshaus/beet 7.9 · gartenhaus/stellplatz 8.2 · gewaechshaus/baum 8.3 · ueberdachung/nachbarbaum 8.3 · ueberdachung/rasen 8.4 · carport/beet 9.0 · stellplatz/beet 9.2 · carport/gartenhaus 9.4 · pool/baum 9.7 · rasen/baum 9.8 · ueberdachung/terrasse 9.9
+
+Kennungen (woran man den Typ außer an der Farbe erkennt):
+  haus          Fläche, kräftiger Rand, Schraffur
+  garage        Fläche, kräftiger Rand, Kreuzschraffur
+  carport       Fläche, gestrichelter Rand, Kreuz und Pfosten
+  ueberdachung  Fläche, gestrichelter Rand, Kreuz und Pfosten
+  gartenhaus    Fläche, Walmdach
+  gewaechshaus  Fläche, Sprossen
+  stellplatz    Fläche, Pflaster
+  terrasse      Fläche, Platten
+  weg           Fläche, Splitt
+  pool          Fläche, Einfassung und Wellen
+  beet          Fläche, Buckelrand, Tupfen, Blüten
+  rasen         Fläche, Halme
+  baum          Kreis, Krone mit Schatten
+  nachbarbaum   Kreis, Krone gestrichelt
+  hecke         Band mit Buckeln
+  zaun          Linie mit Pfosten
+
+Paare mit ΔE00 < 10 UND gleicher Kennung: carport/ueberdachung (Grundton, protanopie 9.8; Sauber auf Papier, normal 5.6; Sauber auf Papier, protanopie 5.4; Sauber auf Papier, deuteranopie 5.9; Sauber auf Papier, tritanopie 6.1)
+Carport/Überdachung, Grundton: normal 10.3, protanopie 9.8, deuteranopie 10.7, tritanopie 11.1

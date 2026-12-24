@@ -1,0 +1,28 @@
+Dialog-Probe, Chromium 159.0.8154.112, Playwright 1.63.0 – 2026-12-24T11:35:20.773Z
+
+Variante A: Esc über cancel (Bauplan bisher)
+  geöffnet:            offen ja, Steckbrief auf, Legende auf, Eintrag oben JA, Verlauf 3, cancel 0
+  nach Esc 1:          offen ja, Steckbrief zu, Legende auf, Eintrag oben JA, Verlauf 3, cancel 1
+  nach Esc 2:          offen ja, Steckbrief zu, Legende zu, Eintrag oben JA, Verlauf 3, cancel 2
+  nach Esc 3:          offen nein, Steckbrief zu, Legende zu, Eintrag oben nein, Verlauf 3, cancel 3
+  Protokoll: cancel(true)→Steckbrief zu | cancel(true)→Legende zu | cancel(false)→Blatt zu | close
+  3 × Esc mit Klick dazwischen: offen nein, Steckbrief zu, Legende zu, Eintrag oben JA, Verlauf 3, cancel 5
+  Protokoll: cancel(true)→Steckbrief zu | cancel(false)→Legende zu | close
+  Knopf „Zurück“:      offen nein, Steckbrief zu, Legende zu, Eintrag oben JA, Verlauf 4, cancel 5
+  history.back():      offen nein, Steckbrief zu, Legende zu, Eintrag oben JA, Verlauf 4, cancel 5
+  dialog.close():      offen nein, Steckbrief zu, Legende zu, Eintrag oben JA, Verlauf 4, cancel 5
+  Protokoll: close | close | close
+
+Variante B: Esc im keydown, close räumt auf (Vorschlag der Prüfung)
+  geöffnet:            offen ja, Steckbrief auf, Legende auf, Eintrag oben JA, Verlauf 3, cancel 0
+  nach Esc 1:          offen ja, Steckbrief zu, Legende auf, Eintrag oben JA, Verlauf 3, cancel 0
+  nach Esc 2:          offen ja, Steckbrief zu, Legende zu, Eintrag oben JA, Verlauf 3, cancel 0
+  nach Esc 3:          offen nein, Steckbrief zu, Legende zu, Eintrag oben nein, Verlauf 3, cancel 0
+  Protokoll: Esc→Steckbrief zu | Esc→Legende zu | Esc→Blatt zu | close
+  3 × Esc mit Klick dazwischen: offen nein, Steckbrief zu, Legende zu, Eintrag oben nein, Verlauf 3, cancel 0
+  Protokoll: Esc→Steckbrief zu | Esc→Legende zu | Esc→Blatt zu | close
+  Knopf „Zurück“:      offen nein, Steckbrief zu, Legende zu, Eintrag oben nein, Verlauf 3, cancel 0
+  history.back():      offen nein, Steckbrief zu, Legende zu, Eintrag oben nein, Verlauf 3, cancel 0
+  dialog.close():      offen nein, Steckbrief zu, Legende zu, Eintrag oben nein, Verlauf 3, cancel 0
+  Protokoll: close | close | close | aufräumen: history.back()
+

@@ -1,0 +1,4 @@
+SVG darstellen (ohne Erzeugen) – Chromium 159.0.8154.112 (ohne Grafikkarte), 390×844, Pixeldichte 3 – 2026-12-24T11:49:14.334Z
+
+CPU ×1: Beispielgarten skizze 33 ms (max 34), 110 KB · Beispielgarten sauber 33 ms (max 34), 37 KB · groß (300 Objekte) skizze 33 ms (max 33), 606 KB · groß (300 Objekte) sauber 34 ms (max 34), 375 KB · riesig (1000 Objekte) skizze 50 ms (max 51), 1242 KB · riesig (1000 Objekte) sauber 50 ms (max 50), 941 KB
+CPU ×4: Beispielgarten skizze 33 ms (max 53), 110 KB · Beispielgarten sauber 33 ms (max 70), 37 KB · groß (300 Objekte) skizze 86 ms (max 98), 606 KB · groß (300 Objekte) sauber 68 ms (max 87), 375 KB · riesig (1000 Objekte) skizze 185 ms (max 206), 1242 KB · riesig (1000 Objekte) sauber 150 ms (max 186), 941 KB

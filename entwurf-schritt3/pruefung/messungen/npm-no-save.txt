@@ -1,0 +1,7 @@
+npm 10.9.9, node v22.24.0 – 2026-12-24T10:36:23Z
+vorher:  c4edc4e8bc2f 91ff9f509487 
+npm ci --offline: Ende 0 (added 57 packages in 2s)
+npm install --no-save --offline: Ende 0 (added 6 packages in 365ms)
+nachher: c4edc4e8bc2f 91ff9f509487 
+installiert: 48 Pakete; roughjs: 4.6.6; caveat: 5.3.1
+danach noch einmal npm ci: roughjs fehlt

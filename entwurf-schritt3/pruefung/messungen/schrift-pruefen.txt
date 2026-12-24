@@ -1,0 +1,33 @@
+Schriftzeichen und Textbreiten, Chromium 159.0.8154.112 – 2026-12-24T10:33:50.465Z
+
+1. Zeichenabdeckung (gleich = aus der Schrift, verschieden = Ersatzschrift)
+  Caveat: ⌀ ERSATZ · Ø Schrift · ø Schrift · ² Schrift · · Schrift · … Schrift · – Schrift · × Schrift · ° Schrift · „ Schrift · “ Schrift · ß Schrift · ş Schrift · ğ Schrift · ı Schrift · ł Schrift · ć Schrift · ž Schrift · ↑ ERSATZ · ≈ ERSATZ
+  Geist: ⌀ ERSATZ · Ø Schrift · ø Schrift · ² Schrift · · Schrift · … Schrift · – Schrift · × Schrift · ° Schrift · „ Schrift · “ Schrift · ß Schrift · ş Schrift · ğ Schrift · ı Schrift · ł Schrift · ć Schrift · ž Schrift · ↑ Schrift · ≈ ERSATZ
+
+2. Textbreite: Browser gegen Tabelle (textBreite aus planblatt.js), Abweichung = Tabelle/Browser − 1
+  skizze (Caveat Variable 19 px, 500):
+    Kräuterbeet · 12 m²            Browser  129.4 px  Tabelle  133.2 px  +3.0 %
+    Nachbarbaum · Ø 7 m            Browser  142.7 px  Tabelle  148.4 px  +4.0 %
+    Überdachung · 18 m²            Browser  134.9 px  Tabelle  139.8 px  +3.7 %
+    noch offen · 141 m²            Browser  126.3 px  Tabelle  132.0 px  +4.6 %
+    🍓 Erdbeeren · 6 m²            Browser  138.0 px  Tabelle  141.2 px  +2.3 %
+    👨‍🌾 Opas Beet · 9 m²         Browser  135.9 px  Tabelle  138.8 px  +2.2 %
+    🇩🇪🇹🇷 Fahnenmast · 2 m²     Browser  174.9 px  Tabelle  171.5 px  -1.9 %
+    👍🏽 Gülşen · Ø 4 m            Browser  119.8 px  Tabelle  123.8 px  +3.3 %
+    Łukasz’ Ecke · 3 m²            Browser  122.1 px  Tabelle  126.0 px  +3.1 %
+    Ağaç · Ø 5 m                   Browser   82.0 px  Tabelle   85.5 px  +4.3 %
+    WWWWWWWWWWWWWWWWWWW… · 9 m²    Browser  309.3 px  Tabelle  323.2 px  +4.5 %
+    iiiiiiiiiiiiiiiiiii… · 9 m²    Browser  122.5 px  Tabelle  126.1 px  +3.0 %
+  sauber (Geist Variable 12.5 px, 500):
+    Kräuterbeet · 12 m²            Browser  109.6 px  Tabelle  115.5 px  +5.4 %
+    Nachbarbaum · Ø 7 m            Browser  124.5 px  Tabelle  129.1 px  +3.7 %
+    Überdachung · 18 m²            Browser  118.5 px  Tabelle  123.5 px  +4.3 %
+    noch offen · 141 m²            Browser  106.5 px  Tabelle  113.0 px  +6.1 %
+    🍓 Erdbeeren · 6 m²            Browser  113.4 px  Tabelle  118.0 px  +4.0 %
+    👨‍🌾 Opas Beet · 9 m²         Browser  114.8 px  Tabelle  118.3 px  +3.0 %
+    🇩🇪🇹🇷 Fahnenmast · 2 m²     Browser  141.5 px  Tabelle  141.1 px  -0.3 %
+    👍🏽 Gülşen · Ø 4 m            Browser  102.7 px  Tabelle  107.1 px  +4.3 %
+    Łukasz’ Ecke · 3 m²            Browser  111.0 px  Tabelle  117.8 px  +6.1 %
+    Ağaç · Ø 5 m                   Browser   73.5 px  Tabelle   76.7 px  +4.3 %
+    WWWWWWWWWWWWWWWWWWW… · 9 m²    Browser  269.2 px  Tabelle  280.6 px  +4.2 %
+    iiiiiiiiiiiiiiiiiii… · 9 m²    Browser   99.3 px  Tabelle  106.4 px  +7.2 %

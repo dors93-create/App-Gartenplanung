@@ -1,0 +1,46 @@
+Bündelgrößen, selbst gebaut (Vite aus ist3/node_modules), gzip Stufe 9 – 2026-12-24T10:29:22.108Z
+
+A  heutige App (ist3)
+  beim Start (index.html + JS + CSS): 314.2 KB gzip
+    Start:  assets/index-Doq0Mp_7.js                        1030.9 KB roh   297.6 KB gzip
+    Start:  assets/index-BME-QbSg.css                         82.2 KB roh    13.2 KB gzip
+
+B  App + Probe-Einbau (einbau/kopie)
+  beim Start (index.html + JS + CSS): 315.8 KB gzip
+    Start:  assets/index-DfgMd6t9.js                        1033.2 KB roh   298.6 KB gzip
+    Start:  assets/index-BME-QbSg.css                         82.2 KB roh    13.2 KB gzip
+    später: assets/planblatt-probe-BQFoMw0a.js                71.2 KB roh    24.7 KB gzip
+    später: assets/planblatt-probe-tBLxMPRF.css                3.8 KB roh     1.3 KB gzip
+    Schrift: assets/caveat-cyrillic-ext-wght-normal-DiMfzA-V.woff2    41.9 KB
+    Schrift: assets/caveat-cyrillic-wght-normal-D5lnP6kL.woff2    75.4 KB
+    Schrift: assets/caveat-latin-ext-wght-normal-Byk3UhVp.woff2    28.8 KB
+    Schrift: assets/caveat-latin-wght-normal-C1hSzPvX.woff2    73.2 KB
+
+C  Vorschau „zeichnen“ (zeichnen/vorschau)
+  beim Start (index.html + JS + CSS): 58.9 KB gzip
+    Start:  assets/index-TErpGFu8.js                         170.8 KB roh    57.1 KB gzip
+    Start:  assets/index-DUrBTMtq.css                          1.5 KB roh     0.5 KB gzip
+    später: assets/planansicht-BxLZyHsB.css                    1.2 KB roh     0.4 KB gzip
+    später: assets/planansicht-Dxr6Iwjl.js                     1.7 KB roh     0.9 KB gzip
+    später: assets/planblatt-C54sDDOC.js                      80.1 KB roh    28.6 KB gzip
+    Schrift: assets/caveat-cyrillic-ext-wght-normal-DiMfzA-V.woff2    41.9 KB
+    Schrift: assets/caveat-cyrillic-wght-normal-D5lnP6kL.woff2    75.4 KB
+    Schrift: assets/caveat-latin-ext-wght-normal-Byk3UhVp.woff2    28.8 KB
+    Schrift: assets/caveat-latin-wght-normal-C1hSzPvX.woff2    73.2 KB
+
+D  Näherung: Start mit geteilten Bausteinen, nachgeladen planansicht+planblatt (zeichnen) + plandaten (einbau)
+  beim Start (index.html + JS + CSS): 57.5 KB gzip
+    Start:  assets/index-C4rU36IZ.js                         171.3 KB roh    57.4 KB gzip
+    später: assets/plan-BuLgfYiY.js                           85.1 KB roh    30.7 KB gzip
+    später: assets/plan-BxLZyHsB.css                           1.2 KB roh     0.4 KB gzip
+    Schrift: assets/caveat-cyrillic-ext-wght-normal-DiMfzA-V.woff2    41.9 KB
+    Schrift: assets/caveat-cyrillic-wght-normal-D5lnP6kL.woff2    75.4 KB
+    Schrift: assets/caveat-latin-ext-wght-normal-Byk3UhVp.woff2    28.8 KB
+    Schrift: assets/caveat-latin-wght-normal-C1hSzPvX.woff2    73.2 KB
+
+Bedienung der Attrappe (bedienung/quelle), mit esbuild verkleinert – Schätzung für planansicht.js/.css:
+  blatt.js (672 Zeilen, mit Nachbau der App): 21.0 KB roh, 7.6 KB gzip
+  CSS der Attrappe (273 Zeilen, mit Nachbau der App): 11.9 KB roh, 3.0 KB gzip
+
+Summe nachgeladen (D später + blatt.js + CSS), ohne Schrift: 41.7 KB gzip   (Bauplan: Schätzung 37–40 KB, Sollwert ≤ 45 KB)
+Mehr beim Start B gegen A: 1.6 KB (Bauplan: 1,6 KB; Sollwert ≤ 2 KB)

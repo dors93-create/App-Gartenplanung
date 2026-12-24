@@ -1,0 +1,23 @@
+Pakete im gebauten Bündel und ihre Lizenzen – 2026-12-24T10:21:08.846Z
+
+A-heute:
+  @fontsource-variable/geist   5.2.9    OFL-1.1      Start        Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font) Geist-Ital
+  maplibre-gl                  4.7.1    BSD-3-Clause Start        Copyright (c) 2023, MapLibre contributors
+  mgrs                         1.0.0    MIT          Start        Copyright (c) 2012, Mike Adair, Richard Greenwood, Didier Richard, Stephen Irons, Olivier 
+  polygon-clipping             0.15.7   MIT          Start        Copyright (c) 2018 Mike Fogel <mike@fogel.ca> - covers everything not specially attributed
+  proj4                        2.20.8   MIT          Start        Copyright (c) 2014, Mike Adair, Richard Greenwood, Didier Richard, Stephen Irons, Olivier 
+  robust-predicates            3.0.3    Unlicense    Start        In jurisdictions that recognize copyright laws, the author or authors
+  splaytree                    3.2.3    MIT          Start        
+  wkt-parser                   1.5.5    MIT          Start        Copyright (c) 2014, Mike Adair, Richard Greenwood, Didier Richard, Stephen Irons, Olivier 
+
+D-naeherung:
+  @fontsource-variable/caveat  5.3.1    OFL-1.1      nachgeladen  Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+  mgrs                         1.0.0    MIT          Start        Copyright (c) 2012, Mike Adair, Richard Greenwood, Didier Richard, Stephen Irons, Olivier 
+  polygon-clipping             0.15.7   MIT          Start        Copyright (c) 2018 Mike Fogel <mike@fogel.ca> - covers everything not specially attributed
+  proj4                        2.20.8   MIT          Start        Copyright (c) 2014, Mike Adair, Richard Greenwood, Didier Richard, Stephen Irons, Olivier 
+  robust-predicates            3.0.3    Unlicense    Start        In jurisdictions that recognize copyright laws, the author or authors
+  roughjs                      4.6.6    MIT          nachgeladen  Copyright (c) 2019 Preet Shihn
+  splaytree                    3.2.3    MIT          Start        
+  wkt-parser                   1.5.5    MIT          Start        Copyright (c) 2014, Mike Adair, Richard Greenwood, Didier Richard, Stephen Irons, Olivier 
+
+Im Bauplan (E1) für public/lizenzen.txt genannt: rough.js MIT, Caveat OFL 1.1, Geist OFL 1.1, MapLibre GL JS BSD-3, proj4 MIT, polygon-clipping MIT, three.js MIT.

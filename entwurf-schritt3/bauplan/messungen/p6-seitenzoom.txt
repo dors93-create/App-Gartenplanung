@@ -1,0 +1,6 @@
+Seitenzoom über Kopf und Fuß – Chromium 159.0.8154.112, 390×844, Touch – 2026-12-24T11:47:57.814Z
+visualViewport.scale nach der Geste (1 = Seite nicht vergrößert)
+
+  ohne     : Kopf/Zwei-Finger-Zug 1.00 · Kopf/Doppeltipp 1.00 · Fuß/Zwei-Finger-Zug 1.00 · Fuß/Doppeltipp 1.00 · Planfläche/Zwei-Finger-Zug 1.00 · Planfläche/Doppeltipp 1.00
+  heute    : Kopf/Zwei-Finger-Zug 1.00 · Kopf/Doppeltipp 1.00 · Fuß/Zwei-Finger-Zug 1.00 · Fuß/Doppeltipp 1.00 · Planfläche/Zwei-Finger-Zug 1.00 · Planfläche/Doppeltipp 1.00
+  vorschlag: Kopf/Zwei-Finger-Zug 1.00 · Kopf/Doppeltipp 1.00 · Fuß/Zwei-Finger-Zug 1.00 · Fuß/Doppeltipp 1.00 · Planfläche/Zwei-Finger-Zug 1.00 · Planfläche/Doppeltipp 1.00

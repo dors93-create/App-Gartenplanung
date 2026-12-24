@@ -1,0 +1,24 @@
+1. Kopf-Unterzeile hochkant mit „Bestandsplan · “
+  360 px, g-beispiel: „Bestandsplan · 836 m² · 17 % noch offen“ → 1 Zeile(n) (Platz 231 px)
+  360 px, g-gross: „Bestandsplan · 8.094 m²“ → 1 Zeile(n) (Platz 231 px)
+  360 px, g-vorschlaege: „Bestandsplan · 720 m² · 37 % noch offen“ → 1 Zeile(n) (Platz 231 px)
+  375 px, g-beispiel: „Bestandsplan · 836 m² · 17 % noch offen“ → 1 Zeile(n) (Platz 246 px)
+  375 px, g-gross: „Bestandsplan · 8.094 m²“ → 1 Zeile(n) (Platz 246 px)
+  375 px, g-vorschlaege: „Bestandsplan · 720 m² · 37 % noch offen“ → 1 Zeile(n) (Platz 246 px)
+  390 px, g-beispiel: „Bestandsplan · 836 m² · 17 % noch offen“ → 1 Zeile(n) (Platz 261 px)
+  390 px, g-gross: „Bestandsplan · 8.094 m²“ → 1 Zeile(n) (Platz 261 px)
+  390 px, g-vorschlaege: „Bestandsplan · 720 m² · 37 % noch offen“ → 1 Zeile(n) (Platz 261 px)
+  414 px, g-beispiel: „Bestandsplan · 836 m² · 17 % noch offen“ → 1 Zeile(n) (Platz 285 px)
+  414 px, g-gross: „Bestandsplan · 8.094 m²“ → 1 Zeile(n) (Platz 285 px)
+  414 px, g-vorschlaege: „Bestandsplan · 720 m² · 37 % noch offen“ → 1 Zeile(n) (Platz 285 px)
+
+2. Offener Steckbrief: welche Bedienelemente sind noch antippbar?
+  320: Zurück: frei · Skizze: VERDECKT von steckbrief · Sauber: VERDECKT von steckbrief · Legende: VERDECKT von steckbrief
+  i13: Zurück: frei · Skizze: VERDECKT von steckbrief · Sauber: VERDECKT von steckbrief · Legende: VERDECKT von steckbrief
+  i13quer: Zurück: frei · Skizze: VERDECKT von steckbrief · Sauber: VERDECKT von steckbrief · Legende: frei
+  sequer: Zurück: frei · Skizze: VERDECKT von steckbrief · Sauber: VERDECKT von steckbrief · Legende: frei
+  desktop: Zurück: frei · −: frei · +: frei · Skizze: frei · Sauber: frei · Legende: frei
+
+3. <dialog> mit showModal(), pushState und cancel-Handler (Chromium 159.0.8154.112)
+  Esc ×3 ohne Tipp dazwischen: cancel (abbrechbar: true) → Steckbrief zu | cancel (abbrechbar: false) → Legende zu | close – Dialog geschlossen, Steckbrief zu, Legende zu, Verlaufseintrag oben: true | Dialog offen: false
+  Esc ×3 mit Tipp dazwischen:  cancel (abbrechbar: true) → Steckbrief zu | cancel (abbrechbar: false) → Legende zu | close – Dialog geschlossen, Steckbrief zu, Legende zu, Verlaufseintrag oben: true | Dialog offen: false

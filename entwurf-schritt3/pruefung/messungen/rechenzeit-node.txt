@@ -1,0 +1,31 @@
+Rechenzeit (eigene Messung), Node v22.24.0, Intel(R) Xeon(R) Processor @ 2.10GHz, 4 Kerne, Last 0.1/0.1/0.4 – 2026-12-24T10:17:52.155Z
+Median aus 7 Läufen nach 2 Aufwärmläufen (in Klammern: langsamster Lauf)
+
+Beispielgarten – 11 Objekte
+  planAusGarten (einbau):        3 ms (4)
+  erstellePlan skizze 1000 px:    21 ms (24), SVG 173 KB, Etiketten 12 gesetzt / 0 weg
+  erstellePlan sauber 1000 px:     5 ms (6), SVG 47 KB, Etiketten 12 gesetzt / 0 weg
+  erstellePlan skizze  390 px:    15 ms (18), SVG 110 KB, Etiketten 7 gesetzt / 5 weg
+  erstellePlan sauber  390 px:     4 ms (5), SVG 37 KB, Etiketten 10 gesetzt / 2 weg
+
+groß 95×95 m, 300 Obj. – 300 Objekte
+  planAusGarten (einbau):        7 ms (10)
+  erstellePlan skizze 1000 px:   183 ms (195), SVG 1032 KB, Etiketten 16 gesetzt / 285 weg
+  erstellePlan sauber 1000 px:    62 ms (69), SVG 458 KB, Etiketten 22 gesetzt / 279 weg
+  erstellePlan skizze  390 px:   133 ms (141), SVG 587 KB, Etiketten 7 gesetzt / 294 weg
+  erstellePlan sauber  390 px:    48 ms (60), SVG 367 KB, Etiketten 9 gesetzt / 292 weg
+
+groß + Rest-Rasen – 300 Objekte
+  planAusGarten (einbau):        6 ms (7)
+  erstellePlan skizze 1000 px:   208 ms (234), SVG 1057 KB, Etiketten 16 gesetzt / 284 weg
+  erstellePlan sauber 1000 px:    79 ms (82), SVG 466 KB, Etiketten 22 gesetzt / 278 weg
+  erstellePlan skizze  390 px:   142 ms (159), SVG 606 KB, Etiketten 7 gesetzt / 293 weg
+  erstellePlan sauber  390 px:    78 ms (81), SVG 375 KB, Etiketten 10 gesetzt / 290 weg
+
+riesig 200×200 m, 1000 Obj. + Rest – 1000 Objekte
+  planAusGarten (einbau):        16 ms (17)
+  erstellePlan skizze 1000 px:   519 ms (566), SVG 1805 KB, Etiketten 15 gesetzt / 985 weg
+  erstellePlan sauber 1000 px:   280 ms (341), SVG 1189 KB, Etiketten 17 gesetzt / 983 weg
+  erstellePlan skizze  390 px:   437 ms (468), SVG 1242 KB, Etiketten 5 gesetzt / 995 weg
+  erstellePlan sauber  390 px:   233 ms (251), SVG 941 KB, Etiketten 11 gesetzt / 989 weg
+
