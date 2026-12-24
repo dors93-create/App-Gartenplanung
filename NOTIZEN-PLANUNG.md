@@ -1,0 +1,95 @@
+# Planungsnotizen Grünriss – Sicherung (Stand 24.12.2026)
+
+Diese Datei sichert Entscheidungen und Zwischenstände, die sonst nur in der
+Arbeitssitzung lagen (nach einem Neustart der Arbeitsumgebung waren ungesicherte
+Zwischenstände weg). Sie gehört nicht in den Live-Zweig.
+
+## Fahrplan und Stand
+1. Kataster/Grundlage – live (8616852).
+2. Höhenmodell: Bäume, Hecken, Gartenhäuser als Vorschläge.
+   - Gesichert: Grundlage (Zweig claude/ist-zustand-2 = d00ca07: hoehen.js,
+     erkennung.js, vorschlaege.js, Speicherformat 5, Gebäude mit Umgebung) und
+     Erkennung Runde 2 (claude/ist-zustand-2-erk2 = 204e151).
+   - Verloren beim Neustart (nicht gesichert): Oberfläche B7–B9 (Nachbarbaum,
+     Prüf-Karte vorschlagkarte.js, Prüf-Modus, Anbindung „Automatisch
+     erfassen/ergänzen“, Tests, Doku) – neu bauen.
+3. Planansicht (Bestandsplan im Skizzen-Stil) – Prototyp liegt als Artefakt
+   „Gartenplan Prototyp“ vor.
+4. Infrarot-Rasen und Zauberstab – Entscheidungen unten; Entwürfe, Bauplan,
+   Testbilder und erste Rechenteile verloren. Testbilder (Infrarot) lassen sich
+   erst wieder holen, wenn der Luftbild-Dienst erreichbar ist.
+5. Sonnenkarte und Boden.
+
+## Entscheidungen Schritt 2 (Nutzerin)
+- Nachbarbäume, deren Krone hereinragt, werden vorgeschlagen – als eigener Typ
+  „nachbarbaum“: heller und gestrichelt, Etikett „Nachbarbaum · ⌀ 7 m“, in der
+  Flächenbilanz getrennt gezählt („1 Baum · 6 beim Nachbarn“), in der Zeile
+  „Typ“ umschaltbar Baum ↔ Nachbarbaum. Stamm mehr als 1 m jenseits der Grenze →
+  Nachbarbaum; bis 1 m (Grenzbaum) → Baum mit Hinweis „vielleicht ein
+  Nachbarbaum“.
+- Gartenhäuser aus dem Höhenmodell nur in Runde 2, nie über „Alle übernehmen“.
+- Während der Prüfung automatisch das Sommerbild, wenn das aktuelle Luftbild
+  ohne Laub ist; danach zurück.
+- Prüf-Karte: nummerierte Vorschläge, „Stimmt / Ändern / Gibt es nicht“,
+  „Alle übernehmen“ für Runde 1 (Sicherheit ab 0,6), „Automatisch ergänzen“.
+  Automatisch Erkanntes zählt erst nach Bestätigung; der Rest bleibt „noch offen“.
+- Der eigene Garten der Nutzerin dient als Probegarten – seine Daten nie ins
+  Projekt (Code, Tests, Doku, Commits).
+
+## Entscheidungen Schritt 4 (Nutzerin, 24.12.2026)
+- F1 ja: sichere Rasenflächen dürfen über „Alle übernehmen“ in den Plan.
+- F2 ja: Terrasse, Weg, Stellplatz und Pool werden vorgeschlagen, jede einzeln.
+- F4: Rasen und Wege werden auf dem aktuellen Luftbild geprüft (Bäume, Hecken,
+  Gartenhäuser weiter auf dem Sommerbild).
+- F3 ja: eigener Garten als Probegarten.
+- F5 (Reihenfolge, nicht gefragt): Oberfläche bauen, veröffentlichen erst nach
+  den Proben am echten Dienst.
+- Wichtige Ergebnisse der Bauplan-Prüfung: Die Höhe am Tipp darf den Zauberstab
+  nie sperren (Pool, Einfahrt, Terrasse – im Höhenmodell stand dort ein Zelt
+  oder Auto); Teil A (Bäume …) wartet nicht auf das Infrarotbild, Teil B „Rasen
+  und Wege“ ist ein eigener Schritt für „Rückgängig“; Grenze nach Bildpunkten
+  (400.000, etwa 95 × 95 m) statt nach Seitenlänge; Zauberstab rechnet in einem
+  Fenster von 60 × 60 m; Infrarot- und Farbbild mit demselben Rahmen holen und
+  prüfen, ob sie übereinanderliegen (schon 0,1 m Versatz lässt den Zauberstab
+  überlaufen); höchstens 24 Ecken, sonst teilen (Formänderung höchstens 3 %);
+  Statuszeile kurz „Rasen und Wege · 1 von 3“; das Flugdatum muss an den Editor;
+  ein von Hand eingeschaltetes Sommerbild nimmt die Karte für Teil B weg;
+  fehlendes Flugdatum ist nicht der Stand der Höhen; die Tasten +/− zoomen auch
+  die Karte; Pool innerhalb einer gezeichneten Terrasse bedenken.
+- Gemessen (öffentlicher Beispiel-Block Coesfeld): 19 Gärten, 39 Rasenflächen
+  mit 2.154 m², 45 befestigte Flächen mit 1.413 m²; Rechenzeit 3–118 ms je
+  Garten, Zauberstab im Fenster rund 21 ms je Tipp; Bilddaten etwa 0,3–0,4 MB
+  je Garten, nur auf Knopfdruck.
+
+## Schritt 3 – Umfang (abgestimmt)
+- „Plan ansehen“ für jeden gespeicherten Garten: Skizze/Sauber umschaltbar,
+  Legende, Maßstab, Nordpfeil, einfache Etiketten, am Handy zoombar, Steckbrief
+  beim Antippen. Nur zum Ansehen, Speicherformat 5 bleibt.
+- Der Zeichen-Code der Testseite wird ein Baustein der App und liest dieselben
+  Objekte wie der Editor. Buntstift-Technik und Handschrift werden mit der App
+  ausgeliefert, ohne fremde Server.
+- Einbau nach Schritt 2 und nicht gleichzeitig mit Schritt 4 (beide ändern
+  editor.js und main.js).
+
+## Erkennung Runde 2 – Funde der Nachprüfung (Code-Prüfung, 24.12.)
+Die Prüfung lief nicht zu Ende; bekannt sind:
+1. hoch – Der Zweifel-Anteil einer Fortsetzung hinter dem Baum zählt den Keim
+   dahinter mit: Carport-Kante oder niedriges Auto zwischen Baum und weiterer
+   Hecke landen in Runde 1 (39 von 144 künstlichen Fällen). Geprüfter Vorschlag:
+   Liegen vor dem ersten Keim mehr als 1 m undeutliche Glieder mehr als 1 m
+   hinter dem Kronenende, ist die Fortsetzung zweifelhaft (Carport 39 → 0,
+   Auto 6 → 0, alle Tests grün, echte Gärten unverändert).
+2. mittel – Die gemessene Länge zieht auch gewöhnliche Lücken ab (schräger
+   Abstand über 2,5 m): Hecken ganz ohne Baum fallen aus Runde 1 (17 von 76
+   Fällen). Vorschlag: Abstand entlang der Seite messen.
+3. mittel – Der Test „Kronenrand eines Nachbarbaums“ ist blind: Seine Kronen
+   beginnen erst am Heckenende; der Fehler tritt auf, wenn die Krone das Ende
+   überdeckt (Versatz −1,5 m).
+
+## Geodienste
+- Seit 23.12.2026 gegen 11:20 UTC sperren www.wfs.nrw.de und www.wms.nrw.de
+  den Zugang aus der Cloud-Arbeitsumgebung (Verbindungsaufbau bricht ab). Bei
+  der Nutzerin laden Luftbild und Flurstück (bestätigt am 24.12.).
+
+## Arbeitsweise seit dem Neustart
+- Zwischenstände nach jeder Stufe eines Ablaufs auf Sicherungszweige pushen.
