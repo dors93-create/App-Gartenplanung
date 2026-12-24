@@ -239,5 +239,13 @@ for (const [nurKopf, wie] of [[false, "antwortet gar nicht"], [true, "schickt nu
   pruefe(`Kataster ${wie}: Die Abfrage gibt nach 20 Sekunden auf (Abbruch über das Signal an fetch; geprüft mit 1000-mal schnellerer Uhr)`, r.ausgang === "AbortError" && r.mitSignal && r.wartezeiten.includes(20000), JSON.stringify(r));
 }
 
+// Ohne Laub (die Prüfung der Vorschläge schaltet dann von selbst auf das
+// Sommerbild): November bis März – nicht im April und Oktober (dort sagt
+// die Zeile nichts zum Laub), nicht im Sommer.
+{
+  const monate = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter((m) => L.ohneLaub({ jahr: 2026, monat: m, tag: 15 }));
+  pruefe("ohneLaub: November bis März (wie die Zeile „· ohne Laub“), nicht April und Oktober, nicht im Sommer, nicht ohne Datum", gleich(monate, [1, 2, 3, 11, 12]) && !L.ohneLaub(null), JSON.stringify(monate));
+}
+
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);
 process.exit(bad ? 1 : 0);

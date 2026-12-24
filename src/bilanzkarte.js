@@ -15,6 +15,10 @@
 //   Bäume     ihre Anzahl (sie haben in der Bilanz keine Fläche) – die
 //             eigenen und die des Nachbarn getrennt („1 Baum · 6 beim
 //             Nachbarn“), dahinter die Länge von Hecke und Zaun
+//   Vorschläge  sind welche offen (siehe vorschlaege.js), sagt eine Zeile,
+//             dass sie nicht mitgezählt sind: „Nicht mitgezählt: 9 offene
+//             Vorschläge“ – erst „Stimmt“ macht aus einem Vorschlag ein
+//             Objekt, das hier zählt
 //   Hinweis   nur im seltenen Fall, dass sich nichts berechnen lässt
 //
 // Diese Datei füllt nur das Grundgerüst aus index.html. Gerechnet wird in
@@ -23,6 +27,7 @@
 
 import { berechneBilanz, abweichendeAmtlicheFlaeche, baeumeText } from "./bilanz.js";
 import { flaecheVon } from "./gaerten.js";
+import { bilanzZeile } from "./vorschlaege.js";
 
 // Auf großen Fenstern (mindestens 600 px breit und mehr als 480 px hoch) ist
 // die Karte beim Öffnen aufgeklappt. Auf kleineren – am Handy, hochkant wie
@@ -61,6 +66,7 @@ export function initBilanzKarte() {
   const balken = document.getElementById("bilanz-balken");
   const liste = document.getElementById("bilanz-liste");
   const elBaeume = document.getElementById("bilanz-baeume");
+  const elVorschlaege = document.getElementById("bilanz-vorschlaege");
   const elHinweis = document.getElementById("bilanz-hinweis");
   const leiste = document.getElementById("ed-toolbar");
 
@@ -132,7 +138,9 @@ export function initBilanzKarte() {
     //   flurstuecke  seine Flurstücke (mit Umriss und amtlicher Fläche)
     //   grundstueck  die Grundstücksfläche auf der Karte (Form, siehe bilanz.js)
     //   objekte      die eingezeichneten Objekte
-    fuelle({ name, flurstuecke, grundstueck, objekte }) {
+    //   offeneVorschlaege  wie viele Vorschläge noch offen sind (sie zählen
+    //                nicht mit – die Bilanz bekommt sie gar nicht zu sehen)
+    fuelle({ name, flurstuecke, grundstueck, objekte, offeneVorschlaege = 0 }) {
       // Die Grundstücksfläche, wie die App sie überall zeigt: aus dem
       // amtlichen Umriss gerechnet (null, falls ein Umriss fehlt).
       const gerechnet = flaecheVon({ flurstuecke });
@@ -195,6 +203,12 @@ export function initBilanzKarte() {
       (bilanz.linien || []).forEach((l) => zusatz.push(`${l.name} ${fMeter(l.meter)}`));
       elBaeume.hidden = zusatz.length === 0;
       elBaeume.textContent = zusatz.join(" · ");
+
+      // Offene Vorschläge zählen nicht mit – das sagt eine eigene Zeile
+      // („Nicht mitgezählt: 9 offene Vorschläge“, Text aus vorschlaege.js).
+      const offen = offeneVorschlaege > 0;
+      elVorschlaege.hidden = !offen;
+      elVorschlaege.textContent = offen ? bilanzZeile(offeneVorschlaege) : "";
     },
   };
 }

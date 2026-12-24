@@ -137,6 +137,9 @@
         <!-- Anzahl der Bäume – eigene und Nachbarbäume getrennt – und die
              Länge von Hecke und Zaun (nur, wenn es welche gibt) -->
         <p id="bilanz-baeume" class="bilanz__baeume" hidden></p>
+        <!-- Offene Vorschläge zählen nicht mit: „Nicht mitgezählt: 9 offene
+             Vorschläge“ (nur, wenn welche offen sind; src/bilanzkarte.js) -->
+        <p id="bilanz-vorschlaege" class="bilanz__vorschlaege" hidden></p>
         <!-- Hinweis für den seltenen Fall, dass sich nichts berechnen lässt -->
         <p id="bilanz-hinweis" class="bilanz__hinweis" hidden>
           Die Aufteilung lässt sich gerade nicht berechnen.
@@ -214,6 +217,35 @@
         />
       </div>
 
+      <!-- Prüf-Karte: Während der Prüfung der Vorschläge steht sie an Stelle
+           der übrigen Leiste (src/vorschlagkarte.js). Oben die Nummer des
+           Vorschlags (wie auf der Karte) und „Später“, darunter der Titel mit
+           dem Stand der Daten rechts daneben, die Begründung, die Knöpfe für
+           die Antwort und eine Statuszeile. Alle Texte kommen aus
+           src/vorschlaege.js; die Antwort-Knöpfe zählen bei einem Doppelklick
+           nur einmal („data-einmal“, siehe editor.js). -->
+      <section id="ed-pruefkarte" class="pruefkarte" aria-label="Vorschlag prüfen" hidden>
+        <div class="pruefkarte__kopf">
+          <span id="pk-nummer" class="pruefkarte__nummer"></span>
+          <button id="pk-spaeter" class="btn btn--ghost pruefkarte__spaeter" type="button"></button>
+        </div>
+        <p class="pruefkarte__titelzeile">
+          <span class="pruefkarte__titel"><strong id="pk-typ"></strong><span id="pk-rest"></span></span>
+          <span id="pk-stand" class="pruefkarte__stand"></span>
+        </p>
+        <p id="pk-begruendung" class="pruefkarte__begruendung"></p>
+        <div class="pruefkarte__knoepfe">
+          <button id="pk-stimmt" class="btn btn--primary" type="button" data-einmal></button>
+          <button id="pk-aendern" class="btn btn--zweit" type="button" data-einmal></button>
+          <button id="pk-gibt-es-nicht" class="btn btn--danger" type="button" data-einmal></button>
+        </div>
+        <div class="pruefkarte__knoepfe pruefkarte__knoepfe--neben">
+          <button id="pk-alle" class="btn btn--zweit" type="button" data-einmal hidden></button>
+          <button id="pk-ueberspringen" class="btn btn--ghost" type="button"></button>
+        </div>
+        <p id="pk-status" class="pruefkarte__status" role="status"></p>
+      </section>
+
       <div class="toolbar__actions">
         <button id="ed-undo" class="btn btn--ghost" type="button" hidden>
           Punkt zurück
@@ -239,6 +271,9 @@
         <button id="ed-auto" class="btn btn--primary" type="button" hidden>
           Automatisch erfassen
         </button>
+        <!-- Sind noch Vorschläge offen: „Vorschläge prüfen (6)“ öffnet die
+             Prüf-Karte (Beschriftung aus src/vorschlaege.js) -->
+        <button id="ed-pruefen" class="btn btn--primary" type="button" hidden></button>
         <button id="ed-close" class="btn btn--ghost" type="button">Schließen</button>
       </div>
       <!-- Warnung, falls der Plan nicht gespeichert werden konnte -->

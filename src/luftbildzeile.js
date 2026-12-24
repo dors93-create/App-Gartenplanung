@@ -36,6 +36,11 @@
 // Dienstes, keine Fehlermeldung. Beim Schließen des Editors zeigt die Karte
 // wieder das aktuelle Luftbild.
 //
+// Während der Prüfung der Vorschläge (editor.js) kommt das Sommerbild von
+// selbst, wenn das aktuelle Luftbild ohne Laub ist – und geht danach
+// wieder (siehe pruefungBeginnt und pruefungEndet unten). Hat die Nutzerin
+// es selbst eingeschaltet, bleibt es an.
+//
 // Das Rechnen (Anfragen bauen, Antworten lesen) steht in luftbild.js.
 // =========================================================================
 
@@ -49,6 +54,7 @@ import {
   istSommer,
   datumText,
   laubText,
+  ohneLaub,
 } from "./luftbild.js";
 
 // So lange (Millisekunden) warten wir höchstens auf eine Antwort.
@@ -119,7 +125,8 @@ async function hole(adresse) {
 //   kachelnArchiv  (jahrgang) => Kachel-Adresse eines Jahrgangs im Archiv
 //   infoAktuell    der Dienst des aktuellen Luftbilds (für das Flugdatum)
 //   infoArchiv     der Dienst des Archivs (für die Sommerbilder)
-// Rückgabe: { zeige(parcels), verberge() }.
+// Rückgabe: { zeige(parcels), verberge(), pruefungBeginnt(),
+// pruefungEndet() }.
 // -------------------------------------------------------------------------
 export function initLuftbildZeile(map, dienste) {
   const zeile = document.getElementById("luftbild");
@@ -135,6 +142,12 @@ export function initLuftbildZeile(map, dienste) {
   let sommerAn = false; // liegt gerade das Sommerbild über dem aktuellen?
   let sommerJahr = null; // aus welchem Jahr das Sommerbild ist (für den Vermerk)
   let aktuell = null; // Flugdatum des aktuellen Luftbilds
+  // Die Prüfung der Vorschläge (siehe weiter unten): Läuft sie gerade? Hat
+  // sie das Sommerbild selbst eingeschaltet? Hat sie es in dieser Prüfung
+  // schon einmal versucht?
+  let pruefungLaeuft = false;
+  let vonSelbst = false;
+  let versucht = false;
   // Jede neue Anzeige bekommt eine Nummer. Kommt eine Antwort erst, wenn
   // schon ein anderer Garten offen ist, gehört sie nicht mehr hierher.
   let nr = 0;
@@ -182,6 +195,7 @@ export function initLuftbildZeile(map, dienste) {
     }
     if (!sommerAn) return;
     sommerAn = false;
+    vonSelbst = false;
     entferneSommerbild();
     schreibeAktuell("an", MELDUNG_ARCHIV_FEHLT);
   });
@@ -249,22 +263,29 @@ export function initLuftbildZeile(map, dienste) {
     return fluege;
   }
 
-  knopf.addEventListener("click", async () => {
-    // Ausgegraut (es wird schon gesucht, oder es gibt kein Sommerbild): nichts tun.
-    if (!punkt || knopfAus()) return;
+  // ---- Sommerbild an und aus ----
+  // Wieder das aktuelle Luftbild: Es liegt unter dem Sommerbild bereit.
+  function sommerbildAus() {
+    sommerAn = false;
+    vonSelbst = false;
+    entferneSommerbild();
+    schreibeAktuell();
+  }
+
+  // Das Sommerbild suchen und zeigen. „selbst“: Die Prüfung der Vorschläge
+  // schaltet es ein (siehe unten) – nicht die Nutzerin.
+  async function sommerbildEin(selbst = false) {
     const meineNr = nr;
-    // Sommerbild wieder weg: das aktuelle Luftbild liegt darunter bereit.
-    if (sommerAn) {
-      sommerAn = false;
-      entferneSommerbild();
-      schreibeAktuell();
-      return;
-    }
-    // Das Sommerbild suchen und zeigen
     schreibe("Sommerbild wird gesucht …", "aus");
     try {
       const fluege = await frageArchiv(meineNr);
       if (meineNr !== nr) return;
+      // Wollte die Prüfung das Sommerbild, ist sie aber inzwischen vorbei
+      // („Später“, alles geprüft), kommt es nicht mehr.
+      if (selbst && !pruefungLaeuft) {
+        schreibeAktuell();
+        return;
+      }
       const sommerbild = juengstesSommerbild(fluege);
       if (!sommerbild) {
         // Das Datum bleibt stehen, der Knopf bleibt ausgegraut da.
@@ -272,6 +293,7 @@ export function initLuftbildZeile(map, dienste) {
         return;
       }
       sommerAn = true;
+      vonSelbst = selbst;
       sommerJahr = sommerbild.datum.jahr;
       zeigeSommerbild(sommerbild.jahrgang);
       schreibe(`Sommerbild vom ${ungetrennt(datumText(sommerbild.datum) + " · mit Laub")}`, "an");
@@ -280,7 +302,41 @@ export function initLuftbildZeile(map, dienste) {
       // Der Knopf bleibt bedienbar – für einen neuen Versuch.
       schreibeAktuell("an", MELDUNG_ARCHIV_FEHLT);
     }
+  }
+
+  knopf.addEventListener("click", () => {
+    // Ausgegraut (es wird schon gesucht, oder es gibt kein Sommerbild): nichts tun.
+    if (!punkt || knopfAus()) return;
+    // Was die Nutzerin selbst wählt, gilt – auch während der Prüfung: Schaltet
+    // sie das Sommerbild aus, bleibt es aus; schaltet sie es ein, bleibt es
+    // auch nach der Prüfung an.
+    if (sommerAn) sommerbildAus();
+    else sommerbildEin(false);
   });
+
+  // ---- Während der Prüfung der Vorschläge (editor.js) ----
+  // Bäume und Hecken erkennt man auf einem Luftbild ohne Laub schlecht. Ist
+  // das aktuelle Luftbild ohne Laub aufgenommen (siehe ohneLaub in
+  // luftbild.js), schaltet die Prüfung deshalb von selbst auf das
+  // Sommerbild – und danach wieder zurück. Hat die Nutzerin es schon selbst
+  // eingeschaltet, bleibt es nach der Prüfung an. Kommt das Flugdatum erst,
+  // während schon geprüft wird, schaltet es dann um. Versucht wird das
+  // einmal je Prüfung: Schaltet die Nutzerin es aus, bleibt es aus.
+  function vielleichtVonSelbst() {
+    if (!pruefungLaeuft || versucht || !punkt || sommerAn || knopfAus()) return;
+    if (!aktuell || !ohneLaub(aktuell)) return;
+    versucht = true;
+    sommerbildEin(true);
+  }
+
+  // Wie das Flugdatum ankommt, ist oben beschrieben (zeige). Danach: siehe
+  // vielleichtVonSelbst.
+  function datumDa(meineNr, datum) {
+    if (meineNr !== nr) return;
+    aktuell = datum;
+    schreibeAktuell();
+    vielleichtVonSelbst();
+  }
 
   return {
     // Die Zeile für einen geöffneten Garten zeigen und das Flugdatum holen.
@@ -296,6 +352,8 @@ export function initLuftbildZeile(map, dienste) {
       const meineNr = ++nr;
       entferneSommerbild();
       sommerAn = false;
+      vonSelbst = false;
+      pruefungLaeuft = false;
       aktuell = null;
       punkt = mitteIn25832(parcels);
       zeile.hidden = false;
@@ -305,16 +363,8 @@ export function initLuftbildZeile(map, dienste) {
       }
       schreibe("Luftbild: Flugdatum wird abgefragt …", null);
       frageAktuell(meineNr)
-        .then((datum) => {
-          if (meineNr !== nr) return;
-          aktuell = datum;
-          schreibeAktuell();
-        })
-        .catch(() => {
-          if (meineNr !== nr) return;
-          aktuell = null;
-          schreibeAktuell();
-        });
+        .then((datum) => datumDa(meineNr, datum))
+        .catch(() => datumDa(meineNr, null));
     },
 
     // Beim Schließen des Editors: wieder nur das aktuelle Luftbild.
@@ -322,8 +372,27 @@ export function initLuftbildZeile(map, dienste) {
       nr++;
       entferneSommerbild();
       sommerAn = false;
+      vonSelbst = false;
+      pruefungLaeuft = false;
       vermerkeImKopf();
       punkt = null;
+    },
+
+    // Die Prüfung der Vorschläge beginnt: Ist das aktuelle Luftbild ohne
+    // Laub, kommt das Sommerbild (siehe vielleichtVonSelbst).
+    pruefungBeginnt() {
+      pruefungLaeuft = true;
+      versucht = false;
+      vielleichtVonSelbst();
+    },
+
+    // Die Prüfung ist vorbei („Später“, alles geprüft): Hat sie das
+    // Sommerbild selbst eingeschaltet, kommt wieder das aktuelle Luftbild.
+    // Hat die Nutzerin es eingeschaltet, bleibt es.
+    pruefungEndet() {
+      pruefungLaeuft = false;
+      if (sommerAn && vonSelbst) sommerbildAus();
+      vonSelbst = false;
     },
   };
 }

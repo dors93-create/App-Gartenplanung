@@ -13,6 +13,7 @@
 //   - Nach jeder Änderung: merke(standVorDerAenderung)
 //   - „Rückgängig“:  zurueck(aktuellerStand)  liefert den Stand davor
 //   - „Wiederholen“: vor(aktuellerStand)      liefert den Stand danach
+//   - Mehrere Schritte zu einem machen: fasseZusammenSeit(standVorher)
 // Wer nach einem „Rückgängig“ etwas Neues ändert, kann das Zurückgenommene
 // nicht mehr wiederholen – wie in jedem Schreib- oder Zeichenprogramm.
 // =========================================================================
@@ -50,6 +51,20 @@ export function neuerVerlauf(hoechstens = VERLAUF_SCHRITTE) {
       if (spaeter.length === 0) return null;
       frueher.push(aktuell);
       return spaeter.pop();
+    },
+
+    // Mehrere Schritte zu EINEM zusammenfassen: Alles, was seit „stand“
+    // gemerkt wurde, fällt weg – „Rückgängig“ führt danach in einem Schritt
+    // zu „stand“ zurück. So zählt etwa „Ändern“ in der Prüfung der
+    // Vorschläge als ein Schritt, auch wenn dabei mehrmals gezogen wurde
+    // (siehe editor.js). „stand“ muss ein Stand sein, der gemerkt wurde –
+    // ist er schon herausgefallen (mehr Schritte als erlaubt seither), bleibt
+    // er als einziger. Zu wiederholen gibt es danach nichts mehr.
+    fasseZusammenSeit(stand) {
+      const stelle = frueher.lastIndexOf(stand);
+      if (stelle >= 0) frueher.length = stelle + 1;
+      else frueher = [stand];
+      spaeter = [];
     },
 
     // Alles vergessen (ein anderer Garten wird geöffnet).
