@@ -148,3 +148,11 @@ Die ursprünglichen Funde:
 - Schritt 4, C11: Vorschlag an die Nutzerin – vorübergehende Hol-Seite auf der Live-Adresse für
   echte Luftbilder zweier öffentlicher Orte (Coesfelder Block, Münster-Roxel), optional der
   eigene Garten (nur in der Sitzung). Antwort steht aus – vorher nichts bauen.
+- 16:00 UTC: Schritt 4, Rechen-Bausteine C1–C6 fertig, zweifach geprüft (23 Funde), behoben:
+  claude/wip-schritt4 = 0257604 (npm test 16 Dateien grün; Bericht entwurf-schritt4/behebung.md).
+  Bauplan ergänzt (1.4, 2.7, C7–C10). Für den Einbau (C7/C8) wichtig: flaechenvorschlaege.js hat
+  jetzt dieselbe Schnittstelle wie vorschlaege.js; pruefung.js und vorschlagkarte.js müssen den
+  Baustein als Parameter bekommen; Sommerbild während Teil B sperren (pruefungBeginnt({sommerbild:false})).
+  Frage an die Nutzerin VOR C8/C9 (Bauplan Abschnitt 7, Frage 1): Rasen in vielen Stücken – (a) so
+  lassen, (b) Rasen geht unter Terrasse/Weg/Pool durch, Beete ausgespart, (c) statt Stücken
+  „Restfläche als Rasen“ anbieten. Noch nicht gefragt (erst, wenn C8 ansteht).
