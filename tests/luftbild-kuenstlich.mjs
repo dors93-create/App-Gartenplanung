@@ -69,8 +69,30 @@
 //   kachelgrenze 24 × 20 m über x = 451.000 (Grenze zweier Luftbild-Kacheln):
 //                im Westen ein Winterflug (05.03.2026), im Osten ein
 //                Sommerflug (18.06.2025) → einheitlich false, Rasen einzeln
-// Später kommen dazu (Bauplan 3.3): reihenhaus, winter, kahl, nachbar,
-// autoZelt, neubau, viele, teich, zweiPflaster (C2, C3, C6).
+// Dazu (C2, C3 – für flaechen.js und zauberstab.js):
+//   reihenhaus   7 × 30 m: Haus Wand an Wand mit den Nachbarn (Kataster),
+//                vorne Stellplatz (Asphalt) und Rasen, hinten Terrasse am
+//                Haus, Weg 0,9 m aus Klinker an der Westseite, Rasenstreifen;
+//                das Nachbarhaus im Osten reicht 3 m tiefer in den Garten
+//                → schmale Formen, Schatten von Haus und Nachbarhaus
+//   winter       familie im März (05.03.2026): schwaches Grün, kahle Bäume,
+//                lange Schatten → Rasen im Winterbild
+//   kahl         familie im Februar (10.02.2026), fast ohne Grün
+//                → „kaum Grün“: keine Wege und Plätze
+//   nachbar      20 × 30 m: der Rasen geht beim Nachbarn ohne Zaun weiter
+//                → alles bleibt im Grundstück
+//   autoZelt     familie, beim Höhenflug stand ein Auto auf dem Stellplatz
+//                und ein Zelt auf dem Rasen (nur im Höhenmodell)
+//                → die Höhe sperrt nie, die Löcher werden gefüllt
+//   neubau       familie mit einer neuen Garage auf dem Rasen – nur im
+//                Luftbild (weder im Kataster noch im Höhenmodell)
+//                → bekannte Grenze: sieht aus wie eine befestigte Fläche
+//   viele        60 × 60 m Rasen mit 80 Platten (2 × 2 m) → Obergrenze
+//   teich        20 × 20 m Rasen mit Pool und dunklem Teich → Teich nie
+//   zweiPflaster 20 × 20 m: helle Terrasse, daran ein 1,2 m breiter Weg aus
+//                15 % dunklerem Pflaster → Stufen des Zauberstabs
+// Die Beete in schmalweg und loch sind bepflanzt und stehen darum auch im
+// Höhenmodell (0,3 bis 0,6 m, Bauplan 3.2).
 //
 // Weitere Ausgaben: STOFFE und kennwerte(stoff, jahreszeit) (NDVI, ExG,
 // Helligkeit eines Stoffs), KLASSE (Klassen der Wahrheit), FAMILIE,
@@ -151,6 +173,10 @@ export const STOFFE = Object.freeze({
   teich: { farbe: { sommer: [40, 55, 50, 30] }, struktur: 3, zelle: 0.5 },
   ziegeldach: { farbe: { sommer: [145, 75, 60, 115] }, struktur: 5, zelle: 0.3 },
   flachdach: { farbe: { sommer: [110, 112, 118, 105] }, struktur: 3, zelle: 0.3 },
+  // (C2/C3) Dasselbe Pflaster, 15 % dunkler – der Weg im Fall „zweiPflaster“.
+  // Steht hinten, damit die Saaten der übrigen Stoffe gleich bleiben (sie
+  // hängen an der Stelle in dieser Liste).
+  pflasterDunkel: { farbe: { sommer: [131.75, 129.2, 125.8, 134.3] }, struktur: 3.4, zelle: 0.3, fugen: 0.3 },
 });
 const STOFF_NAMEN = Object.keys(STOFFE);
 const JAHRESZEITEN = ["sommer", "winter", "kahl"];
@@ -308,6 +334,9 @@ const DEFS = {
       boden("kreisbeet", "beet", null, { kreis: { mitte: [19, 18], radius: 1.5 } }),
     ],
     objekte: [],
+    // (C2) Das Kreisbeet ist bepflanzt: im Höhenmodell 0,3 bis 0,6 m hoch
+    // (Stoff-Tabelle im Bauplan 3.2: Beet 0,3–0,8 m).
+    nurHoehen: [K.kuppel(19, 18, 0.6, 1.5, 0.3)],
   }),
   loch: () => ({
     bezug: [404100, 5754100],
@@ -318,6 +347,8 @@ const DEFS = {
       boden("gully", "asphalt", null, { ring: rechteck(14, 5, 14.55, 5.55) }),
     ],
     objekte: [baum({ name: "baum", x: 5, y: 15, hoehe: 8, radius: 3, unten: 2.5 })],
+    // (C2) Das Beet ist bepflanzt: im Höhenmodell 0,5 m hoch (Bauplan 3.2).
+    nurHoehen: [K.quader(10, 10, 3, 2, 0.5)],
   }),
   kachelgrenze: () => ({
     bezug: [450988, 5745600],
@@ -328,6 +359,101 @@ const DEFS = {
       boden("weg", "pflaster", "weg", { ring: rechteck(9, 4.5, 20, 5.5) }),
     ],
     objekte: [baum({ name: "baum", x: 17, y: 14, hoehe: 7, radius: 2.5, unten: 2 })],
+  }),
+
+  // ---- Fälle für flaechen.js und zauberstab.js (C2, C3) ----------------
+  // Reihenhaus: 7 m schmal, das Haus über die ganze Breite (Wand an Wand mit
+  // den Nachbarn, alle im Kataster). Vorne Stellplatz und Rasen, hinten
+  // Terrasse am Haus, ein 0,9 m schmaler Weg aus Klinker an der Westseite,
+  // Rasenstreifen. Das Haus des östlichen Nachbarn reicht 3 m weiter in den
+  // Garten – sein Schatten fällt auf unseren Rasen, unser eigenes Haus
+  // beschattet Terrasse und Rasenanfang.
+  reihenhaus: () => ({
+    bezug: [405100, 5755100],
+    grundstueck: [rechteck(0, 0, 7, 30)],
+    flug: { datum: "2025-06-18" },
+    boden: [
+      boden("strasse", "asphalt", null, { ring: rechteck(-30, -12, 40, -1.5) }),
+      boden("stellplatz", "asphalt", "stellplatz", { ring: rechteck(0, 0, 3, 5) }),
+      boden("terrasse", "pflaster", "terrasse", { ring: rechteck(0, 15, 7, 18) }),
+      boden("weg", "klinker", "weg", { ring: rechteck(0, 18, 0.9, 29) }),
+      // die Terrassen der Nachbarn (außerhalb des Grundstücks)
+      boden("terrasseWest", "pflaster", null, { ring: rechteck(-7, 15, 0, 18) }),
+      boden("terrasseOst", "holz", null, { ring: rechteck(7, 18, 14, 21) }),
+    ],
+    objekte: [
+      haus({ x0: 0, y0: 5, breite: 7, tiefe: 10, traufe: 6, first: 9.5 }),
+      haus({ name: "nachbarWest", x0: -7, y0: 5, breite: 7, tiefe: 10, traufe: 6, first: 9.5 }),
+      haus({ name: "nachbarOst", x0: 7, y0: 5, breite: 7, tiefe: 13, traufe: 6, first: 10 }),
+    ],
+  }),
+  // Dieselbe Familie im März (Winterflug): schwaches Grün, kahle Bäume
+  // (der Boden scheint durch), lange Schatten (Sonne 30°).
+  winter: (ab) => ({ ...DEFS.familie(ab), flug: { datum: "2026-03-05" } }),
+  // … und im Februar fast ohne Grün (Rasen NDVI um 0,04).
+  kahl: (ab) => ({ ...DEFS.familie(ab), flug: { datum: "2026-02-10" }, jahreszeit: "kahl" }),
+  // Der Rasen geht beim Nachbarn ohne Zaun weiter – nur das Kataster kennt
+  // die Grenze. Haus mit Terrasse, die Nachbarhäuser weiter weg.
+  nachbar: () => ({
+    bezug: [406100, 5756100],
+    grundstueck: [rechteck(0, 0, 20, 30)],
+    flug: { datum: "2025-06-18" },
+    boden: [
+      boden("strasse", "asphalt", null, { ring: rechteck(-30, -12, 50, -1.5) }),
+      boden("terrasse", "pflaster", "terrasse", { ring: rechteck(4, 13, 11, 16.5) }),
+    ],
+    objekte: [
+      haus({ x0: 3, y0: 4, breite: 12, tiefe: 9, traufe: 5, first: 8.5 }),
+      haus({ name: "nachbarOst", x0: 28, y0: 5, breite: 10, tiefe: 9, traufe: 5, first: 8.5 }),
+      haus({ name: "nachbarWest", x0: -14, y0: 5, breite: 10, tiefe: 9, traufe: 5, first: 8.5 }),
+    ],
+  }),
+  // familie – aber beim Höhenflug stand ein Auto auf dem Stellplatz und ein
+  // Zelt auf dem Rasen: beides nur im Höhenmodell, nicht im Luftbild (die
+  // Höhe darf nie sperren).
+  autoZelt: (ab) => ({ ...DEFS.familie(ab), nurHoehen: [K.auto(14.25, 3, 90, 1.5), K.quader(7, 5, 2.6, 2.6, 1.4)] }),
+  // familie mit einer neuen Garage auf dem Rasen: im Luftbild, aber weder im
+  // Kataster noch im Höhenmodell (eine bekannte Grenze – sie sieht aus wie
+  // eine befestigte Fläche).
+  neubau: (ab) => {
+    const d = DEFS.familie(ab);
+    return { ...d, objekte: [...d.objekte, quader({ name: "neubau", cx: 17, cy: 18.75, laenge: 3, breite: 3.5, hoehe: 2.6, imHoehen: false })] };
+  },
+  // 60 m × 60 m Rasen mit 80 kleinen Platten (2 m × 2 m) – mehr als die
+  // 60 Vorschläge, die ein Garten höchstens bekommt.
+  viele: () => {
+    const platten = [];
+    for (let j = 0; j < 8; j++) {
+      for (let i = 0; i < 10; i++) {
+        const x = 2.5 + i * 6, y = 3 + j * 7.2;
+        platten.push(boden(`platte${j * 10 + i + 1}`, "pflaster", "terrasse", { ring: rechteck(x, y, x + 2, y + 2) }));
+      }
+    }
+    return { bezug: [407100, 5757100], grundstueck: [rechteck(0, 0, 60, 60)], flug: { datum: "2025-06-18" }, boden: platten, objekte: [] };
+  },
+  // Pool und dunkler Teich im Rasen – der Teich wird nie vorgeschlagen.
+  teich: () => ({
+    bezug: [408100, 5758100],
+    grundstueck: [rechteck(0, 0, 20, 20)],
+    flug: { datum: "2025-06-18" },
+    boden: [
+      boden("pool", "pool", "pool", { ring: rechteck(3, 3, 7, 9) }),
+      boden("teich", "teich", null, { kreis: { mitte: [14, 13], radius: 2.2 } }),
+    ],
+    objekte: [],
+  }),
+  // Eine helle Terrasse (5 m × 4 m), daran ein 1,2 m breiter Weg aus
+  // demselben, aber 15 % dunkleren Pflaster – für die Stufen des
+  // Zauberstabs („Kleiner“ / „Größer“).
+  zweiPflaster: () => ({
+    bezug: [409100, 5759100],
+    grundstueck: [rechteck(0, 0, 20, 20)],
+    flug: { datum: "2025-06-18" },
+    boden: [
+      boden("terrasse", "pflaster", "terrasse", { ring: rechteck(2, 8, 7, 12) }),
+      boden("weg", "pflasterDunkel", "weg", { ring: rechteck(7, 9.4, 19, 10.6) }),
+    ],
+    objekte: [],
   }),
 };
 
@@ -342,6 +468,15 @@ export const FAELLE = Object.freeze({
   schmalweg: "25 × 25 m, Weg 0,8 × 40 m mit drei Knicken, Rasen mit Sägezahn-Rand, Kreisbeet",
   loch: "20 × 20 m Rasen mit Beet in der Mitte, Krone über dem Rasen, Gully",
   kachelgrenze: "24 × 20 m über der Kachelgrenze x = 451.000, Westen Winterflug, Osten Sommerflug",
+  reihenhaus: "7 × 30 m Reihenhaus: Stellplatz, Terrasse am Haus, Weg 0,9 m (Klinker) an der Seite, Schatten von Haus und Nachbarhaus",
+  winter: "familie im März: schwaches Grün, kahle Bäume, lange Schatten",
+  kahl: "familie im Februar, fast ohne Grün",
+  nachbar: "20 × 30 m, der Rasen geht beim Nachbarn ohne Zaun weiter",
+  autoZelt: "familie mit Auto (Stellplatz) und Zelt (Rasen) nur im Höhenmodell",
+  neubau: "familie mit einer neuen Garage nur im Luftbild (nicht im Kataster, nicht im Höhenmodell)",
+  viele: "60 × 60 m Rasen mit 80 Platten 2 × 2 m",
+  teich: "20 × 20 m Rasen mit Pool und dunklem Teich",
+  zweiPflaster: "20 × 20 m: helle Terrasse, daran ein Weg aus 15 % dunklerem Pflaster",
 });
 
 // -------------------------------------------------------------------------
