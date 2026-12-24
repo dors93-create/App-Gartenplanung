@@ -6,12 +6,15 @@
 // späte Antwort von „Automatisch erfassen“, Typ-Reihe in kleinen Fenstern und
 // am Handy (Pfeile, Drehen).
 // Luftbild blockiert; Adresssuche nachgestellt; Kataster echt, für die
-// Zeit-Tests aus einem Zwischenspeicher mit einstellbarer Antwortzeit.
+// Zeit-Tests aus einem Zwischenspeicher mit einstellbarer Antwortzeit. Ist
+// das Kataster nicht erreichbar (oder KATASTER=nachbau), antwortet statt
+// seiner der Nachbau mit erfundenen Grundstücken (tests/kataster-nachbau.cjs).
 // Aufruf: node tests/feinheiten.test.cjs http://127.0.0.1:5173/   (siehe browser.cjs)
 // =========================================================================
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const kataster = require('./kataster-nachbau.cjs');
 // Bildschirmfotos und heruntergeladene Dateien landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -61,12 +64,17 @@ async function suchAttrappe(page, protokoll) {
 }
 
 (async () => {
+  // Das Kataster: echt – oder der Nachbau (dann ist „nachbau“ nicht null).
+  const nachbau = await kataster.vorbereiten();
   const browser = await chromium.launch();
 
   // =================== Desktop ===================
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const fehler = sammleFehler(page);
   await page.route('**/www.wms.nrw.de/**', (r) => r.abort());
+  // Im Nachbau antwortet er auf alles an www.wfs.nrw.de (vor den eigenen
+  // Regeln dieses Tests angelegt – die gehen vor und reichen an ihn weiter).
+  if (nachbau) await nachbau.anbinden(page);
   const fragen = []; await suchAttrappe(page, fragen);
   const text = (sel) => page.evaluate((s) => (document.querySelector(s) || {}).innerText || '', sel);
   const anzahl = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).length, sel);
@@ -132,7 +140,7 @@ async function suchAttrappe(page, protokoll) {
     wfsAnfragen++;
     if (haengen) return;
     const z = zwischenspeicher.get(r.request().url());
-    if (!z) { try { await r.continue(); } catch (e) {} return; }
+    if (!z) { try { await kataster.weiter(r); } catch (e) {} return; }
     await warte(naechste.length ? naechste.shift() : verzoegerung);
     try { await r.fulfill({ status: z.status, body: z.body, contentType: 'text/xml' }); } catch (e) {}
   });
@@ -193,7 +201,7 @@ async function suchAttrappe(page, protokoll) {
   await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('gruenriss:garten:')) localStorage.removeItem(k); });
   // (Nach „Schließen“ zählen die Knöpfe des Bedienfelds 400 ms lang nicht – darum erst kurz warten.)
   await page.click('#ed-close'); await page.waitForTimeout(600); await page.click('#gp-aktion'); await page.waitForTimeout(700);
-  await page.route('**/www.wfs.nrw.de/**', async (r) => { await warte(3000); try { await r.continue(); } catch (e) {} });
+  await page.route('**/www.wfs.nrw.de/**', async (r) => { await warte(3000); try { await kataster.weiter(r); } catch (e) {} });
   await page.click('#ed-auto'); await page.waitForTimeout(300);
   await page.click('#ed-close'); await page.waitForTimeout(300);
   await page.fill('#search-input', 'Zweite Straße'); await page.waitForSelector('.results__item'); await page.click('.results__item');
@@ -223,6 +231,7 @@ async function suchAttrappe(page, protokoll) {
   const p = await ctx.newPage();
   const fehlerM = sammleFehler(p);
   await p.route('**/www.wms.nrw.de/**', (r) => r.abort());
+  if (nachbau) await nachbau.anbinden(p);
   await suchAttrappe(p, []);
   const vp = p.viewportSize();
   await p.goto(URL_APP); await p.waitForTimeout(1200);
@@ -271,6 +280,7 @@ async function suchAttrappe(page, protokoll) {
   pruefe('Handy: nach dem Drehen liegt der gewählte Typ im sichtbaren Teil', lage.chipLinks >= lage.reiheLinks && lage.chipRechts <= lage.reiheRechts, JSON.stringify(lage));
   await p.waitForTimeout(500); // auch späte Fehler noch mitnehmen
   pruefe('Handy: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster', fehlerM.length === 0, fehlerM.join(' | '));
+  if (nachbau) pruefe('Nachbau des Katasters: Er hat jede Anfrage verstanden (keine fremde Anfrage, kein Fehler in ihm)', nachbau.fehler.length === 0 && nachbau.anfragen > 0, `${nachbau.anfragen} Anfragen` + (nachbau.fehler.length ? ' | ' + nachbau.fehler.join(' | ') : ''));
 
   const bad = ergebnisse.filter((e) => !e.ok);
   console.log(`\nERGEBNIS: ${ergebnisse.length - bad.length} von ${ergebnisse.length} Prüfungen bestanden` + (bad.length ? ' – FEHLER: ' + bad.map((b) => b.name).join(' ; ') : ''));

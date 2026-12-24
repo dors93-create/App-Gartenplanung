@@ -27,13 +27,16 @@
 //    eigenes, nie in Runde 1 – auch unter Messrauschen; nicht versetzt,
 //    nicht über eine Einfahrt, nicht in Auto, Beet oder Haus hinein, nicht
 //    über einen großen Baum oder einen 3 m neben der Flucht) und die
-//    Gegenproben aus der Prüfung der Brücke (Kronenrand eines Nachbarbaums,
-//    Carport ohne Kataster, große Krone, eine weitere Krone nach der Brücke,
-//    Schuppen ohne Kataster, Autos in vielen Lagen, ein Haus oder eine
+//    Gegenproben aus der Prüfung der Brücke (Kronenrand eines Nachbarbaums
+//    – auch über dem Ende der Hecke und länglich –, Carport ohne Kataster,
+//    große Krone, eine weitere Krone nach der Brücke, Schuppen ohne
+//    Kataster, Autos in vielen Lagen, Carport-Kante oder niedriges Auto
+//    zwischen dem Baum und einer weiteren Hecke, ein Haus oder eine
 //    Lücke im Höhenmodell hinter dem Baum, Beet und flaches Dach – je in
 //    mehreren Lagen, teils unter Messrauschen), die gemessene Länge einer
-//    Hecke mit Brücke, ein Baum im Garten, dessen Krone ein Keim ist, ein
-//    Schuppen
+//    Hecke mit Brücke (eine gewöhnliche Lücke zählt mit, auch wenn die
+//    Stücke etwas versetzt sind), ein Baum im Garten, dessen Krone ein
+//    Keim ist, ein Schuppen
 //    (auch als Anbau), Häuser mit und ohne Eintrag im Kataster (ein Haus,
 //    das dort fehlt, wird immer ein Vorschlag), das Runden der Höhen (jede
 //    0,1-m-Stufe eine eigene Zahl), der Rückfall
@@ -119,12 +122,12 @@ function alsBild(gitter) {
 // Hecken weiterverfolgen und vor etwas Höherem oder einem Auto beenden, über
 // einen Baum in ihrer Flucht hinweg, Zweifelhaftes nie in Runde 1)
 // -------------------------------------------------------------------------
-pruefe("Schwellen (STANDARD) wie im Entwurf, dazu die nachgeschärften (trenn…, heckeFolge…, heckeLuecke, heckeHoeher…, heckeBruecke…, heckeFluchtFenster, heckeZweifelAnteil, heckeAuto…, zweifelMax)", gleich(E.STANDARD, {
+pruefe("Schwellen (STANDARD) wie im Entwurf, dazu die nachgeschärften (trenn…, heckeFolge…, heckeLuecke, heckeHoeher…, heckeBruecke…, heckeFluchtFenster, heckeZweifel…, heckeAuto…, zweifelMax)", gleich(E.STANDARD, {
   baumMinHoehe: 3, baumKroneAnteil: 0.4, baumKroneMin: 1.5, baumAnstieg: 0.3, baumVerschmelzen: 0.8, baumMinFlaeche: 2.5, baumAbstandHaus: 1.0, nachbarMinFlaeche: 1,
   trennAbstand: 2.5, trennAnteil: 0.65, trennMinHoehe: 5, trennSenke: 0.5,
   heckeMinHoehe: 1.0, heckeMaxHoehe: 6.5, heckeMaxBreite: 3.5, heckeMinLaenge: 3, heckeAussen: 2.0, heckeInnen: 5.0, heckeAbstandHaus: 0.75,
   heckeFolgeHoehe: 0.6, heckeFolgeBreite: 2.0, heckeLuecke: 2.0, heckeHoeherPlus: 1.0, heckeHoeherFaktor: 1.5,
-  heckeBrueckeAbstand: 1.0, heckeBrueckeMax: 6.0, heckeFluchtFenster: 4, heckeZweifelAnteil: 0.5,
+  heckeBrueckeAbstand: 1.0, heckeBrueckeMax: 6.0, heckeFluchtFenster: 4, heckeZweifelAnteil: 0.5, heckeZweifelAbKrone: 0.5, heckeZweifelStrecke: 1.0,
   heckeAutoMinLaenge: 2.5, heckeAutoLaenge: 5.5, heckeAutoHoehe: 1.6, heckeAutoBreiteJeHoehe: 0.8, heckeAutoBreiteUnten: 1.5,
   hausMinHoehe: 1.8, hausMaxHoehe: 5.0, hausMinFlaeche: 3, hausMaxFlaeche: 40, hausAbstandKataster: 0.75,
   minSicherheit: 0.3, randEmpfohlen: 8, zweifelMax: 0.55,
@@ -634,28 +637,43 @@ pruefe("Schwellen (STANDARD) wie im Entwurf, dazu die nachgeschärften (trenn…
   // Gegenproben aus der Prüfung der Brücke – keine Hecke hinter dem Baum,
   // nur etwas, das von der Gartenseite aussieht wie eine Hecke vor etwas
   // Höherem:
-  //   - der Kronenrand eines Nachbarbaums direkt hinter dem Ende der Hecke
-  //     (4 Größen von 8 m Krone bis 16 m, 0,3 bis 0,8 m herein): Er war selbst
-  //     der „Baum“ der Brücke, und sein Rand die Fortsetzung. Die Fortsetzung
-  //     muss darum heckeMinLaenge über die ganze Krone hinausreichen, nicht
-  //     nur über den Stamm. Die Hecke wird nicht länger als ohne Brücke –
-  //     auch nicht unter Messrauschen (20 Läufe, Ø 10 m, 0,5 m herein).
+  //   - der Kronenrand eines Nachbarbaums am Ende der Hecke (4 Größen von 8 m
+  //     Krone bis 16 m, 0,3 bis 0,8 m herein): Er war selbst der „Baum“ der
+  //     Brücke, und sein Rand die Fortsetzung. Die Fortsetzung muss darum
+  //     heckeMinLaenge über die ganze Krone hinausreichen, nicht nur über den
+  //     Stamm. Die Krone beginnt am Ende der Hecke oder überdeckt es um 1,5
+  //     oder 3 m. (Fund der Nachprüfung: Begann die Krone nur am Ende, war
+  //     diese Prüfung blind – erst wenn sie das Ende überdeckt, liegt ihr
+  //     Rand so in der Flucht, dass er ohne diese Regel eine Fortsetzung
+  //     wäre.) Dazu eine längliche Krone entlang der Grenze (14 × 6 m), die
+  //     das Ende überdeckt: Ihr Rand reicht über den Stamm hinaus, nicht aber
+  //     über die ganze Krone. Die Hecke wird nicht länger als ohne Brücke –
+  //     auch nicht unter Messrauschen (je 20 Läufe, Ø 10 m, 0,5 m herein, ab
+  //     dem Ende und 1,5 m darüber).
   const krone = [];
-  for (const [R, H, unten] of [[4, 8, 2.5], [5, 10, 2], [6, 12, 4], [8, 14, 5]])
+  let zahlKrone = 0;
+  const kronenRand = (name, form, dx) => {
+    zahlKrone++;
+    const eingabe = garten([hecke(dx), form]);
+    const erg = erkenne(eingabe), ende = endeOhne(eingabe);
+    if (!erg.hecken.every((h) => bis(h) <= ende + 0.5)) krone.push(`${name}, ${dx}: ${kurz(erg)} (ohne Brücke bis x = ${ende})`);
+  };
+  for (const ueberdeckt of [0, 1.5, 3])
     for (const ueber of [0.3, 0.5, 0.8])
       for (const dx of [0, 0.2, 0.4]) {
-        const eingabe = garten([hecke(dx), kuppel(22 + R + dx, 10 + ueber - R, H, R, unten)]);
-        const erg = erkenne(eingabe), ende = endeOhne(eingabe);
-        if (!erg.hecken.every((h) => bis(h) <= ende + 0.5)) krone.push(`Krone Ø ${2 * R} m, ${ueber} m herein, ${dx}: ${kurz(erg)} (ohne Brücke bis x = ${ende})`);
+        for (const [R, H, unten] of [[4, 8, 2.5], [5, 10, 2], [6, 12, 4], [8, 14, 5]]) kronenRand(`Krone Ø ${2 * R} m, ${ueber} m herein, ${de(ueberdeckt)} m über dem Ende`, kuppel(22 + R - ueberdeckt + dx, 10 + ueber - R, H, R, unten), dx);
+        if (ueberdeckt > 0) kronenRand(`längliche Krone 14 × 6 m, ${ueber} m herein, ${de(ueberdeckt)} m über dem Ende`, ellipse(29 - ueberdeckt + dx, 10 + ueber - 3, 10, 7, 3, 2.5), dx);
       }
-  const kronenRausch = garten([hecke(0), kuppel(27, 5.5, 10, 5, 2)]), zufallK = zufallsfolge(7);
   let zuLang = 0;
-  for (let lauf = 0; lauf < 20; lauf++) {
-    const eingabe = { ...kronenRausch, gitter: verrausche(kronenRausch.gitter, 0.05, zufallK) };
-    const ende = endeOhne(eingabe);
-    if (E.erkenne(eingabe).hecken.some((h) => bis(h) > ende + 1)) zuLang++;
+  for (const mitte of [27, 25.5]) {
+    const kronenRausch = garten([hecke(0), kuppel(mitte, 5.5, 10, 5, 2)]), zufallK = zufallsfolge(7);
+    for (let lauf = 0; lauf < 20; lauf++) {
+      const eingabe = { ...kronenRausch, gitter: verrausche(kronenRausch.gitter, 0.05, zufallK) };
+      const ende = endeOhne(eingabe);
+      if (E.erkenne(eingabe).hecken.some((h) => bis(h) > ende + 1)) zuLang++;
+    }
   }
-  pruefe(`Gegenprobe: der Kronenrand eines Nachbarbaums direkt hinter dem Ende der Hecke (4 Größen, 3 Lagen der Krone, je 3 Lagen im Raster) – die Hecke wird nicht länger als ohne Brücke (± 0,5 m); unter Messrauschen zu lang in ${zuLang} von 20 Läufen`, krone.length === 0 && zuLang === 0, krone.join(" · "));
+  pruefe(`Gegenprobe: der Kronenrand eines Nachbarbaums am Ende der Hecke (4 Größen und eine längliche Krone, die Krone ab dem Ende oder 1,5 bzw. 3 m darüber, 3 Lagen der Krone, je 3 Lagen im Raster; ${zahlKrone} Fälle) – die Hecke wird nicht länger als ohne Brücke (± 0,5 m); unter Messrauschen zu lang in ${zuLang} von 40 Läufen`, krone.length === 0 && zuLang === 0, krone.join(" · "));
   //   - die Kante eines Carports beim Nachbarn (flach, 2,3 oder 2,8 m hoch,
   //     nicht im Kataster, 0,3 oder 0,8 m herein) oder der Rand einer großen
   //     Krone (Ø 16 m) direkt hinter dem kleinen Baum: Von der Gartenseite
@@ -741,6 +759,77 @@ pruefe("Schwellen (STANDARD) wie im Entwurf, dazu die nachgeschärften (trenn…
     if (!stummel.hecken.every((h) => bis(h) <= ende + 0.5)) autos.push(`2,5 m Hecke vor einem Auto, ${dx}: ${kurz(stummel)} (ohne beides bis x = ${ende})`);
   }
   pruefe("Gegenprobe: ein Auto hinter dem Baum (4 Lagen, 3 Höhen, 3 Abstände, je 3 Lagen im Raster) – was über das Ende der Hecke hinausreicht, ist ein eigenes Stück, nie in Runde 1; steht dort erst 2,5 m Hecke und dann ein Auto, gibt es kein Stück hinter dem Baum", autos.length === 0, autos.join(" · "));
+  //   - Fund der Nachprüfung: zwischen dem Baum und einer weiteren Hecke in
+  //     derselben Flucht (6 m lang, 1,8 m hoch) die Kante eines Carports beim
+  //     Nachbarn (flach, 2,3 oder 2,8 m hoch, 0,3 oder 0,8 m herein, 4 oder
+  //     6 m lang, direkt oder 1 m vor der weiteren Hecke) oder ein niedriges
+  //     Auto (1,0 oder 1,3 m hoch, auf der Grenze, auf der Flucht, im Garten
+  //     über die Flucht, beim Nachbarn 0,3 m herein; 3,5 oder 5 m hinter dem
+  //     Stamm). Die weitere Hecke ist ein Keim, und seine deutlichen Glieder
+  //     zählten beim Anteil der Fortsetzung mit (heckeZweifelAnteil):
+  //     Carport oder Auto kamen mit ihm in eine Hecke in Runde 1. Jetzt zählt
+  //     das Stück bis zum ersten Keim für sich (zweifelhaft b in
+  //     verfolgeHecken): Über Carport oder Auto reicht keine Hecke in Runde 1,
+  //     die Hecke vor dem Baum bleibt in Runde 1, und die weitere Hecke wird
+  //     gefunden – auch unter Messrauschen (je 20 Läufe für einen 6 m langen
+  //     Carport direkt vor der weiteren Hecke und ein Auto auf der Grenze).
+  //     Gegenprobe ohne diese Regel (heckeZweifelStrecke unendlich): Carport
+  //     und Auto kämen mit in Runde 1.
+  const zwischen = [];
+  let zahlZwischen = 0, ohneRegelB = 0;
+  // x0 bis x1: wo Carport oder Auto stehen; ab x2 die weitere Hecke (6 m)
+  const zwischenFall = (eingabe, x0, x1, x2, dx, einstellungen) => {
+    const erg = E.erkenne(eingabe, einstellungen);
+    const darueber = erg.hecken.filter((h) => Math.min(bis(h), x1 + dx) - Math.max(von(h), x0 + dx) > 1 && runde1(h));
+    const vorn = erg.hecken.find((h) => von(h) <= 13 + dx);
+    const weitere = erg.hecken.some((h) => von(h) <= x2 + 1.5 + dx && bis(h) >= x2 + 4.5 + dx);
+    return { erg, gut: darueber.length === 0 && Boolean(vorn && runde1(vorn)) && weitere, darueber: darueber.length > 0 };
+  };
+  const zwischenFaelle = (dx) => {
+    const liste = [];
+    for (const H of [2.3, 2.8]) for (const ueber of [0.3, 0.8]) for (const lang of [4, 6]) for (const abst of [0, 1]) {
+      const x1 = 26 + lang, x2 = x1 + abst;
+      liste.push([`Carport ${de(H)} m hoch, ${de(ueber)} m herein, ${lang} m lang, ${abst} m vor der Hecke`, [hecke(dx), baum(dx), quader(26 + lang / 2 + dx, 10 + ueber - 1.5, lang, 3, H), quader(x2 + 3 + dx, 10.8, 6, 1.2, 1.8)], 26, x1, x2]);
+    }
+    for (const y of [10.0, 10.9, 11.6, 9.4]) for (const hoehe of [1.0, 1.3]) for (const abstStamm of [3.5, 5]) {
+      const xa = 24.5 + abstStamm, x2 = xa + 2.75;
+      liste.push([`Auto ${de(hoehe)} m hoch bei y = ${de(y)}, ${de(abstStamm)} m hinter dem Stamm`, [hecke(dx), baum(dx), auto(xa + dx, y, 0, hoehe), quader(x2 + 3 + dx, 10.8, 6, 1.2, 1.8)], xa - 2.25, xa + 2.25, x2]);
+    }
+    return liste;
+  };
+  for (const dx of [0, 0.2, 0.4])
+    for (const [name, formen, x0, x1, x2] of zwischenFaelle(dx)) {
+      zahlZwischen++;
+      const eingabe = garten(formen);
+      const fall = zwischenFall(eingabe, x0, x1, x2, dx);
+      alleErgebnisse.push(fall.erg);
+      if (!fall.gut) zwischen.push(`${name}, ${dx}: ${kurz(fall.erg)}`);
+      if (zwischenFall(eingabe, x0, x1, x2, dx, { heckeZweifelStrecke: Infinity }).darueber) ohneRegelB++;
+    }
+  let zwischenRausch = 0;
+  for (const [formen, x0, x1, x2] of [
+    [[hecke(0), baum(0), quader(29, 8.8, 6, 3, 2.8), quader(35, 10.8, 6, 1.2, 1.8)], 26, 32, 32],
+    [[hecke(0), baum(0), auto(28, 10.0, 0, 1.0), quader(33.75, 10.8, 6, 1.2, 1.8)], 25.75, 30.25, 30.75],
+  ]) {
+    const g = garten(formen), zufallZ = zufallsfolge(31);
+    for (let lauf = 0; lauf < 20; lauf++) {
+      const erg = E.erkenne({ ...g, gitter: verrausche(g.gitter, 0.05, zufallZ) });
+      const vorn = erg.hecken.find((h) => von(h) <= 13);
+      if (erg.hecken.some((h) => Math.min(bis(h), x1) - Math.max(von(h), x0) > 1 && runde1(h)) || !(vorn && runde1(vorn)) || !erg.hecken.some((h) => von(h) <= x2 + 1.5 && bis(h) >= x2 + 4.5)) zwischenRausch++;
+    }
+  }
+  pruefe(`Fund der Nachprüfung: eine Carport-Kante oder ein niedriges Auto zwischen dem Baum und einer weiteren Hecke in derselben Flucht (${zahlZwischen} Fälle) – darüber reicht keine Hecke in Runde 1, die Hecke vor dem Baum bleibt in Runde 1, die weitere Hecke wird gefunden; unter Messrauschen falsch in ${zwischenRausch} von 40 Läufen – ohne die Regel „bis zum ersten Keim“ in Runde 1 in ${ohneRegelB} Fällen`, zwischen.length === 0 && zwischenRausch === 0 && ohneRegelB >= 10, zwischen.slice(0, 4).join(" · "));
+  // Bekannte Grenze (kein Fehler, aber sichtbar): Ein Carport direkt hinter
+  // dem Baum und direkt vor der weiteren Hecke (4 m lang) wächst im
+  // Höhenmodell mit der Krone zusammen, die Krone wirkt größer; zwischen ihr
+  // und der weiteren Hecke bleibt dann nur gut 1 m Carport-Kante zu sehen.
+  // Unter Messrauschen reicht das nicht immer.
+  {
+    const g = garten([hecke(0), baum(0), quader(28, 9.3, 4, 3, 2.3), quader(33, 10.8, 6, 1.2, 1.8)]), zufallG = zufallsfolge(31);
+    let inRunde1 = 0;
+    for (let lauf = 0; lauf < 20; lauf++) if (E.erkenne({ ...g, gitter: verrausche(g.gitter, 0.05, zufallG) }).hecken.some((h) => Math.min(bis(h), 30) - Math.max(von(h), 26) > 1 && runde1(h))) inRunde1++;
+    if (inRunde1) hinweisOffen(`Ein 4 m langer Carport direkt hinter einem Baum und direkt vor einer weiteren Hecke kommt unter Messrauschen in ${inRunde1} von 20 Läufen mit ihr in Runde 1 (ohne Rauschen nicht; vor der Regel „bis zum ersten Keim“ fast immer).`);
+  }
   //   - ein kleines Haus aus dem Kataster in der Flucht hinter dem Baum – in
   //     der Lücke der Brücke (direkt hinter der Krone) oder kurz hinter dem
   //     Anfang der Fortsetzung: Keine Brücke und keine Fortsetzung führt über
@@ -795,6 +884,35 @@ pruefe("Schwellen (STANDARD) wie im Entwurf, dazu die nachgeschärften (trenn…
     if (!(hk && ganz && hk.sicherheit <= ganz.sicherheit + 0.02)) gemessen.push(`${dx}: ${kurz(erg)} (ohne Lücke ${ganz && ganz.sicherheit})`);
   }
   pruefe("Zwei Stücke Hecke (je 4,5 m) über einen Baum verbunden: eine Hecke, aber nicht sicherer als dieselbe Hecke ohne Lücke (die Lücke zählt nicht als gemessene Länge; 3 Lagen)", gemessen.length === 0, gemessen.join(" · "));
+  // Fund der Nachprüfung: Eine gewöhnliche Lücke zählt dagegen als gemessene
+  // Länge – auch wenn die beiden Stücke ein wenig gegeneinander versetzt
+  // sind. (Gemessen wurde zuerst der schräge Abstand der Mitten; schon
+  // 2,5 m entlang der Seite mit etwas Versatz galten dann als Brücke, und
+  // eine Hecke ganz ohne Baum fiel aus Runde 1.) Zwei Stücke (je 4,5 oder
+  // 5 m, 1,8 m hoch) mit 1,8 bis 2,2 m Lücke, das zweite 0,25 oder 0,5 m
+  // weiter innen, an der Süd- und an der Ostgrenze, je 3 Lagen im Raster:
+  // Wird daraus eine Hecke über beide Stücke, ist sie genau so sicher wie
+  // mit beiden Stücken in einer Flucht (± 0,02).
+  const versatzFehler = [];
+  let paare = 0;
+  const ueberBeide = (hecken, seite, a, b) => hecken.find((h) => {
+    const w = h.linie.map((p) => zurueck(p)[seite === "süd" ? 0 : 1]);
+    return Math.min(...w) <= a + 1 && Math.max(...w) >= b - 1;
+  });
+  for (const L of [4.5, 5]) for (const luecke of [1.8, 2.0, 2.2]) for (const seite of ["süd", "ost"]) for (const dx of [0, 0.2, 0.4]) {
+    const a0 = 12 + dx, b0 = a0 + L + luecke;
+    const formen = (v) => (seite === "süd"
+      ? [quader(a0 + L / 2, 10.8, L, 1.2, 1.8), quader(b0 + L / 2, 10.8 + v, L, 1.2, 1.8)]
+      : [quader(50 - 0.8, a0 + L / 2, L, 1.2, 1.8, 90), quader(50 - 0.8 - v, b0 + L / 2, L, 1.2, 1.8, 90)]);
+    const inFlucht0 = ueberBeide(erkenne(garten(formen(0))).hecken, seite, a0, b0 + L);
+    for (const v of [0.25, 0.5]) {
+      const hk = ueberBeide(erkenne(garten(formen(v))).hecken, seite, a0, b0 + L);
+      if (!(hk && inFlucht0)) continue;
+      paare++;
+      if (!etwa(hk.sicherheit, inFlucht0.sicherheit, 0.02)) versatzFehler.push(`${seite} ${de(L)} + ${de(luecke)} + ${de(L)} m, ${de(v)} m versetzt, ${dx}: ${hk.laenge} m, Sicherheit ${hk.sicherheit} (in einer Flucht ${inFlucht0.sicherheit})`);
+    }
+  }
+  pruefe(`Fund der Nachprüfung: zwei Stücke Hecke ganz ohne Baum mit einer gewöhnlichen Lücke, das zweite 0,25 oder 0,5 m versetzt – als eine Hecke so sicher wie in einer Flucht (${paare} Paare)`, versatzFehler.length === 0 && paare >= 12, versatzFehler.slice(0, 4).join(" · "));
   // Ein zweifelhaftes Stück hinter dem Baum wird mit nichts verbunden: Dort,
   // wo die Hecke vor dem Gebüsch endet, folgt hier ein Stück in anderer
   // Flucht (1,2 m weiter außen, 2 m hoch). Hinge es sich an, liefe die Linie

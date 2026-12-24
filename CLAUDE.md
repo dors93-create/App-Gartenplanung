@@ -538,9 +538,12 @@ Vor jeder Veröffentlichung laufen die automatischen Tests:
 npm test               # die Bausteine ohne Oberfläche (gaerten.js, bilanz.js,
                        # messen.js, verlauf.js, formen.js, luftbild.js und
                        # aus bestand.js die Typen – auch mit Blick auf die
-                       # Nachbarn – und die Zeitgrenze der Kataster-Abfrage),
+                       # Nachbarn – und die Zeitgrenze der Kataster-Abfrage;
+                       # dazu der Nachbau des Katasters, siehe unten),
                        # ohne Browser, Sekunden
 npm run test:browser   # alle Browser-Tests, rund 20 Minuten
+TEST_PORT=5301 npm run test:browser   # dasselbe mit einem anderen Port für
+                                      # den Dev-Server (sonst 5199)
 npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten,
                                   # rasen-bilanz, zeichnen (Gartenplaner),
                                   # inselspiel, zuzweit, zuzweit-verbindung
@@ -555,6 +558,23 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   bewusst nicht in `package.json`) und Netzzugriff auf `www.wfs.nrw.de`: Das
   Kataster wird echt abgefragt (wenige Anfragen). Luftbild und Adresssuche
   werden in den Tests nicht belastet.
+- Antwortet das Kataster nicht (etwa weil der Dienst eine Arbeitsumgebung
+  sperrt), antwortet in ablauf, feinheiten, gaerten und rasen-bilanz statt
+  seiner ein Nachbau (`tests/kataster-nachbau.cjs`) – mit einer erfundenen
+  Welt: dem „Beispielweg“ an der Stelle, an die die Tests fliegen, mit
+  Flurstücken und Gebäuden genau dort, wo sie tippen (Flurstück A mit 9
+  Seiten, 7 Gebäuden und abweichender amtlicher Fläche, sein Nachbar B,
+  Flurstücke rund 100 und 200 m weiter). `tests/browser.cjs` prüft das
+  einmal am Anfang (eine Anfrage, höchstens 8 Sekunden) und sagt es mit der
+  Zeile „HINWEIS: Kataster nicht erreichbar – die Tests antworten aus dem
+  Nachbau (erfundene Grundstücke)“; ein einzeln gestarteter Test prüft
+  selbst. Erzwingen lässt sich das eine oder andere mit `KATASTER=echt` bzw.
+  `KATASTER=nachbau`. Prüfungen, die an Werten des echten Orts hängen
+  (Fläche, Name, Kennzeichen), prüfen im Nachbau die erfundenen Werte und
+  tragen den Vermerk „[Nachbau]“. Was der Nachbau antwortet und dass seine
+  Welt zu den Klick-Stellen der Tests passt, prüft
+  `tests/kataster-nachbau.test.mjs` (in `npm test`). Die echte Verbindung
+  zum Kataster prüft der Nachbau natürlich nicht.
 - Neue Funktionen bekommen eigene Prüfungen; ein Fehler, der einmal gefunden
   wurde, bekommt eine Prüfung, damit er nicht zurückkommt.
 - Ein Seitenfehler oder ein unerwartetes Browser-Fenster lässt den Test

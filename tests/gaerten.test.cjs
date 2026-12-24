@@ -10,6 +10,10 @@
 // Luftbild blockiert, Adresssuche nachgestellt. Das Kataster ist echt, jede
 // Abfrage geht aber nur EINMAL hinaus: Die Antwort wird gemerkt und bei der
 // nächsten gleichen Abfrage wieder verwendet (schont den Dienst, spart Zeit).
+// Ist das Kataster nicht erreichbar (oder KATASTER=nachbau), antwortet statt
+// seiner der Nachbau mit erfundenen Grundstücken (tests/kataster-nachbau.cjs):
+// Dann gelten für Flurstück A die Werte der erfundenen Welt, und die
+// Prüfungen, die von ihnen abhängen, tragen den Vermerk „[Nachbau]“.
 //
 // Der Test besteht aus Teilen, jeder mit einer frischen Seite. Teil 1 geht
 // den ganzen Weg wie ein Mensch und liefert dabei die Vorlage (einen echten
@@ -21,6 +25,7 @@
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const kataster = require('./kataster-nachbau.cjs');
 // Bildschirmfotos und heruntergeladene Dateien landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -35,11 +40,24 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 const kopie = (x) => JSON.parse(JSON.stringify(x));
 
 // Feste Klick-Stellen im Fenster 1280x800, gleich nach der Adresssuche:
-const A = [640, 310]; // Flurstück 544, „Mozartstraße 3“
+const A = [640, 310]; // Flurstück 544, „Mozartstraße 3“ (im Nachbau: „Beispielweg 5“)
 const B = [450, 250]; // das Nachbar-Flurstück
 const FERN = [1150, 420]; // ein Flurstück knapp 100 m neben der gesuchten Adresse
 const BAUM = [880, 380]; // freie Stelle auf Flurstück A für einen Baum
-const ID_A = '05254002600544______';
+
+// Werte von Flurstück A, die vom Kataster abhängen – so stehen sie im echten
+// Kataster. Antwortet statt seiner der Nachbau, gelten die Werte seiner
+// erfundenen Welt (kataster.WERTE.A): Sie werden zu Beginn eingesetzt, und
+// die Prüfungen, die von ihnen abhängen, tragen dann den Vermerk
+// „[Nachbau]“ (nb).
+const ECHT_A = { id: '05254002600544______', lage: 'Mozartstraße 3', amtlich: 2149, flaeche: '2.146 m²', datei: 'gruenriss-mozartstrasse' };
+let ID_A = ECHT_A.id; // Flurstückskennzeichen
+let LAGE_A = ECHT_A.lage; // amtliche Lagebezeichnung – so heißt ein neuer Garten dort
+let AMTLICH_A = ECHT_A.amtlich; // amtliche Fläche (m²)
+let FLAECHE_A = ECHT_A.flaeche; // gerechnete Fläche, wie die App sie zeigt
+let DATEI_A = ECHT_A.datei; // so beginnt der Name der gesicherten Datei
+let nachbau = null; // der Nachbau des Katasters – oder null (echtes Kataster)
+const nb = (name) => kataster.kennzeichne(name, [[ECHT_A.lage, LAGE_A], [ECHT_A.flaeche, FLAECHE_A]]);
 
 // Texte der App, die hier wörtlich geprüft werden.
 const START_HINWEIS = 'Gib deine Adresse ein, um zu starten.';
@@ -108,6 +126,9 @@ async function neueSeite(browser, optionen = {}) {
     if (!echteAnfragen.has(antwort.request()) || antwort.status() !== 200 || katasterAntworten.has(adresse)) return;
     try { katasterAntworten.set(adresse, await antwort.text()); } catch (e) { /* Seite schon zu */ }
   });
+  // Im Nachbau antwortet er auf alles an www.wfs.nrw.de (vor der Regel unten
+  // angelegt – sie geht vor und reicht an ihn weiter).
+  if (nachbau) await nachbau.anbinden(page);
   await page.route('**/www.wfs.nrw.de/**', async (route) => {
     const adresse = route.request().url();
     page.wfs.push(adresse);
@@ -119,7 +140,7 @@ async function neueSeite(browser, optionen = {}) {
       const bekannt = katasterAntworten.get(adresse);
       if (bekannt) return await route.fulfill({ status: 200, contentType: 'text/xml', body: bekannt });
       echteAnfragen.add(route.request());
-      await route.continue();
+      await kataster.weiter(route);
     } catch (e) { /* Seite inzwischen geschlossen */ }
   });
 
@@ -285,6 +306,9 @@ async function findeObjektStelle(page, r) {
 const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((p, i) => Math.abs(p[0] - b[i][0]) <= 1 && Math.abs(p[1] - b[i][1]) <= 1);
 
 (async () => {
+  // Das Kataster: echt – oder der Nachbau mit den Werten seiner erfundenen Welt.
+  nachbau = await kataster.vorbereiten();
+  if (nachbau) ({ id: ID_A, lage: LAGE_A, amtlich: AMTLICH_A, qmText: FLAECHE_A, datei: DATEI_A } = kataster.WERTE.A);
   const browser = await chromium.launch();
   const ordner = path.join(AUSGABE, 'downloads'); fs.mkdirSync(ordner, { recursive: true });
   const schreibeDatei = (name, inhalt) => { const pfad = path.join(ordner, name); fs.writeFileSync(pfad, typeof inhalt === 'string' ? inhalt : JSON.stringify(inhalt, null, 2)); return pfad; };
@@ -333,7 +357,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
       verzeiheAussetzer(page); await page.waitForTimeout(2000);
     }
     let g = await page.gaerten();
-    pruefe('B Mit dem ersten Objekt wird der Garten gespeichert (Name = amtliche Lage, Umriss, Objekte – die 7 Gebäude aus dem Kataster)', g.length === 1 && g[0].format === 'gruenriss-garten' && g[0].version === 5 && g[0].name === 'Mozartstraße 3' && g[0].flurstuecke.length === 1 && g[0].flurstuecke[0].id === ID_A && g[0].flurstuecke[0].ring25832.length >= 4 && g[0].flurstuecke[0].amtlicheFlaeche === 2149 && g[0].objekte.length === 7 && g[0].objekte.every((o) => o.herkunft && o.herkunft.quelle === 'kataster'), g.length ? `${g[0].name} | ${g[0].objekte.length} Objekte | amtlich ${g[0].flurstuecke[0].amtlicheFlaeche} m²` : 'kein Garten');
+    pruefe(nb('B Mit dem ersten Objekt wird der Garten gespeichert (Name = amtliche Lage, Umriss, Objekte – die 7 Gebäude aus dem Kataster)'), g.length === 1 && g[0].format === 'gruenriss-garten' && g[0].version === 5 && g[0].name === LAGE_A && g[0].flurstuecke.length === 1 && g[0].flurstuecke[0].id === ID_A && g[0].flurstuecke[0].ring25832.length >= 4 && g[0].flurstuecke[0].amtlicheFlaeche === AMTLICH_A && g[0].objekte.length === 7 && g[0].objekte.every((o) => o.herkunft && o.herkunft.quelle === 'kataster'), g.length ? `${g[0].name} | ${g[0].objekte.length} Objekte | amtlich ${g[0].flurstuecke[0].amtlicheFlaeche} m²` : 'kein Garten');
     // Den Rasen legt man selbst an („Automatisch erfassen“ lässt den Rest offen).
     await page.click('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
     await page.click('#ed-rest'); await page.waitForTimeout(500);
@@ -354,7 +378,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     // ---- C: Neuladen -> Weiter planen ----
     await page.reload(); await page.waitForTimeout(1500);
     pruefe('C Nach dem Neuladen steht der Garten in „Meine Gärten“', (await page.sichtbar('#gaerten')) && (await page.anzahl('.garten')) === 1 && (await page.text('.garten__name')) === gartenName, await page.text('.garten__info'));
-    pruefe('C Beschreibung nennt Fläche, Objektzahl und Datum', /2\.146 m² · 9 Objekte · geändert am \d{1,2}\.\d{1,2}\.\d{4}/.test(await page.text('.garten__info')), await page.text('.garten__info'));
+    pruefe(nb('C Beschreibung nennt Fläche, Objektzahl und Datum'), new RegExp(FLAECHE_A.replace('.', '\\.') + ' · 9 Objekte · geändert am \\d{1,2}\\.\\d{1,2}\\.\\d{4}').test(await page.text('.garten__info')), await page.text('.garten__info'));
     wfsVor = page.wfs.length;
     await page.click('.garten__oeffnen'); await page.warteAufEditor(); await page.waitForTimeout(800);
     pruefe('C Ein Tipp öffnet den Garten im Editor – ohne Kataster-Abfrage', (await page.sichtbar('#ed-toolbar')) && !(await page.sichtbar('.search')) && page.wfs.length === wfsVor && (await page.anzahl('.masslabel')) >= 18, `Etiketten ${await page.anzahl('.masslabel')}, Abfragen ${page.wfs.length - wfsVor}`);
@@ -424,7 +448,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     const [download] = await Promise.all([page.waitForEvent('download'), page.click('.garten__aktion--sichern')]);
     datei = path.join(ordner, download.suggestedFilename()); await download.saveAs(datei);
     const inhalt = JSON.parse(fs.readFileSync(datei, 'utf8'));
-    pruefe('F „Als Datei sichern“ lädt eine lesbare Garten-Datei herunter', /^gruenriss-mozartstrasse.*\.json$/.test(download.suggestedFilename()) && inhalt.format === 'gruenriss-garten' && inhalt.objekte.length === 10 && inhalt.flurstuecke.length === 2 && !('verworfen' in inhalt), download.suggestedFilename());
+    pruefe(nb('F „Als Datei sichern“ lädt eine lesbare Garten-Datei herunter'), new RegExp('^' + DATEI_A + '.*\\.json$').test(download.suggestedFilename()) && inhalt.format === 'gruenriss-garten' && inhalt.objekte.length === 10 && inhalt.flurstuecke.length === 2 && !('verworfen' in inhalt), download.suggestedFilename());
     pruefe('F Die Datei enthält den Rest-Rasen mit seiner Kennzeichnung („rest: true“) – genau einen', inhalt.objekte.filter((o) => o.rest === true && o.typ === 'rasen' && Array.isArray(o.multi)).length === 1, inhalt.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '));
 
     // ---- G: Löschen mit Rückfrage – der Garten liegt dabei noch auf der Karte ----
@@ -483,7 +507,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
   // Teil 2: Rückfrage – „Neuen Garten anlegen“ und „Garten unverändert öffnen“
   // =======================================================================
   await teil(2, 'Rückfrage: neuer Garten, unverändert öffnen', {}, async (page) => {
-    const eins = garten('g-eins', 'Mozartstraße 3', 2);
+    const eins = garten('g-eins', LAGE_A, 2);
     await saeen(page, [eins]);
     await page.goto(URL_APP); await page.waitForTimeout(1200);
     await sucheAdresse(page); await waehle(page, [A, B]);
@@ -494,8 +518,8 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     pruefe('P „Neuen Garten anlegen“: leerer Editor für die Auswahl, gespeichert wird noch nichts', offen && (await page.sichtbar('#ed-toolbar')) && (await page.objekte()) === 0 && (await page.sichtbar('#ed-auto')) && (await page.seiten()) === 16 && (await page.speicher()) === vorher);
     await setzeBaum(page);
     let g = await page.gaerten(); const neu = g.find((x) => x.id !== 'g-eins');
-    pruefe('P Mit dem ersten Objekt entsteht ein zweiter Garten mit eigener Kennung und eigenem Namen „… (2)“; der alte bleibt unberührt', g.length === 2 && !!neu && neu.name === 'Mozartstraße 3 (2)' && neu.flurstuecke.map((x) => x.id).sort().join() === [ID_A, flurB.id].sort().join() && neu.objekte.length === 1 && (await page.eintrag('g-eins')) === JSON.stringify(eins), neu ? `${neu.id} | ${neu.name} | ${neu.flurstuecke.length} Flurstücke` : 'kein neuer Garten');
-    pruefe('P Die Flächenbilanz oben im Editor trägt diesen Namen', (await page.text('#bilanz-name')) === 'Mozartstraße 3 (2)' && (await page.sichtbar('#bilanz')), await page.text('#bilanz-name'));
+    pruefe(nb('P Mit dem ersten Objekt entsteht ein zweiter Garten mit eigener Kennung und eigenem Namen „… (2)“; der alte bleibt unberührt'), g.length === 2 && !!neu && neu.name === LAGE_A + ' (2)' && neu.flurstuecke.map((x) => x.id).sort().join() === [ID_A, flurB.id].sort().join() && neu.objekte.length === 1 && (await page.eintrag('g-eins')) === JSON.stringify(eins), neu ? `${neu.id} | ${neu.name} | ${neu.flurstuecke.length} Flurstücke` : 'kein neuer Garten');
+    pruefe(nb('P Die Flächenbilanz oben im Editor trägt diesen Namen'), (await page.text('#bilanz-name')) === LAGE_A + ' (2)' && (await page.sichtbar('#bilanz')), await page.text('#bilanz-name'));
 
     // Noch einmal von vorn, mit einem Garten aus drei Flurstücken: zwei davon sind gewählt.
     await neuBeginnen(page);
@@ -513,8 +537,8 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     await page.click('#gp-aktion'); await page.waitForTimeout(700);
     await page.click('#rueckfrage [data-wert="oeffnen"]'); await page.warteAufEditor(); await page.waitForTimeout(800);
     const lage = await page.lageVon(GRUNDSTUECK);
-    pruefe('Q „Garten unverändert öffnen“: Editor mit dem Garten wie gespeichert – 1 Flurstück auf der Karte, Speicher unverändert', (await page.sichtbar('#ed-toolbar')) && !(await page.frage()).offen && (await page.speicher()) === vorher && (await page.objekte()) === 9 && (await page.seiten()) === 9 && (await page.text('.masslabel--flaeche')) === '2.146 m²' && /^1 Flurstück übernommen/.test(await page.text('#gp-text')), `Seiten ${await page.seiten()}, Objekte ${await page.objekte()}, Fläche ${await page.text('.masslabel--flaeche')}`);
-    pruefe('Q … wie aus der Liste geöffnet: Name im Suchfeld, Karte genauso auf den Garten eingepasst', (await page.inputValue('#search-input')) === 'Mozartstraße 3' && gleicheLage(lageAusListe, lage), `erstes Etikett ${lageAusListe[0]} / ${lage[0]}, Anzahl ${lageAusListe.length} / ${lage.length}`);
+    pruefe(nb('Q „Garten unverändert öffnen“: Editor mit dem Garten wie gespeichert – 1 Flurstück auf der Karte, Speicher unverändert'), (await page.sichtbar('#ed-toolbar')) && !(await page.frage()).offen && (await page.speicher()) === vorher && (await page.objekte()) === 9 && (await page.seiten()) === 9 && (await page.text('.masslabel--flaeche')) === FLAECHE_A && /^1 Flurstück übernommen/.test(await page.text('#gp-text')), `Seiten ${await page.seiten()}, Objekte ${await page.objekte()}, Fläche ${await page.text('.masslabel--flaeche')}`);
+    pruefe(nb('Q … wie aus der Liste geöffnet: Name im Suchfeld, Karte genauso auf den Garten eingepasst'), (await page.inputValue('#search-input')) === LAGE_A && gleicheLage(lageAusListe, lage), `erstes Etikett ${lageAusListe[0]} / ${lage[0]}, Anzahl ${lageAusListe.length} / ${lage.length}`);
   });
 
   // =======================================================================
@@ -532,8 +556,8 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     await sucheAdresse(page); await waehle(page, [A]);
     await page.click('#gp-aktion'); await page.warteAufEditor();
     let e = await page.garten('g-eins');
-    pruefe('R Nur A gewählt: Es öffnet sich der Garten {A} – ohne Rückfrage; der Garten {A, B} bleibt unberührt', (await page.sichtbar('#ed-toolbar')) && !(await page.frage()).offen && (await page.objekte()) === 9 && (await page.eintrag('g-beide')) === JSON.stringify(beide) && e.flurstuecke.map((x) => x.id).join() === ID_A && JSON.stringify(e.objekte) === JSON.stringify(eins.objekte), `Objekte auf der Karte ${await page.objekte()} (Garten {A}: 9, Garten {A, B}: 3)`);
-    pruefe('R Die gespeicherten Angaben zum Flurstück werden dabei aufgefrischt (Lage, amtliche Fläche); der Platzhalter-Name „Mein Garten (2)“ weicht der Lagebezeichnung', e.flurstuecke[0].lage === 'Mozartstraße 3' && e.flurstuecke[0].amtlicheFlaeche === 2149 && JSON.stringify(e.flurstuecke[0].ring25832) === JSON.stringify(flurA.ring25832) && e.name === 'Mozartstraße 3', `${e.name} | ${e.flurstuecke[0].lage} | ${e.flurstuecke[0].amtlicheFlaeche}`);
+    pruefe(nb('R Nur A gewählt: Es öffnet sich der Garten {A} – ohne Rückfrage; der Garten {A, B} bleibt unberührt'), (await page.sichtbar('#ed-toolbar')) && !(await page.frage()).offen && (await page.objekte()) === 9 && (await page.eintrag('g-beide')) === JSON.stringify(beide) && e.flurstuecke.map((x) => x.id).join() === ID_A && JSON.stringify(e.objekte) === JSON.stringify(eins.objekte), `Objekte auf der Karte ${await page.objekte()} (Garten {A}: 9, Garten {A, B}: 3)`);
+    pruefe(nb('R Die gespeicherten Angaben zum Flurstück werden dabei aufgefrischt (Lage, amtliche Fläche); der Platzhalter-Name „Mein Garten (2)“ weicht der Lagebezeichnung'), e.flurstuecke[0].lage === LAGE_A && e.flurstuecke[0].amtlicheFlaeche === AMTLICH_A && JSON.stringify(e.flurstuecke[0].ring25832) === JSON.stringify(flurA.ring25832) && e.name === LAGE_A, `${e.name} | ${e.flurstuecke[0].lage} | ${e.flurstuecke[0].amtlicheFlaeche}`);
     await setzeBaum(page);
     e = await page.garten('g-eins');
     pruefe('R Eine Änderung landet im Garten {A}, nicht im anderen', e.objekte.length === 10 && e.flurstuecke.length === 1 && (await page.eintrag('g-beide')) === JSON.stringify(beide));
@@ -684,7 +708,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     pruefe('X Ein Klick auf „Löschen“ in der Liste bewirkt in dieser Zeit nichts', (await stand()) === vorher && page.fehler.length === 0, page.fehler.join(' | '));
     await page.warteAufEditor(); await page.waitForTimeout(500);
     let o = await page.garten('g-ohne');
-    pruefe('X Danach ist der Garten offen und sein Umriss gespeichert (eine Kataster-Abfrage); sein eigener Name bleibt', (await page.sichtbar('#ed-toolbar')) && (await page.objekte()) === 2 && (await page.seiten()) === 9 && o.flurstuecke.length === 1 && Array.isArray(o.flurstuecke[0].ring25832) && o.flurstuecke[0].ring25832.length >= 4 && o.flurstuecke[0].lage === 'Mozartstraße 3' && o.name === 'Omas Garten' && o.objekte.length === 2 && page.wfs.length - wfsVor === 1 && /flst-by-kennzeichen/.test(page.wfs.at(-1)) && (await page.eintrag('g-voll')) === JSON.stringify(voll) && (await frei()), `${o.name} | Umriss ${o.flurstuecke[0].ring25832 ? o.flurstuecke[0].ring25832.length + ' Punkte' : 'fehlt'} | Abfragen ${page.wfs.length - wfsVor}`);
+    pruefe(nb('X Danach ist der Garten offen und sein Umriss gespeichert (eine Kataster-Abfrage); sein eigener Name bleibt'), (await page.sichtbar('#ed-toolbar')) && (await page.objekte()) === 2 && (await page.seiten()) === 9 && o.flurstuecke.length === 1 && Array.isArray(o.flurstuecke[0].ring25832) && o.flurstuecke[0].ring25832.length >= 4 && o.flurstuecke[0].lage === LAGE_A && o.name === 'Omas Garten' && o.objekte.length === 2 && page.wfs.length - wfsVor === 1 && /flst-by-kennzeichen/.test(page.wfs.at(-1)) && (await page.eintrag('g-voll')) === JSON.stringify(voll) && (await frei()), `${o.name} | Umriss ${o.flurstuecke[0].ring25832 ? o.flurstuecke[0].ring25832.length + ' Punkte' : 'fehlt'} | Abfragen ${page.wfs.length - wfsVor}`);
     await page.click('#ed-close'); await page.waitForTimeout(600);
 
     // ---- Der Garten wird gelöscht, während das Kataster noch antwortet (z. B. in einem zweiten Fenster) ----
@@ -773,17 +797,17 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
   // =======================================================================
   await teil(7, 'alte Pläne, beschädigte Einträge, Speicherfehler', {}, async (page) => {
     await saeen(page, [], {
-      'gruenriss:plan:05254002600544______': JSON.stringify([{ id: 'alt1', typ: 'baum', art: 'kreis', center: [8.28975, 51.84905], radius: 4 }, { id: 'alt2', typ: 'baum', art: 'punkt', coords: [8.2899, 51.8491] }]),
+      ['gruenriss:plan:' + ID_A]: JSON.stringify([{ id: 'alt1', typ: 'baum', art: 'kreis', center: [8.28975, 51.84905], radius: 4 }, { id: 'alt2', typ: 'baum', art: 'punkt', coords: [8.2899, 51.8491] }]),
       'gruenriss:garten:kaputt': '{das ist kein json',
       'gruenriss:garten:halb': JSON.stringify({ format: 'gruenriss-garten', version: 2, name: 'Halb lesbar', flurstuecke: [{ id: ID_A }], objekte: [{ id: 'x', typ: 'beet', art: 'flaeche' }, { id: 'y', typ: 'baum', art: 'kreis', center: [8.2897, 51.8490], radius: 2 }] }),
     });
     await page.goto(URL_APP); await page.waitForTimeout(1500);
     const namen = await page.$$eval('.garten__name', (els) => els.map((e) => e.innerText));
-    pruefe('J Alter Plan erscheint als Garten „Flurstück 544“; beschädigter Eintrag stört nicht', namen.includes('Flurstück 544') && namen.includes('Halb lesbar') && namen.length === 2 && (await page.evaluate(() => !!localStorage.getItem('gruenriss:archiv:gruenriss:plan:05254002600544______') && !localStorage.getItem('gruenriss:plan:05254002600544______'))), namen.join(' | '));
+    pruefe(nb('J Alter Plan erscheint als Garten „Flurstück 544“; beschädigter Eintrag stört nicht'), namen.includes('Flurstück 544') && namen.includes('Halb lesbar') && namen.length === 2 && (await page.evaluate((id) => !!localStorage.getItem('gruenriss:archiv:gruenriss:plan:' + id) && !localStorage.getItem('gruenriss:plan:' + id), ID_A)), namen.join(' | '));
     const wfsVor = page.wfs.length;
     await page.click('.garten__oeffnen:has-text("Flurstück 544")'); await page.warteAufEditor(); await page.waitForTimeout(500);
     const g = (await page.gaerten()).find((x) => x && x.objekte && x.objekte.length === 2 && x.flurstuecke[0].ring25832);
-    pruefe('J Öffnen holt den Umriss einmal vom Kataster, benennt den Garten nach der Lage und zeigt die Objekte', (await page.sichtbar('#ed-toolbar')) && page.wfs.length - wfsVor === 1 && /flst-by-kennzeichen/.test(page.wfs.at(-1)) && !!g && g.name === 'Mozartstraße 3' && g.id === 'g-alt-05254002600544______' && g.objekte.every((o) => o.art === 'kreis') && (await page.objekte()) === 2, g ? `${g.name} | Abfragen ${page.wfs.length - wfsVor}` : 'nicht gefunden');
+    pruefe(nb('J Öffnen holt den Umriss einmal vom Kataster, benennt den Garten nach der Lage und zeigt die Objekte'), (await page.sichtbar('#ed-toolbar')) && page.wfs.length - wfsVor === 1 && /flst-by-kennzeichen/.test(page.wfs.at(-1)) && !!g && g.name === LAGE_A && g.id === 'g-alt-' + ID_A && g.objekte.every((o) => o.art === 'kreis') && (await page.objekte()) === 2, g ? `${g.name} | Abfragen ${page.wfs.length - wfsVor}` : 'nicht gefunden');
     await page.click('#ed-close'); await page.waitForTimeout(300);
     await page.fill('#search-input', ''); await page.click('#gaerten-knopf'); await page.waitForTimeout(300);
     await page.click('.garten__oeffnen:has-text("Halb lesbar")'); await page.warteAufEditor(); await page.waitForTimeout(500);
@@ -983,7 +1007,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     await page.click('.garten__oeffnen'); await page.warteAufEditor();
     pruefe('R … beim ersten Öffnen wird das ausgelassene Objekt gemeldet, statt stumm zu verschwinden', /1 Objekt dieses Plans war nicht lesbar/.test(await page.text('#ed-hint')), await page.text('#ed-hint'));
     const g = await page.gaerten();
-    pruefe('R … danach ist der Garten bereinigt gespeichert, das Original liegt im Archiv', g.length === 1 && g[0].objekte.length === 1 && (await page.evaluate((k) => localStorage.getItem(k) !== null, 'gruenriss:archiv:gruenriss:plan:' + ID_A)), `Gärten ${g.length}, Objekte ${g[0] && g[0].objekte.length}`);
+    pruefe(nb('R … danach ist der Garten bereinigt gespeichert, das Original liegt im Archiv'), g.length === 1 && g[0].objekte.length === 1 && (await page.evaluate((k) => localStorage.getItem(k) !== null, 'gruenriss:archiv:gruenriss:plan:' + ID_A)), `Gärten ${g.length}, Objekte ${g[0] && g[0].objekte.length}`);
   });
 
   // =======================================================================
@@ -997,10 +1021,15 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     await page.addInitScript(() => { const echt = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (String(k).startsWith('gruenriss:archiv:')) throw new Error('QuotaExceededError'); return echt.call(this, k, v); }; });
     await page.goto(URL_APP); await page.waitForTimeout(1200);
     const h = await page.hinweis();
-    pruefe('S Alter Plan lässt sich nicht übernehmen: Ein Hinweis sagt es, der Plan bleibt unangetastet liegen', h.sichtbar && h.fehler && /konnte noch nicht übernommen werden/.test(h.text) && (await page.evaluate((k) => localStorage.getItem(k), 'gruenriss:plan:' + ID_A)) === alt && (await page.gaerten()).length === 0, h.text);
+    pruefe(nb('S Alter Plan lässt sich nicht übernehmen: Ein Hinweis sagt es, der Plan bleibt unangetastet liegen'), h.sichtbar && h.fehler && /konnte noch nicht übernommen werden/.test(h.text) && (await page.evaluate((k) => localStorage.getItem(k), 'gruenriss:plan:' + ID_A)) === alt && (await page.gaerten()).length === 0, h.text);
   });
 
-  console.log(`\nEchte Anfragen an das Kataster in diesem Lauf: ${echteAnfragen.size}` + (katasterAussetzer ? ` (${katasterAussetzer}-mal antwortete der Dienst nicht, der Schritt wurde wiederholt)` : ''));
+  if (nachbau) {
+    pruefe('Nachbau des Katasters: Er hat jede Anfrage verstanden (keine fremde Anfrage, kein Fehler in ihm)', nachbau.fehler.length === 0 && nachbau.anfragen > 0, `${nachbau.anfragen} Anfragen` + (nachbau.fehler.length ? ' | ' + nachbau.fehler.join(' | ') : ''));
+    console.log(`\nAnfragen an den Nachbau des Katasters in diesem Lauf: ${nachbau.anfragen} (keine ging ins Netz)`);
+  } else {
+    console.log(`\nEchte Anfragen an das Kataster in diesem Lauf: ${echteAnfragen.size}` + (katasterAussetzer ? ` (${katasterAussetzer}-mal antwortete der Dienst nicht, der Schritt wurde wiederholt)` : ''));
+  }
   const bad = ergebnisse.filter((e) => !e.ok);
   console.log(`\nERGEBNIS: ${ergebnisse.length - bad.length} von ${ergebnisse.length} Prüfungen bestanden` + (bad.length ? ' – FEHLER: ' + bad.map((b) => b.name).join(' ; ') : ''));
   await browser.close();

@@ -7,17 +7,26 @@
 // Voraussetzungen:
 //  - Playwright mit Chromium (in den Claude-Sitzungen vorinstalliert; es steht
 //    bewusst nicht in package.json).
-//  - Netzzugriff auf www.wfs.nrw.de: Die Tests fragen das echte Kataster ab
-//    (wenige Anfragen). Luftbild und Adresssuche werden nicht belastet.
+//  - Netzzugriff auf www.wfs.nrw.de: Die Tests ablauf, feinheiten, gaerten
+//    und rasen-bilanz fragen das echte Kataster ab (wenige Anfragen).
+//    Luftbild und Adresssuche werden nicht belastet.
+//    Antwortet das Kataster nicht, antwortet der Nachbau mit erfundenen
+//    Grundstücken (tests/kataster-nachbau.cjs): Geprüft wird das einmal am
+//    Anfang, für alle Tests zusammen; die Ausgabe sagt es mit einer Zeile
+//    „HINWEIS: Kataster nicht erreichbar – …“. Erzwingen lässt sich das eine
+//    oder andere mit KATASTER=echt bzw. KATASTER=nachbau.
 //
 // Einzelne Tests wählen: npm run test:browser -- gaerten rasen-bilanz
+// Anderer Port für den Entwicklungsserver (etwa wenn 5199 belegt ist):
+// TEST_PORT=5301 npm run test:browser
 // =========================================================================
 const { spawn } = require('child_process');
 const http = require('http');
 const path = require('path');
+const kataster = require('./kataster-nachbau.cjs');
 
 const WURZEL = path.join(__dirname, '..');
-const PORT = 5199;
+const PORT = Number(process.env.TEST_PORT) || 5199;
 const ADRESSE = `http://127.0.0.1:${PORT}/`;
 // Die ersten fünf prüfen den Gartenplaner (rasen-bilanz: der Rasen, der
 // mitrechnet, und die Flächenbilanz; zeichnen: die Werkzeuge des Editors –
@@ -26,6 +35,8 @@ const ADRESSE = `http://127.0.0.1:${PORT}/`;
 // Firebase-Datenbank wird nachgebaut (tests/firebase-nachbau.cjs).
 // grundriss3d prüft das Obergeschoss in 3D (public/grundriss-3d.html).
 const TESTS = ['ablauf', 'feinheiten', 'gaerten', 'rasen-bilanz', 'zeichnen', 'inselspiel', 'zuzweit', 'zuzweit-verbindung', 'grundriss3d'];
+// Diese Tests fragen das Kataster (echt oder Nachbau, siehe oben).
+const MIT_KATASTER = ['ablauf', 'feinheiten', 'gaerten', 'rasen-bilanz'];
 
 // Antwortet der Server schon?
 const erreichbar = () =>
@@ -55,6 +66,19 @@ const fuehreAus = (kommando, argumente) =>
   if (await erreichbar()) {
     console.error(`Auf Port ${PORT} läuft schon ein Server. Bitte erst beenden – die Tests starten ihren eigenen.`);
     process.exit(1);
+  }
+
+  // Das Kataster: echt oder Nachbau? Einmal für alle Tests, die es fragen –
+  // das Ergebnis erben sie über die Umgebung (KATASTER, KATASTER_GRUND) und
+  // prüfen nicht noch einmal. (Ein falscher Wert für KATASTER bricht hier ab.)
+  let nachbau = false;
+  if (auswahl.some((t) => MIT_KATASTER.includes(t))) {
+    try {
+      nachbau = (await kataster.modus()) === 'nachbau';
+    } catch (fehler) {
+      console.error(fehler.message);
+      process.exit(1);
+    }
   }
 
   // Vite direkt mit Node starten (nicht über „npx“): Nur so trifft
@@ -88,5 +112,7 @@ const fuehreAus = (kommando, argumente) =>
       ? `\nFEHLGESCHLAGEN: ${fehlgeschlagen.join(', ')}`
       : `\nAlle Browser-Tests bestanden (${auswahl.join(', ')}).`,
   );
+  // Kam das Kataster aus dem Nachbau, steht das auch unter dem Ergebnis.
+  if (nachbau) console.log(kataster.hinweisZeile('nachbau', process.env.KATASTER_GRUND));
   process.exit(fehlgeschlagen.length ? 1 : 0);
 })();

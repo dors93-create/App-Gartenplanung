@@ -4,12 +4,17 @@
 // Start, Adresssuche, Grundstückswahl, Editor (Auswahl, Griffe, Stapelfolge),
 // neue Adresse, Wiederöffnen des gespeicherten Plans.
 // Luftbild-Kacheln sind blockiert, die Adresssuche wird selbst beantwortet
-// (mit ECHT=1 zusätzlich zwei echte Suchanfragen); das Kataster ist echt.
+// (mit ECHT=1 zusätzlich zwei echte Suchanfragen); das Kataster ist echt –
+// außer es ist nicht erreichbar (oder KATASTER=nachbau): Dann antwortet der
+// Nachbau mit erfundenen Grundstücken (tests/kataster-nachbau.cjs), und die
+// Prüfung mit der Fläche des echten Flurstücks prüft die der erfundenen Welt
+// (Vermerk „[Nachbau]“).
 // Aufruf: node tests/ablauf.test.cjs http://127.0.0.1:5173/   (siehe browser.cjs)
 // =========================================================================
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const kataster = require('./kataster-nachbau.cjs');
 // Bildschirmfotos und heruntergeladene Dateien landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -27,6 +32,8 @@ const pruefe = (name, ok, detail = '') => { ergebnisse.push({ name, ok }); conso
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
+  // Das Kataster: echt – oder der Nachbau (dann ist „nachbau“ nicht null).
+  const nachbau = await kataster.vorbereiten();
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   // Fehler der Seite: Am Ende zählt jeder als gescheiterte Prüfung. Dazu
@@ -44,6 +51,9 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   const nominatim = [];
 
   await page.route('**/www.wms.nrw.de/**', (r) => r.abort());
+  // Im Nachbau antwortet er auf alles an www.wfs.nrw.de (vor den eigenen
+  // Regeln dieses Tests angelegt – die gehen vor und reichen an ihn weiter).
+  if (nachbau) await nachbau.anbinden(page);
   let echt = false; // echte Nominatim-Anfragen nur, wenn ausdrücklich gewünscht
   await page.route('**/nominatim.openstreetmap.org/**', async (r) => {
     const u = new URL(r.request().url());
@@ -111,7 +121,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ---- 4. Grundstückswahl: verspätete Antwort nach „Abbrechen“ ----
   await page.click('#gp-aktion');
-  await page.route('**/www.wfs.nrw.de/**', async (r) => { await warte(2500); r.continue(); });
+  await page.route('**/www.wfs.nrw.de/**', async (r) => { await warte(2500); kataster.weiter(r); });
   await page.mouse.click(640, 310); await page.waitForTimeout(600);
   await page.click('#gp-zurueck'); // Abbrechen, bevor die Antwort da ist
   await page.waitForTimeout(3500);
@@ -128,7 +138,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   pruefe('4 Bewusster zweiter Tipp wählt weiterhin ab', /Tippe auf dein Grundstück/.test(await text('#gp-text')), await text('#gp-text'));
   await page.mouse.click(640, 310); await page.waitForTimeout(3000);
   await page.click('#gp-aktion'); await page.waitForTimeout(800); // OK, übernehmen
-  pruefe('  Grundstück übernommen: Das Bedienfeld nennt die gerechnete und die amtliche Fläche', (await text('#gp-text')) === '1 Flurstück übernommen – Fläche 2.146 m² (amtlich 2.149 m²).', await text('#gp-text'));
+  pruefe(kataster.kennzeichne('  Grundstück übernommen: Das Bedienfeld nennt die gerechnete und die amtliche Fläche'), (await text('#gp-text')) === (nachbau ? kataster.WERTE.A.feld : '1 Flurstück übernommen – Fläche 2.146 m² (amtlich 2.149 m²).'), await text('#gp-text'));
 
   // ---- Editor ----
   await page.click('#gp-aktion'); await page.waitForTimeout(600);
@@ -207,6 +217,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 
   await page.waitForTimeout(500); // auch späte Fehler noch mitnehmen
   pruefe('Keine Fehler auf der Seite, kein unerwartetes Browser-Fenster', fehler.length === 0, fehler.join(' | '));
+  if (nachbau) pruefe('Nachbau des Katasters: Er hat jede Anfrage verstanden (keine fremde Anfrage, kein Fehler in ihm)', nachbau.fehler.length === 0 && nachbau.anfragen > 0, `${nachbau.anfragen} Anfragen` + (nachbau.fehler.length ? ' | ' + nachbau.fehler.join(' | ') : ''));
   const bad = ergebnisse.filter((e) => !e.ok);
   console.log(`\nERGEBNIS: ${ergebnisse.length - bad.length} von ${ergebnisse.length} Prüfungen bestanden` + (bad.length ? ' – FEHLER: ' + bad.map((b) => b.name).join(' ; ') : ''));
   await browser.close();
