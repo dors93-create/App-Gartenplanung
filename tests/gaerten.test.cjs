@@ -1,7 +1,8 @@
 // =========================================================================
 // Browser-Test „Meine Gärten“ (Desktop + Handy-Format)
 // -------------------------------------------------------------------------
-// Wiederfinden nach dem Neuladen, Liste, „Weiter planen“, Sichern und Laden
+// Wiederfinden nach dem Neuladen, Liste (jede Aktion einzeilig – auch mit
+// „Plan ansehen“), „Weiter planen“, Sichern und Laden
 // als Datei, Löschen, Übernahme alter Pläne, beschädigte Einträge,
 // Speicherfehler – und alles rund um „Garten erfassen“: derselbe Garten nach
 // „Schließen“, genau passender Garten, Rückfrage bei Überschneidung, Namen,
@@ -835,6 +836,18 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     await p.goto(URL_APP); await p.waitForTimeout(1500);
     const breite = await p.evaluate(() => ({ seite: document.documentElement.scrollWidth, fenster: window.innerWidth, liste: Math.round(document.getElementById('gaerten').getBoundingClientRect().right), knoepfe: [...document.querySelectorAll('.garten__aktion')].map((b) => Math.round(b.getBoundingClientRect().height)) }));
     pruefe('N Handy: Liste passt in die Breite, nichts ragt hinaus', breite.seite <= breite.fenster && breite.liste <= breite.fenster && (await p.locator('.garten').count()) === 2, JSON.stringify(breite));
+    // Unter jedem Garten vier Aktionen – seit Fahrplan-Schritt 3 auch „Plan
+    // ansehen“, an zweiter Stelle. Jede steht in einer Zeile (passen sie
+    // nicht in eine Reihe, rückt die letzte in eine zweite, statt dass ein
+    // Knopftext umbricht). Gemessen wird am Text selbst: ein Rechteck je
+    // Zeile.
+    const aktionen = await p.evaluate(() => [...document.querySelectorAll('.garten')].map((g) => [...g.querySelectorAll('.garten__aktion')].map((b) => {
+      const bereich = document.createRange();
+      bereich.selectNodeContents(b);
+      const zeilen = new Set([...bereich.getClientRects()].filter((z) => z.width > 0).map((z) => Math.round(z.top))).size;
+      return { text: b.textContent.trim(), hoch: Math.round(b.getBoundingClientRect().height), zeilen };
+    })));
+    pruefe('N Handy: Unter jedem Garten „Weiter planen“, „Plan ansehen“, „Als Datei sichern“, „Löschen“ – jede Aktion einzeilig (höchstens 34 px hoch, ihr Text in einer Zeile)', aktionen.length === 2 && aktionen.every((a) => a.map((x) => x.text).join('|') === 'Weiter planen|Plan ansehen|Als Datei sichern|Löschen' && a.every((x) => x.hoch <= 34 && x.zeilen === 1)), JSON.stringify(aktionen));
     await p.screenshot({ path: 'g2-handy-liste.png' });
     let r = await p.locator('.garten__oeffnen').first().boundingBox();
     await p.tap('.garten__oeffnen >> nth=0'); await p.warteAufEditor(); await p.waitForTimeout(800);

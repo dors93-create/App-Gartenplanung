@@ -397,10 +397,12 @@ const GRIFFE = ".ed-griff, .ed-zwischen, .ed-dreh";
 // „optionen.luftbild“ ist die Luftbild-Zeile der Flächenbilanz (siehe
 // luftbildzeile.js): Der Editor zeigt sie beim Öffnen und nimmt sie beim
 // Schließen zurück.
-// „optionen.beimPlanAnsehen(garten)“ öffnet das Blatt mit dem Bestandsplan
-// (Fahrplan-Schritt 3, siehe zeigePlanFuer in main.js) und gibt eine
-// Meldung zurück, wenn das nicht geht (sonst null). Ohne diese Angabe gibt
-// es den Knopf „Plan ansehen“ nicht.
+// „optionen.beimPlanAnsehen(garten, klick)“ öffnet das Blatt mit dem
+// Bestandsplan (Fahrplan-Schritt 3, siehe zeigePlanFuer in main.js) und
+// gibt eine Meldung zurück, wenn das nicht geht (sonst null); „klick“ ist
+// der Klick auf den Knopf (ein zweiter Tipp eines Doppeltipps zählt auf dem
+// Blatt dann nicht). Ohne diese Angabe gibt es den Knopf „Plan ansehen“
+// nicht.
 // -------------------------------------------------------------------------
 export function initEditor(map, optionen = {}) {
   // HTML-Elemente
@@ -4297,11 +4299,14 @@ export function initEditor(map, optionen = {}) {
   // hier in der Leiste („Plan wird geladen …“, siehe zeigeHinweis). Geht es
   // nicht, kommt eine Meldung zurück – sie steht dann einmal in der Leiste,
   // wenn der Editor noch offen ist (und noch denselben Garten zeigt).
-  btnPlan.addEventListener("click", async () => {
+  // (Der Klick geht mit: Ein zweiter Tipp eines Doppeltipps an derselben
+  // Stelle zählt auf dem Blatt dann nicht – siehe DOPPELTIPP_MS in
+  // planansicht.js.)
+  btnPlan.addEventListener("click", async (ereignis) => {
     nameUebernehmen();
     if (!aktiv || !garten || !optionen.beimPlanAnsehen) return;
     const fuerGarten = garten;
-    const meldung = await optionen.beimPlanAnsehen({ ...garten, objekte });
+    const meldung = await optionen.beimPlanAnsehen({ ...garten, objekte }, ereignis);
     if (meldung && aktiv && garten === fuerGarten) {
       einmalHinweis = meldung;
       aktualisiere();

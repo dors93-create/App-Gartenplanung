@@ -239,7 +239,7 @@ const luftbildZeile = initLuftbildZeile(map, {
 const editor = initEditor(map, {
   luftbild: luftbildZeile,
   hoehenDienst: NDOM_WMS_URL,
-  beimPlanAnsehen: (garten) => zeigePlanFuer(garten, "editor"),
+  beimPlanAnsehen: (garten, klick) => zeigePlanFuer(garten, "editor", klick),
   beimSchliessen: () => {
     eingepasst = null; // (siehe passeKarteEin)
     // Das Bedienfeld erscheint wieder. Seine Knöpfe zählen einen Moment lang
@@ -788,7 +788,7 @@ function zeigeGaertenListe(gaerten) {
     plan.type = "button";
     plan.className = "garten__aktion garten__aktion--plan";
     plan.textContent = "Plan ansehen";
-    plan.addEventListener("click", () => zeigePlanAusListe(garten.id));
+    plan.addEventListener("click", (ereignis) => zeigePlanAusListe(garten.id, ereignis));
     const sichern = document.createElement("button");
     sichern.type = "button";
     sichern.className = "garten__aktion garten__aktion--sichern";
@@ -823,14 +823,15 @@ let planWirdGeoeffnet = false;
 
 // „Plan ansehen“ in der Liste „Meine Gärten“: den Garten frisch aus dem
 // Speicher lesen und das Blatt öffnen. Geht das nicht, sagt es der Hinweis
-// unter der Suchleiste.
-async function zeigePlanAusListe(id) {
+// unter der Suchleiste. („klick“: der Klick auf den Knopf, siehe
+// zeigePlanFuer.)
+async function zeigePlanAusListe(id, klick) {
   const garten = ladeGarten(id);
   if (!garten) {
     aktualisiereGaertenAnzeige(); // der Eintrag ist inzwischen weg
     return;
   }
-  const meldung = await zeigePlanFuer(garten, "liste");
+  const meldung = await zeigePlanFuer(garten, "liste", klick);
   if (meldung) showHint(meldung, true);
 }
 
@@ -840,10 +841,13 @@ async function zeigePlanAusListe(id) {
 // Dauert das Laden länger als PLAN_LADE_HINWEIS_AB_MS, steht „Plan wird
 // geladen …“ da: in der Liste als Hinweis unter der Suchleiste, im Editor in
 // seiner Leiste. Danach steht dort wieder, was vorher dastand.
+// „klick“ ist der Klick (oder Tipp) auf „Plan ansehen“: Das Blatt erfährt
+// so, wo er war – ein zweiter Tipp eines Doppeltipps an derselben Stelle
+// zählt dort dann nicht (er öffnete sonst gleich einen Steckbrief).
 // Rückgabe: null, wenn das Blatt offen ist – sonst die Meldung, warum nicht
 // (PLAN_TEXTE). Wer gefragt hat, zeigt sie: die Liste unter der Suchleiste,
 // der Editor in seiner Leiste.
-async function zeigePlanFuer(garten, quelle) {
+async function zeigePlanFuer(garten, quelle, klick = null) {
   if (!garten || planWirdGeoeffnet) return null;
   planWirdGeoeffnet = true;
   const ausDemEditor = quelle === "editor";
@@ -878,7 +882,7 @@ async function zeigePlanFuer(garten, quelle) {
             if (await oeffneGarten(garten.id)) editor.pruefeVorschlaege();
           },
         };
-    const ergebnis = await baustein.oeffnePlan(garten, { quelle: ausDemEditor ? "editor" : "liste", ...knoepfe });
+    const ergebnis = await baustein.oeffnePlan(garten, { quelle: ausDemEditor ? "editor" : "liste", ...knoepfe, klick });
     if (ergebnis && ergebnis.fehler === "kein-umriss") return PLAN_TEXTE.keinUmriss;
     if (ergebnis && ergebnis.fehler) return PLAN_TEXTE.zeichnen;
     return null;

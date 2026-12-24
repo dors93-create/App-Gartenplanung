@@ -11,9 +11,10 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
 Zwei Zählungen: Die Grundlagen der App heißen „Schritt 1“, „Schritt 2“ und
 „Schritt 3a“ (so stehen sie auch im Code). Seit dem Ist-Zustand im Dezember
 2026 gilt für alles Weitere ein eigener **Fahrplan** in fünf Schritten:
-Fahrplan-Schritt 1 (Gebäude aus dem Kataster, Flugdatum, Sommerbild) und
-Fahrplan-Schritt 2 (Bäume, Hecken, Gartenhäuser aus dem Höhenmodell) sind
-umgesetzt, die Schritte 3 bis 5 stehen unten unter „Geplant“.
+Fahrplan-Schritt 1 (Gebäude aus dem Kataster, Flugdatum, Sommerbild),
+Fahrplan-Schritt 2 (Bäume, Hecken, Gartenhäuser aus dem Höhenmodell) und
+Fahrplan-Schritt 3 (Planansicht „Plan ansehen“) sind umgesetzt, die
+Schritte 4 und 5 stehen unten unter „Geplant“.
 
 **Schritt 1 ist umgesetzt:**
 
@@ -265,8 +266,8 @@ umgesetzt, die Schritte 3 bis 5 stehen unten unter „Geplant“.
 - Bemaßung: je Objekt die Fläche (m², bei Bäumen der Durchmesser, bei
   Linien die Länge; bei Gebäuden ohne Namen steht ihr Typ davor, wo Platz
   ist, „Garage · 36 m²“ – ihre Farben sind auf dem Luftbild kaum zu
-  unterscheiden –, ebenso beim Nachbarbaum, „Nachbarbaum · ⌀ 8 m“; mit Namen
-  immer „Walnuss · ⌀ 6 m“); für das ausgewählte Objekt zusätzlich die Seitenlängen
+  unterscheiden –, ebenso beim Nachbarbaum, „Nachbarbaum · Ø 8 m“; mit Namen
+  immer „Walnuss · Ø 6 m“); für das ausgewählte Objekt zusätzlich die Seitenlängen
   bzw. die Länge jedes Abschnitts – außen neben der Seite, damit die Griffe
   frei bleiben (beim Rest-Rasen, der keine Griffe hat, auf der Seite wie beim
   Grundstück). Platz ist, wenn das Etikett mit dem Typ kein Etikett mit
@@ -298,7 +299,10 @@ umgesetzt, die Schritte 3 bis 5 stehen unten unter „Geplant“.
 - Beim Start steht unter der Suchleiste die Liste „Meine Gärten“. Ein Tipp
   öffnet den Garten direkt im Editor – ohne Adresssuche und Antippen; die
   Karte springt auf das Grundstück (es steht dann neben oder unter der
-  Flächenbilanz – dort, wo es größer zu sehen ist).
+  Flächenbilanz – dort, wo es größer zu sehen ist). Darunter stehen klein
+  „Weiter planen“, „Plan ansehen“ (siehe Fahrplan-Schritt 3), „Als Datei
+  sichern“ und „Löschen“ – jede in einer Zeile (passen sie am Handy nicht
+  nebeneinander, rückt die letzte in eine zweite Reihe).
 - Wer nach der Grundstückswahl „Garten erfassen“ drückt, landet in seinem
   vorhandenen Garten, wenn genau dieselben Flurstücke gewählt sind. Überschneidet
   sich die Auswahl nur mit einem Garten (ein Flurstück mehr oder weniger),
@@ -502,9 +506,9 @@ Sommerbild – steht direkt darüber.)
   eigenen Bäumen (`rang` 4.5 in `TYPEN`); der gestrichelte Rand ist eine
   eigene Ebene der Karte und liegt obenauf – so sieht man auch, wo seine
   Krone über einen eigenen Baum reicht. Sein
-  Etikett nennt den Typ, wo Platz ist („Nachbarbaum · ⌀ 8 m“, sonst nur
-  „⌀ 8 m“ – wie bei Gebäuden, `typNurMitPlatz`); mit Namen steht immer
-  „Walnuss · ⌀ 6 m“ da, und die Pille trägt immer den vollen Text. Die
+  Etikett nennt den Typ, wo Platz ist („Nachbarbaum · Ø 8 m“, sonst nur
+  „Ø 8 m“ – wie bei Gebäuden, `typNurMitPlatz`); mit Namen steht immer
+  „Walnuss · Ø 6 m“ da, und die Pille trägt immer den vollen Text. Die
   Flächenbilanz zählt Nachbarbäume für sich („1 Baum · 6 beim Nachbarn“,
   ganz ohne eigene „6 Nachbarbäume“; wer nur eigene Bäume hat, sieht „3
   Bäume“ wie bisher). In der Reihe der Typen zum Zeichnen steht er nicht
@@ -666,12 +670,104 @@ Sommerbild – steht direkt darüber.)
   es als „HINWEIS (offen)“; es kommt mit der Überarbeitung der
   Handy-Bedienung.
 
+**Fahrplan-Schritt 3 ist umgesetzt – Planansicht:**
+
+- „Plan ansehen“ zeigt einen Garten als Bestandsplan auf Papier – mit
+  Legende, Maßstab, Nordpfeil, Etiketten und einem Steckbrief beim
+  Antippen. Nur zum Ansehen: Gespeichert wird nichts, das Speicherformat
+  bleibt 5, es gibt keinen neuen Eintrag im Speicher des Browsers.
+- Zwei Wege hinein: in „Meine Gärten“ unter jedem Garten (an zweiter
+  Stelle – ohne Karte und Luftbild, einmal geladen auch ohne Netz) und im
+  Editor der Knopf „Plan ansehen“ hinter „Schließen“. Der steht nur in Ruhe
+  da: im Garten mit Objekten, ohne Werkzeug, nicht beim Bearbeiten, nicht
+  während einer Suche und nicht, solange die Prüf-Karte offen ist. Das
+  Blatt zeigt den Plan so, wie er gerade im Editor ist – auch mit einem eben
+  getippten Namen und auch, wenn das Speichern zuletzt nicht geklappt hat.
+  Ein Doppeltipp auf „Plan ansehen“ öffnet nur das Blatt: Der zweite Tipp
+  (binnen 0,5 s, höchstens 12 Bildpunkte daneben) zählt dort nicht – sonst
+  öffnete er gleich einen Steckbrief.
+- Zwei Stile, umschaltbar: „Skizze“ (Buntstift-Striche, Papier mit
+  Körnung, Handschrift Caveat) und „Sauber“ (flächig, Schrift Geist); die
+  Wahl gilt bis zum Neuladen. Norden ist oben, wie auf der Karte (das
+  Messnetz des Katasters steht in NRW bis zu 2,4° schräg dazu). Auch bei
+  dunkel eingestelltem Handy bleibt das Blatt hell.
+- Auf dem Blatt: das Grundstück (kräftige Grenze, innere Flurstücksgrenzen
+  fein gestrichelt, die Seitenlängen außen – dieselben Zahlen wie auf der
+  Karte), die Gebäude nach Art (der Carport mit Kreuz, die Überdachung
+  gestrichelt mit Schraffur, das Gartenhaus mit Dach), Beläge, Pool, Beete,
+  Rasen, Bäume und Nachbarbäume (heller, gestrichelt), Hecke und Zaun und
+  der noch offene Rest (leise grau). Häuser der Nachbarn kommen nicht aufs
+  Blatt. Typen mit ähnlicher Farbe unterscheiden sich im Muster – geprüft
+  auch für Farbsehschwäche (`PLAN_TYPEN` in `planblatt.js`, nur gemeinsam
+  und geprüft ändern).
+- Etiketten: „Kräuterbeet · 12 m²“, ohne Namen mit dem Typ („Terrasse ·
+  28 m²“ – neben dem Blatt gibt es kein Luftbild), Bäume „Apfelbaum · Ø 6 m“
+  bzw. „Ø 6 m“, „Nachbarbaum · Ø 7 m“, Linien „Zaun · 32,1 m“, der Rest
+  „noch offen · 141 m²“ (die Zahl der Flächenbilanz); Namen wie im Editor
+  auf 20 Zeichen gekürzt. Etiketten überdecken sich nie; wo keins Platz hat,
+  bleibt es weg – hineinzoomen oder antippen.
+- Kopf: der Name des Gartens und „Bestandsplan · 836 m² · 17 % noch offen“
+  (am kleinsten Handy ohne „Bestandsplan · “, im leeren Garten „· noch
+  leer“). Sind Vorschläge offen, steht darunter „4 Vorschläge noch nicht
+  geprüft – nicht im Plan.“ mit „Prüfen“ (öffnet die Prüf-Karte – aus der
+  Liste mit dem Garten im Editor); offene Vorschläge sind nicht
+  gezeichnet. Ein leerer Garten zeigt „Noch nichts eingezeichnet.“ mit
+  „Weiter planen“.
+- Legende: nur, was vorkommt, dazu „noch offen“ und „Grundstück
+  (amtlich)“; darunter „Grundstück 836 m² (amtlich 838 m²) · geändert am
+  20.12.2026“ und ein Satz, wenn sich ein Objekt nicht zeichnen ließ oder
+  weit außerhalb des Grundstücks liegt. Am Rechner steht sie von Anfang an
+  rechts, am Handy kommt sie mit „Legende“.
+- Steckbrief: Ein Tipp auf ein Objekt oder sein Etikett zeigt Name und Typ,
+  die Maße (Fläche, Krone, Länge, Höhe, Breite), die Herkunft („selbst
+  eingezeichnet“, „aus dem Kataster (Stand 15.10.2024)“, „aus dem
+  Höhenmodell …“) und bei Gebäuden aus dem Kataster die amtliche
+  Bezeichnung; Nachbarbaum, Rest-Rasen und der offene Rest haben einen
+  erklärenden Satz. Das Objekt ist grün gestrichelt markiert und rückt
+  neben die Karte; ein Tipp daneben schließt sie. Am Handy ist höchstens
+  eine Karte offen (Steckbrief oder Legende), und keine verdeckt „‹ Zurück“,
+  „Skizze | Sauber“ oder „Legende“.
+- Zoomen: am Handy mit zwei Fingern (ein Hinweis sagt es einmal je
+  Sitzung), verschieben mit einem Finger; am Rechner Mausrad, + und −,
+  Ziehen. Nie kleiner als eingepasst, höchstens sechsmal so groß – oder bis
+  80 Bildpunkte je Meter, wenn das mehr ist. Danach ist alles wieder scharf,
+  und Etiketten, die vorher keinen Platz hatten, erscheinen; „Einpassen“
+  führt zurück. Wird das Handy gedreht, passt das Blatt neu ein – außer man
+  hat selbst gezoomt.
+- Schließen: „‹ Zurück“, die Zurück-Geste oder -Taste des Browsers oder Esc
+  (der Reihe nach erst der Steckbrief, am Handy dann die Legende, dann das
+  Blatt). Danach steht der Editor bzw. die Liste unverändert da, der Fokus
+  wieder auf „Plan ansehen“, und im Verlauf des Browsers bleibt kein
+  Eintrag des Blatts zurück. Solange das Blatt offen ist, wirken die Tasten
+  des Editors nicht.
+- Laden: Die Planansicht (mit rough.js und Caveat) kommt als eigenes Paket
+  erst beim ersten „Plan ansehen“ – der Start der App wird dadurch nicht
+  langsamer. Dauert es länger als 0,3 s, steht „Plan wird geladen …“ da
+  (große Gärten ab 200 Objekten: „Plan wird gezeichnet …“). Kommt das
+  Paket nicht (etwa ohne Netz in einem Fenster, das seit einem Update offen
+  ist): „Der Plan lässt sich gerade nicht öffnen – bitte die Seite neu
+  laden.“ Fehlt einem alten Plan noch der Umriss des Grundstücks: „Für
+  diesen Garten fehlt noch der Umriss des Grundstücks – einmal „Weiter
+  planen“, dann geht es.“
+- Bausteine: `src/plandaten.js` rechnet (Garten → Plan in Metern, Antippen,
+  alle Texte; oben `STANDARD` mit allen einstellbaren Werten),
+  `src/planblatt.js` zeichnet (SVG mit rough.js, Etiketten),
+  `src/planansicht.js` bedient das Blatt. Die Regeln für Zahlen und Namen
+  teilen Editor und Blatt (`src/beschriftung.js`) – der Durchmesser heißt
+  darum auch im Editor „Ø“.
+- Teilen und Drucken kommen später, als eigener Schritt.
+- Grenzen: Ob die Skizze am iPhone flüssig zoomt und ob Safari dabei die
+  ganze Seite vergrößert, zeigt nur das Gerät (Rückfall bei Ruckeln:
+  `koernung` in `STANDARD`); die Zurück-Wischgeste in Safari ist am Gerät
+  noch nicht geprüft. In sehr großen Gärten, ganz herausgezoomt (unter 3
+  Bildpunkten je Meter), unterscheiden sich Weg und Rasen nur in der Farbe.
+  Am iPhone 13 (und am kleinsten Handy quer, wenn Vorschläge offen sind)
+  ist die Leiste des Editors in Ruhe mit „Plan ansehen“ eine Knopfreihe
+  höher – auch mit „Plan“ statt „Plan ansehen“; das Einpassen rechnet damit
+  (der Test `zeichnen` sagt es mit „HINWEIS (Bauplan 6.4)“).
+
 **Geplant (jeweils als eigener, späterer Schritt des Fahrplans):**
 
-- Fahrplan-Schritt 3 – Planansicht: „Plan ansehen“ für jeden gespeicherten
-  Garten,
-  ein Bestandsplan im Skizzen-Stil (umschaltbar auf „Sauber“) mit Legende,
-  Maßstab und Nordpfeil – nur zum Ansehen, das Speicherformat bleibt.
 - Fahrplan-Schritt 4 – Rasen und Wege aus dem Luftbild (mit dem
   Infrarotbild) und
   ein „Zauberstab“: Rasen, Terrasse, Weg, Stellplatz und Pool als
@@ -690,14 +786,25 @@ Sommerbild – steht direkt darüber.)
 - **Höhenmodell:** WMS `wms_nw_ndom` (Geobasis NRW, nDOM: Höhe über dem
   Gelände, 0,5 m) für Bäume, Hecken und Gartenhäuser – nur auf Knopfdruck.
 - **Umrechnung:** [proj4](https://github.com/proj4js/proj4js) (EPSG:25832 ↔ 4326).
-- **Schrift:** Geist (über `@fontsource-variable/geist` selbst gehostet).
+- **Schrift:** Geist (über `@fontsource-variable/geist` selbst gehostet); für
+  die Skizze der Planansicht die Handschrift Caveat (OFL, über
+  `@fontsource-variable/caveat`, Fassung 5.3.1).
+- **Planansicht:** [rough.js](https://roughjs.com/) 4.6.6 (MIT) für die
+  Buntstift-Striche. rough.js und Caveat kommen als npm-Pakete in das Bündel
+  der App, in genau dieser Fassung (die Tabelle der Zeichenbreiten,
+  `src/schriftmasse.js`, passt nur zu ihr) – kein fremder Server.
+- **Lizenzen:** Die vollen Lizenztexte aller fremden Bausteine stehen in
+  `public/lizenzen.txt` (auf der Live-Adresse `…/lizenzen.txt`). Erzeugt wird
+  die Datei aus dem echten Bau: `node werkzeuge/lizenzen-erzeugen.mjs` – neu
+  ausführen nach jedem neuen Paket oder neuer Fassung (`--pruefen`
+  vergleicht nur).
 - Reines JavaScript (kein Framework), damit der Code leicht lesbar bleibt.
 
 ## Projektstruktur
 
 ```
 index.html            Grundgerüst (Karte, Suchleiste, Panel, Editor-Leiste,
-                      Prüf-Karte)
+                      Prüf-Karte, das Blatt „Plan ansehen“)
 src/main.js           Karte, Luftbild-Layer, Adresssuche/-vervollständigung
 src/grundstueck.js    Schritt 2: Flurstück abrufen, ausblenden, bemaßen
 src/editor.js         Schritt 3a: Objekte zeichnen/setzen, bearbeiten (Griffe,
@@ -743,13 +850,29 @@ src/gaerten.js        „Meine Gärten“: Speicherformat, Prüfung, Sichern/Lad
                       als Datei, Übernahme alter Pläne (ohne Karte/Oberfläche)
 src/rueckfrage.js     Rückfrage-Fenster mit beschrifteten Knöpfen (wenn eine
                       Entscheidung mehr als „Ja/Nein“ braucht)
+src/beschriftung.js   Zahlen und Namen auf den Etiketten („6,4 m“,
+                      „1.234 m²“, Namen auf 20 ganze Zeichen gekürzt) –
+                      dieselben Regeln im Editor und in der Planansicht
+src/plandaten.js      Planansicht (Fahrplan-Schritt 3): Garten → Plan in
+                      Metern, Antippen, alle Texte des Blatts; oben STANDARD
+                      mit allen einstellbaren Werten (ohne Karte/Oberfläche)
+src/planblatt.js      Planansicht: zeichnet den Plan als SVG (rough.js,
+                      Symbole, Etiketten, Legenden-Symbole, Nordpfeil und
+                      Maßstab) – nur das Rechnen
+src/schriftmasse.js   Breite jedes Zeichens von Caveat und Geist (damit Test
+                      und App die Etiketten gleich setzen; erzeugt)
+src/planansicht.js    Planansicht: das Blatt – öffnen und schließen, Zoomen,
+src/planansicht.css   Steckbrief, Legende, die drei Lagen (hochkant, quer,
+                      breit); erst beim ersten „Plan ansehen“ geladen
 tests/                Automatische Tests (siehe Abschnitt „Tests“) – dazu
                       die Nachbauten der Dienste für die Browser-Tests
                       (hoehen-nachbau.cjs, kataster-nachbau.cjs,
                       firebase-nachbau.cjs), künstliche Gärten für die
                       Erkennung (kuenstlich.mjs), kleine PNG-Bilder für die
-                      Tests (png-schreiben.mjs) und echte Antworten der
-                      Dienste als Prüfdaten (daten/)
+                      Tests (png-schreiben.mjs), echte Antworten der
+                      Dienste als Prüfdaten (daten/), die Testseite der
+                      Planansicht (planansicht-seite.html) mit erfundenen
+                      Gärten (daten/plan-beispiele.mjs)
 src/style.css         Gestaltung (Design-Tokens, Suchleiste, Panel, Editor)
 public/inselspiel.html  Eigenständiges Insel-Aufbauspiel (Bonus): eine einzelne
                         Datei, läuft auch ohne Server; wird mit veröffentlicht.
@@ -828,6 +951,17 @@ werkzeuge/abstellraum-bilder.cjs
                         Macht diese Bilder (Kamera hinter der Wand, die Wand
                         wird mit der vorderen Schnittebene weggeschnitten;
                         je Bild ein Zustand der Schränke)
+werkzeuge/schriftmasse-erzeugen.cjs
+                        Misst die Zeichenbreiten von Caveat und Geist neu
+                        (nach einer neuen Fassung einer Schrift)
+werkzeuge/lizenzen-erzeugen.mjs
+                        Schreibt public/lizenzen.txt aus dem echten Bau:
+                        welche Pakete im Bündel stecken, mit ihren
+                        Lizenztexten (--pruefen vergleicht nur)
+werkzeuge/lizenztexte/  Lizenztexte, die keinem npm-Paket beiliegen
+                        (three.js r170, Apache 2.0)
+public/lizenzen.txt     Die vollen Lizenztexte aller fremden Bausteine
+                        (erzeugt – nicht von Hand ändern)
 public/vendor/three-r170.min.js
                         three.js (3D-Bibliothek, MIT) als eigene Datei, damit
                         die 3D-Seite ohne fremde Server läuft. Gebündelt mit
@@ -862,19 +996,21 @@ Vor jeder Veröffentlichung laufen die automatischen Tests:
 ```bash
 npm test               # die Bausteine ohne Oberfläche (gaerten.js, bilanz.js,
                        # messen.js, verlauf.js, formen.js, luftbild.js,
-                       # hoehen.js, erkennung.js, vorschlaege.js, pruefung.js
-                       # und aus bestand.js die Typen – auch mit Blick auf die
-                       # Nachbarn – und die Zeitgrenze der Kataster-Abfrage;
-                       # dazu die Nachbauten von Höhenmodell und Kataster,
-                       # siehe unten), ohne Browser, Sekunden
+                       # hoehen.js, erkennung.js, vorschlaege.js, pruefung.js,
+                       # plandaten.js, planblatt.js und aus bestand.js die
+                       # Typen – auch mit Blick auf die Nachbarn – und die
+                       # Zeitgrenze der Kataster-Abfrage; dazu die Nachbauten
+                       # von Höhenmodell und Kataster, siehe unten), ohne
+                       # Browser, Sekunden
 npm run test:browser   # alle Browser-Tests, knapp 40 Minuten
 TEST_PORT=5301 npm run test:browser   # dasselbe mit einem anderen Port für
                                       # den Dev-Server (sonst 5199)
 KATASTER=nachbau npm run test:browser # das Kataster aus dem Nachbau – ohne
                                       # jede Anfrage an www.wfs.nrw.de
 npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten,
-                                  # rasen-bilanz, zeichnen, vorschlaege
-                                  # (Gartenplaner), inselspiel, zuzweit,
+                                  # rasen-bilanz, zeichnen, planansicht,
+                                  # vorschlaege (Gartenplaner), inselspiel,
+                                  # zuzweit,
                                   # zuzweit-verbindung
                                   # (Inselspiel) oder grundriss3d
                                   # (Obergeschoss in 3D)
@@ -943,6 +1079,14 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   `tests/daten/hoehen/`, dazu ein Auszug des Katasters in
   `tests/daten/erkennung/`). Die Suche im Browser ist nur mit den
   Nachbauten geprüft.
+- Die Bausteine der Planansicht prüft `npm test` ohne Browser:
+  `plandaten.test.mjs` (dieselben Zahlen wie die Flächenbilanz, der Garten
+  bleibt unverändert, Norden, Antippen wie im Editor, alle Texte,
+  Steckbriefe, Legende, Rechenzeit) und `planblatt.test.mjs` (gültiges SVG,
+  Ausschnitt, ruhiges Bild beim Verschieben, Etiketten ohne Überdeckung,
+  jedes Zeichen in der Tabelle der Schriftbreiten, Datenfarben auch bei
+  Farbsehschwäche, Rechenzeit und Größe auch im riesigen Garten). Fehlen
+  rough.js oder Caveat, sagt `tests/plan-pakete.mjs` das auf Deutsch.
 - Neue Funktionen bekommen eigene Prüfungen; ein Fehler, der einmal gefunden
   wurde, bekommt eine Prüfung, damit er nicht zurückkommt.
 - Ein Seitenfehler oder ein unerwartetes Browser-Fenster lässt den Test
@@ -955,7 +1099,8 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   und die Prüfung scheiterte ohne Fehler in der App. Ein echter Finger kennt
   das nicht; der Editor rechnet mit dem Zeitpunkt der Berührung.
 - Der Garten-Test (`tests/gaerten.test.cjs`) besteht aus Teilen mit je einer
-  frischen Seite; jede Kataster-Abfrage geht dabei nur einmal hinaus.
+  frischen Seite; jede Kataster-Abfrage geht dabei nur einmal hinaus. Am
+  Handy steht jede Aktion der Liste in einer Zeile (Teil 8).
 - `rasen-bilanz` prüft den Rest-Rasen und die Flächenbilanz – und
   „Automatisch erfassen“ am echten Kataster: die Gebäude mit ihrer Art und
   Herkunft (ihre Etiketten nennen den Typ, wo Platz ist), der Rest bleibt
@@ -1053,14 +1198,28 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   frei, nicht unter Leiste oder runden Knöpfen; der Nachbarbaum (heller
   gefüllt und gestrichelt – aus einem Bildschirmfoto gemessen –, sein
   Etikett mit Typ nur, wo Platz ist, nach dem Hineinzoomen wieder mit Typ,
-  mit Namen immer „Walnuss · ⌀ 6 m“; in der Flächenbilanz für sich gezählt;
+  mit Namen immer „Walnuss · Ø 6 m“; in der Flächenbilanz für sich gezählt;
   Baum ↔ Nachbarbaum in der Zeile „Typ“, mit Rückgängig, Wiederholen und
   Strg + Z; nicht in der Reihe zum Zeichnen; am iPhone SE Etiketten, Zeile
   „Typ / Name“ und die aufgeklappte Flächenbilanz – dass „Nachbarbaum“ dort
   in der Typ-Auswahl abgeschnitten ist, wie schon „Gewächshaus“, vermerkt
-  der Test als „HINWEIS (offen)“); am
+  der Test als „HINWEIS (offen)“); die Leiste in Ruhe mit „Plan ansehen“
+  (Teile 66 bis 69: der Knopf hinter „Schließen“, beim Einpassen zählt die
+  Leiste – auch mit ihrem längsten Hinweis; ihre Höhe nach dem Bauplan von
+  Fahrplan-Schritt 3 – wo sie eine Reihe höher wird, sagt es „HINWEIS
+  (Bauplan 6.4)“, und quer, wo sie wie beim Bearbeiten den Süden
+  verdeckt, „HINWEIS (offen)“); am
   Handy Größen, Lage und Eingabe, die höhere Leiste beim
   Bearbeiten, die aufgeklappte Flächenbilanz – und das Drehen des Handys.
+- `planansicht` prüft das Blatt „Plan ansehen“ ohne Netz – Teil A an der
+  Testseite `tests/planansicht-seite.html` mit erfundenen Gärten in sieben
+  Fenstergrößen (Öffnen, Kopf, Steckbriefe, Zoomen und Ziehen, Legende,
+  Schließen samt Verlauf, Drehen, dunkles System, Schrift, Zeiten,
+  Etiketten mit Emoji, Bilder mit nachgestellter Farbsehschwäche), Teil B
+  in der App (Liste und Editor-Knopf, Doppeltipp, eben getippter Name auch
+  bei vollem Speicher, gesperrte Tasten, Baustein nicht ladbar, alter Plan
+  ohne Umriss, nur eigene Dateien, Zurück-Geste, Lizenzliste; das Kataster
+  immer aus dem Nachbau).
 - `vorschlaege` prüft die Prüfung der Vorschläge – ohne Netz, am erfundenen
   Grundstück von `zeichnen` (40 m × 30 m), das als Garten mit offenen
   Vorschlägen im Speicher liegt (Desktop und iPhone SE, hochkant und

@@ -17,11 +17,9 @@
       Nur im Entwicklungsserver (Vite), z. B.:
         npm run dev   ->   http://localhost:5173/tests/planansicht-seite.html
 
-      rough.js und die Handschrift Caveat stehen noch nicht in package.json
-      (bis zum Einbau). Zum Entwickeln einmal im Projektordner ausführen:
-        npm install --no-save roughjs@4.6.6 @fontsource-variable/caveat@5.3.1
-      Fehlen sie (nach jedem „npm ci“ sind sie wieder weg), zeigt die Seite
-      genau diese Meldung, statt den Baustein zu laden.
+      rough.js und die Handschrift Caveat stehen seit dem Einbau in
+      package.json („npm install“ holt sie). Fehlen sie doch, zeigt die
+      Seite eine Meldung mit dem Befehl, statt den Baustein zu laden.
 
       Für die Browser-Tests (tests/planansicht.test.cjs) gibt es
       window.planSeite (siehe unten). Nichts wird gespeichert.

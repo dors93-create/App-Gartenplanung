@@ -2,18 +2,15 @@
 // Sind rough.js und die Handschrift Caveat da? (für die Tests der
 // Planansicht, Schritt 3)
 // -------------------------------------------------------------------------
-// Die Planansicht braucht zwei Pakete, die (noch) nicht in package.json
-// stehen: rough.js (wackelige Buntstift-Striche) und die Handschrift Caveat.
-// Bis zum Einbau werden sie nur zum Entwickeln installiert:
-//
-//   npm install --no-save roughjs@4.6.6 @fontsource-variable/caveat@5.3.1
-//
-// Nach jedem „npm ci“ (frische Arbeitskopie, anderer Arbeitsschritt) sind
-// sie wieder weg. Ohne diese Prüfung meldete Node dann nur englisch
-// „ERR_MODULE_NOT_FOUND … 'roughjs'“. Jede Testdatei der Planansicht ruft
-// darum zuerst stellePlanPaketeSicher() auf: Fehlt etwas (oder ist eine
-// andere Fassung installiert), steht da auf Deutsch, was zu tun ist – mit
-// genau diesem Befehl.
+// Die Planansicht braucht zwei Pakete: rough.js (wackelige Buntstift-
+// Striche) und die Handschrift Caveat. Seit dem Einbau (Stufe E1) stehen
+// sie in package.json, in genau dieser Fassung – „npm install“ (oder
+// „npm ci“) holt sie. Vor dem Einbau wurden sie nur zum Entwickeln
+// installiert und waren nach jedem „npm ci“ wieder weg; daher diese
+// Prüfung. Sie bleibt: Fehlt ein Paket doch (oder ist eine andere Fassung
+// installiert), meldete Node sonst nur englisch „ERR_MODULE_NOT_FOUND …
+// 'roughjs'“. Jede Testdatei der Planansicht ruft darum zuerst
+// stellePlanPaketeSicher() auf – dann steht da auf Deutsch, was zu tun ist.
 //
 // Die Datei lässt sich auch im Browser laden (die Testseite der
 // Planansicht holt sich hier den Text der Meldung): Sie importiert nichts
@@ -29,34 +26,26 @@ export const PLAN_PAKETE = [
   { paket: "@fontsource-variable/caveat", fassung: "5.3.1", satzanfang: "Die Handschrift Caveat" },
 ];
 
-// Der Befehl, der beide installiert, ohne package.json zu ändern.
-export const PLAN_PAKETE_BEFEHL =
-  "npm install --no-save " + PLAN_PAKETE.map((p) => `${p.paket}@${p.fassung}`).join(" ");
+// Der Befehl, der beide installiert (in der Fassung aus package.json).
+export const PLAN_PAKETE_BEFEHL = "npm install";
 
 // Die Meldung auf Deutsch. „fehlend“ ist die Liste aus fehlendePlanPakete()
-// (ohne Angabe: beide fehlen). Fehlen beide, steht da wörtlich der Text aus
-// dem Bauplan (Abschnitt 5.5); fehlt nur eins oder ist eine andere Fassung
-// installiert, sagt der erste Satz genau das.
+// (ohne Angabe: beide fehlen). Fehlt nur eins oder ist eine andere Fassung
+// installiert, sagt der erste Satz genau das. (Vor dem Einbau stand hier der
+// Text aus dem Bauplan, Abschnitt 5.5, mit „npm install --no-save …“ – seit
+// die Pakete in package.json stehen, genügt „npm install“.)
 export function planPaketeMeldung(fehlend = PLAN_PAKETE.map((p) => ({ ...p, gefunden: null }))) {
   const fehlen = fehlend.filter((p) => !p.gefunden);
   const anders = fehlend.filter((p) => p.gefunden);
   const befehl = " Bitte im Projektordner ausführen: " + PLAN_PAKETE_BEFEHL;
   if (fehlen.length === PLAN_PAKETE.length) {
-    return (
-      "rough.js und die Handschrift Caveat fehlen – nach „npm ci“ sind sie wieder weg, " +
-      "solange sie nicht in package.json stehen." +
-      befehl
-    );
+    return "rough.js und die Handschrift Caveat fehlen – sie stehen in package.json, sind aber nicht installiert." + befehl;
   }
   const saetze = [
     ...fehlen.map((p) => `${p.satzanfang} fehlt.`),
     ...anders.map((p) => `${p.satzanfang} ist in Fassung ${p.gefunden} installiert, gebraucht wird ${p.fassung}.`),
   ];
-  return (
-    saetze.join(" ") +
-    " Nach „npm ci“ sind rough.js und Caveat wieder weg, solange sie nicht in package.json stehen." +
-    befehl
-  );
+  return saetze.join(" ") + befehl;
 }
 
 // Welche der beiden fehlen oder haben eine andere Fassung? Gesucht wird im

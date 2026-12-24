@@ -20,7 +20,10 @@
 //                  Zoomen und Verschieben, Steckbrief, Legende, Lagen
 //
 // Was hier steht:
-//   oeffnePlan(garten, optionen)  das Blatt öffnen (siehe dort)
+//   oeffnePlan(garten, optionen)  das Blatt öffnen (siehe dort; mit dem
+//                                 Klick, der es öffnet, zählt ein zweiter
+//                                 Tipp eines Doppeltipps nicht, siehe
+//                                 DOPPELTIPP_MS)
 //   schliessePlan()               das Blatt von außen schließen
 //   istPlanOffen()                ist das Blatt gerade offen?
 //   planZustand()                 nur für die Prüfungen: was das Blatt
@@ -144,6 +147,17 @@ const ETIKETT_TREFFER_PX = 6;
 // (stetig von dort aus, ohne Sprung).
 const ZWEI_FINGER_RUHIG = 0.03;
 
+// Der zweite Tipp eines Doppeltipps: Wer „Plan ansehen“ aus Gewohnheit
+// doppelt antippt (oder doppelt klickt), trifft mit dem zweiten Tipp schon
+// das Blatt – ist der Baustein einmal geladen, steht es nach dem ersten Tipp
+// sofort da. Ein Tipp oder Klick so kurz danach (Millisekunden) und so nah
+// an der Stelle des ersten (Bildpunkte) zählt auf dem Blatt darum nicht: Er
+// öffnete sonst den Steckbrief des Objekts, das dort liegt, oder träfe einen
+// Knopf des Blatts (gefunden beim Einbau, Stufe E8). Dieselben Werte wie im
+// Editor (DOPPELKLICK_MS und DOPPELTIPP_PX in editor.js).
+const DOPPELTIPP_MS = 500;
+const DOPPELTIPP_PX = 12;
+
 // Kennungen der Bilder im SVG (zwei Bilder auf einer Seite dürfen keine
 // gleichen Kennungen haben): Plan, Papier-Ebene, Maßstab, Legende,
 // Steckbrief-Symbol.
@@ -183,6 +197,9 @@ const Z = {
   letzteZeichnungUm: 0,
   zeichnungen: 0,
   vorherFokus: null, // der Knopf, der das Blatt geöffnet hat
+  // Der Klick, der das Blatt geöffnet hat: { x, y, bis } – wo er war und bis
+  // wann ein zweiter Tipp dort nicht zählt (siehe DOPPELTIPP_MS). Oder null.
+  ersterTipp: null,
   nachSchliessen: null, // was nach dem Schließen geschehen soll (Weiter planen, Prüfen)
   eintrag: false, // hat das Blatt einen Eintrag im Verlauf angelegt?
   schriftDa: false,
@@ -226,6 +243,32 @@ const klemme = (v, min, max) => Math.min(max, Math.max(min, v));
 const warte = (ms) => new Promise((weiter) => setTimeout(weiter, ms));
 const naechstesBild = () => new Promise((weiter) => requestAnimationFrame(() => weiter()));
 const istHandy = () => Z.lage !== "breit"; // hochkant oder quer
+
+// Wann wurde getippt oder geklickt? Es zählt der Augenblick des Tipps –
+// nicht der, zu dem der Browser ihn abarbeitet (während das Blatt zeichnet,
+// kommt ein Tipp leicht verspätet an). Wie tippZeit im Editor.
+function tippZeit(ereignis) {
+  const jetzt = performance.now();
+  return ereignis && ereignis.timeStamp > 0 ? Math.min(ereignis.timeStamp, jetzt) : jetzt;
+}
+// Der Klick, der das Blatt öffnet (siehe DOPPELTIPP_MS): wo und bis wann –
+// oder null. Ohne Klick (etwa mit der Tastatur geöffnet: Dann meldet der
+// Browser „detail“ 0) gibt es keinen zweiten Tipp abzufangen.
+function ersterTippAus(klick) {
+  if (!klick || !(klick.detail > 0) || !Number.isFinite(klick.clientX) || !Number.isFinite(klick.clientY)) return null;
+  return { x: klick.clientX, y: klick.clientY, bis: tippZeit(klick) + DOPPELTIPP_MS };
+}
+// Ist dieser Tipp oder Klick der zweite eines Doppeltipps auf „Plan
+// ansehen“ – kurz nach dem ersten und an (fast) derselben Stelle?
+function istZweiterTipp(ereignis) {
+  const erster = Z.ersterTipp;
+  if (!erster || !ereignis) return false;
+  if (tippZeit(ereignis) > erster.bis) {
+    Z.ersterTipp = null; // vorbei – ab jetzt zählt jeder Tipp
+    return false;
+  }
+  return Math.hypot(ereignis.clientX - erster.x, ereignis.clientY - erster.y) <= DOPPELTIPP_PX;
+}
 const passt = (abfrage) => typeof matchMedia === "function" && matchMedia(abfrage).matches;
 
 // HTML-Element bauen: h("button", { class: "plan-pille", type: "button" }, "Text", kind, …)
@@ -336,6 +379,14 @@ function baueBlatt() {
   Z.el = el;
 
   // --- Was die Knöpfe tun ----------------------------------------------------
+  // Der zweite Tipp eines Doppeltipps auf „Plan ansehen“ trifft keinen Knopf
+  // des Blatts (siehe DOPPELTIPP_MS) – abgefangen, bevor er ankommt.
+  dialog.addEventListener("click", (ev) => {
+    if (istZweiterTipp(ev)) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+  }, true);
   el.zurueck.addEventListener("click", () => zurueck());
   el.umschalter.addEventListener("click", (ev) => {
     const knopf = ev.target.closest("button[data-stil]");
@@ -376,12 +427,16 @@ function baueBlatt() {
 //            dem Schließen aufgerufen (ohne diese Angabe kein Knopf)
 //   beimPruefen  „Prüfen“ beim Hinweis auf offene Vorschläge – nur, wenn
 //            Schritt 2 die Prüf-Karte öffnen kann (sonst kein Knopf)
+//   klick    der Klick (oder Tipp) auf „Plan ansehen“, der das Blatt öffnet:
+//            Ein zweiter Tipp kurz danach an derselben Stelle zählt auf dem
+//            Blatt nicht (siehe DOPPELTIPP_MS). Ohne Angabe zählt jeder Tipp.
 // Rückgabe: null, wenn das Blatt offen ist (oder ein neueres Öffnen dieses
 // abgelöst hat), sonst { fehler: "kein-umriss" } (alter Plan ohne Umriss –
 // das Blatt geht gar nicht erst auf) oder { fehler: "zeichnen" }. Die
 // Meldung dazu zeigt, wer gefragt hat (Texte im Bauplan, 5.5).
-export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, beimPruefen } = {}) {
+export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, beimPruefen, klick } = {}) {
   const nr = ++oeffnenNr;
+  const ersterTipp = ersterTippAus(klick);
   // Ist das Blatt eben erst zugegangen (close() von außen, schliessePlan()),
   // aber das „close“-Ereignis – und mit ihm das Aufräumen – kommt erst einen
   // Augenblick später? Dann jetzt aufräumen. Sonst bliebe der alte Eintrag
@@ -413,6 +468,7 @@ export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, b
     beimPruefen: typeof beimPruefen === "function" ? beimPruefen : null,
   };
   Z.nachSchliessen = null;
+  Z.ersterTipp = ersterTipp;
   Z.stil = stilWahl;
   Z.wahl = null;
   Z.fit = null; // bis neu eingepasst ist, nimmt die Planfläche keine Geste an
@@ -534,6 +590,7 @@ function beimSchliessen() {
   clearTimeout(Z.radUhr);
   versteckeMeldung();
   Z.wahl = null;
+  Z.ersterTipp = null;
   Z.legendeOffen = false;
   Z.el.steckbrief.hidden = true;
   Z.el.ansage.textContent = "";
@@ -1300,6 +1357,9 @@ function punktVon(ev) {
 const basis = () => ({ k0: Z.css.k, tx0: Z.css.tx, ty0: Z.css.ty });
 
 function beimZeigerRunter(ev) {
+  // Der zweite Tipp eines Doppeltipps auf „Plan ansehen“ zählt nicht (siehe
+  // DOPPELTIPP_MS): kein Steckbrief, kein Zug.
+  if (istZweiterTipp(ev)) return;
   if (!Z.ansicht) return;
   if (ev.pointerType === "mouse" && ev.button !== 0) return;
   versteckeZoomHinweis();

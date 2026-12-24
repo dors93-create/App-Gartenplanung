@@ -156,6 +156,15 @@
 //      weit wie der Finger.
 //   D  Handy drehen: Das Grundstück wird neu eingepasst – außer man hat die
 //      Karte selbst verschoben. Quer: ein Zaun an der Grundstücksgrenze.
+//   L  Die Leiste in Ruhe mit „Plan ansehen“ (Fahrplan-Schritt 3, Teile 66
+//      bis 69 – iPhone SE, iPhone 13, iPhone SE quer, Desktop; je ein Garten
+//      ohne und mit offenen Vorschlägen): Der Knopf steht hinter
+//      „Schließen“; beim Einpassen zählt die Leiste so, wie sie in Ruhe
+//      höchstens wird (die Seitenlängen liegen frei, darüber bleibt der
+//      vorgesehene Rand – auch mit ihrem längsten Hinweis); ihre Höhe nach
+//      dem Bauplan von Schritt 3 (6.4): mit dem Knopf nicht höher als ohne
+//      ihn – sonst auch mit „Plan“ nicht; dann gilt die gemessene Höhe, und
+//      die Ausgabe sagt es („HINWEIS (Bauplan 6.4)“).
 //
 // Der Test braucht kein Netz: Luftbild und Kataster sind blockiert, die
 // Adresssuche ist nachgestellt (ebenso die Antworten des Katasters in
@@ -4416,6 +4425,141 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     pruefe('NB24 … auf „Baum“ umgestellt: „1 Baum · 1 beim Nachbarn“ (zu sehen, nicht abgeschnitten), die Pille „Ø 5 m“; „Rückgängig“ macht ihn wieder zum Nachbarbaum („2 Nachbarbäume“)', nb24.typ === 'baum' && nb24.pille === 'Ø 5 m' && b2.text === '1 Baum · 1 beim Nachbarn' && b2.zuSehen && b2.ganz && nb24.zurueck.typ === 'nachbarbaum' && nb24.zurueck.zeile === '2 Nachbarbäume', JSON.stringify(nb24));
     await page.screenshot({ path: 'z65-bilanz-aufgeklappt.png' });
   });
+
+  // =======================================================================
+  // Teile 66–69: Die Leiste in Ruhe mit „Plan ansehen“ (Fahrplan-Schritt 3)
+  // -----------------------------------------------------------------------
+  // In Ruhe – im Garten mit Objekten, ohne Werkzeug – steht „Plan ansehen“
+  // hinter „Schließen“. Passt er nicht mehr in die Reihe der Knöpfe, wird
+  // die Leiste eine Reihe höher. Zwei Dinge prüfen diese Teile, je in einem
+  // Garten ohne und mit offenen Vorschlägen:
+  //   - Beim Einpassen zählt die Leiste so, wie sie in Ruhe dasteht (mit dem
+  //     Knopf): Die Seitenlängen des Grundstücks liegen frei – nicht unter
+  //     der Leiste, den runden Knöpfen oder der Flächenbilanz (siehe
+  //     platzFuerLeiste in src/editor.js; gemessen wie in den Teilen 20–23
+  //     und im Test „vorschlaege“). Am Handy quer ist die Leiste dafür schon
+  //     lange zu hoch (der offene Punkt aus CLAUDE.md, „kommt mit der
+  //     Überarbeitung der Handy-Bedienung“): Verdeckt sie dort den Süden,
+  //     sagt das eine Zeile „HINWEIS (offen)“.
+  //     Dazu genauer: Über der Leiste in Ruhe bleibt so viel Rand, wie das
+  //     Einpassen vorsieht – über den runden Knöpfen GRIFF_RAND_PX, links
+  //     neben ihnen über der Leiste ETIKETT_RAND_UNTEN_PX (src/main.js) –,
+  //     außer dort, wo die Grenze „unten höchstens 55 % der Karte frei“
+  //     greift (kleinstes Handy, quer). Nur das merkt es, wenn die Leiste in
+  //     Ruhe beim Einpassen fehlte: Am iPhone 13 mit Vorschlägen sind es
+  //     13 Bildpunkte – die Seitenlängen lägen dann noch frei.
+  //   - Ihre Höhe nach dem Bauplan von Schritt 3 (Abschnitt 6.4): mit dem
+  //     Knopf nicht höher als ohne ihn. Wird sie höher, hieße der Knopf in
+  //     der Leiste nur „Plan“ – außer auch das reicht nicht: Dann gilt die
+  //     gemessene Höhe (das Einpassen rechnet mit ihr, siehe oben), und die
+  //     Ausgabe sagt es mit einer Zeile „HINWEIS (Bauplan 6.4)“.
+  // =======================================================================
+  const ruheVorschlag = (id, rang, x, y, radius) => ({ id, rang, quelle: 'hoehenmodell', sicherheit: 0.85, merkmale: [], objekt: { typ: 'baum', art: 'kreis', center: lngLat([x, y]), radius, hoehe: 8, herkunft: { quelle: 'hoehenmodell', stand: '2024-06-29' } } });
+  const ruheHaus = () => ({ id: 'haus', typ: 'haus', art: 'flaeche', coords: rechteckRing(4, 17, 15, 26), herkunft: { quelle: 'kataster', stand: '2024-10-15' } });
+  // Ein Garten mit einem Haus – und einer mit demselben Haus und sieben
+  // offenen Vorschlägen (dann steht auch „Vorschläge prüfen (7)“ in der
+  // Reihe der Knöpfe)
+  const ruheGaerten = () => [
+    garten([ruheHaus()], { version: 5 }),
+    garten([ruheHaus()], {
+      version: 5, id: 'g-vorschlag', name: 'Vorschlaggarten', flurstuecke: [{ ...kopie(FLURSTUECK), id: 'TEST-0005' }],
+      vorschlaege: { stand: '2024-06-29', genau: 'fein', offen: [ruheVorschlag('v1', 1, 30, 10, 3), ruheVorschlag('v2', 2, 34, 22, 2.5), ruheVorschlag('v3', 3, 22, 6, 2), ruheVorschlag('v4', 4, 10, 6, 2), ruheVorschlag('v5', 5, 26, 24, 2), ruheVorschlag('v6', 6, 18, 12, 2), ruheVorschlag('v7', 7, 36, 4, 2)], erledigt: [] },
+    }),
+  ];
+  // Die Leiste in Ruhe ausmessen: ihre Höhe über dem unteren Rand der Karte
+  // (samt den runden Knöpfen darüber) – so, wie sie dasteht, mit „Plan“ statt
+  // „Plan ansehen“ und ganz ohne den Knopf (gleich danach wieder wie vorher).
+  // Dazu „lang“: mit dem längsten Hinweis, den sie in Ruhe bekommen kann
+  // (der gewohnte und alle Meldungen der Suche, src/vorschlaege.js) – damit
+  // rechnet das Einpassen (siehe platzFuerLeiste in src/editor.js).
+  const ruheLeiste = (page) => page.evaluate((hinweise) => {
+    const leiste = document.getElementById('ed-toolbar');
+    const plan = document.getElementById('ed-plan');
+    const runde = leiste.querySelector('.toolbar__verlauf');
+    const karte = document.getElementById('map').getBoundingClientRect();
+    const miss = () => { const r = leiste.getBoundingClientRect(); const k = runde.getBoundingClientRect(); return { leiste: Math.round(karte.bottom - r.top), mitKnoepfen: Math.round(karte.bottom - Math.min(r.top, k.top)) }; };
+    const zuSehen = !plan.hidden && plan.getClientRects().length > 0;
+    const knoepfe = [...leiste.querySelectorAll('.toolbar__actions > button')].filter((b) => !b.hidden && b.getClientRects().length).map((b) => b.textContent.trim());
+    const mit = miss();
+    const text = plan.textContent;
+    plan.textContent = 'Plan';
+    const kurz = miss();
+    plan.textContent = text;
+    const warVersteckt = plan.hidden;
+    plan.hidden = true;
+    const ohne = miss();
+    plan.hidden = warVersteckt;
+    const hinweis = document.getElementById('ed-hint');
+    const vorher = hinweis.textContent;
+    const lang = { leiste: 0, mitKnoepfen: 0 };
+    for (const text of hinweise) {
+      hinweis.textContent = text;
+      const h = miss();
+      lang.leiste = Math.max(lang.leiste, h.leiste);
+      lang.mitKnoepfen = Math.max(lang.mitKnoepfen, h.mitKnoepfen);
+    }
+    hinweis.textContent = vorher;
+    return { zuSehen, knoepfe, mit, kurz, ohne, lang, kartenUnten: karte.bottom };
+  }, [HINWEIS_NEUTRAL, ...V.LAENGSTE_TEXTE.leiste]);
+  // (Dieselben Werte wie in src/main.js: der Rand über den runden Knöpfen
+  // und – links neben ihnen – über der Leiste; unten bleibt höchstens dieser
+  // Anteil der Karte frei.)
+  const GRIFF_RAND_PX = 14, ETIKETT_RAND_UNTEN_PX = 28, UNTEN_HOECHSTENS = 0.55;
+  for (const [nr, geraet, optionen] of [
+    [66, 'iPhone SE', { ...devices['iPhone SE'] }],
+    [67, 'iPhone 13', { ...devices['iPhone 13'] }],
+    [68, 'iPhone SE quer', { ...devices['iPhone SE landscape'] }],
+    [69, 'Desktop 1280 × 800', {}],
+  ]) {
+    await teil(nr, `Leiste in Ruhe mit „Plan ansehen“ (${geraet})`, optionen, async (page) => {
+      const gaerten = ruheGaerten();
+      for (const [name, wie] of [['Probegarten', 'ohne Vorschläge'], ['Vorschlaggarten', 'mit 7 offenen Vorschlägen']]) {
+        if (name === 'Probegarten') await oeffneGarten(page, gaerten, name);
+        else {
+          // (Den zweiten Garten frisch aus „Meine Gärten“ öffnen – die
+          // Seite neu geladen, der Speicher bleibt.)
+          await page.goto(URL_APP); await page.waitForTimeout(1200);
+          await page.tippe(`.garten__oeffnen:has-text("${name}")`); await page.warteAufEditor(); await page.waitForTimeout(300);
+          await page.messeGrundstueck();
+        }
+        const m = await ruheLeiste(page);
+        // Liegen die Seitenlängen des Grundstücks frei? Unter der Leiste und
+        // den runden Knöpfen: Bildpunkt für Bildpunkt (seitenVerdeckt); unter
+        // der Flächenbilanz und außerhalb des Bilds: an ihrem Rahmen.
+        const unterLeiste = await page.seitenVerdeckt();
+        const rahmen = await page.evaluate(() => [...document.querySelectorAll('.masslabel')].filter((e) => !e.classList.contains('masslabel--wert') && !e.classList.contains('masslabel--flaeche') && e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, l: r.left, o: r.top, r: r.right, u: r.bottom }; }));
+        const sonst = [];
+        for (const r of rahmen) { const w = (await page.wasVerdeckt(r)).filter((x) => x === '#bilanz' || x === 'ragt aus dem Bild'); if (w.length) sonst.push(`„${r.text}“ (${w.join(', ')})`); }
+        // (quer: der offene Punkt – siehe oben)
+        const quer = geraet.endsWith('quer');
+        const offen = quer && unterLeiste.length > 0;
+        if (offen) console.log(`HINWEIS (offen) ${geraet}, ${wie}: Die Leiste in Ruhe (${m.mit.leiste} px) verdeckt den Süden des Grundstücks: ${unterLeiste.join(', ')} – wie schon beim Bearbeiten (kommt mit der Überarbeitung der Handy-Bedienung).`);
+        console.log(`      Leiste in Ruhe – ${geraet}, ${wie}: ohne „Plan ansehen“ ${m.ohne.leiste} px (samt runden Knöpfen ${m.ohne.mitKnoepfen}), mit ${m.mit.leiste} px (${m.mit.mitKnoepfen}), mit „Plan“ ${m.kurz.leiste} px, mit dem längsten Hinweis ${m.lang.leiste} px – Knöpfe: ${m.knoepfe.join(' · ')}`);
+        pruefe(`L1 ${geraet}, ${wie}: In Ruhe steht „Plan ansehen“ hinter „Schließen“, und beim Einpassen zählt die Leiste so, wie sie dasteht – die Seitenlängen des Grundstücks liegen frei, nicht unter Leiste, runden Knöpfen oder Flächenbilanz${quer ? ' (quer zählt nur die Bilanz und der Bildrand, siehe „HINWEIS (offen)“)' : ''}`,
+          m.zuSehen && m.knoepfe.slice(-2).join('|') === 'Schließen|Plan ansehen' && sonst.length === 0 && (quer || unterLeiste.length === 0), [...unterLeiste, ...sonst].join(' · ') || JSON.stringify(m));
+        // Der Rand über der Leiste in Ruhe – mit ihrem längsten Hinweis
+        // (m.lang): Steht das Grundstück links neben den runden Knöpfen,
+        // zählt der Abstand zur Leiste, sonst der zu den Knöpfen (gemessen an
+        // seiner Südkante, aus den vier Ecken; 2 Bildpunkte Spiel fürs
+        // Runden).
+        const geo = await page.evaluate(() => { const k = document.getElementById('map').getBoundingClientRect(); const z = document.getElementById('ed-zurueck').getBoundingClientRect(); const v = document.getElementById('ed-vor').getBoundingClientRect(); return { kartenHoehe: k.height, knopfL: Math.min(z.left, v.left) }; });
+        const ecken = [[0, 0], [BREITE, 0], [BREITE, TIEFE], [0, TIEFE]].map(([x, y]) => page.px(x, y));
+        const suedkante = Math.max(...ecken.map((e) => e[1])), rechts = Math.max(...ecken.map((e) => e[0]));
+        const neben = rechts < geo.knopfL;
+        const oberkante = m.kartenUnten - (neben ? m.lang.leiste : m.lang.mitKnoepfen);
+        const rand = Math.round(oberkante - suedkante);
+        const soll = neben ? ETIKETT_RAND_UNTEN_PX : GRIFF_RAND_PX;
+        const grenze = (neben ? m.lang.leiste : m.lang.mitKnoepfen) + soll > UNTEN_HOECHSTENS * geo.kartenHoehe;
+        pruefe(`L1 ${geraet}, ${wie}: … und auch mit dem längsten Hinweis der Leiste in Ruhe (${m.lang.leiste} px) bleibt darüber der Rand, den das Einpassen vorsieht – ${grenze ? `hier greift die Grenze „unten höchstens 55 % frei“ (${Math.round(UNTEN_HOECHSTENS * geo.kartenHoehe)} px), der Rand zählt nicht` : `${rand} px ${neben ? 'über der Leiste (links neben den runden Knöpfen)' : 'über den runden Knöpfen'}, mindestens ${soll}`}`,
+          grenze || rand >= soll - 2, JSON.stringify({ rand, soll, neben, suedkante: Math.round(suedkante), lang: m.lang, geo }));
+        const hoeher = m.mit.leiste > m.ohne.leiste;
+        pruefe(`L2 ${geraet}, ${wie}: Leistenhöhe nach dem Bauplan (6.4) – mit „Plan ansehen“ ${m.mit.leiste} px, ohne ${m.ohne.leiste} px: ${hoeher ? `höher, aber auch mit „Plan“ (${m.kurz.leiste} px) – es gilt die gemessene Höhe, und das Einpassen rechnet mit ihr (L1)` : 'nicht höher'}`,
+          !hoeher || m.kurz.leiste > m.ohne.leiste, hoeher && m.kurz.leiste <= m.ohne.leiste ? 'Mit „Plan“ wäre die Leiste nicht höher – nach dem Bauplan hieße der Knopf dann „Plan“' : JSON.stringify(m));
+        if (hoeher) console.log(`HINWEIS (Bauplan 6.4) ${geraet}, ${wie}: Mit „Plan ansehen“ ist die Leiste in Ruhe ${m.mit.leiste} statt ${m.ohne.leiste} px hoch (eine Knopfreihe mehr); mit „Plan“ wäre sie ${m.kurz.leiste} px – es gilt die gemessene Höhe, das Einpassen rechnet mit ihr${grenze ? ' (hier nur bis zur Grenze „unten höchstens 55 % frei“)' : ''}.`);
+        await page.screenshot({ path: `z${nr}-ruhe-${name === 'Probegarten' ? 'ohne' : 'mit'}-vorschlaege.png` });
+      }
+    });
+  }
 
   const bad = ergebnisse.filter((e) => !e.ok);
   console.log(`\nERGEBNIS: ${ergebnisse.length - bad.length} von ${ergebnisse.length} Prüfungen bestanden` + (bad.length ? ' – FEHLER: ' + bad.map((b) => b.name).join(' ; ') : ''));

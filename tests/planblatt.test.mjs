@@ -22,9 +22,8 @@
 // stehen (etikettRahmen).
 //
 // Vorher prüft tests/plan-pakete.mjs, ob rough.js und die Handschrift
-// Caveat installiert sind (sie stehen bis zum Einbau nicht in
-// package.json). Fehlen sie, im Projektordner ausführen:
-//   npm install --no-save roughjs@4.6.6 @fontsource-variable/caveat@5.3.1
+// Caveat installiert sind (sie stehen in package.json). Fehlen sie, im
+// Projektordner ausführen: npm install
 //
 // Aufruf: node tests/planblatt.test.mjs
 // =========================================================================

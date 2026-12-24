@@ -25,8 +25,8 @@
 // Tabelle mit der installierten):
 //   node werkzeuge/schriftmasse-erzeugen.cjs            schreibt die Tabelle
 //   node werkzeuge/schriftmasse-erzeugen.cjs --pruefen  vergleicht nur
-// Vorher müssen beide Pakete installiert sein (bis zum Einbau mit
-//   npm install --no-save roughjs@4.6.6 @fontsource-variable/caveat@5.3.1).
+// Vorher müssen beide Pakete installiert sein (sie stehen in package.json:
+// „npm install“ holt sie).
 // =========================================================================
 const fs = require("fs");
 const path = require("path");
