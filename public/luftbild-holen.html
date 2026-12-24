@@ -261,9 +261,13 @@
     <ol class="danach">
       <li>„Datei sichern“ tippen und im Menü „In Dateien sichern“ wählen.</li>
       <li id="danach-garten" hidden>„Datei mit meinem Garten sichern“ tippen und ebenso „In Dateien sichern“ wählen – das ist eine zweite, eigene Datei.</li>
-      <li>Erst dann in die Claude-App wechseln: im Chat auf ＋ tippen, „Dateien“ wählen, <span id="danach-welche">die Datei</span> anhängen und senden.</li>
+      <!-- Zurück in den Chat auf beiden Wegen, so wie der Kasten
+           #garten-leer rät (Seite aus dem Chat heraus geöffnet: „Fertig“
+           schließt die Ansicht; in Safari: in die Claude-App wechseln).
+           Derselbe Satz steht in der Seitenlogik (ZURUECK_IN_DEN_CHAT). -->
+      <li>Erst dann zurück in den Chat: Hast du diese Seite über ihren Link im Claude-Chat geöffnet, oben links auf „Fertig“ (oder ✕) tippen – sonst in die Claude-App wechseln. Dann im Chat auf ＋ tippen, „Dateien“ wählen, <span id="danach-welche">die Datei</span> anhängen und senden.</li>
     </ol>
-    <p class="klein">Bitte erst sichern, dann wechseln: Diese Seite merkt sich nichts – wird sie neu geladen oder geschlossen, beginnt alles von vorn.</p>
+    <p class="klein">Bitte erst sichern, dann zurück in den Chat: Diese Seite merkt sich nichts – wird sie neu geladen oder geschlossen, beginnt alles von vorn.</p>
   </section>
 
   <section class="karte" id="fortschritt" hidden>
@@ -290,8 +294,8 @@ window.HOL_SEITE_STAND = {
   "src/zauberstab.js": "73aa8c65ddcb35eb56dd614a61372a0a01811bc4efb45236c713ed8f2d6e7460"
  },
  "bausteineSha256": "3a8dad18816c1bab2cb796fe08502b98aec9ecbd629e95adcb88945904cd3983",
- "seitenlogikSha256": "2526ac8756b2d9fea99e82ffe5ad326509b4fddb8865da34d91fa7d13b45f951",
- "erzeugt": "2026-12-24T21:23:20.803Z",
+ "seitenlogikSha256": "afd006871099b2d69e6423ba9b3e7c3ba2fdc13401d4981bebdb978283c74060",
+ "erzeugt": "2026-12-24T21:58:42.951Z",
  "esbuild": "0.21.5"
 };
 </script>
@@ -16793,13 +16797,21 @@ var Bausteine = (() => {
   }
 
   // Was nach dem Sichern einer Datei als Nächstes kommt: Erst BEIDE Dateien
-  // sichern, dann in die Claude-App wechseln – diese Seite merkt sich
-  // nichts, und lädt Safari sie nach dem Wechsel neu, ist alles weg.
+  // sichern, dann zurück in den Chat – diese Seite merkt sich nichts: Wird
+  // sie neu geladen oder geschlossen, ist alles weg.
+  // Zurück in den Chat geht es auf zwei Wegen, je nachdem, wie die Seite
+  // geöffnet wurde (der Kasten #garten-leer rät: auf demselben Weg wie den
+  // Gartenplaner): Kam sie über ihren Link im Claude-Chat, liegt sie in
+  // einer Ansicht IN der Claude-App – dann schließt „Fertig“ (oben links;
+  // je nach Version ein ✕) diese Ansicht, und der Chat ist wieder da. In
+  // Safari geöffnet, geht es mit einem Wechsel in die Claude-App zurück.
+  // Derselbe Satz steht in „So geht es weiter“ (Schritt 3 in der Vorlage).
+  const ZURUECK_IN_DEN_CHAT = "Hast du diese Seite über ihren Link im Claude-Chat geöffnet, oben links auf „Fertig“ (oder ✕) tippen – sonst in die Claude-App wechseln.";
   function naechsterSchritt(welche) {
     gesichert[welche] = true;
     if (dateienGarten && !gesichert.garten) return "Jetzt noch „Datei mit meinem Garten sichern“ tippen.";
     if (dateienGarten && !gesichert.oeffentlich) return "Jetzt noch „Datei sichern“ tippen.";
-    return `Jetzt in die Claude-App wechseln, im Chat auf ＋ tippen und ${dateienGarten ? "beide Dateien" : "die Datei"} anhängen.`;
+    return `Jetzt zurück in den Chat: ${ZURUECK_IN_DEN_CHAT} Dann im Chat auf ＋ tippen und ${dateienGarten ? "beide Dateien" : "die Datei"} anhängen.`;
   }
 
   function kannTeilen(datei) {
@@ -16883,8 +16895,11 @@ var Bausteine = (() => {
 
   // Ein Tipp auf das gesperrte Häkchen soll nicht ins Leere gehen: Der
   // Kasten, der sagt, warum es gesperrt ist und was hilft, leuchtet kurz auf
-  // – und rückt ins Bild, falls er nicht ganz zu sehen ist.
-  function weiseHin(id) {
+  // – und rückt ins Bild, falls er nicht ganz zu sehen ist. bisId: was
+  // dabei auch noch ins Bild soll – beim leeren Speicher der Knopf „Garten
+  // aus Datei wählen“ gleich unter dem Kasten (der Kasten endet mit „…
+  // dann hier die Datei wählen“; „hier“ ist dieser Knopf).
+  function weiseHin(id, bisId) {
     const el = $(id);
     if (!el || el.hidden) return;
     el.classList.remove("aufmerksam");
@@ -16894,13 +16909,42 @@ var Bausteine = (() => {
     // aus- und wieder eingeblendet wird). Ohne Bewegung (Einstellung
     // „Bewegung reduzieren“) bleibt der kräftige Rand einfach stehen.
     el.addEventListener("animationend", () => el.classList.remove("aufmerksam"), { once: true });
-    const r = el.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > window.innerHeight) {
-      try {
-        el.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      } catch (e) {
-        el.scrollIntoView(false);
-      }
+    zeigeBereich(el, bisId ? $(bisId) : null);
+  }
+
+  // Holt den Bereich vom oberen Rand von „oben“ bis zum unteren Rand von
+  // „unten“ ins Bild (12 Bildpunkte Abstand zum Fensterrand) – nur, wenn er
+  // nicht schon ganz zu sehen ist. Passt er nicht ganz ins Fenster (ein
+  // kleines iPhone mit eingeblendeten Leisten), geht der Anfang vor: Oben
+  // im Kasten steht, warum das Häkchen gesperrt ist – er rutscht nie oben
+  // aus dem Bild. (Vorher holte die Seite nur den Kasten ins Bild; am
+  // iPhone 13 in Safari lag der Knopf darunter dann knapp unter dem
+  // Fensterrand.)
+  function zeigeBereich(oben, unten) {
+    const RAND = 12;
+    if (!unten || unten.hidden || unten.offsetParent === null) unten = oben;
+    const o = oben.getBoundingClientRect();
+    const u = unten.getBoundingClientRect();
+    const fenster = window.innerHeight;
+    if (o.top >= 0 && u.bottom <= fenster) return; // schon ganz zu sehen
+    let um; // so viele Bildpunkte nach unten (negativ: nach oben)
+    if (u.bottom > fenster) {
+      // Das Ende liegt unter dem Fensterrand: so weit nach unten, dass es
+      // ganz zu sehen ist – aber höchstens so weit, dass der Anfang noch
+      // RAND Bildpunkte unter der Oberkante steht.
+      um = Math.min(u.bottom + RAND - fenster, o.top - RAND);
+    } else {
+      um = o.top - RAND; // der Anfang liegt über der Oberkante
+    }
+    if (!um) return;
+    // Ein festes Ziel (statt „um so viel weiter“): Ein zweiter Tipp, während
+    // die Seite noch gleitet, schießt so nicht übers Ziel hinaus.
+    const ziel = Math.max(0, window.pageYOffset + um);
+    const ruhig = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try {
+      window.scrollTo({ top: ziel, behavior: ruhig ? "auto" : "smooth" });
+    } catch (e) {
+      window.scrollTo(0, ziel);
     }
   }
 
@@ -17054,10 +17098,12 @@ var Bausteine = (() => {
     $("mit-garten").checked = false;
     $("mit-garten").addEventListener("change", zeigeGartenAuswahl);
     // Ein Tipp auf das gesperrte Häkchen (oder seine Zeile): Der Kasten, der
-    // erklärt, warum es gesperrt ist, leuchtet auf.
+    // erklärt, warum es gesperrt ist, leuchtet auf. Beim leeren Speicher
+    // kommt der Knopf „Garten aus Datei wählen“ mit ins Bild.
     $("haekchen-zeile").addEventListener("click", () => {
       if (!$("mit-garten").disabled) return;
-      weiseHin(wahlGesperrt ? "garten-gesperrt" : "garten-leer");
+      if (wahlGesperrt) weiseHin("garten-gesperrt");
+      else weiseHin("garten-leer", "datei-waehlen");
     });
     // Der Weg über die Datei (wie „Garten aus Datei laden“ im Gartenplaner:
     // ein Knopf, der das unsichtbare Dateifeld öffnet).
