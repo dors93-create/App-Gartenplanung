@@ -156,3 +156,7 @@ Die ursprünglichen Funde:
   Frage an die Nutzerin VOR C8/C9 (Bauplan Abschnitt 7, Frage 1): Rasen in vielen Stücken – (a) so
   lassen, (b) Rasen geht unter Terrasse/Weg/Pool durch, Beete ausgespart, (c) statt Stücken
   „Restfläche als Rasen“ anbieten. Noch nicht gefragt (erst, wenn C8 ansteht).
+- 16:40 UTC: Nutzungsgrenze ab etwa 16:15 (Rücksetzung 16:20). Fortgesetzt mit denselben Lauf-IDs:
+  Prüfung Schritt 2 (wf_bcdd21d6-2f3; Prüf-Karte aus dem Zwischenspeicher, drei Prüfer neu) und
+  Schritt 3 (wf_b57aee64-7ff; D1–D6 fertig – claude/wip-schritt3 = dc188d0 –, Prüfung, Behebung, D7 neu).
+  Frage zur Hol-Seite weiter offen (die Nutzerin schrieb nur „Weiter geht's“).
