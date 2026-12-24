@@ -110,6 +110,13 @@
     min-height: 44px;
   }
   .verweis[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+  /* Die Sichern-Knöpfe sind Verweise (<a download>): Ein langer Druck zeigte
+     am iPhone sonst das Menü für Links (Vorschau, „Link kopieren“ …) statt zu
+     sichern – und markierte womöglich Text. */
+  .knopf, .verweis { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  /* Was die Seite ins Bild holt (Statuszeile, Ergebnis), steht nicht ganz
+     an der Oberkante. */
+  #status, #ergebnis { scroll-margin-top: 12px; }
 
   /* Häkchen und Auswahl */
   .haekchen { display: flex; gap: 12px; align-items: center; font-weight: 650; min-height: 44px; margin-bottom: 6px; }
@@ -165,21 +172,23 @@
   <div id="bereit" hidden>
     <section class="karte" id="garten-bereich">
       <label class="haekchen"><input type="checkbox" id="mit-garten"> <span>Auch meinen Garten holen</span></label>
-      <p class="klein">Freiwillig. Dann gibt es eine zweite, getrennte Datei: mit den Luftbildern rund um Ihr Grundstück, seinem Umriss und den eingezeichneten Objekten (nur Typ und Form). Nicht darin: der Name des Gartens, die Adresse, die Flurstücksnummern und die Namen der Objekte.</p>
-      <p class="klein" id="garten-leer" hidden>Auf diesem Gerät ist in „Meine Gärten“ kein Garten gespeichert – es werden nur die öffentlichen Orte geholt.</p>
+      <p class="klein">Freiwillig – bitte vor „Bilder holen“ entscheiden. Dann gibt es eine zweite, getrennte Datei: mit den Luftbildern rund um Ihr Grundstück, seinem Umriss und den eingezeichneten Objekten (nur Typ und Form). Nicht darin: der Name des Gartens, die Adresse, die Flurstücksnummern und die Namen der Objekte.</p>
+      <p class="klein" id="garten-leer" hidden>In diesem Browserfenster ist kein Garten aus „Meine Gärten“ zu finden. Ihre Gärten sind dadurch nicht weg – sie liegen nur dort, wo Sie den Gartenplaner benutzen (Safari, ein privater Tab, eine Ansicht aus einer App heraus und ein Symbol auf dem Home-Bildschirm haben je einen eigenen Speicher). Wer den Garten mitschicken möchte und den Gartenplaner in Safari benutzt: diese Seite bitte direkt in Safari öffnen – nicht aus der Claude-App heraus und nicht in einem privaten Tab. Sonst werden nur die öffentlichen Orte geholt.</p>
       <div id="garten-auswahl" hidden></div>
       <p class="hinweis" id="garten-hinweis" hidden></p>
+      <p class="hinweis" id="garten-gesperrt" hidden></p>
     </section>
 
     <button type="button" class="knopf haupt" id="holen">Bilder holen</button>
-    <p class="klein" id="dauer-hinweis">Dauert etwa eine Minute. Bitte währenddessen auf dieser Seite bleiben.</p>
-    <p class="hinweis" id="wach-hinweis" hidden>Bitte den Bildschirm anlassen (ab und zu antippen), bis alles geholt ist.</p>
+    <p class="klein" id="dauer-hinweis">Dauert meist etwa eine Minute, bei langsamer Verbindung länger. Bitte währenddessen auf dieser Seite bleiben.</p>
   </div>
 
   <p id="status" class="hinweis" aria-live="polite" hidden></p>
+  <p class="hinweis" id="wach-hinweis" hidden>Bitte den Bildschirm anlassen (ab und zu antippen), bis alles geholt ist.</p>
 
   <section class="karte" id="ergebnis" hidden>
     <p id="ergebnis-text"></p>
+    <p class="hinweis" id="garten-fehlt" hidden></p>
     <button type="button" class="knopf zweit" id="nochmal" hidden>Nochmal versuchen</button>
     <a class="knopf haupt" id="sichern" aria-disabled="true">Datei sichern</a>
     <a class="verweis" id="sichern-text" aria-disabled="true">Falls die PDF nicht geht: als Textdatei sichern</a>
@@ -193,11 +202,11 @@
   <section class="karte" id="danach" hidden>
     <h2>So geht es weiter</h2>
     <ol class="danach">
-      <li>„Datei sichern“ tippen.</li>
-      <li>Im Menü „In Dateien sichern“ wählen – oder gleich die Claude-App.</li>
-      <li>Im Chat mit Claude auf ＋ tippen und die Datei anhängen (gesicherte Dateien liegen unter „Dateien“).</li>
-      <li id="danach-garten" hidden>Die Datei mit Ihrem Garten genauso anhängen – sie ist eine zweite, eigene Datei.</li>
+      <li>„Datei sichern“ tippen und im Menü „In Dateien sichern“ wählen.</li>
+      <li id="danach-garten" hidden>„Datei mit meinem Garten sichern“ tippen und ebenso „In Dateien sichern“ wählen – das ist eine zweite, eigene Datei.</li>
+      <li>Erst dann in die Claude-App wechseln: im Chat auf ＋ tippen, „Dateien“ wählen, <span id="danach-welche">die Datei</span> anhängen und senden.</li>
     </ol>
+    <p class="klein">Bitte erst sichern, dann wechseln: Diese Seite merkt sich nichts – lädt Safari sie neu, beginnt alles von vorn.</p>
   </section>
 
   <section class="karte" id="fortschritt" hidden>
@@ -224,8 +233,8 @@ window.HOL_SEITE_STAND = {
   "src/zauberstab.js": "73aa8c65ddcb35eb56dd614a61372a0a01811bc4efb45236c713ed8f2d6e7460"
  },
  "bausteineSha256": "3a8dad18816c1bab2cb796fe08502b98aec9ecbd629e95adcb88945904cd3983",
- "seitenlogikSha256": "1e69c4d0fedf3745267ad876984df21b74b02bb27dd846004c30eac4faa843fe",
- "erzeugt": "2026-12-24T17:40:12.487Z",
+ "seitenlogikSha256": "8831aaa95b6a12d0667a026da64763ac9c3705b0843e88546335f127cf61ae19",
+ "erzeugt": "2026-12-24T18:57:37.271Z",
  "esbuild": "0.21.5"
 };
 </script>
@@ -14577,6 +14586,19 @@ var Bausteine = (() => {
   // und auf die Selbstauskunft des Luftbild-Dienstes.
   const WARTEZEIT_KATASTER_MS = 20000;
   const WARTEZEIT_AUSKUNFT_MS = 20000;
+  // Beim ersten Holen gelten die Zeitgrenzen der App (Luftbild 20 s, Flugdatum
+  // 15 s, Höhen 20 s, Kataster 20 s). Bei „Nochmal versuchen“ wartet die
+  // Seite länger: Auf einer langsamen Leitung (etwa ein PNG von 1 MB bei
+  // weniger als 1 Mbit/s – beide Bilder eines Orts laden gleichzeitig)
+  // schiene jede Runde sonst genau gleich zu scheitern. Bis zu 60 s auf die
+  // GROSSEN Antworten (Luftbilder, Kataster), bis zu 30 s auf die kleinen
+  // (Höhen – je Versuch, ladeHoehen fragt im Rückfall zweimal –, Flugdatum,
+  // Auskunft). So dauert eine Runde auch dann, wenn gar kein Dienst
+  // antwortet, höchstens etwa 3,5 Minuten (die Orte kommen nacheinander).
+  // Die Adressen bleiben die der App; wie lange jede Antwort brauchte, steht
+  // im Bericht (dauerMs je Anfrage).
+  const WARTEZEIT_NOCHMAL_MS = 60000;
+  const WARTEZEIT_NOCHMAL_KLEIN_MS = 30000;
   // Höchstens so viele Einträge aus dem Kataster – wie bei den Gebäuden in
   // bestand.js (COUNT=500). (grundstueck.js fragt Flurstücke nur an einem
   // Punkt, mit COUNT=5; für einen ganzen Rahmen braucht es mehr.)
@@ -14816,7 +14838,9 @@ var Bausteine = (() => {
   // auch ein Garten geholt wurde.
   const NUMMERN = { oeffentlich: 0, garten: 0 };
   const PROBEN = []; // laufende Proben ohne CORS (siehe pruefeOhneCors)
-  let laufendeAnfragen = 0;
+  // Die Anfragen, die gerade laufen: Kennung → Beginn (für die Zeile „2
+  // Anfragen laufen gerade (die längste seit 25 Sekunden)“).
+  const LAUFEND = new Map();
 
   // Kam ein BILD mit fetch gar nicht an (keine Antwort, kein Abbruch), lädt
   // die Seite es einmal als <img> – ohne CORS-Prüfung. Kommt es so an, fehlt
@@ -14901,9 +14925,9 @@ var Bausteine = (() => {
         fehler: null,
       };
       ANFRAGEN.push(e);
-      laufendeAnfragen++;
-      zeigeLaufende();
       const t0 = performance.now();
+      LAUFEND.set(e.id, t0);
+      zeigeLaufende();
       try {
         let antwort;
         try {
@@ -14941,7 +14965,7 @@ var Bausteine = (() => {
         return kopie;
       } finally {
         e.dauerMs = Math.round(performance.now() - t0);
-        laufendeAnfragen--;
+        LAUFEND.delete(e.id);
         zeigeLaufende();
       }
     };
@@ -15013,13 +15037,16 @@ var Bausteine = (() => {
     return bild;
   }
 
-  async function holeBildEinzeln(holen, rahmen, ebene) {
-    const r = await holeEinmal(holen, B.bildAdresse(rahmen, ebene, { dienst: DIENST_LUFTBILD }), B.WARTEZEIT_MS);
+  // wartezeit: beim ersten Holen die der App (B.WARTEZEIT_MS bzw.
+  // B.WARTEZEIT_INFO_MS), bei „Nochmal versuchen“ länger (WARTEZEIT_NOCHMAL_MS
+  // für Bilder, WARTEZEIT_NOCHMAL_KLEIN_MS fürs Flugdatum; siehe zeitgrenze).
+  async function holeBildEinzeln(holen, rahmen, ebene, wartezeit) {
+    const r = await holeEinmal(holen, B.bildAdresse(rahmen, ebene, { dienst: DIENST_LUFTBILD }), wartezeit);
     return pruefeBild(r.typ, r.bytes, rahmen);
   }
 
-  async function holeFlugdatumEinzeln(holen, kachel) {
-    const r = await holeEinmal(holen, B.infoAdresseFuer(DIENST_LUFTBILD, kachel.punkt), B.WARTEZEIT_INFO_MS);
+  async function holeFlugdatumEinzeln(holen, kachel, wartezeit) {
+    const r = await holeEinmal(holen, B.infoAdresseFuer(DIENST_LUFTBILD, kachel.punkt), wartezeit);
     const datum = B.leseFlugdatum(textLeser.decode(r.bytes));
     if (!datum) throw new HolFehler("kein-datum", "die Antwort nennt kein Flugdatum");
     return datum;
@@ -15045,8 +15072,8 @@ var Bausteine = (() => {
     return [Math.floor(k[0] - rand), Math.floor(k[1] - rand), Math.ceil(k[2] + rand), Math.ceil(k[3] + rand)];
   }
 
-  async function holeKataster(holen, objektart, kasten) {
-    const r = await holeEinmal(holen, katasterAdresse(objektart, kasten), WARTEZEIT_KATASTER_MS);
+  async function holeKataster(holen, objektart, kasten, wartezeit) {
+    const r = await holeEinmal(holen, katasterAdresse(objektart, kasten), wartezeit);
     const text = textLeser.decode(r.bytes);
     if (!/FeatureCollection/.test(text)) {
       const meldung = dienstMeldung(r.bytes);
@@ -15174,7 +15201,7 @@ var Bausteine = (() => {
     o.kacheln = B.kachelnImRahmen(o.rahmen).map((k) => ({ kachel: k.kachel, punkt: k.punkt, datum: null }));
     for (const t of TEILE) {
       if (t.was === "flurstuecke" && !o.mitFlurstuecken) continue;
-      o.eintraege[t.was] = { was: t.was, titel: t.titel, zustand: "wartet", text: "wartet", grund: null };
+      o.eintraege[t.was] = { was: t.was, titel: t.titel, zustand: "wartet", text: "wartet", art: null };
     }
     return o;
   }
@@ -15185,16 +15212,50 @@ var Bausteine = (() => {
     return e ? `angekommen (${groesseText(e.bytes)})` : "angekommen";
   }
 
-  // Ein Eintrag ist da (✓) oder fehlt (✗).
-  function setze(o, was, zustand, text, grund) {
+  // Ein Eintrag ist da (✓) oder fehlt (✗). art (nur bei ✗): woran es lag –
+  //   "verbindung"  keine Antwort (Zeitgrenze, kein Netz, gesperrt)
+  //   "dienst"      der Dienst antwortete, aber nicht brauchbar (Status,
+  //                 Fehlermeldung, falsches Bild)
+  //   "grob"        nur die groben Höhen (Rückfall von ladeHoehen)
+  //   "folge"       nicht geholt, weil ein anderer Teil fehlte (das Farbbild)
+  // Das Ergebnis sagt damit, was hilft (bei „verbindung“: WLAN).
+  function setze(o, was, zustand, text, art) {
     const e = o.eintraege[was];
     if (!e) return;
     e.zustand = zustand;
     e.text = text;
-    e.grund = grund || null;
+    e.art = zustand === "fehlt" ? art || "dienst" : null;
     zeigeEintrag(o, e);
   }
   const fehltNoch = (o, was) => !!o.eintraege[was] && o.eintraege[was].zustand !== "ok";
+
+  // Die Zeitgrenze einer Anfrage: beim ersten Holen die der App
+  // („wieDieApp“), bei „Nochmal versuchen“ (Runde 2 und später) „nochmal“
+  // (WARTEZEIT_NOCHMAL_MS oder – für kleine Antworten –
+  // WARTEZEIT_NOCHMAL_KLEIN_MS). (o: ein Ort – oder AUSKUNFT, beide zählen
+  // „runde“.)
+  const zeitgrenze = (o, wieDieApp, nochmal = WARTEZEIT_NOCHMAL_MS) => (o.runde > 1 ? Math.max(wieDieApp, nochmal) : wieDieApp);
+
+  // Die letzte Anfrage eines Orts für einen Teil seit „abNummer“ (Stelle in
+  // ANFRAGEN) – bei Flugdaten auf Wunsch nur die einer Kachel – oder null.
+  function letzteAnfrage(o, wasListe, abNummer, kachel) {
+    for (let i = ANFRAGEN.length - 1; i >= abNummer; i--) {
+      const e = ANFRAGEN[i];
+      if (e.ort !== o.schluessel || wasListe.indexOf(e.was) < 0) continue;
+      if (kachel && e.kachel !== kachel) continue;
+      return e;
+    }
+    return null;
+  }
+
+  // Woran lag es (siehe setze)? Ein Fehler der Seite (HolFehler) sagt es
+  // selbst; sonst die letzte Anfrage des Teils: ohne Antwort → "verbindung",
+  // mit Antwort → "dienst".
+  function fehlerArt(o, wasListe, abNummer, fehler) {
+    if (fehler instanceof HolFehler) return fehler.grund === "zeit" || fehler.grund === "netz" ? "verbindung" : "dienst";
+    const e = letzteAnfrage(o, wasListe, abNummer);
+    return e && e.status === null ? "verbindung" : "dienst";
+  }
 
   // Worte für einen Fehler der Bausteine.
   function wortFuer(fehler) {
@@ -15227,14 +15288,46 @@ var Bausteine = (() => {
     return { datum: unter ? unter.datum : null, kacheln, einheitlich: B.einheitlichFuer(kacheln, o.kasten) };
   }
 
-  function zeigeFlugdatum(o) {
-    const offen = o.kacheln.filter((k) => !k.datum);
-    const daten = o.kacheln.filter((k) => k.datum).map((k) => (o.kacheln.length > 1 ? `${k.kachel.replace("_", "/")}: ` : "") + datumText(k.datum));
-    if (!offen.length) setze(o, "flugdatum", "ok", daten.join(" · "));
-    else {
-      const welche = o.kacheln.length > 1 ? ` für ${offen.length === 1 ? "eine Kachel" : offen.length + " Kacheln"}` : "";
-      setze(o, "flugdatum", "fehlt", `kam nicht an${welche}` + (daten.length ? ` (da: ${daten.join(" · ")})` : ""), "flugdatum");
+  // Warum fehlt das Flugdatum einer Kachel? Aus ihrer letzten Anfrage seit
+  // „abNummer“: ohne Antwort, mit Fehlerstatus oder ohne Datum. farbeFehlte:
+  // Das Farbbild kam nicht, und ladeAnalysebild hat die übrigen Anfragen
+  // abgebrochen – eine Anfrage ohne Antwort ist dann „nicht geholt“.
+  // Rückgabe: { text, art } (art wie bei setze).
+  function grundDerKachel(o, kachel, abNummer, farbeFehlte) {
+    const e = letzteAnfrage(o, ["flugdatum"], abNummer, kachel);
+    if (!e || e.status === null) {
+      if (farbeFehlte) return { text: "nicht geholt – das Farbbild fehlte", art: "folge" };
+      if (!e) return { text: "nicht angefragt", art: "dienst" };
+      return { text: /abort/i.test(e.fehler || "") ? "keine Antwort (Zeitgrenze)" : "keine Verbindung zum Dienst", art: "verbindung" };
     }
+    if (e.status !== 200) return { text: `Fehler vom Dienst (Status ${e.status})`, art: "dienst" };
+    return { text: "die Antwort nennt kein Flugdatum", art: "dienst" };
+  }
+
+  // Der Eintrag „Flugdatum“: die Daten je Kachel – und bei fehlenden
+  // Kacheln der Grund (k.grund, gesetzt beim Holen).
+  function zeigeFlugdatum(o) {
+    const mehrere = o.kacheln.length > 1;
+    const offen = o.kacheln.filter((k) => !k.datum);
+    const daten = o.kacheln.filter((k) => k.datum).map((k) => (mehrere ? `${k.kachel.replace("_", "/")}: ` : "") + datumText(k.datum));
+    if (!offen.length) {
+      setze(o, "flugdatum", "ok", daten.join(" · "));
+      return;
+    }
+    const da = daten.length ? `; da: ${daten.join(" · ")}` : "";
+    const gruende = [];
+    for (const k of offen) {
+      const g = k.grund || { text: "unbekannter Fehler", art: "dienst" };
+      if (!gruende.some((x) => x.text === g.text)) gruende.push(g);
+    }
+    // Fehlen sie nur, weil das Farbbild fehlte: wie beim Infrarotbild.
+    if (gruende.every((g) => g.art === "folge")) {
+      setze(o, "flugdatum", "fehlt", "nicht geholt – das Farbbild fehlte" + da, "folge");
+      return;
+    }
+    const welche = mehrere ? ` für ${offen.length === 1 ? "eine Kachel" : offen.length + " Kacheln"}` : "";
+    const art = gruende.some((g) => g.art === "verbindung") ? "verbindung" : "dienst";
+    setze(o, "flugdatum", "fehlt", `kam nicht an${welche} – ${gruende.map((g) => g.text).join(" / ")}${da}`, art);
   }
 
   // --- Farbe, Infrarot, Flugdatum: beim ersten Mal wie die App ----------
@@ -15251,17 +15344,18 @@ var Bausteine = (() => {
       o.appZaehler = { anfragen: bild.anfragen, bytes: bild.bytes };
       setze(o, "farbe", "ok", angekommen(o, ["farbe"]));
       if (bild.cir) setze(o, "infrarot", "ok", angekommen(o, ["infrarot"]));
-      else setze(o, "infrarot", "fehlt", "kam nicht an – " + fehlerWorte(o, ["infrarot"], vorher, { grund: bild.decken && bild.decken.ursache }), "infrarot");
+      else setze(o, "infrarot", "fehlt", "kam nicht an – " + fehlerWorte(o, ["infrarot"], vorher, { grund: bild.decken && bild.decken.ursache }), fehlerArt(o, ["infrarot"], vorher, null));
       for (const k of bild.flug.kacheln) {
         const meine = o.kacheln.find((x) => x.kachel === k.kachel);
         if (meine && k.datum) meine.datum = k.datum;
       }
+      for (const k of o.kacheln) if (!k.datum) k.grund = grundDerKachel(o, k.kachel, vorher, false);
       zeigeFlugdatum(o);
     } catch (fehler) {
       // Das Farbbild kam nicht – ladeAnalysebild bricht dann den Rest ab.
       // Was trotzdem schon angekommen war, nehmen wir aus der Aufzeichnung
       // (so holt „Nochmal versuchen“ nur das Fehlende).
-      setze(o, "farbe", "fehlt", "kam nicht an – " + fehlerWorte(o, ["farbe"], vorher, fehler), "farbe");
+      setze(o, "farbe", "fehlt", "kam nicht an – " + fehlerWorte(o, ["farbe"], vorher, fehler), fehlerArt(o, ["farbe"], vorher, fehler));
       await retteAusAufzeichnung(o, vorher);
     }
   }
@@ -15287,6 +15381,7 @@ var Bausteine = (() => {
   }
 
   async function retteAusAufzeichnung(o, abNummer) {
+    let infrarotFehler = null;
     for (let i = abNummer; i < ANFRAGEN.length; i++) {
       const e = ANFRAGEN[i];
       if (e.ort !== o.schluessel || e.status !== 200 || !INHALT.has(e.id)) continue;
@@ -15295,78 +15390,111 @@ var Bausteine = (() => {
         try {
           o.cir = await pruefeBild(e.inhaltstyp, bytes, o.rahmen);
           setze(o, "infrarot", "ok", angekommen(o, ["infrarot"]));
-        } catch (f) { /* bleibt fehlend */ }
+        } catch (f) {
+          infrarotFehler = f; // bleibt fehlend – mit diesem Grund
+        }
       } else if (e.was === "flugdatum") {
         const datum = B.leseFlugdatum(textLeser.decode(bytes));
         const k = o.kacheln.find((x) => x.kachel === e.kachel);
         if (k && datum) k.datum = datum;
       }
     }
-    if (!o.cir) setze(o, "infrarot", "fehlt", "nicht geholt – das Farbbild fehlte", "infrarot");
+    if (!o.cir) {
+      // Kam für das Infrarotbild eine Antwort, die nicht taugte, sagt die
+      // Liste das; sonst hat ladeAnalysebild die Anfrage abgebrochen.
+      const e = letzteAnfrage(o, ["infrarot"], abNummer);
+      if (infrarotFehler) setze(o, "infrarot", "fehlt", "kam nicht an – " + wortFuer(infrarotFehler), "dienst");
+      else if (e && e.status !== null) setze(o, "infrarot", "fehlt", "kam nicht an – " + fehlerWorte(o, ["infrarot"], abNummer, null), "dienst");
+      else setze(o, "infrarot", "fehlt", "nicht geholt – das Farbbild fehlte", "folge");
+    }
+    for (const k of o.kacheln) if (!k.datum) k.grund = grundDerKachel(o, k.kachel, abNummer, true);
     zeigeFlugdatum(o);
   }
 
   // --- Farbe, Infrarot, Flugdatum: einzeln (ganzer Block, Nochmal) -------
   async function holeFarbeEinzeln(o, holen) {
     try {
-      o.rgb = await holeBildEinzeln(holen, o.rahmen, B.EBENE_FARBE);
+      o.rgb = await holeBildEinzeln(holen, o.rahmen, B.EBENE_FARBE, zeitgrenze(o, B.WARTEZEIT_MS));
       setze(o, "farbe", "ok", angekommen(o, ["farbe"]));
     } catch (fehler) {
-      setze(o, "farbe", "fehlt", "kam nicht an – " + fehlerWorte(o, ["farbe"], ANFRAGEN.length, fehler), "farbe");
+      setze(o, "farbe", "fehlt", "kam nicht an – " + fehlerWorte(o, ["farbe"], ANFRAGEN.length, fehler), fehlerArt(o, ["farbe"], ANFRAGEN.length, fehler));
     }
   }
   async function holeInfrarotEinzeln(o, holen) {
     try {
-      o.cir = await holeBildEinzeln(holen, o.rahmen, B.EBENE_INFRAROT);
+      o.cir = await holeBildEinzeln(holen, o.rahmen, B.EBENE_INFRAROT, zeitgrenze(o, B.WARTEZEIT_MS));
       setze(o, "infrarot", "ok", angekommen(o, ["infrarot"]));
     } catch (fehler) {
-      setze(o, "infrarot", "fehlt", "kam nicht an – " + fehlerWorte(o, ["infrarot"], ANFRAGEN.length, fehler), "infrarot");
+      setze(o, "infrarot", "fehlt", "kam nicht an – " + fehlerWorte(o, ["infrarot"], ANFRAGEN.length, fehler), fehlerArt(o, ["infrarot"], ANFRAGEN.length, fehler));
     }
   }
   async function holeFlugdatenEinzeln(o, holen) {
     await Promise.all(o.kacheln.filter((k) => !k.datum).map(async (k) => {
       try {
-        k.datum = await holeFlugdatumEinzeln(holen, k);
+        k.datum = await holeFlugdatumEinzeln(holen, k, zeitgrenze(o, B.WARTEZEIT_INFO_MS, WARTEZEIT_NOCHMAL_KLEIN_MS));
       } catch (fehler) {
-        k.fehler = wortFuer(fehler);
+        k.grund = { text: wortFuer(fehler), art: fehlerArt(o, ["flugdatum"], ANFRAGEN.length, fehler) };
       }
     }));
     zeigeFlugdatum(o);
   }
 
   // --- Höhen ---------------------------------------------------------------
+  // ladeHoehen fällt auf die groben Klassen (das Standardbild) zurück, wenn
+  // das feine Bild nicht kommt – in der App richtig (lieber grob als gar
+  // nicht). Für die Abstimmung braucht es aber die FEINEN Höhen (der Block
+  // wird mit den echten Testdaten vom 23.12. verglichen). Darum zählt ein
+  // Rückfall hier als fehlend (✗, im Bericht unter „fehlt“), und „Nochmal
+  // versuchen“ ruft ladeHoehen noch einmal auf. Die grobe Antwort bleibt in
+  // der Datei (wie jede Antwort), und mit ihr wird gerechnet, solange nichts
+  // Feineres da ist. Bleibt es auch beim Nachholen grob, ist der Rückfall
+  // vermutlich dauerhaft (etwa weil der Dienst den Farbstil nicht mehr
+  // annimmt) – dann sagt die Liste, dass die Datei sich trotzdem sichern
+  // lässt.
   async function holeHoehenFuer(o, holen) {
     const vorher = ANFRAGEN.length;
     try {
       const optionen = Object.assign({ dienst: DIENST_HOEHEN, holen }, o.hoehenAufruf.optionen);
+      // Beim ersten Holen die Zeitgrenze der App (der Standard von ladeHoehen);
+      // beim Nachholen 30 s je Versuch (Höhenbilder sind klein).
+      if (o.runde > 1) optionen.wartezeit = WARTEZEIT_NOCHMAL_KLEIN_MS;
       const gitter = await B.ladeHoehen(o.hoehenAufruf.parcels, optionen);
       o.gitter = gitter;
-      const teile = [gitter.genau === "fein" ? angekommen(o, ["hoehen", "hoehen-standard"]) : "nur grob angekommen (Rückfall)"];
-      if (!gitter.stand) teile.push("ohne Stand der Daten");
-      setze(o, "hoehen", "ok", teile.join(", "));
+      if (gitter.genau === "fein") {
+        const teile = [angekommen(o, ["hoehen", "hoehen-standard"])];
+        if (!gitter.stand) teile.push("ohne Stand der Daten");
+        setze(o, "hoehen", "ok", teile.join(", "));
+      } else {
+        o.grobeHoehen = (o.grobeHoehen || 0) + 1;
+        const grund = gitter.rueckfall ? ` (${String(gitter.rueckfall).replace(/\.$/, "")})` : "";
+        setze(o, "hoehen", "fehlt", o.grobeHoehen === 1
+          ? `nur grob angekommen${grund} – „Nochmal versuchen“ holt die feinen Höhen`
+          : `wieder nur grob angekommen${grund} – der Dienst liefert die feinen Höhen gerade nicht; die Datei lässt sich trotzdem sichern`, "grob");
+      }
     } catch (fehler) {
-      setze(o, "hoehen", "fehlt", "kam nicht an – " + fehlerWorte(o, ["hoehen", "hoehen-standard"], vorher, fehler), "hoehen");
+      const grob = o.gitter ? " (die groben Höhen von vorhin sind in der Datei)" : "";
+      setze(o, "hoehen", "fehlt", "kam nicht an – " + fehlerWorte(o, ["hoehen", "hoehen-standard"], vorher, fehler) + grob, fehlerArt(o, ["hoehen", "hoehen-standard"], vorher, fehler));
     }
   }
 
   // --- Kataster ------------------------------------------------------------
   async function holeFlurstueckeFuer(o, holen) {
     try {
-      const text = await holeKataster(holen, "ave:Flurstueck", o.katasterKasten);
+      const text = await holeKataster(holen, "ave:Flurstueck", o.katasterKasten, zeitgrenze(o, WARTEZEIT_KATASTER_MS));
       o.zahlFlurstuecke = zahlDerEintraege(text);
       setze(o, "flurstuecke", "ok", o.zahlFlurstuecke === 1 ? "1 Flurstück" : `${zahl(o.zahlFlurstuecke)} Flurstücke`);
     } catch (fehler) {
-      setze(o, "flurstuecke", "fehlt", "kam nicht an – " + wortFuer(fehler), "flurstuecke");
+      setze(o, "flurstuecke", "fehlt", "kam nicht an – " + wortFuer(fehler), fehlerArt(o, ["flurstuecke"], ANFRAGEN.length, fehler));
     }
   }
   async function holeGebaeudeFuer(o, holen) {
     try {
-      const text = await holeKataster(holen, "ave:GebaeudeBauwerk", o.katasterKasten);
+      const text = await holeKataster(holen, "ave:GebaeudeBauwerk", o.katasterKasten, zeitgrenze(o, WARTEZEIT_KATASTER_MS));
       o.zahlGebaeude = zahlDerEintraege(text);
       o.gebaeudeListe = leseGebaeude(text);
       setze(o, "gebaeude", "ok", o.zahlGebaeude === 1 ? "1 Gebäude" : `${zahl(o.zahlGebaeude)} Gebäude`);
     } catch (fehler) {
-      setze(o, "gebaeude", "fehlt", "kam nicht an – " + wortFuer(fehler), "gebaeude");
+      setze(o, "gebaeude", "fehlt", "kam nicht an – " + wortFuer(fehler), fehlerArt(o, ["gebaeude"], ANFRAGEN.length, fehler));
     }
   }
 
@@ -15395,7 +15523,7 @@ var Bausteine = (() => {
   }
 
   // Die Selbstauskunft (einmal, nur für die öffentliche Datei).
-  const AUSKUNFT = { schluessel: "dienst", titel: "Luftbild-Dienst", runde: 0, eintrag: { was: "auskunft", titel: "Auskunft des Dienstes (größte Bildgröße)", zustand: "wartet", text: "wartet" }, werte: null };
+  const AUSKUNFT = { schluessel: "dienst", titel: "Luftbild-Dienst", runde: 0, eintrag: { was: "auskunft", titel: "Auskunft des Dienstes (größte Bildgröße)", zustand: "wartet", text: "wartet", art: null }, werte: null };
   async function holeAuskunft() {
     AUSKUNFT.runde++;
     const e = AUSKUNFT.eintrag;
@@ -15403,15 +15531,17 @@ var Bausteine = (() => {
     e.text = "wird geholt …";
     zeigeAuskunft();
     try {
-      const r = await holeEinmal(holenFuer(AUSKUNFT), AUSKUNFT_ADRESSE, WARTEZEIT_AUSKUNFT_MS);
+      const r = await holeEinmal(holenFuer(AUSKUNFT), AUSKUNFT_ADRESSE, zeitgrenze(AUSKUNFT, WARTEZEIT_AUSKUNFT_MS, WARTEZEIT_NOCHMAL_KLEIN_MS));
       const text = textLeser.decode(r.bytes);
       if (!/WMS_Capabilities|WMT_MS_Capabilities/.test(text)) throw new HolFehler("kein-xml", "die Antwort ist keine Selbstauskunft");
       AUSKUNFT.werte = leseAuskunft(text);
       const w = AUSKUNFT.werte;
       e.zustand = "ok";
+      e.art = null;
       e.text = w.maxWidth && w.maxHeight ? `angekommen – größte Bildgröße ${zahl(w.maxWidth)} × ${zahl(w.maxHeight)}` : "angekommen (ohne Angabe zur Bildgröße)";
     } catch (fehler) {
       e.zustand = "fehlt";
+      e.art = fehlerArt(AUSKUNFT, ["auskunft"], ANFRAGEN.length, fehler);
       e.text = "kam nicht an – " + wortFuer(fehler);
     }
     zeigeAuskunft();
@@ -15875,14 +16005,16 @@ var Bausteine = (() => {
     }
     // Prüfsummen
     for (const d of dateien) d.sha256 = await sha256(d.bytes);
+    // Was fehlt – mit der Art des Fehlers (verbindung, dienst, grob, folge;
+    // siehe setze). Ein grober Höhen-Rückfall zählt mit (art „grob“).
     const fehlt = [];
     for (const o of orte) {
       for (const was of Object.keys(o.eintraege)) {
         const e = o.eintraege[was];
-        if (e.zustand !== "ok") fehlt.push({ ort: o.schluessel, was, text: e.text });
+        if (e.zustand !== "ok") fehlt.push({ ort: o.schluessel, was, text: e.text, art: e.art || null });
       }
     }
-    if (art === "oeffentlich" && AUSKUNFT.eintrag.zustand !== "ok") fehlt.push({ ort: AUSKUNFT.schluessel, was: "auskunft", text: AUSKUNFT.eintrag.text });
+    if (art === "oeffentlich" && AUSKUNFT.eintrag.zustand !== "ok") fehlt.push({ ort: AUSKUNFT.schluessel, was: "auskunft", text: AUSKUNFT.eintrag.text, art: AUSKUNFT.eintrag.art || null });
     const bericht = {
       format: BERICHT_FORMAT,
       version: FORMAT_VERSION,
@@ -15891,6 +16023,12 @@ var Bausteine = (() => {
       seite: { datei: "luftbild-holen.html", stand: STAND },
       geraet: geraet(),
       dienste: { luftbild: DIENST_LUFTBILD, hoehen: DIENST_HOEHEN, kataster: DIENST_KATASTER },
+      // Zeitgrenzen: Runde 1 wie die App, ab Runde 2 („Nochmal versuchen“)
+      // länger (die Runde steht an jeder Anfrage).
+      zeitgrenzenMs: {
+        runde1: { luftbild: B.WARTEZEIT_MS, flugdatum: B.WARTEZEIT_INFO_MS, hoehen: "Standard von ladeHoehen (20000)", kataster: WARTEZEIT_KATASTER_MS, auskunft: WARTEZEIT_AUSKUNFT_MS },
+        nochmal: { luftbild: WARTEZEIT_NOCHMAL_MS, kataster: WARTEZEIT_NOCHMAL_MS, flugdatum: WARTEZEIT_NOCHMAL_KLEIN_MS, hoehenJeVersuch: WARTEZEIT_NOCHMAL_KLEIN_MS, auskunft: WARTEZEIT_NOCHMAL_KLEIN_MS },
+      },
       vollstaendig: fehlt.length === 0,
       fehlt,
       orte: orte.map(ortFuerBericht),
@@ -16207,6 +16345,11 @@ var Bausteine = (() => {
   let gaerten = [];
   let laeuft = false;
   let dateienOeffentlich = null, dateienGarten = null;
+  // Warum trotz Häkchen kein Garten dabei ist ("" = er ist dabei, oder das
+  // Häkchen war aus) – steht dann auch in der Ergebnis-Karte.
+  let gartenFehltGrund = "";
+  // Welche Datei schon gesichert ist – für den Hinweis, was als Nächstes kommt.
+  let gesichert = { oeffentlich: false, garten: false };
 
   // Die Zeile über allem, die sagt, was gerade geschieht ("" = keine).
   function zeigeStatus(text) {
@@ -16215,9 +16358,36 @@ var Bausteine = (() => {
     st.hidden = !text;
   }
 
+  // Ein Element ins Bild holen. Am iPhone liegt „Bilder holen“ meist am
+  // unteren Rand – ohne das sähe man nach dem Tipp nichts vom Fortschritt,
+  // und am Ende läge „Datei sichern“ außerhalb des Bildes. (Safari vor 15.4
+  // kennt „smooth“ nicht und springt dann einfach – auch gut.)
+  function insBild(id) {
+    const el = $(id);
+    if (!el || el.hidden || typeof el.scrollIntoView !== "function") return;
+    const ruhig = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try {
+      el.scrollIntoView({ block: "start", behavior: ruhig ? "auto" : "smooth" });
+    } catch (e) {
+      el.scrollIntoView(true);
+    }
+  }
+
+  // „2 Anfragen laufen gerade (die längste seit 25 Sekunden).“ – die Sekunden
+  // zählen sichtbar mit (siehe die Uhr in holeRunde): Auf einer langsamen
+  // Leitung ändert sich sonst lange nichts, und die Seite wirkt hängend.
   function zeigeLaufende() {
     const t = $("laufende");
-    if (t) t.textContent = laufendeAnfragen > 0 ? `${laufendeAnfragen} ${laufendeAnfragen === 1 ? "Anfrage läuft" : "Anfragen laufen"} gerade.` : "";
+    if (!t) return;
+    const n = LAUFEND.size;
+    if (!n) {
+      t.textContent = "";
+      return;
+    }
+    let beginn = Infinity;
+    LAUFEND.forEach((t0) => { if (t0 < beginn) beginn = t0; });
+    const sekunden = Math.floor((performance.now() - beginn) / 1000);
+    t.textContent = `${n} ${n === 1 ? "Anfrage läuft" : "Anfragen laufen"} gerade` + (sekunden >= 5 ? ` (die längste seit ${sekunden} Sekunden)` : "") + ".";
   }
 
   function zeichen(zustand) {
@@ -16242,23 +16412,25 @@ var Bausteine = (() => {
     zeigeFortschritt();
   }
 
-  // Die Liste aller Einträge aufbauen (einmal, beim Start).
+  // Die Liste aller Einträge aufbauen (beim ersten „Bilder holen“) – jeder
+  // Eintrag gleich mit seinem Stand (wichtig, falls sie nach einem Fehler
+  // noch einmal aufgebaut wird).
   function baueListe() {
     const ul = $("liste");
     ul.textContent = "";
-    const eintragLi = (id, titel) => {
+    const eintragLi = (id, e) => {
       const li = document.createElement("li");
       li.id = id;
-      li.className = "eintrag wartet";
+      li.className = `eintrag ${e.zustand}`;
       const z = document.createElement("span");
       z.className = "zeichen";
-      z.textContent = "·";
+      z.textContent = zeichen(e.zustand);
       const t = document.createElement("span");
       t.className = "titel";
-      t.textContent = titel;
+      t.textContent = e.titel;
       const w = document.createElement("span");
       w.className = "wort";
-      w.textContent = "wartet";
+      w.textContent = e.text;
       li.append(z, t, w);
       return li;
     };
@@ -16269,14 +16441,16 @@ var Bausteine = (() => {
       ul.append(li);
     };
     gruppe("Luftbild-Dienst");
-    ul.append(eintragLi("eintrag-dienst-auskunft", AUSKUNFT.eintrag.titel));
+    ul.append(eintragLi("eintrag-dienst-auskunft", AUSKUNFT.eintrag));
     for (const o of orte.concat(gartenOrt ? [gartenOrt] : [])) {
       gruppe(o.titel);
-      for (const was of Object.keys(o.eintraege)) ul.append(eintragLi(`eintrag-${o.schluessel}-${was}`, o.eintraege[was].titel));
+      for (const was of Object.keys(o.eintraege)) ul.append(eintragLi(`eintrag-${o.schluessel}-${was}`, o.eintraege[was]));
     }
   }
 
-  // Wie weit sind wir? Gezählt werden die Einträge dieser Runde.
+  // Wie weit sind wir? Gezählt werden die Einträge dieser Runde. Der Stand
+  // steht auch im (gesperrten) Knopf „Bilder holen“ – dort, wo der Finger
+  // eben war.
   let rundeEintraege = [];
   function zeigeFortschritt() {
     if (!rundeEintraege.length) return;
@@ -16284,6 +16458,7 @@ var Bausteine = (() => {
     const fehlen = rundeEintraege.filter((e) => e.zustand === "fehlt").length;
     $("fortschritt-text").textContent = `${fertig} von ${rundeEintraege.length}` + (fehlen ? ` – ${fehlen} fehlen` : "");
     $("balken-innen").style.width = `${Math.round((100 * fertig) / rundeEintraege.length)}%`;
+    if (laeuft) $("holen").textContent = `Wird geholt … ${fertig} von ${rundeEintraege.length}`;
   }
 
   function alleEintraege() {
@@ -16326,12 +16501,17 @@ var Bausteine = (() => {
     $("nochmal").hidden = true;
     $("nochmal").disabled = true;
     $("ergebnis").hidden = true;
+    // Auch „So geht es weiter“ verschwindet: Es nennt „Datei sichern“, und
+    // diesen Knopf gibt es erst wieder, wenn die Runde fertig ist.
+    $("danach").hidden = true;
     $("fortschritt").hidden = false;
-    $("mit-garten").disabled = true;
-    for (const r of document.querySelectorAll("#garten-auswahl input")) r.disabled = true;
+    sperreGartenWahl();
     rundeEintraege = alleEintraege().filter((e) => e.zustand !== "ok");
     zeigeFortschritt();
     zeigeStatus("Holt die Bilder beim Land NRW …");
+    insBild("status");
+    // Die Uhr für „… (die längste seit 25 Sekunden)“.
+    const uhr = setInterval(zeigeLaufende, 1000);
     try {
       if (AUSKUNFT.eintrag.zustand !== "ok") await holeAuskunft();
       for (const o of orte.concat(gartenOrt ? [gartenOrt] : [])) {
@@ -16367,12 +16547,35 @@ var Bausteine = (() => {
     } catch (fehler) {
       zeigeStatus("Da ging etwas schief: " + fehlerText(fehler) + ". Bitte „Bilder holen“ noch einmal tippen – oder die Seite neu laden.");
       $("holen").hidden = false;
+      insBild("status");
       console.error(fehler);
     } finally {
+      clearInterval(uhr);
       laeuft = false;
       $("holen").disabled = false;
+      $("holen").textContent = "Bilder holen";
+      zeigeLaufende();
       bildschirmWach(false);
     }
+  }
+
+  // Die Wahl des Gartens gilt ab dem ersten „Bilder holen“ (dann wird der
+  // Garten als Ort angelegt). Danach sind Häkchen und Auswahl gesperrt – mit
+  // einem Satz, warum und wie es anders ginge.
+  function sperreGartenWahl() {
+    $("mit-garten").disabled = true;
+    for (const r of document.querySelectorAll("#garten-auswahl input")) r.disabled = true;
+    if (!gaerten.length) return; // nichts zu wählen (dazu steht schon ein Satz da)
+    const satz = $("garten-gesperrt");
+    if (gartenOrt) {
+      $("garten-hinweis").hidden = true;
+      satz.textContent = "Ihr Garten ist dabei – unten gibt es dafür eine zweite, eigene Datei.";
+    } else if (!$("mit-garten").checked) {
+      satz.textContent = "Garten nachträglich dazunehmen: die Seite neu laden (in der Adresszeile auf ↻ tippen), das Häkchen setzen und „Bilder holen“ tippen – dann wird alles noch einmal geholt.";
+    } else {
+      return; // Häkchen an, aber kein Garten: #garten-hinweis sagt schon, warum und was hilft.
+    }
+    satz.hidden = false;
   }
 
   function raeumeDateienAuf() {
@@ -16385,24 +16588,50 @@ var Bausteine = (() => {
   }
 
   function zeigeErgebnis() {
-    const fehlen = alleEintraege().filter((e) => e.zustand !== "ok").length;
+    const alle = alleEintraege();
+    const fehlend = alle.filter((e) => e.zustand !== "ok");
     zeigeStatus("");
     $("ergebnis").hidden = false;
     $("holen").hidden = true;
     $("dauer-hinweis").hidden = true;
-    if (!fehlen) {
-      $("ergebnis-text").textContent = "Fertig – alles ist angekommen. Jetzt die Datei sichern.";
+    let text;
+    if (!fehlend.length) {
+      text = "Fertig – alles ist angekommen. Jetzt die Datei sichern.";
       $("nochmal").hidden = true;
     } else {
-      $("ergebnis-text").textContent = `Fertig – ${fehlen === 1 ? "ein Teil fehlt" : fehlen + " Teile fehlen"} (in der Liste unten mit ✗). „Nochmal versuchen“ holt nur das Fehlende. Sie können die Datei auch so sichern – was ankam, ist darin.`;
+      if (fehlend.length === alle.length) {
+        // Gar nichts kam an – meist ist das iPhone gerade nicht verbunden
+        // (Flugmodus, kein Netz). Gesichert werden kann trotzdem: Die Datei
+        // zeigt Claude dann, woran es lag.
+        text = "Es kam nichts an. Ist das iPhone mit dem Internet verbunden? Bitte die Verbindung prüfen – am besten ins WLAN gehen – und dann „Nochmal versuchen“ tippen. Die Datei enthielte jetzt nur die Fehlermeldungen: Sichern Sie sie erst, wenn es auch dann nicht klappt – Claude sieht darin, woran es lag.";
+      } else {
+        text = `Fertig – ${fehlend.length === 1 ? "ein Teil fehlt" : fehlend.length + " Teile fehlen"} (in der Liste unten mit ✗). „Nochmal versuchen“ holt nur das Fehlende.`;
+        if (fehlend.some((e) => e.art === "verbindung")) {
+          text += " Bei manchen Teilen kam keine Antwort – vielleicht war die Verbindung zu langsam oder kurz weg. Am besten im WLAN „Nochmal versuchen“ tippen; dann wartet die Seite länger.";
+        }
+        text += " Sie können die Datei auch so sichern – was ankam, ist darin.";
+      }
       $("nochmal").hidden = false;
       $("nochmal").disabled = false;
     }
-    setzeSichern($("sichern"), $("sichern-text"), dateienOeffentlich, "Datei sichern");
+    $("ergebnis-text").textContent = text;
+    const gf = $("garten-fehlt");
+    gf.textContent = gartenFehltGrund ? "Ihr Garten ist nicht dabei: " + gartenFehltGrund : "";
+    gf.hidden = !gartenFehltGrund;
+    // Neue Dateien (mit mehr Inhalt als nach der Runde davor): Was vorher
+    // gesichert war, zählt nicht mehr.
+    gesichert = { oeffentlich: false, garten: false };
+    $("teilen-meldung").hidden = true;
+    setzeSichern($("sichern"), $("sichern-text"), dateienOeffentlich, "Datei sichern", "oeffentlich");
     $("garten-sichern-bereich").hidden = !dateienGarten;
-    if (dateienGarten) setzeSichern($("sichern-garten"), $("sichern-garten-text"), dateienGarten, "Datei mit meinem Garten sichern");
+    if (dateienGarten) setzeSichern($("sichern-garten"), $("sichern-garten-text"), dateienGarten, "Datei mit meinem Garten sichern", "garten");
     $("danach").hidden = false;
     $("danach-garten").hidden = !dateienGarten;
+    $("danach-welche").textContent = dateienGarten ? "beide Dateien" : "die Datei";
+    // Der Hinweis zum Wachhalten steht über der Karte: erst ausblenden, dann
+    // scrollen – sonst rutschte die Karte danach um seine Höhe nach oben.
+    $("wach-hinweis").hidden = true;
+    insBild("ergebnis");
   }
 
   // --- Sichern: Teilen (iPhone) oder Herunterladen ------------------------
@@ -16411,18 +16640,29 @@ var Bausteine = (() => {
   // Dateien teilen (iPhone: „In Dateien sichern“, die Claude-App …), ruft der
   // Tipp SOFORT navigator.share auf – ohne Warten davor, sonst lehnt Safari
   // ab (es braucht den frischen Tipp). Die Datei ist darum vorher fertig.
-  function setzeSichern(knopf, textVerweis, d, beschriftung) {
+  // welche: "oeffentlich" oder "garten" (für den Hinweis danach).
+  function setzeSichern(knopf, textVerweis, d, beschriftung, welche) {
     knopf.href = d.pdf.adresse;
     knopf.setAttribute("download", d.pdf.name);
     knopf.removeAttribute("aria-disabled");
     knopf.textContent = `${beschriftung} (${groesseText(d.pdf.bytes)})`;
     knopf.dataset.nurLaden = "";
-    knopf.onclick = (ereignis) => teileOderLade(ereignis, knopf, d.pdf);
+    knopf.onclick = (ereignis) => teileOderLade(ereignis, knopf, d.pdf, welche);
     textVerweis.href = d.text.adresse;
     textVerweis.setAttribute("download", d.text.name);
     textVerweis.removeAttribute("aria-disabled");
     textVerweis.dataset.nurLaden = "";
-    textVerweis.onclick = (ereignis) => teileOderLade(ereignis, textVerweis, d.text);
+    textVerweis.onclick = (ereignis) => teileOderLade(ereignis, textVerweis, d.text, welche);
+  }
+
+  // Was nach dem Sichern einer Datei als Nächstes kommt: Erst BEIDE Dateien
+  // sichern, dann in die Claude-App wechseln – diese Seite merkt sich
+  // nichts, und lädt Safari sie nach dem Wechsel neu, ist alles weg.
+  function naechsterSchritt(welche) {
+    gesichert[welche] = true;
+    if (dateienGarten && !gesichert.garten) return "Jetzt noch „Datei mit meinem Garten sichern“ tippen.";
+    if (dateienGarten && !gesichert.oeffentlich) return "Jetzt noch „Datei sichern“ tippen.";
+    return `Jetzt in die Claude-App wechseln, im Chat auf ＋ tippen und ${dateienGarten ? "beide Dateien" : "die Datei"} anhängen.`;
   }
 
   function kannTeilen(datei) {
@@ -16433,10 +16673,10 @@ var Bausteine = (() => {
     }
   }
 
-  function teileOderLade(ereignis, knopf, d) {
+  function teileOderLade(ereignis, knopf, d, welche) {
     if (knopf.dataset.nurLaden || !kannTeilen(d.datei)) {
       // Kein Teilen: Der Verweis lädt die Datei herunter (nichts zu tun).
-      melde("Die Datei wird heruntergeladen. Danach im Chat mit Claude auf ＋ tippen und sie anhängen.");
+      melde("Die Datei wird heruntergeladen. " + naechsterSchritt(welche));
       return;
     }
     ereignis.preventDefault();
@@ -16447,7 +16687,7 @@ var Bausteine = (() => {
       versprechen = Promise.reject(fehler);
     }
     versprechen.then(
-      () => melde("Gesichert. Jetzt im Chat mit Claude auf ＋ tippen und die Datei anhängen."),
+      () => melde("Gesichert. " + naechsterSchritt(welche)),
       (fehler) => {
         if (fehler && fehler.name === "AbortError") {
           melde("Abgebrochen – nichts passiert. Sie können noch einmal tippen.");
@@ -16471,6 +16711,13 @@ var Bausteine = (() => {
   }
 
   // --- Der eigene Garten: Häkchen und Auswahl -----------------------------
+  // (Findet die Seite in diesem Browser keinen Garten, steht der Satz dazu
+  // fest in der Seite: #garten-leer. Er sagt bewusst nicht „auf diesem
+  // Gerät“ – Safari hebt „Meine Gärten“ je Fenster-Art getrennt auf: Eine
+  // Ansicht aus einer App heraus, etwa nach dem Link in der Claude-App, und
+  // ein privater Tab sehen die Gärten aus Safari nicht.)
+  const OHNE_UMRISS = "Bitte den Garten einmal im Gartenplaner öffnen (dabei holt er den Umriss vom Kataster) und diese Seite danach neu laden.";
+
   function zeigeGartenAuswahl() {
     const an = $("mit-garten").checked;
     const auswahl = $("garten-auswahl");
@@ -16479,17 +16726,21 @@ var Bausteine = (() => {
     hinweis.hidden = true;
     if (!an) return;
     if (!gaerten.length) {
-      hinweis.textContent = "Auf diesem Gerät ist in „Meine Gärten“ kein Garten gespeichert (oder er lässt sich nicht lesen). Es werden nur die öffentlichen Orte geholt.";
+      hinweis.textContent = $("garten-leer").textContent;
       hinweis.hidden = false;
       return;
     }
     if (gaerten.length === 1) {
       const g = gaerten[0];
-      hinweis.textContent = g.ringe.length ? `Es wird dieser Garten geholt: „${g.anzeige}“.` : `Für „${g.anzeige}“ fehlt der Umriss des Grundstücks – bitte den Garten einmal im Gartenplaner öffnen.`;
+      hinweis.textContent = g.ringe.length ? `Es wird dieser Garten geholt: „${g.anzeige}“.` : `Für „${g.anzeige}“ fehlt der Umriss des Grundstücks. ${OHNE_UMRISS}`;
       hinweis.hidden = false;
       return;
     }
     auswahl.hidden = false;
+    if (!gaerten.some((g) => g.ringe.length)) {
+      hinweis.textContent = `Keiner der Gärten hat einen gespeicherten Umriss. ${OHNE_UMRISS}`;
+      hinweis.hidden = false;
+    }
   }
 
   function baueGartenAuswahl() {
@@ -16500,6 +16751,10 @@ var Bausteine = (() => {
     frage.className = "klein";
     frage.textContent = "Welcher Garten?";
     auswahl.append(frage);
+    // Vorausgewählt ist der zuletzt geänderte Garten MIT Umriss – einer ohne
+    // Umriss lässt sich nicht holen und ist gesperrt (vorher war stets der
+    // erste gewählt, auch wenn er gesperrt war: Dann kam still kein Garten).
+    const erster = gaerten.findIndex((g) => g.ringe.length);
     gaerten.forEach((g, i) => {
       const label = document.createElement("label");
       label.className = "wahl";
@@ -16507,7 +16762,7 @@ var Bausteine = (() => {
       r.type = "radio";
       r.name = "garten";
       r.value = String(i);
-      if (i === 0) r.checked = true;
+      if (i === erster) r.checked = true;
       if (!g.ringe.length) r.disabled = true;
       const t = document.createElement("span");
       t.textContent = g.ringe.length ? g.anzeige : `${g.anzeige} (ohne Umriss – erst im Gartenplaner öffnen)`;
@@ -16516,12 +16771,19 @@ var Bausteine = (() => {
     });
   }
 
+  // Der gewählte Garten: { garten, warum }. garten ist null, wenn das
+  // Häkchen aus ist – oder wenn sich der gewählte Garten nicht holen lässt;
+  // dann sagt „warum“ den Grund (für die Ergebnis-Karte).
   function gewaehlterGarten() {
-    if (!$("mit-garten").checked || !gaerten.length) return null;
-    if (gaerten.length === 1) return gaerten[0].ringe.length ? gaerten[0] : null;
+    if (!$("mit-garten").checked || !gaerten.length) return { garten: null, warum: "" };
+    if (gaerten.length === 1) {
+      const g = gaerten[0];
+      return g.ringe.length ? { garten: g, warum: "" } : { garten: null, warum: `Für „${g.anzeige}“ fehlt der Umriss des Grundstücks. ${OHNE_UMRISS}` };
+    }
     const r = document.querySelector("#garten-auswahl input:checked");
     const g = r ? gaerten[Number(r.value)] : null;
-    return g && g.ringe.length ? g : null;
+    if (g && g.ringe.length) return { garten: g, warum: "" };
+    return { garten: null, warum: `Keiner der Gärten hat einen gespeicherten Umriss. ${OHNE_UMRISS}` };
   }
 
   // Den Garten als Ort anlegen (Rahmen wie die App: Grundstück + 15 m).
@@ -16567,20 +16829,28 @@ var Bausteine = (() => {
       if (laeuft) return;
       // Wach halten: im Tipp anfragen (Safari will dafür eine Geste).
       bildschirmWach(true);
-      const g = gewaehlterGarten();
-      if (g && !gartenOrt) {
-        gartenOrt = gartenAlsOrt(g);
+      const wahl = gewaehlterGarten();
+      const hinweis = $("garten-hinweis");
+      if (wahl.garten && !gartenOrt) {
+        gartenFehltGrund = "";
+        gartenOrt = gartenAlsOrt(wahl.garten);
         if (gartenOrt) {
+          const g = wahl.garten;
           gartenDaten = {
             formatVersion: g.formatVersion,
             umriss: g.ringe.map(nurZahlen),
             objekte: g.objekte.map(objektFuerDatei).filter(Boolean),
           };
         } else {
-          const hinweis = $("garten-hinweis");
+          gartenFehltGrund = "Das Grundstück ist für diese Testseite zu groß.";
           hinweis.textContent = "Ihr Grundstück ist für diese Testseite zu groß – es werden nur die öffentlichen Orte geholt.";
           hinweis.hidden = false;
         }
+      } else if (!wahl.garten && wahl.warum) {
+        // Häkchen an, aber kein Garten zu holen: nicht still übergehen.
+        gartenFehltGrund = wahl.warum;
+        hinweis.textContent = wahl.warum;
+        hinweis.hidden = false;
       }
       baueListe();
       holeRunde();
