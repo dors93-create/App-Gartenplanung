@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Grünriss – Testseite der Planansicht</title>
+    <!--
+      =========================================================================
+      Grünriss – Testseite der Planansicht (Schritt 3, Stufe D5)
+      -------------------------------------------------------------------------
+      Zeigt „Plan ansehen“, bevor irgendetwas in die App eingebaut ist: eine
+      Liste wie „Meine Gärten“ mit lauter erfundenen Gärten
+      (tests/daten/plan-beispiele.mjs). Ein Tipp auf „Plan ansehen“ lädt den
+      Baustein src/planansicht.js mit import() – genau wie später die App
+      (main.js, zeigePlanFuer) – und öffnet das Blatt.
+
+      Nur im Entwicklungsserver (Vite), z. B.:
+        npm run dev   ->   http://localhost:5173/tests/planansicht-seite.html
+
+      rough.js und die Handschrift Caveat stehen noch nicht in package.json
+      (bis zum Einbau). Zum Entwickeln einmal im Projektordner ausführen:
+        npm install --no-save roughjs@4.6.6 @fontsource-variable/caveat@5.3.1
+      Fehlen sie (nach jedem „npm ci“ sind sie wieder weg), zeigt die Seite
+      genau diese Meldung, statt den Baustein zu laden.
+
+      Für die Browser-Tests (tests/planansicht.test.cjs) gibt es
+      window.planSeite (siehe unten). Nichts wird gespeichert.
+      =========================================================================
+    -->
+    <link rel="stylesheet" href="../src/style.css" />
+    <style>
+      /* Nur für diese Seite: Liste wie „Meine Gärten“, die Seite rollt */
+      .seite {
+        width: min(560px, calc(100% - 24px));
+        margin: 0 auto;
+        padding: max(16px, env(safe-area-inset-top)) 0 max(32px, env(safe-area-inset-bottom));
+      }
+      .seite__titel {
+        margin: 6px 4px 2px;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .seite__vermerk {
+        margin: 0 4px 10px;
+        font-size: 13px;
+        line-height: 1.4;
+        color: var(--text-muted);
+      }
+      .seite__meldung {
+        margin: 10px 4px;
+        padding: 10px 14px;
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        box-shadow: var(--shadow-soft);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .seite__meldung.is-error {
+        color: #b91c1c;
+      }
+      .seite__optionen {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        margin: 10px 4px 0;
+        font-size: 13.5px;
+        color: var(--text-muted);
+      }
+      .seite__optionen label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+      }
+      /* Die ganze Liste ist zu sehen (die Seite rollt, nicht die Liste) */
+      .seite .gaerten__liste {
+        max-height: none;
+      }
+      /* Wie es der Bauplan für die App vorsieht (W14): Knopftexte brechen nie
+         mitten im Wort um, eine Aktion rückt lieber in eine zweite Reihe */
+      .seite .garten__aktionen {
+        flex-wrap: wrap;
+      }
+      .garten__aktion--plan {
+        color: var(--text);
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="seite">
+      <h1 class="seite__titel">Planansicht – Testseite</h1>
+      <p class="seite__vermerk">Alle Gärten sind erfunden · nichts wird gespeichert · „Plan ansehen“ öffnet das Blatt.</p>
+      <p id="seite-meldung" class="seite__meldung" role="status" hidden></p>
+      <div class="seite__optionen">
+        <label><input id="opt-editor" type="checkbox" /> wie aus dem Editor geöffnet</label>
+        <label><input id="opt-pruefen" type="checkbox" checked /> „Prüfen“ anbieten</label>
+      </div>
+      <div class="gaerten">
+        <div class="gaerten__kopf">Meine Gärten (erfunden)</div>
+        <ul id="liste" class="gaerten__liste"></ul>
+      </div>
+    </main>
+
+    <!-- Planansicht (Schritt 3): genau so leer, wie der Dialog in index.html
+         stehen soll (Bauplan 4.7). Den Inhalt baut src/planansicht.js. -->
+    <dialog id="plan" class="planblatt" hidden aria-label="Planansicht"></dialog>
+
+    <script type="module">
+      // Schrift der App (wie in main.js)
+      import "@fontsource-variable/geist";
+      // Die Meldung, wenn rough.js oder Caveat fehlen (wörtlich wie im Bauplan 5.5)
+      import { PLAN_PAKETE, planPaketeMeldung } from "./plan-pakete.mjs";
+      // Rechnen ohne rough.js: Werte, Plan-Daten, Antippen (für window.planSeite)
+      import { STANDARD, objektBei, offenEintrag, planAusGarten } from "../src/plandaten.js";
+      // Die erfundenen Gärten
+      import * as B from "./daten/plan-beispiele.mjs";
+
+      // ---------------------------------------------------------------------
+      // Texte der Meldungen (wörtlich wie im Bauplan 5.5 – in der App stehen
+      // sie später in main.js, zeigePlanFuer)
+      // ---------------------------------------------------------------------
+      const TEXT = {
+        laden: "Plan wird geladen …",
+        nichtLadbar: "Der Plan lässt sich gerade nicht öffnen – bitte die Seite neu laden.",
+        keinUmriss: "Für diesen Garten fehlt noch der Umriss des Grundstücks – einmal „Weiter planen“, dann geht es.",
+        zeichnen: "Der Plan lässt sich gerade nicht zeichnen.",
+      };
+
+      // ---------------------------------------------------------------------
+      // Die Gärten der Liste (erst beim Antippen erzeugt – der riesige Garten
+      // braucht ein Weilchen)
+      // ---------------------------------------------------------------------
+      const GAERTEN = [
+        { key: "beispiel", titel: "Probeweg 5", info: "Beispielgarten · 836 m² · 23 Objekte", erzeuge: () => B.beispielGarten() },
+        { key: "beispiel-emoji", titel: "Probeweg 5 – Emoji-Name", info: "ein Beet mit Flagge, Familie und Daumen mit Hautfarbe im Namen", erzeuge: () => B.beispielGarten({ emoji: true }) },
+        { key: "leer", titel: "Probeweg 7", info: "leerer Garten", erzeuge: () => B.leererGarten() },
+        { key: "gebaeude", titel: "Probeweg 9", info: "nur Gebäude", erzeuge: () => B.nurGebaeudeGarten() },
+        { key: "hof", titel: "Hofweg 2", info: "großes Grundstück, zwei Flurstücke, Rest-Rasen", erzeuge: () => B.hofGarten() },
+        { key: "schmal", titel: "Probeweg 11", info: "schmal (6 m × 34 m)", erzeuge: () => B.schmalerGarten() },
+        { key: "vorschlaege", titel: "Probeweg 13", info: "4 offene Vorschläge", erzeuge: () => B.vorschlaegeGarten() },
+        { key: "lindenweg", titel: "Lindenweg 7 (Beispiel)", info: "Beispiel des Entwurfs „zeichnen“", erzeuge: () => B.lindenwegGarten() },
+        { key: "gross", titel: "Testgarten 95 × 95 m", info: "großer Garten · 300 Objekte · Rest-Rasen", erzeuge: () => B.grosserGarten(true) },
+        { key: "riesig", titel: "Testgarten 200 × 200 m", info: "riesig · 4 ha · 1000 Objekte", erzeuge: () => B.riesigerGarten() },
+        { key: "loecher", titel: "Lochweg 1", info: "Rest-Rasen mit 100 Löchern", erzeuge: () => B.lochGarten() },
+        { key: "lhaus", titel: "Winkelweg 4", info: "gedrehtes L-Haus", erzeuge: () => B.lHausGarten() },
+        { key: "kreuz", titel: "Kreuzweg 2", info: "über Kreuz gezeichnete Fläche", erzeuge: () => B.kreuzGarten() },
+        { key: "fern", titel: "Fernweg 1", info: "3 Bäume 5 km weit weg (Hinweis im Fuß der Legende)", erzeuge: () => B.fernerGarten(3) },
+        { key: "kaputt", titel: "Fernweg 1 (kaputte Zahlen)", info: "2 Objekte lassen sich nicht zeichnen (Hinweis im Fuß der Legende)", erzeuge: () => B.kaputterGarten(2) },
+        { key: "aachen", titel: "Westrand 1", info: "bei Aachen (Norden um 2,26° gedreht)", erzeuge: () => B.aachenGarten() },
+        { key: "hoexter", titel: "Ostrand 1", info: "bei Höxter (Norden um −0,30° gedreht)", erzeuge: () => B.hoexterGarten() },
+        { key: "alt", titel: "Altweg 1", info: "alter Plan ohne Umriss (Meldung statt Blatt)", erzeuge: () => B.alterPlanOhneUmriss() },
+        // aus der Prüfung D: Innenecken (Seitenlängen), Namen in anderen Schriften
+        { key: "nische", titel: "Nischenweg 1", info: "Grundstück mit einer Nische 6 m × 6 m", erzeuge: () => B.inneneckenGarten("nische") },
+        { key: "treppe", titel: "Treppenweg 2", info: "Grundstück mit Stufen von 5 m", erzeuge: () => B.inneneckenGarten("treppe") },
+        { key: "versatz", titel: "Versatzweg 3", info: "Grundstück mit einem Versatz 3 m × 3 m", erzeuge: () => B.inneneckenGarten("versatz") },
+        { key: "namen-russisch", titel: "Namensweg 1", info: "Beete mit russischen Namen", erzeuge: () => B.namenGarten("russisch") },
+        { key: "namen-chinesisch", titel: "Namensweg 2", info: "Beete mit chinesischen Namen", erzeuge: () => B.namenGarten("chinesisch") },
+        { key: "namen-tasten", titel: "Namensweg 3", info: "Beete mit Ziffern im Kästchen (1️⃣)", erzeuge: () => B.namenGarten("tasten") },
+      ];
+      const gaertenCache = new Map();
+      function gartenFuer(key) {
+        if (!gaertenCache.has(key)) {
+          const eintrag = GAERTEN.find((g) => g.key === key);
+          gaertenCache.set(key, eintrag ? eintrag.erzeuge() : null);
+        }
+        return gaertenCache.get(key);
+      }
+
+      // ---------------------------------------------------------------------
+      // Meldung unter der Überschrift (wie der Hinweis unter der Suchleiste)
+      // ---------------------------------------------------------------------
+      const meldungEl = document.getElementById("seite-meldung");
+      function zeigeSeitenMeldung(text, fehler = false) {
+        meldungEl.textContent = text;
+        meldungEl.classList.toggle("is-error", fehler);
+        meldungEl.hidden = false;
+      }
+      function versteckeSeitenMeldung(nurText) {
+        if (nurText && meldungEl.textContent !== nurText) return;
+        meldungEl.hidden = true;
+      }
+
+      // ---------------------------------------------------------------------
+      // Sind rough.js und Caveat da? (Der Entwicklungsserver liefert die
+      // package.json der Pakete aus; fehlt ein Paket, kommt stattdessen eine
+      // HTML-Seite – dann ist es nicht installiert.)
+      // ---------------------------------------------------------------------
+      async function fehlendePakete() {
+        const fehlend = [];
+        for (const p of PLAN_PAKETE) {
+          let gefunden = null;
+          try {
+            const antwort = await fetch(new URL(`../node_modules/${p.paket}/package.json`, location.href), { cache: "no-store" });
+            const daten = antwort.ok ? await antwort.json() : null;
+            if (daten && daten.name === p.paket) gefunden = String(daten.version || "?");
+          } catch {
+            gefunden = null;
+          }
+          if (gefunden !== p.fassung) fehlend.push({ ...p, gefunden });
+        }
+        return fehlend;
+      }
+
+      // ---------------------------------------------------------------------
+      // „Plan ansehen“ – so wie später zeigePlanFuer in main.js: den Baustein
+      // laden (dauert es länger als STANDARD.ladeHinweisAbMs, steht „Plan wird
+      // geladen …“ da), oeffnePlan aufrufen, eine Meldung zurückgeben.
+      // ---------------------------------------------------------------------
+      const PLAN_LADEN = () => import("../src/planansicht.js");
+      let baustein = null;
+      let paketMeldung = null; // gesetzt, wenn rough.js oder Caveat fehlen
+      const protokoll = []; // was „Weiter planen“ und „Prüfen“ ausgelöst haben
+
+      async function zeigePlanFuer(garten, quelle, { pruefen = true } = {}) {
+        if (paketMeldung) return paketMeldung;
+        const uhr = setTimeout(() => zeigeSeitenMeldung(TEXT.laden), STANDARD.ladeHinweisAbMs);
+        try {
+          if (!baustein) baustein = await PLAN_LADEN();
+        } catch (fehler) {
+          clearTimeout(uhr);
+          console.warn("Planansicht nicht geladen:", fehler);
+          return TEXT.nichtLadbar;
+        }
+        clearTimeout(uhr);
+        versteckeSeitenMeldung(TEXT.laden);
+        // Scheitert das Öffnen ganz (ein Fehler im Baustein), soll die Seite
+        // das sagen – nicht stumm bleiben (Prüfung D, ohne showModal)
+        let ergebnis;
+        try {
+          ergebnis = await baustein.oeffnePlan(garten, {
+          quelle,
+          beimWeiterPlanen: () => {
+            protokoll.push("weiter-planen");
+            zeigeSeitenMeldung(quelle === "editor" ? "In der App: zurück im Editor." : "In der App öffnet sich hier der Editor („Weiter planen“).");
+          },
+          beimPruefen: pruefen
+            ? () => {
+              protokoll.push("pruefen");
+              zeigeSeitenMeldung("In der App öffnet sich hier die Prüf-Karte (Schritt 2).");
+            }
+            : undefined,
+          });
+        } catch (fehler) {
+          console.warn("Planansicht: Öffnen gescheitert", fehler);
+          return TEXT.zeichnen;
+        }
+        if (ergebnis && ergebnis.fehler === "kein-umriss") return TEXT.keinUmriss;
+        if (ergebnis && ergebnis.fehler === "zeichnen") return TEXT.zeichnen;
+        return null;
+      }
+
+      async function oeffne(key, { quelle, pruefen } = {}) {
+        const garten = gartenFuer(key);
+        if (!garten) return "Unbekannter Garten: " + key;
+        const q = quelle || (document.getElementById("opt-editor").checked ? "editor" : "liste");
+        const p = pruefen !== undefined ? pruefen : document.getElementById("opt-pruefen").checked;
+        const meldung = await zeigePlanFuer(garten, q, { pruefen: p });
+        if (meldung) zeigeSeitenMeldung(meldung, true);
+        return meldung;
+      }
+
+      // ---------------------------------------------------------------------
+      // Die Liste aufbauen (Klassen wie „Meine Gärten“ in der App)
+      // ---------------------------------------------------------------------
+      function baueListe() {
+        const ul = document.getElementById("liste");
+        ul.replaceChildren();
+        for (const g of GAERTEN) {
+          const li = document.createElement("li");
+          li.className = "garten";
+          const oeffnen = document.createElement("button");
+          oeffnen.type = "button";
+          oeffnen.className = "garten__oeffnen";
+          const name = document.createElement("div");
+          name.className = "garten__name";
+          name.textContent = g.titel;
+          const info = document.createElement("div");
+          info.className = "garten__info";
+          info.textContent = g.info;
+          oeffnen.append(name, info);
+          oeffnen.addEventListener("click", () => zeigeSeitenMeldung("In der App öffnet sich hier der Editor („Weiter planen“)."));
+          const aktionen = document.createElement("div");
+          aktionen.className = "garten__aktionen";
+          const weiter = document.createElement("button");
+          weiter.type = "button";
+          weiter.className = "garten__aktion garten__aktion--weiter";
+          weiter.textContent = "Weiter planen";
+          weiter.addEventListener("click", () => zeigeSeitenMeldung("In der App öffnet sich hier der Editor („Weiter planen“)."));
+          const plan = document.createElement("button");
+          plan.type = "button";
+          plan.className = "garten__aktion garten__aktion--plan";
+          plan.dataset.garten = g.key;
+          plan.textContent = "Plan ansehen";
+          plan.addEventListener("click", () => oeffne(g.key));
+          aktionen.append(weiter, plan);
+          li.append(oeffnen, aktionen);
+          ul.append(li);
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // Für die Browser-Tests: window.planSeite
+      //   gaerten           die Schlüssel der Gärten
+      //   oeffne(key, { quelle, pruefen })  wie ein Tipp auf „Plan ansehen“;
+      //                     Rückgabe: Meldung oder null (wenn das Blatt steht)
+      //   garten(key)       der erfundene Garten
+      //   baustein()        der geladene Baustein (oder null)
+      //   zustand()         planZustand() des Bausteins
+      //   punktVon(key, id) Bildschirmpunkt, an dem ein Tipp genau dieses
+      //                     Objekt trifft („offen“ = der noch offene Rest) –
+      //                     im freien Bereich und nicht unter einer Karte;
+      //                     null, wenn es so einen Punkt gerade nicht gibt
+      //   protokoll         was „Weiter planen“ und „Prüfen“ ausgelöst haben
+      // ---------------------------------------------------------------------
+      const plaene = new Map();
+      function planFuer(key) {
+        if (!plaene.has(key)) plaene.set(key, planAusGarten(gartenFuer(key)));
+        return plaene.get(key);
+      }
+      function punktVon(key, id) {
+        const z = baustein && baustein.planZustand();
+        if (!z) return null;
+        const plan = planFuer(key);
+        const o = id === "offen" ? offenEintrag(plan) : plan.objekte.find((x) => x.id === id);
+        if (!o) return null;
+        const punkte = o.mitte ? [o.mitte] : o.punkte ? o.punkte : o.form.flat(2);
+        const u = o.umriss || {
+          x1: Math.min(...punkte.map((p) => p[0])), x2: Math.max(...punkte.map((p) => p[0])),
+          y1: Math.min(...punkte.map((p) => p[1])), y2: Math.max(...punkte.map((p) => p[1])),
+        };
+        const { s, ox, oy } = z.ansicht;
+        // im freien Bereich und nicht unter einer Karte (dort träfe der Tipp
+        // die Karte, nicht den Plan)
+        const flaeche = document.querySelector(".plan-flaeche");
+        const imBild = ([x, y]) => {
+          if (!(x > z.frei.links && x < z.breite - z.frei.rechts && y > z.frei.oben && y < z.hoehe - z.frei.unten)) return false;
+          // auch 4 px daneben noch die Planfläche (ein Finger trifft nie
+          // ganz genau)
+          const r = flaeche.getBoundingClientRect();
+          return [[0, 0], [-4, -4], [4, -4], [-4, 4], [4, 4]].every(([dx, dy]) => {
+            const e = document.elementFromPoint(r.left + x + dx, r.top + y + dy);
+            return !!e && !!e.closest(".plan-flaeche");
+          });
+        };
+        // Raster über dem Umriss, von der Mitte nach außen: der erste Punkt,
+        // an dem ein Tipp genau dieses Objekt trifft (und der im freien
+        // Bereich liegt)
+        const n = 24, cx = (u.x1 + u.x2) / 2, cy = (u.y1 + u.y2) / 2;
+        const kandidaten = [];
+        for (let i = 0; i <= n; i++) {
+          for (let j = 0; j <= n; j++) kandidaten.push([u.x1 + ((u.x2 - u.x1) * i) / n, u.y1 + ((u.y2 - u.y1) * j) / n]);
+        }
+        if (o.punkte) for (let i = 0; i + 1 < o.punkte.length; i++) {
+          const [a, b] = [o.punkte[i], o.punkte[i + 1]];
+          kandidaten.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+        }
+        kandidaten.sort((p, q) => Math.hypot(p[0] - cx, p[1] - cy) - Math.hypot(q[0] - cx, q[1] - cy));
+        for (const p of kandidaten) {
+          const t = objektBei(plan, p, s);
+          const bild = [ox + p[0] * s, oy - p[1] * s];
+          if (t && (t.id === o.id) && imBild(bild)) return { x: bild[0], y: bild[1] };
+        }
+        return null;
+      }
+
+      window.planSeite = {
+        gaerten: GAERTEN.map((g) => g.key),
+        oeffne,
+        garten: gartenFuer,
+        baustein: () => baustein,
+        zustand: () => (baustein ? baustein.planZustand() : null),
+        punktVon,
+        protokoll,
+      };
+
+      // ---------------------------------------------------------------------
+      // Start
+      // ---------------------------------------------------------------------
+      baueListe();
+      const fehlend = await fehlendePakete();
+      if (fehlend.length) {
+        paketMeldung = planPaketeMeldung(fehlend);
+        zeigeSeitenMeldung(paketMeldung, true);
+        document.documentElement.dataset.pakete = "fehlen";
+      } else {
+        document.documentElement.dataset.pakete = "da";
+      }
+      document.documentElement.dataset.bereit = "1";
+    </script>
+  </body>
+</html>
