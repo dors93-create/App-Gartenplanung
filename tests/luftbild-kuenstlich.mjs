@@ -69,13 +69,39 @@
 //   kachelgrenze 24 × 20 m über x = 451.000 (Grenze zweier Luftbild-Kacheln):
 //                im Westen ein Winterflug (05.03.2026), im Osten ein
 //                Sommerflug (18.06.2025) → einheitlich false, Rasen einzeln
-// Später kommen dazu (Bauplan 3.3): reihenhaus, winter, kahl, nachbar,
-// autoZelt, neubau, viele, teich, zweiPflaster (C2, C3, C6).
+// Dazu (C2, C3 – für flaechen.js und zauberstab.js):
+//   reihenhaus   7 × 30 m: Haus Wand an Wand mit den Nachbarn (Kataster),
+//                vorne Stellplatz (Asphalt) und Rasen, hinten Terrasse am
+//                Haus, Weg 0,9 m aus Klinker an der Westseite, Rasenstreifen;
+//                das Nachbarhaus im Osten reicht 3 m tiefer in den Garten
+//                → schmale Formen, Schatten von Haus und Nachbarhaus
+//   winter       familie im März (05.03.2026): schwaches Grün, kahle Bäume,
+//                lange Schatten → Rasen im Winterbild
+//   kahl         familie im Februar (10.02.2026), fast ohne Grün
+//                → „kaum Grün“: keine Wege und Plätze
+//   nachbar      20 × 30 m: der Rasen geht beim Nachbarn ohne Zaun weiter
+//                → alles bleibt im Grundstück
+//   autoZelt     familie, beim Höhenflug stand ein Auto auf dem Stellplatz
+//                und ein Zelt auf dem Rasen (nur im Höhenmodell)
+//                → die Höhe sperrt nie, die Löcher werden gefüllt
+//   neubau       familie mit einer neuen Garage auf dem Rasen – nur im
+//                Luftbild (weder im Kataster noch im Höhenmodell)
+//                → bekannte Grenze: sieht aus wie eine befestigte Fläche
+//   viele        60 × 60 m Rasen mit 80 Platten (2 × 2 m) → Obergrenze
+//   teich        20 × 20 m Rasen mit Pool und dunklem Teich → Teich nie
+//   zweiPflaster 20 × 20 m: helle Terrasse, daran ein 1,2 m breiter Weg aus
+//                15 % dunklerem Pflaster → Stufen des Zauberstabs
+// Die Beete in schmalweg und loch sind bepflanzt und stehen darum auch im
+// Höhenmodell (0,3 bis 0,6 m, Bauplan 3.2).
 //
 // Weitere Ausgaben: STOFFE und kennwerte(stoff, jahreszeit) (NDVI, ExG,
 // Helligkeit eines Stoffs), KLASSE (Klassen der Wahrheit), FAMILIE,
 // flugFuer und flugdatumBei (Flugdatum wie vom Dienst), rohHoehen (die
-// Höhen vor dem Runden auf Stufen), flaeche und anteilIn (Maße).
+// Höhen vor dem Runden auf Stufen), flaeche und anteilIn (Maße; scheitert
+// polygon-clipping, wird auf einem feinen Gitter gemessen – MASSE zählt
+// das). Für den Zauberstab (C3): szene(…).zuUtm (örtliche Meter → UTM),
+// wahrerBereich (die Wahrheit um einen Tipp), maskeAusRingen, iouMasken
+// und anteilMaske (Maße im Raster), eingabe(…, { rand }) (weniger Rand).
 //
 // Abwandlungen (zweites Argument von szene/eingabe – gegen Überanpassung):
 //   saat        Saat für Struktur und Rauschen (Standard 1)
@@ -96,6 +122,7 @@ import * as K from "./kuenstlich.mjs";
 import { schreibePng } from "./png-schreiben.mjs";
 import * as A from "../src/analysebild.js";
 import { rahmenUm } from "../src/hoehen.js";
+import { fuelleRinge } from "../src/umriss.js";
 
 const require = createRequire(import.meta.url);
 const NACHBAU = require("./hoehen-nachbau.cjs");
@@ -151,6 +178,10 @@ export const STOFFE = Object.freeze({
   teich: { farbe: { sommer: [40, 55, 50, 30] }, struktur: 3, zelle: 0.5 },
   ziegeldach: { farbe: { sommer: [145, 75, 60, 115] }, struktur: 5, zelle: 0.3 },
   flachdach: { farbe: { sommer: [110, 112, 118, 105] }, struktur: 3, zelle: 0.3 },
+  // (C2/C3) Dasselbe Pflaster, 15 % dunkler – der Weg im Fall „zweiPflaster“.
+  // Steht hinten, damit die Saaten der übrigen Stoffe gleich bleiben (sie
+  // hängen an der Stelle in dieser Liste).
+  pflasterDunkel: { farbe: { sommer: [131.75, 129.2, 125.8, 134.3] }, struktur: 3.4, zelle: 0.3, fugen: 0.3 },
 });
 const STOFF_NAMEN = Object.keys(STOFFE);
 const JAHRESZEITEN = ["sommer", "winter", "kahl"];
@@ -308,6 +339,9 @@ const DEFS = {
       boden("kreisbeet", "beet", null, { kreis: { mitte: [19, 18], radius: 1.5 } }),
     ],
     objekte: [],
+    // (C2) Das Kreisbeet ist bepflanzt: im Höhenmodell 0,3 bis 0,6 m hoch
+    // (Stoff-Tabelle im Bauplan 3.2: Beet 0,3–0,8 m).
+    nurHoehen: [K.kuppel(19, 18, 0.6, 1.5, 0.3)],
   }),
   loch: () => ({
     bezug: [404100, 5754100],
@@ -318,6 +352,8 @@ const DEFS = {
       boden("gully", "asphalt", null, { ring: rechteck(14, 5, 14.55, 5.55) }),
     ],
     objekte: [baum({ name: "baum", x: 5, y: 15, hoehe: 8, radius: 3, unten: 2.5 })],
+    // (C2) Das Beet ist bepflanzt: im Höhenmodell 0,5 m hoch (Bauplan 3.2).
+    nurHoehen: [K.quader(10, 10, 3, 2, 0.5)],
   }),
   kachelgrenze: () => ({
     bezug: [450988, 5745600],
@@ -328,6 +364,101 @@ const DEFS = {
       boden("weg", "pflaster", "weg", { ring: rechteck(9, 4.5, 20, 5.5) }),
     ],
     objekte: [baum({ name: "baum", x: 17, y: 14, hoehe: 7, radius: 2.5, unten: 2 })],
+  }),
+
+  // ---- Fälle für flaechen.js und zauberstab.js (C2, C3) ----------------
+  // Reihenhaus: 7 m schmal, das Haus über die ganze Breite (Wand an Wand mit
+  // den Nachbarn, alle im Kataster). Vorne Stellplatz und Rasen, hinten
+  // Terrasse am Haus, ein 0,9 m schmaler Weg aus Klinker an der Westseite,
+  // Rasenstreifen. Das Haus des östlichen Nachbarn reicht 3 m weiter in den
+  // Garten – sein Schatten fällt auf unseren Rasen, unser eigenes Haus
+  // beschattet Terrasse und Rasenanfang.
+  reihenhaus: () => ({
+    bezug: [405100, 5755100],
+    grundstueck: [rechteck(0, 0, 7, 30)],
+    flug: { datum: "2025-06-18" },
+    boden: [
+      boden("strasse", "asphalt", null, { ring: rechteck(-30, -12, 40, -1.5) }),
+      boden("stellplatz", "asphalt", "stellplatz", { ring: rechteck(0, 0, 3, 5) }),
+      boden("terrasse", "pflaster", "terrasse", { ring: rechteck(0, 15, 7, 18) }),
+      boden("weg", "klinker", "weg", { ring: rechteck(0, 18, 0.9, 29) }),
+      // die Terrassen der Nachbarn (außerhalb des Grundstücks)
+      boden("terrasseWest", "pflaster", null, { ring: rechteck(-7, 15, 0, 18) }),
+      boden("terrasseOst", "holz", null, { ring: rechteck(7, 18, 14, 21) }),
+    ],
+    objekte: [
+      haus({ x0: 0, y0: 5, breite: 7, tiefe: 10, traufe: 6, first: 9.5 }),
+      haus({ name: "nachbarWest", x0: -7, y0: 5, breite: 7, tiefe: 10, traufe: 6, first: 9.5 }),
+      haus({ name: "nachbarOst", x0: 7, y0: 5, breite: 7, tiefe: 13, traufe: 6, first: 10 }),
+    ],
+  }),
+  // Dieselbe Familie im März (Winterflug): schwaches Grün, kahle Bäume
+  // (der Boden scheint durch), lange Schatten (Sonne 30°).
+  winter: (ab) => ({ ...DEFS.familie(ab), flug: { datum: "2026-03-05" } }),
+  // … und im Februar fast ohne Grün (Rasen NDVI um 0,04).
+  kahl: (ab) => ({ ...DEFS.familie(ab), flug: { datum: "2026-02-10" }, jahreszeit: "kahl" }),
+  // Der Rasen geht beim Nachbarn ohne Zaun weiter – nur das Kataster kennt
+  // die Grenze. Haus mit Terrasse, die Nachbarhäuser weiter weg.
+  nachbar: () => ({
+    bezug: [406100, 5756100],
+    grundstueck: [rechteck(0, 0, 20, 30)],
+    flug: { datum: "2025-06-18" },
+    boden: [
+      boden("strasse", "asphalt", null, { ring: rechteck(-30, -12, 50, -1.5) }),
+      boden("terrasse", "pflaster", "terrasse", { ring: rechteck(4, 13, 11, 16.5) }),
+    ],
+    objekte: [
+      haus({ x0: 3, y0: 4, breite: 12, tiefe: 9, traufe: 5, first: 8.5 }),
+      haus({ name: "nachbarOst", x0: 28, y0: 5, breite: 10, tiefe: 9, traufe: 5, first: 8.5 }),
+      haus({ name: "nachbarWest", x0: -14, y0: 5, breite: 10, tiefe: 9, traufe: 5, first: 8.5 }),
+    ],
+  }),
+  // familie – aber beim Höhenflug stand ein Auto auf dem Stellplatz und ein
+  // Zelt auf dem Rasen: beides nur im Höhenmodell, nicht im Luftbild (die
+  // Höhe darf nie sperren).
+  autoZelt: (ab) => ({ ...DEFS.familie(ab), nurHoehen: [K.auto(14.25, 3, 90, 1.5), K.quader(7, 5, 2.6, 2.6, 1.4)] }),
+  // familie mit einer neuen Garage auf dem Rasen: im Luftbild, aber weder im
+  // Kataster noch im Höhenmodell (eine bekannte Grenze – sie sieht aus wie
+  // eine befestigte Fläche).
+  neubau: (ab) => {
+    const d = DEFS.familie(ab);
+    return { ...d, objekte: [...d.objekte, quader({ name: "neubau", cx: 17, cy: 18.75, laenge: 3, breite: 3.5, hoehe: 2.6, imHoehen: false })] };
+  },
+  // 60 m × 60 m Rasen mit 80 kleinen Platten (2 m × 2 m) – mehr als die
+  // 60 Vorschläge, die ein Garten höchstens bekommt.
+  viele: () => {
+    const platten = [];
+    for (let j = 0; j < 8; j++) {
+      for (let i = 0; i < 10; i++) {
+        const x = 2.5 + i * 6, y = 3 + j * 7.2;
+        platten.push(boden(`platte${j * 10 + i + 1}`, "pflaster", "terrasse", { ring: rechteck(x, y, x + 2, y + 2) }));
+      }
+    }
+    return { bezug: [407100, 5757100], grundstueck: [rechteck(0, 0, 60, 60)], flug: { datum: "2025-06-18" }, boden: platten, objekte: [] };
+  },
+  // Pool und dunkler Teich im Rasen – der Teich wird nie vorgeschlagen.
+  teich: () => ({
+    bezug: [408100, 5758100],
+    grundstueck: [rechteck(0, 0, 20, 20)],
+    flug: { datum: "2025-06-18" },
+    boden: [
+      boden("pool", "pool", "pool", { ring: rechteck(3, 3, 7, 9) }),
+      boden("teich", "teich", null, { kreis: { mitte: [14, 13], radius: 2.2 } }),
+    ],
+    objekte: [],
+  }),
+  // Eine helle Terrasse (5 m × 4 m), daran ein 1,2 m breiter Weg aus
+  // demselben, aber 15 % dunkleren Pflaster – für die Stufen des
+  // Zauberstabs („Kleiner“ / „Größer“).
+  zweiPflaster: () => ({
+    bezug: [409100, 5759100],
+    grundstueck: [rechteck(0, 0, 20, 20)],
+    flug: { datum: "2025-06-18" },
+    boden: [
+      boden("terrasse", "pflaster", "terrasse", { ring: rechteck(2, 8, 7, 12) }),
+      boden("weg", "pflasterDunkel", "weg", { ring: rechteck(7, 9.4, 19, 10.6) }),
+    ],
+    objekte: [],
   }),
 };
 
@@ -342,6 +473,15 @@ export const FAELLE = Object.freeze({
   schmalweg: "25 × 25 m, Weg 0,8 × 40 m mit drei Knicken, Rasen mit Sägezahn-Rand, Kreisbeet",
   loch: "20 × 20 m Rasen mit Beet in der Mitte, Krone über dem Rasen, Gully",
   kachelgrenze: "24 × 20 m über der Kachelgrenze x = 451.000, Westen Winterflug, Osten Sommerflug",
+  reihenhaus: "7 × 30 m Reihenhaus: Stellplatz, Terrasse am Haus, Weg 0,9 m (Klinker) an der Seite, Schatten von Haus und Nachbarhaus",
+  winter: "familie im März: schwaches Grün, kahle Bäume, lange Schatten",
+  kahl: "familie im Februar, fast ohne Grün",
+  nachbar: "20 × 30 m, der Rasen geht beim Nachbarn ohne Zaun weiter",
+  autoZelt: "familie mit Auto (Stellplatz) und Zelt (Rasen) nur im Höhenmodell",
+  neubau: "familie mit einer neuen Garage nur im Luftbild (nicht im Kataster, nicht im Höhenmodell)",
+  viele: "60 × 60 m Rasen mit 80 Platten 2 × 2 m",
+  teich: "20 × 20 m Rasen mit Pool und dunklem Teich",
+  zweiPflaster: "20 × 20 m: helle Terrasse, daran ein Weg aus 15 % dunklerem Pflaster",
 });
 
 // -------------------------------------------------------------------------
@@ -388,6 +528,10 @@ export function szene(name, abwandlung = {}) {
     jahreszeit: ab.jahreszeit || d.jahreszeit || null,
     infrarot: { versatz: null, fehlt: false, andererFlug: false, ...(d.infrarot || {}), ...(ab.infrarot || {}) },
     abwandlung: ab,
+    // (C3) örtliche Meter des Falls ([x, y] ab Südwest, vor der Drehung) →
+    // UTM – für Tipps des Zauberstabs an einer bekannten Stelle, auch in
+    // einer gedrehten Szene.
+    zuUtm: utm,
   };
 }
 
@@ -450,6 +594,23 @@ function wertRauschen(x, y, zelle, saat) {
   const v01 = mische(ix, iy + 1, saat) / 2147483648 - 1, v11 = mische(ix + 1, iy + 1, saat) / 2147483648 - 1;
   return v00 + (v10 - v00) * sx + (v01 - v00) * sy + (v00 - v10 - v01 + v11) * sx * sy;
 }
+// Dasselbe mit einem Zwischenspeicher c für die vier Gitterwerte der
+// zuletzt benutzten Zelle (je Stoff einer): Die Abtastpunkte liegen 5 cm
+// auseinander, eine Zelle ist 20 bis 50 cm groß – meist ist es dieselbe
+// Zelle wie eben. Gleiche Rechnung, gleiche Zahlen, nur schneller.
+function wertRauschenMit(c, x, y, zelle, saat) {
+  const gx = x / zelle, gy = y / zelle;
+  const ix = Math.floor(gx), iy = Math.floor(gy);
+  if (ix !== c.ix || iy !== c.iy) {
+    c.ix = ix; c.iy = iy;
+    c.v00 = mische(ix, iy, saat) / 2147483648 - 1; c.v10 = mische(ix + 1, iy, saat) / 2147483648 - 1;
+    c.v01 = mische(ix, iy + 1, saat) / 2147483648 - 1; c.v11 = mische(ix + 1, iy + 1, saat) / 2147483648 - 1;
+  }
+  const fx = gx - ix, fy = gy - iy;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  return c.v00 + (c.v10 - c.v00) * sx + (c.v01 - c.v00) * sy + (c.v00 - c.v10 - c.v01 + c.v11) * sx * sy;
+}
+const neuerSpeicher = () => ({ ix: NaN, iy: NaN, v00: 0, v10: 0, v01: 0, v11: 0 });
 // Normalverteiltes Rauschen je Bildpunkt (i, j des 0,15-m-Gitters) und
 // Kanal – gleich in jedem Rahmen.
 function gaussBei(i, j, kanal, saat) {
@@ -478,8 +639,8 @@ function stoffTabelle(ab) {
     }
     const [r, g, b] = s.farbe.sommer;
     const saat = (ab.saat | 0) * 131 + nr * 7;
-    const flecken = s.flecken ? { ...s.flecken, saat: saat + 3, schwelle: fleckSchwelle(s.flecken.anteil, s.flecken.zelle, saat + 3) } : null;
-    t[name] = { nr, farben, relStruktur: s.struktur / ((r + g + b) / 3), zelle: s.zelle, saat: saat + 1, fugen: s.fugen || 0, flecken, kahlImWinter: !!s.kahlImWinter };
+    const flecken = s.flecken ? { ...s.flecken, saat: saat + 3, schwelle: fleckSchwelle(s.flecken.anteil, s.flecken.zelle, saat + 3), speicher: neuerSpeicher() } : null;
+    t[name] = { nr, farben, relStruktur: s.struktur / ((r + g + b) / 3), zelle: s.zelle, saat: saat + 1, fugen: s.fugen || 0, flecken, kahlImWinter: !!s.kahlImWinter, speicher: neuerSpeicher() };
   });
   return t;
 }
@@ -579,8 +740,8 @@ function zeichne(sz, k, { verschiebung = [0, 0], jahreszeit = null } = {}) {
   const farbe = (stoff, zeit, o, n, aus) => {
     const st = tab[stoff];
     let basis = st.farben[zeit];
-    if (st.flecken && wertRauschen(o, n, st.flecken.zelle, st.flecken.saat) > st.flecken.schwelle) basis = tab[st.flecken.stoff].farben[zeit];
-    let f = 1 + wertRauschen(o, n, st.zelle, st.saat) * st.relStruktur;
+    if (st.flecken && wertRauschenMit(st.flecken.speicher, o, n, st.flecken.zelle, st.flecken.saat) > st.flecken.schwelle) basis = tab[st.flecken.stoff].farben[zeit];
+    let f = 1 + wertRauschenMit(st.speicher, o, n, st.zelle, st.saat) * st.relStruktur;
     if (st.fugen) {
       const fx = o / st.fugen, fy = n / st.fugen;
       if (fx - Math.floor(fx) < 0.08 || fy - Math.floor(fy) < 0.08) f *= 0.85;
@@ -919,10 +1080,13 @@ function ringFlaeche(r) {
 // bild: so, wie ladeAnalysebild es liefern würde (rgb, cir, decken, flug).
 // gitter: die Höhen für den Rahmen von hoehen.js (rahmenUm, ganze Meter).
 // Wirft wie rahmenFuerBild („zu-gross“ beim Fall gross).
-export function eingabe(name, abwandlung = {}) {
+// (C3) optionen.rand: ein anderer Rand um das Grundstück (m) statt der 15 m
+// von analysebild.js – der Zauberstab braucht keinen Rand (er rechnet nur im
+// Grundstück); mit 3 m ist das Bild dreimal kleiner und schneller gezeichnet.
+export function eingabe(name, abwandlung = {}, { rand = A.RAND_M } = {}) {
   const sz = szene(name, abwandlung);
   const parcels = sz.grundstueck.map((ring, i) => ({ id: `${name}-${i + 1}`, ring25832: ring }));
-  const rahmen = A.rahmenFuerBild(parcels);
+  const rahmen = A.rahmenFuerBild(parcels, rand);
   const b = bilder(sz, rahmen);
   const decken = b.cir ? A.deckenSich(b.rgb, b.cir) : A.deckenSich(b.rgb, null);
   const flug = flugFuer(sz, rahmen);
@@ -982,7 +1146,7 @@ function bezugVon(...multis) {
 export function flaeche(liste) {
   const m = alsMulti(liste);
   if (!m.length) return 0;
-  return flaecheVon(polygonClipping.union(...verschoben(m, bezugVon(m)).map((p) => [p])));
+  return mitRueckfall(() => flaecheVon(polygonClipping.union(...verschoben(m, bezugVon(m)).map((p) => [p]))), () => imGitter(m, []).a);
 }
 
 // iou(a, b) = |A ∩ B| / |A ∪ B| – A und B je vereinigt (geteilte Teile
@@ -991,22 +1155,182 @@ export function iou(a, b) {
   const A_ = alsMulti(a), B_ = alsMulti(b);
   if (!A_.length && !B_.length) return 1;
   if (!A_.length || !B_.length) return 0;
-  const bez = bezugVon(A_, B_);
-  const pa = verschoben(A_, bez), pb = verschoben(B_, bez);
-  const schnitt = flaecheVon(polygonClipping.intersection(polygonClipping.union(...pa.map((p) => [p])), polygonClipping.union(...pb.map((p) => [p]))));
-  const vereint = flaecheVon(polygonClipping.union(...pa.map((p) => [p]), ...pb.map((p) => [p])));
-  return vereint > 0 ? schnitt / vereint : 0;
+  return mitRueckfall(() => {
+    const bez = bezugVon(A_, B_);
+    const pa = verschoben(A_, bez), pb = verschoben(B_, bez);
+    const schnitt = flaecheVon(polygonClipping.intersection(polygonClipping.union(...pa.map((p) => [p])), polygonClipping.union(...pb.map((p) => [p]))));
+    const vereint = flaecheVon(polygonClipping.union(...pa.map((p) => [p]), ...pb.map((p) => [p])));
+    return vereint > 0 ? schnitt / vereint : 0;
+  }, () => { const g = imGitter(A_, B_); return g.vereint > 0 ? g.schnitt / g.vereint : 0; });
 }
 // Welcher Anteil von a liegt in b?
 export function anteilIn(a, b) {
   const A_ = alsMulti(a), B_ = alsMulti(b);
   if (!A_.length) return 0;
   if (!B_.length) return 0;
-  const bez = bezugVon(A_, B_);
-  const ua = polygonClipping.union(...verschoben(A_, bez).map((p) => [p]));
-  const ub = polygonClipping.union(...verschoben(B_, bez).map((p) => [p]));
-  const fa = flaecheVon(ua);
-  return fa > 0 ? flaecheVon(polygonClipping.intersection(ua, ub)) / fa : 0;
+  return mitRueckfall(() => {
+    const bez = bezugVon(A_, B_);
+    const ua = polygonClipping.union(...verschoben(A_, bez).map((p) => [p]));
+    const ub = polygonClipping.union(...verschoben(B_, bez).map((p) => [p]));
+    const fa = flaecheVon(ua);
+    return fa > 0 ? flaecheVon(polygonClipping.intersection(ua, ub)) / fa : 0;
+  }, () => { const g = imGitter(A_, B_); return g.a > 0 ? g.schnitt / g.a : 0; });
+}
+
+// (C2) Rückfall: polygon-clipping scheitert manchmal an fast geraden
+// Nahtstellen zweier Teile (eine Ecke 3 · 10⁻¹⁰ m neben der Kante des
+// Nachbarteils – „Maximum call stack size exceeded“). Dann wird auf einem
+// feinen Gitter gezählt (siehe imGitter); rueckfaelle zählt, wie oft.
+export const MASSE = { rueckfaelle: 0 };
+function mitRueckfall(genau, gitter) {
+  try {
+    return genau();
+  } catch (fehler) {
+    MASSE.rueckfaelle++;
+    return gitter();
+  }
+}
+// imGitter(A, B) → { a, b, schnitt, vereint } in m²: A und B (MultiPolygone
+// in UTM) auf einem Gitter über beide gezählt – je Zelle ihre Mitte
+// (Gerade-Ungerade-Regel je Polygon, Polygone vereinigt). Die Zelle ist 2 cm
+// groß, bei großen Flächen gröber (höchstens 4 Millionen Zellen).
+function imGitter(A_, B_) {
+  let w = Infinity, s = Infinity, o = -Infinity, n = -Infinity;
+  for (const m of [A_, B_]) for (const p of m) for (const [x, y] of p[0]) { w = Math.min(w, x); o = Math.max(o, x); s = Math.min(s, y); n = Math.max(n, y); }
+  const zelle = Math.max(0.02, Math.sqrt(((o - w) * (n - s)) / 4e6));
+  const W = Math.max(1, Math.ceil((o - w) / zelle)), H = Math.max(1, Math.ceil((n - s) / zelle));
+  const maske = (m) => {
+    const ma = new Uint8Array(W * H);
+    for (const p of m) {
+      const teil = new Uint8Array(W * H);
+      fuelleRinge(teil, W, H, p.map((r) => r.map(([x, y]) => [(x - w) / zelle, (n - y) / zelle])));
+      for (let k = 0; k < teil.length; k++) if (teil[k]) ma[k] = 1;
+    }
+    return ma;
+  };
+  const ma = maske(A_), mb = maske(B_);
+  let a = 0, b = 0, schnitt = 0, vereint = 0;
+  for (let k = 0; k < ma.length; k++) {
+    if (ma[k]) a++;
+    if (mb[k]) b++;
+    if (ma[k] && mb[k]) schnitt++;
+    if (ma[k] || mb[k]) vereint++;
+  }
+  const z2 = zelle * zelle;
+  return { a: a * z2, b: b * z2, schnitt: schnitt * z2, vereint: vereint * z2 };
+}
+
+// -------------------------------------------------------------------------
+// (C3) Maße im Raster – für den Zauberstab
+// -------------------------------------------------------------------------
+// Im Raster gemessen (je Bildpunkt seine Mitte, 0,15 m) statt mit
+// polygon-clipping: Das ist robust (polygon-clipping kann an fast geraden
+// Nahtstellen zweier Teile scheitern, siehe tests/flaechen.test.mjs) und
+// passt zum Zauberstab, der selbst Bildpunkte flutet.
+//
+// wahrerBereich(eingabe, raster, tipp, klassen, { halsM }) → Uint8Array
+// Die wahren Bildpunkte der Klassen (Namen aus KLASSE, etwa ["rasen"]) im
+// Grundstück, die mit dem Tipp ([ost, nord]) zusammenhängen – über
+// Verbindungen, die mindestens halsM (1 m) breit sind: Ein halber Meter Rasen
+// zwischen einem Weg und einer Dachkante ist im Luftbild nur ein Saum
+// gemischter Bildpunkte, keine Verbindung. Gerechnet als „Öffnung“: Die
+// Bildpunkte, die mehr als halsM / 2 vom Rand entfernt sind, bilden die
+// Kerne; der Kern unter dem Tipp, um halsM / 2 erweitert, ist der Bereich
+// (nur wahre Bildpunkte). raster: das Analyse-Raster desselben Rahmens (für
+// das Grundstück). Liegt der Tipp nicht in einem Kern: der nächste Kern
+// binnen halsM / 2.
+export function wahrerBereich(e, raster, tipp, klassen, { halsM = 1 } = {}) {
+  const W = raster.breite, H = raster.hoehe, N = W * H;
+  const nummern = new Set(klassen.map((name) => KLASSE[name]));
+  const wahr = new Uint8Array(N);
+  for (let k = 0; k < N; k++) if (raster.imGrund[k] && nummern.has(e.wahrheit.klasse[k])) wahr[k] = 1;
+  const r = halsM / 2 / raster.bildpunkt;
+  // Abstand (Bildpunkte) jeder Mitte zur nächsten Mitte außerhalb.
+  const nicht = new Uint8Array(N);
+  for (let k = 0; k < N; k++) nicht[k] = wahr[k] ? 0 : 1;
+  const d2 = abstandsQuadrateRaster(nicht, W, H);
+  const kern = new Uint8Array(N);
+  for (let k = 0; k < N; k++) if (wahr[k] && d2[k] > r * r) kern[k] = 1;
+  // der Kern unter dem Tipp (oder der nächste binnen r)
+  const [px, py] = raster.zuPixel(tipp);
+  const ti = Math.floor(px), tj = Math.floor(py);
+  let start = -1, best = Infinity;
+  const rr = Math.ceil(r);
+  for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
+    const x = ti + dx, y = tj + dy;
+    if (x < 0 || y < 0 || x >= W || y >= H || !kern[y * W + x]) continue;
+    if (dx * dx + dy * dy < best) { best = dx * dx + dy * dy; start = y * W + x; }
+  }
+  const bereich = new Uint8Array(N);
+  if (start < 0) return bereich;
+  const teil = new Uint8Array(N), stapel = [start];
+  teil[start] = 1;
+  while (stapel.length) {
+    const p = stapel.pop(), x = p % W;
+    for (const q of [x > 0 ? p - 1 : -1, x + 1 < W ? p + 1 : -1, p - W, p + W]) {
+      if (q < 0 || q >= N || teil[q] || !kern[q]) continue;
+      teil[q] = 1;
+      stapel.push(q);
+    }
+  }
+  const dt2 = abstandsQuadrateRaster(teil, W, H);
+  for (let k = 0; k < N; k++) if (wahr[k] && dt2[k] <= (r + 1) * (r + 1)) bereich[k] = 1;
+  return bereich;
+}
+
+// maskeAusRingen(raster, ringe) → Uint8Array: die Bildpunkte, deren Mitte in
+// einem der Ringe (UTM) liegt (die Ringe überlappen sich nicht).
+export function maskeAusRingen(raster, ringe) {
+  const maske = new Uint8Array(raster.breite * raster.hoehe);
+  for (const ring of ringe || []) fuelleRinge(maske, raster.breite, raster.hoehe, [ring.map((p) => raster.zuPixel(p))]);
+  return maske;
+}
+
+// iouMasken(a, b) = |a ∩ b| / |a ∪ b| (beide leer: 1). anteilMaske(a, b):
+// welcher Anteil von a liegt in b?
+export function iouMasken(a, b) {
+  let schnitt = 0, vereint = 0;
+  for (let k = 0; k < a.length; k++) {
+    if (a[k] && b[k]) schnitt++;
+    if (a[k] || b[k]) vereint++;
+  }
+  return vereint ? schnitt / vereint : 1;
+}
+export function anteilMaske(a, b) {
+  let n = 0, drin = 0;
+  for (let k = 0; k < a.length; k++) if (a[k]) { n++; if (b[k]) drin++; }
+  return n ? drin / n : 0;
+}
+
+// Quadrierter Abstand jeder Bildpunkt-Mitte zur nächsten Mitte eines
+// „Orts“ (orte[k] ungleich 0), genau (Felzenszwalb–Huttenlocher) – eine
+// Kopie der Rechnung aus flaechen.js, damit der Generator nicht vom zu
+// prüfenden Baustein abhängt.
+function abstandsQuadrateRaster(orte, W, H) {
+  const N = W * H, aus = new Float64Array(N), L = Math.max(W, H);
+  const f = new Float64Array(L), d = new Float64Array(L), z = new Float64Array(L + 1), v = new Int32Array(L);
+  const eins = (n) => {
+    let k = 0;
+    v[0] = 0; z[0] = -Infinity; z[1] = Infinity;
+    for (let q = 1; q < n; q++) {
+      let s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+      while (s <= z[k]) { k--; s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); }
+      k++; v[k] = q; z[k] = s; z[k + 1] = Infinity;
+    }
+    k = 0;
+    for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; }
+  };
+  for (let x = 0; x < W; x++) {
+    for (let y = 0; y < H; y++) f[y] = orte[y * W + x] ? 0 : 1e10;
+    eins(H);
+    for (let y = 0; y < H; y++) aus[y * W + x] = d[y];
+  }
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) f[x] = aus[y * W + x];
+    eins(W);
+    for (let x = 0; x < W; x++) aus[y * W + x] = d[x];
+  }
+  return aus;
 }
 
 // Die Familien der Prüfung (Bauplan 3.4): Rasen · befestigt (Terrasse, Weg,
