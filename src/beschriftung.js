@@ -11,11 +11,9 @@
 //   fMeter        eine Länge: „6,4 m“ (höchstens eine Nachkommastelle)
 //   fQm           eine Fläche: „1.234 m²“ (auf ganze m² gerundet)
 //
-// Die Regeln sind dieselben wie im Editor (src/editor.js: ETIKETT_NAME_MAX,
-// ganzeZeichen, kurzName, fMeter, fQm). Noch hat der Editor dort eigene
-// Kopien; beim Einbau der Planansicht (Schritt 3, Stufe E7) benutzt er
-// diese hier. Bis dahin prüft tests/plandaten.test.mjs (P13), dass beide
-// für dieselben Beispiele genau dasselbe liefern – auch bei Emojis.
+// Auch der Editor (src/editor.js) schreibt seine Etiketten mit diesen
+// Regeln – seit dem Einbau der Planansicht (Schritt 3, Stufe E7) hat er
+// keine eigenen Kopien mehr; das prüft tests/plandaten.test.mjs (P13).
 //
 // Diese Datei kennt weder Karte noch Oberfläche – nur Text.
 // =========================================================================
@@ -70,10 +68,10 @@ export function kurzName(name) {
 // -------------------------------------------------------------------------
 // Zahlen auf Deutsch
 // -------------------------------------------------------------------------
-// Genau wie im Editor: dort „w.toLocaleString("de-DE", …)“. Das ist laut
-// Sprachnorm von JavaScript dieselbe Rechnung wie „Intl.NumberFormat“ –
-// hier wird das Format nur einmal angelegt statt bei jedem Etikett neu
-// (schneller bei vielen Etiketten).
+// Genau so, wie der Editor früher selbst rechnete („w.toLocaleString(
+// "de-DE", …)“). Das ist laut Sprachnorm von JavaScript dieselbe Rechnung
+// wie „Intl.NumberFormat“ – hier wird das Format nur einmal angelegt statt
+// bei jedem Etikett neu (schneller bei vielen Etiketten).
 const meterFormat = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
 const ganzzahlFormat = new Intl.NumberFormat("de-DE");
 

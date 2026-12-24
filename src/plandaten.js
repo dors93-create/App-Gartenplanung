@@ -80,7 +80,7 @@ export const STANDARD = tiefGefroren({
   linieGenauPx: 4, // LINIE_GENAU_PX
   zugAbPx: { touch: 8, pen: 5, mouse: 3 }, // darunter ist es ein Tipp
   // --- Beschriftung --------------------------------------------------------
-  durchmesser: "Ø", // „⌀“ fehlt in Caveat und Geist (geprüft); Editor: Frage F3
+  durchmesser: "Ø", // „⌀“ fehlt in Caveat und Geist (geprüft); der Editor schreibt ebenso „Ø“ (Frage F3)
   // [Größe in px, Gewicht] – der Kopf (HTML) steht in planansicht.css:
   schrift: {
     skizze: { familie: '"Caveat Variable", cursive', etikett: [19, 500], klein: [15.5, 500], zahl: [16, 500] },

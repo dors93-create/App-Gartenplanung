@@ -636,8 +636,8 @@ function abweichungen(V, offen, erwartet, genau) {
     const baum = g1.objekte.find((o) => o.typ === 'baum');
     const griffe = await page.griffe();
     const zeile = { typ: await page.evaluate(() => document.getElementById('ed-typ').value), typen: await page.sichtbar('#ed-chips'), schliessen: await page.sichtbar('#ed-close'), fertig: await page.sichtbar('#ed-confirm'), loeschen: await page.sichtbar('#ed-delete'), karte: await page.karte() };
-    pruefe('AE1 „Ändern“ (Vorschlag 2): Der Baum ist mit seinen Griffen ausgewählt (Pille „⌀ 7 m“, Rand-Griff), Zeile „Typ“ (Baum), „Fertig“ und „Löschen“ – ohne Typen-Reihe und „Schließen“; die Prüf-Karte ist so lange weg',
-      !!baum && griffe.length === 2 && griffe.some((g) => g.radius) && ((await page.evaluate(() => (document.querySelector('.ed-griff--etikett') || {}).textContent)) === '⌀ 7 m') && zeile.typ === 'baum' && !zeile.typen && !zeile.schliessen && zeile.fertig && zeile.loeschen && zeile.karte === null, J({ griffe: griffe.length, zeile }));
+    pruefe('AE1 „Ändern“ (Vorschlag 2): Der Baum ist mit seinen Griffen ausgewählt (Pille „Ø 7 m“, Rand-Griff), Zeile „Typ“ (Baum), „Fertig“ und „Löschen“ – ohne Typen-Reihe und „Schließen“; die Prüf-Karte ist so lange weg',
+      !!baum && griffe.length === 2 && griffe.some((g) => g.radius) && ((await page.evaluate(() => (document.querySelector('.ed-griff--etikett') || {}).textContent)) === 'Ø 7 m') && zeile.typ === 'baum' && !zeile.typen && !zeile.schliessen && zeile.fertig && zeile.loeschen && zeile.karte === null, J({ griffe: griffe.length, zeile }));
     pruefe('AE1 … gespeichert ist der Baum schon im Plan und der Vorschlag nicht mehr offen (nach einem Neuladen stünde er nicht doppelt da)', !!baum && g1.vorschlaege.offen.every((v) => v.id !== 'v-baum') && g1.vorschlaege.erledigt.length === 1);
     // Zwei kleine Korrekturen am Rand-Griff (zusammen gut 30 cm mehr Radius).
     // Die erste ist winzig (2 Bildpunkte): Mit der Maus wandert der Griff

@@ -116,9 +116,9 @@
 //      (am Handy) und auf seiner Pille.
 //   NB Der Nachbarbaum (Teile 64 und 65): heller gefüllt und mit
 //      gestricheltem Rand (aus einem Bildschirmfoto gemessen); sein Etikett
-//      nennt den Typ nur, wo Platz ist („Nachbarbaum · ⌀ 8 m“, sonst
-//      „⌀ 8 m“; nach dem Hineinzoomen wieder mit Typ), mit Namen immer
-//      „Walnuss · ⌀ 6 m“; die Flächenbilanz zählt ihn für sich („2 Bäume · 3
+//      nennt den Typ nur, wo Platz ist („Nachbarbaum · Ø 8 m“, sonst
+//      „Ø 8 m“; nach dem Hineinzoomen wieder mit Typ), mit Namen immer
+//      „Walnuss · Ø 6 m“; die Flächenbilanz zählt ihn für sich („2 Bäume · 3
 //      beim Nachbarn“, ganz ohne eigene „2 Nachbarbäume“); in der Zeile
 //      „Typ“ wird aus dem Baum ein Nachbarbaum und zurück (Rückgängig,
 //      Wiederholen, Strg + Z / Strg + Y); er steht nicht in der Reihe zum
@@ -291,7 +291,7 @@ const meter = (p) => { const [o, n] = proj4('EPSG:4326', 'EPSG:25832', p); retur
 // -------------------------------------------------------------------------
 // „1.716 m²“ -> 1716
 const zahl = (text) => parseInt(String(text).replace(/\./g, '').replace(/[^\d-]/g, ''), 10);
-// „⌀ 9,9 m“ -> 9.9
+// „Ø 9,9 m“ -> 9.9
 const kommazahl = (text) => parseFloat(String(text).replace(/\./g, '').replace(/[^\d,]/g, '').replace(',', '.'));
 const etwa = (a, b, spiel = 1) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= spiel;
 // Derselbe Text – die Zahlen darin aber nur ungefähr (auf ± spiel genau),
@@ -660,13 +660,13 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const griffBaum = (await page.griffe()).find((g) => g.verschieben);
     await page.ziehe([griffBaum.x, griffBaum.y], page.px(34, 24));
     await fertig(page);
-    pruefe('U4 Ein Baum gesetzt und an eine andere Stelle gezogen', (await page.etikettBei(34, 24)) === '⌀ 6 m' && (await page.etikettBei(30, 20)) === '', texte(await page.werte()));
+    pruefe('U4 Ein Baum gesetzt und an eine andere Stelle gezogen', (await page.etikettBei(34, 24)) === 'Ø 6 m' && (await page.etikettBei(30, 20)) === '', texte(await page.werte()));
     await zurueck(page);
-    pruefe('U4 „Rückgängig“ nimmt zuerst nur das Verschieben zurück: Der Baum steht wieder, wo er gesetzt wurde', (await page.etikettBei(30, 20)) === '⌀ 6 m' && (await page.etikettBei(34, 24)) === '' && (await page.werte()).length === 2, texte(await page.werte()));
+    pruefe('U4 „Rückgängig“ nimmt zuerst nur das Verschieben zurück: Der Baum steht wieder, wo er gesetzt wurde', (await page.etikettBei(30, 20)) === 'Ø 6 m' && (await page.etikettBei(34, 24)) === '' && (await page.werte()).length === 2, texte(await page.werte()));
     await zurueck(page);
     pruefe('U4 … beim zweiten Mal das Setzen: Der Baum ist weg, die Terrasse bleibt', (await page.werte()).length === 1 && (await page.garten()).objekte.length === 1 && (await page.garten()).objekte[0].typ === 'terrasse');
     await vor(page); await vor(page);
-    pruefe('U4 Zweimal „Wiederholen“: Der Baum steht wieder an der Stelle, an die er gezogen wurde', (await page.etikettBei(34, 24)) === '⌀ 6 m' && (await page.werte()).length === 2 && (await page.verlauf()) === 'an/aus', texte(await page.werte()));
+    pruefe('U4 Zweimal „Wiederholen“: Der Baum steht wieder an der Stelle, an die er gezogen wurde', (await page.etikettBei(34, 24)) === 'Ø 6 m' && (await page.werte()).length === 2 && (await page.verlauf()) === 'an/aus', texte(await page.werte()));
 
     // ---- ein ausgewähltes Objekt bleibt beim Zurücknehmen ausgewählt ----
     await page.tippeMeter(34, 24); await page.waitForTimeout(350); // den Baum auswählen
@@ -677,11 +677,11 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const gross = await page.etikettBei(34, 24);
     await zurueck(page);
     const griffeDanach = await page.griffe();
-    pruefe('U5 Den Baum größer gezogen (⌀ 10 m) und zurückgenommen: wieder ⌀ 6 m – er bleibt ausgewählt, die Griffe sitzen an der kleinen Krone', etwa(kommazahl(gross), 10, 0.25) && (await page.etikettBei(34, 24)) === '⌀ 6 m' && griffeDanach.length === 2 && Math.abs(griffeDanach.find((g) => g.radius).x - rand.x) <= 2 && (await page.sichtbar('#ed-delete')), `${gross} -> ${await page.etikettBei(34, 24)}, ${griffeDanach.length} Griffe`);
+    pruefe('U5 Den Baum größer gezogen (Ø 10 m) und zurückgenommen: wieder Ø 6 m – er bleibt ausgewählt, die Griffe sitzen an der kleinen Krone', etwa(kommazahl(gross), 10, 0.25) && (await page.etikettBei(34, 24)) === 'Ø 6 m' && griffeDanach.length === 2 && Math.abs(griffeDanach.find((g) => g.radius).x - rand.x) <= 2 && (await page.sichtbar('#ed-delete')), `${gross} -> ${await page.etikettBei(34, 24)}, ${griffeDanach.length} Griffe`);
     // Der zurückgeholte Baum lässt sich weiter bearbeiten (die Griffe gehören zum Baum von jetzt).
     const rand2 = griffeDanach.find((g) => g.radius);
     await page.ziehe([rand2.x, rand2.y], [rand2.x + page.pxJeMeter, rand2.y]); // 1 m größer
-    pruefe('U5 … und lässt sich gleich weiter bearbeiten (⌀ 8 m, gespeichert)', etwa(kommazahl(await page.etikettBei(34, 24)), 8, 0.25) && etwa((await page.garten()).objekte.find((o) => o.typ === 'baum').radius, 4, 0.1), await page.etikettBei(34, 24));
+    pruefe('U5 … und lässt sich gleich weiter bearbeiten (Ø 8 m, gespeichert)', etwa(kommazahl(await page.etikettBei(34, 24)), 8, 0.25) && etwa((await page.garten()).objekte.find((o) => o.typ === 'baum').radius, 4, 0.1), await page.etikettBei(34, 24));
     pruefe('U5 Nach einer neuen Änderung gibt es nichts mehr zu wiederholen', (await page.verlauf()) === 'an/aus', await page.verlauf());
     await fertig(page);
 
@@ -750,9 +750,9 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await fertig(page);
     pruefe('U2 Handy: zwei Bäume gesetzt', (await page.werte()).length === 2 && (await page.verlauf()) === 'an/aus', texte(await page.werte()));
     await zurueck(page);
-    pruefe('U2 Handy: Ein Tipp auf „Rückgängig“ nimmt den zweiten Baum zurück', (await page.werte()).length === 1 && (await page.etikettBei(12, 15)) === '⌀ 6 m' && (await page.hinweis()) === HINWEIS_ZURUECK && (await page.verlauf()) === 'an/an', texte(await page.werte()));
+    pruefe('U2 Handy: Ein Tipp auf „Rückgängig“ nimmt den zweiten Baum zurück', (await page.werte()).length === 1 && (await page.etikettBei(12, 15)) === 'Ø 6 m' && (await page.hinweis()) === HINWEIS_ZURUECK && (await page.verlauf()) === 'an/an', texte(await page.werte()));
     await vor(page);
-    pruefe('U2 Handy: „Wiederholen“ bringt ihn zurück', (await page.werte()).length === 2 && (await page.etikettBei(28, 15)) === '⌀ 6 m' && (await page.garten()).objekte.length === 2);
+    pruefe('U2 Handy: „Wiederholen“ bringt ihn zurück', (await page.werte()).length === 2 && (await page.etikettBei(28, 15)) === 'Ø 6 m' && (await page.garten()).objekte.length === 2);
     await page.screenshot({ path: 'z2-handy-rueckgaengig.png' });
   });
 
@@ -764,24 +764,24 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippe('.chip[data-typ="baum"]'); await page.waitForTimeout(150);
     for (const [x, y] of [[5, 25], [12, 25], [19, 25]]) { await page.tippeMeter(x, y); await page.waitForTimeout(300); }
     const drei = [await page.etikettBei(5, 25), await page.etikettBei(12, 25), await page.etikettBei(19, 25)];
-    pruefe('B1 „Baum“ gewählt und dreimal auf die Karte getippt: drei Bäume (je ⌀ 6 m) – das Werkzeug bleibt gewählt', drei.every((t) => t === '⌀ 6 m') && (await page.garten()).objekte.length === 3 && (await page.chip()) === 'baum', `${drei.join(' | ')} · Werkzeug: ${await page.chip()}`);
+    pruefe('B1 „Baum“ gewählt und dreimal auf die Karte getippt: drei Bäume (je Ø 6 m) – das Werkzeug bleibt gewählt', drei.every((t) => t === 'Ø 6 m') && (await page.garten()).objekte.length === 3 && (await page.chip()) === 'baum', `${drei.join(' | ')} · Werkzeug: ${await page.chip()}`);
     const pille = await page.pille(); const [bx, by] = page.px(19, 25);
-    pruefe('B1 … der zuletzt gesetzte Baum ist ausgewählt (Griff mit Durchmesser, Griff am Rand); die Leiste bietet „Fertig“ und „Löschen“ und sagt, wie es weitergeht', !!pille && pille.text === '⌀ 6 m' && Math.abs(pille.x - bx) <= 3 && Math.abs(pille.y - by) <= 3 && (await page.griffe()).length === 2 && (await page.knopf('#ed-confirm')).da && (await page.knopf('#ed-delete')).da && !(await page.knopf('#ed-cancel')).da && (await page.hinweis()) === HINWEIS_BAEUME, `„${await page.hinweis()}“`);
+    pruefe('B1 … der zuletzt gesetzte Baum ist ausgewählt (Griff mit Durchmesser, Griff am Rand); die Leiste bietet „Fertig“ und „Löschen“ und sagt, wie es weitergeht', !!pille && pille.text === 'Ø 6 m' && Math.abs(pille.x - bx) <= 3 && Math.abs(pille.y - by) <= 3 && (await page.griffe()).length === 2 && (await page.knopf('#ed-confirm')).da && (await page.knopf('#ed-delete')).da && !(await page.knopf('#ed-cancel')).da && (await page.hinweis()) === HINWEIS_BAEUME, `„${await page.hinweis()}“`);
 
     // ---- der nächste Baum wird so groß wie der letzte ----
     const rand = (await page.griffe()).find((g) => g.radius);
-    await page.ziehe([rand.x, rand.y], [rand.x + page.pxJeMeter, rand.y]); // 1 m größer: ⌀ 8 m
+    await page.ziehe([rand.x, rand.y], [rand.x + page.pxJeMeter, rand.y]); // 1 m größer: Ø 8 m
     const gezogen = await page.etikettBei(19, 25);
     await page.tippeMeter(27, 25); await page.waitForTimeout(300);
     const naechster = await page.etikettBei(27, 25);
     // (Gezogen wird mit der Maus auf ganze Bildpunkte genau – siehe U5.)
-    pruefe('B2 Den letzten Baum größer gezogen (⌀ 8 m): Der nächste Tipp setzt einen gleich großen Baum', etwa(kommazahl(gezogen), 8, 0.25) && naechster === gezogen && (await page.garten()).objekte.length === 4, `${gezogen} -> ${naechster}`);
+    pruefe('B2 Den letzten Baum größer gezogen (Ø 8 m): Der nächste Tipp setzt einen gleich großen Baum', etwa(kommazahl(gezogen), 8, 0.25) && naechster === gezogen && (await page.garten()).objekte.length === 4, `${gezogen} -> ${naechster}`);
 
     // ---- „Löschen“ beim Setzen ----
     await page.tippe('#ed-delete'); await page.waitForTimeout(300);
     pruefe('B3 „Löschen“ entfernt nur den eben gesetzten Baum – das Werkzeug bleibt gewählt, die Leiste bietet wieder „Abbrechen“', (await page.garten()).objekte.length === 3 && (await page.etikettBei(27, 25)) === '' && (await page.chip()) === 'baum' && (await page.hinweis()) === HINWEIS_BAUM_SETZEN && (await page.knopf('#ed-cancel')).da && !(await page.knopf('#ed-confirm')).da && !(await page.knopf('#ed-delete')).da, `${(await page.garten()).objekte.length} Bäume · „${await page.hinweis()}“`);
     await page.tippeMeter(27, 25); await page.waitForTimeout(300);
-    pruefe('B3 … und der nächste Baum wird wieder ⌀ 8 m groß', (await page.etikettBei(27, 25)) === gezogen, await page.etikettBei(27, 25));
+    pruefe('B3 … und der nächste Baum wird wieder Ø 8 m groß', (await page.etikettBei(27, 25)) === gezogen, await page.etikettBei(27, 25));
 
     // ---- „Fertig“ beendet das Setzen ----
     await fertig(page);
@@ -807,13 +807,13 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const wieder = await page.etikettBei(5, 15);
     await page.tippeMeter(14, 15); await page.waitForTimeout(300);
     const naechster7 = await page.etikettBei(14, 15);
-    pruefe('B7 Einen eben gesetzten Baum (⌀ 8 m) größer gezogen (⌀ 10 m), dann „Rückgängig“: Er ist wieder so groß wie vorher – und der nächste Baum auch (nicht ⌀ 10 m)', vorher === gezogen && etwa(kommazahl(groesser), 10, 0.25) && wieder === vorher && naechster7 === vorher && (await page.chip()) === 'baum', `${vorher} -> ${groesser} -> ${wieder}, nächster: ${naechster7}`);
+    pruefe('B7 Einen eben gesetzten Baum (Ø 8 m) größer gezogen (Ø 10 m), dann „Rückgängig“: Er ist wieder so groß wie vorher – und der nächste Baum auch (nicht Ø 10 m)', vorher === gezogen && etwa(kommazahl(groesser), 10, 0.25) && wieder === vorher && naechster7 === vorher && (await page.chip()) === 'baum', `${vorher} -> ${groesser} -> ${wieder}, nächster: ${naechster7}`);
 
     // ---- Bäume in einer engen Reihe ----
     // Jeder Tipp setzt einen Baum – auch einer, der auf einen Griff des eben
     // gesetzten Baums fällt: Bei 4 m Abstand trifft er genau den Griff an
     // dessen Rand (der steht so weit rechts vom Stamm, wie der Baum breit ist:
-    // 4 m bei ⌀ 8 m). Was jeweils unter dem Mauszeiger liegt, wird mitgeprüft.
+    // 4 m bei Ø 8 m). Was jeweils unter dem Mauszeiger liegt, wird mitgeprüft.
     const unterDemZeiger = (x, y) => { const [px, py] = page.px(x, y); return page.evaluate(([a, b]) => { const e = document.elementFromPoint(a, b); return e && e.closest('.ed-griff--etikett') ? 'Etikett' : e && e.closest('.ed-griff--radius') ? 'Rand' : 'Karte'; }, [px, py]); };
     const vorReihen = (await page.garten()).objekte.length;
     const getroffen4 = [];
@@ -1099,7 +1099,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippeMeter(30, 22); await page.waitForTimeout(300); // den Baum auswählen
     const eb = await page.eigenschaften();
     await page.click('#ed-name'); await page.keyboard.type('Apfelbaum'); await page.keyboard.press('Enter'); await page.waitForTimeout(250);
-    pruefe('N7 Ein Baum: Zur Wahl stehen als Typ nur Baum und Nachbarbaum (gewählt „Baum“) und der Name („z. B. Apfelbaum“) – auf dem Etikett steht er vor dem Durchmesser (beim Setzen ist die Zeile nicht da)', !beimSetzen && eb.da && eb.typDa && eb.typ === 'baum' && JSON.stringify(eb.optionen) === '["baum","nachbarbaum"]' && eb.platzhalter === 'z. B. Apfelbaum' && (await page.pille()).text === 'Apfelbaum · ⌀ 6 m' && (await page.garten()).objekte.find((o) => o.typ === 'baum').name === 'Apfelbaum', JSON.stringify(eb));
+    pruefe('N7 Ein Baum: Zur Wahl stehen als Typ nur Baum und Nachbarbaum (gewählt „Baum“) und der Name („z. B. Apfelbaum“) – auf dem Etikett steht er vor dem Durchmesser (beim Setzen ist die Zeile nicht da)', !beimSetzen && eb.da && eb.typDa && eb.typ === 'baum' && JSON.stringify(eb.optionen) === '["baum","nachbarbaum"]' && eb.platzhalter === 'z. B. Apfelbaum' && (await page.pille()).text === 'Apfelbaum · Ø 6 m' && (await page.garten()).objekte.find((o) => o.typ === 'baum').name === 'Apfelbaum', JSON.stringify(eb));
 
     // ---- der Rest-Rasen behält seinen Namen ----
     await fertig(page);
@@ -1423,7 +1423,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const k1 = { knappInnen: await waehlt(10, 12, 2), innen: await waehlt(10, 12, 7), aussen: await waehlt(10, 12, -7) };
     pruefe('K1 Ein Zaun an der Kante der Terrasse: Ein Tipp fast genau auf ihn wählt ihn; 7 Bildpunkte daneben in der Terrasse die Terrasse, 7 Bildpunkte außerhalb den Zaun', /^Zaun · 10(,\d)? m$|^Zaun · 9,9 m$/.test(zaunText) && k1.knappInnen === zaunText && k1.innen === terrasseText && k1.aussen === zaunText, JSON.stringify(k1));
     const k2 = { genau: await waehlt(23, 20, -2), daneben: await waehlt(23, 20, -9) };
-    pruefe('K2 Eine Hecke mitten durch einen Baum: Ein Tipp fast genau auf sie wählt sie; 9 Bildpunkte daneben (in der Krone) den Baum', heckeText.startsWith('Hecke · ') && k2.genau === heckeText && k2.daneben === '⌀ 6 m', JSON.stringify(k2));
+    pruefe('K2 Eine Hecke mitten durch einen Baum: Ein Tipp fast genau auf sie wählt sie; 9 Bildpunkte daneben (in der Krone) den Baum', heckeText.startsWith('Hecke · ') && k2.genau === heckeText && k2.daneben === 'Ø 6 m', JSON.stringify(k2));
     await page.screenshot({ path: 'z11-formen-auswahl.png' });
 
     // ---- ein Zaun als „L“, dessen Mitte genau an der Ecke liegt ----
@@ -2395,7 +2395,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       const baumBei = mitteVon(await gespeichert('baum'));
       const [bx, by] = page.px(baumBei[0], baumBei[1]); const rBaum = 1.5 * page.pxJeMeter;
       pruefe(`A${nr - 22} ${name}: Ein Baum „${NAME_NUSSBAUM}“ – sein Etikett liegt ganz im Bild; am Etikett hinunter bis auf die Höhe der runden Knöpfe gezogen, liegt es auch danach ganz im Bild und nicht unter „Rückgängig“ (am kleinsten Handy höchstens mit seinem Ende): Es lässt sich anfassen, steht auf der Höhe des Baums und auf ihm`,
-        b0.verdeckt.length === 0 && imBild(b0) && baumBei[1] < baumVor[1] - 5 && b1.text.startsWith(kurz(NAME_NUSSBAUM) + ' · ⌀ ') && genugFrei(b1) && etwa(b1.y, by, 2) && b1.l < bx + rBaum && b1.r > bx - rBaum,
+        b0.verdeckt.length === 0 && imBild(b0) && baumBei[1] < baumVor[1] - 5 && b1.text.startsWith(kurz(NAME_NUSSBAUM) + ' · Ø ') && genugFrei(b1) && etwa(b1.y, by, 2) && b1.l < bx + rBaum && b1.r > bx - rBaum,
         `Baum ${baumVor.map((v) => v.toFixed(1)).join('|')} -> ${baumBei.map((v) => v.toFixed(1)).join('|')} m (im Bild ${Math.round(bx)}|${Math.round(by)}) · „${b1.text}“ bei ${Math.round(b1.l)}–${Math.round(b1.r)} × ${Math.round(b1.y)}${b1.verdeckt.length ? ` – die letzten ${Math.round(b1.abRechts)} Bildpunkte unter: ` + b1.verdeckt.slice(0, 3).join(', ') : ''}${b0.verdeckt.length ? ' · vorher verdeckt: ' + b0.verdeckt.slice(0, 3).join(', ') : ''} · vorher bei ${Math.round(b0.l)}–${Math.round(b0.r)} (Bild ${b0.bildBreite} breit)`);
       // Noch einmal am Etikett ziehen (es steht jetzt womöglich neben der
       // Mitte des Baums): Der Baum wandert genau so weit wie der Finger – er
@@ -4219,10 +4219,10 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   // Zeile „Typ“ wird aus einem Baum ein Nachbarbaum und umgekehrt.
   // =======================================================================
   const kreisObjekt = (id, typ, x, y, radius, mehr = {}) => ({ id, typ, art: 'kreis', center: lngLat([x, y]), radius, ...mehr });
-  // Teil 64 (Desktop): Zwei große Bäume (⌀ 8 m) nebeneinander – links ein
+  // Teil 64 (Desktop): Zwei große Bäume (Ø 8 m) nebeneinander – links ein
   // eigener, rechts ein Nachbarbaum, beide frei. Oben ein kleiner eigener
-  // Baum (⌀ 4 m) und 4,5 m daneben ein kleiner Nachbarbaum: Mit Typ
-  // („Nachbarbaum · ⌀ 4 m“) überdeckte sein Etikett das des Baums, nur mit
+  // Baum (Ø 4 m) und 4,5 m daneben ein kleiner Nachbarbaum: Mit Typ
+  // („Nachbarbaum · Ø 4 m“) überdeckte sein Etikett das des Baums, nur mit
   // der Zahl nicht. Unten rechts ein Nachbarbaum mit Namen („Walnuss“).
   // (Ein Garten im Format 5 – erst das kennt den Nachbarbaum.)
   const nachbarGarten = () => garten([
@@ -4293,10 +4293,10 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     // ---- Etiketten: mit Typ, wo Platz ist ----
     let e = await page.werteRahmen();
     const nb1 = { massstab: massstab.toFixed(2), eigen: await page.etikettBei(10, 15), nachbar: await page.etikettBei(30, 15), klein: await page.etikettBei(17, 25), nachbarKlein: await page.etikettBei(21.5, 25), regel: gegenTypRegel(e), ueberdeckt: ueberdeckungen(e) };
-    const kleinGekuerzt = e.find((x) => x.mitTyp === 'Nachbarbaum · ⌀ 4 m');
-    pruefe('NB1 Etiketten: Der frei stehende Nachbarbaum nennt seinen Typ („Nachbarbaum · ⌀ 8 m“), der eigene Baum nur den Durchmesser („⌀ 8 m“) – der kleine Nachbarbaum neben dem kleinen Baum nur die Zahl („⌀ 4 m“): mit Typ überdeckte sein Etikett das des Baums. Jedes Etikett so, wie die Regel es verlangt; nichts überdeckt sich', e.length === 5 && nb1.eigen === '⌀ 8 m' && nb1.nachbar === 'Nachbarbaum · ⌀ 8 m' && nb1.klein === '⌀ 4 m' && nb1.nachbarKlein === '⌀ 4 m' && !!kleinGekuerzt && kleinGekuerzt.text === '⌀ 4 m' && kleinGekuerzt.nurZahl === '⌀ 4 m' && nb1.regel.length === 0 && nb1.ueberdeckt.length === 0, JSON.stringify(nb1));
+    const kleinGekuerzt = e.find((x) => x.mitTyp === 'Nachbarbaum · Ø 4 m');
+    pruefe('NB1 Etiketten: Der frei stehende Nachbarbaum nennt seinen Typ („Nachbarbaum · Ø 8 m“), der eigene Baum nur den Durchmesser („Ø 8 m“) – der kleine Nachbarbaum neben dem kleinen Baum nur die Zahl („Ø 4 m“): mit Typ überdeckte sein Etikett das des Baums. Jedes Etikett so, wie die Regel es verlangt; nichts überdeckt sich', e.length === 5 && nb1.eigen === 'Ø 8 m' && nb1.nachbar === 'Nachbarbaum · Ø 8 m' && nb1.klein === 'Ø 4 m' && nb1.nachbarKlein === 'Ø 4 m' && !!kleinGekuerzt && kleinGekuerzt.text === 'Ø 4 m' && kleinGekuerzt.nurZahl === 'Ø 4 m' && nb1.regel.length === 0 && nb1.ueberdeckt.length === 0, JSON.stringify(nb1));
     const walnuss = e.find((x) => x.text.startsWith('Walnuss'));
-    pruefe('NB2 … ein Nachbarbaum mit Namen zeigt immer „Name · Durchmesser“ („Walnuss · ⌀ 6 m“) – sein Etikett wird nie gekürzt (kein Text mit Typ oder nur mit der Zahl dahinter)', (await page.etikettBei(35, 5)) === 'Walnuss · ⌀ 6 m' && !!walnuss && !walnuss.mitTyp && !walnuss.nurZahl, JSON.stringify(walnuss));
+    pruefe('NB2 … ein Nachbarbaum mit Namen zeigt immer „Name · Durchmesser“ („Walnuss · Ø 6 m“) – sein Etikett wird nie gekürzt (kein Text mit Typ oder nur mit der Zahl dahinter)', (await page.etikettBei(35, 5)) === 'Walnuss · Ø 6 m' && !!walnuss && !walnuss.mitTyp && !walnuss.nurZahl, JSON.stringify(walnuss));
 
     // ---- Flächenbilanz und Reihe der Typen ----
     pruefe('NB3 Die Flächenbilanz zählt eigene Bäume und Nachbarbäume getrennt: „2 Bäume · 3 beim Nachbarn“', (await page.bilanz()).zusatz === '2 Bäume · 3 beim Nachbarn', (await page.bilanz()).zusatz);
@@ -4315,24 +4315,24 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     // ---- Baum ↔ Nachbarbaum in der Zeile „Typ“ ----
     await page.tippeMeter(10, 17.5); await page.waitForTimeout(400); // den eigenen Baum antippen
     const ei = await page.eigenschaften();
-    pruefe('NB7 Den eigenen Baum angetippt: In der Zeile „Typ“ stehen Baum und Nachbarbaum zur Wahl (gewählt „Baum“), daneben der Name („z. B. Apfelbaum“); die Pille heißt „⌀ 8 m“', ei.da && ei.typDa && ei.typ === 'baum' && JSON.stringify(ei.optionen) === '["baum","nachbarbaum"]' && ei.platzhalter === 'z. B. Apfelbaum' && ((await page.pille()) || {}).text === '⌀ 8 m', JSON.stringify(ei));
+    pruefe('NB7 Den eigenen Baum angetippt: In der Zeile „Typ“ stehen Baum und Nachbarbaum zur Wahl (gewählt „Baum“), daneben der Name („z. B. Apfelbaum“); die Pille heißt „Ø 8 m“', ei.da && ei.typDa && ei.typ === 'baum' && JSON.stringify(ei.optionen) === '["baum","nachbarbaum"]' && ei.platzhalter === 'z. B. Apfelbaum' && ((await page.pille()) || {}).text === 'Ø 8 m', JSON.stringify(ei));
     await page.selectOption('#ed-typ', 'nachbarbaum'); await page.waitForTimeout(400);
     // Liegt der Rand-Griff über der (jetzt breiteren) Pille – lässt er sich
     // also noch greifen?
     const randOben = () => page.evaluate(() => { const g = document.querySelector('.ed-griff--radius'); if (!g || !g.getClientRects().length) return 'fehlt'; const r = g.getBoundingClientRect(); const oben = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return oben === g || g.contains(oben); });
     const pilleBreite = ((await page.pille()) || {}).r - ((await page.pille()) || {}).l;
     const nb8 = { typ: await typVon('baum-eigen'), auswahl: (await page.eigenschaften()).typ, pille: ((await page.pille()) || {}).text, pilleBreite: Math.round(pilleBreite), radiusPx: Math.round(4 * page.pxJeMeter), bilanz: (await page.bilanz()).zusatz, verlauf: await page.verlauf(), randOben: await randOben() };
-    pruefe('NB8 Auf „Nachbarbaum“ umgestellt: gespeichert als Nachbarbaum, die Pille heißt „Nachbarbaum · ⌀ 8 m“, die Bilanz zählt „1 Baum · 4 beim Nachbarn“, „Rückgängig“ ist bedienbar – und der Rand-Griff liegt über der Pille, die jetzt über den Rand des Baums reicht (er bleibt greifbar)', nb8.typ === 'nachbarbaum' && nb8.auswahl === 'nachbarbaum' && nb8.pille === 'Nachbarbaum · ⌀ 8 m' && nb8.bilanz === '1 Baum · 4 beim Nachbarn' && nb8.verlauf === 'an/aus' && nb8.randOben === true && nb8.pilleBreite / 2 > nb8.radiusPx, JSON.stringify(nb8));
+    pruefe('NB8 Auf „Nachbarbaum“ umgestellt: gespeichert als Nachbarbaum, die Pille heißt „Nachbarbaum · Ø 8 m“, die Bilanz zählt „1 Baum · 4 beim Nachbarn“, „Rückgängig“ ist bedienbar – und der Rand-Griff liegt über der Pille, die jetzt über den Rand des Baums reicht (er bleibt greifbar)', nb8.typ === 'nachbarbaum' && nb8.auswahl === 'nachbarbaum' && nb8.pille === 'Nachbarbaum · Ø 8 m' && nb8.bilanz === '1 Baum · 4 beim Nachbarn' && nb8.verlauf === 'an/aus' && nb8.randOben === true && nb8.pilleBreite / 2 > nb8.radiusPx, JSON.stringify(nb8));
     await zurueck(page);
     const nb9 = { typ: await typVon('baum-eigen'), auswahl: (await page.eigenschaften()).typ, pille: ((await page.pille()) || {}).text, bilanz: (await page.bilanz()).zusatz, hinweis: await page.hinweis(), verlauf: await page.verlauf() };
-    pruefe('NB9 „Rückgängig“ (der Baum bleibt ausgewählt): wieder ein Baum – gespeichert, in der Zeile „Typ“, auf der Pille („⌀ 8 m“) und in der Bilanz („2 Bäume · 3 beim Nachbarn“)', nb9.typ === 'baum' && nb9.auswahl === 'baum' && nb9.pille === '⌀ 8 m' && nb9.bilanz === '2 Bäume · 3 beim Nachbarn' && nb9.hinweis === HINWEIS_ZURUECK && nb9.verlauf === 'aus/an', JSON.stringify(nb9));
+    pruefe('NB9 „Rückgängig“ (der Baum bleibt ausgewählt): wieder ein Baum – gespeichert, in der Zeile „Typ“, auf der Pille („Ø 8 m“) und in der Bilanz („2 Bäume · 3 beim Nachbarn“)', nb9.typ === 'baum' && nb9.auswahl === 'baum' && nb9.pille === 'Ø 8 m' && nb9.bilanz === '2 Bäume · 3 beim Nachbarn' && nb9.hinweis === HINWEIS_ZURUECK && nb9.verlauf === 'aus/an', JSON.stringify(nb9));
     await vor(page);
     const nb10 = { typ: await typVon('baum-eigen'), auswahl: (await page.eigenschaften()).typ, pille: ((await page.pille()) || {}).text, bilanz: (await page.bilanz()).zusatz, hinweis: await page.hinweis() };
-    pruefe('NB10 „Wiederholen“: wieder ein Nachbarbaum (gespeichert, Zeile „Typ“, Pille „Nachbarbaum · ⌀ 8 m“, Bilanz „1 Baum · 4 beim Nachbarn“)', nb10.typ === 'nachbarbaum' && nb10.auswahl === 'nachbarbaum' && nb10.pille === 'Nachbarbaum · ⌀ 8 m' && nb10.bilanz === '1 Baum · 4 beim Nachbarn' && nb10.hinweis === HINWEIS_WIEDER, JSON.stringify(nb10));
+    pruefe('NB10 „Wiederholen“: wieder ein Nachbarbaum (gespeichert, Zeile „Typ“, Pille „Nachbarbaum · Ø 8 m“, Bilanz „1 Baum · 4 beim Nachbarn“)', nb10.typ === 'nachbarbaum' && nb10.auswahl === 'nachbarbaum' && nb10.pille === 'Nachbarbaum · Ø 8 m' && nb10.bilanz === '1 Baum · 4 beim Nachbarn' && nb10.hinweis === HINWEIS_WIEDER, JSON.stringify(nb10));
     await fertig(page); await page.waitForTimeout(200);
     bild = await zeichnungVon(page, KREISE, FREI);
     [eigen] = bild.kreise;
-    pruefe('NB11 … nach „Fertig“ ist er hell und gestrichelt gezeichnet wie der Nachbarbaum daneben; sein Etikett nennt den Typ („Nachbarbaum · ⌀ 8 m“)', nahe(eigen.fuellung, halbAuf(FARBE_NACHBARBAUM, bild.hintergrund)) && eigen.wechsel >= 20 && eigen.dunkel >= 0.3 && eigen.dunkel <= 0.85 && (await page.etikettBei(10, 15)) === 'Nachbarbaum · ⌀ 8 m', JSON.stringify(eigen));
+    pruefe('NB11 … nach „Fertig“ ist er hell und gestrichelt gezeichnet wie der Nachbarbaum daneben; sein Etikett nennt den Typ („Nachbarbaum · Ø 8 m“)', nahe(eigen.fuellung, halbAuf(FARBE_NACHBARBAUM, bild.hintergrund)) && eigen.wechsel >= 20 && eigen.dunkel >= 0.3 && eigen.dunkel <= 0.85 && (await page.etikettBei(10, 15)) === 'Nachbarbaum · Ø 8 m', JSON.stringify(eigen));
     await page.keyboard.press('Control+z'); await page.waitForTimeout(400);
     bild = await zeichnungVon(page, KREISE, FREI);
     [eigen] = bild.kreise;
@@ -4340,7 +4340,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.keyboard.press('Control+y'); await page.waitForTimeout(400);
     nb12.nachStrgY = await typVon('baum-eigen');
     await page.keyboard.press('Control+z'); await page.waitForTimeout(400);
-    pruefe('NB12 Strg + Z nimmt den Typ ebenso zurück: wieder ein Baum – kräftig gefüllt, mit durchgezogenem Rand, Etikett „⌀ 8 m“, Bilanz „2 Bäume · 3 beim Nachbarn“; Strg + Y macht ihn wieder zum Nachbarbaum', nb12.typ === 'baum' && nb12.bilanz === '2 Bäume · 3 beim Nachbarn' && nb12.etikett === '⌀ 8 m' && nahe(eigen.fuellung, halbAuf(FARBE_BAUM, bild.hintergrund)) && eigen.dunkel >= 0.95 && nb12.nachStrgY === 'nachbarbaum' && (await typVon('baum-eigen')) === 'baum', JSON.stringify(nb12));
+    pruefe('NB12 Strg + Z nimmt den Typ ebenso zurück: wieder ein Baum – kräftig gefüllt, mit durchgezogenem Rand, Etikett „Ø 8 m“, Bilanz „2 Bäume · 3 beim Nachbarn“; Strg + Y macht ihn wieder zum Nachbarbaum', nb12.typ === 'baum' && nb12.bilanz === '2 Bäume · 3 beim Nachbarn' && nb12.etikett === 'Ø 8 m' && nahe(eigen.fuellung, halbAuf(FARBE_BAUM, bild.hintergrund)) && eigen.dunkel >= 0.95 && nb12.nachStrgY === 'nachbarbaum' && (await typVon('baum-eigen')) === 'baum', JSON.stringify(nb12));
 
     // ---- Hineinzoomen: Jetzt ist Platz für den Typ ----
     const [zx, zy] = page.px(19.25, 21);
@@ -4348,13 +4348,13 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.messeGrundstueck();
     e = await page.werteRahmen();
     const nb13 = { massstab: `${massstab.toFixed(2)} -> ${page.pxJeMeter.toFixed(2)}`, nachbarKlein: await page.etikettBei(21.5, 25), klein: await page.etikettBei(17, 25), regel: gegenTypRegel(e), ueberdeckt: ueberdeckungen(e) };
-    pruefe('NB13 Hineingezoomt (Doppelklick) – jetzt ist Platz: Der kleine Nachbarbaum nennt seinen Typ wieder („Nachbarbaum · ⌀ 4 m“), der kleine Baum daneben bleibt „⌀ 4 m“; jedes Etikett wie die Regel es verlangt, nichts überdeckt sich', page.pxJeMeter > massstab * 1.8 && nb13.nachbarKlein === 'Nachbarbaum · ⌀ 4 m' && nb13.klein === '⌀ 4 m' && nb13.regel.length === 0 && nb13.ueberdeckt.length === 0, JSON.stringify(nb13));
+    pruefe('NB13 Hineingezoomt (Doppelklick) – jetzt ist Platz: Der kleine Nachbarbaum nennt seinen Typ wieder („Nachbarbaum · Ø 4 m“), der kleine Baum daneben bleibt „Ø 4 m“; jedes Etikett wie die Regel es verlangt, nichts überdeckt sich', page.pxJeMeter > massstab * 1.8 && nb13.nachbarKlein === 'Nachbarbaum · Ø 4 m' && nb13.klein === 'Ø 4 m' && nb13.regel.length === 0 && nb13.ueberdeckt.length === 0, JSON.stringify(nb13));
     await page.screenshot({ path: 'z64-hineingezoomt.png' });
   });
 
   // Teil 65 (iPhone SE, das kleinste Handy): ein Haus (14 m × 9 m, wie in
-  // den Teilen 57–59), an seiner Ostseite ein kleiner Nachbarbaum (⌀ 5 m),
-  // im Nordosten ein frei stehender (⌀ 6 m). Eigene Bäume gibt es nicht.
+  // den Teilen 57–59), an seiner Ostseite ein kleiner Nachbarbaum (Ø 5 m),
+  // im Nordosten ein frei stehender (Ø 6 m). Eigene Bäume gibt es nicht.
   const nachbarAmHaus = () => garten([
     { id: 'haus', typ: 'haus', art: 'flaeche', coords: rechteckRing(8, 10, 22, 19) },
     kreisObjekt('nb-am-haus', 'nachbarbaum', 26, 14.5, 2.5),
@@ -4365,7 +4365,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const typVon = async (id) => ((await page.garten()).objekte.find((o) => o.id === id) || {}).typ;
     const e = await page.werteRahmen();
     const nb20 = { massstab: page.pxJeMeter.toFixed(2), haus: await page.etikettBei(15, 14.5), amHaus: await page.etikettBei(26, 14.5), frei: await page.etikettBei(31, 25), regel: gegenTypRegel(e), ueberdeckt: ueberdeckungen(e) };
-    pruefe('NB20 iPhone SE: Der frei stehende Nachbarbaum nennt seinen Typ („Nachbarbaum · ⌀ 6 m“); der am Haus zeigt nur die Zahl („⌀ 5 m“), ebenso das Haus („126 m²“) – mit Typ überdeckten sich ihre Etiketten. Jedes Etikett so, wie die Regel es verlangt; nichts überdeckt sich', e.length === 3 && nb20.frei === 'Nachbarbaum · ⌀ 6 m' && nb20.amHaus === '⌀ 5 m' && nb20.haus === '126 m²' && nb20.regel.length === 0 && nb20.ueberdeckt.length === 0, JSON.stringify(nb20));
+    pruefe('NB20 iPhone SE: Der frei stehende Nachbarbaum nennt seinen Typ („Nachbarbaum · Ø 6 m“); der am Haus zeigt nur die Zahl („Ø 5 m“), ebenso das Haus („126 m²“) – mit Typ überdeckten sich ihre Etiketten. Jedes Etikett so, wie die Regel es verlangt; nichts überdeckt sich', e.length === 3 && nb20.frei === 'Nachbarbaum · Ø 6 m' && nb20.amHaus === 'Ø 5 m' && nb20.haus === '126 m²' && nb20.regel.length === 0 && nb20.ueberdeckt.length === 0, JSON.stringify(nb20));
     await page.screenshot({ path: 'z65-etiketten.png' });
 
     // Die Zeile „Typ / Name“: zuerst beim Haus (zum Vergleich: die längste
@@ -4394,7 +4394,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     } else {
       console.log(`(Am iPhone SE passt „${z.laengste}“ ganz in die Typ-Auswahl: braucht ${z.braucht} Bildpunkte, hat ${z.typ.b}.)`);
     }
-    pruefe('NB22 … die Pille trägt den vollen Text („Nachbarbaum · ⌀ 5 m“) – auch wenn das Etikett auf der Karte nur die Zahl zeigte – und steht ganz im Bild, nicht unter Leiste, runden Knöpfen oder Flächenbilanz', ((await page.pille()) || {}).text === 'Nachbarbaum · ⌀ 5 m' && (await page.wasVerdeckt(await page.pille())).length === 0, JSON.stringify({ pille: await page.pille(), verdeckt: await page.wasVerdeckt(await page.pille()) }));
+    pruefe('NB22 … die Pille trägt den vollen Text („Nachbarbaum · Ø 5 m“) – auch wenn das Etikett auf der Karte nur die Zahl zeigte – und steht ganz im Bild, nicht unter Leiste, runden Knöpfen oder Flächenbilanz', ((await page.pille()) || {}).text === 'Nachbarbaum · Ø 5 m' && (await page.wasVerdeckt(await page.pille())).length === 0, JSON.stringify({ pille: await page.pille(), verdeckt: await page.wasVerdeckt(await page.pille()) }));
 
     // Die Flächenbilanz aufklappen (ein Tipp auf ihren Kopf): Die Zeile unter
     // der Liste zählt die Bäume – hier gibt es nur Nachbarbäume.
@@ -4413,7 +4413,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const nb24 = { typ: await typVon('nb-am-haus'), pille: ((await page.pille()) || {}).text, zeile: b2 };
     await zurueck(page);
     nb24.zurueck = { typ: await typVon('nb-am-haus'), zeile: (await baumZeile()).text };
-    pruefe('NB24 … auf „Baum“ umgestellt: „1 Baum · 1 beim Nachbarn“ (zu sehen, nicht abgeschnitten), die Pille „⌀ 5 m“; „Rückgängig“ macht ihn wieder zum Nachbarbaum („2 Nachbarbäume“)', nb24.typ === 'baum' && nb24.pille === '⌀ 5 m' && b2.text === '1 Baum · 1 beim Nachbarn' && b2.zuSehen && b2.ganz && nb24.zurueck.typ === 'nachbarbaum' && nb24.zurueck.zeile === '2 Nachbarbäume', JSON.stringify(nb24));
+    pruefe('NB24 … auf „Baum“ umgestellt: „1 Baum · 1 beim Nachbarn“ (zu sehen, nicht abgeschnitten), die Pille „Ø 5 m“; „Rückgängig“ macht ihn wieder zum Nachbarbaum („2 Nachbarbäume“)', nb24.typ === 'baum' && nb24.pille === 'Ø 5 m' && b2.text === '1 Baum · 1 beim Nachbarn' && b2.zuSehen && b2.ganz && nb24.zurueck.typ === 'nachbarbaum' && nb24.zurueck.zeile === '2 Nachbarbäume', JSON.stringify(nb24));
     await page.screenshot({ path: 'z65-bilanz-aufgeklappt.png' });
   });
 

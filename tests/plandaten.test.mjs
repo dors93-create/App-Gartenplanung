@@ -456,7 +456,11 @@ abschnitt("P13 Beschriftung wie im Editor");
   // es, dass er keine eigenen Kopien mehr hat.)
   const editorText = readFileSync(new URL("../src/editor.js", import.meta.url), "utf8");
   if (/from\s+["']\.\/beschriftung\.js["']/.test(editorText)) {
-    pruefe("der Editor benutzt beschriftung.js und hat keine eigenen Kopien mehr", !/const kurzName = |const fMeter = |const fQm = /.test(editorText));
+    pruefe("der Editor benutzt beschriftung.js und hat keine eigenen Kopien mehr (ETIKETT_NAME_MAX, ganzeZeichen, kurzName, fMeter, fQm)", !/const (ETIKETT_NAME_MAX|zeichenZerleger|ganzeZeichen|kurzName|fMeter|fQm) = /.test(editorText));
+    // Frage F3 („Ø“ auch im Editor): Der Editor schreibt den Durchmesser mit
+    // demselben Zeichen wie das Blatt – nie beide gemischt.
+    const dm = pd.STANDARD.durchmesser;
+    pruefe(`der Editor schreibt den Durchmesser mit „${dm}“ wie das Blatt (STANDARD.durchmesser) – „⌀“ steht nirgends mehr in ihm`, editorText.includes(`"${dm} " + fMeter(`) && !editorText.includes("⌀"));
   } else {
     const muster = [
       /const ETIKETT_NAME_MAX = \d+;/,

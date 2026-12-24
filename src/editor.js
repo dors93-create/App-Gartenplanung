@@ -92,6 +92,12 @@ import {
 import { initBilanzKarte } from "./bilanzkarte.js";
 // „Rückgängig“ und „Wiederholen“: merkt sich die Stände des Plans.
 import { neuerVerlauf } from "./verlauf.js";
+// Zahlen und Namen auf den Etiketten: „6,4 m“, „1.234 m²“, ein langer Name
+// gekürzt auf 20 ganze Zeichen („Kräuterspirale am S…“; ein Emoji zählt als
+// ein Zeichen, auch eine Flagge). Dieselben Regeln gelten auf dem Blatt
+// „Plan ansehen“ – darum stehen sie an einer Stelle (beschriftung.js, dort
+// auch ETIKETT_NAME_MAX und ganzeZeichen).
+import { fMeter, fQm, kurzName } from "./beschriftung.js";
 // Längen und Flächen messen – in UTM-Metern, wie das Kataster.
 import {
   abstandMeter,
@@ -295,25 +301,6 @@ const DREH_GROESSE_PX = 30;
 // antippen. (Ein echtes Beet von 10 × 10 cm hätte 0,01 m².)
 const MIN_FLAECHE_QM = 0.01;
 
-// Ein Name auf einem Etikett wird nach so vielen Zeichen gekürzt („…“) –
-// sonst verdeckte ein langer Name ein Stück der Karte. Ganz steht er im
-// Namensfeld.
-const ETIKETT_NAME_MAX = 20;
-
-// Ein Text in ganzen Zeichen – so, wie man sie sieht: Auch ein Emoji aus
-// mehreren Teilen ist EIN Zeichen, etwa eine Flagge (🇩🇪), ein Gärtner (👨‍🌾)
-// oder ein Daumen mit Hautfarbe (👍🏽). Das kann „Intl.Segmenter“, den alle
-// heutigen Browser kennen. Ein sehr alter Browser zählt wenigstens einfache
-// Emojis wie 🍓 richtig („Array.from“).
-const zeichenZerleger =
-  typeof Intl !== "undefined" && Intl.Segmenter
-    ? new Intl.Segmenter("de", { granularity: "grapheme" })
-    : null;
-const ganzeZeichen = (text) =>
-  zeichenZerleger
-    ? Array.from(zeichenZerleger.segment(text), (teil) => teil.segment)
-    : Array.from(text);
-
 // Wird das Gerät vor allem mit dem Finger bedient (Handy, Tablet)? Das meldet
 // der Browser als „pointer: coarse“ (grober Zeiger); am Rechner mit Maus ist
 // er „fine“ (fein).
@@ -401,11 +388,6 @@ const SCHILD_ABSTAND_PX = 4;
 
 // Alle Arten von Griffen (Ecken und Verschieben, Zwischenpunkte, Drehen).
 const GRIFFE = ".ed-griff, .ed-zwischen, .ed-dreh";
-
-// Zahlen hübsch auf Deutsch.
-const fMeter = (w) =>
-  w.toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " m";
-const fQm = (w) => Math.round(w).toLocaleString("de-DE") + " m²";
 
 // -------------------------------------------------------------------------
 // Hauptfunktion: richtet den Editor ein.
@@ -1981,15 +1963,9 @@ export function initEditor(map, optionen = {}) {
   // Der Name eines Typs (ein unbekannter Typ aus einer fremden Datei: sein
   // Kürzel – siehe typName in typen.js).
   const typName = (o) => typNameVon(o.typ);
-  // Der Name eines Objekts, wie er auf dem Etikett steht: höchstens
-  // ETIKETT_NAME_MAX Zeichen, ein längerer endet mit „…“. Gezählt werden
-  // ganze Zeichen (siehe ganzeZeichen) – so wird kein Emoji mittendurch
-  // geschnitten, auch keine Flagge.
-  const kurzName = (name) => {
-    const zeichen = ganzeZeichen(name);
-    if (zeichen.length <= ETIKETT_NAME_MAX) return name;
-    return zeichen.slice(0, ETIKETT_NAME_MAX - 1).join("").trimEnd() + "…";
-  };
+  // (Der Name eines Objekts, wie er auf dem Etikett steht – höchstens 20
+  // ganze Zeichen, ein längerer endet mit „…“ –, kommt aus kurzName in
+  // beschriftung.js.)
   // Der Text eines Etiketts: der Wert – mit dem Namen davor, wenn das Objekt
   // einen hat (z. B. „Kräuterbeet · 12 m²“).
   const mitName = (o, wert) => (o.name ? `${kurzName(o.name)} · ${wert}` : wert);
@@ -2000,13 +1976,16 @@ export function initEditor(map, optionen = {}) {
   // Grundstücks aussieht. Auch Gebäude (Haus, Garage, Carport …) nennen ihren
   // Typ, wenn sie keinen Namen haben („Garage · 36 m²“): Auf dem Luftbild
   // sehen ihre Farben einander zum Verwechseln ähnlich. Ebenso der
-  // Nachbarbaum („Nachbarbaum · ⌀ 8 m“) – so sieht man auch am Etikett, dass
+  // Nachbarbaum („Nachbarbaum · Ø 8 m“) – so sieht man auch am Etikett, dass
   // er nicht zum eigenen Garten gehört. Das aber nur, solange Platz ist (siehe
   // typNurMitPlatz) – „nurZahl“: der Text ohne den Typ. Mit Namen steht immer
-  // der Name davor („Walnuss · ⌀ 6 m“).
+  // der Name davor („Walnuss · Ø 6 m“).
   function etikettText(o, nurZahl = false) {
     if (o.art === "kreis") {
-      const durchmesser = "⌀ " + fMeter(o.radius * 2);
+      // Der Durchmesser mit „Ø“ – wie auf dem Blatt „Plan ansehen“
+      // (STANDARD.durchmesser in plandaten.js): „Ø“ steht in der Schrift der
+      // App, das eigentliche Durchmesser-Zeichen (U+2300) nicht.
+      const durchmesser = "Ø " + fMeter(o.radius * 2);
       if (!o.name && nenntTyp(o) && !nurZahl) return `${typName(o)} · ${durchmesser}`;
       return mitName(o, durchmesser);
     }
@@ -2142,7 +2121,7 @@ export function initEditor(map, optionen = {}) {
   }
 
   // Gebäude und Nachbarbäume ohne Namen nennen auf ihrem Etikett den Typ
-  // („Garage · 36 m²“, „Nachbarbaum · ⌀ 8 m“, siehe etikettText). Das macht
+  // („Garage · 36 m²“, „Nachbarbaum · Ø 8 m“, siehe etikettText). Das macht
   // das Etikett zwei- bis viermal so breit. Kleine Gebäude stehen aber oft
   // dicht beieinander – die Garage am Haus –, Bäume ebenso, und am Handy
   // lägen ihre langen Etiketten dann übereinander: Das obere verdeckte Typ
