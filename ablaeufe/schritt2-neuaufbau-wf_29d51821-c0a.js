@@ -33,6 +33,9 @@ Regeln (verbindlich):
 - Keine privaten Daten (keine Adressen von Privatleuten, nichts aus anderen Ordnern als genannt).
 - Antworte auf Deutsch, schlicht, mit Belegen (Befehl + Ergebnis).`
 
+const NACHBAU_PFLICHT = `
+Browser-Tests immer mit KATASTER=nachbau starten (und TEST_PORT bzw. eigenem Port aus 5301–5309): Ohne diese Angabe fragt jeder Lauf den gesperrten Kataster-Dienst einmal ab – das soll nicht sein.`
+
 const BERICHT = {
   type: 'object',
   properties: {
@@ -93,6 +96,8 @@ ${SICHERN('B7 Nachbarbaum')}`, { label: 'bauen:B7-nachbarbaum', phase: 'Oberflä
 const b8 = await agent(`${KONTEXT}
 Vorher erledigt (B7 Nachbarbaum): ${JSON.stringify(b7 || {}).slice(0, 5000)}
 Deine Aufgabe (B8, Prüf-Karte und Prüf-Modus im Editor; Werkstatt ${S}/werkstatt2/b8/):
+WIEDERAUFNAHME: Ein erster Anlauf von B8 wurde um 10:48 UTC durch die Nutzungsgrenze mitten in der Arbeit abgebrochen. Seine unfertigen Änderungen liegen UNGESICHERT im Arbeitsordner (git -C ${W} status und git -C ${W} diff zeigen sie): neu src/pruefung.js, src/vorschlagkarte.js, tests/pruefung.test.mjs (zuletzt 49 von 49 grün) und tests/vorschlaege.test.cjs (Teil 1 fast grün); geändert editor.js, index.html, style.css, bilanzkarte.js, luftbild.js, luftbildzeile.js, verlauf.js, package.json, tests/verlauf.test.mjs, tests/luftbild.test.mjs. Zuletzt offen: Ein Tipp auf das Schild bzw. die Krone eines Vorschlags auf der Karte wählte ihn nicht (Probe-Skripte ${S}/werkstatt2/b8/probe*.cjs). Seine Überlegungen und Befunde stehen in ${S}/werkstatt2/b8/anlauf1-verlauf.md – zuerst lesen. Eine Kopie dieses Teilstands liegt auf dem Zweig claude/wip-schritt2-teilstand (nicht anfassen, nicht dorthin pushen). Sichte den Teilstand kritisch gegen die Aufgabe unten, übernimm, was taugt, behebe, was fehlt oder falsch ist, und mach B8 fertig – nicht von vorn beginnen, wenn es nicht nötig ist.
+${NACHBAU_PFLICHT}
 Lies zuerst src/vorschlaege.js und src/gaerten.js vollständig – Logik, Texte und Speicherform der Prüfung stehen dort. Baue darauf:
 - Neue Datei src/vorschlagkarte.js: die Prüf-Karte. Zeigt den aktuellen Vorschlag mit Nummer („Vorschlag 3“), Titel (titel), Stand (standAngabe), Begründung (begruendung, höchstens zwei Zeilen), den Knöpfen aus KNOEPFE („Stimmt“, „Ändern“, „Gibt es nicht“, „Alle n übernehmen“ nur für Runde 1, „Später“) und der Statuszeile (status). Erst Runde 1, dann Runde 2, in Ladungen (ladung, LADUNG_MAX). Am Ende ein Hinweis mit den Zahlen (antwortZahlen).
 - Auf der Karte: offene Vorschläge gestrichelt und nummeriert (Nachbarbaum in seinen Farben); ein Tipp auf einen Vorschlag wählt ihn in der Karte. Was offen ist, zählt nicht in der Flächenbilanz (bilanzZeile für den Hinweis auf offene Vorschläge).
@@ -107,6 +112,8 @@ ${SICHERN('B8 Prüf-Karte und Prüf-Modus')}`, { label: 'bauen:B8-pruefkarte', p
 const b9 = await agent(`${KONTEXT}
 Vorher erledigt (B8): ${JSON.stringify(b8 || {}).slice(0, 5000)}
 Deine Aufgabe (B9, Anbindung „Automatisch erfassen“ / „Automatisch ergänzen“ mit dem Höhenmodell; Werkstatt ${S}/werkstatt2/b9/):
+Prüfe zuerst mit git -C ${W} log/diff, was B8 an „Automatisch erfassen“ schon angefasst hat (B8 hat dort u. a. das Warten während eines Zugs eingebaut), und baue darauf auf.
+${NACHBAU_PFLICHT}
 - „Automatisch erfassen“ (leerer Editor, gibt es seit Schritt 1 für Gebäude): zusätzlich das Höhenmodell laden (hoehen.js: ladeHoehen mit Rand), die Gebäude mit Rand holen (bestand.js: holeGebaeude), erkennen (erkennung.js: erkenne) und daraus Vorschläge machen (vorschlaege.js: ausErkennung, ausKataster, ordne) – dann startet die Prüfung (B8). Wie die Gebäude des Katasters behandelt werden, ergibt sich aus vorschlaege.js (ausKataster, LEISTE-Texte mit gebaeudeSatz) – lies es genau und halte dich daran.
 - „Automatisch ergänzen“ (Garten mit Objekten): neu holen, nur vorschlagen, was weder im Plan steckt noch schon beantwortet ist.
 - Fehler und Zeitgrenzen: Höhenmodell oder Kataster nicht erreichbar → die Texte aus LEISTE; Zeitgrenzen aus hoehen.js. Schließen des Editors bricht alles ab. Kommt die Antwort, während gezeichnet wird, bleibt die Zeichnung (wie in Schritt 1).
@@ -118,6 +125,8 @@ phase('Abschluss')
 const ab = await agent(`${KONTEXT}
 Vorher erledigt: ${JSON.stringify({ b7: b7 && b7.zusammenfassung, b8: b8 && b8.zusammenfassung, b9: b9 && b9.zusammenfassung, offen: [].concat((b7 && b7.offen) || [], (b8 && b8.offen) || [], (b9 && b9.offen) || []) }).slice(0, 12000)}
 Deine Aufgabe (Abschluss; Werkstatt ${S}/werkstatt2/abschluss/):
+${NACHBAU_PFLICHT}
+Dazu ein Fund aus Stufe 1a (Kataster-Nachbau), im Test zu beheben: Der Test feinheiten tippt im Handy-Teil nach „Viele Treffer bitte“ den ersten Treffer an, während noch die alte Trefferliste steht – vor dem Tipp auf die neuen Treffer warten (die Prüfung selbst nicht abschwächen).
 1. CLAUDE.md auf den neuen Stand bringen: ein Abschnitt „Schritt 2 ist umgesetzt – Bestand aus dem Höhenmodell“ im Stil der anderen (Nachbarbaum, Prüf-Karte, Automatisch erfassen/ergänzen, Sommerbild während der Prüfung, Speicherformat 5), Projektstruktur (neue Dateien), Abschnitt Tests (neue Tests, Nachbauten). Den Abschnitt „Geplant“ anpassen. Nichts erfinden: Beschreibe nur, was im Code steht und getestet ist.
 2. Alle Tests laufen lassen: npm test und die Browser-Tests (alle Gartenplaner-Tests: ablauf, feinheiten, gaerten, rasen-bilanz, zeichnen, vorschlaege – die Inselspiel- und 3D-Tests nur, wenn Zeit bleibt; Ports 5301–5309). Fehler beheben (im Code, nicht durch Aufweichen der Prüfungen). Laufzeit und Ergebnis je Test angeben.
 ${REGELN}

@@ -72,7 +72,11 @@ Zwischenstände weg). Sie gehört nicht in den Live-Zweig.
   editor.js und main.js).
 
 ## Erkennung Runde 2 – Funde der Nachprüfung (Code-Prüfung, 24.12.)
-Die Prüfung lief nicht zu Ende; bekannt sind:
+Erledigt am 24.12. (Neuaufbau Stufe 1b, auf claude/wip-schritt2 6347d3d): Fund 1 und 2
+in erkennung.js behoben (Carports/Autos 0 von 144; 540 Gärten ohne Baum wie vor der
+Brücke), Fund 3 nur im Test (Code war richtig). Restschwäche: ein 4 m langer Carport
+direkt hinter dem Baum kommt unter Messrauschen in etwa 1 von 20 Läufen noch in Runde 1.
+Die ursprünglichen Funde:
 1. hoch – Der Zweifel-Anteil einer Fortsetzung hinter dem Baum zählt den Keim
    dahinter mit: Carport-Kante oder niedriges Auto zwischen Baum und weiterer
    Hecke landen in Runde 1 (39 von 144 künstlichen Fällen). Geprüfter Vorschlag:
@@ -102,3 +106,19 @@ Die Prüfung lief nicht zu Ende; bekannt sind:
 - Schritt 4: Bauplan und Rechenteile, Zwischenstände auf claude/wip-schritt4.
 - Die Ablauf-Skripte (Aufträge an die Agenten) liegen in ablaeufe/ – nach einem
   erneuten Neustart damit von den Zwischenständen aus weitermachen.
+
+## Stand 24.12., 11:30 UTC (nach der Nutzungsgrenze wieder aufgenommen)
+- Schritt 2 (claude/wip-schritt2): Kataster-Nachbau für die Browser-Tests + Erkennungs-Funde
+  (6347d3d; ablauf 32/32, feinheiten 40/40, gaerten 114/114, rasen-bilanz 136/136 im Nachbau),
+  B7 Nachbarbaum (ad1b42d; zeichnen 420/420). B8 Prüf-Karte war mitten in der Arbeit,
+  Teilstand gesichert auf claude/wip-schritt2-teilstand (8543946) – läuft weiter, danach B9
+  und Abschluss. Browser-Tests mit KATASTER=nachbau starten.
+- Schritt 3 (claude/wip-schritt3): drei Entwürfe (81235d3), Bauplan (749256a). Prüfung:
+  15 Funde, keiner „hoch“ (gesichert auf claude/wip-schritt3-teilstand, 84de1fb).
+  Nachbessern läuft. Klickbare Vorschau als privates Artefakt „Grünriss – Vorschau der
+  Planansicht“ (Slug 25b54e55-b617-4d87-8210-524c7f4808e9). Fragen an die Nutzerin:
+  Nachbarhäuser auf dem Blatt (Empfehlung: erst ohne), Teilen/Drucken (Empfehlung:
+  später als PDF), Durchmesser „Ø“ oder „⌀“ (Schriften haben kein „⌀“).
+- Schritt 4 (claude/wip-schritt4): Bauplan (a364775), C1 analysebild.js + C4 umriss.js
+  (18ab793). C2+C3 war mitten in der Arbeit, Teilstand auf claude/wip-schritt4-teilstand
+  (ef5cd4a) – läuft weiter, danach C5+C6, zwei Prüfungen, Behebung.
