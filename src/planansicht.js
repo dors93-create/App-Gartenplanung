@@ -336,6 +336,12 @@ function baueBlatt() {
 // Meldung dazu zeigt, wer gefragt hat (Texte im Bauplan, 5.5).
 export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, beimPruefen } = {}) {
   const nr = ++oeffnenNr;
+  // Ist das Blatt eben erst zugegangen (close() von außen, schliessePlan()),
+  // aber das „close“-Ereignis – und mit ihm das Aufräumen – kommt erst einen
+  // Augenblick später? Dann jetzt aufräumen. Sonst bliebe der alte Eintrag
+  // im Verlauf unter dem neuen liegen, und nach dem nächsten Schließen läge
+  // noch einer oben.
+  if (Z.dialog && !Z.dialog.open && Z.eintrag) beimSchliessen();
   // Schließt das Blatt gerade über den Verlauf (oder räumt es seinen Eintrag
   // ab)? Dann erst die Antwort abwarten – sonst nähme sie den neuen Eintrag
   // gleich wieder mit.
@@ -1089,10 +1095,37 @@ function begrenze(a) {
     ox = cx - mx * s;
     oy = cy + my * s;
   }
-  const u = Z.plan.rahmen;
   const mitteX = (cx - ox) / s, mitteY = (oy - cy) / s;
-  const zx = klemme(mitteX, u.x1, u.x2), zy = klemme(mitteY, u.y1, u.y2);
+  const [zx, zy] = naechsterPunktImGrundstueck([mitteX, mitteY]);
   return { s, ox: ox - (zx - mitteX) * s, oy: oy + (zy - mitteY) * s, eingepasst: false };
+}
+
+// Liegt ein Punkt (Blattmeter) über dem Grundstück, bleibt er, wie er ist;
+// sonst kommt der nächste Punkt auf dem Rand des Grundstücks heraus. (Nur
+// die Umgebung zu nehmen, die der Plan zeigt – bis 15 m um das Grundstück –,
+// reicht nicht: Ganz hineingezoomt läge das Grundstück dann ganz außerhalb
+// des Bildes.)
+function naechsterPunktImGrundstueck([x, y]) {
+  let drin = false, naechster = null, abstand = Infinity;
+  for (const vieleck of Z.plan.grundstueck) {
+    for (const ring of vieleck) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i], [xj, yj] = ring[j];
+        // drin? (gerade/ungerade Zahl von Kanten links des Punkts – so
+        // zählen auch Löcher und mehrere Teile richtig)
+        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) drin = !drin;
+        // der nächste Punkt dieser Kante
+        const dx = xj - xi, dy = yj - yi, l2 = dx * dx + dy * dy;
+        const t = l2 ? klemme(((x - xi) * dx + (y - yi) * dy) / l2, 0, 1) : 0;
+        const px = xi + t * dx, py = yi + t * dy, d = Math.hypot(x - px, y - py);
+        if (d < abstand) {
+          abstand = d;
+          naechster = [px, py];
+        }
+      }
+    }
+  }
+  return drin || !naechster ? [x, y] : naechster;
 }
 
 // Die Vorschau der Geste übernehmen: begrenzen und neu zeichnen
@@ -1399,6 +1432,9 @@ export function planZustand() {
       }
       : null,
     vereinfacht: z ? z.vereinfacht : null,
+    // false, solange die Etiketten beim Ziehen nur mitgewandert sind (nach
+    // dem Loslassen werden sie neu gesetzt)
+    etikettenNeu: !Z.etikettenVeraltet,
     zeichnungen: Z.zeichnungen,
     letzteMs: z ? z.ms : null,
     eintrag: Z.eintrag,

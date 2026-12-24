@@ -194,10 +194,27 @@ const planTyp = (typ, art) =>
 
 // Schriften: Familie und Größen aus STANDARD.schrift (Bildpunkte des
 // Bildschirms – die Planfläche wird in Bildschirm-Bildpunkten gezeichnet).
+// „oben“ und „unten“: wie weit der Kasten eines Textes über und unter seine
+// Grundlinie reicht, in Schriftgrößen – so, wie der Browser ihn misst
+// (getBBox: Ober- und Unterlänge der Schrift, für jedes Zeichen gleich).
+// Gemessen in Chromium mit den Schriften aus den npm-Paketen: Caveat 0,96
+// und 0,30 (also 1,26 Schriftgrößen hoch), Geist 1,005 und 0,295 (1,30).
+// Mit genau diesen Kästen setzt das Planblatt die Etiketten – so überdecken
+// sie sich auch nach den Maßen des Browsers nicht und bleiben im Rahmen
+// (Prüfung A16 in tests/planansicht.test.cjs).
 const SCHRIFT = {
-  skizze: { ...STANDARD.schrift.skizze, masse: "caveat", gewichte: [400, 500, 700], farbe: FARBE.tinte, leise: FARBE.leiseSkizze, zeile: 1.05, halo: 3.2 },
-  sauber: { ...STANDARD.schrift.sauber, masse: "geist", gewichte: [400, 500, 600], farbe: FARBE.textSauber, leise: FARBE.leiseSauber, zeile: 1.25, halo: 2.6 },
+  skizze: { ...STANDARD.schrift.skizze, masse: "caveat", gewichte: [400, 500, 700], farbe: FARBE.tinte, leise: FARBE.leiseSkizze, oben: 0.96, unten: 0.3, halo: 3.2 },
+  sauber: { ...STANDARD.schrift.sauber, masse: "geist", gewichte: [400, 500, 600], farbe: FARBE.textSauber, leise: FARBE.leiseSauber, oben: 1.005, unten: 0.295, halo: 2.6 },
 };
+// Höhe des Kastens eines Textes – und wie weit seine Grundlinie unter der
+// Mitte des Kastens liegt (der Text steht mittig in seinem Kasten).
+const textHoehe = (sch, groesse) => (sch.oben + sch.unten) * groesse;
+const grundlinieUnterMitte = (sch, groesse) => ((sch.oben - sch.unten) / 2) * groesse;
+// In der Skizze steht jedes Etikett ein wenig schief, wie von Hand
+// geschrieben (fest je Etikett, aus seiner Kennung): bis 1,4° nach links,
+// bis 1,2° nach rechts. Der Etiketten-Setzer rechnet das mit – sonst ragte
+// ein breites Etikett an seinen Enden über seinen Platz hinaus.
+const wackelnVon = (sch, id) => (sch.stil === "skizze" ? zwischen(zufall(streuwert("etikett-" + id)), -1.4, 1.2) : 0);
 
 // Weitere feste Werte des Zeichnens (keine Einstellungen der Planansicht –
 // die stehen in STANDARD).
@@ -1308,7 +1325,8 @@ function setzeEtiketten(liste, sch, rahmen, belegt, linien, hindernisse, faktor,
   const gesetzt = [], weggelassen = [];
   const groessen = [sch.etikett, sch.klein].map(([g, w]) => [Math.round(g * faktor * 10) / 10, w]);
   for (const e of liste) {
-    const masse = groessen.map(([groesse, gewicht]) => ({ groesse, gewicht, w: textBreite(e.text, sch.stil, [groesse, gewicht]) + 4, h: groesse * sch.zeile + 1 }));
+    const masse = groessen.map(([groesse, gewicht]) => ({ groesse, gewicht, w: textBreite(e.text, sch.stil, [groesse, gewicht]) + 4, h: textHoehe(sch, groesse) + 1 }));
+    const wackeln = wackelnVon(sch, e.id);
     let wahl = null;
     // Reihenfolge: in der Fläche mit großer, dann mit kleiner Schrift –
     // dann außerhalb, zuletzt über den Rand hinaus (je groß, dann klein)
@@ -1318,7 +1336,8 @@ function setzeEtiketten(liste, sch, rahmen, belegt, linien, hindernisse, faktor,
       for (const { groesse, gewicht, w, h } of masse) {
         if (wahl) break;
         for (const k of kandidatenFuer(e, w, h, stelle, rahmen)) {
-          const ecken = gedrehteEcken(k.x, k.y, w, h, k.winkel || 0);
+          // der Kasten so, wie das Etikett dasteht – mit seinem Wackeln
+          const ecken = gedrehteEcken(k.x, k.y, w, h, (k.winkel || 0) + wackeln);
           const box = kastenVon(ecken);
           if (box.x1 < rahmen.x1 || box.x2 > rahmen.x2 || box.y1 < rahmen.y1 || box.y2 > rahmen.y2) continue;
           if (belegt.some((b) => ueberlappt(b, box, 2))) continue;
@@ -1331,7 +1350,7 @@ function setzeEtiketten(liste, sch, rahmen, belegt, linien, hindernisse, faktor,
             fuehrung = [von, e.anker];
             if (belegt.some((b) => streckeTrifftKasten(von, e.anker, b))) continue;
           }
-          wahl = { ...k, w, h, groesse, gewicht, box, fuehrung };
+          wahl = { ...k, w, h, groesse, gewicht, box, fuehrung, wackeln };
           break;
         }
       }
@@ -1516,7 +1535,7 @@ function seitenLaengen(grundPx, grundM, sch, rahmen) {
         let winkel = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
         if (winkel > 90) winkel -= 180;
         if (winkel < -90) winkel += 180;
-        const box = kastenVon(gedrehteEcken(x, y, w, groesse * sch.zeile, winkel));
+        const box = kastenVon(gedrehteEcken(x, y, w, textHoehe(sch, groesse), winkel));
         if (box.x1 < rahmen.x1 || box.x2 > rahmen.x2 || box.y1 < rahmen.y1 || box.y2 > rahmen.y2) return;
         ergebnis.push({ text, x, y, winkel, box, groesse, gewicht });
       });
@@ -1859,16 +1878,15 @@ function setzeAlleEtiketten({ plan, gezeichnet, offenG, sch, stil, s, praefix, r
   const { gesetzt, weggelassen } = setzeEtiketten(liste, sch, rahmenL, belegt, fuehrungen, hindernisse, faktor, vorpruefung);
 
   let svg = "";
-  for (const l of laengen) svg += text(l.x, l.y + l.groesse * 0.35, l.text, [l.groesse, l.gewicht], { anker: "middle", farbe: sch.leise, drehung: l.winkel, um: [l.x, l.y] });
+  for (const l of laengen) svg += text(l.x, l.y + grundlinieUnterMitte(sch, l.groesse), l.text, [l.groesse, l.gewicht], { anker: "middle", farbe: sch.leise, drehung: l.winkel, um: [l.x, l.y] });
   for (const g of gesetzt) {
     if (g.fuehrung) {
       const [von, nach] = g.fuehrung;
       svg += stift.linie([von, nach], { strich: FARBE.graphit, staerke: 0.75, strichDeckkraft: 0.7, rau: 0.5, biegung: 0.6, einfach: true, seed: (streuwert(g.e.id) % 1000) + 3 });
       svg += stift.punkt(nach[0], nach[1], 1.6, FARBE.graphit, 0.8);
     }
-    const zz = zufall(streuwert("etikett-" + g.e.id));
-    const wackeln = stift.skizze ? zwischen(zz, -1.4, 1.2) : 0;
-    svg += text(g.x, g.y + g.groesse * 0.35, g.e.text, [g.groesse, g.gewicht], { anker: "middle", drehung: (g.winkel || 0) + wackeln, um: [g.x, g.y] });
+    // (das Wackeln der Skizze hat der Etiketten-Setzer schon mitgerechnet)
+    svg += text(g.x, g.y + grundlinieUnterMitte(sch, g.groesse), g.e.text, [g.groesse, g.gewicht], { anker: "middle", drehung: (g.winkel || 0) + g.wackeln, um: [g.x, g.y] });
   }
   return {
     stil, s, praefix, svg,
