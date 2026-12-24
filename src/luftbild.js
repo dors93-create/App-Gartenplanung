@@ -134,3 +134,11 @@ export function laubText(datum) {
   if (datum.monat >= 11 || datum.monat <= 3) return "ohne Laub";
   return "";
 }
+
+// Ist das Luftbild ohne Laub aufgenommen (November bis März) – so, wie die
+// Zeile es sagt („· ohne Laub“)? Dann schaltet die Prüfung der Vorschläge
+// von selbst auf das Sommerbild (siehe luftbildzeile.js): Bäume und Hecken
+// erkennt man auf einem kahlen Bild schlecht. Im April und Oktober sagt
+// die Zeile nichts zum Laub – dann bleibt das Bild, wie es ist (wer das
+// Sommerbild will, tippt auf den Knopf).
+export const ohneLaub = (datum) => laubText(datum) === "ohne Laub";

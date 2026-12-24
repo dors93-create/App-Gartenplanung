@@ -1,0 +1,256 @@
+// =========================================================================
+// Test des Bausteins src/pruefung.js – ohne Browser, ohne Netz
+// -------------------------------------------------------------------------
+// Der Ablauf der Prüfung der Vorschläge, so wie ihn der Editor und die
+// Prüf-Karte benutzen. Geprüft:
+//   - „Stimmt“ (das Objekt kommt mit Herkunft und Höhe in den Plan, die
+//     Antwort steht unter „erledigt“), „Gibt es nicht“, „Alle n übernehmen“
+//     (nur Runde 1, auch zwei Bäume mit überlappender Krone), der Knopf nur
+//     ab zwei;
+//   - das Ende von „Ändern“: nichts geändert → „stimmt“, geändert →
+//     „geaendert“, gelöscht → „gibt-es-nicht“; eine kleine Korrektur lässt
+//     den Vorschlag eines Nachbarbaums mit überlappender Krone NICHT
+//     verschwinden (der Fehler aus dem ersten Bau) – wohl aber einen
+//     Vorschlag, auf den das Objekt gezogen wurde;
+//   - was von Hand geändert ist (neu, gezogen; nicht: Name, Typ, Löschen,
+//     Rest-Rasen) und welche Vorschläge es überflüssig macht;
+//   - welcher Vorschlag als nächster kommt (in der Ladung, am Ende wieder von
+//     vorn, Runde 1 → Runde 2, Zehner für Zehner, „Überspringen“);
+//   - die Zahlen der Statuszeile (nach einer Antwort auf den letzten nicht
+//     „Vorschlag 9 von 8“) und der Hinweis am Ende;
+//   - was „Rückgängig“ und „Wiederholen“ an den Vorschlägen ändern (welche
+//     Antwort zurückkam – auch, wenn dabei ein entfallener Vorschlag mitkam).
+// Aufruf: npm test (oder node tests/pruefung.test.mjs)
+// =========================================================================
+import proj4 from "proj4";
+
+const R = await import(new URL("../src/pruefung.js", import.meta.url).href);
+const V = await import(new URL("../src/vorschlaege.js", import.meta.url).href);
+
+let ok = 0, bad = 0;
+const pruefe = (name, bedingung, detail = "") => { bedingung ? ok++ : bad++; console.log((bedingung ? "OK    " : "FEHLER") + " " + name + (detail ? "  -> " + detail : "")); };
+const kopie = (x) => JSON.parse(JSON.stringify(x));
+const text = (x) => JSON.stringify(x);
+
+// -------------------------------------------------------------------------
+// Bausteine: örtliche Meter auf dem erfundenen Grundstück (40 m × 30 m bei
+// Rheda-Wiedenbrück, wie im Browser-Test), umgerechnet wie in der App.
+// -------------------------------------------------------------------------
+proj4.defs("EPSG:25832", "+proj=utm +zone=32 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs");
+const OST0 = 451000, NORD0 = 5744500;
+const P = (x, y) => proj4("EPSG:25832", "EPSG:4326", [OST0 + x, NORD0 + y]);
+const ring = (x0, y0, x1, y1) => [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1), P(x0, y0)];
+const H = { quelle: "hoehenmodell", stand: "2024-06-29" };
+const vor = (id, rang, sicherheit, merkmale, objekt, quelle = "hoehenmodell") => ({ id, rang, quelle, sicherheit, merkmale, objekt });
+const baumV = (id, rang, x, y, radius, mehr = {}) => vor(id, rang, mehr.sicherheit ?? 0.85, mehr.merkmale || [], { typ: mehr.typ || "baum", art: "kreis", center: P(x, y), radius, hoehe: mehr.hoehe ?? 8, herkunft: H });
+const neueIds = () => { let n = 0; return () => "neu-" + ++n; };
+
+// Ein Garten mit sieben Vorschlägen – Runde 1: 1 bis 3, Runde 2: 4 bis 7.
+// Der Baum Nr. 2 und der Nachbarbaum Nr. 5 haben überlappende Kronen: Die
+// Mitte des Baums liegt in der Krone des Nachbarbaums (so schlösse der eine
+// den anderen aus, siehe entfallenDurch).
+const SIEBEN = () => [
+  vor("v-garage", 1, 1, [], { typ: "garage", art: "flaeche", coords: ring(5, 5, 11, 11), herkunft: { quelle: "kataster", stand: "2024-10-15" } }, "kataster"),
+  baumV("v-baum", 2, 36, 27.5, 3.5),
+  vor("v-hecke", 3, 0.8, ["innen"], { typ: "hecke", art: "linie", coords: [P(39, 4.5), P(39, 21.5)], hoehe: 1.4, breite: 1.5, herkunft: H }),
+  baumV("v-grenzbaum", 4, 20, 30.3, 2.75, { merkmale: ["nachbar", "an-grenze"], sicherheit: 0.75 }),
+  baumV("v-nachbar", 5, 37, 31.5, 5, { typ: "nachbarbaum", merkmale: ["nachbar"], sicherheit: 0.7, hoehe: 9 }),
+  vor("v-haeuschen", 6, 0.55, [], { typ: "gartenhaus", art: "flaeche", coords: ring(30.5, 7.75, 33.5, 10.25), hoehe: 2.4, herkunft: H }),
+  baumV("v-kegel", 7, 24, 9, 2, { sicherheit: 0.5, hoehe: 4.5 }),
+];
+const zustand = (offen = SIEBEN(), objekte = [], erledigt = []) => ({ objekte, vorschlaege: { stand: "2024-06-29", genau: "fein", offen, erledigt } });
+const ranks = (offen) => offen.map((v) => v.rang).join(",");
+
+// Die Annahmen über die Runden stimmen (sonst prüfte der Rest das Falsche).
+{
+  const l = V.ladung(SIEBEN());
+  pruefe("Vorbereitung: Runde 1 sind Nr. 1 bis 3 (Kataster, sicherer Baum, Hecke auf der eigenen Seite)", l.runde === 1 && text(l.ids) === text(["v-garage", "v-baum", "v-hecke"]), text(l));
+  const vb = SIEBEN()[1], vn = SIEBEN()[4];
+  pruefe("Vorbereitung: Baum Nr. 2 und Nachbarbaum Nr. 5 schließen sich nach entfallenDurch gegenseitig aus (Mitte des Baums in der Krone des Nachbarbaums)", V.entfallenDurch([vn], [V.alsObjekt(vb, "x")]).length === 0);
+}
+
+// -------------------------------------------------------------------------
+// 1. „Stimmt“, „Gibt es nicht“, „Alle n übernehmen“
+// -------------------------------------------------------------------------
+{
+  const z = zustand();
+  const vorher = text(z);
+  const r = R.uebernimm(z, "v-baum", "stimmt", neueIds());
+  const o = r && r.objekt;
+  pruefe("„Stimmt“: Der Baum kommt in den Plan – mit neuer Kennung, Typ, Form, Höhe und Herkunft (Höhenmodell, Juni 2024), ohne Feld „vorschlag“", !!o && o.id === "neu-1" && o.typ === "baum" && o.art === "kreis" && o.radius === 3.5 && o.hoehe === 8 && text(o.herkunft) === text(H) && !("vorschlag" in o) && r.objekte.length === 1, text(o));
+  const e = r.vorschlaege.erledigt[0];
+  pruefe("… er ist nicht mehr offen und steht unter „erledigt“ (Typ, Ort, „stimmt“, Stand)", ranks(r.vorschlaege.offen) === "1,3,4,5,6,7" && r.vorschlaege.erledigt.length === 1 && e.typ === "baum" && e.antwort === "stimmt" && e.stand === "2024-06-29" && text(e.ort) === text(P(36, 27.5)), text(e));
+  pruefe("… der alte Zustand bleibt unverändert", text(z) === vorher);
+  pruefe("Ein Vorschlag, der nicht offen ist: null", R.uebernimm(z, "v-gibt-es-nicht", "stimmt", neueIds()) === null);
+  const w = R.verwirf(z, "v-hecke");
+  pruefe("„Gibt es nicht“: nicht mehr offen, unter „erledigt“ mit „gibt-es-nicht“ – der Plan bleibt", ranks(w.vorschlaege.offen) === "1,2,4,5,6,7" && w.vorschlaege.erledigt[0].antwort === "gibt-es-nicht" && w.vorschlaege.erledigt[0].typ === "hecke" && w.objekte.length === 0);
+}
+{
+  pruefe("„Alle n übernehmen“ gibt es in Runde 1 ab zwei offenen (hier 3)", R.alleAnzahl(SIEBEN()) === 3);
+  pruefe("… nicht bei nur einem offenen in Runde 1 (dann wäre er dasselbe wie „Stimmt“)", R.alleAnzahl(SIEBEN().filter((v) => v.rang !== 1 && v.rang !== 2)) === 0);
+  pruefe("… und nicht in Runde 2", R.alleAnzahl(SIEBEN().filter((v) => v.rang > 3)) === 0);
+  // Zwei Bäume mit überlappender Krone in Runde 1: Beide kommen in den Plan.
+  const zwei = [baumV("a", 1, 10, 15, 4), baumV("b", 2, 12, 15, 4), baumV("c", 11, 30, 20, 3, { merkmale: ["nachbar", "an-grenze"] })];
+  const r = R.alleUebernehmen(zustand(zwei), neueIds());
+  pruefe("„Alle 2 übernehmen“: beide Bäume – obwohl sich ihre Kronen überlappen – in der Folge ihrer Nummern; der Vorschlag aus Runde 2 bleibt offen", r.anzahl === 2 && r.objekte.length === 2 && text(r.objekte.map((o) => o.center)) === text([P(10, 15), P(12, 15)]) && ranks(r.vorschlaege.offen) === "11" && r.vorschlaege.erledigt.every((e) => e.antwort === "stimmt"), text({ anzahl: r.anzahl, offen: ranks(r.vorschlaege.offen) }));
+  pruefe("… in Runde 2 gibt es nichts „alle“ zu übernehmen (null)", R.alleUebernehmen(zustand(SIEBEN().filter((v) => v.rang > 3)), neueIds()) === null);
+}
+
+// -------------------------------------------------------------------------
+// 2. Das Ende von „Ändern“
+// -------------------------------------------------------------------------
+{
+  const z0 = zustand();
+  // Anfang: wie „Stimmt“, mit der vorläufigen Antwort „geaendert“
+  const start = R.uebernimm(z0, "v-baum", "geaendert", neueIds());
+  const vb = z0.vorschlaege.offen.find((v) => v.id === "v-baum");
+  const ende = (objekte, loeschen = false) => R.schliesseAenderung({ objekte, vorschlaegeVorher: z0.vorschlaege, vorschlag: vb, objektId: start.objekt.id, loeschen });
+  pruefe("Anfang von „Ändern“: Das Objekt ist schon im Plan, der Vorschlag nicht mehr offen (vorläufig „geaendert“) – nach einem Neuladen stünde er nicht doppelt da", start.objekte.length === 1 && !start.vorschlaege.offen.some((v) => v.id === "v-baum") && start.vorschlaege.erledigt[0].antwort === "geaendert");
+
+  const nichts = ende(kopie(start.objekte));
+  pruefe("Nichts geändert, „Fertig“: Antwort „stimmt“ (Statuszeile „Übernommen“)", nichts.art === "stimmt" && nichts.vorschlaege.erledigt.length === 1 && nichts.vorschlaege.erledigt[0].antwort === "stimmt" && nichts.objekte.length === 1, text(nichts.vorschlaege.erledigt));
+
+  // Eine kleine Korrektur: 30 cm größer – die Krone überlappt weiter die des
+  // Nachbarbaums Nr. 5.
+  const klein = kopie(start.objekte);
+  klein[0].radius = 3.8;
+  const k = ende(klein);
+  const ohneSchutz = V.entfallenDurch(z0.vorschlaege.offen.filter((v) => v.id !== "v-baum"), [klein[0]]);
+  pruefe("Kleine Korrektur (Krone 30 cm größer): Antwort „geaendert“ – und der Nachbarbaum Nr. 5 mit überlappender Krone bleibt offen (der Fehler aus dem ersten Bau: er verschwand still)", k.art === "geaendert" && k.vorschlaege.erledigt[0].antwort === "geaendert" && k.vorschlaege.offen.some((v) => v.id === "v-nachbar") && ranks(k.vorschlaege.offen) === "1,3,4,5,6,7", ranks(k.vorschlaege.offen));
+  pruefe("… (Gegenprobe: entfallenDurch allein hätte ihn entfernt – die Prüfung oben ist nicht blind)", !ohneSchutz.some((v) => v.id === "v-nachbar"));
+  // Auch ein Name ist eine Änderung, ebenso ein anderer Typ (Nachbarbaum).
+  const benannt = kopie(start.objekte);
+  benannt[0].name = "Walnuss";
+  const umgestellt = kopie(start.objekte);
+  umgestellt[0].typ = "nachbarbaum";
+  const kn = ende(benannt), ku = ende(umgestellt);
+  pruefe("Ein Name oder ein anderer Typ (Nachbarbaum) gilt als „geaendert“ – auch dann bleibt der Nachbarbaum Nr. 5 offen", kn.art === "geaendert" && ku.art === "geaendert" && kn.vorschlaege.offen.some((v) => v.id === "v-nachbar") && ku.vorschlaege.offen.some((v) => v.id === "v-nachbar"));
+  // Weit gezogen – auf den Kegelbaum Nr. 7: Der ist jetzt abgedeckt.
+  const weit = kopie(start.objekte);
+  weit[0].center = P(24.5, 9.5);
+  const kw = ende(weit);
+  pruefe("Auf einen anderen Vorschlag gezogen (den Baum Nr. 7): der entfällt (ohne Antwort) – der Nachbarbaum Nr. 5 ist frei und bleibt", kw.art === "geaendert" && !kw.vorschlaege.offen.some((v) => v.id === "v-kegel") && kw.vorschlaege.offen.some((v) => v.id === "v-nachbar") && kw.vorschlaege.erledigt.length === 1, ranks(kw.vorschlaege.offen));
+  const weg = ende(kopie(start.objekte), true);
+  pruefe("„Ändern“, dann „Löschen“: Das Objekt ist weg, die Antwort „gibt-es-nicht“ (Statuszeile „Gelöscht“)", weg.art === "geloescht" && weg.objekte.length === 0 && weg.vorschlaege.erledigt[0].antwort === "gibt-es-nicht" && ranks(weg.vorschlaege.offen) === "1,3,4,5,6,7");
+  pruefe("… der Zustand vor „Ändern“ bleibt unverändert", z0.vorschlaege.offen.length === 7 && z0.vorschlaege.erledigt.length === 0);
+}
+
+// -------------------------------------------------------------------------
+// 3. Von Hand gezeichnet oder geändert
+// -------------------------------------------------------------------------
+{
+  const haus = { id: "haus", typ: "haus", art: "flaeche", coords: ring(4, 17, 15, 26) };
+  const baum = { id: "b1", typ: "baum", art: "kreis", center: P(10, 10), radius: 3 };
+  const rest = { id: "rest", typ: "rasen", art: "flaeche", rest: true, multi: [[ring(0, 0, 40, 30)]] };
+  const vorher = [haus, baum, rest];
+  const neu = { id: "b2", typ: "baum", art: "kreis", center: P(20, 20), radius: 2 };
+  const gezogen = { ...baum, center: P(11, 10) };
+  const nachher = [{ ...haus, name: "Wohnhaus", typ: "garage" }, gezogen, { ...rest, multi: [[ring(0, 0, 39, 30)]] }, neu];
+  const a = R.handAenderungen(vorher, nachher);
+  pruefe("Von Hand: der neue Baum (vorher null) und der gezogene – nicht das Haus mit neuem Namen und Typ, nicht der Rest-Rasen", a.length === 2 && a[0].vorher && a[0].vorher.id === "b1" && a[0].nachher.id === "b1" && a[1].vorher === null && a[1].nachher.id === "b2", text(a.map((x) => [x.vorher && x.vorher.id, x.nachher.id])));
+  pruefe("Ein gelöschtes Objekt ist keine Änderung, die etwas abdeckt", R.handAenderungen(vorher, [haus, rest]).length === 0);
+}
+{
+  const offen = SIEBEN();
+  const baumHand = { id: "h1", typ: "baum", art: "kreis", center: P(24.3, 9.2), radius: 2.5 };
+  pruefe("Ein Baum, von Hand auf den Vorschlag Nr. 7 gesetzt: der entfällt", ranks(R.ohneEntfallene(offen, [{ vorher: null, nachher: baumHand }])) === "1,2,3,4,5,6");
+  const haeuschenHand = { id: "h2", typ: "gartenhaus", art: "flaeche", coords: ring(30, 7.5, 34, 10.5) };
+  pruefe("Ein Gartenhaus, von Hand über den Vorschlag Nr. 6 gezeichnet: der entfällt", ranks(R.ohneEntfallene(offen, [{ vorher: null, nachher: haeuschenHand }])) === "1,2,3,4,5,7");
+  const zaun = { id: "h3", typ: "zaun", art: "linie", coords: [P(39.5, 3), P(39.5, 23)] };
+  pruefe("Ein Zaun, von Hand an der Hecke Nr. 3 entlang: die entfällt", ranks(R.ohneEntfallene(offen, [{ vorher: null, nachher: zaun }])) === "1,2,4,5,6,7");
+  // Der übernommene Baum Nr. 2 (überlappt den Nachbarbaum Nr. 5) – danach
+  // von Hand ein wenig verschoben: Der Nachbarbaum bleibt.
+  const uebernommen = V.alsObjekt(offen[1], "b-ueb");
+  const rest = offen.filter((v) => v.id !== "v-baum");
+  const etwas = { ...uebernommen, center: P(36.2, 27.4) };
+  pruefe("Ein übernommener Baum, der den Nachbarbaum Nr. 5 schon überlappte, wird ein wenig verschoben: Nr. 5 bleibt offen", R.ohneEntfallene(rest, [{ vorher: uebernommen, nachher: etwas }]).some((v) => v.id === "v-nachbar"));
+  const fern = { ...uebernommen, center: P(30, 20) };
+  const zurueck = { ...uebernommen, center: P(36, 27.5) };
+  const nachFern = R.ohneEntfallene(rest, [{ vorher: uebernommen, nachher: fern }]);
+  const nachZurueck = R.ohneEntfallene(nachFern, [{ vorher: fern, nachher: zurueck }]);
+  pruefe("… weit weg gezogen (Nr. 5 bleibt) und wieder auf ihn zurück: Jetzt deckt die Änderung ihn neu ab – er entfällt", nachFern.some((v) => v.id === "v-nachbar") && !nachZurueck.some((v) => v.id === "v-nachbar"));
+}
+
+// -------------------------------------------------------------------------
+// 4. Welcher Vorschlag ist an der Reihe?
+// -------------------------------------------------------------------------
+{
+  const offen = SIEBEN();
+  pruefe("Auf der Karte: die Ladung der Runde 1 (Nr. 1 bis 3), der erste ist Nr. 1", text(R.aufDerKarte(offen).map((v) => v.rang)) === "[1,2,3]" && R.ersterDerLadung(offen) === "v-garage");
+  pruefe("„Überspringen“: nach Nr. 1 kommt Nr. 2, nach Nr. 3 wieder Nr. 1", R.naechsterInLadung(offen, "v-garage") === "v-baum" && R.naechsterInLadung(offen, "v-hecke") === "v-garage");
+  pruefe("… ist nur einer offen, gibt es nichts zu überspringen (null)", R.naechsterInLadung(offen.filter((v) => v.rang === 3 || v.rang > 3), "v-hecke") === null);
+  pruefe("Gehört zur Ladung: Nr. 2 ja, Nr. 5 (Runde 2) nein", R.inDerLadung(offen, "v-baum") && !R.inDerLadung(offen, "v-nachbar"));
+  const ohne = (liste, id) => liste.filter((v) => v.id !== id);
+  let w = R.weiterNach(offen, ohne(offen, "v-garage"), 1);
+  pruefe("Nach der Antwort auf Nr. 1: weiter mit Nr. 2 (dieselbe Ladung)", w.id === "v-baum" && !w.neueLadung && w.runde === 1, text(w));
+  const ohne2 = ohne(offen, "v-baum");
+  w = R.weiterNach(ohne2, ohne(ohne2, "v-hecke"), 3);
+  pruefe("Nr. 2 übersprungen, Nr. 3 beantwortet: wieder von vorn – Nr. 1", w.id === "v-garage" && !w.neueLadung, text(w));
+  const nurR1 = offen.filter((v) => v.rang === 3 || v.rang > 3);
+  w = R.weiterNach(nurR1, ohne(nurR1, "v-hecke"), 3);
+  pruefe("Runde 1 ist durch: Nr. 4 kommt – eine neue Ladung in Runde 2", w.id === "v-grenzbaum" && w.neueLadung && w.runde === 2, text(w));
+  // Zehner für Zehner in Runde 2
+  const viele = Array.from({ length: 14 }, (_, i) => baumV("r" + (i + 1), i + 1, 2 + 2.5 * (i % 7), 3 + 9 * Math.floor(i / 7), 1, { merkmale: ["nachbar", "an-grenze"] }));
+  pruefe("Runde 2 mit 14 Vorschlägen: auf der Karte erst Nr. 1 bis 10", text(R.aufDerKarte(viele).map((v) => v.rang)) === text([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+  const nur10 = viele.filter((v) => v.rang >= 10);
+  w = R.weiterNach(nur10, ohne(nur10, "r10"), 10);
+  pruefe("… ist Nr. 10 als letzter der Ladung beantwortet: Nr. 11 – neue Ladung", w.id === "r11" && w.neueLadung && w.runde === 2, text(w));
+  w = R.weiterNach([offen[0]], [], 1);
+  pruefe("Nichts mehr offen: id null", w.id === null && !w.neueLadung);
+}
+
+// -------------------------------------------------------------------------
+// 5. Statuszeile und Hinweis am Ende
+// -------------------------------------------------------------------------
+{
+  const offen = SIEBEN();
+  pruefe("Start: „7 Vorschläge – zählen erst nach „Stimmt““", R.statusZeile("start", { offen }) === "7 Vorschläge – zählen erst nach „Stimmt“");
+  pruefe("Start mit einem: „1 Vorschlag – zählt erst nach „Stimmt““", R.statusZeile("start", { offen: [offen[0]] }) === "1 Vorschlag – zählt erst nach „Stimmt“");
+  // Der letzte (Nr. 7) wird beantwortet, Nr. 6 ist noch offen: Die Zahl
+  // hinter „von“ kommt von VOR der Antwort.
+  const vorher = offen.filter((v) => v.rang >= 6);
+  pruefe("Antwort auf den letzten (Nr. 7 von 7, Nr. 6 noch offen): „Übernommen · Vorschlag 7 von 7“ – nicht „7 von 6“", R.statusZeile("stimmt", { rang: 7, offen: vorher }) === "Übernommen · Vorschlag 7 von 7", R.statusZeile("stimmt", { rang: 7, offen: vorher }));
+  pruefe("Weitere Statuszeilen: „Verworfen · …“, „Geändert übernommen · …“, „Gelöscht · …“, „Weitere, etwas unsicherer · Vorschlag 4 von 7“, „Vorschlag 5 von 7“",
+    R.statusZeile("gibt-es-nicht", { rang: 2, offen }) === "Verworfen · Vorschlag 2 von 7" &&
+    R.statusZeile("geaendert", { rang: 2, offen }) === "Geändert übernommen · Vorschlag 2 von 7" &&
+    R.statusZeile("geloescht", { rang: 2, offen }) === "Gelöscht · Vorschlag 2 von 7" &&
+    R.statusZeile("runde2", { rang: 4, offen }) === "Weitere, etwas unsicherer · Vorschlag 4 von 7" &&
+    R.statusZeile("nummer", { rang: 5, offen }) === "Vorschlag 5 von 7");
+  pruefe("Am Ende nach „Alle 3 übernehmen“: „3 Vorschläge übernommen – „Rückgängig“ nimmt sie zurück.“", R.endeHinweis({ eintraege: [], alle: 3 }) === "3 Vorschläge übernommen – „Rückgängig“ nimmt sie zurück.");
+  const eintraege = [{ antwort: "stimmt" }, { antwort: "geaendert" }, { antwort: "gibt-es-nicht" }, { antwort: "stimmt" }];
+  pruefe("Sonst die Zahlen: „Alle Vorschläge geprüft: 3 übernommen, 1 verworfen.“ (geändert zählt als übernommen)", R.endeHinweis({ eintraege }) === "Alle Vorschläge geprüft: 3 übernommen, 1 verworfen.");
+}
+
+// -------------------------------------------------------------------------
+// 6. Nach „Rückgängig“ und „Wiederholen“
+// -------------------------------------------------------------------------
+{
+  const z = zustand();
+  const nach = R.uebernimm(z, "v-baum", "stimmt", neueIds());
+  const f = R.verlaufFolgen(nach.vorschlaege, z.vorschlaege); // „Rückgängig“
+  pruefe("„Rückgängig“ nach „Stimmt“ auf Nr. 2: Nr. 2 ist wieder offen – seine Antwort wurde zurückgenommen", text(f.zurueck.map((v) => v.rang)) === "[2]" && text(f.beantwortetZurueck.map((v) => v.rang)) === "[2]" && f.weg.length === 0);
+  const g = R.verlaufFolgen(z.vorschlaege, nach.vorschlaege); // „Wiederholen“
+  pruefe("„Wiederholen“: Nr. 2 ist wieder beantwortet", text(g.weg.map((v) => v.rang)) === "[2]" && text(g.beantwortetWieder.map((v) => v.rang)) === "[2]");
+  // Ein Vorschlag, der durch einen von Hand gezeichneten Baum entfallen war,
+  // kommt mit „Rückgängig“ zurück – ohne dass eine Antwort fehlt.
+  const entfallen = { ...z.vorschlaege, offen: z.vorschlaege.offen.filter((v) => v.id !== "v-kegel") };
+  const h = R.verlaufFolgen(entfallen, z.vorschlaege);
+  pruefe("Zurück kommt ein Vorschlag, der durch Handarbeit entfallen war: wieder offen, aber keine zurückgenommene Antwort", text(h.zurueck.map((v) => v.rang)) === "[7]" && h.beantwortetZurueck.length === 0);
+  // „Ändern“ auf Nr. 2, auf Nr. 7 gezogen (der entfiel): „Rückgängig“ bringt
+  // beide zurück – die zurückgenommene Antwort ist die auf Nr. 2.
+  const start = R.uebernimm(z, "v-baum", "geaendert", neueIds());
+  const objekte = kopie(start.objekte);
+  objekte[0].center = P(24.5, 9.5);
+  const ende = R.schliesseAenderung({ objekte, vorschlaegeVorher: z.vorschlaege, vorschlag: z.vorschlaege.offen[1], objektId: start.objekt.id });
+  const i = R.verlaufFolgen(ende.vorschlaege, z.vorschlaege);
+  pruefe("„Ändern“ (auf Nr. 7 gezogen, der entfiel), dann „Rückgängig“: beide wieder offen – die Antwort zurückgenommen hat nur Nr. 2", text(i.zurueck.map((v) => v.rang)) === "[2,7]" && text(i.beantwortetZurueck.map((v) => v.rang)) === "[2]", text({ zurueck: i.zurueck.map((v) => v.rang), beantwortet: i.beantwortetZurueck.map((v) => v.rang) }));
+  pruefe("Ohne Vorschläge (nie gesucht): nichts", text(R.verlaufFolgen(null, null)) === text({ zurueck: [], weg: [], beantwortetZurueck: [], beantwortetWieder: [] }));
+}
+
+// -------------------------------------------------------------------------
+// 7. Kleinigkeiten
+// -------------------------------------------------------------------------
+pruefe("gleichesObjekt: Die Reihenfolge der Angaben zählt nicht, ein anderer Wert schon", R.gleichesObjekt({ a: 1, b: [1, 2] }, { b: [1, 2], a: 1 }) && !R.gleichesObjekt({ a: 1 }, { a: 2 }));
+
+console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);
+process.exit(bad ? 1 : 0);

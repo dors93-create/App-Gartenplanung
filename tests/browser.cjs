@@ -28,13 +28,14 @@ const kataster = require('./kataster-nachbau.cjs');
 const WURZEL = path.join(__dirname, '..');
 const PORT = Number(process.env.TEST_PORT) || 5199;
 const ADRESSE = `http://127.0.0.1:${PORT}/`;
-// Die ersten fünf prüfen den Gartenplaner (rasen-bilanz: der Rasen, der
-// mitrechnet, und die Flächenbilanz; zeichnen: die Werkzeuge des Editors –
-// er braucht kein Netz), die nächsten drei das Inselspiel
-// (public/inselspiel.html). Die Spiel-Tests brauchen kein Netz: Die
-// Firebase-Datenbank wird nachgebaut (tests/firebase-nachbau.cjs).
-// grundriss3d prüft das Obergeschoss in 3D (public/grundriss-3d.html).
-const TESTS = ['ablauf', 'feinheiten', 'gaerten', 'rasen-bilanz', 'zeichnen', 'inselspiel', 'zuzweit', 'zuzweit-verbindung', 'grundriss3d'];
+// Die ersten sechs prüfen den Gartenplaner (rasen-bilanz: der Rasen, der
+// mitrechnet, und die Flächenbilanz; zeichnen: die Werkzeuge des Editors;
+// vorschlaege: die Prüfung der Vorschläge – diese beiden brauchen kein
+// Netz), die nächsten drei das Inselspiel (public/inselspiel.html). Die
+// Spiel-Tests brauchen kein Netz: Die Firebase-Datenbank wird nachgebaut
+// (tests/firebase-nachbau.cjs). grundriss3d prüft das Obergeschoss in 3D
+// (public/grundriss-3d.html).
+const TESTS = ['ablauf', 'feinheiten', 'gaerten', 'rasen-bilanz', 'zeichnen', 'vorschlaege', 'inselspiel', 'zuzweit', 'zuzweit-verbindung', 'grundriss3d'];
 // Diese Tests fragen das Kataster (echt oder Nachbau, siehe oben).
 const MIT_KATASTER = ['ablauf', 'feinheiten', 'gaerten', 'rasen-bilanz'];
 

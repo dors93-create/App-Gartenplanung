@@ -422,6 +422,17 @@ body {
   background: var(--bg);
 }
 
+/* Ruhiger Zweit-Knopf (hellgrau gefüllt, dunkle Schrift) – für eine Wahl,
+   die neben dem grünen Hauptknopf steht, aber nicht nur ein Nebenweg ist
+   („Ändern“, „Alle 3 übernehmen“ in der Prüf-Karte) */
+.btn--zweit {
+  background: var(--bg);
+  color: var(--text);
+}
+.btn--zweit:hover {
+  background: var(--border);
+}
+
 /* Roter Knopf für Abbrechen/Löschen */
 .btn--danger {
   background: transparent;
@@ -804,6 +815,192 @@ body {
 }
 .ed-zwischen::before {
   inset: -14px;
+}
+
+/* 10b. Vorschläge auf der Karte ------------------------------------------- */
+/* Die offenen Vorschläge der Ladung sind auf der Karte gestrichelt gezeichnet
+   (editor.js); jeder trägt seine Nummer in einem kleinen runden Schild – der
+   gerade gezeigte stattdessen „Vorschlag 3“ über sich. Ein Tipp darauf zeigt
+   ihn in der Prüf-Karte. Gestrichelt ist der Rand, weil ein Vorschlag noch
+   nicht zum Plan gehört (wie bei der Nummer in der Prüf-Karte). Die Schilder
+   liegen über den Etiketten der Objekte, aber unter den Griffen. */
+/* (MapLibre setzt das Schild selbst an seine Stelle – „position: absolute“
+   aus maplibre-gl.css; eine eigene Angabe dazu würde das überstimmen.) */
+.vorschlag-nr {
+  z-index: 1;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 2px dashed var(--text-muted);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--shadow-soft);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* Der gerade gezeigte Vorschlag: grüner gestrichelter Rand, wie die Nummer in
+   der Prüf-Karte */
+.vorschlag-nr.ist-gezeigt {
+  z-index: 2;
+  padding: 0 9px;
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+/* Für den Finger ist das kleine Schild knapp: Ein unsichtbarer Rand um es
+   herum zählt beim Antippen mit. */
+.vorschlag-nr::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 999px;
+}
+
+/* 10c. Prüf-Karte (Vorschläge prüfen) ------------------------------------- */
+/* Sie steht während der Prüfung an Stelle der übrigen Leiste (siehe
+   vorschlagkarte.js): oben Nummer und „Später“, darunter Titel und Stand,
+   Begründung, die Knöpfe und eine Statuszeile. Kompakt, damit am kleinsten
+   Handy (320 Bildpunkte breit) vom Grundstück genug zu sehen bleibt: Jede
+   Reihe Knöpfe passt dort in eine Zeile. */
+.pruefkarte {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pruefkarte__kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* „Später“: klein oben rechts – die Prüfung ruht, nichts geht verloren.
+   (Oben und unten etwas in den Rand hinein, damit die Zeile nicht höher
+   wird; seitlich nicht – sonst ragte er am kleinsten Handy aus der Karte.) */
+.pruefkarte .pruefkarte__spaeter {
+  padding: 3px 8px;
+  margin: -3px 0;
+  font-size: 13px;
+}
+/* Titel und Stand in einer Zeile; reicht der Platz nicht, rutscht der Stand
+   darunter. */
+.pruefkarte__titelzeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  margin: 0;
+}
+/* „Vorschlag 3“: gestrichelt umrandet wie das Schild auf der Karte */
+.pruefkarte__nummer {
+  flex: none;
+  padding: 2px 9px;
+  border: 2px dashed var(--accent);
+  border-radius: 999px;
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.pruefkarte__stand {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.pruefkarte__titel {
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--text);
+}
+.pruefkarte__titel strong {
+  font-weight: 600;
+}
+/* Höchstens zwei Zeilen (am kleinsten Handy drei, siehe unten) – eine
+   längere Begründung endet mit „…“ */
+.pruefkarte__begruendung {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+/* Am kleinsten Handy hochkant (bis 374 Bildpunkte breit) reichen zwei
+   Zeilen nicht: Die Begründung einer Hecke („Rund 27 m lang und 1,5 m
+   breit, an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer
+   möglich.“) braucht dort drei. Die Texte stehen fest (vorschlaege.js) –
+   also darf sie dort drei Zeilen haben, statt mitten im Satz abzubrechen.
+   (Ab 375 Bildpunkten passt jede Begründung in zwei.) */
+@media (max-width: 374px) {
+  .pruefkarte__begruendung {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
+.pruefkarte__knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* Etwas schmalere Knöpfe als sonst: So passen „Stimmt“, „Ändern“ und „Gibt
+   es nicht“ auch am kleinsten Handy in eine Reihe – darunter ebenso „Alle 10
+   übernehmen“ und „Überspringen“. */
+.pruefkarte__knoepfe .btn {
+  padding: 9px 12px;
+}
+.pruefkarte__knoepfe--neben .btn {
+  padding: 8px 10px;
+}
+.pruefkarte__status {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+/* Niedrige Fenster – ein Handy im Querformat: Hier ist jede Zeile Höhe
+   kostbar. Die Knöpfe stehen deshalb rechts neben den Texten (beide Reihen
+   rechtsbündig untereinander), so ist die Karte kaum höher als die übrige
+   Leiste – und die runden Knöpfe darüber bleiben frei. */
+@media (max-height: 480px) {
+  .pruefkarte {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "kopf knoepfe"
+      "titel knoepfe"
+      "begruendung neben"
+      "status neben";
+    column-gap: 14px;
+    row-gap: 4px;
+    align-items: start;
+  }
+  .pruefkarte__kopf {
+    grid-area: kopf;
+  }
+  .pruefkarte__titelzeile {
+    grid-area: titel;
+  }
+  .pruefkarte__begruendung {
+    grid-area: begruendung;
+  }
+  .pruefkarte__status {
+    grid-area: status;
+  }
+  .pruefkarte__knoepfe {
+    grid-area: knoepfe;
+    justify-content: flex-end;
+  }
+  .pruefkarte__knoepfe--neben {
+    grid-area: neben;
+  }
 }
 
 /* 11. Rückfrage-Fenster (Frage mit beschrifteten Knöpfen) ------------------ */
@@ -1289,6 +1486,13 @@ body {
   margin: 8px 0 0;
   padding-top: 8px;
   border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* „Nicht mitgezählt: 9 offene Vorschläge“ – wie die Zeile mit den Bäumen */
+.bilanz__vorschlaege {
+  margin: 6px 0 0;
   font-size: 13px;
   color: var(--text-muted);
 }

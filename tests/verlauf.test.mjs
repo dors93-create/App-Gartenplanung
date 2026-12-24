@@ -47,5 +47,22 @@ const pruefe = (name, bedingung, detail = "") => { bedingung ? ok++ : bad++; con
   pruefe("Zwei Verläufe kommen sich nicht in die Quere", a.kannZurueck() && !b.kannZurueck());
 }
 
+{
+  // „Ändern“ in der Prüfung der Vorschläge: Anfang (A -> B), zweimal gezogen
+  // (B -> C -> D) – am Ende soll das alles EIN Schritt sein (A -> D).
+  const v = neuerVerlauf();
+  v.merke("X"); v.merke("A"); v.merke("B"); v.merke("C");
+  v.fasseZusammenSeit("A");
+  pruefe("„fasseZusammenSeit“: Alles nach dem Stand vor „Ändern“ fällt weg – ein „Rückgängig“ führt in einem Schritt zurück, davor bleibt alles", v.zurueck("D") === "A" && v.zurueck("A") === "X" && !v.kannZurueck());
+  const w = neuerVerlauf();
+  w.merke("A"); w.merke("B"); w.zurueck("C"); // „Wiederholen“ wäre jetzt möglich
+  w.fasseZusammenSeit("A");
+  pruefe("… danach gibt es nichts zu wiederholen", !w.kannVor() && w.vor("B") === null && w.zurueck("B") === "A");
+  const klein = neuerVerlauf(2);
+  klein.merke("A"); klein.merke("B"); klein.merke("C"); // „A“ ist herausgefallen
+  klein.fasseZusammenSeit("A");
+  pruefe("… ist der Stand schon herausgefallen (mehr Schritte als erlaubt), bleibt er als einziger", klein.zurueck("D") === "A" && !klein.kannZurueck());
+}
+
 console.log(`\n${ok} bestanden, ${bad} fehlgeschlagen`);
 process.exit(bad ? 1 : 0);

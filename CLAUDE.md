@@ -158,9 +158,11 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Ecken verschieben (ein Rechteck bleibt dabei ein Rechteck), an den kleinen
   Punkten zwischen zwei Ecken eine neue Ecke herausziehen, eine Ecke antippen
   und „Ecke löschen“ (ein Griff folgt dem Finger erst ab etwa 8 Bildpunkten,
-  der Maus ab 3 – ein Tipp mit leicht verrutschtem Finger bleibt ein Tipp;
-  ein Griff, auf dem ein Finger ruht, rückt nicht weg, und das Objekt folgt
-  beim Ziehen danach genau dem Finger),
+  der Maus ab 3 – ein Tipp mit leicht verrutschtem Finger bleibt ein Tipp,
+  und ein Klick nach einem winzigen Zug mit der Maus gilt dem Griff, nicht
+  der Karte daneben: die Auswahl bleibt; ein Griff, auf dem ein Finger ruht,
+  rückt nicht weg, und das Objekt folgt beim Ziehen danach genau dem
+  Finger),
   bei Bäumen den Radius ändern, eine Fläche am Pfeil über
   ihr drehen (ist darüber kein Platz, steht der Pfeil darunter; ändern Leiste
   oder Flächenbilanz ihre Höhe, rückt er mit). Nach „Ecke löschen“ bleibt der
@@ -391,6 +393,63 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   `src/luftbild.js`, Anzeige in `src/luftbildzeile.js`.
 - Logik in `src/bestand.js` (WFS-Abruf, GML auslesen, Typ aus Funktion,
   Größe und Nachbarn, EPSG:25832 → Lat/Lon).
+- Vorschläge prüfen (neu mit dem Höhenmodell): Was die Suche findet – Bäume,
+  Hecken und Gartenhäuser im Höhenmodell, beim Ergänzen auch Gebäude aus dem
+  Kataster, die im Plan fehlen –, kommt nicht gleich in den Plan, sondern
+  wartet als Vorschlag im Garten (Speicherformat 5, `vorschlaege`). Offene
+  Vorschläge zählen nirgends mit: Die Flächenbilanz sagt „Nicht mitgezählt:
+  9 offene Vorschläge“, die Leiste „9 Vorschläge sind noch offen – sie
+  zählen erst, wenn du sie bestätigst.“ (auch nach „Später“ und nach dem
+  Neuladen), daneben steht „Vorschläge prüfen (9)“. Dieser Knopf öffnet an
+  Stelle der Leiste die Prüf-Karte: die Nummer („Vorschlag 3“), Titel und
+  Stand der Daten („Baum, etwa 8 m hoch“ · „Stand Juni 2024“), die
+  Begründung (höchstens zwei Zeilen – am kleinsten Handy hochkant drei, weil
+  zwei dort für keine Hecke reichen; quer wird sie dort noch abgeschnitten,
+  offen wie die Höhe der Leiste im Querformat), die Knöpfe „Stimmt“,
+  „Ändern“, „Gibt es nicht“, in Runde 1 „Alle n übernehmen“, „Überspringen“
+  und „Später“, darunter eine Statuszeile („Übernommen · Vorschlag 2 von
+  9“). Geprüft wird erst Runde 1 (die sicheren), dann Runde 2 („Weitere,
+  etwas unsicherer“), in Ladungen zu höchstens 10. Auf der Karte stehen die
+  Vorschläge der Ladung gestrichelt und nummeriert (ein Nachbarbaum in
+  seinen Farben), der gezeigte kräftiger und mit „Vorschlag 3“ darüber –
+  darunter, wenn oben kein Platz ist. Ein Tipp auf einen von ihnen (Schild,
+  Fläche, Krone, eine Hecke auch knapp daneben) zeigt ihn in der
+  Prüf-Karte. Ragt der gezeigte aus dem Bild oder liegt er unter Leiste,
+  Knöpfen oder Flächenbilanz (etwa ein Nachbarbaum jenseits der Grenze),
+  rückt die Karte ihn herein – nur so weit wie nötig, damit die übrigen
+  Schilder antippbar bleiben.
+  - „Stimmt“ legt das Objekt mit seiner Herkunft in den Plan. „Ändern“ legt
+    es hinein und wählt es mit seinen Griffen aus (Typ und Name lassen sich
+    umstellen): „Fertig“, Esc oder ein Tipp daneben übernimmt es
+    („Geändert übernommen“ – ohne Änderung zählt es wie „Stimmt“),
+    „Löschen“ zählt als „Gibt es nicht“. „Gibt es nicht“ merkt sich die
+    Antwort: Der Vorschlag kommt bei keiner Suche wieder (außer das Land hat
+    neu gemessen). Jede Antwort ist ein Schritt für „Rückgängig“ – auch
+    „Ändern“ mit allem Ziehen dabei und „Alle n übernehmen“; nimmt
+    „Rückgängig“ eine Antwort zurück, zeigt die Prüf-Karte den Vorschlag
+    wieder („Zurückgenommen · …“). Ein Doppelklick auf eine Antwort zählt
+    nur einmal. Am Ende sagt die Leiste „Alle Vorschläge geprüft: 3
+    übernommen, 2 verworfen.“ (nach „Alle n übernehmen“: „n Vorschläge
+    übernommen – „Rückgängig“ nimmt sie zurück.“). Alle Texte stehen in
+    `src/vorschlaege.js`.
+  - Was man selbst einzeichnet oder verschiebt, macht einen Vorschlag an
+    derselben Stelle überflüssig (er entfällt ohne Antwort; „Rückgängig“
+    bringt ihn wieder). Was aus einem Vorschlag übernommen wurde, nicht –
+    und eine kleine Korrektur mit „Ändern“ lässt einen Nachbarbaum, dessen
+    Krone sich schon vorher mit ihm überlappte, offen.
+  - Ist das aktuelle Luftbild ohne Laub, schaltet die Prüfung von selbst
+    auf das Sommerbild und danach wieder zurück. Hat man es selbst
+    eingeschaltet, bleibt es an; schaltet man es während der Prüfung aus,
+    bleibt es aus.
+  - Was von außen kommt (die Antwort des Katasters, später die Ergebnisse
+    einer Suche), wartet, solange ein Griff gezogen wird oder „Ändern“
+    läuft: So setzt „Rückgängig“ nichts auf eine Zwischenlage, und das
+    Gekommene bleibt ein eigener Schritt.
+  - Den Ablauf rechnet `src/pruefung.js` (ohne Karte/Oberfläche), die
+    Prüf-Karte zeigt `src/vorschlagkarte.js`. Die Suche selbst
+    („Automatisch ergänzen“: Höhenmodell und Kataster) wird als Nächstes
+    angebunden; bis dahin kommen Vorschläge nur mit einem Garten, der sie
+    schon trägt (etwa aus einer Datei).
 
 **Geplant (jeweils als eigener, späterer Schritt):**
 
@@ -434,6 +493,17 @@ src/messen.js         Längen und Flächen der Objekte messen – in UTM-Metern,
                       Karte/Oberfläche)
 src/bestand.js        Schritt 3b: amtliche Gebäude automatisch erfassen
                       (mit ihrer Art aus der Funktion des Katasters)
+src/hoehen.js         Das Höhenmodell (nDOM) des Landes lesen (ohne
+                      Karte/Oberfläche)
+src/erkennung.js      Bäume, Hecken und Gartenhäuser im Höhenmodell erkennen
+                      (nur das Rechnen)
+src/vorschlaege.js    Vorschläge: ordnen, Runden und Ladungen, Antworten –
+                      und ALLE Texte der Prüfung (ohne Karte/Oberfläche)
+src/pruefung.js       Der Ablauf der Prüfung: was eine Antwort mit Plan und
+                      Vorschlägen macht, welcher Vorschlag als nächster kommt
+                      (ohne Karte/Oberfläche)
+src/vorschlagkarte.js Die Prüf-Karte (steht während der Prüfung an Stelle
+                      der Leiste)
 src/luftbild.js       Flugdatum des Luftbilds und Sommerbild aus dem Archiv:
                       Anfragen bauen, Antworten lesen (ohne Karte/Oberfläche)
 src/luftbildzeile.js  Die Zeile mit dem Flugdatum in der Flächenbilanz und
@@ -548,17 +618,19 @@ Vor jeder Veröffentlichung laufen die automatischen Tests:
 
 ```bash
 npm test               # die Bausteine ohne Oberfläche (gaerten.js, bilanz.js,
-                       # messen.js, verlauf.js, formen.js, luftbild.js und
-                       # aus bestand.js die Typen – auch mit Blick auf die
+                       # messen.js, verlauf.js, formen.js, luftbild.js,
+                       # hoehen.js, erkennung.js, vorschlaege.js, pruefung.js
+                       # und aus bestand.js die Typen – auch mit Blick auf die
                        # Nachbarn – und die Zeitgrenze der Kataster-Abfrage;
-                       # dazu der Nachbau des Katasters, siehe unten),
-                       # ohne Browser, Sekunden
-npm run test:browser   # alle Browser-Tests, rund 20 Minuten
+                       # dazu die Nachbauten von Höhenmodell und Kataster,
+                       # siehe unten), ohne Browser, Sekunden
+npm run test:browser   # alle Browser-Tests, gut eine halbe Stunde
 TEST_PORT=5301 npm run test:browser   # dasselbe mit einem anderen Port für
                                       # den Dev-Server (sonst 5199)
 npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten,
-                                  # rasen-bilanz, zeichnen (Gartenplaner),
-                                  # inselspiel, zuzweit, zuzweit-verbindung
+                                  # rasen-bilanz, zeichnen, vorschlaege
+                                  # (Gartenplaner), inselspiel, zuzweit,
+                                  # zuzweit-verbindung
                                   # (Inselspiel) oder grundriss3d
                                   # (Obergeschoss in 3D)
 ```
@@ -696,6 +768,33 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   der Test als „HINWEIS (offen)“); am
   Handy Größen, Lage und Eingabe, die höhere Leiste beim
   Bearbeiten, die aufgeklappte Flächenbilanz – und das Drehen des Handys.
+- `vorschlaege` prüft die Prüfung der Vorschläge – ohne Netz, am erfundenen
+  Grundstück von `zeichnen` (40 m × 30 m), das als Garten mit offenen
+  Vorschlägen im Speicher liegt (Desktop und iPhone SE, hochkant und
+  quer): die Hinweise in Leiste und Flächenbilanz (offene Vorschläge zählen
+  nicht mit), die Prüf-Karte mit genau den Texten aus `vorschlaege.js`,
+  gestrichelte und nummerierte Vorschläge auf der Karte, „Stimmt“ (mit
+  Herkunft), „Gibt es nicht“, „Überspringen“, „Später“ (auch Esc, auch
+  nach dem Neuladen), ein Tipp auf Schild oder Krone (auch mit dem
+  Finger), ein Doppelklick auf „Stimmt“, Runde 1 und 2 in Ladungen zu
+  höchstens 10, „Alle n übernehmen“ als ein Schritt, der Hinweis am Ende;
+  „Ändern“ (Griffe, ein Schritt mit allem Ziehen, ein winziger Zug am Griff
+  beendet es nicht, „Löschen“, Rückgängig mitten darin) – und die beiden
+  Fallen aus dem ersten Bau: Eine kleine Korrektur lässt den überlappenden
+  Nachbarbaum nicht verschwinden, und kommt die Antwort des Katasters
+  während eines Zugs oder während „Ändern“, setzt „Rückgängig“ nichts auf
+  eine Zwischenlage; was von Hand gezeichnet ist, macht Vorschläge
+  überflüssig; das Sommerbild während der Prüfung (die Antworten des
+  Luftbild-Dienstes sind nachgestellt, die Kacheln einfarbig: von selbst
+  an und wieder aus, selbst ein- oder ausgeschaltet, mit Laub keins, das
+  Flugdatum kommt spät, die Prüfung endet, während das Archiv noch sucht);
+  ein Vorschlag, der aus dem Bild ragt, rückt herein, ohne die übrigen
+  Schilder unter die Leiste zu schieben; am iPhone SE passt die Karte
+  (jede Knopfreihe eine Zeile, nichts ragt heraus, kein leerer Streifen,
+  jede Begründung hochkant ganz, die runden Knöpfe frei, das Grundstück
+  nicht verdeckt) – quer vermerkt der Test eine abgeschnittene Begründung
+  als „HINWEIS (offen)“. Für die Suche gibt es schon den nachgestellten
+  Höhen-Dienst `tests/hoehen-nachbau.cjs` (geprüft in `npm test`).
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
   gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, weder
   Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche
