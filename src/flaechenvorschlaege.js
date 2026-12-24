@@ -231,8 +231,8 @@ const istVorschlag = (v) =>
 const istRestRasen = (o) => !!o && o.typ === "rasen" && o.rest === true;
 
 // Eine neue Kennung – wie in Teil A aus Zeit und Zufall, aber mit „vb-“
-// davor (statt „v-“): So kann eine Kennung von Teil B nie die eines
-// Vorschlags von Teil A sein – die Prüf-Karte zeigt beide.
+// davor (ABWEICHUNG: im Bauplan „v-“): So kann eine Kennung von Teil B nie
+// die eines Vorschlags von Teil A sein – die Prüf-Karte zeigt beide.
 const zufall = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
 function neueId(vergeben) {
   let id;
@@ -283,7 +283,10 @@ function flugdatumBei(flug, punkt) {
 //                pools, hinweise, … } – die Funde in UTM-Metern
 //   flug         wie ladeAnalysebild ihn liefert: { datum, kacheln,
 //                einheitlich }. Das Flugdatum eines Funds ist das der
-//                Luftbild-Kachel unter seinem Innenpunkt (sonst flug.datum).
+//                Luftbild-Kachel unter seinem Innenpunkt (sonst flug.datum)
+//                – NEU gegenüber dem Bauplan: Liegt ein Rasen an der
+//                Kachelgrenze im Winterflug, sagt sein Stand das, auch wenn
+//                unter der Mitte des Grundstücks ein Sommerflug liegt.
 //   mitInfrarot  ob mit dem Infrarotbild gerechnet wurde (raster.mitInfrarot).
 //                Fehlt die Angabe, gilt der Hinweis „ohne-infrarot“ von
 //                erkenneFlaechen.
@@ -299,7 +302,10 @@ function flugdatumBei(flug, punkt) {
 //     „ohne Infrarot – vermutlich Wasser“, und das wäre nicht geprüft).
 //   - Bei „kaum Grün“ (Hinweis „kaum-gruen“) keine Terrassen, Wege und
 //     Stellplätze – Pools bleiben (sie hängen nicht am Grün). So passt es
-//     zum Hinweis in der Leiste (LEISTE.kaumGruen).
+//     zum Hinweis in der Leiste (LEISTE.kaumGruen). (flaechen.js lässt sie
+//     schon je Luftbild-Kachel weg; hier gilt es für den ganzen Garten,
+//     auch wenn nur eine von zwei Kacheln kaum Grün hat – sicher ist
+//     sicher.)
 //   - befestigtVorschlagen false: nur Rasen.
 //   - Herkunft { quelle: "luftbild", stand: Flugdatum } – „stand“ nur, wenn
 //     das Flugdatum ein gültiger Tag ist. Fehlt es, fehlt der Stand (nie
@@ -370,22 +376,50 @@ function formVon(o) {
 }
 const formFlaeche = (form) => form.reduce((summe, vieleck) => summe + polygonFlaeche(vieleck), 0);
 
+// Das umschließende Rechteck einer Form [west, süd, ost, nord] (in Länge und
+// Breite) – und ob sich zwei davon berühren.
+function kastenVon(form) {
+  const k = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const vieleck of form) for (const ring of vieleck) for (const [x, y] of ring) {
+    if (x < k[0]) k[0] = x;
+    if (y < k[1]) k[1] = y;
+    if (x > k[2]) k[2] = x;
+    if (y > k[3]) k[3] = y;
+  }
+  return k;
+}
+const beruehren = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+
+// Die Flächen des Plans, wie anteilBedeckt sie braucht: je Fläche ihr Rang,
+// ihre Form und ihr umschließendes Rechteck – einmal vorbereitet für alle
+// Kandidaten. Nur Flächen zählen – Bäume nicht (unter einer Krone geht der
+// Rasen weiter), Linien nicht, der Rest-Rasen nicht (er passt sich an); ob
+// es einen gibt, steht in „restRasen“.
+function planFlaechen(objekte) {
+  const flaechen = [];
+  for (const o of liste(objekte)) {
+    if (!o || o.art !== "flaeche" || istRestRasen(o)) continue;
+    const form = formVon(o);
+    if (form.length) flaechen.push({ rang: rangVon(o), form, kasten: kastenVon(form) });
+  }
+  return { flaechen, restRasen: liste(objekte).some(istRestRasen) };
+}
+
 // Welcher Anteil der Fläche „objekt“ liegt unter Flächen des Plans, die im
 // Plan mindestens so weit oben liegen wie sie selbst (Rang ≥ eigener Rang,
-// siehe typen.js)? Nur Flächen zählen – Bäume nicht (unter einer Krone geht
-// der Rasen weiter), Linien nicht, der Rest-Rasen nicht (er passt sich an).
-// So bleibt ein Pool in einer gezeichneten Terrasse ein Vorschlag (Pool
-// Rang 3, Terrasse 2 – Bauplan 1.2/11), ein Rasen unter einer gezeichneten
-// Terrasse dagegen nicht.
-function anteilBedeckt(objekt, objekte) {
-  const eigenerRang = rangVon(objekt);
-  const andere = liste(objekte)
-    .filter((o) => o && o.art === "flaeche" && !istRestRasen(o) && rangVon(o) >= eigenerRang)
-    .map(formVon)
-    .filter((f) => f.length);
-  if (!andere.length) return 0;
+// siehe typen.js)? So bleibt ein Pool in einer gezeichneten Terrasse ein
+// Vorschlag (Pool Rang 3, Terrasse 2 – Bauplan 1.2/11), ein Rasen unter
+// einer gezeichneten Terrasse dagegen nicht. Verschnitten werden nur die
+// Flächen, deren Rechteck das des Objekts berührt (sonst dauerte „Automatisch
+// ergänzen“ in einem vollen Plan am Handy Sekunden – gemessen: 60
+// Kandidaten gegen 60 Flächen fast 1 s in Node).
+function anteilBedeckt(objekt, plan) {
   try {
     const eigene = teilstuecke(objekt.coords);
+    const kasten = kastenVon(eigene);
+    const eigenerRang = rangVon(objekt);
+    const andere = plan.flaechen.filter((f) => f.rang >= eigenerRang && beruehren(f.kasten, kasten)).map((f) => f.form);
+    if (!andere.length) return 0;
     const gesamt = formFlaeche(eigene);
     if (!(gesamt > 0)) return 0;
     const schnitt = polygonClipping.intersection(eigene, polygonClipping.union(...andere));
@@ -400,10 +434,10 @@ function anteilBedeckt(objekt, objekte) {
 
 // Steckt der Kandidat schon im Plan? Mehr als bedecktMax unter Flächen
 // gleichen oder höheren Rangs – oder, bei einem Rasen, es gibt schon einen
-// Rest-Rasen (er füllt alles Freie mit Rasen).
-function schonImPlan(objekt, objekte, E) {
-  if (objekt.typ === "rasen" && liste(objekte).some(istRestRasen)) return true;
-  return anteilBedeckt(objekt, objekte) > E.bedecktMax;
+// Rest-Rasen (er füllt alles Freie mit Rasen). plan: von planFlaechen.
+function schonImPlan(objekt, plan, E) {
+  if (objekt.typ === "rasen" && plan.restRasen) return true;
+  return anteilBedeckt(objekt, plan) > E.bedecktMax;
 }
 
 // Ist der Kandidat schon beantwortet? Ein Eintrag derselben Familie
@@ -445,7 +479,7 @@ function schonErledigt(objekt, erledigt) {
 export function ordne(kandidaten, optionen) {
   const { objekte = [], erledigt = [], einstellungen } = optionen || {};
   const E = { ...STANDARD, ...(einstellungen || {}) };
-  const plan = liste(objekte);
+  const plan = planFlaechen(objekte);
   const schon = liste(erledigt);
   const uebrig = [];
   liste(kandidaten).forEach((k, nr) => {
@@ -594,9 +628,8 @@ export function erledige(zustand, id, antwort) {
 // Hand.)
 export function entfallenDurch(offen, vonHand, einstellungen) {
   const E = { ...STANDARD, ...(einstellungen || {}) };
-  const objekte = liste(vonHand);
-  if (!objekte.length) return liste(offen);
-  return liste(offen).filter((v) => !(istVorschlag(v) && schonImPlan(v.objekt, objekte, E)));
+  const plan = planFlaechen(vonHand);
+  return liste(offen).filter((v) => !(istVorschlag(v) && schonImPlan(v.objekt, plan, E)));
 }
 
 // Wie viele Antworten waren „übernommen“ und wie viele „verworfen“? – wie
@@ -640,9 +673,11 @@ export function vorpruefeTipp(raster, tipp, typ) {
 // („gefuellt“ für den Zauberstab): 1, wo die Mitte eines Bildpunkts unter
 // einem Objekt des Plans liegt, das im Plan ÜBER dem gewählten Typ liegt
 // (Rang größer als der des Typs). Löcher dort füllt der Zauberstab – eine
-// Terrasse geht unter dem gezeichneten Pool durch, ein Rasen unter dem Beet
-// und unter einem Baum. Der Rest-Rasen zählt nie; Linien haben keine
-// Fläche.
+// Terrasse geht unter dem gezeichneten Pool durch, ein Rasen unter dem Beet.
+// NEU gegenüber dem Bauplan (der nur Flächen nennt): auch Bäume (Rang 5) –
+// unter ihrer Krone geht der Rasen weiter, so wie ihn die Flächenbilanz
+// zählt; sonst bliebe unter jedem Baum ein Loch. Der Rest-Rasen zählt nie;
+// Linien haben keine Fläche.
 export function maskeDarueber(raster, objekte, typ) {
   pruefeFlaechenTyp(typ, "maskeDarueber");
   const W = raster.breite, H = raster.hoehe;
@@ -749,6 +784,17 @@ export function standAngabe(v) {
 //               Terrasse möglich.“
 //   Pool:       „Hellblau und ohne Infrarot – vermutlich Wasser. Auch eine
 //               blaue Plane möglich.“
+// ABWEICHUNGEN vom Bauplan (des Sinns wegen, die Länge bleibt):
+//   - Rasen „winterbild“ OHNE Flugdatum: „… das Flugdatum ist unbekannt …“
+//     („Im Winterbild“ wäre dann nicht ehrlich).
+//   - Rasen „schatten“ / „unter-baum“ mit „geteilt“: Der Satz spricht von der
+//     größeren Fläche – flaechen.js bestimmt beide Merkmale vor dem Teilen,
+//     jedes Teil erbt sie.
+//   - Pool „ohne-infrarot“: „Hellblau – vermutlich Wasser (ohne Infrarotbild
+//     geprüft).“ – ohne Infrarot ließ sich „kein Infrarot“ nicht sehen.
+//   - Terrasse, Weg, Stellplatz mit „kies“ oder „geteilt“ und Pool mit
+//     „geteilt“: eigene Sätze (der Bauplan nennt sie nur für die Terrasse
+//     bzw. den Rasen).
 // Stützt sich nur auf die Angaben, die ein Vorschlag sich merkt (Typ, Form,
 // Merkmale, Herkunft) – so sagt sie nach dem Neuladen dasselbe.
 export function begruendung(v) {
@@ -877,7 +923,8 @@ export const LEISTE = Object.freeze({
       ? "Im Winterbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln."
       : "Im Luftbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln.",
   // Ohne Infrarot gerechnet. fehlt: Das Infrarotbild kam gar nicht (sonst
-  // lag es nicht genau über dem Farbbild).
+  // lag es nicht genau über dem Farbbild). ABWEICHUNG: Im Bauplan ein fester
+  // Text („passt nicht genau“) – kam das Bild gar nicht, wäre er falsch.
   ohneInfrarot: (fehlt) =>
     fehlt
       ? "Das Infrarotbild ist gerade nicht abrufbar – Rasen nur einzeln prüfen."

@@ -36,6 +36,7 @@
 // Aufruf: npm test (oder node tests/flaechenvorschlaege.test.mjs)
 // =========================================================================
 import { isDeepStrictEqual as gleich } from "node:util";
+import polygonClipping from "polygon-clipping";
 import proj4 from "proj4";
 
 const FV = await import(new URL("../src/flaechenvorschlaege.js", import.meta.url).href);
@@ -235,6 +236,29 @@ await teil("Teil 3 (ordne)", async () => {
   const rest = restRasen(-5, -5, 50, 50);
   const mitRest = FV.ordne([rasen, kandidat("rasen", 20, 20, 25, 25), kandidat("terrasse", 30, 30, 34, 34), pool], { objekte: [rest] });
   pruefe("Gibt es einen Rest-Rasen, entfallen alle Rasen-Kandidaten; Befestigtes und Pool bleiben – der Rest-Rasen zählt nicht als „schon im Plan“", gleich(mitRest.map((v) => v.objekt.typ).sort(), ["pool", "terrasse"]), mitRest.map((v) => v.objekt.typ).join(", "));
+
+  // --- Ein voller Plan: Gegenprobe und Rechenzeit ---
+  // 60 Flächen mit je 24 Ecken (wie übernommene Vorschläge), dazwischen und
+  // darüber 120 Kandidaten. ordne verschneidet je Kandidat nur die Flächen,
+  // deren Rechteck ihn berührt – die Gegenprobe verschneidet mit ALLEN
+  // Flächen gleichen oder höheren Rangs.
+  const kreisig = (cx, cy, r, n = 24) => { const q = bis(0, n - 1).map((i) => P(cx + r * Math.cos((2 * Math.PI * i) / n), cy + r * Math.sin((2 * Math.PI * i) / n))); return [...q, q[0]]; };
+  const planTypen = ["rasen", "terrasse", "beet", "weg", "pool", "haus"];
+  const vollerPlan = bis(0, 59).map((i) => ({ id: "p" + i, typ: planTypen[i % 6], art: "flaeche", coords: kreisig((i % 10) * 9 + 4, Math.floor(i / 10) * 9 + 4, 3.5 + (i % 3)) }));
+  const vieleKandidaten = bis(0, 119).map((i) => ({ ...kandidat(["rasen", "terrasse", "pool", "weg"][i % 4], 0, 0, 1, 1), objekt: { typ: ["rasen", "terrasse", "pool", "weg"][i % 4], art: "flaeche", coords: kreisig((i % 12) * 7.5 + 3, Math.floor(i / 12) * 6 + 3, 2.5), herkunft: { quelle: "luftbild", stand: STAND } }, ort: undefined }));
+  FV.ordne(vieleKandidaten.slice(0, 5), { objekte: vollerPlan }); // einmal anwärmen
+  const t0 = performance.now();
+  const voll = FV.ordne(vieleKandidaten, { objekte: vollerPlan, einstellungen: { offenMax: 1000 } });
+  const ms = performance.now() - t0;
+  const formFl = (form) => form.reduce((summe, v) => summe + M.polygonFlaeche(v), 0);
+  const gegenprobe = vieleKandidaten.filter((k) => {
+    const andere = vollerPlan.filter((o) => T.rangVon(o) >= T.rangVon(k.objekt)).map((o) => [o.coords]);
+    const eigene = [[k.objekt.coords]];
+    return !(formFl(polygonClipping.intersection(eigene, polygonClipping.union(...andere))) / formFl(eigene) > 0.5);
+  });
+  const schluessel = (l) => l.map((x) => JSON.stringify(x.objekt.coords)).sort();
+  pruefe(`Ein voller Plan (60 Flächen zu 24 Ecken, 120 Kandidaten): genau dieselben Kandidaten entfallen wie bei der Verschneidung mit allen Flächen (${vieleKandidaten.length - gegenprobe.length} entfallen)`, gleich(schluessel(voll), schluessel(gegenprobe)) && gegenprobe.length < vieleKandidaten.length && gegenprobe.length > 0, `${voll.length} / ${gegenprobe.length} bleiben`);
+  pruefe(`… und das schnell genug fürs Handy: höchstens 300 ms in Node (gemessen ${Math.round(ms)} ms; am iPhone 2- bis 4-mal so lang)`, ms <= 300);
 
   // --- Schon beantwortet: per Innenpunkt und Familie ---
   const weg = kandidat("weg", 0, 0, 20, 1);

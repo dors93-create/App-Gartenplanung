@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/speicher.test.mjs && node tests/bilanz.test.mjs && node tests/messen.test.mjs && node tests/verlauf.test.mjs && node tests/formen.test.mjs && node tests/luftbild.test.mjs && node tests/hoehen.test.mjs && node tests/erkennung.test.mjs && node tests/vorschlaege.test.mjs && node tests/hoehen-nachbau.test.mjs && node tests/umriss.test.mjs && node tests/analysebild.test.mjs && node tests/flaechen.test.mjs && node tests/zauberstab.test.mjs",
+    "test": "node tests/speicher.test.mjs && node tests/bilanz.test.mjs && node tests/messen.test.mjs && node tests/verlauf.test.mjs && node tests/formen.test.mjs && node tests/luftbild.test.mjs && node tests/hoehen.test.mjs && node tests/erkennung.test.mjs && node tests/vorschlaege.test.mjs && node tests/hoehen-nachbau.test.mjs && node tests/umriss.test.mjs && node tests/analysebild.test.mjs && node tests/flaechen.test.mjs && node tests/zauberstab.test.mjs && node tests/flaechenvorschlaege.test.mjs && node tests/luftbild-nachbau.test.mjs",
     "test:browser": "node tests/browser.cjs"
   },
   "dependencies": {

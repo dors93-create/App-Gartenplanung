@@ -163,9 +163,12 @@ function abwandlungVon(zeichnung, garage) {
 }
 
 // Die Zeichnungen der letzten Anfragen (Farb- und Infrarotbild kommen
-// gleichzeitig mit demselben Rahmen – gezeichnet wird nur einmal). Höchstens
-// ZEICHNUNGEN_MAX, die ältesten fallen heraus.
-const ZEICHNUNGEN_MAX = 6;
+// gleichzeitig mit demselben Rahmen – gezeichnet wird nur einmal; eine
+// Zeichnung für den Ausschnitt der App kostet gut 0,35 s). Höchstens
+// ZEICHNUNGEN_MAX, die ältesten fallen heraus – je Zeichnung des
+// App-Ausschnitts gut 2 MB (Farb- und Infrarotbild samt PNG). 12 reichen für
+// alle Betriebsarten und die kleinen Ausschnitte des Selbsttests.
+const ZEICHNUNGEN_MAX = 12;
 const zeichnungen = new Map();
 async function zeichnungFuer(modus, garage, k) {
   const { L } = await bausteine();
