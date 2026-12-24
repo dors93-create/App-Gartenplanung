@@ -78,20 +78,42 @@
 //   J  Die Zeile mit dem Flugdatum des Luftbilds in der Flächenbilanz und der
 //      Knopf „Sommerbild“ (die Antworten des Luftbild-Dienstes sind
 //      nachgestellt, die Kacheln einfarbig): Datum und Laub, Sommerbild an
-//      und aus (auch, solange seine Kacheln noch laden), beim Schließen
+//      und aus (auch, solange seine Kacheln noch laden; ein Doppeltipp,
+//      solange das Archiv noch sucht, fragt es nur einmal), beim Schließen
 //      wieder das aktuelle Luftbild, Antworten gemerkt, Dienst nicht
 //      erreichbar oder mit Fehlermeldung, kein Sommerbild im Archiv (das
-//      Datum bleibt stehen), die Höhe der Zeile; am Handy erst in der
-//      aufgeklappten Flächenbilanz (zugeklappt bleibt sie niedrig), quer
-//      neben ihrem Kopf.
+//      Datum bleibt stehen, die Meldung steht hinten in der Zeile, und die
+//      Flächenbilanz wird nicht höher; ein weiterer Tipp auf den
+//      ausgegrauten Knopf ändert nichts), Kacheln des Sommerbilds, die
+//      scheitern (Status 500 oder Fehlermeldung: wieder das aktuelle
+//      Luftbild, mit Meldung), die Höhe der Zeile; am Handy erst in der
+//      aufgeklappten Flächenbilanz (zugeklappt bleibt sie niedrig – mit
+//      Sommerbild sagt es ihr Kopf), quer neben ihrem Kopf (auch mit langem
+//      Gartennamen und mit Meldung), am kleinsten Handy ragt die Meldung
+//      nicht über den Knopf.
 //   V  „Automatisch erfassen“: Die Antwort des Katasters kommt erst, während
-//      schon gezeichnet wird – die Zeichnung bleibt (Antwort nachgestellt).
-//      Kennt das Kataster keine Gebäude, wird nichts gespeichert. Dazu die
-//      Gebäude mit Rand (bestand.js direkt gerufen, das Kataster wertet den
-//      Rahmen der Anfrage aus): Ein eigener Schuppen an der Wand des
-//      Nachbarhauses bleibt ein Gartenhaus – mit und ohne Rand, auch an
-//      einer schrägen Grenze; eine Garagenreihe über die Grenze erkennt der
-//      Rand.
+//      schon gezeichnet wird – die Zeichnung bleibt (Antwort nachgestellt);
+//      die Garage trägt ihr Etikett „Garage · 80 m²“. Kennt das Kataster
+//      keine Gebäude, wird nichts gespeichert – ebenso wenig, wenn es nicht
+//      erreichbar ist (die Leiste sagt es, ein zweiter Versuch geht). Ein
+//      Anbau am eigenen Haus wird ein Haus, ein Schuppen am Haus des
+//      Nachbarn bleibt ein Gartenhaus.
+//      Dazu die Gebäude mit Rand (Teil 63; bestand.js direkt gerufen, das
+//      Kataster wertet den Rahmen der Anfrage aus): Ein eigener Schuppen an
+//      der Wand des Nachbarhauses bleibt ein Gartenhaus – mit und ohne Rand,
+//      auch an einer schrägen Grenze; eine Garagenreihe über die Grenze
+//      erkennt der Rand.
+//   W  Die Etiketten von Gebäuden ohne Namen nennen ihren Typ nur, wo Platz
+//      ist – wo sie so kein Etikett mit Fläche, Durchmesser oder Länge
+//      eines anderen Objekts überdecken (auch nicht die Pille). Am Handy
+//      (iPhone SE und iPhone 13) zeigt eine Garage am Haus nur ihre Zahl,
+//      eine frei stehende den Typ; nichts überdeckt sich. Ihre Pille trägt
+//      den Typ immer; nach dem Hineinzoomen hat auch das Etikett wieder
+//      Platz für ihn. Am Desktop: nach dem Herauszoomen nur die Zahl, nach
+//      dem Drehen der Karte wieder mit Typ; die Etiketten des Grundstücks
+//      und die Seitenlängen des angetippten Hauses zählen dafür nicht. Ein
+//      Gebäude mit Namen zeigt immer „Name · Fläche“ – auch dicht am Haus
+//      (am Handy) und auf seiner Pille.
 //   H  Dasselbe am Handy: Größen, Lage, Eingabe; Bäume in enger Reihe; ein
 //      Zaun an der Grundstücksgrenze; die höhere Leiste beim Bearbeiten
 //      verdeckt das Grundstück nicht; die aufgeklappte Flächenbilanz
@@ -190,6 +212,19 @@ const GEBAEUDE_GML =
   gebaeudeGml('<ave:oid>DENWTEST0000GARAGE</ave:oid><ave:aktualit>2024-10-15Z</ave:aktualit><ave:gebnutzbez>Gebäude</ave:gebnutzbez><ave:funktion>Gebäude zum Parken</ave:funktion>', 5, 5, 15, 13) +
   gebaeudeGml('<ave:oid>DENWTEST0000BAUTEIL</ave:oid><ave:aktualit>2024-10-15Z</ave:aktualit><ave:gebnutzbez>Bauteil</ave:gebnutzbez><ave:funktion>Sonstiges</ave:funktion>', 6, 6, 9, 9) +
   '</wfs:FeatureCollection>';
+// Eine zweite nachgestellte Antwort (Teil 56): das eigene Haus (10 m × 12 m)
+// mit einem kleinen Anbau (3 m × 4 m) an seiner Ostwand – und an der
+// Ostgrenze ein Schuppen (3 m × 4 m), der Wand an Wand mit dem Haus des
+// Nachbarn steht (jenseits der Grenze, bei x 40 … 50). Anbau und Schuppen
+// haben eine Funktion, die nichts Genaues sagt – wie oft im Kataster.
+const gebaeudeFelder = (kennung, funktion) => `<ave:oid>${kennung}</ave:oid><ave:aktualit>2024-10-15Z</ave:aktualit><ave:gebnutzbez>Gebäude</ave:gebnutzbez><ave:funktion>${funktion}</ave:funktion>`;
+const NACHBAR_GML =
+  '<?xml version="1.0"?><wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:ave="urn:ave">' +
+  gebaeudeGml(gebaeudeFelder('DENWTEST0000HAUS', 'Wohngebäude'), 5, 10, 15, 22) +
+  gebaeudeGml(gebaeudeFelder('DENWTEST0000ANBAU', 'Nach Quellenlage nicht zu spezifizieren'), 15, 12, 18, 16) +
+  gebaeudeGml(gebaeudeFelder('DENWTEST0000SCHUPPEN', 'Nach Quellenlage nicht zu spezifizieren'), 37, 6, 40, 10) +
+  gebaeudeGml(gebaeudeFelder('DENWTEST0000NACHBAR', 'Wohngebäude'), 40, 2, 50, 14) +
+  '</wfs:FeatureCollection>';
 
 // Nachgestellte Antworten des Luftbild-Dienstes (Teil J): das Flugdatum des
 // aktuellen Luftbilds und die Jahrgänge im Archiv – gekürzt so, wie der
@@ -261,6 +296,19 @@ const fastGleich = (text, soll, spiel = 0.2) => {
 // Überlappen sich zwei Rechtecke { l, o, r, u }?
 const ueberlappt = (a, b) => !!a && !!b && a.l < b.r && b.l < a.r && a.o < b.u && b.o < a.u;
 const texte = (werte) => werte.map((w) => w.text).join(', ');
+// Die Regel für die Etiketten der Gebäude ohne Namen (siehe typNurMitPlatz in
+// src/editor.js): mit Typ („Garage · 18 m²“), solange das Etikett so kein
+// anderes Werte-Etikett überdeckt – sonst nur die Zahl („18 m²“). Verglichen
+// wird wie in der App: alle Gebäude mit ihrem Typ. „etiketten“: aus
+// page.werteRahmen. Rückgabe: die Etiketten, auf denen etwas anderes steht
+// (leer = alle richtig).
+const gegenTypRegel = (etiketten) => etiketten.filter((e) => e.mitTyp).map((e) => {
+  const ueberdeckt = etiketten.some((a) => a !== e && ueberlappt(e.lang, a.lang));
+  return { ist: e.text, soll: ueberdeckt ? e.nurZahl : e.mitTyp };
+}).filter((e) => e.ist !== e.soll).map((e) => `„${e.ist}“ statt „${e.soll}“`);
+// Welche Werte-Etiketten überdecken einander – so, wie sie jetzt sind?
+// Rückgabe: die Paare (leer = keine).
+const ueberdeckungen = (etiketten) => etiketten.flatMap((a, i) => etiketten.slice(i + 1).filter((b) => ueberlappt(a.rahmen, b.rahmen)).map((b) => `„${a.text}“/„${b.text}“`));
 // Ein Name, wie er auf dem Etikett steht: höchstens 20 Zeichen, ein längerer
 // endet mit „…“ (wie in der App, src/editor.js – gezählt nach ganzen
 // Zeichen, so wie man sie sieht: Ein Emoji ist eines, auch eine Flagge oder
@@ -349,6 +397,21 @@ async function neueSeite(browser, optionen = {}) {
   page.verlauf = async () => { const z = await page.knopf('#ed-zurueck'); const v = await page.knopf('#ed-vor'); return `${z.da && z.an ? 'an' : 'aus'}/${v.da && v.an ? 'an' : 'aus'}`; };
   // Die Etiketten der Objekte auf der Karte (Fläche bzw. Durchmesser): Text und Lage.
   page.werte = () => page.evaluate(() => [...document.querySelectorAll('.masslabel--wert')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; }));
+  // Dieselben Etiketten (samt der Pille) mit ihrem Rahmen { l, o, r, u }. Das
+  // Etikett eines Gebäudes ohne Namen kennt beide Texte: mit Typ
+  // („data-mit-typ“) und nur die Zahl („data-nur-zahl“). Für diese Etiketten
+  // steht dazu der Rahmen, den sie MIT Typ hätten („lang“) – gemessen an
+  // einer unsichtbaren Kopie an derselben Stelle. (Bei allen anderen ist
+  // „lang“ der Rahmen, wie er ist.)
+  page.werteRahmen = () => page.evaluate(() => [...document.querySelectorAll('.masslabel--wert')].filter((e) => e.getClientRects().length).map((e) => {
+    const rahmen = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, o: r.top, r: r.right, u: r.bottom }; };
+    let lang = rahmen(e);
+    if (e.dataset.mitTyp) {
+      const kopie = e.cloneNode(false); kopie.textContent = e.dataset.mitTyp; kopie.style.visibility = 'hidden';
+      e.parentNode.appendChild(kopie); lang = rahmen(kopie); kopie.remove();
+    }
+    return { text: e.textContent, mitTyp: e.dataset.mitTyp || '', nurZahl: e.dataset.nurZahl || '', rahmen: rahmen(e), lang };
+  }));
   // Die Seitenlängen auf der Karte (Grundstück und ausgewähltes Objekt): Text und Lage.
   page.seiten = () => page.evaluate(() => [...document.querySelectorAll('.masslabel')].filter((e) => !e.classList.contains('masslabel--wert') && !e.classList.contains('masslabel--flaeche') && e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }));
   // Die Griffe des ausgewählten Objekts.
@@ -1678,8 +1741,9 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const v1 = { hinweis: await page.hinweis(), objekte: (await page.garten()).objekte.length };
     await page.waitForFunction(() => /Gebäude aus dem Kataster übernommen/.test(document.getElementById('ed-hint').textContent), null, { timeout: 8000 });
     const typen = async () => (await page.garten()).objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', ');
-    const v1b = { typen: await typen(), hinweis: await page.hinweis(), herkunft: (await page.garten()).objekte.map((o) => o.herkunft), chip: await page.chip(), punktZurueck: (await page.knopf('#ed-undo')).da, abbrechen: (await page.knopf('#ed-cancel')).da };
-    pruefe('V1 „Automatisch erfassen“, dann gleich eine Terrasse angefangen (2 Ecken), während die Antwort noch unterwegs ist: Sie bringt die Garage mit ihrer Herkunft (das Bauteil in ihr nicht, und keinen Rasen) – das Werkzeug bleibt, samt der beiden Ecken', v1.objekte === 0 && v1.hinweis === '2 Punkt(e) – weiter tippen oder „Fläche fertig“.' && v1b.typen === 'garage' && v1b.hinweis === '1 Gebäude aus dem Kataster übernommen: Garage. Der Rest ist noch offen – für Rasen „Rasen“ wählen.' && JSON.stringify(v1b.herkunft) === JSON.stringify([{ quelle: 'kataster', stand: '2024-10-15', kennung: 'DENWTEST0000GARAGE', art: 'Gebäude zum Parken' }]) && v1b.chip === 'terrasse' && v1b.punktZurueck && v1b.abbrechen, JSON.stringify({ v1, v1b }));
+    // (Das Etikett der Garage steht in ihrer Mitte, bei x 10, y 9.)
+    const v1b = { typen: await typen(), hinweis: await page.hinweis(), herkunft: (await page.garten()).objekte.map((o) => o.herkunft), etikett: await page.etikettBei(10, 9), chip: await page.chip(), punktZurueck: (await page.knopf('#ed-undo')).da, abbrechen: (await page.knopf('#ed-cancel')).da };
+    pruefe('V1 „Automatisch erfassen“, dann gleich eine Terrasse angefangen (2 Ecken), während die Antwort noch unterwegs ist: Sie bringt die Garage mit ihrer Herkunft und dem Etikett „Garage · 80 m²“ (das Bauteil in ihr nicht, und keinen Rasen) – das Werkzeug bleibt, samt der beiden Ecken', v1.objekte === 0 && v1.hinweis === '2 Punkt(e) – weiter tippen oder „Fläche fertig“.' && v1b.typen === 'garage' && v1b.hinweis === '1 Gebäude aus dem Kataster übernommen: Garage. Der Rest ist noch offen – für Rasen „Rasen“ wählen.' && JSON.stringify(v1b.herkunft) === JSON.stringify([{ quelle: 'kataster', stand: '2024-10-15', kennung: 'DENWTEST0000GARAGE', art: 'Gebäude zum Parken' }]) && v1b.etikett === 'Garage · 80 m²' && v1b.chip === 'terrasse' && v1b.punktZurueck && v1b.abbrechen, JSON.stringify({ v1, v1b }));
     await page.tippeMeter(30, 26); await page.waitForTimeout(300);
     const v2hinweis = await page.hinweis();
     await page.tippe('#ed-finish'); await page.waitForTimeout(500);
@@ -2306,9 +2370,17 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     // Wie weit (Bildpunkte) die runden Knöpfe gerade verschoben sind – aus
     // „translateY(-65px)“ (negativ: nach oben).
     const versatz = (t) => { const m = /translateY\((-?[\d.]+)px\)/.exec(t || ''); return m ? parseFloat(m[1]) : 0; };
-    // Stehen die runden Knöpfe direkt über der Leiste – wie gewohnt?
+    // Stehen die runden Knöpfe direkt über der Leiste – wie gewohnt? Erst
+    // gleiten sie dorthin zurück (0,2 s; ist die Seite nach dem Tipp eine
+    // Weile beschäftigt – unter Last –, beginnt das Gleiten etwas später):
+    // Gemessen wird, wo sie danach stehen. Knopf und Leiste im selben
+    // Augenblick, damit kein Abstand erscheint, den es nie gab.
     const anIhremPlatz = async () => {
-      const knopf = await page.rahmen('#ed-vor'); const leiste = await page.rahmen('#ed-toolbar');
+      await page.evaluate(() => Promise.all(document.querySelector('.toolbar__verlauf').getAnimations().map((a) => a.finished.catch(() => {}))));
+      const { knopf, leiste } = await page.evaluate(() => {
+        const r = (sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { l: Math.round(b.left), o: Math.round(b.top), r: Math.round(b.right), u: Math.round(b.bottom), b: Math.round(b.width), h: Math.round(b.height) }; };
+        return { knopf: r('#ed-vor'), leiste: r('#ed-toolbar') };
+      });
       return { ok: knopf.u <= leiste.o && leiste.o - knopf.u <= 12, knopf, leisteOben: leiste.o, verschoben: await verschoben() };
     };
 
@@ -3486,16 +3558,23 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   // =======================================================================
   // Teile 52–54: die Luftbild-Zeile in der Flächenbilanz – Flugdatum und
   // „Sommerbild“. Der Luftbild-Dienst antwortet hier nachgestellt (siehe
-  // LUFTBILD_INFO und ARCHIV_INFO); die Kacheln selbst bleiben blockiert –
-  // gezählt wird, welche Ebene die Karte anfragt.
+  // LUFTBILD_INFO und ARCHIV_INFO), die Kacheln sind einfarbig (siehe
+  // unten); gezählt wird, welche Ebene die Karte anfragt. Auf Wunsch
+  // scheitern die Kacheln des Archivs (Status 500 oder Fehlermeldung).
   // =======================================================================
   // Die Luftbild-Kacheln sind nachgestellt: je eine Farbe – Rot für das
   // aktuelle Luftbild, Blau für das Sommerbild aus dem Archiv. So zeigt ein
   // Bildschirmfoto, welches Bild die Karte im Grundstück gerade zeigt.
   const KACHEL_AKTUELL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4YWMDAAMQAUEiFmcFAAAAAElFTkSuQmCC', 'base64');
   const KACHEL_ARCHIV = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOwsTkBAAH4AUE+E+0vAAAAAElFTkSuQmCC', 'base64');
+  // So meldet der Kartendienst einen Fehler statt einer Kachel: als Text mit
+  // Status 200, nicht als Bild.
+  const KACHEL_FEHLERMELDUNG = '<?xml version="1.0" encoding="UTF-8"?><ServiceExceptionReport version="1.3.0" xmlns="http://www.opengis.net/ogc"><ServiceException code="InternalError">msWMSLoadGetMapParams(): Fehler beim Lesen der Kachel</ServiceException></ServiceExceptionReport>';
+  // dienst.archivKachelnFehler: null (die Kacheln des Archivs kommen an), 500
+  // (der Dienst antwortet mit Status 500) oder 'xml' (eine Fehlermeldung des
+  // Dienstes statt eines Bilds, mit Status 200).
   const luftbildDienst = async (page) => {
-    const dienst = { aktuell: 0, archiv: 0, kacheln: [], antwortAktuell: LUFTBILD_INFO('05.03.2026'), antwortArchiv: ARCHIV_INFO(['2024-06-25', '2022-02-28', '2020-05-21']), archivKachelnWarten: 0, infoWarten: 0 };
+    const dienst = { aktuell: 0, archiv: 0, kacheln: [], antwortAktuell: LUFTBILD_INFO('05.03.2026'), antwortArchiv: ARCHIV_INFO(['2024-06-25', '2022-02-28', '2020-05-21']), archivKachelnWarten: 0, archivKachelnFehler: null, infoWarten: 0 };
     const gml = (r, body) => (body === null ? r.abort() : r.fulfill({ status: 200, contentType: 'application/vnd.ogc.gml; charset=UTF-8', headers: { 'access-control-allow-origin': '*' }, body }));
     await page.route('**/www.wms.nrw.de/**', async (r) => {
       const u = new URL(r.request().url());
@@ -3510,21 +3589,23 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
         const archiv = kachel.startsWith('nw_hist_dop_');
         if (archiv && dienst.archivKachelnWarten) await new Promise((weiter) => setTimeout(weiter, dienst.archivKachelnWarten));
         // (Hat die Karte die Kachel inzwischen abgebrochen, gibt es nichts mehr zu antworten.)
+        if (archiv && dienst.archivKachelnFehler === 500) return r.fulfill({ status: 500, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: 'Internal Server Error' }).catch(() => {});
+        if (archiv && dienst.archivKachelnFehler === 'xml') return r.fulfill({ status: 200, contentType: 'application/vnd.ogc.se_xml; charset=UTF-8', headers: { 'access-control-allow-origin': '*' }, body: KACHEL_FEHLERMELDUNG }).catch(() => {});
         return r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: archiv ? KACHEL_ARCHIV : KACHEL_AKTUELL }).catch(() => {});
       }
       return r.abort();
     });
     return dienst;
   };
-  // Die Zeile in Kurzform: Text (geschützte Leerzeichen als gewöhnliche),
-  // Hinweis darunter, Knopf (zu sehen? Beschriftung, gedrückt, ausgegraut?).
+  // Die Zeile in Kurzform: Text (geschützte Leerzeichen als gewöhnliche; eine
+  // Meldung steht hinten darin), Knopf (zu sehen? Beschriftung, gedrückt,
+  // ausgegraut?) und die Lage der Flächenbilanz (wird sie höher?).
   const zeileLuftbild = (page) => page.evaluate(() => {
     const k = document.getElementById('luftbild-sommer');
-    const h = document.getElementById('luftbild-hinweis');
     const roh = document.getElementById('luftbild-text').textContent;
-    return { text: roh.replace(/\u00a0/g, ' '), roh, hinweis: h.getClientRects().length ? h.textContent : null, knopf: k.getClientRects().length ? k.textContent.trim() : null, gedrueckt: k.getAttribute('aria-pressed'), aus: k.getAttribute('aria-disabled') === 'true' };
+    return { text: roh.replace(/\u00a0/g, ' '), roh, knopf: k.getClientRects().length ? k.textContent.trim() : null, gedrueckt: k.getAttribute('aria-pressed'), aus: k.getAttribute('aria-disabled') === 'true', zeileHoch: Math.round(document.getElementById('luftbild').getBoundingClientRect().height * 10) / 10, karteUnten: Math.round(document.getElementById('bilanz').getBoundingClientRect().bottom * 10) / 10 };
   });
-  const warteAufText = (page, muster, sel = '#luftbild-text') => page.waitForFunction(({ m, sel }) => new RegExp(m).test(document.querySelector(sel).textContent.replace(/\u00a0/g, ' ')), { m: muster.source, sel }, { timeout: 8000 });
+  const warteAufText = (page, muster) => page.waitForFunction((m) => new RegExp(m).test(document.getElementById('luftbild-text').textContent.replace(/\u00a0/g, ' ')), muster.source, { timeout: 8000 });
   // Welche Ebenen hat die Karte seit dem letzten Aufräumen angefragt?
   const ebenen = (dienst) => [...new Set(dienst.kacheln)].join(', ');
   // Welches Luftbild zeigt die Karte im Grundstück? Aus einem Bildschirmfoto,
@@ -3560,14 +3641,28 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const nachher = await hoehe();
     pruefe('J1c Schon während das Flugdatum abgefragt wird, ist die Zeile so hoch wie mit Knopf: Die Flächenbilanz ändert ihre Höhe nicht, wenn das Datum kommt', /wird abgefragt/.test(vorher.text) && Math.abs(vorher.zeile - nachher.zeile) < 0.5 && Math.abs(vorher.karteUnten - nachher.karteUnten) < 0.5 && nachher.zeile >= 39.5, JSON.stringify({ vorher, nachher }));
     const j1 = { ...(await zeileLuftbild(page)), aktuell: dienst.aktuell, archiv: dienst.archiv, karte: await warteAufKartenbild(page, 'aktuell'), imKopf: await page.evaluate(() => document.getElementById('bilanz').contains(document.getElementById('luftbild')) && !document.getElementById('bilanz-details').contains(document.getElementById('luftbild'))) };
-    pruefe('J1 Beim Öffnen steht oben in der Flächenbilanz „Luftbild vom 05.03.2026 · ohne Laub“ und ein Knopf „Sommerbild“; die Karte zeigt das aktuelle Luftbild – das Archiv ist noch nicht gefragt', j1.text === 'Luftbild vom 05.03.2026 · ohne Laub' && j1.knopf === 'Sommerbild' && j1.gedrueckt === 'false' && !j1.aus && j1.hinweis === null && j1.aktuell === 1 && j1.archiv === 0 && j1.karte === 'aktuell' && j1.imKopf, JSON.stringify(j1));
+    pruefe('J1 Beim Öffnen steht oben in der Flächenbilanz „Luftbild vom 05.03.2026 · ohne Laub“ und ein Knopf „Sommerbild“; die Karte zeigt das aktuelle Luftbild – das Archiv ist noch nicht gefragt', j1.text === 'Luftbild vom 05.03.2026 · ohne Laub' && j1.knopf === 'Sommerbild' && j1.gedrueckt === 'false' && !j1.aus && j1.aktuell === 1 && j1.archiv === 0 && j1.karte === 'aktuell' && j1.imKopf, JSON.stringify(j1));
     pruefe('J1b … „05.03.2026 · ohne Laub“ bricht nicht mittendurch um (geschützte Leerzeichen) – höchstens nach „Luftbild vom“', j1.roh === 'Luftbild vom 05.03.2026\u00a0·\u00a0ohne\u00a0Laub', JSON.stringify(j1.roh));
 
+    // „Sommerbild“ doppelt getippt, solange das Archiv noch sucht (seine
+    // Antwort kommt hier erst nach 1,5 Sekunden): Der zweite Tipp trifft den
+    // ausgegrauten Knopf und tut nichts. Ohne diese Sperre ginge eine zweite
+    // Anfrage hinaus – und ihre Antwort schaltete das Sommerbild womöglich
+    // wieder ein, nachdem man es ausgeschaltet hat. (Die Verzögerung gilt erst
+    // ab jetzt, nach dem Öffnen – sonst käme auch das Flugdatum später. Der
+    // zweite Tipp geht auf die Stelle des Knopfs: Playwright selbst wartete
+    // sonst, bis der Knopf nicht mehr ausgegraut ist, und schaltete das
+    // Sommerbild dann gleich wieder aus.)
     dienst.kacheln.length = 0;
+    dienst.infoWarten = 1500;
     await page.tippe('#luftbild-sommer');
+    const knopfJ2 = await page.rahmen('#luftbild-sommer');
+    await page.tippeAuf(knopfJ2.l + knopfJ2.b / 2, knopfJ2.o + knopfJ2.h / 2);
+    const waehrend = await zeileLuftbild(page);
     await warteAufText(page, /^Sommerbild vom/);
-    const j2 = { ...(await zeileLuftbild(page)), karte: await warteAufKartenbild(page, 'sommer'), archiv: dienst.archiv, ebenen: ebenen(dienst) };
-    pruefe('J2 „Sommerbild“: Die Karte zeigt das jüngste Sommerbild (25.06.2024, Ebene nw_hist_dop_2024); der Knopf heißt weiter „Sommerbild“ und ist gedrückt – das aktuelle Luftbild wird dafür nicht neu geladen', j2.text === 'Sommerbild vom 25.06.2024 · mit Laub' && j2.knopf === 'Sommerbild' && j2.gedrueckt === 'true' && j2.karte === 'sommer' && j2.archiv === 1 && j2.ebenen === 'nw_hist_dop_2024', JSON.stringify(j2));
+    dienst.infoWarten = 0;
+    const j2 = { ...(await zeileLuftbild(page)), karte: await warteAufKartenbild(page, 'sommer'), archiv: dienst.archiv, ebenen: ebenen(dienst), waehrend: { text: waehrend.text, aus: waehrend.aus } };
+    pruefe('J2 „Sommerbild“ – doppelt getippt, solange das Archiv noch sucht: Das Archiv wird nur einmal gefragt; die Karte zeigt das jüngste Sommerbild (25.06.2024, Ebene nw_hist_dop_2024); der Knopf heißt weiter „Sommerbild“ und ist gedrückt – das aktuelle Luftbild wird dafür nicht neu geladen', /wird gesucht/.test(j2.waehrend.text) && j2.waehrend.aus && j2.text === 'Sommerbild vom 25.06.2024 · mit Laub' && j2.knopf === 'Sommerbild' && j2.gedrueckt === 'true' && j2.karte === 'sommer' && j2.archiv === 1 && j2.ebenen === 'nw_hist_dop_2024', JSON.stringify(j2));
 
     dienst.kacheln.length = 0;
     await page.tippe('#luftbild-sommer');
@@ -3594,6 +3689,30 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippe('#gp-aktion'); await page.warteAufEditor();
     const j5 = { ...(await zeileLuftbild(page)), aktuell: dienst.aktuell };
     pruefe('J5 Derselbe Garten noch einmal geöffnet: Datum und Knopf stehen gleich da – ohne neue Anfrage', j5.text === j1.text && j5.knopf === 'Sommerbild' && j5.gedrueckt === 'false' && j5.aktuell === 1, JSON.stringify(j5));
+
+    // Die Kacheln des Sommerbilds kommen nicht an: Der Dienst antwortet mit
+    // Status 500 – oder mit einer Fehlermeldung statt eines Bilds (Status
+    // 200). Dann bliebe das Sommerbild leer, und darunter schiene das
+    // aktuelle Luftbild durch, während die Zeile „Sommerbild vom …“ sagt.
+    // Erwartet: Das Sommerbild ist wieder weg, die Zeile sagt es, der Knopf
+    // ist nicht gedrückt – und bleibt für einen neuen Versuch.
+    // (Kommt die Meldung nicht, läuft der Teil weiter – J14 zeigt dann, was
+    // stattdessen in der Zeile steht. Vor dem nächsten Versuch wird das
+    // Sommerbild in dem Fall ausgeschaltet.)
+    const j14 = {};
+    for (const fehler of [500, 'xml']) {
+      dienst.archivKachelnFehler = fehler; dienst.kacheln.length = 0;
+      await page.tippe('#luftbild-sommer');
+      await warteAufText(page, /gerade nicht abrufbar/).catch(() => {});
+      j14[fehler] = { ...(await zeileLuftbild(page)), karte: await warteAufKartenbild(page, 'aktuell'), archivKacheln: dienst.kacheln.filter((k) => k.startsWith('nw_hist_dop_')).length };
+      if (j14[fehler].gedrueckt === 'true') { await page.tippe('#luftbild-sommer'); await page.waitForTimeout(300); }
+    }
+    pruefe('J14 Scheitern die Kacheln des Sommerbilds (Status 500), zeigt die Karte wieder das aktuelle Luftbild; die Zeile sagt „Luftbild vom 05.03.2026 · Sommerbild gerade nicht abrufbar“ (kein „Sommerbild vom“), der Knopf ist nicht gedrückt und bleibt bedienbar', j14[500].text === 'Luftbild vom 05.03.2026 · Sommerbild gerade nicht abrufbar' && j14[500].knopf === 'Sommerbild' && j14[500].gedrueckt === 'false' && !j14[500].aus && j14[500].karte === 'aktuell' && j14[500].archivKacheln > 0, JSON.stringify(j14[500]));
+    pruefe('J14b … ebenso, wenn der Dienst statt der Kachel eine Fehlermeldung schickt (Status 200)', j14.xml.text === 'Luftbild vom 05.03.2026 · Sommerbild gerade nicht abrufbar' && j14.xml.knopf === 'Sommerbild' && j14.xml.gedrueckt === 'false' && !j14.xml.aus && j14.xml.karte === 'aktuell' && j14.xml.archivKacheln > 0, JSON.stringify(j14.xml));
+    dienst.archivKachelnFehler = null;
+    await page.tippe('#luftbild-sommer'); await warteAufText(page, /^Sommerbild vom/);
+    const j14c = { ...(await zeileLuftbild(page)), karte: await warteAufKartenbild(page, 'sommer') };
+    pruefe('J14c … und ein neuer Versuch, bei dem die Kacheln ankommen, zeigt das Sommerbild', j14c.text === 'Sommerbild vom 25.06.2024 · mit Laub' && j14c.gedrueckt === 'true' && j14c.karte === 'sommer', JSON.stringify(j14c));
   });
 
   await teil(53, 'Luftbild-Zeile: Dienst nicht erreichbar, Fehlermeldung, schon ein Sommerbild, kein Sommerbild im Archiv (Desktop)', {}, async (page) => {
@@ -3621,32 +3740,49 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     dienst.antwortArchiv = ARCHIV_INFO(['2022-02-28', '2017-03-25']);
     await oeffneGarten(page); await warteAufText(page, /Luftbild vom/);
     const c1 = await zeileLuftbild(page);
-    await page.tippe('#luftbild-sommer'); await warteAufText(page, /kein Sommerbild/, '#luftbild-hinweis');
+    await page.tippe('#luftbild-sommer'); await warteAufText(page, /kein Sommerbild/);
     const c2 = { ...(await zeileLuftbild(page)), fokus: await page.evaluate(() => document.activeElement && document.activeElement.id), archiv: dienst.archiv };
-    // (Ein Tipp auf die Stelle: Playwright selbst wartete, bis der Knopf
-    // nicht mehr ausgegraut ist.)
+    // Noch ein Tipp auf den ausgegrauten Knopf (auf seine Stelle: Playwright
+    // selbst wartete, bis er nicht mehr ausgegraut ist). Gezählt wird, wie
+    // oft der Text der Zeile dabei neu geschrieben wird – auch derselbe Text
+    // zählt. Ohne die Sperre stünde kurz „Sommerbild wird gesucht …“ da; eine
+    // neue Anfrage ginge dabei nicht hinaus (die Antwort des Archivs ist
+    // gemerkt) – die allein sagte also nichts.
+    await page.evaluate(() => {
+      window.textAenderungen = 0;
+      new MutationObserver((liste) => { window.textAenderungen += liste.length; }).observe(document.getElementById('luftbild-text'), { childList: true, characterData: true, subtree: true });
+    });
     const knopfC = await page.rahmen('#luftbild-sommer');
     await page.tippeAuf(knopfC.l + knopfC.b / 2, knopfC.o + knopfC.h / 2); await page.waitForTimeout(400);
-    const c3 = { ...(await zeileLuftbild(page)), archiv: dienst.archiv };
+    const c3 = { ...(await zeileLuftbild(page)), archiv: dienst.archiv, aenderungen: await page.evaluate(() => window.textAenderungen) };
     // d) Das Archiv antwortet nicht – dann doch, beim nächsten Versuch
     dienst.antwortArchiv = null;
     await oeffneGarten(page); await warteAufText(page, /Luftbild vom/);
-    await page.tippe('#luftbild-sommer'); await warteAufText(page, /gerade nicht abrufbar/, '#luftbild-hinweis');
+    const d1 = await zeileLuftbild(page);
+    await page.tippe('#luftbild-sommer'); await warteAufText(page, /gerade nicht abrufbar/);
     const d = await zeileLuftbild(page);
     dienst.antwortArchiv = ARCHIV_INFO(['2024-06-25']);
     await page.tippe('#luftbild-sommer'); await warteAufText(page, /^Sommerbild vom/);
     const d2 = await zeileLuftbild(page);
-    pruefe('J6 Antwortet der Dienst nicht: „Luftbild: Flugdatum nicht abrufbar“, kein Knopf', a.text === 'Luftbild: Flugdatum nicht abrufbar' && a.knopf === null && a.hinweis === null, JSON.stringify(a));
+    // Wird die Flächenbilanz höher, wenn die Meldung kommt? (Am Desktop ist sie
+    // schmal, 320 Bildpunkte: Neben dem Knopf hat der Text Platz für zwei
+    // Zeilen – so hoch ist die Zeile ohnehin.)
+    const gleichHoch = (vorher, nachher) => Math.abs(vorher.karteUnten - nachher.karteUnten) < 0.5 && Math.abs(vorher.zeileHoch - nachher.zeileHoch) < 0.5 && nachher.zeileHoch < 40.5;
+    pruefe('J6 Antwortet der Dienst nicht: „Luftbild: Flugdatum nicht abrufbar“, kein Knopf', a.text === 'Luftbild: Flugdatum nicht abrufbar' && a.knopf === null, JSON.stringify(a));
     pruefe('J6b Meldet der Dienst einen Fehler (mit Status 200): ebenso „nicht abrufbar“ – und beim nächsten Öffnen fragt die App neu und zeigt das Datum', a2.text === 'Luftbild: Flugdatum nicht abrufbar' && a2.knopf === null && a3.text === 'Luftbild vom 05.03.2026 · ohne Laub' && a3.knopf === 'Sommerbild' && a3.aktuell === a2.aktuell + 1, JSON.stringify({ a2, a3 }));
     pruefe('J7 Ist das aktuelle Luftbild im Sommer aufgenommen: „Luftbild vom 12.06.2026 · mit Laub“ – ohne Knopf „Sommerbild“', b.text === 'Luftbild vom 12.06.2026 · mit Laub' && b.knopf === null, JSON.stringify(b));
-    pruefe('J8 Im April steht nichts zum Laub; gibt es im Archiv kein Sommerbild, sagt ein Hinweis das – das Datum bleibt stehen, der Knopf bleibt ausgegraut da (mit dem Fokus)', c1.text === 'Luftbild vom 07.04.2026' && c1.knopf === 'Sommerbild' && c2.text === 'Luftbild vom 07.04.2026' && c2.hinweis === 'Für diese Stelle gibt es kein Sommerbild.' && c2.knopf === 'Sommerbild' && c2.aus && c2.gedrueckt === 'false' && c2.fokus === 'luftbild-sommer', JSON.stringify({ c1, c2 }));
-    pruefe('J8b … ein weiterer Tipp auf den ausgegrauten Knopf tut nichts (keine neue Anfrage)', c3.archiv === c2.archiv && c3.hinweis === c2.hinweis && c3.aus, JSON.stringify(c3));
-    pruefe('J9 Antwortet das Archiv nicht: der Hinweis „Sommerbild gerade nicht abrufbar.“ – das Datum bleibt, der Knopf bleibt für einen neuen Versuch; der klappt dann', d.text === 'Luftbild vom 07.04.2026' && d.hinweis === 'Sommerbild gerade nicht abrufbar.' && d.knopf === 'Sommerbild' && d.gedrueckt === 'false' && !d.aus && d2.text === 'Sommerbild vom 25.06.2024 · mit Laub' && d2.hinweis === null && d2.gedrueckt === 'true', JSON.stringify({ d, d2 }));
+    pruefe('J8 Im April steht nichts zum Laub; gibt es im Archiv kein Sommerbild, steht das hinten in der Zeile: „Luftbild vom 07.04.2026 · kein Sommerbild“ (umbrechen kann sie nur vor der Meldung) – die Flächenbilanz wird dabei nicht höher, der Knopf bleibt ausgegraut da (mit dem Fokus)', c1.text === 'Luftbild vom 07.04.2026' && c1.knopf === 'Sommerbild' && c2.text === 'Luftbild vom 07.04.2026 · kein Sommerbild' && c2.roh === 'Luftbild vom 07.04.2026\u00a0· kein\u00a0Sommerbild' && gleichHoch(c1, c2) && c2.knopf === 'Sommerbild' && c2.aus && c2.gedrueckt === 'false' && c2.fokus === 'luftbild-sommer', JSON.stringify({ c1, c2 }));
+    pruefe('J8b … ein weiterer Tipp auf den ausgegrauten Knopf tut nichts: Der Text wird nicht einmal neu geschrieben, das Archiv nicht gefragt', c3.aenderungen === 0 && c3.archiv === c2.archiv && c3.text === c2.text && c3.aus, JSON.stringify(c3));
+    pruefe('J9 Antwortet das Archiv nicht: „Luftbild vom 07.04.2026 · Sommerbild gerade nicht abrufbar“ – die Flächenbilanz wird dabei nicht höher, der Knopf bleibt für einen neuen Versuch; der klappt dann', d.text === 'Luftbild vom 07.04.2026 · Sommerbild gerade nicht abrufbar' && gleichHoch(d1, d) && d.knopf === 'Sommerbild' && d.gedrueckt === 'false' && !d.aus && d2.text === 'Sommerbild vom 25.06.2024 · mit Laub' && d2.gedrueckt === 'true', JSON.stringify({ d1, d, d2 }));
   });
 
-  await teil(54, 'Luftbild-Zeile am Handy: zugeklappt verborgen, aufgeklappt da – quer neben dem Kopf', { ...devices['iPhone 13'], deviceScaleFactor: 1 }, async (page) => {
+  await teil(54, 'Luftbild-Zeile am Handy: zugeklappt verborgen (mit Sommerbild ein Vermerk im Kopf), aufgeklappt da – quer neben dem Kopf', { ...devices['iPhone 13'], deviceScaleFactor: 1 }, async (page) => {
     const dienst = await luftbildDienst(page);
-    await oeffneGarten(page);
+    // Zwei Gärten auf demselben Grundstück: der Probegarten – und einer mit
+    // einem langen Namen, wie ihn die amtliche Lagebezeichnung oft hat (für
+    // das Querformat, siehe unten).
+    const NAME_LANG = 'Ingrid-von-Schmettow-Straße 2, 4, 6';
+    await oeffneGarten(page, [garten(), garten([], { id: 'g-lang', name: NAME_LANG })]);
     await page.waitForTimeout(600); // die Antwort des Dienstes ist da
     const r = (sel) => page.rahmen(sel);
     const [, obenGrundstueck] = page.px(BREITE / 2, TIEFE);
@@ -3662,15 +3798,69 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippe('#luftbild-sommer'); await warteAufText(page, /^Sommerbild vom/);
     const nachTipp = await zeileLuftbild(page);
     pruefe('J12 Handy: Ein Tipp auf „Sommerbild“ wirkt', nachTipp.knopf === 'Sommerbild' && nachTipp.gedrueckt === 'true' && dienst.archiv === 1, JSON.stringify(nachTipp));
+
+    // Wieder zugeklappt (so zeichnet man am Handy): Die Zeile ist weg – dass
+    // die Karte gerade das ältere Sommerbild zeigt, sagt jetzt der Kopf. Die
+    // Karte wird dafür nicht höher. (Der Text der Fläche selbst bleibt, wie
+    // er war: Die amtliche Fläche ist nur ausgeblendet.)
+    const kopfZeile = () => page.evaluate(() => {
+      const unter = document.querySelector('#bilanz-kopf .bilanz__unterzeile');
+      return { zugeklappt: document.getElementById('bilanz-details').hidden, zweiteZeile: unter.innerText.replace(/\u00a0/g, ' ').trim(), flaeche: document.getElementById('bilanz-flaeche').textContent, hoch: Math.round(document.getElementById('bilanz').getBoundingClientRect().height), zeile: document.getElementById('luftbild').getClientRects().length > 0 };
+    });
+    await page.tippe('#bilanz-kopf'); await page.waitForTimeout(400);
+    const zuSommer = await kopfZeile();
+    pruefe('J12b Handy, wieder zugeklappt und mit Sommerbild: Im Kopf steht „Sommerbild 2024 · 1.200 m²“ (statt der amtlichen Fläche) – die Karte bleibt so niedrig wie ihr Kopf (höchstens 58 Bildpunkte)', zuSommer.zugeklappt && !zuSommer.zeile && zuSommer.zweiteZeile === 'Sommerbild 2024 · 1.200 m²' && zuSommer.flaeche === '1.200 m² · amtlich 1.203 m²' && zuSommer.hoch <= 58, JSON.stringify(zuSommer));
+    // Ausgeschaltet (aufklappen, „Sommerbild“, wieder zuklappen): kein Vermerk mehr.
+    await page.tippe('#bilanz-kopf'); await page.waitForTimeout(400);
+    await page.tippe('#luftbild-sommer'); await page.waitForTimeout(300);
+    const ausgeschaltet = await zeileLuftbild(page);
+    await page.tippe('#bilanz-kopf'); await page.waitForTimeout(400);
+    const zuOhne = await kopfZeile();
+    pruefe('J12c … ausgeschaltet (aufklappen, „Sommerbild“, zuklappen): Der Vermerk ist weg – im Kopf steht wieder „1.200 m² · amtlich 1.203 m²“', ausgeschaltet.gedrueckt === 'false' && zuOhne.zugeklappt && zuOhne.zweiteZeile === '1.200 m² · amtlich 1.203 m²' && zuOhne.hoch <= 58, JSON.stringify({ ausgeschaltet: ausgeschaltet.text, ...zuOhne }));
+    await page.tippe('#bilanz-kopf'); await page.waitForTimeout(400); // für das Querformat wieder aufgeklappt
+
     // Querformat: Die aufgeklappte Karte ist breit, aber niedrig – die Zeile
     // steht rechts neben dem Kopf, damit alle fünf Gruppen ohne Rollen passen.
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(900);
-    const quer = await page.evaluate(() => {
-      const r = (e) => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), o: Math.round(b.top), r: Math.round(b.right), u: Math.round(b.bottom) }; };
-      const zeile = document.getElementById('luftbild');
-      return { aufgeklappt: !document.getElementById('bilanz-details').hidden, kopf: r(document.getElementById('bilanz-kopf')), zeile: r(zeile), karte: r(document.getElementById('bilanz')), passt: zeile.scrollWidth <= zeile.clientWidth };
+    const lageQuer = () => page.evaluate(() => {
+      const r = (e) => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), o: Math.round(b.top), r: Math.round(b.right), u: Math.round(b.bottom), h: Math.round(b.height) }; };
+      const zeile = document.getElementById('luftbild'); const name = document.getElementById('bilanz-name'); const knopf = document.getElementById('luftbild-sommer');
+      return { aufgeklappt: !document.getElementById('bilanz-details').hidden, text: document.getElementById('luftbild-text').textContent.replace(/\u00a0/g, ' '), kopf: r(document.getElementById('bilanz-kopf')), name: { ...r(name), text: name.textContent, gekuerzt: name.scrollWidth > name.clientWidth && getComputedStyle(name).textOverflow === 'ellipsis' }, zeile: r(zeile), knopf: knopf.getClientRects().length ? r(knopf) : null, details: r(document.getElementById('bilanz-details')), karte: r(document.getElementById('bilanz')), passt: zeile.scrollWidth <= zeile.clientWidth };
     });
-    pruefe('J13 Handy quer, aufgeklappt: Die Zeile steht rechts neben dem Kopf (in seiner Höhe), ganz in der Karte', quer.aufgeklappt && quer.zeile.l >= quer.kopf.r - 1 && quer.zeile.o >= quer.kopf.o - 1 && quer.zeile.u <= quer.kopf.u + 1 && quer.zeile.r <= quer.karte.r && quer.passt, JSON.stringify(quer));
+    const daneben = (q) => q.zeile.l >= q.kopf.r - 1 && q.zeile.o >= q.kopf.o - 1 && q.zeile.u <= q.kopf.u + 1 && q.zeile.r <= q.karte.r && q.passt;
+    const quer = await lageQuer();
+    pruefe('J13 Handy quer, aufgeklappt: Die Zeile steht rechts neben dem Kopf (in seiner Höhe), ganz in der Karte', quer.aufgeklappt && daneben(quer), JSON.stringify(quer));
+
+    // Querformat mit einem langen Gartennamen: Neben der Zeile bleibt dem Kopf
+    // gut die halbe Breite. Der Name bricht nicht um, sondern endet mit „…“ –
+    // sonst würde der Kopf zweizeilig und nähme den Einzelheiten die Höhe
+    // weg. (Im Querformat erscheint die Karte zugeklappt; ein Tipp klappt sie
+    // auf. Die Luftbild-Auskunft ist beantwortet, mit Winterdatum: Die Zeile
+    // hat also ihren Knopf und ist so breit wie möglich.)
+    await oeffneGarten(page, [], NAME_LANG);
+    await warteAufText(page, /Luftbild vom/);
+    await page.tippe('#bilanz-kopf'); await page.waitForTimeout(400);
+    const lang = await lageQuer();
+    pruefe('J13b Handy quer, aufgeklappt, mit langem Gartennamen („Ingrid-von-Schmettow-Straße 2, 4, 6“): Der Name endet mit „…“, der Kopf bleibt einzeilig (höchstens 58 Bildpunkte hoch) – die Zeile mit Knopf steht weiter rechts daneben', lang.aufgeklappt && lang.name.text === NAME_LANG && lang.name.gekuerzt && lang.name.h <= 21 && lang.kopf.h <= 58 && !!lang.knopf && daneben(lang), JSON.stringify(lang));
+    // … und mit der längsten Meldung („Sommerbild gerade nicht abrufbar“): Auch
+    // sie passt neben den Kopf – die Einzelheiten darunter rücken nicht nach unten.
+    dienst.antwortArchiv = null;
+    await page.tippe('#luftbild-sommer'); await warteAufText(page, /gerade nicht abrufbar/);
+    const meldung = await lageQuer();
+    pruefe('J13c Handy quer: Auch mit der Meldung „Sommerbild gerade nicht abrufbar“ steht die Zeile neben dem Kopf, in seiner Höhe – die Einzelheiten rücken nicht nach unten', meldung.text === 'Luftbild vom 05.03.2026 · Sommerbild gerade nicht abrufbar' && daneben(meldung) && meldung.kopf.h <= 58 && meldung.details.o === lang.details.o, JSON.stringify(meldung));
+
+    // Am kleinsten Handy hochkant (320 Bildpunkte breit) bleibt neben dem
+    // Knopf am wenigsten Platz: Die Meldung bricht um, statt über den Knopf zu
+    // ragen. (Die aufgeklappte Karte darf dafür hier höher werden – das
+    // Grundstück ist am Handy hochkant passend zur zugeklappten eingepasst.)
+    await page.setViewportSize({ width: 320, height: 568 }); await page.waitForTimeout(900);
+    const klein = await page.evaluate(() => {
+      const text = document.getElementById('luftbild-text'); const zeile = document.getElementById('luftbild');
+      const bereich = document.createRange(); bereich.selectNodeContents(text);
+      const zeilen = [...bereich.getClientRects()];
+      return { aufgeklappt: !document.getElementById('bilanz-details').hidden, text: text.textContent.replace(/\u00a0/g, ' '), textRechts: Math.round(Math.max(...zeilen.map((q) => q.right))), knopfLinks: Math.round(document.getElementById('luftbild-sommer').getBoundingClientRect().left), zeilen: new Set(zeilen.map((q) => Math.round(q.top))).size, passt: text.scrollWidth <= text.clientWidth && zeile.scrollWidth <= zeile.clientWidth };
+    });
+    pruefe('J13d Kleinstes Handy hochkant (320 Bildpunkte breit): Die Meldung bricht um, statt über den Knopf zu ragen', klein.aufgeklappt && klein.text === 'Luftbild vom 05.03.2026 · Sommerbild gerade nicht abrufbar' && klein.textRechts <= klein.knopfLinks && klein.passt, JSON.stringify(klein));
   });
 
   await teil(55, '„Automatisch erfassen“ ohne Gebäude im Kataster (Desktop)', {}, async (page) => {
@@ -3698,10 +3888,205 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   });
 
   // =======================================================================
-  // Teil 56: Gebäude aus dem Kataster mit Rand – bestand.js direkt gerufen
+  // Teil 56: „Automatisch erfassen“, wenn das Kataster nicht erreichbar ist
+  // – und ein zweiter Versuch mit Anbau und Nachbarhaus (Desktop)
+  // =======================================================================
+  await teil(56, '„Automatisch erfassen“: Kataster nicht erreichbar, dann ein zweiter Versuch (Desktop)', {}, async (page) => {
+    // Beim ersten Versuch ist das Kataster nicht erreichbar: Die Anfrage
+    // scheitert nach anderthalb Sekunden (so lange ist zu sehen, dass
+    // gesucht wird). Beim zweiten antwortet es – nachgestellt, mit dem Haus,
+    // seinem Anbau, dem Schuppen an der Grenze und dem Haus des Nachbarn
+    // (siehe NACHBAR_GML). Es geht nichts ins Netz.
+    let anfragen = 0;
+    await page.route('**/www.wfs.nrw.de/**', async (r) => {
+      anfragen++;
+      const nr = anfragen;
+      await new Promise((ok) => setTimeout(ok, 1500));
+      try {
+        if (nr === 1) await r.abort();
+        else await r.fulfill({ status: 200, contentType: 'text/xml', body: NACHBAR_GML });
+      } catch (e) { /* Seite schon zu */ }
+    });
+    await oeffneGarten(page);
+    const roh = () => page.evaluate(() => localStorage.getItem('gruenriss:garten:g-probe'));
+    const vorher = await roh();
+    await page.tippe('#ed-auto'); await page.waitForTimeout(300);
+    const waehrend = { hinweis: await page.hinweis(), knopf: await page.knopf('#ed-auto') };
+    await page.waitForFunction(() => /nicht möglich/.test(document.getElementById('ed-hint').textContent), null, { timeout: 8000 });
+    await page.waitForTimeout(300);
+    const danach = { anfragen, hinweis: await page.hinweis(), knopf: await page.knopf('#ed-auto'), gleich: (await roh()) === vorher, verlauf: await page.verlauf(), etiketten: (await page.werte()).length };
+    // Den Fehler meldet die App auch in der Konsole („Failed to fetch“) – das
+    // gehört hier zum Ablauf und zählt nicht als Fehler der Seite.
+    page.fehler = page.fehler.filter((f) => !/Failed to fetch/.test(f));
+    pruefe('V6 Kataster nicht erreichbar: Solange gesucht wird, sagt die Leiste „Erfasse amtliche Gebäude …“, der Knopf ist gesperrt; danach „Automatische Erfassung nicht möglich (Dienst nicht erreichbar).“ – der Knopf ist wieder bedienbar, gespeichert ist nichts (der Garten unverändert, nichts zum Zurücknehmen, kein Objekt)', waehrend.hinweis === 'Erfasse amtliche Gebäude …' && waehrend.knopf.da && !waehrend.knopf.an && danach.anfragen === 1 && danach.hinweis === 'Automatische Erfassung nicht möglich (Dienst nicht erreichbar).' && danach.knopf.da && danach.knopf.an && danach.gleich && danach.verlauf === 'aus/aus' && danach.etiketten === 0, JSON.stringify({ waehrend, danach }));
+
+    // Der zweite Versuch: Jetzt antwortet das Kataster. Der Anbau am eigenen
+    // Haus gehört zum Haus; der Schuppen an der Grenze steht zwar Wand an
+    // Wand mit einem Haus – aber mit dem des Nachbarn: Er bleibt ein
+    // Gartenhaus. Das Haus des Nachbarn kommt nicht in den Garten.
+    await page.tippe('#ed-auto');
+    await page.waitForFunction(() => /übernommen/.test(document.getElementById('ed-hint').textContent), null, { timeout: 8000 });
+    await page.waitForTimeout(300);
+    const g = await page.garten();
+    const typVon = (kennung) => { const o = g.objekte.find((x) => x.herkunft && x.herkunft.kennung === kennung); return o ? o.typ : 'fehlt'; };
+    const v7 = { anfragen, objekte: g.objekte.length, haus: typVon('DENWTEST0000HAUS'), anbau: typVon('DENWTEST0000ANBAU'), schuppen: typVon('DENWTEST0000SCHUPPEN'), nachbarhaus: typVon('DENWTEST0000NACHBAR'), hinweis: await page.hinweis(), schuppenEtikett: await page.etikettBei(38.5, 8) };
+    pruefe('V7 … der zweite Versuch geht: Haus und Anbau (an seiner Wand) werden „Haus“, der Schuppen an der Grenze – Wand an Wand mit dem Haus des Nachbarn – bleibt ein Gartenhaus („Gartenhaus · 12 m²“); das Haus des Nachbarn kommt nicht in den Garten', v7.anfragen === 2 && v7.objekte === 3 && v7.haus === 'haus' && v7.anbau === 'haus' && v7.schuppen === 'gartenhaus' && v7.nachbarhaus === 'fehlt' && v7.hinweis === '3 Gebäude aus dem Kataster übernommen: 2 × Haus, Gartenhaus. Der Rest ist noch offen – für Rasen „Rasen“ wählen.' && v7.schuppenEtikett === 'Gartenhaus · 12 m²', JSON.stringify(v7));
+  });
+
+  // =======================================================================
+  // Teile 57–59: Die Etiketten von Gebäuden nennen ihren Typ nur, wo Platz
+  // ist – am Handy (iPhone SE und iPhone 13) und am Desktop
+  // =======================================================================
+  // Ein Haus (14 m × 9 m, bei x 8 … 22, y 10 … 19) mit einer Garage
+  // (6 m × 3 m) Wand an Wand an seiner Ostseite – und eine frei stehende
+  // Garage (6 m × 4 m) weiter weg, im Nordosten des Grundstücks. Am Handy
+  // lägen die Etiketten von Haus und angebauter Garage mit Typ übereinander
+  // („Haus · 126 m²“ und „Garage · 18 m²“, ihre Mitten liegen 10 m
+  // auseinander), nur mit der Zahl nicht.
+  const rechteckRing = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map(lngLat);
+  const hausMitGaragen = () => garten([
+    { id: 'haus', typ: 'haus', art: 'flaeche', coords: rechteckRing(8, 10, 22, 19) },
+    { id: 'garage-am-haus', typ: 'garage', art: 'flaeche', coords: rechteckRing(22, 12, 28, 15) },
+    { id: 'garage-frei', typ: 'garage', art: 'flaeche', coords: rechteckRing(30, 22, 36, 26) },
+  ]);
+  // Wo die Etiketten stehen (in der Mitte der Ecken).
+  const BEI_HAUS = [15, 14.5]; const BEI_GARAGE = [25, 13.5]; const BEI_GARAGE_FREI = [33, 24];
+  for (const [nr, geraet] of [[57, 'iPhone SE'], [58, 'iPhone 13']]) {
+    await teil(nr, `Gebäude-Etiketten am Handy: Typ nur, wo Platz ist (${geraet})`, { ...devices[geraet] }, async (page) => {
+      await oeffneGarten(page, [hausMitGaragen()]);
+      const massstab = page.pxJeMeter;
+      let e = await page.werteRahmen();
+      const w1 = { massstab: massstab.toFixed(2), haus: await page.etikettBei(...BEI_HAUS), garage: await page.etikettBei(...BEI_GARAGE), frei: await page.etikettBei(...BEI_GARAGE_FREI), regel: gegenTypRegel(e), ueberdeckt: ueberdeckungen(e) };
+      pruefe(`W1 ${geraet}: Nach dem Öffnen überdecken sich keine Etiketten der Objekte. Die frei stehende Garage trägt „Garage · 24 m²“; die Garage am Haus nur die Zahl („18 m²“) – mit Typ überdeckte ihr Etikett das des Hauses (jedes Gebäude-Etikett so, wie die Regel es verlangt)`, e.length === 3 && w1.ueberdeckt.length === 0 && w1.frei === 'Garage · 24 m²' && w1.garage === '18 m²' && w1.regel.length === 0, JSON.stringify(w1));
+      await page.screenshot({ path: `z${nr}-etiketten-geoeffnet.png` });
+
+      // Die angebaute Garage antippen: Ihre Pille behält den vollen Text.
+      await page.tippeMeter(26.5, 13.5); await page.waitForTimeout(500);
+      e = await page.werteRahmen();
+      const w2 = { pille: (await page.pille() || {}).text, regel: gegenTypRegel(e), texte: texte(e) };
+      pruefe(`W2 ${geraet}: Die Garage am Haus angetippt – ihre Pille trägt den vollen Text „Garage · 18 m²“, die übrigen Gebäude-Etiketten folgen der Regel (auch gegenüber der Pille)`, w2.pille === 'Garage · 18 m²' && w2.regel.length === 0 && e.length === 3, JSON.stringify(w2));
+      await fertig(page); await page.waitForTimeout(300);
+
+      // Hineinzoomen: ein Doppeltipp auf eine freie Stelle unter der Garage.
+      await page.tippeMeter(25, 7); await page.waitForTimeout(130); await page.tippeMeter(25, 7);
+      await page.waitForTimeout(1200);
+      await page.messeGrundstueck();
+      e = await page.werteRahmen();
+      const w3 = { massstab: `${massstab.toFixed(2)} -> ${page.pxJeMeter.toFixed(2)}`, haus: await page.etikettBei(...BEI_HAUS), garage: await page.etikettBei(...BEI_GARAGE), regel: gegenTypRegel(e), ueberdeckt: ueberdeckungen(e) };
+      pruefe(`W3 ${geraet}: Hineingezoomt (Doppeltipp) – jetzt ist Platz: Die Garage am Haus bekommt ihren Typ zurück („Garage · 18 m²“), das Haus auch („Haus · 126 m²“); nichts überdeckt sich`, page.pxJeMeter > massstab * 1.8 && w3.garage === 'Garage · 18 m²' && w3.haus === 'Haus · 126 m²' && w3.regel.length === 0 && w3.ueberdeckt.length === 0, JSON.stringify(w3));
+      await page.screenshot({ path: `z${nr}-etiketten-hineingezoomt.png` });
+    });
+  }
+
+  // Am Desktop ist von Anfang an Platz. Nach dem Herauszoomen (Knopf „−“)
+  // rücken Haus und Garage zusammen; dreht man die Karte danach (rechte
+  // Maustaste), stehen sie schräg übereinander – dann ist wieder Platz.
+  // (Die Etiketten werden hier an ihrer Zahl erkannt – die Flächen sind
+  // verschieden. So hängt die Prüfung nach dem Drehen nicht davon ab, ob
+  // sich das gedrehte Grundstück noch ausmessen lässt, siehe
+  // messeGrundstueck.)
+  await teil(59, 'Gebäude-Etiketten am Desktop: Herauszoomen und Drehen der Karte', {}, async (page) => {
+    await oeffneGarten(page, [hausMitGaragen()]);
+    const massstab = page.pxJeMeter;
+    // Der Text des Etiketts mit dieser Zahl (mit oder ohne Typ davor).
+    const etikettMit = (e, zahl) => (e.find((x) => x.text === zahl || x.text.endsWith(' · ' + zahl)) || {}).text || 'fehlt';
+    let e = await page.werteRahmen();
+    const w4 = { massstab: massstab.toFixed(2), texte: texte(e), regel: gegenTypRegel(e), ueberdeckt: ueberdeckungen(e) };
+    pruefe('W4 Desktop: Alle drei Gebäude-Etiketten tragen ihren Typ, nichts überdeckt sich', e.length === 3 && ['126 m²', '18 m²', '24 m²'].map((z) => etikettMit(e, z)).join(', ') === 'Haus · 126 m², Garage · 18 m², Garage · 24 m²' && w4.regel.length === 0 && w4.ueberdeckt.length === 0, JSON.stringify(w4));
+    await page.click('.maplibregl-ctrl-zoom-out'); await page.waitForTimeout(1200);
+    await page.messeGrundstueck();
+    e = await page.werteRahmen();
+    const w5 = { massstab: `${massstab.toFixed(2)} -> ${page.pxJeMeter.toFixed(2)}`, texte: texte(e), regel: gegenTypRegel(e) };
+    pruefe('W5 Desktop, eine Stufe herausgezoomt (Knopf „−“): Haus und Garage rücken zusammen – beide zeigen nur noch ihre Zahl („126 m²“, „18 m²“), die frei stehende Garage behält den Typ', page.pxJeMeter < massstab * 0.6 && etikettMit(e, '126 m²') === '126 m²' && etikettMit(e, '18 m²') === '18 m²' && etikettMit(e, '24 m²') === 'Garage · 24 m²' && w5.regel.length === 0, JSON.stringify(w5));
+    // Die Karte drehen: mit der rechten Maustaste waagerecht ziehen (das
+    // ergibt gut 30°). Zwischen 25° und 40° stehen alle drei Etiketten frei –
+    // in welche Richtung auch immer die Karte sich dreht.
+    const [fx, fy] = page.px(36, 8);
+    await page.mouse.move(fx, fy); await page.mouse.down({ button: 'right' });
+    await page.mouse.move(fx + 10, fy, { steps: 2 }); await page.mouse.move(fx + 38, fy, { steps: 8 });
+    await page.mouse.up({ button: 'right' }); await page.waitForTimeout(1200);
+    // Um wie viel ist die Karte gedreht? Die Linie durch die beiden
+    // Seitenlängen „30 m“ (Westen und Osten) lag waagerecht.
+    const ow = (await page.seiten()).filter((s) => s.text === '30 m');
+    const neigung = ow.length === 2 ? Math.abs(Math.atan((ow[1].y - ow[0].y) / (ow[1].x - ow[0].x)) * 180 / Math.PI) : NaN;
+    e = await page.werteRahmen();
+    const w6 = { neigung: neigung.toFixed(1), texte: texte(e), regel: gegenTypRegel(e), ueberdeckt: ueberdeckungen(e) };
+    pruefe('W6 Desktop: Karte gedreht (um gut 30°) – Haus und Garage stehen jetzt schräg übereinander, ihre Etiketten haben Platz: wieder mit Typ („Haus · 126 m²“, „Garage · 18 m²“), nichts überdeckt sich', neigung > 25 && neigung < 40 && etikettMit(e, '126 m²') === 'Haus · 126 m²' && etikettMit(e, '18 m²') === 'Garage · 18 m²' && w6.regel.length === 0 && w6.ueberdeckt.length === 0, JSON.stringify(w6));
+    await page.screenshot({ path: 'z59-etiketten-gedreht.png' });
+  });
+
+  // =======================================================================
+  // Teil 60: Was für den Typ zählt – nur die Etiketten mit Fläche,
+  // Durchmesser oder Länge der anderen Objekte (und die Pille). Die
+  // Etiketten des Grundstücks und die Seitenlängen des ausgewählten Objekts
+  // zählen nicht (siehe typNurMitPlatz in src/editor.js; so steht es auch in
+  // CLAUDE.md). Am Desktop liegt das Etikett des Hauses auf dem mit der
+  // Fläche des Grundstücks („1.200 m²“); ist das Haus angetippt, liegt das
+  // der Garage an seiner Ostwand auf seiner Seitenlänge „9 m“. Beide
+  // behalten ihren Typ.
+  // =======================================================================
+  await teil(60, 'Gebäude-Etiketten am Desktop: Grundstück und Seitenlängen zählen für den Typ nicht', {}, async (page) => {
+    await oeffneGarten(page, [hausMitGaragen()]);
+    // Die übrigen Etiketten auf der Karte mit ihrem Rahmen { l, o, r, u }:
+    // die des Grundstücks (seine Fläche und seine Seitenlängen) und die
+    // Seitenlängen des ausgewählten Objekts.
+    const uebrige = () => page.evaluate(() => [...document.querySelectorAll('.masslabel')].filter((el) => !el.classList.contains('masslabel--wert') && el.getClientRects().length).map((el) => {
+      const r = el.getBoundingClientRect();
+      return { text: el.textContent, flaeche: el.classList.contains('masslabel--flaeche'), rahmen: { l: r.left, o: r.top, r: r.right, u: r.bottom } };
+    }));
+    // Das Werte-Etikett mit dieser Zahl (mit oder ohne Typ davor).
+    const mitZahl = (e, zahl) => e.find((x) => x.text === zahl || x.text.endsWith(' · ' + zahl));
+    let e = await page.werteRahmen();
+    const haus = mitZahl(e, '126 m²');
+    const grundstueck = (await uebrige()).find((x) => x.flaeche);
+    const w7 = { haus: haus ? haus.text : 'fehlt', grundstueck: grundstueck ? grundstueck.text : 'fehlt', aufeinander: !!haus && !!grundstueck && ueberlappt(haus.rahmen, grundstueck.rahmen), regel: gegenTypRegel(e) };
+    pruefe('W7 Desktop: Das Etikett des Hauses liegt auf dem mit der Fläche des Grundstücks („1.200 m²“) – und behält doch seinen Typ („Haus · 126 m²“): Die Etiketten des Grundstücks zählen dafür nicht', w7.haus === 'Haus · 126 m²' && w7.grundstueck === '1.200 m²' && w7.aufeinander && w7.regel.length === 0, JSON.stringify(w7));
+
+    // Das Haus antippen – an einer freien Stelle in ihm, fern der Etiketten.
+    await page.tippeMeter(10, 17); await page.waitForTimeout(600);
+    e = await page.werteRahmen();
+    const garage = mitZahl(e, '18 m²');
+    const aufSeite = garage ? (await uebrige()).filter((x) => !x.flaeche && ueberlappt(garage.rahmen, x.rahmen)).map((x) => x.text) : [];
+    const w8 = { pille: ((await page.pille()) || {}).text, garage: garage ? garage.text : 'fehlt', aufSeite, regel: gegenTypRegel(e) };
+    pruefe('W8 Desktop: Das Haus angetippt (Pille „Haus · 126 m²“) – das Etikett der Garage an seiner Ostwand liegt auf seiner Seitenlänge „9 m“ und behält doch seinen Typ („Garage · 18 m²“): Die Seitenlängen des ausgewählten Objekts zählen dafür nicht', w8.pille === 'Haus · 126 m²' && w8.garage === 'Garage · 18 m²' && aufSeite.includes('9 m') && w8.regel.length === 0, JSON.stringify(w8));
+    await page.screenshot({ path: 'z60-haus-angetippt.png' });
+  });
+
+  // =======================================================================
+  // Teile 61–62: Ein Gebäude mit Namen trägt immer „Name · Fläche“ – auch
+  // dicht am Haus, wo eines ohne Namen nur seine Zahl zeigt (am Handy,
+  // iPhone SE und iPhone 13). Sein Etikett wird nie gekürzt (siehe
+  // typNurMitPlatz in src/editor.js): Nur Gebäude ohne Namen merken sich
+  // einen Text mit Typ („data-mit-typ“) und einen nur mit der Zahl
+  // („data-nur-zahl“). Daran – und an der Pille – zeigt sich auch, ob der
+  // Typ an die Stelle des Namens getreten ist: Auf der Karte stünde dicht
+  // am Haus trotzdem „Werkstatt · 18 m²“.
+  // =======================================================================
+  for (const [nr, geraet] of [[61, 'iPhone SE'], [62, 'iPhone 13']]) {
+    await teil(nr, `Gebäude mit Namen am Handy: immer „Name · Fläche“ (${geraet})`, { ...devices[geraet] }, async (page) => {
+      // Der Garten aus den Teilen 57–59 – nur heißt die Garage am Haus
+      // „Werkstatt“.
+      const g = hausMitGaragen();
+      g.objekte.find((o) => o.id === 'garage-am-haus').name = 'Werkstatt';
+      await oeffneGarten(page, [g]);
+      const e = await page.werteRahmen();
+      const werkstatt = e.find((x) => x.text.endsWith('18 m²'));
+      const w9 = { texte: texte(e), werkstatt: werkstatt ? { text: werkstatt.text, mitTyp: werkstatt.mitTyp, nurZahl: werkstatt.nurZahl } : 'fehlt', haus: await page.etikettBei(...BEI_HAUS), regel: gegenTypRegel(e) };
+      pruefe(`W9 ${geraet}: Die Garage am Haus heißt „Werkstatt“ – ihr Etikett heißt „Werkstatt · 18 m²“, ohne Text mit Typ oder nur mit der Zahl dahinter (es wird nie gekürzt); das Haus zeigt nur seine Zahl („126 m²“), jedes Gebäude-Etikett ohne Namen folgt der Regel`, e.length === 3 && !!werkstatt && werkstatt.text === 'Werkstatt · 18 m²' && !werkstatt.mitTyp && !werkstatt.nurZahl && w9.haus === '126 m²' && w9.regel.length === 0, JSON.stringify(w9));
+
+      // Angetippt: Auch die Pille nennt den Namen, nicht den Typ.
+      await page.tippeMeter(26.5, 13.5); await page.waitForTimeout(500);
+      const pille = ((await page.pille()) || {}).text;
+      pruefe(`W10 ${geraet}: Die Werkstatt angetippt – ihre Pille heißt „Werkstatt · 18 m²“ (der Name, nicht der Typ)`, pille === 'Werkstatt · 18 m²', String(pille));
+      await page.screenshot({ path: `z${nr}-werkstatt.png` });
+    });
+  }
+
+  // =======================================================================
+  // Teil 63: Gebäude aus dem Kataster mit Rand – bestand.js direkt gerufen
   // (Desktop)
   // =======================================================================
-  await teil(56, 'Gebäude aus dem Kataster mit Rand: Schuppen am Nachbarhaus, Garagenreihe über die Grenze (Desktop)', {}, async (page) => {
+  await teil(63, 'Gebäude aus dem Kataster mit Rand: Schuppen am Nachbarhaus, Garagenreihe über die Grenze (Desktop)', {}, async (page) => {
     // Gerufen werden holeGebaeude (mit 15 m Rand, so fragt künftig der
     // Editor für die Vorschläge) und erfasseGebaeude (ohne Rand, wie
     // „Automatisch erfassen“ in Schritt 1) – direkt, im Browser, denn das
@@ -3754,9 +4139,9 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const ohneRand = await rufe('erfasseGebaeude', [GERADE]);
     const schraeg = await rufe('erfasseGebaeude', [SCHRAEG]);
     const kennungen = (gebaeude) => Object.keys(gebaeude).sort().join(', ');
-    pruefe('V6 Gebäude mit Rand: holeGebaeude fragt das Kataster einmal – mit einem Rahmen 15 m größer als das Grundstück (auf ganze Meter gerundet) – und liefert alle Gebäude darin, auch die der Nachbarn; erfasseGebaeude fragt genau das Rechteck um das Grundstück (wie in Schritt 1) und liefert nur die eigenen', rahmen.join(' | ') === '-15,-15,55,45 | 0,0,40,30 | 0,0,41.5,30' && kennungen(mitRand) === 'GARAGENMASS, HAUS, NACHBARGARAGE, NACHBARHAUS, SCHUPPEN' && kennungen(ohneRand) === 'GARAGENMASS, HAUS, SCHUPPEN' && kennungen(schraeg) === 'GARAGENMASS, HAUS, SCHUPPEN' && mitRand.HAUS === 'haus' && ohneRand.HAUS === 'haus', rahmen.join(' | ') + ' ' + JSON.stringify({ mitRand, ohneRand, schraeg }));
-    pruefe('V7 Ein eigener Schuppen an der Wand des Nachbarhauses (0,2 m hinter der Grenze) bleibt ein Gartenhaus – mit Rand (das Nachbarhaus kommt dabei mit: ein Haus, nicht auf dem Grundstück) und ohne, auch an einer schrägen Grenze, deren Rechteck das Nachbarhaus schon ohne Rand erfasst', mitRand.SCHUPPEN === 'gartenhaus' && mitRand.NACHBARHAUS === 'haus nebenan' && ohneRand.SCHUPPEN === 'gartenhaus' && schraeg.SCHUPPEN === 'gartenhaus', JSON.stringify({ mitRand: mitRand.SCHUPPEN, ohneRand: ohneRand.SCHUPPEN, schraeg: schraeg.SCHUPPEN }));
-    pruefe('V8 Eine Garagenreihe über die Grenze erkennt der Rand: Neben der Garage des Nachbarn wird das eigene Gebäude im Garagenmaß eine Garage – ohne Rand (wie in Schritt 1) bleibt es ein Gartenhaus', mitRand.GARAGENMASS === 'garage' && mitRand.NACHBARGARAGE === 'garage nebenan' && ohneRand.GARAGENMASS === 'gartenhaus', JSON.stringify({ mitRand: mitRand.GARAGENMASS, ohneRand: ohneRand.GARAGENMASS }));
+    pruefe('V9 Gebäude mit Rand: holeGebaeude fragt das Kataster einmal – mit einem Rahmen 15 m größer als das Grundstück (auf ganze Meter gerundet) – und liefert alle Gebäude darin, auch die der Nachbarn; erfasseGebaeude fragt genau das Rechteck um das Grundstück (wie in Schritt 1) und liefert nur die eigenen', rahmen.join(' | ') === '-15,-15,55,45 | 0,0,40,30 | 0,0,41.5,30' && kennungen(mitRand) === 'GARAGENMASS, HAUS, NACHBARGARAGE, NACHBARHAUS, SCHUPPEN' && kennungen(ohneRand) === 'GARAGENMASS, HAUS, SCHUPPEN' && kennungen(schraeg) === 'GARAGENMASS, HAUS, SCHUPPEN' && mitRand.HAUS === 'haus' && ohneRand.HAUS === 'haus', rahmen.join(' | ') + ' ' + JSON.stringify({ mitRand, ohneRand, schraeg }));
+    pruefe('V10 Ein eigener Schuppen an der Wand des Nachbarhauses (0,2 m hinter der Grenze) bleibt ein Gartenhaus – mit Rand (das Nachbarhaus kommt dabei mit: ein Haus, nicht auf dem Grundstück) und ohne, auch an einer schrägen Grenze, deren Rechteck das Nachbarhaus schon ohne Rand erfasst', mitRand.SCHUPPEN === 'gartenhaus' && mitRand.NACHBARHAUS === 'haus nebenan' && ohneRand.SCHUPPEN === 'gartenhaus' && schraeg.SCHUPPEN === 'gartenhaus', JSON.stringify({ mitRand: mitRand.SCHUPPEN, ohneRand: ohneRand.SCHUPPEN, schraeg: schraeg.SCHUPPEN }));
+    pruefe('V11 Eine Garagenreihe über die Grenze erkennt der Rand: Neben der Garage des Nachbarn wird das eigene Gebäude im Garagenmaß eine Garage – ohne Rand (wie in Schritt 1) bleibt es ein Gartenhaus', mitRand.GARAGENMASS === 'garage' && mitRand.NACHBARGARAGE === 'garage nebenan' && ohneRand.GARAGENMASS === 'gartenhaus', JSON.stringify({ mitRand: mitRand.GARAGENMASS, ohneRand: ohneRand.GARAGENMASS }));
   });
 
   const bad = ergebnisse.filter((e) => !e.ok);

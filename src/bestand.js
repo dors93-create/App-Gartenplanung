@@ -108,16 +108,38 @@ export function typFuerGebaeude({ funktion = "", art = "", lage = "", flaeche = 
 //    bleibt ein Gartenhaus. (Sonst hinge sein Typ davon ab, ob das
 //    Nachbarhaus zufällig im Rahmen der Anfrage liegt: mit einem Rand
 //    drumherum fast immer, ohne Rand nur bei einer schrägen Grenze.)
-//  - Steht es in einer Reihe mit Garagen – gleich große Rechtecke von etwa
-//    3 m × 6 m, Wand an Wand –, ist es eine Garage. (Ein einzelnes Gebäude
-//    dieser Größe kann auch ein großes Gartenhaus sein: Erst die Reihe
-//    zeigt die Garage.) Die Reihe darf über die Grenze gehen. → Garage
+//  - Steht es Wand an Wand mit einer Garage oder mit einem ebenso
+//    unbestimmten Gebäude bis 25 m² (auch das ist oben zum Gartenhaus
+//    geworden), haben beide das Maß einer Garage (siehe hatGaragenmass)
+//    und sind sie ähnlich groß (das größere höchstens anderthalbmal so
+//    groß wie das kleinere), ist es eine Garage – eine Garagenzeile. Der
+//    Nachbar darf dabei auch jenseits der Grenze stehen: Eine Garagenzeile
+//    endet nicht an der Grundstücksgrenze. → Garage
+//    (Ein einzelnes Gebäude dieser Größe kann auch ein großes Gartenhaus
+//    sein: Erst die Zeile zeigt die Garage. Ein Gebäude, das das Kataster
+//    ausdrücklich als Gartenhaus, Laube oder Schuppen führt, zählt darum
+//    nicht mit. Ein unbestimmtes Gebäude in Garagengröße an einer Garage
+//    wird dagegen eine Garage, auch wenn es ein Schuppen ist – das sagt
+//    das Kataster nicht.)
+//    Ein unbestimmtes Gebäude über 25 m² ist schon oben ein Haus geworden
+//    (siehe typFuerGebaeude): Es wird selbst nie eine Garage und zählt auch
+//    nicht als Partner – auch nicht, wenn es das Maß einer Garage hat. (Auf
+//    dem eigenen Grundstück macht es das kleine Gebäude daneben zu einem
+//    Anbau, also einem Haus; steht es jenseits der Grenze, zählt es für das
+//    kleine gar nicht.)
+//    Das Garagenmaß bis 4,5 m × 8 m (bis 36 m²) zählt für den Partner also
+//    nur, wenn er eine ausdrückliche Garage ist. So bewusst: In Stichproben
+//    aus echten Daten kam ein solcher Fall nicht vor – ihn zuzulassen,
+//    müsste erst an echten Daten geprüft werden.
 //  - Sonst bleibt es ein Gartenhaus.
 // gebaeude: Liste von { funktion, art, lage, flaeche, ring25832,
 // imGrundstueck } (alle gelesenen Gebäude, auch die der Nachbarn – eine
-// Garagenreihe endet nicht an der Grundstücksgrenze). imGrundstueck sagt,
+// Garagenzeile endet nicht an der Grundstücksgrenze). imGrundstueck sagt,
 // ob das Gebäude auf dem Grundstück steht; fehlt es, gilt: nein (stehen alle
 // ohne diese Angabe da, zählt also jedes angebaute Haus).
+// aufDemGrundstueck (freiwillig): eine Liste mit true oder false je Gebäude
+// (in derselben Reihenfolge) – steht es auf einem der gewählten Flurstücke?
+// Ist sie mitgegeben, gilt sie statt imGrundstueck.
 // Rückgabe: der Typ je Gebäude (oder null).
 // -------------------------------------------------------------------------
 // Wie nah zwei Gebäude sein müssen, damit sie als „Wand an Wand“ gelten (m).
@@ -127,19 +149,31 @@ const BERUEHRT_M = 0.3;
 // dem Grundstück oder beide daneben?
 const gleicheSeite = (a, b) => Boolean(a.imGrundstueck) === Boolean(b.imGrundstueck);
 
-export function typenMitNachbarn(gebaeude) {
+export function typenMitNachbarn(gebaeude, aufDemGrundstueck) {
+  // Mit Liste: Sie sagt, welches Gebäude auf dem Grundstück steht.
+  if (Array.isArray(aufDemGrundstueck)) {
+    gebaeude = gebaeude.map((g, j) => ({ ...g, imGrundstueck: aufDemGrundstueck[j] === true }));
+  }
   const grundtyp = gebaeude.map((g) => typFuerGebaeude(g));
+  // Sagt die Funktion nichts Genaues (siehe UNBESTIMMT)?
+  const unbestimmt = (g) => UNBESTIMMT.test((g.funktion || "").trim());
   return gebaeude.map((g, i) => {
-    if (grundtyp[i] !== "gartenhaus" || !UNBESTIMMT.test((g.funktion || "").trim())) {
+    if (grundtyp[i] !== "gartenhaus" || !unbestimmt(g)) {
       return grundtyp[i];
     }
     const nachbarn = gebaeude
       .map((h, j) => ({ h, typ: grundtyp[j], j }))
       .filter(({ h, typ, j }) => j !== i && typ && beruehren(g.ring25832, h.ring25832));
+    // Angebaut an ein Haus auf derselben Seite der Grenze? (Auf dem eigenen
+    // Grundstück also nur an das eigene Haus.)
     if (nachbarn.some(({ h, typ }) => typ === "haus" && gleicheSeite(g, h))) return "haus";
+    // In einer Garagenzeile? Partner ist eine Garage oder ein ebenso
+    // unbestimmtes Gebäude bis 25 m² (oben zum Gartenhaus geworden) – kein
+    // ausdrückliches Gartenhaus und kein unbestimmtes Gebäude über 25 m²
+    // (das ist oben ein Haus geworden).
     const inGaragenreihe = nachbarn.some(
       ({ h, typ }) =>
-        (typ === "garage" || typ === "gartenhaus") &&
+        (typ === "garage" || (typ === "gartenhaus" && unbestimmt(h))) &&
         hatGaragenmass(g) &&
         hatGaragenmass(h) &&
         Math.max(g.flaeche, h.flaeche) <= 1.5 * Math.min(g.flaeche, h.flaeche),

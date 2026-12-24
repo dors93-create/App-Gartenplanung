@@ -8,14 +8,26 @@
 // ein zweiter Tipp nimmt es wieder weg. (Der Knopf heißt immer gleich; ob
 // das Sommerbild zu sehen ist, zeigt sein grüner Rand – und für
 // Vorlese-Programme „aria-pressed“.) Gibt es kein Sommerbild oder antwortet
-// das Archiv nicht, steht das in einer kurzen Zeile darunter – das Datum
-// des Luftbilds bleibt dabei stehen.
+// das Archiv nicht, sagt das der hintere Teil der Zeile – an Stelle des
+// Laub-Teils, das Datum bleibt stehen: „Luftbild vom 05.03.2026 · kein
+// Sommerbild“. Ein eigenes Stockwerk bekommt die Meldung nicht: Die
+// Flächenbilanz würde sonst höher, nachdem das Grundstück schon passend zu
+// ihr eingepasst ist.
+//
+// Ist die Flächenbilanz zugeklappt (am Handy, solange man zeichnet), ist
+// die Zeile nicht zu sehen. Damit man trotzdem merkt, dass die Karte gerade
+// das ältere Bild aus dem Archiv zeigt, steht dann im Kopf der Flächenbilanz
+// „Sommerbild 2024 · 2.146 m²“ (die Gestaltung dazu steht in style.css).
 //
 // Das Sommerbild ist eine eigene Ebene der Karte, direkt über dem aktuellen
 // Luftbild. Beim Zurückschalten wird sie samt ihrer Quelle entfernt – dabei
 // bricht die Karte auch Kacheln ab, die noch unterwegs sind. (Würde man
 // stattdessen nur die Kacheln der einen Luftbild-Quelle austauschen, könnte
-// eine verspätete Kachel des falschen Jahrgangs stehen bleiben.)
+// eine verspätete Kachel des falschen Jahrgangs stehen bleiben.) Kommen
+// Kacheln des Sommerbilds nicht an (der Dienst meldet einen Fehler), nimmt
+// die Zeile das Sommerbild wieder weg und sagt es – sonst schiene darunter
+// unbemerkt das aktuelle Luftbild durch, während die Zeile „Sommerbild“
+// sagt.
 //
 // Gefragt wird der Dienst erst, wenn ein Garten offen ist, das Archiv erst
 // beim ersten Tipp auf „Sommerbild“. Die Antworten merkt sich die Zeile je
@@ -51,9 +63,13 @@ const SOMMERBILD = "nrw-dop-sommer";
 const NBSP = "\u00a0";
 const ungetrennt = (text) => text.replace(/ /g, NBSP);
 
-// Die Hinweise unter der Zeile.
-const HINWEIS_KEIN_SOMMERBILD = "Für diese Stelle gibt es kein Sommerbild.";
-const HINWEIS_ARCHIV_FEHLT = "Sommerbild gerade nicht abrufbar.";
+// Die Meldungen nach einem Tipp auf „Sommerbild“. Sie stehen hinten in der
+// Zeile, an Stelle des Laub-Teils. Vor ihnen darf die Zeile umbrechen, in
+// der langen auch zwischen den Wörtern – sonst ragte sie am kleinsten Handy
+// über den Knopf. Nur das letzte Wort hält ein geschütztes Leerzeichen beim
+// vorigen: Es soll nicht allein in der nächsten Zeile stehen.
+const MELDUNG_KEIN_SOMMERBILD = `kein${NBSP}Sommerbild`;
+const MELDUNG_ARCHIV_FEHLT = `Sommerbild gerade nicht${NBSP}abrufbar`;
 
 // Die Mitte des Grundstücks in Metern (EPSG:25832): die Mitte des Rahmens
 // um alle Flurstücke – oder null, wenn kein Umriss bekannt ist.
@@ -109,12 +125,15 @@ export function initLuftbildZeile(map, dienste) {
   const zeile = document.getElementById("luftbild");
   const elText = document.getElementById("luftbild-text");
   const knopf = document.getElementById("luftbild-sommer");
-  const elHinweis = document.getElementById("luftbild-hinweis");
+  // Die Flächenbilanz und der Vermerk in ihrem Kopf (siehe oben)
+  const karte = document.getElementById("bilanz");
+  const elVermerk = document.getElementById("bilanz-vermerk");
 
   // Gemerkte Antworten je Kachel: { aktuell: Datum|null, archiv: Liste }
   const gemerkt = new Map();
   let punkt = null; // Mitte des offenen Grundstücks (EPSG:25832)
   let sommerAn = false; // liegt gerade das Sommerbild über dem aktuellen?
+  let sommerJahr = null; // aus welchem Jahr das Sommerbild ist (für den Vermerk)
   let aktuell = null; // Flugdatum des aktuellen Luftbilds
   // Jede neue Anzeige bekommt eine Nummer. Kommt eine Antwort erst, wenn
   // schon ein anderer Garten offen ist, gehört sie nicht mehr hierher.
@@ -143,32 +162,69 @@ export function initLuftbildZeile(map, dienste) {
     map.addLayer({ id: SOMMERBILD, type: "raster", source: SOMMERBILD }, darueber);
   }
 
+  // ---- Kacheln des Sommerbilds, die nicht ankommen ----
+  // Meldet der Dienst für eine Kachel des Sommerbilds einen Fehler (etwa
+  // Status 500, eine Zeitüberschreitung oder eine Fehlermeldung statt eines
+  // Bilds), zeichnet die Karte dort nichts – darunter schiene das aktuelle
+  // Luftbild durch, während Zeile und Knopf „Sommerbild“ sagen. Dann nehmen
+  // wir das Sommerbild ganz weg und sagen es in der Zeile, so wie bei einem
+  // Archiv, das nicht antwortet; der Knopf bleibt für einen neuen Versuch.
+  // Ist das Sommerbild schon aus, ist eine späte Meldung ohne Belang.
+  //
+  // Wichtig: Sobald jemand auf die Fehler der Karte hört, schreibt MapLibre
+  // sie nicht mehr selbst in die Konsole. Alle anderen Fehler schreiben wir
+  // deshalb genau so hinein, wie MapLibre es sonst täte – sie sollen nicht
+  // still verschwinden.
+  map.on("error", (ereignis) => {
+    if (ereignis.sourceId !== SOMMERBILD) {
+      console.error(ereignis.error);
+      return;
+    }
+    if (!sommerAn) return;
+    sommerAn = false;
+    entferneSommerbild();
+    schreibeAktuell("an", MELDUNG_ARCHIV_FEHLT);
+  });
+
   // ---- die Zeile ----
   // text: was in der Zeile steht. knopfZustand: "an" (bedienbar), "aus"
   // (ausgegraut – solange das Sommerbild gesucht wird oder wenn es keines
-  // gibt) oder null (kein Knopf). hinweis: eine kurze Meldung darunter.
-  function schreibe(text, knopfZustand, hinweis = "") {
+  // gibt) oder null (kein Knopf).
+  function schreibe(text, knopfZustand) {
     elText.textContent = text;
-    elHinweis.textContent = hinweis;
-    elHinweis.hidden = !hinweis;
     knopf.hidden = knopfZustand === null;
     knopf.setAttribute("aria-disabled", knopfZustand === "aus" ? "true" : "false");
     knopf.setAttribute("aria-pressed", sommerAn ? "true" : "false");
+    vermerkeImKopf();
   }
   const knopfAus = () => knopf.getAttribute("aria-disabled") === "true";
 
-  // „Luftbild vom 05.03.2026 · ohne Laub“
-  function textAktuell() {
+  // Der Vermerk im Kopf der Flächenbilanz: „Sommerbild 2024 · “ vor der
+  // Grundstücksfläche. Hier steht nur, ob und aus welchem Jahr; zu sehen ist
+  // er allein in der zugeklappten Karte (dort fehlt die Zeile) – das regelt
+  // style.css über die Klasse „zeigt-sommerbild“.
+  function vermerkeImKopf() {
+    karte.classList.toggle("zeigt-sommerbild", sommerAn);
+    elVermerk.textContent = sommerAn ? `Sommerbild ${sommerJahr} · ` : "";
+  }
+
+  // „Luftbild vom 05.03.2026 · ohne Laub“ – oder, nach einem Tipp auf
+  // „Sommerbild“, mit einer Meldung an Stelle des Laub-Teils: „Luftbild vom
+  // 05.03.2026 · kein Sommerbild“. (Vor der Meldung darf die Zeile umbrechen,
+  // der Punkt bleibt aber beim Datum.)
+  function textAktuell(meldung = "") {
     if (!aktuell) return "Luftbild: Flugdatum nicht abrufbar";
+    const datum = datumText(aktuell);
+    if (meldung) return `Luftbild vom ${datum}${NBSP}· ${meldung}`;
     const laub = laubText(aktuell);
-    return `Luftbild vom ${ungetrennt(datumText(aktuell) + (laub ? " · " + laub : ""))}`;
+    return `Luftbild vom ${ungetrennt(datum + (laub ? " · " + laub : ""))}`;
   }
 
   // Die Zeile für das aktuelle Luftbild – mit Knopf „Sommerbild“, wenn das
   // Bild nicht ohnehin im Sommer aufgenommen ist.
-  function schreibeAktuell(knopfZustand = "an", hinweis = "") {
+  function schreibeAktuell(knopfZustand = "an", meldung = "") {
     const mitKnopf = !!aktuell && !istSommer(aktuell);
-    schreibe(textAktuell(), mitKnopf ? knopfZustand : null, hinweis);
+    schreibe(textAktuell(meldung), mitKnopf ? knopfZustand : null);
   }
 
   // Das Flugdatum des aktuellen Luftbilds holen (oder aus dem Gedächtnis).
@@ -212,25 +268,30 @@ export function initLuftbildZeile(map, dienste) {
       const sommerbild = juengstesSommerbild(fluege);
       if (!sommerbild) {
         // Das Datum bleibt stehen, der Knopf bleibt ausgegraut da.
-        schreibeAktuell("aus", HINWEIS_KEIN_SOMMERBILD);
+        schreibeAktuell("aus", MELDUNG_KEIN_SOMMERBILD);
         return;
       }
       sommerAn = true;
+      sommerJahr = sommerbild.datum.jahr;
       zeigeSommerbild(sommerbild.jahrgang);
       schreibe(`Sommerbild vom ${ungetrennt(datumText(sommerbild.datum) + " · mit Laub")}`, "an");
     } catch {
       if (meineNr !== nr) return;
       // Der Knopf bleibt bedienbar – für einen neuen Versuch.
-      schreibeAktuell("an", HINWEIS_ARCHIV_FEHLT);
+      schreibeAktuell("an", MELDUNG_ARCHIV_FEHLT);
     }
   });
 
   return {
     // Die Zeile für einen geöffneten Garten zeigen und das Flugdatum holen.
     // Die Zeile ist sofort da (mit „wird abgefragt“) und gleich hoch wie mit
-    // Knopf (siehe style.css): So ändert die Flächenbilanz ihre Höhe nicht,
-    // wenn die Antwort kommt – das Grundstück wurde ja schon passend zu ihr
-    // eingepasst.
+    // Knopf (siehe style.css), und auch die Meldungen nach einem Tipp auf
+    // „Sommerbild“ stehen in ihr: So ändert die Flächenbilanz ihre Höhe
+    // nicht, wenn eine Antwort kommt – das Grundstück wurde ja schon passend
+    // zu ihr eingepasst. (Nur am Handy hochkant kann die aufgeklappte Karte
+    // dabei höher werden – am kleinsten mit der langen Meldung um eine
+    // Zeile; dort ist das Grundstück aber passend zur zugeklappten Karte
+    // eingepasst.)
     zeige(parcels) {
       const meineNr = ++nr;
       entferneSommerbild();
@@ -261,6 +322,7 @@ export function initLuftbildZeile(map, dienste) {
       nr++;
       entferneSommerbild();
       sommerAn = false;
+      vermerkeImKopf();
       punkt = null;
     },
   };

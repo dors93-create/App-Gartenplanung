@@ -91,7 +91,14 @@
       >
         <span class="bilanz__titel">
           <span id="bilanz-name" class="bilanz__name"></span>
-          <span id="bilanz-flaeche" class="bilanz__flaeche"></span>
+          <!-- Zweite Zeile: die Grundstücksfläche (bilanzkarte.js). Ist die
+               Karte zugeklappt und das Sommerbild zu sehen, steht davor der
+               Vermerk „Sommerbild 2024 ·“ (luftbildzeile.js) – die amtliche
+               Fläche fällt dann weg, damit die Zeile nicht länger wird. -->
+          <span class="bilanz__unterzeile">
+            <span id="bilanz-vermerk" class="bilanz__vermerk"></span>
+            <span id="bilanz-flaeche"></span>
+          </span>
         </span>
         <!-- kleiner Pfeil: zeigt nach unten (aufklappen) bzw. oben (zuklappen) -->
         <svg
@@ -107,8 +114,9 @@
       <!-- Von wann das Luftbild ist – und ein Knopf, der das jüngste
            belaubte Luftbild aus dem Archiv darüberlegt (src/luftbildzeile.js).
            Die Zeile gehört nicht zu den Einzelheiten; sie steht nur in der
-           aufgeklappten Karte. Text und Hinweis werden Vorlese-Programmen
-           angesagt, wenn sie sich ändern (role="status"). -->
+           aufgeklappten Karte. Ihr Text – auch eine Meldung wie „kein
+           Sommerbild“, die hinten in ihr steht – wird Vorlese-Programmen
+           angesagt, wenn er sich ändert (role="status"). -->
       <div id="luftbild" class="bilanz__luftbild" hidden>
         <span id="luftbild-text" class="bilanz__luftbild-text" role="status"></span>
         <button
@@ -120,7 +128,6 @@
         >
           Sommerbild
         </button>
-        <span id="luftbild-hinweis" class="bilanz__luftbild-hinweis" role="status" hidden></span>
       </div>
       <div id="bilanz-details" class="bilanz__details">
         <!-- schmaler Balken: je Gruppe ein Stück, so breit wie ihr Anteil -->

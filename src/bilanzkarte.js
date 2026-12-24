@@ -5,7 +5,9 @@
 // Grundstück aufteilt:
 //
 //   Kopf      Name des Gartens und Grundstücksfläche – zugleich der Knopf,
-//             der die Einzelheiten auf- und zuklappt
+//             der die Einzelheiten auf- und zuklappt (zugeklappt und mit
+//             Sommerbild steht vor der Fläche „Sommerbild 2024 ·“, siehe
+//             luftbildzeile.js)
 //   Balken    ein schmaler, unterteilter Balken: je Gruppe ein Stück, so
 //             breit wie ihr Anteil (ohne Beschriftung – die Zahlen stehen
 //             direkt darunter)
@@ -135,11 +137,16 @@ export function initBilanzKarte() {
       const bilanz = berechneBilanz(grundstueck, objekte, gerechnet);
 
       // Kopf: „Mozartstraße 3“ und „2.146 m² · amtlich 2.149 m²“. Die
-      // amtliche Fläche steht nur dabei, wenn sie bekannt ist und abweicht.
+      // amtliche Fläche steht nur dabei, wenn sie bekannt ist und abweicht –
+      // in einem eigenen Stück: Ist die Karte zugeklappt und das Sommerbild
+      // zu sehen, fällt sie weg, und vor der Fläche steht „Sommerbild 2024 ·“
+      // (siehe luftbildzeile.js und style.css).
       const amtlich = abweichendeAmtlicheFlaeche(flurstuecke, bilanz.gesamt);
       elName.textContent = name;
-      elFlaeche.textContent =
-        fQm(bilanz.gesamt) + (amtlich === null ? "" : " · amtlich " + fQm(amtlich));
+      elFlaeche.textContent = fQm(bilanz.gesamt);
+      if (amtlich !== null) {
+        elFlaeche.append(element("span", "bilanz__amtlich", " · amtlich " + fQm(amtlich)));
+      }
 
       // Balken: je Gruppe ein Stück, so breit wie ihr Anteil. Die Farbe kommt
       // über die Klasse aus style.css.

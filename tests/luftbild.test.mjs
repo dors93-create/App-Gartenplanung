@@ -5,7 +5,9 @@
 // Sommerbilder aus den Antworten lesen. Die Antworten unten sind gekürzte
 // echte Antworten der Dienste (Dezember 2026) – samt der Eigenheit des
 // Archivs: Feldnamen mit Leerzeichen, also kein sauberes XML.
-// bestand.js: welcher Typ aus einem Gebäude des Katasters wird.
+// bestand.js: welcher Typ aus einem Gebäude des Katasters wird (auch mit
+// Blick auf die Nachbarn) – und dass die Abfrage aufgibt, wenn das Kataster
+// nicht antwortet.
 // Aufruf: npm test
 // =========================================================================
 import { isDeepStrictEqual as gleich } from "node:util";
@@ -123,6 +125,119 @@ const BONN_REIHE = [
 ].map((ecken) => geb(WG, [...ecken, ecken[0]].map(([x, y]) => [361859.25 + x, 5620222.31 + y])));
 const bonn = B.typenMitNachbarn(BONN_REIHE);
 pruefe("… die echte Garagenreihe aus Bonn: alle neun werden Garagen", bonn.length === 9 && bonn.every((t) => t === "garage"), JSON.stringify(bonn));
+
+// Angebaut wird nur an das EIGENE Haus. Welche Gebäude auf dem gewählten
+// Grundstück stehen, sagt die Liste „aufDemGrundstueck“ (je Gebäude true
+// oder false – erfasseGebaeude rechnet sie aus den Flurstücken).
+const U = "Nach Quellenlage nicht zu spezifizieren";
+const hausMitAnbau = [geb("Wohngebäude", rechteck(0, 0, 10, 12)), geb(U, rechteck(10, 2, 3, 4))];
+const amEigenen = B.typenMitNachbarn(hausMitAnbau, [true, true]);
+pruefe("Nachbarn: an das eigene Haus angebaut (beide auf dem Grundstück) – gehört zum Haus", gleich(amEigenen, ["haus", "haus"]), JSON.stringify(amEigenen));
+const amNachbarhausListe = B.typenMitNachbarn(hausMitAnbau, [false, true]);
+pruefe("… an das Haus des Nachbarn gebaut (Wand an Wand an der Grenze): kein Anbau – ein Gartenhaus", gleich(amNachbarhausListe, ["haus", "gartenhaus"]), JSON.stringify(amNachbarhausListe));
+// Die beiden echten Fälle dazu (Geobasis NRW, dl-de/zero-2-0; Koordinaten
+// ab einer Ecke des kleinen Gebäudes):
+//  - Bonn, „Im Mühlenfeld 31“: ein „Gebäude für Wirtschaft oder Gewerbe“
+//    (19 m²) teilt eine Wand mit einem ebensolchen (31 m² – durch seine
+//    Größe ein „Haus“) auf dem Nachbar-Flurstück „Im Mühlenfeld 29“.
+//  - Meerbusch, „Necklenbroicher Straße 23“: ein unbestimmtes Gebäude
+//    (25 m²) berührt mit einer Ecke das Wohnhaus „Necklenbroicher Straße 21“.
+const echt = (funktion, [o, n], ecken) => geb(funktion, ecken.map(([x, y]) => [o + x, n + y]));
+const MUEHLENFELD = [361887.451, 5620084.913];
+const BONN_GRENZE = [
+  echt(WG, MUEHLENFELD, [[0, 0], [1.32, -3.06], [6.49, -0.89], [5.19, 2.31], [0, 0]]),
+  echt(WG, MUEHLENFELD, [[-2.18, 5.04], [0, 0], [5.19, 2.31], [3.17, 7.27], [0.51, 6.16], [-2.18, 5.04]]),
+];
+const NECKLENBROICH = [338530.825, 5680240.679];
+const MEERBUSCH_GRENZE = [
+  echt(U, NECKLENBROICH, [[0, 0], [-3.15, -1.2], [-0.98, -7.93], [2.35, -6.79], [2.25, -6.51], [0, 0]]),
+  echt("Wohngebäude", NECKLENBROICH, [
+    [2.25, -6.51], [2.35, -6.79], [3.23, -9.33], [5.12, -14.8], [6.36, -18.4], [8.65, -17.61], [9.72, -18.16], [11.06, -17.7],
+    [11.68, -16.6], [13.64, -15.94], [14.8, -16.45], [16.23, -15.97], [16.73, -14.9], [19.15, -14.09], [17.15, -8.2], [15.65, -7.32],
+    [14.03, -2.54], [11.33, -3.45], [11.19, -3.06], [4.87, -5.2], [5, -5.59], [2.25, -6.51],
+  ]),
+];
+const grenzfaelle = [B.typenMitNachbarn(BONN_GRENZE, [true, false]), B.typenMitNachbarn(MEERBUSCH_GRENZE, [true, false])];
+pruefe("… die echten Fälle aus Bonn („Im Mühlenfeld 31“) und Meerbusch („Necklenbroicher Straße 23“): Am Haus auf dem Nachbar-Flurstück bleibt das kleine Gebäude ein Gartenhaus", gleich(grenzfaelle, [["gartenhaus", "haus"], ["gartenhaus", "haus"]]), JSON.stringify(grenzfaelle));
+// (Ohne die Liste zählt jedes Haus wie ein eigenes – so wie früher. Das
+// zeigt auch: Die Gebäude berühren sich, die Regel greift hier wirklich.)
+const ohneListe = [B.typenMitNachbarn(BONN_GRENZE), B.typenMitNachbarn(MEERBUSCH_GRENZE)];
+pruefe("… ohne die Liste zählt jedes Haus wie ein eigenes (so wie früher): beide würden „Haus“", gleich(ohneListe, [["haus", "haus"], ["haus", "haus"]]), JSON.stringify(ohneListe));
+const reiheUeberDieGrenze = B.typenMitNachbarn(BONN_REIHE, BONN_REIHE.map((_, i) => i < 4));
+pruefe("… eine Garagenzeile darf über die Grenze gehen: Steht nur ein Teil der Bonner Reihe auf dem Grundstück, werden trotzdem alle neun Garagen", reiheUeberDieGrenze.every((t) => t === "garage"), JSON.stringify(reiheUeberDieGrenze));
+
+// In einer Garagenzeile zählt als Partner eine Garage oder ein ebenso
+// unbestimmtes Gebäude – nicht ein Gebäude, das das Kataster ausdrücklich
+// als Gartenhaus, Laube oder Schuppen führt (erfundene Fälle):
+const P = "Gebäude zum Parken";
+const nebenGartenhaus = ["Gebäude zur Freizeitgestaltung", "Gartenhaus", "Laube", "Schuppen"].map((f) => B.typenMitNachbarn([geb(f, rechteck(0, 0, 3, 6)), geb(U, rechteck(3, 0, 3, 6))]));
+pruefe("Nachbarn: ein unbestimmtes Gebäude in Garagengröße Wand an Wand mit einem ausdrücklich genannten Gartenhaus (auch Laube, Schuppen) gleicher Größe – keine Garagenzeile, es bleibt ein Gartenhaus", nebenGartenhaus.every((t) => gleich(t, ["gartenhaus", "gartenhaus"])), JSON.stringify(nebenGartenhaus));
+// An einer Garage dagegen wird ein unbestimmtes Gebäude in Garagengröße
+// eine Garage – auch wenn es ein Schuppen ist: Das sagt das Kataster nicht.
+// (So bewusst in Kauf genommen; der Typ lässt sich von Hand umstellen.)
+const anGarage = [
+  B.typenMitNachbarn([geb(P, rechteck(0, 0, 3, 6)), geb(U, rechteck(-0.5, 6, 4, 5))]), // 4 × 5 m an ihrer Rückwand
+  B.typenMitNachbarn([geb(P, rechteck(0, 0, 3, 6)), geb(U, rechteck(3, 0, 2.5, 5))]), // 2,5 × 5 m daneben
+];
+pruefe("… an einer Garage (3 × 6 m) wird ein unbestimmtes Gebäude in Garagengröße eine Garage – auch ein Schuppen von 4 × 5 m an ihrer Rückwand oder 2,5 × 5 m daneben", anGarage.every((t) => gleich(t, ["garage", "garage"])), JSON.stringify(anGarage));
+const zuKurz = B.typenMitNachbarn([geb(P, rechteck(0, 0, 3, 6)), geb(U, rechteck(3, 0, 3, 3))]);
+pruefe("… ohne Garagenmaß (3 × 3 m neben der Garage) bleibt es ein Gartenhaus", gleich(zuKurz, ["garage", "gartenhaus"]), JSON.stringify(zuKurz));
+// Ein ebenso unbestimmtes Gebäude zählt als Partner nur bis 25 m² – darüber
+// ist es schon ein Haus (siehe typFuerGebaeude), auch wenn es das Maß einer
+// Garage hat (das reicht bis 4,5 m × 8 m). Neben einer ausdrücklichen Garage
+// desselben Maßes wird das kleine Gebäude dagegen eine Garage. (Der große
+// Nachbar steht hier jenseits der Grenze – sonst wäre das kleine Gebäude
+// ein Anbau, siehe oben.) Und ein unbestimmtes Gebäude über 25 m² wird auch
+// selbst nie eine Garage (erfundene Fälle):
+const nebenGrossemUnbestimmtem = B.typenMitNachbarn([geb(U, rechteck(0, 0, 3, 6)), geb(U, rechteck(3, 0, 3.4, 7.5))], [true, false]);
+pruefe("Nachbarn: ein unbestimmtes Gebäude (3 × 6 m) Wand an Wand mit einem ebenso unbestimmten in Garagenmaß, aber über 25 m² (3,4 × 7,5 m = 25,5 m², jenseits der Grenze) – keine Garagenzeile: Das kleine bleibt ein Gartenhaus, das große ist ein Haus", gleich(nebenGrossemUnbestimmtem, ["gartenhaus", "haus"]), JSON.stringify(nebenGrossemUnbestimmtem));
+const nebenGrosserGarage = B.typenMitNachbarn([geb(U, rechteck(0, 0, 3, 6)), geb(P, rechteck(3, 0, 3.4, 7.5))], [true, false]);
+pruefe("… dasselbe neben einer Garage („Gebäude zum Parken“) von 3,4 × 7,5 m: Beide sind Garagen", gleich(nebenGrosserGarage, ["garage", "garage"]), JSON.stringify(nebenGrosserGarage));
+const grossAnGarage = B.typenMitNachbarn([geb(U, rechteck(0, 0, 4, 7)), geb(P, rechteck(4, 0, 3.5, 6))]);
+pruefe("… ein unbestimmtes Gebäude über 25 m² (4 × 7 m) an einer Garage (3,5 × 6 m) wird selbst keine Garage, sondern ein Haus", gleich(grossAnGarage, ["haus", "garage"]), JSON.stringify(grossAnGarage));
+
+// --- Zeitgrenze der Kataster-Abfrage --------------------------------------
+// Hängt das Kataster, gibt erfasseGebaeude nach 20 Sekunden auf – sonst
+// bliebe „Erfasse amtliche Gebäude …“ stehen und der Knopf gesperrt.
+// Geprüft, ohne zu warten: Der nachgestellte Dienst antwortet nie (nur ein
+// Abbruch über das Signal beendet die Anfrage), und die Uhr (setTimeout)
+// läuft für diese Prüfung 1000-mal schneller. Einmal schweigt der Dienst
+// ganz, einmal schickt er den Kopf der Antwort, aber ihr Inhalt kommt nicht.
+async function haengendesKataster(nurKopf) {
+  const echtesFetch = globalThis.fetch;
+  const echteUhr = globalThis.setTimeout;
+  const wartezeiten = []; // was erfasseGebaeude bei setTimeout einstellt (ms)
+  let mitSignal = false;
+  // Wartet auf den Abbruch – und scheitert dann so, wie fetch im Browser
+  // scheitert: mit dem Grund des Abbruchs (ein „AbortError“).
+  const bisZumAbbruch = (signal) => new Promise((_, scheitere) => { if (signal) signal.addEventListener("abort", () => scheitere(signal.reason)); });
+  globalThis.setTimeout = (aufgabe, ms, ...rest) => { wartezeiten.push(ms); return echteUhr(aufgabe, ms / 1000, ...rest); };
+  globalThis.fetch = async (adresse, optionen = {}) => {
+    mitSignal = !!optionen.signal;
+    if (!nurKopf) return bisZumAbbruch(optionen.signal);
+    return { ok: true, status: 200, text: () => bisZumAbbruch(optionen.signal) };
+  };
+  // Zur Sicherheit: Gibt die Abfrage gar nicht auf, endet die Prüfung nach
+  // 3 Sekunden (echter Zeit) – statt ewig zu warten.
+  let notbremse;
+  const gibtNichtAuf = new Promise((weiter) => { notbremse = echteUhr(() => weiter("gibt nicht auf"), 3000); });
+  const beginn = Date.now();
+  try {
+    const ausgang = await Promise.race([
+      B.erfasseGebaeude([{ ring25832: rechteck(0, 0, 40, 30) }]).then(() => "ohne Fehler zurück", (fehler) => fehler.name),
+      gibtNichtAuf,
+    ]);
+    return { ausgang, mitSignal, wartezeiten, dauerMs: Date.now() - beginn };
+  } finally {
+    clearTimeout(notbremse);
+    globalThis.fetch = echtesFetch;
+    globalThis.setTimeout = echteUhr;
+  }
+}
+for (const [nurKopf, wie] of [[false, "antwortet gar nicht"], [true, "schickt nur den Kopf der Antwort, ihr Inhalt kommt nicht"]]) {
+  const r = await haengendesKataster(nurKopf);
+  pruefe(`Kataster ${wie}: Die Abfrage gibt nach 20 Sekunden auf (Abbruch über das Signal an fetch; geprüft mit 1000-mal schnellerer Uhr)`, r.ausgang === "AbortError" && r.mitSignal && r.wartezeiten.includes(20000), JSON.stringify(r));
+}
 
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);
 process.exit(bad ? 1 : 0);

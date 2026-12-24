@@ -247,11 +247,19 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   `rang` in `TYPEN`). Liegen unter einem Tipp mehrere Objekte, wird das
   kleinste gewählt; so bleibt ein Baum oder Beet auf dem Rasen erreichbar.
 - Bemaßung: je Objekt die Fläche (m², bei Bäumen der Durchmesser, bei
-  Linien die Länge; bei Gebäuden ohne Namen steht ihr Typ davor, „Garage ·
-  36 m²“ – ihre Farben sind auf dem Luftbild kaum zu unterscheiden); für das ausgewählte Objekt zusätzlich die Seitenlängen
+  Linien die Länge; bei Gebäuden ohne Namen steht ihr Typ davor, wo Platz
+  ist, „Garage · 36 m²“ – ihre Farben sind auf dem Luftbild kaum zu
+  unterscheiden); für das ausgewählte Objekt zusätzlich die Seitenlängen
   bzw. die Länge jedes Abschnitts – außen neben der Seite, damit die Griffe
   frei bleiben (beim Rest-Rasen, der keine Griffe hat, auf der Seite wie beim
-  Grundstück). Gemessen wird wie beim
+  Grundstück). Platz ist, wenn das Etikett mit dem Typ kein Etikett mit
+  Fläche, Durchmesser oder Länge eines anderen Objekts überdeckt (auch nicht
+  die Pille); die Seitenlängen des ausgewählten Objekts und die Etiketten
+  des Grundstücks zählen dabei nicht. Sonst steht dort nur die Zahl – am
+  Handy etwa bei einer Garage dicht am Haus, bis man hineinzoomt.
+  Nach dem Zoomen, Drehen oder Kippen der Karte wird das neu entschieden
+  (`typNurMitPlatz` in `editor.js`); die Pille des ausgewählten Objekts
+  trägt immer den vollen Text. Gemessen wird wie beim
   Grundstück in UTM-Metern – so passen die Maße der Objekte zu denen des
   Grundstücks und zur Flächenbilanz. Wurde eine Fläche „über Kreuz“
   gezeichnet (ihre Kanten kreuzen sich), zählen alle ihre Schleifen – auf dem
@@ -309,14 +317,22 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Funktion nichts Genaues („Nach Quellenlage nicht zu spezifizieren“,
   „Gebäude für Wirtschaft oder Gewerbe“, „… Land- und Forstwirtschaft“,
   „Sonstiges“), helfen Größe und Nachbarn: Bis 25 m² wird es ein
-  Gartenhaus – an ein Haus angebaut aber ein Haus, in einer Reihe gleich
-  großer Rechtecke von etwa 3 m × 6 m eine Garage (eine Garagenzeile); unter
-  3 m² bleibt es weg (`typenMitNachbarn`). Bauteile (sie liegen im Umriss
-  ihres Gebäudes) und Unterirdisches (Tiefgarage) bleiben weg. Jedes Gebäude
+  Gartenhaus – an ein Haus auf dem eigenen Grundstück angebaut aber ein Haus
+  (das Haus des Nachbarn zählt nicht), Wand an Wand mit einer Garage oder
+  einem ebenso unbestimmten Gebäude bis 25 m² eine Garage, wenn beide das
+  Maß einer Garage haben (etwa 2,3 bis 4,5 m × 4,8 bis 8 m) und ähnlich groß
+  sind (das größere höchstens anderthalbmal so groß) – eine Garagenzeile,
+  auch über die Grundstücksgrenze; ein ausdrücklich genanntes Gartenhaus,
+  eine Laube oder ein Schuppen daneben zählt dafür nicht. Über 25 m² wird
+  es immer ein Haus, unter 3 m² bleibt es weg (`typenMitNachbarn`).
+  Bauteile (sie liegen im Umriss ihres Gebäudes) und Unterirdisches
+  (Tiefgarage) bleiben weg. Jedes Gebäude
   merkt sich seine Herkunft: Stand der Daten, Kennung und amtliche
   Bezeichnung. Die Leiste sagt, was übernommen wurde und was mit dem Rest
   geht („3 Gebäude aus dem Kataster übernommen: Haus, Garage, Gartenhaus.
-  Der Rest ist noch offen – für Rasen „Rasen“ wählen.“). Den Rest füllt die
+  Der Rest ist noch offen – für Rasen „Rasen“ wählen.“ – gibt es schon
+  einen Rest-Rasen, angelegt, während die Antwort unterwegs war: „… Der
+  Rest-Rasen spart sie aus.“). Den Rest füllt die
   App nicht mehr ungefragt mit Rasen – ob dort Rasen, eine Einfahrt oder eine
   Terrasse liegt, weiß das Kataster nicht; er bleibt „noch offen“ (Rasen:
   „Restfläche als Rasen“). Kennt das Kataster keine Gebäude, wird nichts
@@ -341,15 +357,27 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   ersten Tipp; die Antworten merkt sich die App je Luftbild-Kachel
   (1 km × 1 km) – nur echte Antworten, keine Fehlermeldung des Dienstes.
   Antwortet der Dienst nicht, sagt die Zeile das; gibt es kein Sommerbild
-  oder antwortet das Archiv nicht, steht das als Hinweis darunter (das Datum
-  bleibt stehen, bei „kein Sommerbild“ ist der Knopf ausgegraut). Datum und
-  Laub brechen nicht mittendurch um. Die Zeile ist von Anfang an so hoch wie
-  mit Knopf: Die Flächenbilanz wächst nicht, wenn die Antwort kommt. Die
-  Zeile steht nur in der aufgeklappten Flächenbilanz – am Handy
-  also nach einem Tipp auf ihren Kopf; zugeklappt bliebe sonst weniger Platz
-  für das Grundstück. Im Querformat steht sie rechts neben dem Kopf, damit
-  alle Gruppen ohne Rollen zu lesen sind. Rechnen in `src/luftbild.js`,
-  Anzeige in `src/luftbildzeile.js`.
+  oder antwortet das Archiv nicht, steht das hinten in der Zeile, an Stelle
+  des Laub-Teils – das Datum bleibt stehen: „Luftbild vom 05.03.2026 · kein
+  Sommerbild“ (der Knopf ist dann ausgegraut) bzw. „… · Sommerbild gerade
+  nicht abrufbar“. Ebenso, wenn die Kacheln des Sommerbilds nicht ankommen
+  (der Dienst meldet einen Fehler): Die Karte zeigt dann wieder das aktuelle
+  Luftbild, der Knopf bleibt für einen neuen Versuch. Datum und Laub brechen
+  nicht mittendurch um; vor einer Meldung darf die Zeile umbrechen. Die
+  Zeile ist von Anfang an so hoch wie mit Knopf, und neben dem Knopf hat
+  auch eine Meldung Platz: Die Flächenbilanz wächst nicht, wenn eine Antwort
+  kommt. (Nur am Handy hochkant kann die aufgeklappte Karte dabei höher
+  werden – am kleinsten, 320 Bildpunkte breit, mit „Sommerbild gerade nicht
+  abrufbar“ um eine Zeile; dort ist das Grundstück aber passend zur
+  zugeklappten Karte eingepasst.) Die Zeile steht nur in der aufgeklappten
+  Flächenbilanz – am Handy also nach einem Tipp auf ihren Kopf; zugeklappt
+  bliebe sonst weniger Platz für das Grundstück. Ist das Sommerbild an,
+  sagt das zugeklappt der Kopf: „Sommerbild 2024 · 2.146 m²“ (die amtliche
+  Fläche steht dann nur in der aufgeklappten Karte; die Karte wird dafür
+  nicht höher). Im Querformat steht die Zeile rechts neben dem Kopf, damit
+  alle Gruppen ohne Rollen zu lesen sind; ein langer Gartenname endet dort
+  mit „…“, statt den Kopf zweizeilig zu machen. Rechnen in
+  `src/luftbild.js`, Anzeige in `src/luftbildzeile.js`.
 - Logik in `src/bestand.js` (WFS-Abruf, GML auslesen, Typ aus Funktion,
   Größe und Nachbarn, EPSG:25832 → Lat/Lon).
 
@@ -509,7 +537,9 @@ Vor jeder Veröffentlichung laufen die automatischen Tests:
 ```bash
 npm test               # die Bausteine ohne Oberfläche (gaerten.js, bilanz.js,
                        # messen.js, verlauf.js, formen.js, luftbild.js und
-                       # die Typen aus bestand.js), ohne Browser, Sekunden
+                       # aus bestand.js die Typen – auch mit Blick auf die
+                       # Nachbarn – und die Zeitgrenze der Kataster-Abfrage),
+                       # ohne Browser, Sekunden
 npm run test:browser   # alle Browser-Tests, rund 20 Minuten
 npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten,
                                   # rasen-bilanz, zeichnen (Gartenplaner),
@@ -533,7 +563,9 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   frischen Seite; jede Kataster-Abfrage geht dabei nur einmal hinaus.
 - `rasen-bilanz` prüft den Rest-Rasen und die Flächenbilanz – und
   „Automatisch erfassen“ am echten Kataster: die Gebäude mit ihrer Art und
-  Herkunft, der Rest bleibt offen, bis man „Restfläche als Rasen“ wählt. Der
+  Herkunft (ihre Etiketten nennen den Typ, wo Platz ist), der Rest bleibt
+  offen, bis man „Restfläche als Rasen“ wählt; kommt die Antwort erst
+  danach, spart der Rest-Rasen die Gebäude aus, und die Leiste sagt das. Der
   Rasen folgt
   beim Zeichnen, Ziehen und Löschen; Gärten von früher werden umgestellt, ohne
   dass das bloße Öffnen etwas speichert; die Zahlen der Bilanz gehen genau auf
@@ -590,15 +622,31 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Fläche und Tipps zu nah an der vorigen Ecke (mit Hinweis); was ein Tipp
   neben einer Linie wählt; „Automatisch erfassen“, während schon gezeichnet
   wird (die Antwort des Katasters ist dabei nachgestellt – eine Garage mit
-  ihrer Herkunft, ein Bauteil, das wegbleibt – und ohne Gebäude wird nichts
-  gespeichert); die Zeile mit dem Flugdatum des Luftbilds und der Knopf
+  ihrer Herkunft und dem Etikett „Garage · 80 m²“, ein Bauteil, das
+  wegbleibt –, ohne Gebäude wird nichts gespeichert; ist das Kataster nicht
+  erreichbar, sagt die Leiste das, gespeichert wird nichts, und ein zweiter
+  Versuch geht; ein Anbau am eigenen Haus wird ein Haus, ein Schuppen am
+  Haus des Nachbarn bleibt ein Gartenhaus); die Etiketten von Gebäuden
+  nennen den Typ nur, wo Platz ist (am Handy – iPhone SE und iPhone 13 –
+  zeigt eine Garage am Haus nur ihre Zahl, eine frei stehende den Typ,
+  nichts überdeckt sich; nach dem Hineinzoomen bekommt auch die Garage am
+  Haus den Typ zurück, ihre Pille trägt ihn immer; am Desktop nach dem
+  Herauszoomen nur die Zahl, nach dem Drehen der Karte wieder mit Typ; die
+  Etiketten des Grundstücks und die Seitenlängen des angetippten Hauses
+  zählen dafür nicht; ein Gebäude mit Namen zeigt immer „Name · Fläche“,
+  auch dicht am Haus und auf seiner Pille); die
+  Zeile mit dem Flugdatum des Luftbilds und der Knopf
   „Sommerbild“ (die Antworten des Luftbild-Dienstes sind nachgestellt, die
   Kacheln einfarbig, so dass ein Bildschirmfoto zeigt, welches Bild die
   Karte zeigt: Datum und Laub, an und aus – auch, solange die Kacheln des
-  Sommerbilds noch laden –, beim Schließen wieder das aktuelle Luftbild,
-  Antworten gemerkt, Dienst nicht erreichbar oder mit Fehlermeldung, kein
-  Sommerbild im Archiv, gleiche Höhe vor und nach der Antwort, am Handy erst
-  aufgeklappt, quer neben dem Kopf); ein Zaun an jeder
+  Sommerbilds noch laden –, ein Doppeltipp, solange das Archiv noch sucht,
+  beim Schließen wieder das aktuelle Luftbild, Antworten gemerkt, Dienst
+  nicht erreichbar oder mit Fehlermeldung, kein Sommerbild im Archiv,
+  Kacheln des Sommerbilds, die scheitern (Status 500 oder Fehlermeldung),
+  gleiche Höhe vor und nach der Antwort – auch mit Meldung –, am Handy erst
+  aufgeklappt (zugeklappt mit Sommerbild der Vermerk im Kopf), quer neben
+  dem Kopf – auch mit langem Gartennamen und mit Meldung –, am kleinsten
+  Handy ragt die Meldung nicht über den Knopf); ein Zaun an jeder
   Grundstücksgrenze (Desktop, Handy hochkant und quer); die Griffe eines
   Objekts am Südrand liegen frei (am Desktop in drei Fenstergrößen, am
   Handy; auch bei einem schmalen Grundstück, das größer zu sehen ist – ein
