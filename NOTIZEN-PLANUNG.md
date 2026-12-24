@@ -183,3 +183,9 @@ Die ursprünglichen Funde:
   Vorschau als privates Artefakt „Grünriss – Planansicht zum Testen“
   (2d41df42-…). Frage F4 (Vorschau auf der Live-Adresse für die
   Zurück-Wischgeste) gestellt.
+- Schritt 2 LIVE seit 7ba524f (Zusammenführung von 2ff8ef5 mit der Hol-Seite;
+  alle Tests im Nachbau grün, gebaute Fassung im Rauchtest ohne Fehler,
+  Deploy erfolgreich). Erster Lauf an den echten Diensten macht die Nutzerin.
+  Noch offen aus der Prüfung: Kataster COUNT=500 (bei der Probe am echten
+  Dienst nachholen), Hecken-Etikett am Rand, Teillücken im Höhenbild,
+  iPhone SE quer.
