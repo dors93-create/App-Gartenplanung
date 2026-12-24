@@ -451,10 +451,12 @@ const PRUEF_FAELLE = ["testgarten", "familie", "reihenhaus", "loch", "nachbar", 
 }
 {
   // viele: 80 Platten im Rasen – die Grenze von 60 Vorschlägen setzt
-  // flaechenvorschlaege.js; hier nur der Schutz gegen Ausreißer (200)
+  // flaechenvorschlaege.js; hier nur der Schutz gegen Ausreißer (seit der
+  // Prüfung je Familie: höchstens maxFunde = 100 Rasen, 100 befestigte, 100
+  // Pools – vorher 200 für alle zusammen nach Fläche)
   const x = rechne("viele");
   const platten = x.erg.befestigt.length;
-  pruefe("viele: alle 80 Platten werden gefunden (die Grenze von 60 je Garten setzt flaechenvorschlaege.js), höchstens maxFunde (200)", platten >= 78 && alleFunde(x.erg).length <= F.STANDARD.maxFunde, `${platten} Platten, ${alleFunde(x.erg).length} Funde`);
+  pruefe("viele: alle 80 Platten werden gefunden (die Grenze von 60 je Garten setzt flaechenvorschlaege.js), je Familie höchstens maxFunde (100)", platten >= 78 && F.STANDARD.maxFunde === 100 && [x.erg.rasen, x.erg.befestigt, x.erg.pools].every((l) => l.length <= F.STANDARD.maxFunde), `${platten} Platten, ${alleFunde(x.erg).length} Funde`);
 }
 
 // -------------------------------------------------------------------------
@@ -509,6 +511,160 @@ const PRUEF_FAELLE = ["testgarten", "familie", "reihenhaus", "loch", "nachbar", 
   const tg = zeit("testgarten"), vi = zeit("viele");
   pruefe(`Rechenzeit: erkenneFlaechen für ${tg.bildpunkte.toLocaleString("de-DE")} Bildpunkte (testgarten) höchstens 150 ms (Median aus 5)`, tg.ms <= 150, `${rund(tg.ms, 1)} ms`);
   pruefe(`Rechenzeit: erkenneFlaechen für ${vi.bildpunkte.toLocaleString("de-DE")} Bildpunkte (viele, fast die Grenze) höchstens 400 ms`, vi.ms <= 400, `${rund(vi.ms, 1)} ms`);
+}
+
+// -------------------------------------------------------------------------
+// 9. Funde der Prüfung (entwurf-schritt4/behebung.md)
+// -------------------------------------------------------------------------
+// Eine kleine Szene, eigens gebaut: je Bildpunkt ein Stoff (R, G, B,
+// Infrarot) mit etwas Rauschen, ein flaches Höhenmodell, ein quadratisches
+// Grundstück. Örtliche Meter ab Nordwest (x nach Osten, y nach Süden).
+const RASEN_F = [80, 120, 55, 175], PFLASTER_F = [155, 152, 148, 158], ERDE_F = [110, 88, 68, 125];
+function kleineSzene(seite, stoffBei, { rand = 15 } = {}) {
+  const BP = A.BILDPUNKT_M, west0 = 400000.05, nord0 = 5750000.1;
+  const k = { west: Math.round((west0 - rand) / BP), nord: Math.round((nord0 + rand) / BP) };
+  k.ost = k.west + Math.round((seite + 2 * rand) / BP);
+  k.sued = k.nord - Math.round((seite + 2 * rand) / BP);
+  const rahmen = A.rahmenAusSchritten(k), W = rahmen.breite, H = rahmen.hoehe, N = W * H;
+  const rgb = new Uint8ClampedArray(4 * N), cir = new Uint8ClampedArray(4 * N);
+  let saat = 7;
+  const rausch = () => ((saat = (saat * 48271) % 2147483647) / 2147483647 - 0.5) * 8;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const x = rahmen.west + (i + 0.5) * BP - west0, y = nord0 - (rahmen.nord - (j + 0.5) * BP);
+    const st = stoffBei(x, y), q = 4 * (j * W + i);
+    rgb[q] = st[0] + rausch(); rgb[q + 1] = st[1] + rausch(); rgb[q + 2] = st[2] + rausch(); rgb[q + 3] = 255;
+    cir[q] = st[3] + rausch(); cir[q + 1] = rgb[q]; cir[q + 2] = rgb[q + 1]; cir[q + 3] = 255;
+  }
+  const bildDaten = { rahmen, rgb: { breite: W, hoehe: H, rgba: rgb }, cir: { breite: W, hoehe: H, rgba: cir } };
+  bildDaten.decken = A.deckenSich(bildDaten.rgb, bildDaten.cir);
+  const gw = Math.floor(rahmen.west), gn = Math.ceil(rahmen.nord);
+  const sp = Math.ceil((rahmen.ost - gw) / 0.5), ze = Math.ceil((gn - rahmen.sued) / 0.5);
+  const gitter = { spalten: sp, zeilen: ze, zelle: 0.5, west: gw, nord: gn, werte: new Float32Array(sp * ze) };
+  const ring = [[west0, nord0], [west0 + seite, nord0], [west0 + seite, nord0 - seite], [west0, nord0 - seite], [west0, nord0]];
+  const r = A.analyseRaster(bildDaten, { gitter, grundstueck: [ring], gebaeude: [] });
+  return { r, ring, utm: (x, y) => [west0 + x, nord0 - y] };
+}
+{
+  // (1) Splitter: Ein Teil unter der Mindestgröße seiner Familie wird nie
+  // allein vorgeschlagen – es kommt zum Nachbarteil oder fällt weg. (Vorher
+  // im Test-Garten ein Rasen-Teil von 1,7 m², im Nachbau 1,5 m² in Runde 1.)
+  const klein = [];
+  let zahl = 0;
+  for (const x of ablage.values()) {
+    for (const f of alleFunde(x.erg)) {
+      zahl++;
+      const min = MIN_M2[FAMILIE[f.typ]];
+      if (f.merkmale.includes("geteilt") && f.flaeche < min - 1e-6) klein.push(`${f.typ} ${rund(f.flaeche, 1)} m²`);
+    }
+  }
+  pruefe(`Splitter: kein geteiltes Teil unter der Mindestgröße seiner Familie (Rasen 4, befestigt 2, Pool 4 m²) – in allen ${ablage.size} gerechneten Fällen (${zahl} Funde)`, klein.length === 0 && zahl > 200, klein.slice(0, 6).join(", "));
+  // (Dass dabei kein Rasen verloren geht, prüft der Sollwert „Rasen im
+  // Sommer“ oben: Flächenfehler höchstens 5 %.)
+  const tg = rechne("testgarten");
+  pruefe("Splitter: im Test-Garten kein Rasen unter 4 m² (vorher ein Teil von 1,7 m²)", tg.erg.rasen.every((f) => f.flaeche >= 4), `${tg.erg.rasen.length} Teile, kleinstes ${rund(Math.min(...tg.erg.rasen.map((f) => f.flaeche)), 1)} m², zusammen ${rund(tg.erg.rasen.reduce((a, f) => a + f.flaeche, 0), 0)} m²`);
+  // kleineTeileAnschliessen einzeln: ein Teil von 1 m² an einem von 20 m²
+  // (gemeinsame Kante) → ein Rechteck mit 4 Ecken; ein Teil ohne Nachbarn
+  // fällt weg; zwei Teile, die zusammen ein Loch hätten, bleiben getrennt.
+  const q = (x0, y0, x1, y1) => [[400000 + x0, 5750000 + y0], [400000 + x1, 5750000 + y0], [400000 + x1, 5750000 + y1], [400000 + x0, 5750000 + y1], [400000 + x0, 5750000 + y0]];
+  const a = F.kleineTeileAnschliessen([q(0, 0, 4, 5), q(4, 0, 4.2, 5)], 4, 24);
+  pruefe("kleineTeileAnschliessen: 1 m² an 20 m² (gemeinsame Kante) → EIN Rechteck mit 4 Ecken und 21 m²", a.length === 1 && U.eckenZahl(a[0]) === 4 && Math.abs(U.ringFlaeche(a[0]) - 21) < 1e-6, a.map((r) => `${U.eckenZahl(r)} Ecken, ${rund(U.ringFlaeche(r), 2)} m²`).join(" · "));
+  const b = F.kleineTeileAnschliessen([q(0, 0, 4, 5), q(10, 10, 11, 11)], 4, 24);
+  pruefe("kleineTeileAnschliessen: ein kleines Teil ohne gemeinsame Kante fällt weg", b.length === 1 && Math.abs(U.ringFlaeche(b[0]) - 20) < 1e-6);
+}
+{
+  // (2) Viele Rasen-Teile verdrängen keine Terrassen: 441 Platten (1,6 m ×
+  // 1,6 m, je 2,56 m² – zu groß zum Füllen) in einem Rasen von 64 m × 64 m.
+  // Vorher: 200 Rasen-Teile, 0 befestigte (maxFunde für alle zusammen nach
+  // Fläche). Jetzt: je Familie höchstens maxFunde.
+  const sz = kleineSzene(64, (x, y) => (((x % 3) + 3) % 3 < 1.6 && ((y % 3) + 3) % 3 < 1.6 ? PFLASTER_F : RASEN_F));
+  const t0 = performance.now();
+  const erg = F.erkenneFlaechen(sz.r, { jahreszeit: "sommer", grundstueck: [sz.ring], gebaeude: [] });
+  const ms = performance.now() - t0;
+  pruefe("maxFunde je Familie: 441 Platten im Rasen – Rasen und Platten kommen beide (je höchstens 100)", erg.befestigt.length >= 50 && erg.rasen.length >= 1 && erg.rasen.length <= F.STANDARD.maxFunde && erg.befestigt.length <= F.STANDARD.maxFunde, `${erg.rasen.length} Rasen, ${erg.befestigt.length} befestigt`);
+  // Rechenzeit in diesem Extremfall (441 Löcher in einem Rasen): bekannt
+  // langsam – darum rechnet der Einbau (C8) Teil B nicht im Takt der
+  // Oberfläche (Bauplan C8).
+  hinweisOffen(`Rechenzeit im Extremfall (441 Platten im Rasen, 64 m × 64 m): ${Math.round(ms)} ms – über dem Sollwert 400 ms; der Einbau rechnet Teil B darum abseits der Oberfläche (Bauplan C8)`);
+}
+{
+  // (3) Otsu: Zwischen zwei klar getrennten Gruppen ohne Werte dazwischen
+  // liegt die Schwelle in der Mitte der Lücke – nicht am oberen Rand der
+  // unteren Gruppe (vorher 0,03: Die Hälfte des Pflasters galt dann nicht
+  // mehr als befestigt).
+  let z = 5;
+  const zf = () => ((z = (z * 48271) % 2147483647) / 2147483647 - 0.5) * 2;
+  const n = 20000, w = new Float32Array(n), m = new Uint8Array(n).fill(1);
+  for (let i = 0; i < n; i++) w[i] = i < 0.05 * n ? 0.01 + 0.02 * zf() : 0.37 + 0.03 * zf();
+  const o = F.schwelleNachOtsu(w, m);
+  let nichtBefestigt = 0;
+  for (let i = 0; i < 0.05 * n; i++) if (w[i] >= o.schwelle - F.STANDARD.randAbstand) nichtBefestigt++;
+  pruefe("Otsu: leere Lücke zwischen Pflaster (NDVI um 0,01) und Rasen (um 0,37) – die Schwelle in der Mitte (0,15 bis 0,22), alles Pflaster darunter", o.schwelle >= 0.15 && o.schwelle <= 0.22 && nichtBefestigt === 0, `Schwelle ${rund(o.schwelle, 3)}, ${nichtBefestigt} Pflaster-Bildpunkte nicht befestigt`);
+}
+{
+  // (4) Der Zuschlag für eine klare Trennung (+0,15) nur, wenn die Schwelle
+  // aus zwei klaren Gruppen kam – nicht bei der festen (vorher schon ab einer
+  // Trennschärfe von 0,6, auch wenn unter 0,75 die feste galt).
+  const klar = rechne("testgarten");
+  const fest = rechne("testgarten", {}, { einstellungen: { trennschaerfeMin: 0.95 } });
+  pruefe("Sicherheit: Test-Garten mit klarer Trennung (Trennschärfe 0,91) – Rasen mit Zuschlag (1); mit trennschaerfeMin 0,95 gilt die feste Schwelle – ohne Zuschlag (höchstens 0,85)", Math.max(...klar.erg.rasen.map((f) => f.sicherheit)) === 1 && fest.erg.schwelle.fest && Math.max(...fest.erg.rasen.map((f) => f.sicherheit)) <= 0.85, `klar ${Math.max(...klar.erg.rasen.map((f) => f.sicherheit))}, fest ${Math.max(...fest.erg.rasen.map((f) => f.sicherheit))}`);
+  // Die Zone eines Rasens ist die, in der die meisten seiner Bildpunkte
+  // liegen – nicht die des ersten Bildpunkts im Ausschnitt (vorher: an der
+  // Kachelgrenze immer der Westen, hier der Winterflug).
+  const kg = rechne("kachelgrenze", {}, { einstellungen: { trennschaerfeMin: 0.6 } });
+  const zonen = kg.erg.schwelle.zonen || [];
+  const sommer = zonen.find((z) => z.jahreszeit === "sommer"), winter = zonen.find((z) => z.jahreszeit === "winter");
+  pruefe("Sicherheit an der Kachelgrenze (trennschaerfeMin 0,6: im Sommerflug klare Trennung, im Winterflug fest): der Rasen liegt zum größeren Teil im Sommerflug – mit Zuschlag (≥ 0,7)", !!sommer && !!winter && !sommer.fest && winter.fest && kg.erg.rasen.length >= 1 && kg.erg.rasen.every((f) => f.sicherheit >= 0.7), kg.erg.rasen.map((f) => f.sicherheit).join(", "));
+}
+{
+  // (5) „kaum Grün“ nur aus Zonen, in denen ein Teil des Grundstücks liegt:
+  // Der Test-Garten liegt ganz in Kachel 451_5744 (Sommerflug); im
+  // westlichen Rand (450_5744, Winterflug) liegt eine Straße. Vorher: Hinweis
+  // „kaum-gruen“ – keine Terrassen, Wege und Stellplätze.
+  const e = L.eingabe("testgarten", { flug: { kacheln: { "450_5744": "2026-03-05", "451_5744": "2025-06-18" } } });
+  const rgb = new Uint8ClampedArray(e.bild.rgb.rgba), cir = new Uint8ClampedArray(e.bild.cir.rgba);
+  const { breite, hoehe } = e.bild.rgb;
+  for (let j = 0; j < hoehe; j++) for (let i = 0; i < breite; i++) {
+    if (e.bild.rahmen.west + (i + 0.5) * 0.15 >= 451000) continue;
+    const k = 4 * (j * breite + i);
+    rgb[k] = 80; rgb[k + 1] = 82; rgb[k + 2] = 85;
+    cir[k] = 82; cir[k + 1] = 80; cir[k + 2] = 82; // Infrarot, Rot, Grün – wie Asphalt
+  }
+  const bildMitStrasse = { ...e.bild, rgb: { ...e.bild.rgb, rgba: rgb }, cir: { ...e.bild.cir, rgba: cir } };
+  bildMitStrasse.decken = A.deckenSich(bildMitStrasse.rgb, bildMitStrasse.cir);
+  const r = A.analyseRaster(bildMitStrasse, { gitter: e.gitter, grundstueck: e.grundstueck, gebaeude: e.gebaeude });
+  const flug = { datum: "2025-06-18", kacheln: [{ kachel: "450_5744", datum: "2026-03-05" }, { kachel: "451_5744", datum: "2025-06-18" }], einheitlich: true };
+  const erg = F.erkenneFlaechen(r, { jahreszeit: "sommer", flug, grundstueck: e.grundstueck, gebaeude: e.gebaeude });
+  const randZone = (erg.schwelle.zonen || []).find((z) => z.kachel === "450_5744");
+  pruefe("kaum Grün nur aus Zonen mit Grundstück: eine Straße im Rand (Winterflug) macht den Garten im Sommerflug nicht „kaum grün“ – Terrassen, Weg und Stellplatz bleiben", !!randZone && randZone.kaumGruen && !randZone.imGrundstueck && !erg.hinweise.includes("kaum-gruen") && erg.befestigt.filter((f) => ["terrasse", "weg", "stellplatz"].includes(f.typ)).length >= 3, `Hinweise ${JSON.stringify(erg.hinweise)}, ${erg.befestigt.length} befestigt`);
+}
+{
+  // (6) Ein kleiner Erdfleck im Rasen (1,2 m × 1,2 m – kleiner als 2 m², die
+  // sonst gefüllt würden) ist ein Beet und wird NICHT unter den Rasen gelegt
+  // (keine Beete vorschlagen).
+  const fleck = (x, y) => x >= 10 && x < 11.2 && y >= 10 && y < 11.2;
+  const sz = kleineSzene(20, (x, y) => (fleck(x, y) ? ERDE_F : RASEN_F));
+  const erg = F.erkenneFlaechen(sz.r, { jahreszeit: "sommer", grundstueck: [sz.ring], gebaeude: [] });
+  const m = new Uint8Array(sz.r.breite * sz.r.hoehe);
+  for (let j = 0; j < sz.r.hoehe; j++) for (let i = 0; i < sz.r.breite; i++) {
+    const [o, n] = sz.r.zuUtm([i + 0.5, j + 0.5]);
+    if (fleck(o - 400000.05, 5750000.1 - n)) m[j * sz.r.breite + i] = 1;
+  }
+  const unter = L.anteilMaske(m, L.maskeAusRingen(sz.r, erg.rasen.map((f) => f.ring)));
+  // (Ein Rand von einem Bildpunkt darf der vereinfachte Umriss überdecken –
+  // gefüllt wäre es der ganze Fleck.)
+  pruefe("Erdfleck von 1,4 m² im Rasen (ein Beet): nicht unter dem Rasen (höchstens ein Viertel davon, der Rand) – ein Loch, das bis 2 m² sonst gefüllt würde", erg.rasen.length >= 1 && unter <= 0.25, `${rund(100 * unter, 1)} % des Flecks unter dem Rasen`);
+}
+{
+  // (7) Ohne genauen Zuschnitt (kein grundstueck/gebaeude übergeben): Auch
+  // dann läuft kein Umriss durch ein Gebäude – dafür sorgt „frei“ beim
+  // Vereinfachen (die Maske des Verbotenen). (Prüfung: Ohne „frei“ fiel das
+  // keiner Prüfung auf, weil der genaue Zuschnitt es auffing – gemessen
+  // dann bis 0,85 % im Haus im Fall „familie“.)
+  const werte = [{}, KOMBI[3]].map((ab) => {
+    const x = rechne("familie", ab, { grundstueck: null, gebaeude: null });
+    return Math.max(...alleFunde(x.erg).map((f) => L.anteilIn([f.ring], x.e.gebaeude.map((g) => [g]))));
+  });
+  pruefe("Ohne genauen Zuschnitt (familie, zwei Abwandlungen): kein Umriss liegt zu mehr als 0,5 % in einem Gebäude – „frei“ beim Vereinfachen", werte.every((v) => v <= 0.005), werte.map((v) => prozent(v)).join(" · "));
 }
 
 // kleine Hilfen für die Geometrie der Prüfungen

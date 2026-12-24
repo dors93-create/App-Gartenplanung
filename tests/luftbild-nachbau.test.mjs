@@ -395,19 +395,23 @@ await teil("Teil 8a (Sommer)", async () => {
   pruefe("… jedes Objekt mit Herkunft { quelle: „luftbild“, stand: „2025-06-18“ }; jedes besteht pruefeObjekte; keines im Haus", k.offen.every((v) => gleich(v.objekt.herkunft, { quelle: "luftbild", stand: "2025-06-18" })) && G_pruefe(k.offen.map((v) => FV.alsObjekt(v, v.id))) && k.offen.every((v) => { const [x, y] = oertlich(v.ort); return !(x > h.x0 && x < h.x0 + h.breite && y > h.y0 && y < h.y0 + h.tiefe); }));
   const l1 = FV.ladung(k.offen);
   const rang = (ids, l = k.offen) => ids.map((id) => l.find((v) => v.id === id).rang);
-  pruefe("Runde 1: die 8 Rasen-Teile (Nummern 1 bis 8) – „Alle 8 übernehmen“; die Statuszeile „Rasen und Wege: 13 Vorschläge – zählen erst nach „Stimmt““", l1.runde === 1 && gleich(rang(l1.ids), [1, 2, 3, 4, 5, 6, 7, 8]) && FV.KNOEPFE.alle(l1.ids.length) === "Alle 8 übernehmen" && FV.status("start", { gesamt: k.offen.length }) === "Rasen und Wege: 13 Vorschläge – zählen erst nach „Stimmt“");
+  // (Seit der Prüfung: 7 Rasen-Teile – der Splitter von 1,5 m² kam zum
+  // Nachbarteil –, und die Statuszeile ohne „erst“.)
+  pruefe("Runde 1: die 7 Rasen-Teile (Nummern 1 bis 7), jedes mindestens 4 m² – „Alle 7 übernehmen“; die Statuszeile „Rasen und Wege: 12 Vorschläge – zählen nach „Stimmt““", l1.runde === 1 && gleich(rang(l1.ids), [1, 2, 3, 4, 5, 6, 7]) && l1.ids.every((id) => M.objektFlaeche(k.offen.find((v) => v.id === id).objekt) >= 4) && FV.KNOEPFE.alle(l1.ids.length) === "Alle 7 übernehmen" && FV.status("start", { gesamt: k.offen.length }) === "Rasen und Wege: 12 Vorschläge – zählen nach „Stimmt“");
   let zustand = { ...FV.neuerZustand(k.bild.flug.datum), offen: k.offen };
   const plan = [alsPlan(HAUS, "haus", "haus")];
   for (const id of l1.ids) { plan.push(FV.alsObjekt(zustand.offen.find((v) => v.id === id), "neu-" + id)); zustand = FV.erledige(zustand, id, "stimmt"); }
   const l2 = FV.ladung(zustand.offen);
-  pruefe("… nach „Alle 8 übernehmen“: Runde 2 in Zehnern der Nummern wie in Teil A – zuerst Pool und Stellplatz (9, 10), „Einzeln prüfen · Rasen und Wege 9 von 13“", l2.runde === 2 && gleich(rang(l2.ids), [9, 10]) && gleich(l2.ids.map((id) => k.offen.find((v) => v.id === id).objekt.typ), ["pool", "stellplatz"]) && FV.status("runde2", { nummer: 9, gesamt: FV.gesamtzahl(zustand.offen) }) === "Einzeln prüfen · Rasen und Wege 9 von 13" && zustand.erledigt.length === 8 && zustand.erledigt.every((e) => e.typ === "rasen" && e.stand === "2025-06-18"));
-  for (const id of l2.ids) zustand = FV.erledige(zustand, id, "gibt-es-nicht");
+  pruefe("… nach „Alle 7 übernehmen“: Runde 2 in Zehnern der Nummern wie in Teil A – zuerst Pool, Stellplatz und Weg (8 bis 10), „Einzeln prüfen · Rasen und Wege 8 von 12“", l2.runde === 2 && gleich(rang(l2.ids), [8, 9, 10]) && gleich(l2.ids.map((id) => k.offen.find((v) => v.id === id).objekt.typ), ["pool", "stellplatz", "weg"]) && FV.status("runde2", { nummer: 8, gesamt: FV.gesamtzahl(zustand.offen) }) === "Einzeln prüfen · Rasen und Wege 8 von 12" && zustand.erledigt.length === 7 && zustand.erledigt.every((e) => e.typ === "rasen" && e.stand === "2025-06-18"));
+  for (const id of l2.ids.slice(0, 2)) zustand = FV.erledige(zustand, id, "gibt-es-nicht");
+  const weg = l2.ids[2];
+  zustand = FV.erledige(zustand, weg, "gibt-es-nicht");
   const l3 = FV.ladung(zustand.offen);
-  pruefe("… dann Weg und die zwei Terrassen (11 bis 13) – die Zahl hinter „von“ bleibt 13", l3.runde === 2 && gleich(rang(l3.ids), [11, 12, 13]) && FV.gesamtzahl(zustand.offen) === 13);
-  pruefe("… alle 8 übernommenen Rasen bestehen pruefeObjekte (gaerten.js)", G_pruefe(plan.slice(1)));
+  pruefe("… dann die zwei Terrassen (11 und 12) – die Zahl hinter „von“ bleibt 12", l3.runde === 2 && gleich(rang(l3.ids), [11, 12]) && FV.gesamtzahl(zustand.offen) === 12);
+  pruefe("… alle 7 übernommenen Rasen bestehen pruefeObjekte (gaerten.js)", G_pruefe(plan.slice(1)));
   // „Automatisch ergänzen“ danach: der Rasen liegt im Plan – nichts davon kommt doppelt
   const nochmal = await kette(N.luftbildNachbau(), { plan, erledigt: zustand.erledigt });
-  pruefe("… „Automatisch ergänzen“ danach: nur noch Weg und die zwei Terrassen – der übernommene Rasen liegt im Plan, Pool und Stellplatz sind verworfen", gleich(nochmal.offen.map((v) => v.objekt.typ), ["weg", "terrasse", "terrasse"]), liste(nochmal.offen));
+  pruefe("… „Automatisch ergänzen“ danach: nur noch die zwei Terrassen – der übernommene Rasen liegt im Plan, Pool, Stellplatz und Weg sind verworfen", gleich(nochmal.offen.map((v) => v.objekt.typ), ["terrasse", "terrasse"]), liste(nochmal.offen));
 });
 function G_pruefe(objekte) {
   const g = G.pruefeObjekte(objekte);
@@ -427,16 +431,20 @@ await teil("Teil 8c (ohne Flugdatum)", async () => {
   const titel = (l) => l.map((v) => FV.titel(v)).sort();
   pruefe("ohne-datum: flug.datum null in beiden Kacheln – dieselben Flächen wie im Sommer (dasselbe Bild), keine mit Stand (nie das Datum der Höhen, Juni 2024)", k.bild.flug.datum === null && k.bild.flug.kacheln.every((x) => x.datum === null) && gleich(titel(k.offen), titel(sommer)) && k.offen.every((v) => gleich(v.objekt.herkunft, { quelle: "luftbild" }) && FV.standAngabe(v) === ""));
   const rasen = k.offen.filter((v) => v.objekt.typ === "rasen");
-  pruefe("… jeder Rasen einzeln (wie im Winterbild: „winterbild“, höchstens 0,55, Runde 2) mit der ehrlichen Begründung „Grün und flach – das Flugdatum ist unbekannt, …“", rasen.length === 8 && rasen.every((v) => v.merkmale.includes("winterbild") && v.sicherheit <= 0.55 && FV.runde(v) === 2 && FV.begruendung(v) === "Grün und flach – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen.") && FV.ladung(k.offen).runde === 2);
+  pruefe("… jeder Rasen einzeln (wie im Winterbild: „winterbild“, höchstens 0,55, Runde 2) mit der ehrlichen Begründung „Grün und flach – das Flugdatum ist unbekannt, …“", rasen.length === 7 && rasen.every((v) => v.merkmale.includes("winterbild") && v.sicherheit <= 0.55 && FV.runde(v) === 2 && FV.begruendung(v) === "Grün und flach – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen.") && FV.ladung(k.offen).runde === 2);
   let z = { ...FV.neuerZustand(k.bild.flug.datum), offen: k.offen };
   for (const v of k.offen) z = FV.erledige(z, v.id, "stimmt");
-  pruefe("… ein neuer Zustand ohne Stand; jede Antwort ohne Stand im Eintrag", !("stand" in z) && z.erledigt.length === 13 && z.erledigt.every((e) => !("stand" in e)));
+  pruefe("… ein neuer Zustand ohne Stand; jede Antwort ohne Stand im Eintrag", !("stand" in z) && z.erledigt.length === 12 && z.erledigt.every((e) => !("stand" in e)));
 });
 
 await teil("Teil 8d (zwei Flüge)", async () => {
   const k = await kette(N.luftbildNachbau({ modus: "gemischt" }));
   const rasen = k.offen.filter((v) => v.objekt.typ === "rasen");
-  pruefe("gemischt: einheitlich false (Westen Winter, Grundstück Sommer) – jeder Rasen mit „gemischt“, einzeln; Stand je Kachel unter dem Innenpunkt (hier Juni 2025)", k.bild.flug.einheitlich === false && rasen.length >= 1 && rasen.every((v) => v.merkmale.includes("gemischt") && FV.runde(v) === 2 && FV.begruendung(v) === "Das Luftbild stammt hier aus zwei Flügen – bitte genau prüfen.") && k.offen.every((v) => v.objekt.herkunft.stand === "2025-06-18"), liste(k.offen));
+  // (Prüfung: Vorher machte der Winterflug im westlichen RAND jeden Rasen
+  // „gemischt“ – kein „Alle übernehmen“, obwohl das Grundstück ganz im
+  // Sommerflug liegt. Jetzt zählt für „einheitlich“ nur, was das Grundstück
+  // berührt, und „gemischt“ trägt nur ein Rasen über zwei Flüge.)
+  pruefe("gemischt (nur der Rand im Winterflug, das Grundstück ganz im Sommerflug): einheitlich true; kein Rasen „gemischt“, Runde 1 wie im Sommer; Stand Juni 2025", k.bild.flug.einheitlich === true && rasen.length >= 1 && rasen.every((v) => !v.merkmale.includes("gemischt")) && FV.ladung(k.offen).runde === 1 && abweichungen(k.offen, N.ERWARTET.sommer).length === 0 && k.offen.every((v) => v.objekt.herkunft.stand === "2025-06-18"), liste(k.offen));
 });
 
 await teil("Teil 8e (ohne Infrarot, versetzt)", async () => {

@@ -18,7 +18,9 @@
 //                  (Entscheidung aus der Bauplan-Prüfung). Bei Rasen und Beet
 //                  gibt es dann nur einen weichen Hinweis („hoch“).
 //   3. Bezug       wie sieht es am Tipp aus? Der Median der Farbe in 5 × 5
-//                  Bildpunkten (robust gegen Rauschen und Fugen).
+//                  Bildpunkten – und davon der Median der ähnlicheren
+//                  Hälfte (so verschiebt ihn kein Rand und kein Ausreißer
+//                  am Tipp).
 //   4. Abstand     wie anders ist jeder Bildpunkt? Farbe (Anteile von Rot,
 //                  Grün, Blau), Grünmaß (NDVI mit Infrarot, sonst ExG) und
 //                  Helligkeit, gewichtet – jeder Unterschied erst über dem
@@ -27,10 +29,13 @@
 //                  beschatteten Bezug verglichen (siehe abstandKarte).
 //   5. Sperren     nie über die Grundstücksgrenze, nie in ein Gebäude (bei
 //                  Nicht-Gebäuden), nie auf etwas, das deutlich höher ist als
-//                  der Boden am Tipp (eine Hecke, ein Baum, ein Haus).
-//   6. Flutung     ab dem Tipp nach außen, immer zuerst zu dem Nachbarn mit
-//                  dem kleinsten Abstand („Minimax“): Jeder Bildpunkt bekommt
-//                  die kleinste Toleranz, bei der er dazugehört.
+//                  der Boden am Tipp (eine Hecke, ein Baum, ein Haus). Was
+//                  genau am Tipp steht (ein Tisch, ein Auto), sperrt nie.
+//   6. Flutung     ab dem Bildpunkt im 5 × 5-Fenster, der dem Bezug am
+//                  nächsten ist (meist der Tipp selbst), nach außen, immer
+//                  zuerst zu dem Nachbarn mit dem kleinsten Abstand
+//                  („Minimax“): Jeder Bildpunkt bekommt die kleinste
+//                  Toleranz, bei der er dazugehört.
 //   7. Stufen      die Fläche A(t) je Toleranz t; eine Stufe ist eine RUHE:
 //                  Die Fläche ist voll und wächst kaum noch, bis die Flutung
 //                  über ihren Rand in die nächste Fläche läuft.
@@ -67,6 +72,16 @@ export const STANDARD = Object.freeze({
   // Der Bezug am Tipp: Median über 5 × 5 Bildpunkte (0,75 m) – robust gegen
   // Rauschen und einzelne Fugen.
   bezugBildpunkte: 5,
+  // NEU (Prüfung „Tipp-Raster“): Gemittelt werden nur die Bildpunkte im
+  // Fenster, die dem getippten Stoff ähneln – höchstens bezugRadius
+  // auseinander (Abstand in Rot, Grün, Blau und Infrarot, je 0 bis 255;
+  // Rauschen zweier Bildpunkte desselben Stoffs: um 7, selten 15; Terrasse
+  // gegen 15 % dunkleren Weg: 46, gegen Rasen: 125). Sind das weniger als
+  // bezugAnteilMin des Fensters, war der Tipp ein Ausreißer (ein Ball, eine
+  // schmale Kante): Dann gilt der Stoff der Mehrheit im Fenster (siehe
+  // bezugeAm). Annahmen – an echten Bildern nachstellen (C11).
+  bezugRadius: 20,
+  bezugAnteilMin: 1 / 3,
   // Gewichte des Abstands (Bauplan: Farbe 1, Grün 1, Helligkeit 0,35).
   // ABWEICHUNG: Farbe 2 und Helligkeit 1. Seit der Schatten eigens
   // behandelt wird (siehe schatten), schwankt die Helligkeit innerhalb eines
@@ -106,7 +121,9 @@ export const STANDARD = Object.freeze({
   // Tipp ein Auto im Höhenmodell (1,5 m), sperren nur Dinge, die noch 0,6 m
   // höher sind: Bäume, Häuser.
   hoeheSprung: 0.6,
-  // Die Höhe am Tipp: Median in diesem Umkreis (m).
+  // Der Boden am Tipp: Median der Höhe in diesem Umkreis (m) – von ihm aus
+  // misst die Höhenkante. (Was genau am Tipp steht, sperrt nie, siehe
+  // zauberstab.)
   hoeheUmkreisM: 1,
   // Die Höhenkante sperrt nicht auf der weichen Rampe des Höhenmodells vor
   // einer Kante: Wo es niedriger ist als rampeAnteil · die größte Höhe im
@@ -143,6 +160,11 @@ export const STANDARD = Object.freeze({
   weich: Object.freeze({ faktor: 0.5, anteilMin: 0.5, schwelleMax: 0.3 }),
   // Darunter (m²) zählt keine Ruhe: So klein ist keine Fläche im Plan.
   minFlaeche: 0.5,
+  // NEU nach der Prüfung: Wird eine Form geteilt (Löcher, mehr als 24
+  // Ecken), kommt ein Teil unter teilMin (m²) zum Nachbarteil oder fällt weg
+  // (siehe kleineTeileAnschliessen in flaechen.js) – kein Splitter wird ein
+  // eigenes Objekt im Plan.
+  teilMin: 1,
   // Randzugabe (siehe formBei): ein Ring halb gemischter Bildpunkte kommt
   // dazu, wenn er näher an der Fläche liegt als am Nachbarn außen.
   randzugabe: true,
@@ -175,7 +197,11 @@ const HINWEIS_TYPEN = Object.freeze(["rasen", "beet"]);
 // -------------------------------------------------------------------------
 // hoeheAmTipp(raster, i, j, E) → Median der Höhe über dem Boden in
 // hoeheUmkreisM um den Bildpunkt (i, j) – oder NaN, wenn dort keine Höhe
-// bekannt ist.
+// bekannt ist. Das ist der BODEN am Tipp: Von ihm aus misst die Höhenkante
+// (siehe zauberstab, „Sperren“). Ein kleiner Gegenstand genau am Tipp (ein
+// Gartentisch, ein Stuhl, ein kleiner Strauch – schmaler als etwa 1 m)
+// ändert den Median nicht; dass er trotzdem nie sperrt, regelt zauberstab
+// (der Gegenstand am Tipp wird freigegeben).
 export function hoeheAmTipp(R, i, j, E = STANDARD) {
   if (!R.mitHoehen) return NaN;
   const r = E.hoeheUmkreisM / R.bildpunkt;
@@ -195,13 +221,19 @@ export function hoeheAmTipp(R, i, j, E = STANDARD) {
 }
 
 // pruefeTipp(raster, tipp, typ, { einstellungen }) →
-//   { geht: true, i, j, hoehe, hinweis: null | "hoch" }
+//   { geht: true, i, j, hoehe, boden, hinweis: null | "hoch" }
 //   { geht: false, grund: "ausserhalb" | "gebaeude" | "keine-daten" | "zu-gross" }
-// tipp: [ost, nord] (UTM). i, j: der Bildpunkt im Raster. hoehe: Median der
-// Höhe am Tipp (m, NaN = unbekannt). Die Höhe lehnt nie ab – sie gibt bei
-// Rasen und Beet nur den Hinweis „hoch“ (ab hinweisHoehe). „zu-gross“ nur als
-// Schutz: Ein größeres Luftbild als MAX_BILDPUNKTE holt analysebild.js gar
-// nicht erst. (Auch flaechenvorschlaege.js prüft damit vor dem Rechnen.)
+// tipp: [ost, nord] (UTM). i, j: der Bildpunkt im Raster.
+//   boden  der Median der Höhe in hoeheUmkreisM um den Tipp (m, NaN =
+//          unbekannt) – davon aus misst die Höhenkante
+//   hoehe  die Höhe AM Tipp: das Größere von boden und der Höhe des
+//          getippten Bildpunkts selbst (m, NaN = unbekannt). So zählt auch
+//          ein kleiner Gegenstand genau am Tipp (ein Tisch, ein kleiner
+//          Strauch), den der Median übersieht.
+// Die Höhe lehnt nie ab – sie gibt bei Rasen und Beet nur den Hinweis
+// „hoch“ (ab hinweisHoehe). „zu-gross“ nur als Schutz: Ein größeres
+// Luftbild als MAX_BILDPUNKTE holt analysebild.js gar nicht erst. (Auch
+// flaechenvorschlaege.js prüft damit vor dem Rechnen.)
 export function pruefeTipp(R, tipp, typ, { einstellungen = {} } = {}) {
   const E = mitStandard(STANDARD, einstellungen);
   if (!R || !Array.isArray(tipp) || !Number.isFinite(tipp[0]) || !Number.isFinite(tipp[1])) return { geht: false, grund: "ausserhalb" };
@@ -213,9 +245,11 @@ export function pruefeTipp(R, tipp, typ, { einstellungen = {} } = {}) {
   if (!R.imGrund[k]) return { geht: false, grund: "ausserhalb" };
   if (!R.gueltig[k]) return { geht: false, grund: "keine-daten" };
   if (R.gebaeude[k] && !istGebaeudeTyp(typ)) return { geht: false, grund: "gebaeude" };
-  const hoehe = hoeheAmTipp(R, i, j, E);
+  const boden = hoeheAmTipp(R, i, j, E);
+  const eigene = R.mitHoehen ? R.ueberBoden[k] : NaN;
+  const hoehe = Number.isFinite(eigene) ? (Number.isFinite(boden) ? Math.max(boden, eigene) : eigene) : boden;
   const hinweis = HINWEIS_TYPEN.includes(typ) && hoehe >= E.hinweisHoehe ? "hoch" : null;
-  return { geht: true, i, j, hoehe, hinweis };
+  return { geht: true, i, j, hoehe, boden, hinweis };
 }
 
 // -------------------------------------------------------------------------
@@ -287,26 +321,84 @@ function merkmaleAusFarbe([r, g, b, n], quelle) {
   };
 }
 
-// Der Bezug: der Median von Rot, Grün, Blau (und Infrarot) in
-// bezugBildpunkte × bezugBildpunkte um den Tipp – nur Bildpunkte, für die
-// erlaubt(k) gilt (im Grundstück, mit Daten, bei Nicht-Gebäuden außerhalb
-// von Gebäuden). Dazu dieselbe Farbe ganz im Schatten und ganz in der Sonne
-// (siehe abstandKarte).
-function bezugAm(R, i, j, erlaubt, E) {
+// Die Bildpunkte im Bezugsfenster (bezugBildpunkte × bezugBildpunkte um den
+// Tipp), für die erlaubt(k) gilt – im Grundstück, mit Daten, bei
+// Nicht-Gebäuden außerhalb von Gebäuden, nicht gesperrt.
+function imBezugsfenster(R, i, j, erlaubt, E) {
   const r = Math.floor(E.bezugBildpunkte / 2);
-  const rot = [], gruen = [], blau = [], nir = [];
+  const liste = [];
   for (let y = j - r; y <= j + r; y++) {
     if (y < 0 || y >= R.hoehe) continue;
     for (let x = i - r; x <= i + r; x++) {
       if (x < 0 || x >= R.breite) continue;
       const k = y * R.breite + x;
-      if (!erlaubt(k)) continue;
-      rot.push(R.r[k]); gruen.push(R.g[k]); blau.push(R.b[k]);
-      if (R.nir) nir.push(R.nir[k]);
+      if (erlaubt(k)) liste.push(k);
     }
   }
-  const farbe = [median(rot), median(gruen), median(blau), R.nir ? median(nir) : 0];
-  const quelle = R.gruenQuelle, f = E.schatten.farbe;
+  return liste;
+}
+
+// Der Bezug: wie sieht es am Tipp aus? bezugeAm(R, fenster, tippK, E) →
+// [Bezug, …] – der erste ist der Stoff am Tipp, ein zweiter (falls es ihn
+// gibt) der Ersatz, wenn mit dem ersten keine Fläche zustande kommt.
+// fenster: die Bildpunkte aus imBezugsfenster (nie leer).
+//   Stoff am Tipp  Vom getippten Bildpunkt aus: die Bildpunkte im Fenster,
+//                  die ihm höchstens bezugRadius gleichen, und davon der
+//                  Median von Rot, Grün, Blau (und Infrarot) – zweimal
+//                  wiederholt, vom Median aus. So zählen am Rand einer
+//                  Fläche (0,2 m vor der Kante einer Terrasse reichen schon
+//                  ein, zwei Reihen Rasen oder Weg ins 0,75-m-Fenster, an
+//                  einer Ecke fast zwei Drittel) die fremden Bildpunkte
+//                  nicht mit. (Vorher: der Median des ganzen Fensters – er
+//                  lag dort zwischen Terrasse und Rasen oder Weg, und
+//                  Terrasse und Weg kamen zusammen als erste Form.)
+//   Mehrheit       Gleicht dem getippten Bildpunkt weniger als
+//                  bezugAnteilMin des Fensters (eine schmale dunkle Kante,
+//                  ein heller Ball im Rasen), war er ein Ausreißer: Dann gilt
+//                  der Stoff der Mehrheit – der Median des Fensters und davon
+//                  der Median der Hälfte, die ihm am nächsten liegt. Er ist
+//                  auch der Ersatz, wenn der Stoff am Tipp zu klein für eine
+//                  Fläche ist (ein Ball von 0,45 m – das Fenster ist zu
+//                  einem guten Drittel Ball).
+// Ein Bezug ist { cr, cg, cb, gruen, hell, lh, farbe, quelle, imSchatten,
+// inDerSonne } – dazu dieselbe Farbe ganz im Schatten und ganz in der
+// Sonne (siehe abstandKarte).
+function bezugeAm(R, fenster, tippK, E) {
+  const farbeVon = (ks) => [median(ks.map((k) => R.r[k])), median(ks.map((k) => R.g[k])), median(ks.map((k) => R.b[k])), R.nir ? median(ks.map((k) => R.nir[k])) : 0];
+  const abstand2 = (k, c) => {
+    const dr = R.r[k] - c[0], dg = R.g[k] - c[1], db = R.b[k] - c[2], dn = R.nir ? R.nir[k] - c[3] : 0;
+    return dr * dr + dg * dg + db * db + dn * dn;
+  };
+  const r2 = E.bezugRadius * E.bezugRadius;
+  // Stoff am Tipp
+  let farbe = [R.r[tippK], R.g[tippK], R.b[tippK], R.nir ? R.nir[tippK] : 0];
+  let aehnlich = [tippK];
+  for (let n = 0; n < 3; n++) {
+    const neu = fenster.filter((k) => abstand2(k, farbe) <= r2);
+    if (!neu.length) break;
+    aehnlich = neu;
+    farbe = farbeVon(aehnlich);
+  }
+  // Mehrheit
+  let mehrheit = farbeVon(fenster);
+  if (fenster.length >= 4) {
+    const kern = fenster
+      .map((k) => [abstand2(k, mehrheit), k])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      .slice(0, Math.ceil(fenster.length / 2))
+      .map(([, k]) => k);
+    mehrheit = farbeVon(kern);
+  }
+  const bezuege = [];
+  if (aehnlich.length >= E.bezugAnteilMin * fenster.length) bezuege.push(bezugAusFarbe(farbe, R.gruenQuelle, E));
+  bezuege.push(bezugAusFarbe(mehrheit, R.gruenQuelle, E));
+  return bezuege;
+}
+
+// Der Bezug zu einer Farbe [R, G, B, NIR] – samt derselben Farbe ganz im
+// Schatten und ganz in der Sonne (siehe abstandKarte).
+function bezugAusFarbe(farbe, quelle, E) {
+  const f = E.schatten.farbe;
   return {
     ...merkmaleAusFarbe(farbe, quelle),
     farbe,
@@ -571,6 +663,8 @@ function fensterFuer(raster, tipp, E) {
 //     hoehe, hinweis, zeitMs, flaechen,
 //     form(i) → { ringe: [Ring UTM], flaeche, geteilt } }
 //   { geht: false, grund: "ausserhalb" | "gebaeude" | "keine-daten" | "zu-gross" }
+//   { geht: false, grund: "keine-flaeche", hoehe, hinweis } – die Flutung kam
+//     nicht über minFlaeche hinaus (Leiste: „ein Stück daneben tippen“)
 // raster      aus analysebild.analyseRaster (das ganze Raster des Gartens)
 // tipp        [ost, nord] (UTM)
 // typ         der VORHER gewählte Typ (Gebäude-Typen dürfen in Gebäude)
@@ -600,7 +694,10 @@ export function zauberstab(raster, tipp, { typ = "rasen", gefuellt = null, einst
   const gebaeudeTyp = istGebaeudeTyp(typ);
 
   // --- Sperren ------------------------------------------------------------
-  const hoehenGrenze = Number.isFinite(vorab.hoehe) ? vorab.hoehe + E.hoeheSprung : Infinity;
+  // Die Höhenkante misst vom BODEN am Tipp (Median in 1 m Umkreis): Steht dort
+  // ein Auto im Höhenmodell (1,5 m), sperren nur Dinge, die noch 0,6 m höher
+  // sind – Bäume, Häuser.
+  const hoehenGrenze = Number.isFinite(vorab.boden) ? vorab.boden + E.hoeheSprung : Infinity;
   const ueber = F.ueberBoden, imGrund = F.imGrund, gueltig = F.gueltig, geb = F.gebaeude;
   let hoch = false;
   for (let k = 0; k < N && !hoch; k++) if (ueber[k] > hoehenGrenze) hoch = true;
@@ -616,23 +713,101 @@ export function zauberstab(raster, tipp, { typ = "rasen", gefuellt = null, einst
     else if (ueber[k] > hoehenGrenze && !(ueber[k] < rampe * groesste[k])) { gesperrt[k] = 1; hoehenSperre[k] = 1; noetig[k] = 1; }
     else noetig[k] = 1;
   }
-  gesperrt[tippK] = 0; // der Tipp selbst sperrt nie (die Höhe lehnt nie ab)
-  hoehenSperre[tippK] = 0;
+  // Der Gegenstand AM Tipp sperrt nie (Entscheidung: die Höhe am Tipp lehnt
+  // nie ab – im Höhenmodell stand dort oft ein Auto, ein Zelt, ein Tisch):
+  // Liegt der getippte Bildpunkt selbst über der Höhenkante, ist alles, was
+  // mit ihm zusammenhängt und nur wegen der Höhe gesperrt ist, wieder frei.
+  // Nötig für kleine Gegenstände (schmaler als etwa 1 m): Sie ändern den
+  // Median nicht, die Höhenkante sperrte sonst genau sie – und die Flutung
+  // käme nicht vom Fleck (vorher: eine leere Form). Was daneben hoch ist
+  // (eine Hecke, ein Baum), sperrt weiter.
+  if (hoehenSperre[tippK]) {
+    const stapel = [tippK];
+    hoehenSperre[tippK] = 0;
+    gesperrt[tippK] = 0;
+    while (stapel.length) {
+      const p = stapel.pop(), x = p % W;
+      for (const q of [x > 0 ? p - 1 : -1, x + 1 < W ? p + 1 : -1, p - W, p + W]) {
+        if (q < 0 || q >= N || !hoehenSperre[q]) continue;
+        hoehenSperre[q] = 0;
+        gesperrt[q] = 0;
+        stapel.push(q);
+      }
+    }
+  }
+  // (Zur Sicherheit: Der Tipp selbst ist nie gesperrt – pruefeTipp hat ihn
+  // schon geprüft.)
+  gesperrt[tippK] = 0;
   noetig[tippK] = 1;
 
-  // --- Bezug, Abstand, Flutung ----------------------------------------------
+  // --- Bezug, Abstand, Start, Flutung, Stufen -------------------------------
   const M = merkmaleVon(F, E, noetig);
-  const bezug = bezugAm(F, Math.floor(fx), Math.floor(fy), (k) => noetig[k] === 1, E);
+  const fi = Math.floor(fx), fj = Math.floor(fy);
+  const imFenster = imBezugsfenster(F, fi, fj, (k) => noetig[k] === 1 && !gesperrt[k], E);
+  const bezuege = bezugeAm(F, imFenster.length ? imFenster : [tippK], tippK, E);
+  // Erst mit dem Stoff am Tipp; kommt damit keine Fläche zustande (keine
+  // Stufe ab minFlaeche), mit dem der Mehrheit im Fenster (siehe bezugeAm).
+  let lauf = null;
+  for (const bezug of bezuege) {
+    lauf = flutungMit({ M, bezug, F, E, noetig, gesperrt, imFenster, tippK, fi, fj });
+    if (lauf) break;
+  }
+  // Bleibt keine Stufe (die Flutung kam nicht vom Fleck – etwa ein Tipp in
+  // eine winzige Lücke zwischen Gebäuden oder Gesperrtem), sagt der
+  // Zauberstab das („keine-flaeche“) – statt einer leeren Form, über der die
+  // Leiste „rund 0,5 m²“ zeigte.
+  if (!lauf) return { geht: false, grund: "keine-flaeche", hoehe: vorab.hoehe, hinweis: vorab.hinweis };
+  const { D, kosten, startK, flaechen, stufen, start, grenzeGefunden, bezug } = lauf;
+
+  // --- Formen (erst bei Bedarf, dann gemerkt) --------------------------------
+  let werkzeug = null; // was alle Formen brauchen – einmal gerechnet
+  const formen = new Map();
+  const form = (i) => {
+    const n = Math.max(0, Math.min(stufen.length - 1, Math.round(i)));
+    if (!formen.has(n)) {
+      if (!werkzeug) werkzeug = formWerkzeug(F, { gebaeudeTyp, grundstueck, gebaeude });
+      formen.set(n, formBei({ F, kosten, D, gesperrt, hoehenSperre, werkzeug, gefuellt, raster, gebaeudeTyp, E }, Math.round(stufen[n].toleranz * FEIN)));
+    }
+    return formen.get(n);
+  };
+  return {
+    geht: true, stufen, start, grenzeGefunden, hoehe: vorab.hoehe, hinweis: vorab.hinweis,
+    zeitMs: performance.now() - t0, flaechen, form,
+    intern: { F, kosten, D, gesperrt, bezug, startK },
+  };
+}
+
+// flutungMit(lage) → { D, kosten, startK, flaechen, stufen, start,
+//                      grenzeGefunden, bezug } – oder null, wenn keine Stufe
+//                      mindestens minFlaeche groß ist
+// Der Abstand jedes Bildpunkts zum Bezug, die Flutung ab dem Start und die
+// Stufen (siehe zauberstab).
+function flutungMit({ M, bezug, F, E, noetig, gesperrt, imFenster, tippK, fi, fj }) {
+  const W = F.breite, H = F.hoehe, N = W * H, m2 = F.bildpunkt * F.bildpunkt;
   const D = abstandKarte(M, bezug, N, E, noetig);
   const maxStufe = Math.round(E.maxToleranz * FEIN);
   const stufeVon = new Int32Array(N);
   for (let k = 0; k < N; k++) stufeVon[k] = D[k] === Infinity ? maxStufe + 1 : Math.min(maxStufe + 1, Math.ceil(D[k] * FEIN - 1e-6));
-  const kosten = flute(stufeVon, gesperrt, W, H, tippK, maxStufe);
+  // Der Start der Flutung: unter den freien Bildpunkten im Bezugsfenster der,
+  // der dem Bezug am nächsten ist – bei Gleichstand der nächste am Tipp (in
+  // einer gleichmäßigen Fläche also der Tipp selbst). Er gehört immer dazu
+  // (Kosten 0). So hängt das Ergebnis nicht an einem einzelnen Bildpunkt:
+  // Ein Tipp genau auf einen hellen Fleck (ein Ball im Rasen) oder auf eine
+  // schmale Kante zwischen zwei Rasenhälften findet die Fläche daneben
+  // (vorher: keine Flutung bzw. gleich beide Hälften ohne „Kleiner“). Der
+  // Fleck wird dann ein Loch und gefüllt (siehe formBei).
+  let startK = tippK, startD = D[tippK], startR = 0;
+  for (const k of imFenster) {
+    const x = k % W, y = (k - x) / W, r2 = (x - fi) * (x - fi) + (y - fj) * (y - fj);
+    if (D[k] < startD - 1e-9 || (Math.abs(D[k] - startD) <= 1e-9 && r2 < startR)) { startK = k; startD = D[k]; startR = r2; }
+  }
+  stufeVon[startK] = 0;
+  const kosten = flute(stufeVon, gesperrt, W, H, startK, maxStufe);
 
-  // --- Fläche je Toleranz, weiche Schwellen, Stufen -------------------------
-  // Je Kostenstufe als laufende Summen: wie viele Bildpunkte dazukamen, wie
-  // viele davon selbst dem Bezug gleichen (eigener Abstand höchstens
-  // weich.faktor · ihre Kosten) und die Summe von deren Kosten.
+  // Fläche je Toleranz, weiche Schwellen, Stufen. Je Kostenstufe als
+  // laufende Summen: wie viele Bildpunkte dazukamen, wie viele davon selbst
+  // dem Bezug gleichen (eigener Abstand höchstens weich.faktor · ihre Kosten)
+  // und die Summe von deren Kosten.
   const zahlBis = new Float64Array(maxStufe + 2), hinterBis = new Float64Array(maxStufe + 2), hinterKosten = new Float64Array(maxStufe + 2);
   const weichFaktor = E.weich.faktor / FEIN;
   for (let k = 0; k < N; k++) {
@@ -651,25 +826,13 @@ export function zauberstab(raster, tipp, { typ = "rasen", gefuellt = null, einst
     const zahl = zahlBis[b] - zahlBis[a], hinter = hinterBis[b] - hinterBis[a];
     return { anteil: zahl > 0 ? hinter / zahl : 0, schwelle: hinter > 0 ? (hinterKosten[b] - hinterKosten[a]) / hinter / FEIN : Infinity };
   };
-  const { stufen: roh, start, grenzeGefunden } = stufenAus(flaechen, E, { dahinter });
+  const { stufen: rohAlle, start: rohStart, grenzeGefunden } = stufenAus(flaechen, E, { dahinter });
+  // Nur Stufen mit mindestens minFlaeche: Kleiner ist keine Fläche im Plan.
+  const roh = rohAlle.filter(({ k }) => flaechen[k] >= E.minFlaeche);
+  if (!roh.length) return null;
+  const start = Math.max(0, roh.indexOf(rohAlle[rohStart]));
   const stufen = roh.map(({ k }) => ({ toleranz: Math.round((k + 1) * E.stufe * FEIN) / FEIN, flaeche: flaechen[k] }));
-
-  // --- Formen (erst bei Bedarf, dann gemerkt) --------------------------------
-  let werkzeug = null; // was alle Formen brauchen – einmal gerechnet
-  const formen = new Map();
-  const form = (i) => {
-    const n = Math.max(0, Math.min(stufen.length - 1, Math.round(i)));
-    if (!formen.has(n)) {
-      if (!werkzeug) werkzeug = formWerkzeug(F, { gebaeudeTyp, grundstueck, gebaeude });
-      formen.set(n, formBei({ F, kosten, D, gesperrt, hoehenSperre, werkzeug, gefuellt, raster, gebaeudeTyp, E }, Math.round(stufen[n].toleranz * FEIN)));
-    }
-    return formen.get(n);
-  };
-  return {
-    geht: true, stufen, start, grenzeGefunden, hoehe: vorab.hoehe, hinweis: vorab.hinweis,
-    zeitMs: performance.now() - t0, flaechen, form,
-    intern: { F, kosten, D, gesperrt, bezug },
-  };
+  return { D, kosten, startK, flaechen, stufen, start, grenzeGefunden, bezug };
 }
 
 // Was alle Formen eines Tipps brauchen: den genauen Zuschnitt (bei
@@ -769,7 +932,7 @@ function formBei({ F, kosten, D, gesperrt, hoehenSperre, werkzeug, gefuellt, ras
   const ringe = [];
   let geteilt = false;
   for (const f of formen) {
-    const erg = umrisseFuer(f, Q, { frei, zuschnitt: werkzeug.zuschnitt, E, minFlaeche: E.minFlaeche / 4, verboten });
+    const erg = umrisseFuer(f, Q, { frei, zuschnitt: werkzeug.zuschnitt, E, minFlaeche: E.minFlaeche / 4, verboten, teilMin: E.teilMin });
     ringe.push(...erg.ringe);
     if (erg.geteilt) geteilt = true;
   }

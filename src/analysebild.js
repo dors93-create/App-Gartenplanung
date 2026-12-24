@@ -48,9 +48,13 @@
 // bei [west + (i + 0,5) · 0,15, nord − (j + 0,5) · 0,15].
 // =========================================================================
 
-import { EBENE_INFO_AKTUELL, infoAdresse, leseFluege, aktuellesFlugdatum } from "./luftbild.js";
-import { RAND_M as RAND_HOEHEN_M, leseBild, ladeHoehen as ladeHoehenVomDienst } from "./hoehen.js";
+import proj4 from "proj4";
+import { EBENE_INFO_AKTUELL, infoAdresse, leseFluege, aktuellesFlugdatum, leseDatum, istSommer } from "./luftbild.js";
+import { RAND_M as RAND_HOEHEN_M, HoehenFehler, leseBild, ladeHoehen as ladeHoehenVomDienst } from "./hoehen.js";
 import { fuelleRing } from "./umriss.js";
+// (messen.js legt beim Import die Definition von EPSG:25832 für proj4 an –
+// gebraucht für Objekte des Plans, siehe utmRingeAus.)
+import "./messen.js";
 
 // -------------------------------------------------------------------------
 // 1. Einstellungen
@@ -78,10 +82,13 @@ export const MAX_BILDPUNKTE = 400000;
 // So lange (Millisekunden) warten wir höchstens auf ein Bild – wie bei den
 // Höhen (hoehen.js).
 export const WARTEZEIT_MS = 20000;
-// … und höchstens so lange auf das Flugdatum: Es ist nicht lebenswichtig
-// (wie WARTEZEIT_STAND_MS in hoehen.js). Ist die Wartezeit insgesamt kürzer,
-// gilt die.
-export const WARTEZEIT_INFO_MS = 5000;
+// … und höchstens so lange auf das Flugdatum – so lange wie die
+// Luftbild-Zeile (luftbildzeile.js). Für Teil B entscheidet es viel: Fehlt
+// es, ist jeder Rasen einzeln zu prüfen (kein „Alle übernehmen“). (Vorher
+// 5 s wie der Stand der Höhen – bei langsamem Netz fehlte das Datum dann,
+// während die Zeile es zeigte.) Ist die Wartezeit insgesamt kürzer, gilt
+// die. Wer das Datum schon kennt (die Zeile), gibt es mit (bekannteDaten).
+export const WARTEZEIT_INFO_MS = 15000;
 
 // Wann liegen Farb- und Infrarotbild genau übereinander (deckenSich)?
 //   toleranz   so weit dürfen Infrarot-Grün und Farb-Rot (und Infrarot-Blau
@@ -212,6 +219,28 @@ export function bildAdresse(rahmen, ebene, { dienst } = {}) {
 // derselbe Schlüssel wie in luftbildzeile.js („451_5744“).
 export const kachelVon = ([o, n]) => `${Math.floor(o / 1000)}_${Math.floor(n / 1000)}`;
 
+// Die Jahreszeit eines Flugdatums („JJJJ-MM-TT“): "sommer" (Mai bis
+// September – mit Laub, wie istSommer in luftbild.js), "winter" (sonst)
+// oder "unbekannt" (kein gültiges Datum). (flaechen.js gibt sie unter
+// demselben Namen weiter.)
+export function jahreszeitVon(datum) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(datum || ""));
+  if (!m) return "unbekannt";
+  const d = leseDatum(`${m[3]}.${m[2]}.${m[1]}`);
+  if (!d) return "unbekannt";
+  return istSommer(d) ? "sommer" : "winter";
+}
+
+// Die Luftbild-Kacheln (Schlüssel wie kachelVon), die ein Kasten
+// [west, süd, ost, nord] (UTM) berührt – höchstens ein paar.
+export function kachelnImKasten([w, s, o, n]) {
+  const liste = [];
+  for (let y = Math.floor(s / 1000); y <= Math.floor(n / 1000); y++) {
+    for (let x = Math.floor(w / 1000); x <= Math.floor(o / 1000); x++) liste.push(`${x}_${y}`);
+  }
+  return liste;
+}
+
 // Die Kacheln, die der Ausschnitt berührt (höchstens 4: keine Seite ist
 // länger als 1 km), je mit einem Punkt für die Frage nach dem Flugdatum:
 // die Mitte des Teils der Kachel, der im Ausschnitt liegt.
@@ -247,9 +276,9 @@ export function leseFlugdatum(text) {
   return `${d.jahr}-${zwei(d.monat)}-${zwei(d.tag)}`;
 }
 
-// Die Mitte des Grundstücks (Mitte des Rahmens um alle Flurstücke, ohne
-// Rand) – wie die Luftbild-Zeile. Ihr Flugdatum ist „das“ Flugdatum.
-function mitteDerFlurstuecke(parcels) {
+// Der Kasten um alle Flurstücke (ohne Rand) [west, süd, ost, nord] – oder
+// null.
+function kastenDerFlurstuecke(parcels) {
   let w = Infinity, s = Infinity, o = -Infinity, n = -Infinity;
   for (const p of parcels || []) {
     for (const q of (p && p.ring25832) || []) {
@@ -258,7 +287,13 @@ function mitteDerFlurstuecke(parcels) {
       s = Math.min(s, q[1]); n = Math.max(n, q[1]);
     }
   }
-  return Number.isFinite(w) ? [(w + o) / 2, (s + n) / 2] : null;
+  return Number.isFinite(w) ? [w, s, o, n] : null;
+}
+// Die Mitte des Grundstücks (Mitte des Rahmens um alle Flurstücke, ohne
+// Rand) – wie die Luftbild-Zeile. Ihr Flugdatum ist „das“ Flugdatum.
+function mitteDerFlurstuecke(parcels) {
+  const k = kastenDerFlurstuecke(parcels);
+  return k ? [(k[0] + k[2]) / 2, (k[1] + k[3]) / 2] : null;
 }
 
 // -------------------------------------------------------------------------
@@ -404,6 +439,23 @@ async function holeDatum(hole, dienst, kachel, wartezeit, signale, zaehler) {
   }
 }
 
+// Ein gültiger Tag „JJJJ-MM-TT“?
+const istTag = (t) => typeof t === "string" && jahreszeitVon(t) !== "unbekannt";
+
+// einheitlichFuer(kacheln, kasten) → true/false (siehe flug.einheitlich
+// unten): Stammen die bekannten Flugdaten der Kacheln, die den Kasten des
+// Grundstücks berühren, aus derselben Jahreszeit? Ohne Kasten: alle Kacheln.
+export function einheitlichFuer(kacheln, kasten) {
+  const imGrund = kasten ? new Set(kachelnImKasten(kasten)) : null;
+  const zeiten = new Set();
+  for (const k of kacheln || []) {
+    if (!k || (imGrund && !imGrund.has(k.kachel))) continue;
+    const z = jahreszeitVon(k.datum);
+    if (z !== "unbekannt") zeiten.add(z);
+  }
+  return zeiten.size <= 1;
+}
+
 // -------------------------------------------------------------------------
 // ladeAnalysebild(parcels, { dienst, holen, signal, wartezeit, wartezeitInfo })
 //   → Promise auf das Analysebild
@@ -413,7 +465,11 @@ async function holeDatum(hole, dienst, kachel, wartezeit, signale, zaehler) {
 // signal     ein AbortSignal: Bricht es ab, endet das Laden mit „abgebrochen“
 //            – ist es schon vorher abgebrochen, geht keine Anfrage hinaus
 // wartezeit  Millisekunden je Bild (Standard 20.000); aufs Flugdatum höchstens
-//            wartezeitInfo (Standard 5.000)
+//            wartezeitInfo (Standard 15.000, wie die Luftbild-Zeile)
+// bekannteDaten  freiwillig: schon bekannte Flugdaten je Kachel, etwa
+//            { "451_5744": "2025-06-18" } aus der Luftbild-Zeile – für diese
+//            Kacheln geht keine Anfrage hinaus (die Zeile hat schon gefragt;
+//            Einbau C7). Nur gültige Tage zählen.
 //
 // Ablauf: Rahmen bestimmen (Fehler sofort, ohne Anfrage); dann gleichzeitig
 // Farbbild, Infrarotbild und je Kachel das Flugdatum. Kommt das Farbbild
@@ -431,11 +487,18 @@ async function holeDatum(hole, dienst, kachel, wartezeit, signale, zaehler) {
 //   flug      { datum, kacheln: [{ kachel, datum }], einheitlich }
 //             datum: „JJJJ-MM-TT“ der Kachel unter der Mitte des
 //             Grundstücks (wie die Luftbild-Zeile) oder null;
-//             einheitlich: false, wenn zwei bekannte Daten verschieden sind
-//             (das Bild stammt dann aus zwei Flügen)
+//             einheitlich: false, wenn die Kacheln, die das GRUNDSTÜCK
+//             berühren, aus Flügen verschiedener Jahreszeit stammen (Sommer
+//             – Mai bis September – und sonst). Der Rand zählt dafür nicht
+//             (er dient nur der Grün-Schwelle), und zwei Sommerflüge an
+//             verschiedenen Tagen sind kein Problem. (Vorher: schon zwei
+//             verschiedene Tage irgendwo im Ausschnitt – dann war jeder
+//             Rasen „gemischt“, auch wenn nur der Rand in der anderen Kachel
+//             lag.) Ob ein einzelner Fund über zwei Flüge reicht, prüft
+//             flaechenvorschlaege.js (gemischt).
 //   anfragen  wie viele Anfragen hinausgingen; bytes: wie viele Bytes kamen
 // -------------------------------------------------------------------------
-export async function ladeAnalysebild(parcels, { dienst, holen, signal, wartezeit = WARTEZEIT_MS, wartezeitInfo = WARTEZEIT_INFO_MS } = {}) {
+export async function ladeAnalysebild(parcels, { dienst, holen, signal, wartezeit = WARTEZEIT_MS, wartezeitInfo = WARTEZEIT_INFO_MS, bekannteDaten = null } = {}) {
   pruefeDienst(dienst);
   const rahmen = rahmenFuerBild(parcels);
   if (signal && signal.aborted) throw abgebrochen();
@@ -451,7 +514,10 @@ export async function ladeAnalysebild(parcels, { dienst, holen, signal, wartezei
   const farbe = holeBild(hole, bildAdresse(rahmen, EBENE_FARBE, { dienst }), rahmen, ms, signale, zaehler);
   farbe.catch(() => rest.abort());
   const infrarot = holeBild(hole, bildAdresse(rahmen, EBENE_INFRAROT, { dienst }), rahmen, ms, signale, zaehler);
-  const daten = kacheln.map((k) => holeDatum(hole, dienst, k, msInfo, signale, zaehler));
+  const bekannt = bekannteDaten && typeof bekannteDaten === "object" ? bekannteDaten : {};
+  const daten = kacheln.map((k) =>
+    istTag(bekannt[k.kachel]) ? Promise.resolve({ kachel: k.kachel, datum: bekannt[k.kachel] }) : holeDatum(hole, dienst, k, msInfo, signale, zaehler),
+  );
   const [f, i, ...d] = await Promise.allSettled([farbe, infrarot, ...daten]);
 
   if (signal && signal.aborted) throw abgebrochen();
@@ -465,8 +531,7 @@ export async function ladeAnalysebild(parcels, { dienst, holen, signal, wartezei
   const jeKachel = d.map((x, n) => (x.status === "fulfilled" ? x.value : { kachel: kacheln[n].kachel, datum: null }));
   const mitte = mitteDerFlurstuecke(parcels);
   const unterDerMitte = mitte ? jeKachel.find((k) => k.kachel === kachelVon(mitte)) : null;
-  const bekannt = new Set(jeKachel.map((k) => k.datum).filter(Boolean));
-  const flug = { datum: unterDerMitte ? unterDerMitte.datum : null, kacheln: jeKachel, einheitlich: bekannt.size <= 1 };
+  const flug = { datum: unterDerMitte ? unterDerMitte.datum : null, kacheln: jeKachel, einheitlich: einheitlichFuer(jeKachel, kastenDerFlurstuecke(parcels)) };
 
   return { rahmen, rgb, cir, decken, flug, anfragen: zaehler.anfragen, bytes: zaehler.bytes };
 }
@@ -483,8 +548,10 @@ export async function ladeAnalysebild(parcels, { dienst, holen, signal, wartezei
 //                die der Nachbarn, ohne die unterirdischen (wie bei
 //                erkenne in erkennung.js)
 //   (Statt eines Rings geht auch ein Objekt mit „ring25832“ – etwa ein
-//   Flurstück oder ein Gebäude aus bestand.js. Ein Objekt mit nur „ring“ –
-//   dort steht Länge/Breite – zählt nicht.)
+//   Flurstück oder ein Gebäude aus bestand.js – oder eine Fläche des Plans
+//   in Länge und Breite; siehe utmRingeAus. Kennt die Sitzung keine
+//   Gebäude des Katasters, gehören die Gebäude des Plans hinein:
+//   gebaeudeAusPlan in flaechenvorschlaege.js.)
 //
 // Das Raster (je Bildpunkt ein Wert, Zeile für Zeile von Nordwest):
 //   breite, hoehe, bildpunkt (0,15), west, nord   Größe und Lage
@@ -586,18 +653,43 @@ function istGitter(g) {
     Number.isFinite(g.west) && Number.isFinite(g.nord) && g.werte && g.werte.length === g.spalten * g.zeilen);
 }
 
-// Ringe aus einer Liste: Ringe selbst oder Objekte mit „ring25832“; nur
-// Punkte mit gültigen Zahlen, mindestens 3.
-function ringeAus(liste) {
+// utmRingeAus(liste) → [Ring in UTM]
+// Ringe aus einer Liste, in der jeder Eintrag sein darf:
+//   - ein Ring in UTM ([[ost, nord], …])
+//   - ein Objekt mit „ring25832“ (ein Flurstück aus grundstueck.js, ein
+//     Gebäude aus bestand.js)
+//   - eine Fläche des Plans ({ art: "flaeche", coords: [[lng, lat], …] } –
+//     etwa ein von Hand gezeichnetes Gartenhaus): Sie wird in UTM
+//     umgerechnet. NEU (Prüfung): Vorher wurde sie still übergangen – ein
+//     Tipp mit Typ Rasen mitten in einem gezeichneten Haus ging dann durch.
+// Nur Punkte mit gültigen Zahlen, mindestens 3; leere Einträge (null)
+// fallen weg. Alles andere (etwa ein Objekt mit nur „ring“ – ob dort Länge
+// und Breite oder Meter stehen, ist nicht zu erkennen – oder ein Baum) ist
+// ein Fehler im Programm: sofort und deutlich, statt still zu fehlen.
+// (Auch flaechen.js und zauberstab.js nehmen diese Hilfe.)
+const umrechnerUtm = proj4("EPSG:4326", "EPSG:25832");
+export function utmRingeAus(liste) {
   const ringe = [];
+  const gut = (ring) => ring.filter((q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]));
   for (const x of Array.isArray(liste) ? liste : []) {
-    const ring = Array.isArray(x) ? x : x && Array.isArray(x.ring25832) ? x.ring25832 : null;
-    if (!ring) continue;
-    const p = ring.filter((q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]));
-    if (p.length >= 3) ringe.push(p);
+    if (x === null || x === undefined) continue;
+    let roh = [];
+    if (Array.isArray(x)) roh = [x];
+    else if (Array.isArray(x.ring25832)) roh = [x.ring25832];
+    else if (x.art === "flaeche" && (Array.isArray(x.coords) || Array.isArray(x.multi))) {
+      const lngLat = Array.isArray(x.multi) ? x.multi.map((vieleck) => (Array.isArray(vieleck) ? vieleck[0] : null)).filter(Array.isArray) : [x.coords];
+      roh = lngLat.map((ring) => gut(ring).map((q) => umrechnerUtm.forward([q[0], q[1]])));
+    } else {
+      throw new Error("analysebild.js: Ein Umriss ist weder ein Ring in UTM noch ein Objekt mit „ring25832“ noch eine Fläche des Plans (art „flaeche“ mit „coords“).");
+    }
+    for (const ring of roh) {
+      const p = gut(ring);
+      if (p.length >= 3) ringe.push(p);
+    }
   }
   return ringe;
 }
+const ringeAus = utmRingeAus;
 
 // fenster(raster, mitte, seiteM = 60) → Raster
 // Derselbe Aufbau für einen Ausschnitt von seiteM × seiteM Metern um „mitte“
@@ -663,10 +755,15 @@ export function fenster(raster, mitte, seiteM = 60) {
 //   ladeHoehen  statt ladeHoehen aus hoehen.js (für Tests)
 //   dienste     { luftbild, hoehen } – die Adressen aus main.js
 //   holen       statt fetch (für Tests) – geht an beide Lader
-// Abbruch-Fehler sind immer AnalyseFehler („abgebrochen“); andere Fehler
-// kommen so, wie der Lader sie wirft (bei den Höhen also HoehenFehler).
-// (ladeHoehen kennt kein Abbruch-Signal – die Ablage reicht ihm darum ein
-// „holen“, das jede seiner Anfragen beim Abbruch mit abbricht.)
+// Abbruch-Fehler tragen den Grund „abgebrochen“ – beim Luftbild als
+// AnalyseFehler, bei den Höhen als HoehenFehler (so, wie ladeHoehen selbst
+// einen Abbruch meldet: Der Editor aus Schritt 2 hält alles, was kein
+// HoehenFehler ist, für einen Fehler im Programm). Andere Fehler kommen so,
+// wie der Lader sie wirft.
+// An ladeHoehen geht das Abbruch-Signal als Option „signal“ (der Neubau von
+// Schritt 2 kennt sie: Abbruch ohne Rückfall aufs Standardbild) – und dazu
+// ein „holen“, das jede seiner Anfragen beim Abbruch mit abbricht (für ein
+// ladeHoehen, das „signal“ noch nicht kennt).
 // -------------------------------------------------------------------------
 export const schluesselFuer = (parcels) =>
   (parcels || []).map((p) => String(p && p.id)).sort().join("|");
@@ -679,7 +776,13 @@ export function neueAblage({ laden = ladeAnalysebild, ladeHoehen = ladeHoehenVom
     return gaerten.get(schluessel)[art];
   };
 
+  // Der Abbruch-Fehler je Art: beim Luftbild ein AnalyseFehler, bei den
+  // Höhen ein HoehenFehler (siehe oben).
+  const abbruchFehler = (art) =>
+    art === "hoehen" ? new HoehenFehler("abgebrochen", "Die Abfrage der Höhen wurde abgebrochen.") : abgebrochen();
+
   function hole(schluessel, art, starte, signal) {
+    const abgebrochen = () => abbruchFehler(art);
     if (signal && signal.aborted) return Promise.reject(abgebrochen());
     const p = platz(schluessel, art);
     if (p.wert) return Promise.resolve(p.wert);
@@ -745,7 +848,7 @@ export function neueAblage({ laden = ladeAnalysebild, ladeHoehen = ladeHoehenVom
       return hole(schluessel, "bild", (abbruchSignal) => laden(parcels, { dienst: dienste.luftbild, holen: holen || undefined, signal: abbruchSignal }), signal);
     },
     hoehen(schluessel, parcels, { signal } = {}) {
-      return hole(schluessel, "hoehen", (abbruchSignal) => ladeHoehen(parcels, { dienst: dienste.hoehen, holen: mitAbbruch(holen, abbruchSignal) }), signal);
+      return hole(schluessel, "hoehen", (abbruchSignal) => ladeHoehen(parcels, { dienst: dienste.hoehen, holen: mitAbbruch(holen, abbruchSignal), signal: abbruchSignal }), signal);
     },
     vorhanden(schluessel) {
       const g = gaerten.get(schluessel);

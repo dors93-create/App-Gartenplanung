@@ -132,6 +132,43 @@ passt also zu den 21 ms.
 - **J – Die Ablage hält Luftbild und Höhen** einer Editor-Sitzung: Teil A,
   Teil B und Zauberstab teilen sich dieselben Daten (je eine Anfrage).
 
+### 1.4 Nach der Prüfung von C1–C6 (24.12.2026 – Einzelheiten in `behebung.md`)
+
+Geändert in den neuen Bausteinen (je mit Prüfung, die ohne die Änderung
+scheitert):
+
+- **Zauberstab:** Was genau am Tipp steht (Tisch, Stuhl, Auto, Zelt), sperrt
+  nie – der Gegenstand am Tipp wird freigegeben. Der Bezug ist der Stoff am
+  Tipp (nur die ähnlichen Bildpunkte im 5 × 5-Fenster), bei einem Ausreißer
+  am Tipp (Ball, schmale Kante) der Stoff der Mehrheit. Die Flutung beginnt am
+  Bildpunkt des Fensters, der dem Bezug am nächsten ist. Kommt keine Fläche
+  zustande: `geht: false`, Grund **„keine-flaeche“** (nie eine leere Form).
+  Splitter unter 1 m² kommen zum Nachbarteil.
+- **Flächen:** Splitter unter der Mindestgröße der Familie (Rasen 4 m²) kommen
+  zum Nachbarteil oder fallen weg; `maxFunde` (100) gilt **je Familie**, die
+  Formen der Größe nach. Otsu nimmt bei einer leeren Lücke ihre Mitte. Der
+  Zuschlag „klare Trennung“ nur bei nicht fester Schwelle, aus der Zone, in der
+  die meisten Bildpunkte der Form liegen. „kaum-gruen“ (und „schwelle-fest“)
+  nur aus Zonen, in denen ein Teil des Grundstücks liegt.
+- **Analysebild:** `flug.einheitlich` nach **Jahreszeit** und nur über die
+  Kacheln, die das **Grundstück** berühren (der Rand dient nur der Schwelle).
+  Flugdatum 15 s Geduld (wie die Luftbild-Zeile), neue Option
+  **`bekannteDaten`**. Flächen des Plans (Länge/Breite) zählen als Umriss
+  (`utmRingeAus`), Unbekanntes wirft. Die Ablage gibt `ladeHoehen` das
+  Signal mit; Abbruch der Höhen = `HoehenFehler("abgebrochen")`.
+- **Vorschläge (FV):** dieselbe Schnittstelle wie Teil A auch für `ortVon`
+  (der Innenpunkt, Signatur wie in `vorschlaege.js`), `LADUNG_MAX`,
+  `OFFEN_MAX`, `LEISTE.offen`, `LEISTE.alleUebernommen`,
+  `LEISTE.allesGeprueft`; `LEISTE.nichtsGefunden` heißt jetzt
+  `nichtsNeuesImLuftbild`. „gemischt“ nur für einen Fund, der über Kacheln
+  verschiedener Jahreszeit reicht. Nach Runde 1 werden die Plätze **gerecht
+  über die Familien** verteilt. Runde 1 nur Rasen ab 4 m².
+  `zauberstabObjekte(form, typ, flug)` (Datum je Ring), `gebaeudeAusPlan`,
+  `zauberstabHinweis` (EIN Satz, feste Vorrangregel), `LAENGSTE_TEXTE.zauberstab`.
+  Texte: April/Oktober nicht „Winterbild“, „laut Höhenmodell …“, „bis etwa
+  65 × 65 m“, „… geteilt, damit sie gut zu bearbeiten sind“, Weg mit Länge,
+  Statuszeile ohne „erst“ (eine Zeile am iPhone SE).
+
 ---
 
 ## 2 Bausteine und Schnittstellen
@@ -638,15 +675,20 @@ bleiben; jede Zahl deutsch mit Komma)
   „Automatisch ergänzen“.“
   Zauberstab: `zStart` „Tippe in die Fläche – der Zauberstab fährt ihren Rand
   nach.“ · `zLaedt` „Luftbild für den Zauberstab wird geladen …“ ·
-  `zVorschau(typ, m²)` „Rasen, rund 120 m² – „Kleiner“, „Größer“ oder
-  „Übernehmen“.“ · `zKeineGrenze` „Keinen klaren Rand gefunden – „Kleiner“
-  oder selbst zeichnen.“ · `zHoch` „Hier stand beim Höhenflug etwas über
-  0,5 m Hohes – ein Strauch? Form bitte prüfen.“ · `zAusserhalb` „Tippe in
-  dein Grundstück.“ · `zGebaeude` „Hier steht ein Gebäude – für Gebäude einen
-  Gebäude-Typ wählen.“ · `zZuGross` „Für so ein großes Grundstück gibt es
-  keinen Zauberstab.“ · `zNichtErreichbar` „Das Luftbild ist gerade nicht
-  abrufbar – bitte später noch einmal.“ · `zGeteilt(n)` „In 2 Flächen geteilt
-  – je höchstens 24 Ecken.“
+  `zAusserhalb` „Tippe in dein Grundstück.“ · `zGebaeude` „Hier steht ein
+  Gebäude – für Gebäude einen Gebäude-Typ wählen.“ · `zZuGross` „Für so ein
+  großes Grundstück gibt es keinen Zauberstab.“ · `zNichtErreichbar` „Das
+  Luftbild ist gerade nicht abrufbar – bitte später noch einmal.“ ·
+  `zKeineFlaeche` „Hier ließ sich keine Fläche umfahren – ein Stück daneben
+  tippen.“ **Geändert nach der Prüfung (1.4):** Vorschau, „kein klarer Rand“,
+  „hoch“ und „geteilt“ sind EIN Satz aus `zauberstabHinweis` mit fester
+  Vorrangregel (keine Form → hoch → kein Rand → geteilt → Vorschau; nur die
+  Knöpfe, die gehen; ein Weg mit seiner Länge), z. B. „Rasen, rund 120 m² –
+  laut Höhenmodell steht hier etwas über 0,5 m hoch: Form bitte prüfen.“;
+  `zuGross` „… (bis etwa 65 × 65 m).“; `nichtsGefunden` heißt
+  `nichtsNeuesImLuftbild`; dazu wie in Teil A `offen(n)`,
+  `alleUebernommen(n)`, `allesGeprueft(u, v)`; die Statuszeile „Rasen und
+  Wege: 3 Vorschläge – zählen nach „Stimmt““ (ohne „erst“).
 - `bilanzZeile` – wie Teil A (gezählt werden offene Vorschläge beider Teile).
 - `LAENGSTE_TEXTE` – wie in `vorschlaege.js` (`leiste`, `status` normal und
   schmal, `titel`, `stand`, `begruendung`, `knoepfe`), erzeugt mit denselben
@@ -690,9 +732,10 @@ Zählung `anfragen`, `zahl(art)`, `liste`, `fehler`).
 |---|---|
 | `gaerten.js` | Feld `flaechenvorschlaege` (lesen mit `bereinigeVorschlaege`, speichern in `zumSpeichern`, Datei); `VORSCHLAG_MERKMALE` + `MERKMALE_B`; `setzeFlurstuecke` leert `offen`; `FORMAT_VERSION` 6 nach Festlegung E |
 | `main.js` | `DOP_ANALYSE_URL` (= `wms_nw_dop`, dieselbe Adresse wie `DOP_INFO_URL`) an den Editor |
-| `luftbildzeile.js` | `flugdatum()` → `"JJJJ-MM-TT"` oder `null`; `zeigeAktuelles()` nimmt das Sommerbild weg (wie ein zweiter Tipp) |
-| `editor.js` | Ablage je Sitzung (öffnen → `neueAblage`, schließen → `leere()`); Teil B im Ablauf; Zauberstab als dritter Zeichenweg; `platzFuerLeiste` mit `FV.LAENGSTE_TEXTE` |
-| `vorschlagkarte.js` (aus Schritt 2) | beide Teile mit `T = V` bzw. `FV`; Teil B nach Teil A |
+| `luftbildzeile.js` | `flugdatum()` → `"JJJJ-MM-TT"` oder `null` – **je Kachel** (`flugdaten()` → `{ "451_5744": "2025-06-18" }` für `ladeAnalysebild(…, { bekannteDaten })`, so fragt Teil B das Datum nicht noch einmal); `zeigeAktuelles()` nimmt ein von Hand eingeschaltetes Sommerbild weg (wie ein zweiter Tipp); **`pruefungBeginnt({ sommerbild: false })`** für Teil B und den Zauberstab – dann schaltet die Zeile das Sommerbild auch nicht von selbst ein, wenn das Flugdatum erst später kommt (Prüfung: im Neubau von Schritt 2 tat sie das über `datumDa`) |
+| `editor.js` | Ablage je Sitzung (öffnen → `neueAblage`, schließen → `leere()`); Teil B im Ablauf; Zauberstab als dritter Zeichenweg; `platzFuerLeiste` mit `FV.LAENGSTE_TEXTE` (Teil B: `leiste`, Zauberstab: `zauberstab`); **Verlauf:** `planAlsText`/`stelleHer` nehmen `flaechenvorschlaege` mit; die Nummern auf der Karte bei `T.ortVon(v.objekt)` |
+| `pruefung.js` (aus Schritt 2) | bekommt den Baustein als Angabe **T** (statt `vorschlaege.js` fest zu importieren): `ladung`, `erledige`, `ortVon`, `entfallenDurch`, `status`, `LEISTE` – sonst nähme „Alle n übernehmen“ in Teil B Pool und Stellplatz mit (gegen F2), und nach „Rückgängig“ fände `verlaufFolgen` keine Antwort wieder (Prüfung, Fund „hoch“) |
+| `vorschlagkarte.js` (aus Schritt 2) | beide Teile mit `T = V` bzw. `FV` (auch `LADUNG_MAX`, `OFFEN_MAX`, `LAENGSTE_TEXTE`); Teil B nach Teil A; die Statuszeile in der Ersatzform `{ schmal: true }`, wenn die normale nicht in eine Zeile passt (nur am kleinsten Handy, 320 px) – gemessen wird die Form, die gezeigt wird |
 | `vorschlaege.js` | unverändert – die Texte für Teil B (auch der neue Tooltip zu „Automatisch ergänzen“) kommen aus `FV` |
 | Tests | `speicher.test.mjs` (neues Feld, Merkmale, Format); neu `tests/rasenwege.test.cjs` (in `browser.cjs` eintragen) |
 
@@ -906,7 +949,10 @@ beheben. Nach jeder Stufe sichern (`claude/wip-schritt4`).
 
 - **C7 Daten und Dienst:** Änderungen aus 2.7 an `gaerten.js`, `main.js`,
   `luftbildzeile.js`; Ablage je Editor-Sitzung (hält auch die Höhen, die
-  B9 aus Schritt 2 dann über die Ablage holt); `speicher.test.mjs`.
+  B9 aus Schritt 2 dann über die Ablage holt – Abbrüche kommen dort als
+  `HoehenFehler("abgebrochen")` und sind still zu behandeln);
+  `ladeAnalysebild` mit `bekannteDaten` aus der Luftbild-Zeile;
+  `speicher.test.mjs`.
 - **C8 Teil B in der Prüfung:** Bei „Automatisch erfassen/ergänzen“ laden
   Luftbild und Höhen parallel; **Teil A startet, sobald die Höhen da sind**;
   Teil B wird gerechnet, sobald Luftbild, Höhen und Gebäude da sind, und als
@@ -917,23 +963,63 @@ beheben. Nach jeder Stufe sichern (`claude/wip-schritt4`).
   war; danach bleibt es aus). „Alle n übernehmen“ für die sicheren Rasen = ein
   Schritt. `entfallenDurch` für beide Felder nach jeder Änderung von Hand.
   „Automatisch ergänzen“ ersetzt `flaechenvorschlaege.offen` (erledigt bleibt).
-  Fehler/Grenzen mit den Texten aus `FV.LEISTE`; Teil A läuft dabei normal
-  weiter. Bei mehr als 250.000 Bildpunkten vor dem Rechnen einmal die
-  Oberfläche zeichnen lassen (`setTimeout`), damit nichts hängt.
+  Fehler/Grenzen mit den Texten aus `FV.LEISTE` (`hinweisNachSuche`); Teil A
+  läuft dabei normal weiter.
+  **Prüfung (Einbau):** `pruefung.js` und `vorschlagkarte.js` bekommen den
+  Baustein als Angabe T (2.7). Teil B wird erst beim **Übergang von A zu B**
+  (oder bei „Später“/Schließen) als eigener Schritt in den Verlauf
+  eingetragen – bis dahin nur bereitgehalten: Sonst läge sein Schritt
+  zwischen den Antworten auf Teil A, und das nächste „Rückgängig“ nähme Teil
+  B statt der letzten Antwort weg. Beim Übergang: `pruefungEndet()` für Teil
+  A, dann `pruefungBeginnt({ sommerbild: false })` für Teil B (F4).
+  „Restfläche als Rasen“: `FV.entfallenDurch(offen, [neuerRestRasen])` eigens
+  aufrufen – `handAenderungen` lässt den Rest-Rasen aus.
+  **Rechenzeit:** Typische Gärten 3–120 ms (Coesfeld), Extremfälle der
+  künstlichen Bilder (441 Platten in einem Rasen, Ringe) bis gut 1 s in Node
+  – am iPhone das 2- bis 4-Fache. Darum rechnet C8 Teil B (`analyseRaster`,
+  `erkenneFlaechen`, `ausFlaechen`, `ordne`) in einem **Web Worker** (reines
+  Rechnen auf Typed Arrays, ohne Karte) – die Oberfläche hängt dann nie;
+  ersatzweise in Häppchen mit `setTimeout` zwischen den Familien.
 - **C9 Zauberstab:** Zeile „Frei zeichnen / Rechteck / Zauberstab“ für
   Flächen-Typen (nicht für den Rest-Rasen). Beim ersten Gebrauch Luftbild
   (und Höhen) laden, Hinweis `zLaedt`; zu großes Grundstück: Knopf
   ausgegraut mit `zZuGross`. Tipp → gestrichelte Vorschau, Leiste mit
   „Kleiner“, „Größer“, „Übernehmen“, rotem „Abbrechen“; ein weiterer Tipp
   setzt neu an; das Werkzeug bleibt gewählt (wie bei Bäumen). Übernehmen = ein
-  Schritt für „Rückgängig“, Objekte mit Herkunft „luftbild“. Esc bricht ab.
-  **Keine Tasten +/−.** Karte zeigt das aktuelle Luftbild. Passt am iPhone SE
-  (320 px) und quer – sonst zweizeilig (gemessen wie `platzFuerLeiste`).
+  Schritt für „Rückgängig“, Objekte aus `FV.zauberstabObjekte(form, typ,
+  flug)` (mit dem ganzen Flug – Datum je Ring). Esc bricht ab.
+  **Keine Tasten +/−.** Karte zeigt das aktuelle Luftbild
+  (`pruefungBeginnt({ sommerbild: false })`). Die Leiste zeigt genau einen
+  Satz aus `FV.zauberstabHinweis` (Vorrangregel; `stufe`, `stufen` – die
+  Zahl oder gleich `erg.stufen` –, `grenzeGefunden` und `hinweis` aus dem
+  Zauberstab), bei Ablehnung
+  `FV.tippText(grund)` – auch „keine-flaeche“. Gebäude: die des Katasters
+  UND `FV.gebaeudeAusPlan(objekte)` (von Hand gezeichnete). **Platz am
+  kleinsten Handy (gemessen, Prüfung):** Die Zeile „Frei zeichnen / Rechteck /
+  Zauberstab“ ist bei 320 px 7 px zu breit – dort Segmente schmaler
+  (`padding 7px 10px`) oder kürzer beschriften; „Kleiner“ und „Größer“
+  nebeneinander kompakt, damit die Knöpfe in zwei Reihen passen.
+  `platzFuerLeiste` misst den Zauberstab-Zustand mit
+  (`FV.LAENGSTE_TEXTE.zauberstab`: höchstens 3 Zeilen bei 320 px, 2 bei
+  375 px – gemessen in Chromium mit der Gestaltung aus Schritt 2).
 - **C10 Browser-Tests und Doku:** `tests/rasenwege.test.cjs` mit
   Luftbild-, Höhen- und Kataster-Nachbau, Desktop und iPhone SE: ganzer
-  Ablauf A → B, Runde 1 Rasen, Einzelprüfung, Rückgängig je Teil, Neuladen,
-  Winter, ohne Infrarot, Dienst aus, zu groß, Zauberstab (Rasen, Weg, Auto im
-  nDOM, Kleiner/Größer, Hinweis, außerhalb, Gebäude). `CLAUDE.md`: Stand,
+  Ablauf A → B, Runde 1 Rasen, Einzelprüfung, Rückgängig je Teil (auch: Teil
+  B kommt an, während Teil A schon beantwortet wird), Neuladen, Winter, ohne
+  Infrarot, Dienst aus, zu groß, Zauberstab (Rasen, Weg, Auto im nDOM,
+  Kleiner/Größer, Hinweis, außerhalb, Gebäude – auch ein von Hand
+  gezeichnetes Gartenhaus, keine-flaeche). Dazu „Winterbild, Flugdatum kommt
+  spät (Nachbau langsam), Teil A leer → Teil B ohne Sommerbild“.
+  **Was dafür fehlt (Prüfung):** `hoehen-nachbau.cjs` um `{ auto: true }`
+  erweitern (ein etwa 1,5 m hoher Kasten auf dem Stellplatz, nur im
+  Höhenmodell) und `ERWARTET` dafür ergänzen; die Antworten des Archivs
+  (Sommerbild, `wms_nw_hist_dop`) und einfarbige Kacheln übernimmt der Test
+  wie in `zeichnen.test.cjs` (`ARCHIV_INFO`) – der Luftbild-Nachbau
+  beantwortet sie nicht. Die Gebäude kommen aus `katasterGml` des
+  Höhen-Nachbaus (seine Welt, `OST0` 451000 – der Kataster-Nachbau aus
+  Schritt 2 hat eine andere, `OST0` 451035,59). Beim Zauberstab beginnt jede
+  Form im Nachbau bei der kleinsten Stufe: „Kleiner“ ist am Anfang aus,
+  prüfen lässt sich „Größer“ und zurück. `CLAUDE.md`: Stand,
   Projektstruktur, Tests.
 
 ### Danach
@@ -996,3 +1082,24 @@ beheben. Nach jeder Stufe sichern (`claude/wip-schritt4`).
   Risiko für die eingestellte Erkennung).
 - ALKIS `ave:Nutzung` (zu grob für Gärten).
 - Sonnenkarte und Boden (Schritt 5), Planansicht (Schritt 3).
+
+---
+
+## 7 Offene Fragen an die Nutzerin (aus der Prüfung, vor C8/C9)
+
+1. **Ein Rasen in vielen Stücken.** Ein Plan-Objekt hat keine Löcher; darum
+   wird ein Rasen um jedes Beet, jede Terrasse, jeden Pool herum geteilt (im
+   Test-Garten 7 Stücke, bei 20 Beeten in einem Rasen 18). Splitter unter
+   4 m² kommen schon zum Nachbarstück (behoben); ein klügerer Schnitt durch
+   mehrere Löcher zugleich brachte gemessen nicht weniger Stücke (die Teile
+   brauchen dann wegen der 24 Ecken öfter eine weitere Teilung). Zur Wahl:
+   (a) so lassen; (b) der Rasen geht unter Terrasse, Weg und Pool durch (sie
+   liegen im Plan oben – wie der Pool in der Terrasse), Beete bleiben
+   ausgespart (keine Beete vorschlagen); (c) deckt der gefundene Rasen fast
+   die ganze freie Fläche, statt der Stücke „Restfläche als Rasen“ anbieten
+   (der Rest-Rasen darf Löcher haben).
+2. **Breite der Wege mit Randzugabe.** Die Randzugabe des Zauberstabs nimmt
+   bei einem 0,8 m schmalen Weg eine Reihe halb gemischter Bildpunkte mit (der
+   Weg wird gut 0,1 m breiter); ohne sie fehlt einem Weg im unscharfen Bild ein
+   Fünftel. An echten Bildern entscheiden (C11).
+

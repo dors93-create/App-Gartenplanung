@@ -347,6 +347,31 @@ const alleFrei = (ring, frei) => { const p = U.offen(ring); return p.every((q, i
   pruefe("Löcher: zwei Löcher, die sich an einer Ecke berühren, werden beide aufgetrennt", c.loecher.length >= 1 && cTeile.every((r) => U.istEinfach(r)) && cTeile.reduce((s, r) => s + U.ringFlaeche(r), 0) === 34, `${c.loecher.length} Löcher, ${cTeile.length} Teile`);
 }
 
+{
+  // Schnittlinien (Prüfung, Mutante „Ecken wandern über Schnittlinien“): Beim
+  // Vereinfachen mit Anpassen darf keine Ecke über die Schnittlinie eines
+  // Teils wandern – sonst überlappte es sein Nachbarteil. 400 zufällige
+  // zerklüftete Teile, die mit einer Seite auf der Linie x = 40 liegen, je
+  // sechs Toleranzen. (Ohne die Regel in passeAn: 8 von 2.502 Proben mit
+  // einer Ecke jenseits der Linie.)
+  const z = zufallsfolge(9001);
+  let proben = 0, verstoesse = 0;
+  for (let v = 0; v < 400; v++) {
+    const B = 60, H = 60, m = new Uint8Array(B * H);
+    const a = [z() * 8 + 3, z() * 8 + 3, z() * 6, z() * 6];
+    for (let j = 0; j < H; j++) for (let i = 0; i < B; i++) m[j * B + i] = i < 40 && i > 2 && j > 2 && j < 57 && Math.sin(i / a[0] + a[2]) + Math.cos(j / a[1] + a[3]) + (z() - 0.5) * 0.6 > -0.6 ? 1 : 0;
+    for (const f of U.flaechenFormen(m, B, H, { minBildpunkte: 30 }).formen) {
+      if (!U.offen(f.aussen).some((p) => p[0] === 40)) continue;
+      for (const toleranz of [0.75, 1, 1.4, 1.9, 2.5, 3.4]) {
+        proben++;
+        const r = U.vereinfache(f.aussen, { toleranz, anpassen: true, schnitte: [{ n: [1, 0], c: 40 }] });
+        if (U.offen(r).some((p) => p[0] > 40 + 1e-6)) verstoesse++;
+      }
+    }
+  }
+  pruefe(`Schnittlinien: Beim angepassten Vereinfachen wandert keine Ecke über die Schnittlinie (${proben} zufällige Teile und Toleranzen)`, proben > 2000 && verstoesse === 0, `${verstoesse} Verstöße`);
+}
+
 // -------------------------------------------------------------------------
 // 8. Höchstens 24 Ecken – an den künstlichen Luftbildern
 // -------------------------------------------------------------------------
@@ -454,6 +479,17 @@ const SCHMAL = L.eingabe("schmalweg");
       let doppelt = 0, imGebaeude = 0;
       for (let k = 0; k < zahl.length; k++) { if (zahl[k] > 1) doppelt++; if (zahl[k] && verboten[k]) imGebaeude++; }
       if (doppelt) fehler.push(`Fleck ${v}: ${doppelt} Bildpunkte doppelt`);
+      // Die Teile überlappen sich nirgends – auch nicht um einen Bruchteil
+      // eines Bildpunkts (genau gemessen mit polygon-clipping). (Prüfung:
+      // Wanderten Ecken über eine Schnittlinie, blieben die Mitten der
+      // Bildpunkte trotzdem einfach gezählt – das sah die Zeile oben nicht.)
+      for (let x = 0; x < erg.ringe.length; x++) {
+        for (let y = x + 1; y < erg.ringe.length; y++) {
+          let ueber = 0;
+          try { ueber = flaechePc(polygonClipping.intersection([erg.ringe[x]], [erg.ringe[y]])); } catch { ueber = 0; }
+          if (ueber > 1e-6) fehler.push(`Fleck ${v}: zwei Teile überlappen um ${ueber.toFixed(4)} Bildpunkte`);
+        }
+      }
       if (imGebaeude) fehler.push(`Fleck ${v}: ${imGebaeude} Bildpunkte im Gebäude`);
       const soll = new Uint8Array(B * H);
       U.fuelleRinge(soll, B, H, [f.aussen, ...f.loecher.filter((l) => U.ringFlaeche(l) > 30)]);
@@ -462,7 +498,7 @@ const SCHMAL = L.eingabe("schmalweg");
       if (!erg.notbehelf) schlechteste = Math.min(schlechteste, drin / n);
     }
   }
-  pruefe(`Belastung: ${formen} zerfranste Formen um schräge Gebäude (${geteilt} geteilt) – jeder Ring ≤ 24 Ecken, einfach, keine Seite durch ein Gebäude, kein Bildpunkt im Gebäude, kein Bildpunkt doppelt`, fehler.length === 0, fehler.slice(0, 4).join("; "));
+  pruefe(`Belastung: ${formen} zerfranste Formen um schräge Gebäude (${geteilt} geteilt) – jeder Ring ≤ 24 Ecken, einfach, keine Seite durch ein Gebäude, kein Bildpunkt im Gebäude, kein Bildpunkt doppelt, keine zwei Teile überlappen (genau)`, fehler.length === 0, fehler.slice(0, 4).join("; "));
   // Die Deckung: mindestens 97 % je Form – bis auf Kleinteile unter 20
   // Bildpunkten, die beim Teilen wegfallen (so im Bauplan vorgesehen). Bei
   // diesen künstlich zerfransten Formen kommt das vor; hier nur als Auskunft.

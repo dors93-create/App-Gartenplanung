@@ -364,6 +364,156 @@ sollwert("zweiPflaster: Start = Terrasse (IoU ≥ 0,85), „Größer“ = Terras
 }
 
 // -------------------------------------------------------------------------
+// 7b. Heikle Tipps (Funde der Prüfung, entwurf-schritt4/behebung.md)
+// -------------------------------------------------------------------------
+// Kleine Szenen, eigens gebaut: je Bildpunkt ein Stoff (R, G, B, Infrarot)
+// mit etwas Rauschen, dazu ein Höhenmodell (0,5-m-Zellen). Das Grundstück
+// ist 20 m × 20 m; Koordinaten in örtlichen Metern ab Nordwest (x nach
+// Osten, y nach SÜDEN).
+const RASEN_F = [80, 120, 55, 175], PFLASTER_F = [155, 152, 148, 158], KANTE_F = [60, 60, 62, 64], HELL_F = [235, 235, 235, 240];
+function kleineSzene(stoffBei, { hoeheBei = () => 0, gueltigBei = () => true, seite = 20, rand = 3 } = {}) {
+  const BP = A.BILDPUNKT_M, west0 = 400000.05, nord0 = 5750000.1;
+  const k = { west: Math.round((west0 - rand) / BP), nord: Math.round((nord0 + rand) / BP) };
+  k.ost = k.west + Math.round((seite + 2 * rand) / BP);
+  k.sued = k.nord - Math.round((seite + 2 * rand) / BP);
+  const rahmen = A.rahmenAusSchritten(k), W = rahmen.breite, H = rahmen.hoehe, N = W * H;
+  const rgb = new Uint8ClampedArray(4 * N), cir = new Uint8ClampedArray(4 * N);
+  let saat = 3;
+  const rausch = () => ((saat = (saat * 48271) % 2147483647) / 2147483647 - 0.5) * 6;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const x = rahmen.west + (i + 0.5) * BP - west0, y = nord0 - (rahmen.nord - (j + 0.5) * BP);
+    const st = stoffBei(x, y), q = 4 * (j * W + i), a = gueltigBei(x, y) ? 255 : 0;
+    rgb[q] = st[0] + rausch(); rgb[q + 1] = st[1] + rausch(); rgb[q + 2] = st[2] + rausch(); rgb[q + 3] = a;
+    cir[q] = st[3] + rausch(); cir[q + 1] = rgb[q]; cir[q + 2] = rgb[q + 1]; cir[q + 3] = a;
+  }
+  const bild = { rahmen, rgb: { breite: W, hoehe: H, rgba: rgb }, cir: { breite: W, hoehe: H, rgba: cir } };
+  bild.decken = A.deckenSich(bild.rgb, bild.cir);
+  const gw = Math.floor(rahmen.west), gn = Math.ceil(rahmen.nord);
+  const sp = Math.ceil((rahmen.ost - gw) / 0.5), ze = Math.ceil((gn - rahmen.sued) / 0.5);
+  const werte = new Float32Array(sp * ze);
+  for (let y = 0; y < ze; y++) for (let x = 0; x < sp; x++) werte[y * sp + x] = hoeheBei(gw + (x + 0.5) * 0.5 - west0, nord0 - (gn - (y + 0.5) * 0.5));
+  const gitter = { spalten: sp, zeilen: ze, zelle: 0.5, west: gw, nord: gn, werte };
+  const ring = [[west0, nord0], [west0 + seite, nord0], [west0 + seite, nord0 - seite], [west0, nord0 - seite], [west0, nord0]];
+  const r = A.analyseRaster(bild, { gitter, grundstueck: [ring], gebaeude: [] });
+  const utm = (x, y) => [west0 + x, nord0 - y];
+  // Die wahre Fläche eines Stoffs im Grundstück als Maske (Bildpunkt-Mitten)
+  const maskeVon = (wahr) => {
+    const m = new Uint8Array(r.breite * r.hoehe);
+    for (let j = 0; j < r.hoehe; j++) for (let i = 0; i < r.breite; i++) {
+      const [o, n] = r.zuUtm([i + 0.5, j + 0.5]);
+      if (r.imGrund[j * r.breite + i] && wahr(o - west0, nord0 - n)) m[j * r.breite + i] = 1;
+    }
+    return m;
+  };
+  return { r, ring, utm, maskeVon, stab: (x, y, typ, mehr = {}) => Z.zauberstab(r, utm(x, y), { typ, grundstueck: [ring], gebaeude: [], ...mehr }) };
+}
+const iouForm = (sz, form, wahr) => L.iouMasken(L.maskeAusRingen(sz.r, form.ringe), sz.maskeVon(wahr));
+{
+  // (1) Ein Gartentisch 1 × 1 m, 0,8 m hoch – nur im Höhenmodell – auf einer
+  // Terrasse 5 × 4 m im Rasen. Der Median der Höhe in 1 m um den Tipp ist 0;
+  // vorher sperrte die Höhenkante darum den ganzen Tisch, die Flutung blieb
+  // beim getippten Bildpunkt stehen (leere Form bei geht: true).
+  const terrasse = (x, y) => x >= 6 && x < 11 && y >= 6 && y < 10;
+  const tisch = (x, y) => x >= 8 && x < 9 && y >= 7.5 && y < 8.5;
+  const sz = kleineSzene((x, y) => (terrasse(x, y) ? PFLASTER_F : RASEN_F), { hoeheBei: (x, y) => (tisch(x, y) ? 0.8 : 0) });
+  const ergebnisse = [[8.5, 8, "Mitte"], [8.3, 8, "0,3 m vom Rand"]].map(([x, y, wo]) => {
+    const z = sz.stab(x, y, "terrasse");
+    const f = z.geht ? z.form(z.start) : { ringe: [], flaeche: 0 };
+    return { wo, z, f, iou: z.geht ? iouForm(sz, f, terrasse) : 0 };
+  });
+  pruefe("Kleiner hoher Gegenstand am Tipp (Tisch 1 × 1 m, 0,8 m, nur im Höhenmodell) auf einer Terrasse, Typ Terrasse: geht, die Form ist die ganze Terrasse (IoU ≥ 0,9) – die Höhe am Tipp sperrt nie", ergebnisse.every((e) => e.z.geht && e.iou >= 0.9 && e.f.flaeche >= 18), ergebnisse.map((e) => `${e.wo}: ${e.z.geht ? `IoU ${rund(e.iou, 3)}, ${rund(e.f.flaeche, 1)} m²` : e.z.grund}`).join(" · "));
+  // derselbe Tisch im Rasen, Typ Rasen: geht, mit dem weichen Hinweis „hoch“
+  const imRasen = kleineSzene(() => RASEN_F, { hoeheBei: (x, y) => (tisch(x, y) ? 0.8 : 0) });
+  const zr = imRasen.stab(8.5, 8, "rasen");
+  const fr = zr.geht ? zr.form(zr.start) : { ringe: [], flaeche: 0 };
+  const iouR = zr.geht ? iouForm(imRasen, fr, () => true) : 0;
+  pruefe("… derselbe Tisch im Rasen, Typ Rasen: geht, Hinweis „hoch“ (der Tisch steht genau am Tipp, auch wenn der Median ihn übersieht), die Form ist der Rasen (IoU ≥ 0,95)", zr.geht && zr.hinweis === "hoch" && iouR >= 0.95, zr.geht ? `Hinweis ${zr.hinweis}, Höhe ${rund(zr.hoehe, 2)} m, IoU ${rund(iouR, 3)}` : zr.grund);
+  // Daneben getippt: kein Hinweis – nur was AM Tipp steht, zählt
+  const zn = imRasen.stab(4, 4, "rasen");
+  pruefe("… 4 m daneben getippt: kein Hinweis (es zählt, was am Tipp steht)", zn.geht && zn.hinweis === null);
+}
+{
+  // (2) Die Flutung kommt nicht vom Fleck: Nur ein Fleck von 0,45 m × 0,45 m
+  // hat Daten (ringsum durchsichtig). Statt einer leeren Form (und „rund
+  // 0,5 m²“ in der Leiste): geht nicht, Grund „keine-flaeche“.
+  const sz = kleineSzene(() => PFLASTER_F, { gueltigBei: (x, y) => Math.abs(x - 10) < 0.225 && Math.abs(y - 10) < 0.225 });
+  const z = sz.stab(10, 10, "terrasse");
+  pruefe("Tipp in einen Fleck von 0,2 m², um den herum nichts geht (keine Daten): geht nicht, Grund „keine-flaeche“ – nie eine leere Form", !z.geht && z.grund === "keine-flaeche", z.geht ? `geht – ${z.form(z.start).ringe.length} Ring(e)` : z.grund);
+}
+{
+  // (3) Ein heller Fleck (0,45 m × 0,45 m, etwa ein Ball) mitten im Rasen,
+  // Tipp genau darauf. Vorher: Abstand des Tipp-Bildpunkts über 1, keine
+  // Flutung, leere Form. Jetzt: der Rasen drumherum, der Fleck gefüllt.
+  const fleck = (x, y) => Math.abs(x - 10) < 0.225 && Math.abs(y - 10) < 0.225;
+  const sz = kleineSzene((x, y) => (fleck(x, y) ? HELL_F : RASEN_F));
+  const z = sz.stab(10, 10, "rasen");
+  const f = z.geht ? z.form(z.start) : { ringe: [], flaeche: 0 };
+  const iou = z.geht ? iouForm(sz, f, () => true) : 0;
+  pruefe("Tipp genau auf einen hellen Fleck im Rasen (ein Ball): die Form ist der Rasen (IoU ≥ 0,98), der Fleck darin gefüllt (ein Ring)", z.geht && iou >= 0.98 && f.ringe.length === 1, z.geht ? `IoU ${rund(iou, 3)}, ${f.ringe.length} Ring(e)` : z.grund);
+}
+{
+  // (4) Eine schmale dunkle Kante (1 Bildpunkt) teilt den Rasen in zwei
+  // Hälften; Tipp genau auf die Kante. Vorher: Start bei 0,55 – gleich beide
+  // Hälften, „Kleiner“ ging nicht. Jetzt: zuerst eine Hälfte, „Größer“ beide.
+  let kanteY = null;
+  const sz0 = kleineSzene(() => RASEN_F);
+  for (let j = 0; j < sz0.r.hoehe && kanteY === null; j++) { const y = 5750000.1 - sz0.r.zuUtm([0, j + 0.5])[1]; if (y > 9.9) kanteY = y; }
+  const kante = (x, y) => Math.abs(y - kanteY) < 0.075;
+  const sz = kleineSzene((x, y) => (kante(x, y) ? KANTE_F : RASEN_F));
+  const z = sz.stab(10, kanteY, "rasen");
+  const ganz = z.geht ? z.form(z.stufen.length - 1).flaeche : 0;
+  const erste = z.geht ? z.form(z.start).flaeche : 0;
+  const groesser = z.geht && z.start + 1 < z.stufen.length ? z.form(z.start + 1).flaeche : 0;
+  pruefe("Tipp genau auf eine 1-Bildpunkt-Kante zwischen zwei Rasenhälften: zuerst eine Hälfte (40 bis 60 % des Rasens), „Größer“ beide (≥ 95 %)", z.geht && erste >= 0.4 * 400 && erste <= 0.6 * 400 && groesser >= 0.95 * 400, z.geht ? `Start ${rund(erste, 1)} m², Größer ${rund(groesser, 1)} m², größte ${rund(ganz, 1)} m², ${z.stufen.length} Stufen` : z.grund);
+}
+{
+  // (5) Tipp-Raster: 10 × 10 Tipps über die ganze Terrasse in zweiPflaster –
+  // auch 0,25 m vor dem Rand und an den Ecken. Vorher kamen dort Terrasse
+  // und Weg zusammen als erste Form (der Rand verschob den Bezug) – bei 6
+  // von 100 Tipps im Grundbild, bei 12 mit Unschärfe 0,9.
+  for (const ab of [{}, { saat: 2, hell: 0.15, unschaerfe: 0.9 }]) {
+    const f = fall("zweiPflaster", ab);
+    const schlecht = [];
+    let n = 0;
+    for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) {
+      const p = [2 + ((a + 0.5) / 10) * 5, 8 + ((b + 0.5) / 10) * 4];
+      const z = stab(f, p, "terrasse");
+      n++;
+      const iou = z.geht ? iouMit(f, p, z.form(z.start), ["terrasse"]) : 0;
+      if (iou < 0.85) schlecht.push(`(${p.map((v) => rund(v, 2)).join(", ")}) IoU ${rund(iou, 2)}`);
+    }
+    pruefe(`Tipp-Raster über die Terrasse (zweiPflaster ${JSON.stringify(ab)}, 100 Tipps, auch am Rand und an den Ecken): jede erste Form ist die Terrasse (IoU ≥ 0,85)`, schlecht.length === 0, schlecht.length ? `${schlecht.length} von ${n}: ${schlecht.slice(0, 5).join("; ")}` : `${n} Tipps`);
+  }
+}
+{
+  // (6) Die Randzugabe (STANDARD.randzugabe): Die Bildpunkte am Rand eines
+  // schmalen Wegs sind halb Weg, halb Rasen. In einem unscharfen Bild
+  // (Unschärfe 0,9) kommt der Kern des Wegs schon bei kleiner Toleranz zur
+  // Ruhe – ohne Randzugabe fehlte ihm dann der Rand (gemessen: ein Fünftel).
+  const rh = fall("reihenhaus", { saat: 2, hell: 0.15, unschaerfe: 0.9 });
+  const mit = stab(rh, [0.45, 24], "weg"), ohne = stab(rh, [0.45, 24], "weg", { einstellungen: { randzugabe: false } });
+  const iouMitRand = iouMit(rh, [0.45, 24], mit.form(mit.start), ["weg"]), iouOhne = iouMit(rh, [0.45, 24], ohne.form(ohne.start), ["weg"]);
+  pruefe("Randzugabe: der Weg 0,9 m (reihenhaus, Unschärfe 0,9) mit ihr IoU ≥ 0,9 – ohne sie fehlt ihm der Rand (IoU mindestens 0,1 kleiner)", iouMitRand >= 0.9 && iouOhne <= iouMitRand - 0.1, `mit ${rund(iouMitRand, 3)}, ohne ${rund(iouOhne, 3)}`);
+  // Bekannte Grenze (schon vor der Behebung so): Beim Weg 0,8 m mit drei
+  // Knicken (schmalweg) nimmt die Randzugabe eine Reihe halb gemischter
+  // Rasen-Bildpunkte mit – der Weg wird etwas zu breit (IoU um 0,84 statt
+  // 0,94 ohne; Sollwert 0,70 hält).
+  const sw = fall("schmalweg");
+  const swMit = stab(sw, [8, 2.5], "weg"), swOhne = stab(sw, [8, 2.5], "weg", { einstellungen: { randzugabe: false } });
+  hinweisOffen(`Randzugabe beim Weg 0,8 m (schmalweg): mit ${rund(iouMit(sw, [8, 2.5], swMit.form(swMit.start), ["weg"]), 3)}, ohne ${rund(iouMit(sw, [8, 2.5], swOhne.form(swOhne.start), ["weg"]), 3)} – der Weg wird mit ihr etwas zu breit (an echten Bildern prüfen, C11)`);
+}
+{
+  // (7) Löcher bis lochMax (4 m²) werden gefüllt: ein Gully (0,5 m × 0,5 m,
+  // dunkel) im Rasen – der Rasen bleibt EINE Fläche, der Gully liegt darunter.
+  const gully = (x, y) => x >= 14 && x < 14.5 && y >= 5 && y < 5.5;
+  const sz = kleineSzene((x, y) => (gully(x, y) ? [40, 42, 45, 40] : RASEN_F));
+  const z = sz.stab(6, 12, "rasen");
+  const f = z.form(z.start);
+  const unter = L.anteilMaske(sz.maskeVon(gully), L.maskeAusRingen(sz.r, f.ringe));
+  pruefe("Ein Gully (0,25 m²) im Rasen ist ein Loch bis 4 m²: gefüllt – eine Fläche, der Gully zu ≥ 90 % darunter", f.ringe.length === 1 && unter >= 0.9, `${f.ringe.length} Ring(e), ${rund(100 * unter, 1)} % des Gullys darunter`);
+}
+
+// -------------------------------------------------------------------------
 // 8. Bekannte Grenzen und der gründliche Lauf
 // -------------------------------------------------------------------------
 {

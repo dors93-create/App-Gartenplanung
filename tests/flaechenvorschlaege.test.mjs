@@ -117,9 +117,12 @@ await teil("Teil 1 (Angebot)", async () => {
   const wieTeilA = ["ordne", "ladung", "runde", "gesamtzahl", "alsObjekt", "erledige", "entfallenDurch", "antwortZahlen", "titel", "titelTeile", "standAngabe", "begruendung", "etikett", "status", "bilanzZeile"];
   const werteWieTeilA = ["KNOEPFE", "LEISTE", "LAENGSTE_TEXTE", "STATUS_VORNE", "ANTWORTEN", "MERKMALE_JE_TYP"];
   pruefe("Gleiche Schnittstelle wie vorschlaege.js (Festlegung D): dieselben Namen für Ordnen, Runden, Antworten und Texte", wieTeilA.every((n) => typeof FV[n] === "function" && typeof V[n] === "function") && werteWieTeilA.every((n) => FV[n] && V[n]), wieTeilA.filter((n) => typeof FV[n] !== "function").join(", "));
-  const funktionen = [...wieTeilA, "ausFlaechen", "neuerZustand", "vorpruefeTipp", "maskeDarueber", "zauberstabObjekte", "tippText", "hinweisNachSuche", "standKurz"];
-  const werte = [...werteWieTeilA, "STANDARD", "TEIL_NAME", "TYPEN_B", "FAMILIE", "MERKMALE_B"];
-  pruefe("… und dazu genau diese (Bauplan 2.5): ausFlaechen, neuerZustand, vorpruefeTipp, maskeDarueber, zauberstabObjekte, tippText, hinweisNachSuche, standKurz", funktionen.every((n) => typeof FV[n] === "function") && gleich(Object.keys(FV).sort(), [...funktionen, ...werte].sort()), Object.keys(FV).sort().join(", "));
+  // (Seit der Prüfung dazu: ortVon, LADUNG_MAX und OFFEN_MAX wie in Teil A –
+  // die Prüfung aus Schritt 2 braucht sie –, gebaeudeAusPlan und
+  // zauberstabHinweis.)
+  const funktionen = [...wieTeilA, "ausFlaechen", "neuerZustand", "vorpruefeTipp", "maskeDarueber", "zauberstabObjekte", "tippText", "hinweisNachSuche", "standKurz", "ortVon", "gebaeudeAusPlan", "zauberstabHinweis"];
+  const werte = [...werteWieTeilA, "STANDARD", "TEIL_NAME", "TYPEN_B", "FAMILIE", "MERKMALE_B", "LADUNG_MAX", "OFFEN_MAX"];
+  pruefe("… und dazu genau diese (Bauplan 2.5): ausFlaechen, neuerZustand, vorpruefeTipp, maskeDarueber, zauberstabObjekte, tippText, hinweisNachSuche, standKurz, gebaeudeAusPlan, zauberstabHinweis – und wie in Teil A ortVon, LADUNG_MAX, OFFEN_MAX", funktionen.every((n) => typeof FV[n] === "function") && gleich(Object.keys(FV).sort(), [...funktionen, ...werte].sort()), Object.keys(FV).sort().join(", "));
   const S = FV.STANDARD;
   pruefe("STANDARD – die Entscheidungen der Nutzerin: F1 alleUebernehmenRasen true, F2 befestigtVorschlagen true, F4 teilBSommerbild false", S.alleUebernehmenRasen === true && S.befestigtVorschlagen === true && S.teilBSommerbild === false);
   pruefe("… sicherAbRasen 0,6 (wie SICHER_AB in Teil A), höchstens 60 je Garten, Ladung 10 (wie Teil A), bedeckt ab 0,5, einzeln höchstens 0,55 (Festlegung F); eingefroren", S.sicherAbRasen === 0.6 && S.sicherAbRasen === V.SICHER_AB && S.offenMax === 60 && S.ladungMax === 10 && S.ladungMax === V.LADUNG_MAX && S.bedecktMax === 0.5 && S.einzelnHoechstens === 0.55 && Object.isFrozen(S));
@@ -146,7 +149,10 @@ await teil("Teil 2 (ausFlaechen)", async () => {
   const r = k[0];
   pruefe("… ein Kandidat: { quelle, sicherheit, merkmale, objekt: { typ, art: „flaeche“, coords, herkunft }, ort } – coords in Länge und Breite, geschlossen", gleich(Object.keys(r).sort(), ["merkmale", "objekt", "ort", "quelle", "sicherheit"]) && gleich(Object.keys(r.objekt).sort(), ["art", "coords", "herkunft", "typ"]) && r.objekt.art === "flaeche" && gleich(r.objekt.coords[0], r.objekt.coords[r.objekt.coords.length - 1]) && r.objekt.coords.every(([lng, lat]) => lng > 5 && lng < 10 && lat > 50 && lat < 53));
   pruefe("… die Ecken genau die des Funds (UTM → Länge/Breite mit nachLngLat aus messen.js, auf 1 mm zurück)", r.objekt.coords.every((p, i) => abstand(vonLngLat(p), ecken(0, 0, 20, 10)[i]) < 0.001));
-  pruefe("… Herkunft { quelle: „luftbild“, stand: Flugdatum }; ort = der Innenpunkt des Funds (nicht die Mitte der Ecken)", k.every((x) => gleich(x.objekt.herkunft, { quelle: "luftbild", stand: STAND })) && abstand(vonLngLat(r.ort), [10, 5]) < 0.001);
+  // (Seit der Prüfung ist der Ort ortVon(objekt) – derselbe Punkt, mit dem
+  // die Prüfung aus Schritt 2 einen Vorschlag wiederfindet. Beim Rechteck
+  // 20 × 10 m liegt er irgendwo auf seiner Mittellinie, 5 m vom Rand.)
+  pruefe("… Herkunft { quelle: „luftbild“, stand: Flugdatum }; ort = ortVon(objekt): ein Punkt im Innern, möglichst weit vom Rand (nicht die Mitte der Ecken)", k.every((x) => gleich(x.objekt.herkunft, { quelle: "luftbild", stand: STAND }) && gleich(x.ort, FV.ortVon(x.objekt))) && Math.abs(vonLngLat(r.ort)[1] - 5) < 0.01 && vonLngLat(r.ort)[0] >= 5 - 0.01 && vonLngLat(r.ort)[0] <= 15 + 0.01, JSON.stringify(vonLngLat(r.ort)));
   pruefe("… Sicherheit und Merkmale wie gefunden (Sommer, mit Infrarot, ein Flug: kein Zusatz)", r.sicherheit === 0.92 && gleich(r.merkmale, ["schatten"]) && gleich(k[1].merkmale, ["am-haus"]) && gleich(k[3].merkmale, ["an-grenze"]) && gleich(k[4].merkmale, []) && k[4].sicherheit === 0.95);
 
   const w = FV.ausFlaechen(ergebnis(funde), { flug: flug(WINTER), mitInfrarot: true });
@@ -170,11 +176,19 @@ await teil("Teil 2 (ausFlaechen)", async () => {
   const irOhneHinweis = FV.ausFlaechen(ergebnis(funde), { flug: flug(STAND) });
   pruefe("… ohne die Angabe mitInfrarot gilt der Hinweis „ohne-infrarot“ von erkenneFlaechen", gleich(irHinweis, ir) && gleich(irOhneHinweis, k));
 
-  const zwei = FV.ausFlaechen(ergebnis(funde), { flug: { datum: STAND, kacheln: [{ kachel: "450_5744", datum: WINTER }, { kachel: "451_5744", datum: STAND }], einheitlich: false }, mitInfrarot: true });
-  pruefe("Zwei Flüge (einheitlich false): Rasen mit „gemischt“ und höchstens 0,55", gleich(zwei[0].merkmale, ["gemischt", "schatten"]) && zwei[0].sicherheit === 0.55);
+  // Zwei Flüge: „gemischt“ bekommt seit der Prüfung nur ein Rasen, dessen
+  // Fläche über Kacheln verschiedener Jahreszeit reicht (vorher jeder Rasen,
+  // sobald irgendwo im Ausschnitt ein anderer Flug lag).
+  const zweiFluege = { datum: STAND, kacheln: [{ kachel: "450_5744", datum: WINTER }, { kachel: "451_5744", datum: STAND }], einheitlich: false };
+  const ueber = FV.ausFlaechen(ergebnis([fund("rasen", -5, 0, 15, 10, { merkmale: ["schatten"], sicherheit: 0.92 })]), { flug: zweiFluege, mitInfrarot: true })[0];
+  pruefe("Zwei Flüge: ein Rasen ÜBER die Kachelgrenze (Winter- und Sommerflug) mit „gemischt“ und höchstens 0,55", gleich(ueber.merkmale, ["gemischt", "schatten"]) && ueber.sicherheit === 0.55, JSON.stringify([ueber.merkmale, ueber.sicherheit]));
+  const zwei = FV.ausFlaechen(ergebnis(funde), { flug: zweiFluege, mitInfrarot: true });
+  pruefe("… ein Rasen ganz in der Sommerkachel bleibt ohne „gemischt“ (er darf in Runde 1) – auch wenn der Rand des Ausschnitts in einem Winterflug liegt", gleich(zwei[0].merkmale, ["schatten"]) && zwei[0].sicherheit === 0.92, JSON.stringify([zwei[0].merkmale, zwei[0].sicherheit]));
+  const zweiSommer = FV.ausFlaechen(ergebnis([fund("rasen", -5, 0, 15, 10)]), { flug: { datum: STAND, kacheln: [{ kachel: "450_5744", datum: "2025-06-19" }, { kachel: "451_5744", datum: STAND }], einheitlich: true }, mitInfrarot: true })[0];
+  pruefe("… zwei Sommerflüge an verschiedenen Tagen (18. und 19.06.): kein „gemischt“", !zweiSommer.merkmale.includes("gemischt"));
   // Das Flugdatum je Fund: das der Kachel unter seinem Innenpunkt.
-  const jeKachel = FV.ausFlaechen(ergebnis([fund("rasen", -12, 0, -2, 10), fund("rasen", 2, 0, 12, 10), fund("terrasse", -8, 12, -2, 16)]), { flug: { datum: STAND, kacheln: [{ kachel: "450_5744", datum: WINTER }, { kachel: "451_5744", datum: STAND }], einheitlich: false }, mitInfrarot: true });
-  pruefe("… der Stand ist das Flugdatum der Luftbild-Kachel unter dem Innenpunkt: westlich von Ost 451000 Winter (dort auch „winterbild“), östlich Sommer", jeKachel[0].objekt.herkunft.stand === WINTER && gleich(jeKachel[0].merkmale, ["winterbild", "gemischt"]) && jeKachel[1].objekt.herkunft.stand === STAND && gleich(jeKachel[1].merkmale, ["gemischt"]) && jeKachel[2].objekt.herkunft.stand === WINTER, JSON.stringify(jeKachel.map((x) => [x.objekt.herkunft.stand, x.merkmale])));
+  const jeKachel = FV.ausFlaechen(ergebnis([fund("rasen", -12, 0, -2, 10), fund("rasen", 2, 0, 12, 10), fund("terrasse", -8, 12, -2, 16)]), { flug: zweiFluege, mitInfrarot: true });
+  pruefe("… der Stand ist das Flugdatum der Luftbild-Kachel unter dem Innenpunkt: westlich von Ost 451000 Winter (dort „winterbild“), östlich Sommer – beide ganz in ihrer Kachel, also nicht „gemischt“", jeKachel[0].objekt.herkunft.stand === WINTER && gleich(jeKachel[0].merkmale, ["winterbild"]) && jeKachel[1].objekt.herkunft.stand === STAND && gleich(jeKachel[1].merkmale, []) && jeKachel[2].objekt.herkunft.stand === WINTER, JSON.stringify(jeKachel.map((x) => [x.objekt.herkunft.stand, x.merkmale])));
   const kachelOhneDatum = FV.ausFlaechen(ergebnis([fund("rasen", -12, 0, -2, 10)]), { flug: { datum: STAND, kacheln: [{ kachel: "450_5744", datum: null }, { kachel: "451_5744", datum: STAND }], einheitlich: true }, mitInfrarot: true })[0];
   pruefe("… fehlt das Flugdatum seiner Kachel, fehlt auch sein Stand (nicht das Datum der Nachbar-Kachel)", gleich(kachelOhneDatum.objekt.herkunft, { quelle: "luftbild" }) && kachelOhneDatum.merkmale.includes("winterbild"));
 
@@ -278,7 +292,8 @@ await teil("Teil 3 (ordne)", async () => {
 await teil("Teil 4 (Runden und Ladungen)", async () => {
   const kandidaten = [
     ...bis(1, 3).map((i) => kandidat("rasen", i * 10, 0, i * 10 + 8, 8, { sicherheit: 0.9 })),
-    kandidat("rasen", 0, 40, 8, 48, { sicherheit: 0.55, merkmale: ["winterbild"] }),
+    // (ein Winter-Rasen: Merkmal „winterbild“ und das Flugdatum im März)
+    { ...kandidat("rasen", 0, 40, 8, 48, { sicherheit: 0.55, merkmale: ["winterbild"] }), objekt: { ...kandidat("rasen", 0, 40, 8, 48).objekt, herkunft: { quelle: "luftbild", stand: WINTER } } },
     ...bis(1, 12).map((i) => kandidat("terrasse", i * 4, 20, i * 4 + 2, 22, { sicherheit: 0.8 })),
   ];
   const offen = FV.ordne(kandidaten);
@@ -383,6 +398,9 @@ await teil("Teil 7 (Texte)", async () => {
   pruefe("… ohne-infrarot: „Grün im Farbbild und flach – ohne Infrarot, bitte genau prüfen.“", b("rasen", ["ohne-infrarot"]) === "Grün im Farbbild und flach – ohne Infrarot, bitte genau prüfen.");
   pruefe("… winterbild: „Im Winterbild schwächer grün – Rand und Fläche bitte prüfen.“", b("rasen", ["winterbild"], undefined, { quelle: "luftbild", stand: WINTER }) === "Im Winterbild schwächer grün – Rand und Fläche bitte prüfen.");
   pruefe("… winterbild OHNE Flugdatum (es fehlt): ehrlich „Grün und flach – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen.“", b("rasen", ["winterbild"], undefined, { quelle: "luftbild" }) === "Grün und flach – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen.");
+  // (Prüfung: Im April und Oktober sagt die Luftbild-Zeile nichts zum Laub –
+  // dann heißt es auch hier nicht „Winterbild“.)
+  pruefe("… winterbild im April oder Oktober: „Nicht aus dem Sommer – schwächer grün, Rand und Fläche bitte prüfen.“ (November bis März: „Im Winterbild …“)", ["2026-04-20", "2026-10-05"].every((d) => b("rasen", ["winterbild"], undefined, { quelle: "luftbild", stand: d }) === "Nicht aus dem Sommer – schwächer grün, Rand und Fläche bitte prüfen.") && ["2026-03-31", "2025-11-01", "2026-01-15"].every((d) => b("rasen", ["winterbild"], undefined, { quelle: "luftbild", stand: d }).startsWith("Im Winterbild")));
   pruefe("… gemischt: „Das Luftbild stammt hier aus zwei Flügen – bitte genau prüfen.“", b("rasen", ["gemischt"]) === "Das Luftbild stammt hier aus zwei Flügen – bitte genau prüfen.");
   pruefe("… schatten: „Grün und flach, zum Teil im Schatten – der Rand kann abweichen.“", b("rasen", ["schatten"]) === "Grün und flach, zum Teil im Schatten – der Rand kann abweichen.");
   pruefe("… unter-baum: „Grün und flach, unter den Bäumen angenommen. Auch Beet möglich.“", b("rasen", ["unter-baum"]) === "Grün und flach, unter den Bäumen angenommen. Auch Beet möglich.");
@@ -403,7 +421,10 @@ await teil("Teil 7 (Texte)", async () => {
 
   // Statuszeile
   const s = (art, nummer, gesamt, schmal) => t(FV.status(art, { nummer, gesamt }, { schmal }));
-  pruefe("Statuszeile: „Rasen und Wege: 3 Vorschläge – zählen erst nach „Stimmt““ · bei einem: „Rasen und Wege: 1 Vorschlag – zählt erst nach „Stimmt““", s("start", undefined, 3) === "Rasen und Wege: 3 Vorschläge – zählen erst nach „Stimmt“" && s("start", undefined, 1) === "Rasen und Wege: 1 Vorschlag – zählt erst nach „Stimmt“");
+  // (Prüfung: Mit „erst“ brauchte die Zeile am iPhone SE – 375 Bildpunkte –
+  // zwei Zeilen, Teil A nur eine; ohne passt sie in eine, gemessen in
+  // Chromium mit der Gestaltung aus Schritt 2, siehe behebung.md.)
+  pruefe("Statuszeile: „Rasen und Wege: 3 Vorschläge – zählen nach „Stimmt““ · bei einem: „Rasen und Wege: 1 Vorschlag – zählt nach „Stimmt““ (kurz genug für eine Zeile am iPhone SE)", s("start", undefined, 3) === "Rasen und Wege: 3 Vorschläge – zählen nach „Stimmt“" && s("start", undefined, 1) === "Rasen und Wege: 1 Vorschlag – zählt nach „Stimmt“" && s("start", undefined, 60).length <= 52);
   pruefe("… geblättert oder angetippt: kurz „Rasen und Wege · 1 von 3“ (Bauplan 1.2/7)", s("nummer", 1, 3) === "Rasen und Wege · 1 von 3");
   pruefe("… nach den Antworten: „Übernommen · Rasen und Wege 2 von 3“ · „Geändert übernommen · …“ · „Gelöscht · …“ · „Verworfen · …“ · „Zurückgenommen · …“ · „Wiederhergestellt · …“", s("stimmt", 2, 3) === "Übernommen · Rasen und Wege 2 von 3" && s("geaendert", 2, 3) === "Geändert übernommen · Rasen und Wege 2 von 3" && s("geloescht", 2, 3) === "Gelöscht · Rasen und Wege 2 von 3" && s("gibt-es-nicht", 2, 3) === "Verworfen · Rasen und Wege 2 von 3" && s("rueckgaengig", 2, 3) === "Zurückgenommen · Rasen und Wege 2 von 3" && s("wiederholen", 2, 3) === "Wiederhergestellt · Rasen und Wege 2 von 3");
   pruefe("… zu Beginn einer Ladung in Runde 2: „Einzeln prüfen · Rasen und Wege 4 von 9“", s("runde2", 4, 9) === "Einzeln prüfen · Rasen und Wege 4 von 9" && FV.STATUS_VORNE.runde2 === "Einzeln prüfen" && Object.isFrozen(FV.STATUS_VORNE));
@@ -418,35 +439,53 @@ await teil("Teil 7 (Texte)", async () => {
 
   // Hinweise der Leiste
   const H = FV.LEISTE;
-  pruefe("Hinweise: „Suche Rasen und Wege im Luftbild …“ · „Rasen und Wege: nichts Neues im Luftbild gefunden.“", t(H.sucheRasen) === "Suche Rasen und Wege im Luftbild …" && t(H.nichtsGefunden) === "Rasen und Wege: nichts Neues im Luftbild gefunden.");
+  pruefe("Hinweise: „Suche Rasen und Wege im Luftbild …“ · „Rasen und Wege: nichts Neues im Luftbild gefunden.“ (heißt nichtsNeuesImLuftbild – „nichtsGefunden“ ist in Teil A eine Funktion mit anderer Bedeutung)", t(H.sucheRasen) === "Suche Rasen und Wege im Luftbild …" && t(H.nichtsNeuesImLuftbild) === "Rasen und Wege: nichts Neues im Luftbild gefunden." && !("nichtsGefunden" in H));
+  pruefe("… wie in Teil A (gleiche Namen, gleiche Form): offen(n), alleUebernommen(n), allesGeprueft(u, v) – in Teil B mit „Rasen und Wege“ bzw. „Rasenflächen“", t(H.offen(1)) === "Rasen und Wege: 1 Vorschlag ist noch offen – er zählt erst, wenn du ihn bestätigst." && t(H.offen(7)) === "Rasen und Wege: 7 Vorschläge sind noch offen – sie zählen erst, wenn du sie bestätigst." && t(H.alleUebernommen(1)) === "1 Rasenfläche übernommen – „Rückgängig“ nimmt sie zurück." && t(H.alleUebernommen(8)) === "8 Rasenflächen übernommen – „Rückgängig“ nimmt sie zurück." && t(H.allesGeprueft(3, 2)) === "Rasen und Wege geprüft: 3 übernommen, 2 verworfen.");
   pruefe("… kaum Grün: „Im Winterbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln.“ (ohne bekanntes Flugdatum „Im Luftbild ist …“)", t(H.kaumGruen(true)) === "Im Winterbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln." && t(H.kaumGruen(false)) === "Im Luftbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln.");
+  pruefe("… kaum Grün im April oder Oktober: „Im Luftbild …“ (kein Winterbild); im März „Im Winterbild …“", FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug("2026-04-20") }) === H.kaumGruen(false) && FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug("2026-10-05") }) === H.kaumGruen(false) && FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug(WINTER) }) === H.kaumGruen(true));
   pruefe("… ohne Infrarot: „Das Infrarotbild passt nicht genau zum Farbbild – Rasen nur einzeln prüfen.“ · fehlt es ganz: „Das Infrarotbild ist gerade nicht abrufbar – …“", t(H.ohneInfrarot(false)) === "Das Infrarotbild passt nicht genau zum Farbbild – Rasen nur einzeln prüfen." && t(H.ohneInfrarot(true)) === "Das Infrarotbild ist gerade nicht abrufbar – Rasen nur einzeln prüfen.");
   pruefe("… „Das Luftbild ist gerade nicht abrufbar – Rasen und Wege später über „Automatisch ergänzen“.“ · „Ohne Höhenmodell sucht Grünriss keinen Rasen und keine Wege – später „Automatisch ergänzen“.“", t(H.nichtErreichbar) === "Das Luftbild ist gerade nicht abrufbar – Rasen und Wege später über „Automatisch ergänzen“." && t(H.ohneHoehen) === "Ohne Höhenmodell sucht Grünriss keinen Rasen und keine Wege – später „Automatisch ergänzen“.");
-  pruefe("… zu groß: „Für so ein großes Grundstück sucht Grünriss keinen Rasen und keine Wege (Ausschnitt samt 15 m Rand höchstens 9.000 m²).“ – 9.000 = 400.000 Bildpunkte × 0,15 m × 0,15 m, 15 m = RAND_M", t(H.zuGross) === "Für so ein großes Grundstück sucht Grünriss keinen Rasen und keine Wege (Ausschnitt samt 15 m Rand höchstens 9.000 m²)." && Math.round(A.MAX_BILDPUNKTE * A.BILDPUNKT_M ** 2) === 9000 && A.RAND_M === 15);
+  // (Prüfung: Vorher nannte der Hinweis den Ausschnitt samt Rand in m² –
+  // die Nutzerin kennt aber nur ihr Grundstück.)
+  pruefe("… zu groß: „Für so ein großes Grundstück sucht Grünriss keinen Rasen und keine Wege (bis etwa 65 × 65 m).“ – 65 = √400.000 · 0,15 m − 2 · 15 m Rand, auf 5 m gerundet", t(H.zuGross) === "Für so ein großes Grundstück sucht Grünriss keinen Rasen und keine Wege (bis etwa 65 × 65 m)." && Math.round((Math.sqrt(A.MAX_BILDPUNKTE) * A.BILDPUNKT_M - 2 * A.RAND_M) / 5) * 5 === 65 && A.RAND_M === 15);
   // Ehrlich? Ein quadratisches Grundstück, dessen Ausschnitt samt Rand knapp
   // unter 9.000 m² bleibt, bekommt Rasen und Wege; knapp darüber nicht
   // (Beleg im Bauplan: 64 m × 64 m geht, 65 m × 65 m ist zu groß).
   const geht = (seite, dx = 0) => { try { A.rahmenFuerBild([{ ring25832: [[400000 + dx, 5750000], [400000 + dx + seite, 5750000], [400000 + dx + seite, 5750000 + seite], [400000 + dx, 5750000 + seite], [400000 + dx, 5750000]] }]); return true; } catch (e) { if (e.grund === "zu-gross") return false; throw e; } };
   pruefe("… ehrlich: 64 m × 64 m (Ausschnitt samt Rand 94 m × 94 m = 8.836 m²) geht in jeder Lage, 65 m × 65 m (9.025 m²) nicht", [0, 0.01, 0.07, 0.14].every((dx) => geht(64, dx)) && !geht(65) && 94 * 94 <= 9000 && 95 * 95 > 9000);
-  pruefe("Zauberstab: „Tippe in die Fläche – der Zauberstab fährt ihren Rand nach.“ · „Luftbild für den Zauberstab wird geladen …“ · „Keinen klaren Rand gefunden – „Kleiner“ oder selbst zeichnen.“", t(H.zStart) === "Tippe in die Fläche – der Zauberstab fährt ihren Rand nach." && t(H.zLaedt) === "Luftbild für den Zauberstab wird geladen …" && t(H.zKeineGrenze) === "Keinen klaren Rand gefunden – „Kleiner“ oder selbst zeichnen.");
-  pruefe("… Vorschau: „Rasen, rund 120 m² – „Kleiner“, „Größer“ oder „Übernehmen“.“ (gerundet wie im Titel: „Terrasse, rund 4,5 m² – …“)", t(H.zVorschau("rasen", 120.4)) === "Rasen, rund 120 m² – „Kleiner“, „Größer“ oder „Übernehmen“." && t(H.zVorschau("terrasse", 4.4)) === "Terrasse, rund 4,5 m² – „Kleiner“, „Größer“ oder „Übernehmen“." && t(H.zVorschau("rasen", 1234)) === "Rasen, rund 1.234 m² – „Kleiner“, „Größer“ oder „Übernehmen“.");
-  pruefe("… „Hier stand beim Höhenflug etwas über 0,5 m Hohes – ein Strauch? Form bitte prüfen.“ – 0,5 m = hinweisHoehe in zauberstab.js", t(H.zHoch) === "Hier stand beim Höhenflug etwas über 0,5 m Hohes – ein Strauch? Form bitte prüfen." && Z.STANDARD.hinweisHoehe === 0.5);
+  pruefe("Zauberstab: „Tippe in die Fläche – der Zauberstab fährt ihren Rand nach.“ · „Luftbild für den Zauberstab wird geladen …“", t(H.zStart) === "Tippe in die Fläche – der Zauberstab fährt ihren Rand nach." && t(H.zLaedt) === "Luftbild für den Zauberstab wird geladen …");
+  // zauberstabHinweis: EIN Satz mit fester Vorrangregel (Prüfung: vorher je
+  // Fall ein Text, zusammen bis zu fünf Zeilen).
+  const ring = (b2, h2) => [[0, 0], [b2, 0], [b2, h2], [0, h2], [0, 0]];
+  const form = (flaeche, n = 1) => ({ ringe: Array.from({ length: n }, () => ring(10, flaeche / 10 / n)), flaeche });
+  const zh = (mehr) => t(FV.zauberstabHinweis({ typ: "rasen", form: form(120.4), stufe: 1, stufen: 3, grenzeGefunden: true, hinweis: null, ...mehr }));
+  pruefe("zauberstabHinweis: Vorschau „Rasen, rund 120 m² – „Kleiner“, „Größer“ oder „Übernehmen“.“ – nur die Knöpfe, die gehen (kleinste Stufe: „Größer“ oder „Übernehmen“; nur eine: „Übernehmen“)", zh() === "Rasen, rund 120 m² – „Kleiner“, „Größer“ oder „Übernehmen“." && zh({ stufe: 0 }) === "Rasen, rund 120 m² – „Größer“ oder „Übernehmen“." && zh({ stufe: 2 }) === "Rasen, rund 120 m² – „Kleiner“ oder „Übernehmen“." && zh({ stufe: 0, stufen: 1 }) === "Rasen, rund 120 m² – „Übernehmen“." && zh({ typ: "terrasse", form: form(4.4) }) === "Terrasse, rund 4,5 m² – „Kleiner“, „Größer“ oder „Übernehmen“.");
+  // (Behebung: Gefunden beim Nachprüfen – wer gleich die Liste erg.stufen
+  // aus zauberstab.js übergibt statt ihrer Zahl, verlor „Größer“ still.)
+  const dreiStufen = [{ toleranz: 0.05, flaeche: 50 }, { toleranz: 0.3, flaeche: 120.4 }, { toleranz: 0.6, flaeche: 300 }];
+  pruefe("… stufen darf auch die Liste aus zauberstab.js sein (erg.stufen): dieselben Knöpfe wie mit der Zahl", zh({ stufen: dreiStufen }) === zh() && zh({ stufe: 0, stufen: dreiStufen }) === zh({ stufe: 0 }) && zh({ stufe: 0, stufen: dreiStufen }).includes("„Größer“") && zh({ stufe: 2, stufen: dreiStufen }) === zh({ stufe: 2 }) && zh({ stufe: 0, stufen: dreiStufen.slice(0, 1) }) === "Rasen, rund 120 m² – „Übernehmen“.");
+  pruefe("… ein Weg mit seiner Länge wie im Titel: „Weg, rund 17 m lang – …“ (vorher in m²)", t(FV.zauberstabHinweis({ typ: "weg", form: { ringe: [ring(17, 1)], flaeche: 17 }, stufe: 0, stufen: 2 })) === "Weg, rund 17 m lang – „Größer“ oder „Übernehmen“.");
+  pruefe("… Vorrang 1: keine Form (leer oder unter 0,5 m²) – „Hier ließ sich keine Fläche umfahren – ein Stück daneben tippen.“ (nie „rund 0,5 m²“)", zh({ form: { ringe: [], flaeche: 0 } }) === "Hier ließ sich keine Fläche umfahren – ein Stück daneben tippen." && zh({ form: { ringe: [ring(0.5, 0.5)], flaeche: 0.25 } }) === H.zKeineFlaeche && FV.tippText("keine-flaeche") === H.zKeineFlaeche);
+  pruefe("… Vorrang 2: etwas Hohes am Tipp – „Rasen, rund 120 m² – laut Höhenmodell steht hier etwas über 0,5 m hoch: Form bitte prüfen.“ (auch wenn es geteilt ist und keinen Rand hat)", zh({ hinweis: "hoch" }) === "Rasen, rund 120 m² – laut Höhenmodell steht hier etwas über 0,5 m hoch: Form bitte prüfen." && zh({ hinweis: "hoch", grenzeGefunden: false, form: form(120.4, 3) }) === zh({ hinweis: "hoch" }) && Z.STANDARD.hinweisHoehe === 0.5);
+  pruefe("… Vorrang 3: kein klarer Rand – nur die Knöpfe, die gehen: „… – kein klarer Rand: „Kleiner“, „Größer“ oder selbst zeichnen.“ / „… „Größer“ oder selbst zeichnen.“ (Prüfung: vorher „Kleiner“, auch wenn der Start die kleinste Stufe war)", zh({ grenzeGefunden: false }) === "Rasen, rund 120 m² – kein klarer Rand: „Kleiner“, „Größer“ oder selbst zeichnen." && zh({ grenzeGefunden: false, stufe: 0 }) === "Rasen, rund 120 m² – kein klarer Rand: „Größer“ oder selbst zeichnen." && zh({ grenzeGefunden: false, stufe: 0, stufen: 1 }) === "Rasen, rund 120 m² – kein klarer Rand, bitte prüfen oder selbst zeichnen.");
+  pruefe("… Vorrang 4: geteilt – „Rasen, rund 120 m², in 3 Flächen geteilt, damit sie gut zu bearbeiten sind.“ (vorher „je höchstens 24 Ecken“)", zh({ form: form(120.4, 3) }) === "Rasen, rund 120 m², in 3 Flächen geteilt, damit sie gut zu bearbeiten sind.");
   pruefe("… „Tippe in dein Grundstück.“ · „Hier steht ein Gebäude – für Gebäude einen Gebäude-Typ wählen.“ · „Hier hat das Luftbild keine Daten – bitte selbst zeichnen.“", t(H.zAusserhalb) === "Tippe in dein Grundstück." && t(H.zGebaeude) === "Hier steht ein Gebäude – für Gebäude einen Gebäude-Typ wählen." && t(H.zKeineDaten) === "Hier hat das Luftbild keine Daten – bitte selbst zeichnen.");
-  pruefe("… „Für so ein großes Grundstück gibt es keinen Zauberstab.“ · „Das Luftbild ist gerade nicht abrufbar – bitte später noch einmal.“ · „In 2 Flächen geteilt – je höchstens 24 Ecken.“ (24 = maxEcken in umriss.js)", t(H.zZuGross) === "Für so ein großes Grundstück gibt es keinen Zauberstab." && t(H.zNichtErreichbar) === "Das Luftbild ist gerade nicht abrufbar – bitte später noch einmal." && t(H.zGeteilt(2)) === "In 2 Flächen geteilt – je höchstens 24 Ecken." && U.STANDARD.maxEcken === 24 && Object.isFrozen(H));
-  pruefe("tippText: der Hinweis zu jedem Grund, aus dem der Zauberstab einen Tipp ablehnt – unbekannt: null", FV.tippText("ausserhalb") === H.zAusserhalb && FV.tippText("gebaeude") === H.zGebaeude && FV.tippText("keine-daten") === H.zKeineDaten && FV.tippText("zu-gross") === H.zZuGross && FV.tippText("hoch") === null && FV.tippText("constructor") === null);
+  pruefe("… „Für so ein großes Grundstück gibt es keinen Zauberstab.“ · „Das Luftbild ist gerade nicht abrufbar – bitte später noch einmal.“", t(H.zZuGross) === "Für so ein großes Grundstück gibt es keinen Zauberstab." && t(H.zNichtErreichbar) === "Das Luftbild ist gerade nicht abrufbar – bitte später noch einmal." && Object.isFrozen(H));
+  pruefe("tippText: der Hinweis zu jedem Grund, aus dem der Zauberstab einen Tipp ablehnt (auch „keine-flaeche“) – unbekannt: null", FV.tippText("ausserhalb") === H.zAusserhalb && FV.tippText("gebaeude") === H.zGebaeude && FV.tippText("keine-daten") === H.zKeineDaten && FV.tippText("keine-flaeche") === H.zKeineFlaeche && FV.tippText("zu-gross") === H.zZuGross && FV.tippText("hoch") === null && FV.tippText("constructor") === null);
   const hs = FV.hinweisNachSuche;
   pruefe("hinweisNachSuche: zu groß · ohne Höhen · kaum Grün (Winterbild / Flugdatum unbekannt) · nichts gefunden · ohne Infrarot (passt nicht / fehlt) · sonst nichts (die Statuszeile genügt)",
     hs({ hinweise: ["zu-gross"] }) === H.zuGross && hs({ hinweise: ["keine-hoehen"] }) === H.ohneHoehen &&
     hs({ hinweise: ["kaum-gruen"], flug: flug(WINTER), zahl: 1 }) === H.kaumGruen(true) && hs({ hinweise: ["kaum-gruen"], flug: flug(null), zahl: 0 }) === H.kaumGruen(false) &&
-    hs({ hinweise: [], zahl: 0 }) === H.nichtsGefunden && hs({ hinweise: ["ohne-infrarot"], zahl: 0 }) === H.nichtsGefunden &&
+    hs({ hinweise: [], zahl: 0 }) === H.nichtsNeuesImLuftbild && hs({ hinweise: ["ohne-infrarot"], zahl: 0 }) === H.nichtsNeuesImLuftbild &&
     hs({ hinweise: ["ohne-infrarot"], zahl: 3, decken: { decken: false, grund: "abweichung" } }) === H.ohneInfrarot(false) && hs({ hinweise: ["ohne-infrarot"], zahl: 3, decken: { decken: false, grund: "kein-infrarot" } }) === H.ohneInfrarot(true) &&
-    hs({ hinweise: ["schwelle-fest"], zahl: 3 }) === null && hs() === H.nichtsGefunden);
+    hs({ hinweise: ["schwelle-fest"], zahl: 3 }) === null && hs() === H.nichtsNeuesImLuftbild);
   pruefe("Flächenbilanz wie Teil A (gezählt werden die offenen Vorschläge beider Teile): „Nicht mitgezählt: 9 offene Vorschläge“", t(FV.bilanzZeile(9)) === "Nicht mitgezählt: 9 offene Vorschläge" && FV.bilanzZeile(1) === "Nicht mitgezählt: 1 offener Vorschlag");
 
   // Die längsten Texte
   const LT = FV.LAENGSTE_TEXTE;
-  const teile = ["leiste", "status", "statusSchmal", "titel", "stand", "begruendung", "knoepfe", "bilanz"];
-  pruefe("LAENGSTE_TEXTE: je Stelle eine Liste (wie in vorschlaege.js, dazu statusSchmal), ohne Doppelte", gleich(Object.keys(LT), teile) && teile.every((x) => LT[x].length > 0 && LT[x].every((y) => typeof y === "string" && y.length > 0) && new Set(LT[x]).size === LT[x].length) && Object.keys(V.LAENGSTE_TEXTE).every((x) => teile.includes(x)), teile.map((x) => `${x} ${LT[x].length}`).join(", "));
+  const teile = ["leiste", "zauberstab", "status", "statusSchmal", "titel", "stand", "begruendung", "knoepfe", "bilanz"];
+  pruefe("LAENGSTE_TEXTE: je Stelle eine Liste (wie in vorschlaege.js, dazu statusSchmal und – eigens – zauberstab), ohne Doppelte", gleich(Object.keys(LT), teile) && teile.every((x) => LT[x].length > 0 && LT[x].every((y) => typeof y === "string" && y.length > 0) && new Set(LT[x]).size === LT[x].length) && Object.keys(V.LAENGSTE_TEXTE).every((x) => teile.includes(x)), teile.map((x) => `${x} ${LT[x].length}`).join(", "));
+  pruefe("… „leiste“ hat nur die Hinweise von Teil B, „zauberstab“ nur die des Zauberstabs (seine Leiste hat andere Knöpfe)", LT.leiste.every((x) => !LT.zauberstab.includes(x)) && LT.zauberstab.includes(H.zKeineFlaeche) && LT.leiste.includes(H.zuGross) && !LT.leiste.includes(H.zStart));
   const laengster = (liste) => Math.max(...liste.map((x) => x.length));
   const flaechen = [...bis(5, 100).map((x) => x / 10), ...bis(10, 120), 999.4, 999.6, 1000, 1234, 5555, 8888, 9000];
   const titelAlle = [...["rasen", "terrasse", "stellplatz", "pool"].flatMap((typ) => flaechen.map((a) => FV.titel(vorschlag(typ, 0, 0, a, 1)))), ...[...bis(24, 100).map((x) => x / 10), ...bis(10, 150), 999, 1000, 4321, 9999].map((l) => FV.titel(vorschlag("weg", 0, 0, l, 0.8)))];
@@ -458,14 +497,21 @@ await teil("Teil 7 (Texte)", async () => {
       else begr.push(FV.begruendung(vorschlag(typ, 0, 0, 5, 5, m)), FV.begruendung({ ...vorschlag(typ, 0, 0, 5, 5, m), objekt: { ...vorschlag(typ, 0, 0, 5, 5).objekt, herkunft: { quelle: "luftbild" } } }));
     }
   }
-  const leiste = [...Object.values(FV.LEISTE).filter((x) => typeof x === "string"), H.kaumGruen(true), H.kaumGruen(false), H.ohneInfrarot(true), H.ohneInfrarot(false), ...bis(1, 999).map(H.zGeteilt), ...Object.keys(T.TYPEN).filter((x) => T.TYPEN[x].art === "flaeche").flatMap((typ) => flaechen.map((a) => H.zVorschau(typ, a)))];
+  const leiste = [...[H.sucheRasen, H.nichtsNeuesImLuftbild, H.nichtErreichbar, H.zuGross, H.ohneHoehen], H.kaumGruen(true), H.kaumGruen(false), H.ohneInfrarot(true), H.ohneInfrarot(false), ...bis(1, 60).flatMap((n) => [H.offen(n), H.allesGeprueft(n, 60 - n)]), ...bis(1, 10).map(H.alleUebernommen)];
+  // Jeder Satz des Zauberstabs: jeder Flächen-Typ, Flächen bis 9.000 m²,
+  // bis 999 Teile, jede Lage der Stufe, mit und ohne Rand, „hoch“ bei Rasen
+  // und Beet.
+  const zauberSaetze = [...[H.zStart, H.zLaedt, H.zAusserhalb, H.zGebaeude, H.zKeineDaten, H.zKeineFlaeche, H.zZuGross, H.zNichtErreichbar]];
+  for (const typ of Object.keys(T.TYPEN).filter((x) => T.TYPEN[x].art === "flaeche")) {
+    for (const a of [...flaechen, 8991]) for (const n of [1, 2, 999]) for (const [st, sts] of [[1, 3], [0, 3], [2, 3], [0, 1]]) for (const g of [true, false]) for (const hi of ["rasen", "beet"].includes(typ) ? [null, "hoch"] : [null]) zauberSaetze.push(FV.zauberstabHinweis({ typ, form: { ringe: Array.from({ length: n }, () => [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]), flaeche: a }, stufe: st, stufen: sts, grenzeGefunden: g, hinweis: hi }));
+  }
   const status = bis(1, 60).flatMap((n) => [FV.status("start", { gesamt: n }), ...["nummer", ...Object.keys(FV.STATUS_VORNE)].map((art) => FV.status(art, { nummer: n, gesamt: 60 }))]);
   const statusSchmal = bis(1, 60).flatMap((n) => [FV.status("start", { gesamt: n }, { schmal: true }), ...["nummer", ...Object.keys(FV.STATUS_VORNE)].map((art) => FV.status(art, { nummer: n, gesamt: 60 }, { schmal: true }))]);
   const knoepfe = [...Object.values(FV.KNOEPFE).filter((x) => typeof x === "string" && x !== FV.KNOEPFE.ergaenzenTipp), ...bis(1, 10).map(FV.KNOEPFE.alle), ...bis(1, 260).map(FV.KNOEPFE.pruefen)];
   const bilanz = bis(1, 260).map(FV.bilanzZeile);
   pruefe("… kein Titel (Flächen von 0,5 bis 9.000 m², Wege von 2,4 bis 9.999 m) länger als der längste in „titel“", laengster(titelAlle) <= laengster(LT.titel), `${laengster(titelAlle)} ≤ ${laengster(LT.titel)}`);
   pruefe("… keine Begründung (jeder Typ, jedes Merkmal und jedes Paar, Wege 0,2 bis 1,9 m breit, mit und ohne Flugdatum) länger als die längste in „begruendung“", laengster(begr) <= laengster(LT.begruendung), `${laengster(begr)} ≤ ${laengster(LT.begruendung)}`);
-  pruefe("… kein Hinweis (Vorschau jedes Flächen-Typs bis 9.000 m², bis 999 Teile) länger als der längste in „leiste“; keine Statuszeile (1 bis 60) länger als in „status“ bzw. „statusSchmal“", laengster(leiste) <= laengster(LT.leiste) && laengster(status) <= laengster(LT.status) && laengster(statusSchmal) <= laengster(LT.statusSchmal), `${laengster(leiste)} ≤ ${laengster(LT.leiste)}, ${laengster(status)} ≤ ${laengster(LT.status)}, ${laengster(statusSchmal)} ≤ ${laengster(LT.statusSchmal)}`);
+  pruefe("… kein Hinweis von Teil B (auch offen/alleUebernommen/allesGeprueft bis 60) länger als der längste in „leiste“; kein Satz des Zauberstabs (jeder Flächen-Typ bis 9.000 m², bis 999 Teile, jede Lage) länger als in „zauberstab“; keine Statuszeile (1 bis 60) länger als in „status“ bzw. „statusSchmal“", laengster(leiste) <= laengster(LT.leiste) && laengster(zauberSaetze) <= laengster(LT.zauberstab) && laengster(status) <= laengster(LT.status) && laengster(statusSchmal) <= laengster(LT.statusSchmal), `${laengster(leiste)} ≤ ${laengster(LT.leiste)}, ${laengster(zauberSaetze)} ≤ ${laengster(LT.zauberstab)}, ${laengster(status)} ≤ ${laengster(LT.status)}, ${laengster(statusSchmal)} ≤ ${laengster(LT.statusSchmal)}`);
   pruefe("… keine Beschriftung eines Knopfs (auch „Vorschläge prüfen (260)“ – beide Teile) und keine Zeile der Flächenbilanz (bis 260) länger als in „knoepfe“ bzw. „bilanz“", laengster(knoepfe) <= laengster(LT.knoepfe) && laengster(bilanz) <= laengster(LT.bilanz) && LT.bilanz.includes("Nicht mitgezählt: 260 offene Vorschläge"));
   // Zwei Zeilen am iPhone SE: so lang wie die längste Begründung von Teil A
   // (die ist für zwei Zeilen gebaut) – gemessen wird erst im Browser (C9).
@@ -473,7 +519,7 @@ await teil("Teil 7 (Texte)", async () => {
   // Die Ersatzform muss in eine Zeile bei 320 Bildpunkten passen. Annahme
   // bis zur Messung im Browser (C9): höchstens 32 Zeichen.
   pruefe("Die Ersatzform der Statuszeile ist nie länger als die normale und höchstens 32 Zeichen (Annahme für eine Zeile bei 320 Bildpunkten – im Browser messen, C9)", laengster(statusSchmal) <= 32 && bis(1, 60).every((n) => ["start", "nummer", ...Object.keys(FV.STATUS_VORNE)].every((art) => FV.status(art, { nummer: n, gesamt: 60 }, { schmal: true }).length <= FV.status(art, { nummer: n, gesamt: 60 }).length)), `${laengster(statusSchmal)} Zeichen: „${statusSchmal.reduce((a, x) => (x.length > a.length ? x : a))}“`);
-  alleTexte.push(...Object.values(LT).flat(), ...titelAlle, ...begr, ...leiste, ...status, ...statusSchmal, ...knoepfe, ...bilanz);
+  alleTexte.push(...Object.values(LT).flat(), ...titelAlle, ...begr, ...leiste, ...zauberSaetze.slice(0, 400), ...status, ...statusSchmal, ...knoepfe, ...bilanz);
 });
 
 // -------------------------------------------------------------------------
@@ -595,7 +641,10 @@ await teil("Teil 9c (ohne Infrarot)", async () => {
 await teil("Teil 9d (Kachelgrenze)", async () => {
   const { offen, e } = kette("kachelgrenze");
   const rasen = rasenVon(offen);
-  pruefe("kachelgrenze: einheitlich false; alle Rasen mit „gemischt“, kein Rasen in Runde 1 (Bauplan 3.5)", e.flug.einheitlich === false && rasen.length >= 1 && rasen.every((v) => v.merkmale.includes("gemischt") && FV.runde(v) === 2) && FV.ladung(offen).runde === 2, rasen.map((v) => `${FV.titel(v)} ${v.merkmale} ${FV.standAngabe(v)}`).join(" | "));
+  // (Seit der Prüfung trägt „gemischt“ nur ein Rasen, der über beide Flüge
+  // reicht; ein Teil ganz im Westen ist ein Winterbild – einzeln sind beide.)
+  const reichtUeber = (v) => { const xs = v.objekt.coords.map((p) => proj4("EPSG:4326", "EPSG:25832", p)[0]); return Math.min(...xs) < 451000 && Math.max(...xs) > 451000; };
+  pruefe("kachelgrenze: einheitlich false; jeder Rasen über die Grenze mit „gemischt“, jeder ganz im Winterflug mit „winterbild“ – kein Rasen in Runde 1 (Bauplan 3.5)", e.flug.einheitlich === false && rasen.length >= 1 && rasen.some(reichtUeber) && rasen.every((v) => (reichtUeber(v) ? v.merkmale.includes("gemischt") : !v.merkmale.includes("gemischt")) && FV.runde(v) === 2) && FV.ladung(offen).runde === 2, rasen.map((v) => `${FV.titel(v)} ${v.merkmale} ${FV.standAngabe(v)}`).join(" | "));
   pruefe("… jeder Stand ist das Flugdatum der Kachel unter seinem Innenpunkt (westlich von Ost 451000 März 2026, östlich Juni 2025)", offen.every((v) => { const [o] = proj4("EPSG:4326", "EPSG:25832", v.ort); return v.objekt.herkunft.stand === (o < 451000 ? "2026-03-05" : "2025-06-18"); }));
 });
 
@@ -604,13 +653,134 @@ await teil("Teil 9e (viele Platten)", async () => {
   const r1 = offen.filter((v) => FV.runde(v) === 1), r2 = offen.filter((v) => FV.runde(v) === 2);
   const absteigend = (l) => l.every((v, i) => i === 0 || l[i - 1].sicherheit >= v.sicherheit);
   const alle = FV.ordne(kandidaten, { einstellungen: { offenMax: 1000 } });
-  pruefe("viele (80 Platten im Rasen): höchstens 60 Vorschläge (Bauplan 3.5, über ordne) – Runde 1 vorn, darin und danach die sichersten zuerst; weg fallen die letzten der ganzen Folge", kandidaten.length > 60 && offen.length === 60 && alle.length === kandidaten.length && gleich(offen, [...r1, ...r2]) && absteigend(r1) && absteigend(r2) && gleich(offen.map((v) => v.objekt.coords), alle.slice(0, 60).map((v) => v.objekt.coords)), `${kandidaten.length} Kandidaten → ${offen.length} (Runde 1: ${r1.length})`);
+  // (Seit der Prüfung werden die Plätze nach Runde 1 gerecht über die
+  // Familien verteilt – vorher fielen einfach die letzten der Folge weg, und
+  // die Rasen-Teile verdrängten alle Platten.)
+  const jeFamilie = (l) => l.reduce((z, v) => ((z[FV.FAMILIE[v.objekt.typ]] = (z[FV.FAMILIE[v.objekt.typ]] || 0) + 1), z), {});
+  const zahlen = jeFamilie(r2), verfuegbar = jeFamilie(alle.filter((v) => !r1.some((w) => gleich(w.objekt.coords, v.objekt.coords))));
+  const gerecht = Object.keys(verfuegbar).every((f) => (zahlen[f] || 0) >= Math.min(verfuegbar[f], Math.floor((60 - r1.length) / Object.keys(verfuegbar).length)));
+  pruefe("viele (80 Platten im Rasen): höchstens 60 Vorschläge (Bauplan 3.5, über ordne) – Runde 1 vorn, darin und danach die sichersten zuerst; die übrigen Plätze gerecht über die Familien", kandidaten.length > 60 && offen.length === 60 && alle.length === kandidaten.length && gleich(offen, [...r1, ...r2]) && absteigend(r1) && absteigend(r2) && gerecht, `${kandidaten.length} Kandidaten → ${offen.length} (Runde 1: ${r1.length}; danach ${JSON.stringify(zahlen)} von ${JSON.stringify(verfuegbar)})`);
   pruefe(`… ausFlaechen und ordne für ${kandidaten.length} Kandidaten zusammen höchstens 300 ms (gemessen ${Math.round(ms)} ms)`, ms <= 300);
 });
 
 await teil("Teil 9f (kaum Grün)", async () => {
   const { offen, erg, e } = kette("kahl");
   pruefe("kahl (familie im Februar): keine Terrassen, Wege und Stellplätze; der Hinweis „Im Winterbild ist kaum Grün zu sehen – …“", erg.hinweise.includes("kaum-gruen") && offen.every((v) => !["terrasse", "weg", "stellplatz"].includes(v.objekt.typ)) && FV.hinweisNachSuche({ hinweise: erg.hinweise, flug: e.flug, zahl: offen.length, decken: e.bild.decken }) === FV.LEISTE.kaumGruen(true), offen.map((v) => FV.titel(v)).join(" | "));
+});
+
+// -------------------------------------------------------------------------
+// 10. Funde der Prüfung (entwurf-schritt4/behebung.md)
+// -------------------------------------------------------------------------
+await teil("Teil 10a (Schnittstelle wie Teil A)", async () => {
+  // Jeder Name, den beide Bausteine anbieten, hat in beiden dieselbe Form
+  // (Funktion, Zahl, Text, Liste) – ebenso jeder gemeinsame Hinweis der
+  // Leiste. (Prüfung: LEISTE.nichtsGefunden war hier ein Text, in Teil A eine
+  // Funktion – ein Aufruf aus der Prüf-Karte hätte einen TypeError gegeben.)
+  const art = (x) => (Array.isArray(x) ? "liste" : typeof x);
+  const gemeinsam = Object.keys(V).filter((n) => n in FV);
+  const anders = gemeinsam.filter((n) => art(V[n]) !== art(FV[n]));
+  const leisteGemeinsam = Object.keys(V.LEISTE).filter((n) => n in FV.LEISTE);
+  const leisteAnders = leisteGemeinsam.filter((n) => art(V.LEISTE[n]) !== art(FV.LEISTE[n]));
+  pruefe(`Schnittstelle: alle ${gemeinsam.length} gemeinsamen Namen und alle ${leisteGemeinsam.length} gemeinsamen Hinweise der Leiste haben dieselbe Form wie in vorschlaege.js`, anders.length === 0 && leisteAnders.length === 0 && gemeinsam.length >= 25, [...anders, ...leisteAnders.map((n) => "LEISTE." + n)].join(", "));
+  // Was die Prüfung aus Schritt 2 von vorschlaege.js nimmt (pruefung.js,
+  // vorschlagkarte.js, editor.js im Neubau von Schritt 2 – dort fest
+  // importiert, im Einbau C8 als Baustein T): Das gibt es alles auch hier.
+  const braucht = ["ladung", "erledige", "ortVon", "entfallenDurch", "status", "alsObjekt", "antwortZahlen", "gesamtzahl", "KNOEPFE", "LADUNG_MAX", "OFFEN_MAX", "LAENGSTE_TEXTE", "begruendung", "etikett", "standAngabe", "titelTeile", "ordne"];
+  const leisteBraucht = ["offen", "alleUebernommen", "allesGeprueft"];
+  pruefe("… alles, was die Prüfung aus Schritt 2 aufruft, gibt es auch hier: ladung, erledige, ortVon, entfallenDurch, status, …, LADUNG_MAX, OFFEN_MAX, LEISTE.offen, LEISTE.alleUebernommen, LEISTE.allesGeprueft", braucht.every((n) => n in FV && art(FV[n]) === art(V[n])) && leisteBraucht.every((n) => typeof FV.LEISTE[n] === "function" && typeof V.LEISTE[n] === "function") && FV.LADUNG_MAX === V.LADUNG_MAX && FV.OFFEN_MAX === 60, braucht.filter((n) => !(n in FV)).join(", "));
+});
+
+await teil("Teil 10b (die Prüfung mit T = Teil B)", async () => {
+  // Eine kleine Prüfung nach dem Vorbild von pruefung.js (Neubau von
+  // Schritt 2), aber mit dem Baustein als Angabe T – so, wie der Einbau (C8)
+  // sie umbaut: „Alle n übernehmen“, eine Antwort, „Rückgängig“ (welche
+  // Antwort fehlt jetzt?), und die Nummer auf der Karte bei T.ortVon.
+  const pruefung = (T) => ({
+    alleUebernehmen(zustand) {
+      const l = T.ladung(zustand.vorschlaege.offen);
+      if (l.runde !== 1) return null;
+      let { objekte, vorschlaege } = zustand;
+      for (const id of l.ids) {
+        const v = vorschlaege.offen.find((x) => x.id === id);
+        objekte = [...objekte, T.alsObjekt(v, "o-" + id)];
+        vorschlaege = T.erledige(vorschlaege, id, "stimmt");
+      }
+      return { objekte, vorschlaege, anzahl: l.ids.length };
+    },
+    // wie verlaufFolgen in pruefung.js: Gehört ein Eintrag zu diesem Vorschlag?
+    gehoertZu: (v, e) => { const ort = T.ortVon(v.objekt); return !!e && !!ort && e.typ === v.objekt.typ && e.ort[0] === ort[0] && e.ort[1] === ort[1]; },
+  });
+  const { offen } = kette("testgarten");
+  const zustand = { objekte: [], vorschlaege: { ...FV.neuerZustand(STAND), offen } };
+  const B = pruefung(FV).alleUebernehmen(zustand);
+  pruefe(`„Alle n übernehmen“ mit T = Teil B nimmt nur Rasen (F1) – Pool, Stellplatz, Weg und Terrassen bleiben einzeln (F2)`, !!B && B.anzahl >= 2 && B.objekte.every((o) => o.typ === "rasen") && B.vorschlaege.offen.some((v) => v.objekt.typ === "pool") && B.vorschlaege.offen.every((v) => v.objekt.typ !== "rasen" || FV.runde(v) === 2), `${B && B.anzahl} übernommen: ${B && B.objekte.map((o) => o.typ).join(", ")}`);
+  // Zum Vergleich: mit den Funktionen von Teil A nähme dieselbe Liste Pool
+  // und Stellplatz mit (darum bekommt die Prüfung den Baustein als T – C8).
+  const A_ = pruefung(V).alleUebernehmen(zustand);
+  pruefe("… mit den Funktionen von Teil A (vorschlaege.js) nähme dieselbe Liste auch Befestigtes oder den Pool mit – darum T statt fest importiert (Einbau C8)", !!A_ && A_.objekte.some((o) => o.typ !== "rasen"), A_ ? A_.objekte.map((o) => o.typ).join(", ") : "null");
+  // „Rückgängig“: Die Antwort jedes Vorschlags findet sich über T.ortVon
+  // wieder (vorher: bei 0 von 13 Vorschlägen – erledige merkte den
+  // Innenpunkt, die Prüfung suchte die Mitte der Ecken).
+  const PB = pruefung(FV);
+  let z = zustand.vorschlaege;
+  for (const v of offen) z = FV.erledige(z, v.id, "gibt-es-nicht");
+  pruefe(`… nach „Rückgängig“ findet die Prüfung zu jedem der ${offen.length} Vorschläge seine Antwort wieder (Typ und Ort, T.ortVon(v.objekt))`, offen.every((v) => z.erledigt.filter((e) => PB.gehoertZu(v, e)).length === 1));
+  // Die Nummer auf der Karte steht bei T.ortVon(v.objekt) – in der Fläche,
+  // auch beim Weg (vorher lag die Mitte der Ecken beim L-Weg daneben).
+  const imRing = (p, ring) => { let drin = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) drin = !drin; } return drin; };
+  const lWeg = { typ: "weg", art: "flaeche", coords: [P(0, 0), P(9, 0), P(9, 8), P(8, 8), P(8, 1), P(0, 1), P(0, 0)], herkunft: { quelle: "luftbild" } };
+  pruefe("… jede Nummer steht in ihrer Fläche (T.ortVon(v.objekt)) – auch beim L-förmigen Weg, dessen Mitte der Ecken daneben liegt", offen.every((v) => imRing(FV.ortVon(v.objekt), v.objekt.coords) && gleich(FV.ortVon(v.objekt), v.ort)) && imRing(FV.ortVon(lWeg), lWeg.coords) && !imRing(V.ortVon(lWeg), lWeg.coords));
+  // „Restfläche als Rasen“: Der Rest-Rasen ist keine Änderung von Hand im
+  // Sinne von handAenderungen (pruefung.js lässt ihn aus) – der Einbau (C8)
+  // ruft darum entfallenDurch eigens mit ihm auf.
+  const rest = { id: "rest", typ: "rasen", art: "flaeche", rest: true, multi: [[ringLL(-5, -5, 50, 40)]] };
+  const nachRest = FV.entfallenDurch(offen, [rest]);
+  pruefe("… „Restfläche als Rasen“ (entfallenDurch mit dem neuen Rest-Rasen): alle Rasen-Vorschläge entfallen, Befestigtes und Pool bleiben", nachRest.every((v) => v.objekt.typ !== "rasen") && nachRest.length === offen.filter((v) => v.objekt.typ !== "rasen").length);
+});
+
+await teil("Teil 10c (Gebäude des Plans, Stand je Ring)", async () => {
+  // Gebäude des Plans (Länge und Breite) zählen beim Zauberstab – vorher
+  // still übergangen (Prüfung: Tipp mit Typ Rasen mitten im gezeichneten
+  // Gartenhaus ging durch, nur mit dem Hinweis „hoch“).
+  const e = L.eingabe("familie", {}, { rand: 3 });
+  const gh = e.szene.zuUtm;
+  const ringGh = [[3, 3], [6, 3], [6, 6], [3, 6], [3, 3]].map((p) => gh(p));
+  const plan = [
+    { id: "gh", typ: "gartenhaus", art: "flaeche", coords: ringGh.map(M.nachLngLat) },
+    { id: "r", typ: "rasen", art: "flaeche", coords: ringLL(0, 0, 5, 5) },
+    { id: "b", typ: "baum", art: "kreis", center: P(1, 1), radius: 2 },
+  ];
+  const ringe = FV.gebaeudeAusPlan(plan);
+  pruefe("gebaeudeAusPlan: nur die Gebäude des Plans (Gruppe „Bebaut“), in UTM – auf 1 mm wie gezeichnet", ringe.length === 1 && ringe[0].every((p, i) => Math.hypot(p[0] - ringGh[i][0], p[1] - ringGh[i][1]) < 0.001), `${ringe.length} Ring(e)`);
+  const r = A.analyseRaster(e.bild, { gitter: e.gitter, grundstueck: e.grundstueck, gebaeude: [...e.gebaeude, ...ringe] });
+  const v = FV.vorpruefeTipp(r, gh([4.5, 4.5]), "rasen");
+  const z = Z.zauberstab(r, gh([4.5, 4.5]), { typ: "rasen", grundstueck: e.grundstueck, gebaeude: [...e.gebaeude, ...ringe] });
+  pruefe("… Tipp mit Typ Rasen mitten im von Hand gezeichneten Gartenhaus: „Hier steht ein Gebäude …“ (vorpruefeTipp und Zauberstab)", !v.geht && v.grund === "gebaeude" && !z.geht && z.grund === "gebaeude" && FV.tippText(v.grund) === FV.LEISTE.zGebaeude, JSON.stringify(v));
+  // Das Flugdatum je Ring (wie bei den Vorschlägen): Ein Zauberstab-Objekt
+  // in der Nachbarkachel trägt deren Flugdatum (vorher das eine Datum, das
+  // der Editor mitgab).
+  const flug2 = { datum: STAND, kacheln: [{ kachel: "450_5744", datum: WINTER }, { kachel: "451_5744", datum: STAND }] };
+  const form = { ringe: [ringUtm(-10, 0, -2, 6), ringUtm(2, 0, 10, 6)], flaeche: 96, geteilt: true };
+  const obj = FV.zauberstabObjekte(form, "terrasse", flug2);
+  pruefe("zauberstabObjekte mit dem Flug: je Ring das Flugdatum der Kachel unter seinem Innenpunkt (westlich von Ost 451000 Winter, östlich Sommer) – die alte Form mit einem Datum geht weiter", obj.length === 2 && obj[0].herkunft.stand === WINTER && obj[1].herkunft.stand === STAND && FV.zauberstabObjekte(form, "terrasse", STAND).every((o) => o.herkunft.stand === STAND) && FV.zauberstabObjekte(form, "terrasse", null).every((o) => gleich(o.herkunft, { quelle: "luftbild" })), JSON.stringify(obj.map((o) => o.herkunft)));
+});
+
+await teil("Teil 10d (Runde 1 und gerechte Verteilung)", async () => {
+  // Ein Rasen unter rasenMin (4 m²) kommt nie in Runde 1 (Prüfung: im
+  // Nachbau ein Teil von 1,5 m² mit Sicherheit 1).
+  const winzig = FV.ordne([kandidat("rasen", 0, 0, 1.5, 1, { sicherheit: 1 }), kandidat("rasen", 10, 0, 14, 2, { sicherheit: 1 })]);
+  pruefe("Runde 1 nur für Rasen ab 4 m²: 1,5 m² mit Sicherheit 1 bleibt einzeln, 8 m² kommt in Runde 1", FV.runde(winzig.find((v) => M.objektFlaeche(v.objekt) < 4)) === 2 && FV.runde(winzig.find((v) => M.objektFlaeche(v.objekt) >= 4)) === 1);
+  // 59 sichere Rasen-Teile und 100 Terrassen: Nach Runde 1 (10 Rasen) teilen
+  // sich die Familien die übrigen 50 Plätze (vorher: 59 Rasen und 1 Terrasse).
+  const viele = [
+    ...bis(1, 59).map((i) => kandidat("rasen", i * 10, 0, i * 10 + 8, 8, { sicherheit: 1 })),
+    ...bis(1, 100).map((i) => kandidat("terrasse", i * 10, 50, i * 10 + 3, 53, { sicherheit: 0.63 })),
+  ];
+  const o = FV.ordne(viele);
+  const zahl = (typ) => o.filter((v) => v.objekt.typ === typ).length;
+  pruefe("Gerecht verteilt: 59 Rasen-Teile (Sicherheit 1) und 100 Terrassen (0,63) → 60 Vorschläge: Runde 1 zehn Rasen, die übrigen 50 Plätze halb und halb", o.length === 60 && o.filter((v) => FV.runde(v) === 1).length === 10 && zahl("terrasse") >= 25 && zahl("rasen") >= 25, `${zahl("rasen")} Rasen, ${zahl("terrasse")} Terrassen`);
+  const wenige = FV.ordne([...viele.slice(0, 20), ...viele.slice(59, 70)]);
+  pruefe("… passen alle, bleiben alle (31 Kandidaten → 31 Vorschläge)", wenige.length === 31);
 });
 
 // -------------------------------------------------------------------------

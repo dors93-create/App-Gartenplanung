@@ -28,8 +28,13 @@
 //   vorpruefeTipp,   für den Zauberstab: Darf hier getippt werden? Was liegt
 //   maskeDarueber,   im Plan schon darüber? Was kommt nach „Übernehmen“ in
 //   zauberstabObjekte  den Plan?
+//   gebaeudeAusPlan  die Gebäude des Plans als Ringe in UTM (für den
+//                    Zauberstab ohne Kataster)
+//   ortVon           wo ein Vorschlag steht (sein Innenpunkt) – wie in
+//                    Teil A, mit LADUNG_MAX und OFFEN_MAX
 //   Texte            titel, begruendung, standAngabe, status, KNOEPFE,
-//                    LEISTE, bilanzZeile, LAENGSTE_TEXTE (Abschnitt 8)
+//                    LEISTE, zauberstabHinweis, bilanzZeile, LAENGSTE_TEXTE
+//                    (Abschnitt 8)
 //
 // Die Entscheidungen der Nutzerin (verbindlich, Bauplan 1.1) stehen als
 // Werte in STANDARD:
@@ -72,12 +77,13 @@ import {
   polygonFlaeche,
   teilstuecke,
 } from "./messen.js";
-import { TYPEN, istBekannterTyp, rangVon, typNameVon } from "./typen.js";
+import { TYPEN, istBekannterTyp, rangVon, typNameVon, gruppeVon } from "./typen.js";
 import { leseDatum, istSommer } from "./luftbild.js";
 import * as V from "./vorschlaege.js";
 import { innenpunkt, streifenMasse, fuelleRinge, STANDARD as UMRISS_STANDARD } from "./umriss.js";
 import { pruefeTipp, STANDARD as ZAUBERSTAB_STANDARD } from "./zauberstab.js";
-import { MAX_BILDPUNKTE, BILDPUNKT_M, RAND_M, kachelVon } from "./analysebild.js";
+import { MAX_BILDPUNKTE, BILDPUNKT_M, RAND_M, kachelVon, kachelnImKasten, jahreszeitVon, utmRingeAus } from "./analysebild.js";
+import { STANDARD as FLAECHEN_STANDARD } from "./flaechen.js";
 
 // -------------------------------------------------------------------------
 // 1. Einstellungen
@@ -122,6 +128,12 @@ export const STANDARD = Object.freeze({
 // Wie Teil B in der Prüf-Karte heißt (Statuszeile, Hinweise).
 export const TEIL_NAME = "Rasen und Wege";
 
+// Dieselben Namen wie in vorschlaege.js (Festlegung D – die Prüfung aus
+// Schritt 2 nimmt sie: vorschlagkarte.js LADUNG_MAX und OFFEN_MAX). NEU nach
+// der Prüfung: Sie fehlten hier.
+export const LADUNG_MAX = STANDARD.ladungMax;
+export const OFFEN_MAX = STANDARD.offenMax;
+
 // Die Typen, die Teil B vorschlägt – und ihre „Familie“: Eine Antwort gilt
 // für die ganze Familie. (Wurde eine Terrasse verworfen und findet die
 // nächste Suche an derselben Stelle einen Weg, ist das keine neue Frage.)
@@ -137,7 +149,8 @@ const BEFESTIGT = ["terrasse", "weg", "stellplatz"];
 //                  sagt es so)
 //   ohne-infrarot  ohne Infrarotbild gerechnet (es fehlte oder lag nicht
 //                  genau über dem Farbbild)
-//   gemischt       das Luftbild stammt aus zwei Flügen (Kachelgrenze)
+//   gemischt       die Fläche reicht über Luftbild-Kacheln aus Flügen
+//                  verschiedener Jahreszeit (Kachelgrenze)
 //   schatten       zu einem guten Teil im Schatten
 //   kies           hell und körnig wie Kies
 //   unter-baum     ein Teil liegt unter Baumkronen (dort angenommen)
@@ -180,6 +193,12 @@ const istPunkt = (p) => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0
 const istDatum = (t) => typeof t === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t) && leseDatum(t) !== null;
 // Ein Sommerbild (Mai bis September, mit Laub – wie in luftbild.js)?
 const istSommerDatum = (t) => istDatum(t) && istSommer(leseDatum(t));
+// Ein Winterbild im Wortsinn (November bis März – ohne Laub, wie die
+// Luftbild-Zeile „ohne Laub“ sagt)? April und Oktober sind weder Sommer
+// noch Winter: Die Zeile sagt dann nichts zum Laub, und die Texte sagen
+// nicht „Winterbild“ (NEU nach der Prüfung). Das Merkmal „winterbild“ (nicht
+// in Runde 1) bekommt ein Rasen trotzdem: Es heißt „kein Sommerbild“.
+const istWinterDatum = (t) => istDatum(t) && !istSommerDatum(t) && (leseDatum(t).monat >= 11 || leseDatum(t).monat <= 3);
 // Runden auf einen Schritt (0,5 m, 0,1 m …) – ohne Rechenreste.
 const aufSchritt = (v, schritt) => Math.round(Math.round(v / schritt + 1e-9) * schritt * 1e6) / 1e6;
 // Nur die bekannten Wörter einer Liste – in der festen Reihenfolge der
@@ -257,9 +276,24 @@ function innenpunktLngLat(coords) {
   return p ? utmNachLngLat(p) : [coords[0][0], coords[0][1]];
 }
 
-// Der Ort eines Objekts von Teil B (für „erledigt“ und zum Vergleichen):
-// sein Innenpunkt.
-const ortVon = (v) => (istPunkt(v.ort) ? [v.ort[0], v.ort[1]] : innenpunktLngLat(v.objekt.coords));
+// ortVon(objekt) → [lng, lat] oder null – wo ein Objekt von Teil B steht:
+// sein INNENPUNKT (ein Punkt in der Fläche, möglichst weit vom Rand). Dort
+// steht die Nummer auf der Karte, und so merkt sich „erledigt“ die Antwort.
+// Dieselbe Form wie ortVon in vorschlaege.js (es nimmt das Objekt, nicht den
+// Vorschlag) – so kann die Prüfung aus Schritt 2 (pruefung.js, editor.js)
+// beide Teile mit T.ortVon(v.objekt) fragen. NEU nach der Prüfung: Dort
+// stand vorher die Mitte der Ecken (ortVon aus Teil A) – bei einem L-Weg
+// neben der Fläche, und nach „Rückgängig“ fand pruefung.js die Antwort
+// nicht wieder (der Eintrag trug den Innenpunkt). Jetzt rechnen ordne,
+// erledige und die Prüfung mit derselben Funktion.
+// Für etwas anderes als eine Fläche (kommt in Teil B nicht vor): wie
+// ortVon in vorschlaege.js.
+export function ortVon(objekt) {
+  if (!objekt || typeof objekt !== "object") return null;
+  if (objekt.art !== "flaeche") return V.ortVon(objekt);
+  const coords = geschlossenerRing(objekt.coords);
+  return coords ? innenpunktLngLat(coords) : null;
+}
 
 // Das Flugdatum an einem Punkt [ost, nord]: das der Luftbild-Kachel, in
 // der er liegt (flug.kacheln) – sonst das Flugdatum unter der Mitte des
@@ -271,6 +305,34 @@ function flugdatumBei(flug, punkt) {
     if (k) return istDatum(k.datum) ? k.datum : null;
   }
   return istDatum(f.datum) ? f.datum : null;
+}
+
+// ueberZweiFluege(flug, ring) → true/false: Reicht die Fläche (Ring in UTM)
+// über Luftbild-Kacheln, deren Flugdaten aus verschiedenen Jahreszeiten
+// stammen (Sommer – Mai bis September – und sonst)? Gezählt werden nur
+// bekannte Daten (flug.kacheln). Ohne Angaben je Kachel gilt, was der Flug
+// im Ganzen sagt (flug.einheitlich false → ja).
+function ueberZweiFluege(flug, ring) {
+  if (!flug) return false;
+  const kacheln = liste(flug.kacheln);
+  if (!kacheln.length) return flug.einheitlich === false;
+  let w = Infinity, s = Infinity, o = -Infinity, n = -Infinity;
+  for (const p of liste(ring)) {
+    if (!istPunkt(p)) continue;
+    if (p[0] < w) w = p[0];
+    if (p[0] > o) o = p[0];
+    if (p[1] < s) s = p[1];
+    if (p[1] > n) n = p[1];
+  }
+  if (!Number.isFinite(w)) return false;
+  const beruehrt = new Set(kachelnImKasten([w, s, o, n]));
+  const zeiten = new Set();
+  for (const k of kacheln) {
+    if (!k || !beruehrt.has(k.kachel)) continue;
+    const z = jahreszeitVon(k.datum);
+    if (z !== "unbekannt") zeiten.add(z);
+  }
+  return zeiten.size > 1;
 }
 
 // -------------------------------------------------------------------------
@@ -294,10 +356,12 @@ function flugdatumBei(flug, punkt) {
 //                Hilfe aus messen.js)
 // Regeln (Bauplan 2.5 und die Entscheidungen der Nutzerin):
 //   - Rasen: Merkmal „winterbild“, wenn sein Flugdatum kein Sommerbild ist
-//     oder unbekannt; „ohne-infrarot“ ohne Infrarot; „gemischt“, wenn das
-//     Luftbild aus zwei Flügen stammt (flug.einheitlich false). Mit einem
-//     davon: Sicherheit höchstens 0,55 (Festlegung F) – er ist einzeln zu
-//     prüfen.
+//     oder unbekannt; „ohne-infrarot“ ohne Infrarot; „gemischt“, wenn SEINE
+//     Fläche über Luftbild-Kacheln aus Flügen verschiedener Jahreszeit
+//     reicht (siehe ueberZweiFluege – NEU nach der Prüfung: vorher bekam
+//     jeder Rasen „gemischt“, sobald irgendwo im Ausschnitt, auch nur im
+//     Rand, ein anderer Flug lag). Mit einem davon: Sicherheit höchstens
+//     0,55 (Festlegung F) – er ist einzeln zu prüfen.
 //   - Pool: „ohne-infrarot“ ohne Infrarot (die Begründung sagt sonst
 //     „ohne Infrarot – vermutlich Wasser“, und das wäre nicht geprüft).
 //   - Bei „kaum Grün“ (Hinweis „kaum-gruen“) keine Terrassen, Wege und
@@ -317,7 +381,6 @@ export function ausFlaechen(ergebnis, optionen) {
   const e = ergebnis || {};
   const hinweise = liste(e.hinweise);
   const mitIR = typeof mitInfrarot === "boolean" ? mitInfrarot : !hinweise.includes("ohne-infrarot");
-  const gemischt = !!flug && flug.einheitlich === false;
   const kaumGruen = hinweise.includes("kaum-gruen");
   const kandidaten = [];
 
@@ -329,12 +392,13 @@ export function ausFlaechen(ergebnis, optionen) {
     const datum = flugdatumBei(flug, innen);
     const herkunft = { quelle: "luftbild" };
     if (datum) herkunft.stand = datum;
+    const objekt = { typ: f.typ, art: "flaeche", coords, herkunft };
     kandidaten.push({
       quelle: "luftbild",
       sicherheit,
       merkmale: nurBekannte(merkmale, MERKMALE_JE_TYP[f.typ]),
-      objekt: { typ: f.typ, art: "flaeche", coords, herkunft },
-      ort: istPunkt(innen) ? nachLngLat(innen) : innenpunktLngLat(coords),
+      objekt,
+      ort: ortVon(objekt),
     });
   };
 
@@ -344,7 +408,7 @@ export function ausFlaechen(ergebnis, optionen) {
     const merkmale = [...liste(f.merkmale)];
     if (!istSommerDatum(flugdatumBei(flug, innen))) merkmale.push("winterbild");
     if (!mitIR) merkmale.push("ohne-infrarot");
-    if (gemischt) merkmale.push("gemischt");
+    if (ueberZweiFluege(flug, f.ring)) merkmale.push("gemischt");
     let sicherheit = sicherheitVon(f.sicherheit);
     if (EINZELN.some((m) => merkmale.includes(m))) sicherheit = Math.min(sicherheit, E.einzelnHoechstens);
     neu(f, merkmale, sicherheit);
@@ -475,7 +539,12 @@ function schonErledigt(objekt, erledigt) {
 //   2. alle anderen: die sichersten zuerst, bei gleicher Sicherheit die
 //      größeren.
 // Bei Gleichstand bleibt die gelieferte Reihenfolge. Höchstens offenMax
-// (60) Vorschläge – die ersten. Die Eingaben bleiben unverändert.
+// (60) Vorschläge. Sind es mehr, werden die Plätze nach Runde 1 GERECHT
+// über die Familien verteilt (Rasen · Terrasse, Weg, Stellplatz · Pool –
+// abwechselnd je die sicherste, siehe gerechtVerteilt; NEU nach der
+// Prüfung: vorher nahmen die Rasen-Teile mit Sicherheit bis 1 alle Plätze,
+// und Terrassen, Wege und Pools kamen nie zum Zug). Die Eingaben bleiben
+// unverändert.
 export function ordne(kandidaten, optionen) {
   const { objekte = [], erledigt = [], einstellungen } = optionen || {};
   const E = { ...STANDARD, ...(einstellungen || {}) };
@@ -493,7 +562,9 @@ export function ordne(kandidaten, optionen) {
       sicherheit,
       merkmale,
       objekt,
-      ort: istPunkt(k.ort) ? [k.ort[0], k.ort[1]] : innenpunktLngLat(objekt.coords),
+      // Der Ort ist immer ortVon(objekt) – so finden erledige und die
+      // Prüfung ihn genau wieder (siehe ortVon).
+      ort: ortVon(objekt),
       flaeche: objektFlaeche(objekt),
       nr,
     };
@@ -503,7 +574,7 @@ export function ordne(kandidaten, optionen) {
   });
   const folge = (a, b) => b.sicherheit - a.sicherheit || b.flaeche - a.flaeche || a.nr - b.nr;
   const runde1 = uebrig.filter((k) => kommtInRunde1(k, E)).sort(folge).slice(0, E.ladungMax);
-  const rest = uebrig.filter((k) => !runde1.includes(k)).sort(folge);
+  const rest = gerechtVerteilt(uebrig.filter((k) => !runde1.includes(k)).sort(folge), E.offenMax - runde1.length).sort(folge);
   const vergeben = new Set();
   return [...runde1, ...rest].slice(0, E.offenMax).map((k, i) => ({
     id: neueId(vergeben),
@@ -516,6 +587,27 @@ export function ordne(kandidaten, optionen) {
   }));
 }
 
+// gerechtVerteilt(kandidaten, platz) → höchstens „platz“ Kandidaten
+// kandidaten: nach Sicherheit geordnet. Passen alle, bleiben alle. Sonst
+// reihum je Familie (in der Folge ihrer sichersten) der nächste – bis die
+// Plätze voll sind; hat eine Familie keine mehr, teilen sich die anderen
+// den Rest.
+function gerechtVerteilt(kandidaten, platz) {
+  if (kandidaten.length <= platz) return kandidaten.slice();
+  const schlangen = new Map();
+  for (const k of kandidaten) {
+    const f = FAMILIE[k.objekt.typ];
+    if (!schlangen.has(f)) schlangen.set(f, []);
+    schlangen.get(f).push(k);
+  }
+  const reihen = [...schlangen.values()];
+  const gewaehlt = [];
+  while (gewaehlt.length < platz && reihen.some((r) => r.length)) {
+    for (const r of reihen) if (r.length && gewaehlt.length < platz) gewaehlt.push(r.shift());
+  }
+  return gewaehlt;
+}
+
 // -------------------------------------------------------------------------
 // 6. Runden und Ladungen
 // -------------------------------------------------------------------------
@@ -523,10 +615,14 @@ export function ordne(kandidaten, optionen) {
 // Rasen (F1) – mindestens sicherAbRasen sicher und ohne die Merkmale, die
 // ihn einzeln halten (EINZELN). Terrassen, Wege, Stellplätze und Pools nie:
 // Das ist eine feste Regel nach Typ (F2), sie hängt an keinem Merkmal.
+// NEU nach der Prüfung: und mindestens rasenMin (4 m²) groß – kleiner lohnt
+// die Prüfung nicht; flaechen.js schlägt so kleine Teile ohnehin nicht mehr
+// allein vor (doppelte Sicherung).
 function kommtInRunde1(v, E = STANDARD) {
   if (!E.alleUebernehmenRasen) return false;
   if (!v || !v.objekt || v.objekt.typ !== "rasen") return false;
   if (EINZELN.some((m) => liste(v.merkmale).includes(m))) return false;
+  if (!(objektFlaeche(v.objekt) >= FLAECHEN_STANDARD.rasenMin)) return false;
   return sicherheitVon(v.sicherheit) >= E.sicherAbRasen;
 }
 
@@ -587,7 +683,9 @@ export function neuerZustand(flugdatum) {
 }
 
 // Eine Antwort merken: Der Vorschlag „id“ verschwindet aus „offen“ und
-// steht mit Typ, Ort (sein Innenpunkt), Antwort und Stand unter „erledigt“.
+// steht mit Typ, Ort (ortVon(v.objekt), sein Innenpunkt – derselbe Punkt,
+// mit dem die Prüfung ihn wiederfindet), Antwort und Stand unter
+// „erledigt“.
 // Der Stand kommt NUR aus der Herkunft des Vorschlags (dem Flugdatum) – kein
 // Ersatz (anders als in Teil A gibt es hier kein Datum der ganzen Suche,
 // das an seine Stelle träte). Rückgabe: der neue Zustand (der alte bleibt
@@ -602,7 +700,7 @@ export function erledige(zustand, id, antwort) {
   const offen = liste(z.offen);
   const v = offen.find((x) => x && x.id === id && istFlaechenObjektB(x.objekt));
   if (!v) return zustand;
-  const eintrag = { typ: v.objekt.typ, ort: ortVon(v), antwort };
+  const eintrag = { typ: v.objekt.typ, ort: ortVon(v.objekt), antwort };
   const stand = v.objekt.herkunft && v.objekt.herkunft.stand;
   if (istDatum(stand)) eintrag.stand = stand;
   return {
@@ -656,9 +754,10 @@ function pruefeFlaechenTyp(typ, wer) {
 // hat – und bei einem zu großen Ausschnitt (nur ein Schutz). Die Höhe am
 // Tipp lehnt NIE ab (Ergebnis der Bauplan-Prüfung: im Höhenmodell stand dort
 // oft ein Auto oder ein Zelt). Bei Rasen und Beet gibt sie nur den weichen
-// Hinweis „hoch“: Am Tipp stand beim Höhenflug etwas über 0,5 m Hohes
-// (Median in 1 m Umkreis – zauberstab.js, hinweisHoehe). hoehe: dieser
-// Median (m, NaN = unbekannt).
+// Hinweis „hoch“: Laut Höhenmodell steht am Tipp etwas über 0,5 m hoch
+// (zauberstab.js, hinweisHoehe). hoehe: die Höhe am Tipp – das Größere aus
+// dem Median in 1 m Umkreis und der Höhe des getippten Bildpunkts (so zählt
+// auch ein kleiner Strauch oder Tisch genau am Tipp; m, NaN = unbekannt).
 // raster: aus analyseRaster (null, solange das Luftbild noch fehlt – dann
 // „keine-daten“); tipp: [ost, nord] in UTM; typ: der gewählte Flächen-Typ.
 export function vorpruefeTipp(raster, tipp, typ) {
@@ -693,25 +792,45 @@ export function maskeDarueber(raster, objekte, typ) {
   return maske;
 }
 
-// zauberstabObjekte(form, typ, flugdatum) → [Objekt]
+// zauberstabObjekte(form, typ, flug) → [Objekt]
 // Was „Übernehmen“ in den Plan legt: je Ring der Form (zauberstab.js,
 // form(i): { ringe: [Ring in UTM], … }) eine Fläche
 //   { typ, art: "flaeche", coords: [[lng, lat], …],
 //     herkunft: { quelle: "luftbild", stand: Flugdatum } }
-// – ohne Kennung (die gibt der Editor). „stand“ nur mit gültigem
-// Flugdatum (nie das Datum der Höhen). Ringe ohne drei verschiedene Ecken
-// fallen weg.
-export function zauberstabObjekte(form, typ, flugdatum, { nachLngLat = utmNachLngLat } = {}) {
+// – ohne Kennung (die gibt der Editor). flug: wie ladeAnalysebild ihn
+// liefert ({ datum, kacheln }) – das Flugdatum eines Rings ist das der
+// Luftbild-Kachel unter seinem Innenpunkt, genau wie bei den Vorschlägen
+// (ausFlaechen). NEU nach der Prüfung: vorher ein Datum für alle Ringe –
+// dieselbe Fläche trug dann aus dem Zauberstab einen anderen Stand als als
+// Vorschlag. (Die alte Form mit einem einzelnen Datum „JJJJ-MM-TT“ geht
+// weiter.) „stand“ nur mit gültigem Flugdatum (nie das Datum der Höhen).
+// Ringe ohne drei verschiedene Ecken fallen weg.
+export function zauberstabObjekte(form, typ, flug, { nachLngLat = utmNachLngLat } = {}) {
   pruefeFlaechenTyp(typ, "zauberstabObjekte");
   const objekte = [];
   for (const ring of liste(form && form.ringe)) {
     const coords = ringNachLngLat(ring, nachLngLat);
     if (!coords) continue;
+    const datum = typeof flug === "string" || flug === null || flug === undefined ? flug : flugdatumBei(flug, innenpunkt(ring));
     const herkunft = { quelle: "luftbild" };
-    if (istDatum(flugdatum)) herkunft.stand = flugdatum;
+    if (istDatum(datum)) herkunft.stand = datum;
     objekte.push({ typ, art: "flaeche", coords, herkunft });
   }
   return objekte;
+}
+
+// gebaeudeAusPlan(objekte) → [Ring in UTM]
+// Die Gebäude des Plans (alle Flächen der Gruppe „Bebaut“: Haus,
+// Gartenhaus, Gewächshaus, Carport, Garage, Überdachung) als Ringe in UTM –
+// für analyseRaster und den Zauberstab, wenn die Sitzung keine Gebäude des
+// Katasters kennt (Zauberstab ohne „Automatisch erfassen“), und dazu, wenn
+// von Hand weitere gezeichnet sind (C9: die Gebäude des Katasters UND die
+// des Plans). NEU nach der Prüfung: Ohne diese Hilfe wurden Objekte des
+// Plans (Länge und Breite) still übergangen – ein Tipp mit Typ Rasen mitten
+// in einem gezeichneten Gartenhaus ging durch.
+export function gebaeudeAusPlan(objekte) {
+  const gebaeude = liste(objekte).filter((o) => o && o.art === "flaeche" && istBekannterTyp(o.typ) && gruppeVon(o) === "bebaut");
+  return utmRingeAus(gebaeude);
 }
 
 // -------------------------------------------------------------------------
@@ -800,7 +919,10 @@ export function standAngabe(v) {
 export function begruendung(v) {
   if (!v || !istFlaechenObjektB(v.objekt)) return "";
   const o = v.objekt;
-  const m = nurBekannte(v.merkmale, MERKMALE_JE_TYP[o.typ]);
+  // („winterbild“ bei einem Flugdatum im Sommer widerspräche sich – das
+  // liefert ausFlaechen nie; dann zählt das Merkmal nicht.)
+  const sommerStand = !!o.herkunft && istSommerDatum(o.herkunft.stand);
+  const m = nurBekannte(v.merkmale, MERKMALE_JE_TYP[o.typ]).filter((w) => !(w === "winterbild" && sommerStand));
   const erstes = BEGRUENDUNG_FOLGE.find((w) => m.includes(w));
   const amHaus = m.includes("am-haus") ? ", am Haus" : "";
   const anGrenze = m.includes("an-grenze") ? ", an der Grenze" : "";
@@ -812,10 +934,12 @@ export function begruendung(v) {
           return "Grün im Farbbild und flach – ohne Infrarot, bitte genau prüfen.";
         case "winterbild":
           // Kein Sommerbild – oder das Flugdatum ist unbekannt (dann fehlt der
-          // Stand, und „Winterbild“ wäre nicht ehrlich).
-          return o.herkunft && istDatum(o.herkunft.stand)
+          // Stand, und „Winterbild“ wäre nicht ehrlich). Im April und Oktober
+          // ist es auch kein Winterbild (siehe istWinterDatum).
+          if (!(o.herkunft && istDatum(o.herkunft.stand))) return "Grün und flach – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen.";
+          return istWinterDatum(o.herkunft.stand)
             ? "Im Winterbild schwächer grün – Rand und Fläche bitte prüfen."
-            : "Grün und flach – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen.";
+            : "Nicht aus dem Sommer – schwächer grün, Rand und Fläche bitte prüfen.";
         case "gemischt":
           return "Das Luftbild stammt hier aus zwei Flügen – bitte genau prüfen.";
         // „schatten“ und „unter-baum“ bestimmt flaechen.js für die ganze
@@ -864,7 +988,7 @@ export function begruendung(v) {
 export const etikett = V.etikett;
 
 // Die Statuszeile der Prüf-Karte (eine Zeile, Bauplan 2.5):
-//   status("start", { gesamt: 3 })              „Rasen und Wege: 3 Vorschläge – zählen erst nach „Stimmt““
+//   status("start", { gesamt: 3 })              „Rasen und Wege: 3 Vorschläge – zählen nach „Stimmt““
 //   status("nummer", { nummer: 1, gesamt: 3 })  „Rasen und Wege · 1 von 3“
 //   status("stimmt", { nummer: 2, gesamt: 3 })  „Übernommen · Rasen und Wege 2 von 3“
 // Passt die Zeile nicht (das misst die Prüf-Karte wie platzFuerLeiste), gibt
@@ -881,7 +1005,11 @@ export function status(art, zahlen, optionen) {
   if (art === "start") {
     const kopf = gesamt === 1 ? `${TEIL_NAME}: 1 Vorschlag` : `${TEIL_NAME}: ${gesamt} Vorschläge`;
     if (schmal) return kopf;
-    return gesamt === 1 ? `${kopf} – zählt erst nach „Stimmt“` : `${kopf} – zählen erst nach „Stimmt“`;
+    // (NEU nach der Prüfung: ohne „erst“ – so passt die Zeile am iPhone SE,
+    // 375 Bildpunkte, in eine Zeile wie in Teil A; gemessen in Chromium mit
+    // der Gestaltung aus Schritt 2. Nur am kleinsten Handy, 320 Bildpunkte,
+    // braucht es die kurze Form.)
+    return gesamt === 1 ? `${kopf} – zählt nach „Stimmt“` : `${kopf} – zählen nach „Stimmt“`;
   }
   if (!hatEigenes(STATUS_VORNE, art)) return `${TEIL_NAME} · ${nummer} von ${gesamt}`;
   return schmal ? `${STATUS_VORNE[art]} · ${nummer} von ${gesamt}` : `${STATUS_VORNE[art]} · ${TEIL_NAME} ${nummer} von ${gesamt}`;
@@ -901,23 +1029,46 @@ export const KNOEPFE = Object.freeze({
 
 // Die Zahlen in den Hinweisen – aus den Bausteinen, nie von Hand
 // abgeschrieben:
-//   GROESSTER_AUSSCHNITT_M2  so groß darf der Ausschnitt samt Rand sein
-//                            (400.000 Bildpunkte × 0,15 m × 0,15 m = 9.000 m²)
+//   GROESSTES_GRUNDSTUECK_M  so groß darf ein quadratisches Grundstück
+//                            etwa sein: Der Ausschnitt samt 15 m Rand je
+//                            Seite hat höchstens 400.000 Bildpunkte (0,15 m)
+//                            – √400.000 · 0,15 m − 2 · 15 m ≈ 65 m (auf 5 m
+//                            gerundet). (NEU nach der Prüfung: Vorher nannte
+//                            der Hinweis den Ausschnitt samt Rand in m² –
+//                            die Nutzerin kennt aber ihr Grundstück.)
 //   HINWEIS_HOEHE_M          ab dieser Höhe am Tipp der Hinweis „hoch“ (0,5 m)
-//   MAX_ECKEN                Ecken je Fläche (24)
-const GROESSTER_AUSSCHNITT_M2 = Math.round(MAX_BILDPUNKTE * BILDPUNKT_M * BILDPUNKT_M);
+const GROESSTES_GRUNDSTUECK_M = Math.round((Math.sqrt(MAX_BILDPUNKTE) * BILDPUNKT_M - 2 * RAND_M) / 5) * 5;
 const HINWEIS_HOEHE_M = ZAUBERSTAB_STANDARD.hinweisHoehe;
-const MAX_ECKEN = UMRISS_STANDARD.maxEcken;
 
 // Die Hinweise der Leiste (Bauplan 2.5). Wo eine Zahl oder ein Typ
-// vorkommt, ist es eine Funktion.
+// vorkommt, ist es eine Funktion. Wo derselbe Name in vorschlaege.js
+// steht, hat er dieselbe Form (Text oder Funktion mit denselben Angaben) –
+// so kann die Prüfung aus Schritt 2 beide Teile gleich behandeln (NEU nach
+// der Prüfung: offen, alleUebernommen, allesGeprueft fehlten; und
+// nichtsGefunden war hier ein Text, dort eine Funktion – darum heißt es
+// jetzt nichtsNeuesImLuftbild).
 export const LEISTE = Object.freeze({
   // Teil B wird gerechnet (nach Teil A).
   sucheRasen: "Suche Rasen und Wege im Luftbild …",
   // Teil B findet nichts, was nicht schon im Plan oder geprüft ist.
-  nichtsGefunden: "Rasen und Wege: nichts Neues im Luftbild gefunden.",
-  // Im Winterbild (oder ohne Flugdatum) kaum Grün: keine Wege und Plätze,
-  // Rasen nur einzeln. winter: Ist das Flugdatum bekannt (ein Winterbild)?
+  nichtsNeuesImLuftbild: "Rasen und Wege: nichts Neues im Luftbild gefunden.",
+  // Wie in Teil A: nach „Später“ und beim Öffnen eines Gartens mit offenen
+  // Vorschlägen von Teil B …
+  offen: (n) =>
+    n === 1
+      ? "Rasen und Wege: 1 Vorschlag ist noch offen – er zählt erst, wenn du ihn bestätigst."
+      : `Rasen und Wege: ${n} Vorschläge sind noch offen – sie zählen erst, wenn du sie bestätigst.`,
+  // … „Alle n übernehmen“ (in Teil B sind das immer Rasenflächen), und
+  // danach ist nichts mehr offen …
+  alleUebernommen: (n) =>
+    n === 1
+      ? "1 Rasenfläche übernommen – „Rückgängig“ nimmt sie zurück."
+      : `${n} Rasenflächen übernommen – „Rückgängig“ nimmt sie zurück.`,
+  // … und alles geprüft (geänderte zählen als übernommen, wie in Teil A).
+  allesGeprueft: (uebernommen, verworfen) => `Rasen und Wege geprüft: ${uebernommen} übernommen, ${verworfen} verworfen.`,
+  // Kaum Grün: keine Wege und Plätze, Rasen nur einzeln. winter: Ist es ein
+  // Winterbild (November bis März)? Sonst – April, Oktober oder ohne
+  // Flugdatum – „Im Luftbild …“.
   kaumGruen: (winter) =>
     winter
       ? "Im Winterbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln."
@@ -932,27 +1083,77 @@ export const LEISTE = Object.freeze({
   // Das Farbbild kam nicht (Teil A läuft normal weiter).
   nichtErreichbar: "Das Luftbild ist gerade nicht abrufbar – Rasen und Wege später über „Automatisch ergänzen“.",
   // Der Ausschnitt samt Rand hat mehr als 400.000 Bildpunkte.
-  zuGross: `Für so ein großes Grundstück sucht Grünriss keinen Rasen und keine Wege (Ausschnitt samt ${zahl(RAND_M)} m Rand höchstens ${ganzeZahl(GROESSTER_AUSSCHNITT_M2)} m²).`,
+  zuGross: `Für so ein großes Grundstück sucht Grünriss keinen Rasen und keine Wege (bis etwa ${GROESSTES_GRUNDSTUECK_M} × ${GROESSTES_GRUNDSTUECK_M} m).`,
   // Ohne Höhenmodell (Festlegung H: Kronen, Hecken, Autos und Dächer ließen
   // sich nicht vom Rasen trennen).
   ohneHoehen: "Ohne Höhenmodell sucht Grünriss keinen Rasen und keine Wege – später „Automatisch ergänzen“.",
-  // ---- Zauberstab ----
+  // ---- Zauberstab (die Vorschau einer Form: zauberstabHinweis) ----
   zStart: "Tippe in die Fläche – der Zauberstab fährt ihren Rand nach.",
   zLaedt: "Luftbild für den Zauberstab wird geladen …",
-  // Die Vorschau: typ ist der Schlüssel des Typs („rasen“), m2 die Fläche
-  // der gezeigten Form (gerundet wie im Titel).
-  zVorschau: (typ, m2) => `${typNameVon(typ)}, rund ${flaecheText(m2)} – „Kleiner“, „Größer“ oder „Übernehmen“.`,
-  zKeineGrenze: "Keinen klaren Rand gefunden – „Kleiner“ oder selbst zeichnen.",
-  zHoch: `Hier stand beim Höhenflug etwas über ${zahl(HINWEIS_HOEHE_M)} m Hohes – ein Strauch? Form bitte prüfen.`,
   zAusserhalb: "Tippe in dein Grundstück.",
   zGebaeude: "Hier steht ein Gebäude – für Gebäude einen Gebäude-Typ wählen.",
   // Wo das Luftbild keine Daten hat (durchsichtig) – NEU gegenüber dem
   // Bauplan: vorpruefeTipp kennt diesen Grund.
   zKeineDaten: "Hier hat das Luftbild keine Daten – bitte selbst zeichnen.",
+  // Die Flutung kam nicht über die kleinste Fläche hinaus (zauberstab.js,
+  // Grund „keine-flaeche“) – NEU nach der Prüfung: vorher zeigte die Leiste
+  // dann „rund 0,5 m²“ über einer leeren Form.
+  zKeineFlaeche: "Hier ließ sich keine Fläche umfahren – ein Stück daneben tippen.",
   zZuGross: "Für so ein großes Grundstück gibt es keinen Zauberstab.",
   zNichtErreichbar: "Das Luftbild ist gerade nicht abrufbar – bitte später noch einmal.",
-  zGeteilt: (n) => `In ${n} Flächen geteilt – je höchstens ${MAX_ECKEN} Ecken.`,
 });
+
+// zauberstabHinweis({ typ, form, stufe, stufen, grenzeGefunden, hinweis })
+//   → EIN Satz für die Leiste, während der Zauberstab eine Form zeigt
+//   typ             der gewählte Typ („rasen“)
+//   form            die gezeigte Form (zauberstab.js, form(i))
+//   stufe, stufen   welche Stufe gezeigt wird (0 …) und wie viele es gibt –
+//                   daraus folgt, ob „Kleiner“ und „Größer“ gehen. stufen
+//                   darf die Zahl sein oder gleich die Liste aus
+//                   zauberstab.js (erg.stufen) – beides gilt (sonst fiele
+//                   „Größer“ mit der Liste still weg).
+//   grenzeGefunden, hinweis   aus zauberstab.js („hoch“ oder null)
+// NEU nach der Prüfung: Vorher gab es je Fall einen eigenen Text; galten
+// mehrere zugleich (etwa unter einem Baum: Vorschau, „hoch“ und „geteilt“),
+// standen bis zu fünf Zeilen untereinander, und es war nicht festgelegt,
+// welcher gilt. Jetzt immer ein Satz – mit fester Vorrangregel:
+//   1. keine Form (leer oder unter 0,5 m²)  „Hier ließ sich keine Fläche
+//      umfahren – ein Stück daneben tippen.“
+//   2. etwas Hohes am Tipp (nur Rasen, Beet)  „Rasen, rund 120 m² – laut
+//      Höhenmodell steht hier etwas über 0,5 m hoch: Form bitte prüfen.“
+//   3. kein klarer Rand  „Rasen, rund 120 m² – kein klarer Rand: „Größer“
+//      oder selbst zeichnen.“ (nur die Knöpfe, die gerade gehen)
+//   4. geteilt  „Rasen, rund 926 m², in 7 Flächen geteilt, damit sie gut zu
+//      bearbeiten sind.“
+//   5. sonst  „Rasen, rund 120 m² – „Kleiner“, „Größer“ oder „Übernehmen“.“
+//      (nur die Knöpfe, die gerade gehen)
+// Das Maß wie im Titel eines Vorschlags: Flächen in m², ein Weg mit seiner
+// Länge („Weg, rund 17 m lang“ – vorher hier in m²).
+export function zauberstabHinweis({ typ, form, stufe = 0, stufen = 1, grenzeGefunden = true, hinweis = null } = {}) {
+  const ringe = liste(form && form.ringe);
+  const flaeche = Number(form && form.flaeche) || 0;
+  if (!ringe.length || !(flaeche >= ZAUBERSTAB_STANDARD.minFlaeche)) return LEISTE.zKeineFlaeche;
+  let mass;
+  if (typ === "weg") {
+    const laenge = ringe.reduce((summe, r) => summe + (streifenMasse(r).laenge || 0), 0);
+    mass = `rund ${laengeText(laenge)} lang`;
+  } else mass = `rund ${flaecheText(flaeche)}`;
+  const kopf = `${typNameVon(typ)}, ${mass}`;
+  // Wie viele Stufen? Eine Zahl – oder die Liste erg.stufen.
+  const zahlStufen = Array.isArray(stufen) ? stufen.length : Number(stufen) || 1;
+  const kleiner = stufe > 0, groesser = stufe < zahlStufen - 1;
+  // „A“, „B“ oder C – die Knöpfe in Anführungszeichen, „selbst zeichnen“
+  // ohne.
+  const auswahl = (teile) => (teile.length === 1 ? teile[0] : `${teile.slice(0, -1).join(", ")} oder ${teile[teile.length - 1]}`);
+  const knoepfe = (namen) => namen.filter(Boolean).map((n) => `„${n}“`);
+  if (hinweis === "hoch") return `${kopf} – laut Höhenmodell steht hier etwas über ${zahl(HINWEIS_HOEHE_M)} m hoch: Form bitte prüfen.`;
+  if (!grenzeGefunden) {
+    const k = knoepfe([kleiner && KNOEPFE.kleiner, groesser && KNOEPFE.groesser]);
+    return k.length ? `${kopf} – kein klarer Rand: ${auswahl([...k, "selbst zeichnen"])}.` : `${kopf} – kein klarer Rand, bitte prüfen oder selbst zeichnen.`;
+  }
+  if (ringe.length > 1) return `${kopf}, in ${ringe.length} Flächen geteilt, damit sie gut zu bearbeiten sind.`;
+  return `${kopf} – ${auswahl(knoepfe([kleiner && KNOEPFE.kleiner, groesser && KNOEPFE.groesser, KNOEPFE.uebernehmen]))}.`;
+}
 
 // Welcher Hinweis gehört in die Leiste, wenn der Zauberstab einen Tipp
 // ablehnt? grund: aus vorpruefeTipp oder zauberstab.js. Unbekannt: null.
@@ -960,6 +1161,7 @@ const TIPP_TEXTE = Object.freeze({
   ausserhalb: LEISTE.zAusserhalb,
   gebaeude: LEISTE.zGebaeude,
   "keine-daten": LEISTE.zKeineDaten,
+  "keine-flaeche": LEISTE.zKeineFlaeche,
   "zu-gross": LEISTE.zZuGross,
 });
 export const tippText = (grund) => (hatEigenes(TIPP_TEXTE, grund) ? TIPP_TEXTE[grund] : null);
@@ -981,9 +1183,9 @@ export function hinweisNachSuche({ hinweise = [], flug = null, zahl: anzahl = 0,
   if (h.includes("keine-hoehen")) return LEISTE.ohneHoehen;
   if (h.includes("kaum-gruen")) {
     const daten = [flug && flug.datum, ...liste(flug && flug.kacheln).map((k) => k && k.datum)].filter(istDatum);
-    return LEISTE.kaumGruen(daten.some((d) => !istSommerDatum(d)));
+    return LEISTE.kaumGruen(daten.some(istWinterDatum));
   }
-  if (!(anzahl > 0)) return LEISTE.nichtsGefunden;
+  if (!(anzahl > 0)) return LEISTE.nichtsNeuesImLuftbild;
   if (h.includes("ohne-infrarot")) return LEISTE.ohneInfrarot(!!decken && decken.grund === "kein-infrarot");
   return null;
 }
@@ -1007,6 +1209,37 @@ export const bilanzZeile = V.bilanzZeile;
 // größten Ausschnitts) und 1,5 m breit (die breiteste Zahl mit Komma); beim
 // Zauberstab bis 999 Teile. In der Flächenbilanz zählen beide Teile: bis
 // 200 + 60 = 260 offene Vorschläge.
+// Die Sätze von zauberstabHinweis mit den längsten Zahlen: Flächen bis
+// 9.000 m² (der größte Ausschnitt) und mit Komma (9,5 m²), Wege bis 9.999 m
+// lang, bis 999 Teile – je Flächen-Typ in jedem Fall der Vorrangregel und
+// mit jeder Lage der Stufe (Kleiner und Größer gehen, nur einer, keiner).
+function zauberstabBeispiele() {
+  const ring = (b, h) => [[0, 0], [b, 0], [b, h], [0, h], [0, 0]];
+  const formen = [
+    { ringe: [ring(100, 90)], flaeche: 9000 },
+    { ringe: [ring(3.8, 2.5)], flaeche: 9.5 },
+    { ringe: Array.from({ length: 999 }, () => ring(3, 3)), flaeche: 8991 },
+  ];
+  const wegFormen = [
+    { ringe: [ring(9999, 0.6)], flaeche: 5999.4 },
+    { ringe: [ring(9.5, 1.5)], flaeche: 14.25 },
+    { ringe: Array.from({ length: 999 }, () => ring(9, 1)), flaeche: 8991 },
+  ];
+  const lagen = [[1, 3], [0, 3], [2, 3], [0, 1]]; // [stufe, stufen]
+  const saetze = [];
+  for (const typ of FLAECHEN_TYPEN) {
+    for (const form of typ === "weg" ? wegFormen : formen) {
+      for (const [stufe, stufen] of lagen) {
+        for (const grenzeGefunden of [true, false]) {
+          // („hoch“ gibt es nur bei Rasen und Beet – siehe zauberstab.js)
+          for (const hinweis of ["rasen", "beet"].includes(typ) ? [null, "hoch"] : [null]) saetze.push(zauberstabHinweis({ typ, form, stufe, stufen, grenzeGefunden, hinweis }));
+        }
+      }
+    }
+  }
+  return saetze;
+}
+
 function baueLaengsteTexte() {
   const N = STANDARD.offenMax;
   const punkt = (x, y) => utmNachLngLat([400000 + x, 5750000 + y]);
@@ -1044,9 +1277,15 @@ function baueLaengsteTexte() {
 
   const vorne = Object.keys(STATUS_VORNE);
   return {
+    // Teil B (die Leiste ohne Werkzeug): nur seine Hinweise …
     leiste: einmal([
       LEISTE.sucheRasen,
-      LEISTE.nichtsGefunden,
+      LEISTE.nichtsNeuesImLuftbild,
+      LEISTE.offen(1),
+      LEISTE.offen(N),
+      LEISTE.alleUebernommen(1),
+      LEISTE.alleUebernommen(STANDARD.ladungMax),
+      LEISTE.allesGeprueft(N, N),
       LEISTE.kaumGruen(true),
       LEISTE.kaumGruen(false),
       LEISTE.ohneInfrarot(true),
@@ -1054,17 +1293,21 @@ function baueLaengsteTexte() {
       LEISTE.nichtErreichbar,
       LEISTE.zuGross,
       LEISTE.ohneHoehen,
+    ]),
+    // … der Zauberstab (seine Leiste hat andere Knöpfe): die festen Hinweise
+    // und jeder Satz von zauberstabHinweis mit den längsten Zahlen (NEU nach
+    // der Prüfung – vorher in „leiste“ gemischt und ohne die Fälle, in denen
+    // mehrere Meldungen zusammentreffen).
+    zauberstab: einmal([
       LEISTE.zStart,
       LEISTE.zLaedt,
-      ...FLAECHEN_TYPEN.flatMap((typ) => [LEISTE.zVorschau(typ, 9000), LEISTE.zVorschau(typ, 9.5)]),
-      LEISTE.zKeineGrenze,
-      LEISTE.zHoch,
       LEISTE.zAusserhalb,
       LEISTE.zGebaeude,
       LEISTE.zKeineDaten,
+      LEISTE.zKeineFlaeche,
       LEISTE.zZuGross,
       LEISTE.zNichtErreichbar,
-      LEISTE.zGeteilt(999),
+      ...zauberstabBeispiele(),
     ]),
     status: einmal([status("start", { gesamt: N }), status("start", { gesamt: 1 }), status("nummer", { nummer: N, gesamt: N }), ...vorne.map((art) => status(art, { nummer: N, gesamt: N }))]),
     statusSchmal: einmal([

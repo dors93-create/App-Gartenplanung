@@ -58,8 +58,7 @@ import {
   istEinfach,
   vereinfache,
 } from "./umriss.js";
-import { MAX_BILDPUNKTE } from "./analysebild.js";
-import { istSommer } from "./luftbild.js";
+import { MAX_BILDPUNKTE, utmRingeAus, jahreszeitVon } from "./analysebild.js";
 
 // -------------------------------------------------------------------------
 // 1. Einstellungen
@@ -221,12 +220,20 @@ export const STANDARD = Object.freeze({
   // (Entscheidungen aus der Bauplan-Prüfung).
   maxEcken: UMRISS_STANDARD.maxEcken,
   maxAenderung: UMRISS_STANDARD.maxAenderung,
-  // Nur ein Schutz gegen Ausreißer – die Grenze von 60 Vorschlägen je
-  // Garten setzt flaechenvorschlaege.js.
-  maxFunde: 200,
+  // Höchstens so viele Funde JE FAMILIE (Rasen · Terrasse, Weg, Stellplatz
+  // · Pool) – die größten; gerechnet wird nur so lange, bis sie da sind
+  // (die Formen der Größe nach). Ein Schutz gegen Ausreißer und lange
+  // Rechenzeit; die Grenze von 60 Vorschlägen je Garten setzt
+  // flaechenvorschlaege.js (dort gerecht über die Familien verteilt).
+  // NEU nach der Prüfung: vorher 200 für alle zusammen, nach Fläche – ein
+  // in viele Teile zerfallener Rasen verdrängte dann alle Terrassen und Wege.
+  maxFunde: 100,
   // Sicherheit (siehe Abschnitt 10): Bezugsweite des Grün-Abstands zur
-  // Schwelle, Schatten-Anteil, ab dem sie sinkt.
-  sicherheit: Object.freeze({ bezug: 0.15, etaGut: 0.6, schattenAnteil: 0.3 }),
+  // Schwelle, Schatten-Anteil, ab dem sie sinkt. (Den Zuschlag für eine
+  // klare Trennung gibt es, wenn die Schwelle aus zwei klaren Gruppen kam –
+  // Trennschärfe ab trennschaerfeMin, also nicht die feste. Vorher hieß das
+  // „ab 0,6“ – auch dann, wenn unter 0,75 schon die feste Schwelle galt.)
+  sicherheit: Object.freeze({ bezug: 0.15, schattenAnteil: 0.3 }),
 });
 
 // Klassen je Bildpunkt (nur innen). RANDBAND: knapp unter der Schwelle
@@ -243,14 +250,9 @@ export const GEBAEUDE_TYPEN = Object.freeze(["haus", "gartenhaus", "gewaechshaus
 
 // Die Jahreszeit eines Flugdatums („JJJJ-MM-TT“): "sommer" (Mai bis
 // September – mit Laub, wie istSommer in luftbild.js), "winter" (sonst) oder
-// "unbekannt" (kein gültiges Datum).
-export function jahreszeitVon(datum) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(datum || ""));
-  if (!m) return "unbekannt";
-  const d = { jahr: Number(m[1]), monat: Number(m[2]), tag: Number(m[3]) };
-  if (d.monat < 1 || d.monat > 12 || d.tag < 1 || d.tag > 31) return "unbekannt";
-  return istSommer(d) ? "sommer" : "winter";
-}
+// "unbekannt" (kein gültiges Datum). Sie steht in analysebild.js (dort
+// braucht sie auch flug.einheitlich) und wird hier weitergegeben.
+export { jahreszeitVon };
 
 // Einstellungen zusammenführen: einstellungen überschreibt einzelne Werte,
 // auch in den Gruppen (schwelle.ndvi, pool, …).
@@ -416,18 +418,10 @@ function kastenDesGrundstuecks(R) {
   return x1 < 0 ? null : [x0, y0, x1, y1];
 }
 
-// Ringe aus einer Liste: Ringe selbst oder Objekte mit „ring25832“ (wie in
-// analysebild.js).
-function ringeAus(liste) {
-  const ringe = [];
-  for (const x of Array.isArray(liste) ? liste : []) {
-    const ring = Array.isArray(x) ? x : x && Array.isArray(x.ring25832) ? x.ring25832 : null;
-    if (!ring) continue;
-    const p = ring.filter((q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]));
-    if (p.length >= 3) ringe.push(p);
-  }
-  return ringe;
-}
+// Ringe aus einer Liste: Ringe in UTM, Objekte mit „ring25832“ oder
+// Flächen des Plans (Länge und Breite) – dieselbe Hilfe wie in
+// analysebild.js (utmRingeAus).
+const ringeAus = utmRingeAus;
 
 // -------------------------------------------------------------------------
 // 3. Die Schwelle je Garten
@@ -439,6 +433,11 @@ function ringeAus(liste) {
 // größten ist. trennschaerfe = diese Varianz / Gesamtvarianz (0 … 1): nahe 1
 // heißt zwei klar getrennte Gruppen. Gerechnet über ein Histogramm von
 // „von“ bis „bis“ (Werte außerhalb zählen zum ersten bzw. letzten Fach).
+// Liegt zwischen zwei Gruppen eine leere Lücke im Histogramm, ist die
+// Varianz zwischen den Gruppen über die ganze Lücke gleich: Dann gilt die
+// MITTE der Lücke (NEU nach der Prüfung – vorher das erste Fach, also der
+// obere Rand der unteren Gruppe: Die Hälfte des Pflasters galt dann nicht
+// mehr als befestigt).
 export function schwelleNachOtsu(werte, maske, { von = -0.3, bis = 0.8, faecher = 220 } = {}) {
   const hist = new Float64Array(faecher);
   const breite = (bis - von) / faecher;
@@ -454,7 +453,9 @@ export function schwelleNachOtsu(werte, maske, { von = -0.3, bis = 0.8, faecher 
   let summe = 0, summe2 = 0;
   for (let i = 0; i < faecher; i++) { summe += i * hist[i]; summe2 += i * i * hist[i]; }
   const mittel = summe / n, gesamt = summe2 / n - mittel * mittel;
-  let wB = 0, sB = 0, best = -1, idx = 0;
+  // Je Fach i: die Varianz zwischen den Gruppen „bis Fach i“ und „danach“.
+  const zwischenJe = new Float64Array(faecher).fill(-1);
+  let wB = 0, sB = 0, best = -1;
   for (let i = 0; i < faecher; i++) {
     wB += hist[i];
     if (!wB) continue;
@@ -463,10 +464,21 @@ export function schwelleNachOtsu(werte, maske, { von = -0.3, bis = 0.8, faecher 
     sB += i * hist[i];
     const mB = sB / wB, mF = (summe - sB) / wF;
     const zwischen = wB * wF * (mB - mF) * (mB - mF);
-    if (zwischen > best) { best = zwischen; idx = i; }
+    zwischenJe[i] = zwischen;
+    if (zwischen > best) best = zwischen;
   }
+  // Die Fächer mit (bis auf Rundungsreste) der größten Varianz: das erste
+  // und das letzte – die Schwelle liegt in der Mitte dazwischen.
+  let erstes = -1, letztes = -1;
+  for (let i = 0; i < faecher; i++) {
+    if (zwischenJe[i] >= best * (1 - 1e-9) && best > 0) {
+      if (erstes < 0) erstes = i;
+      letztes = i;
+    }
+  }
+  if (erstes < 0) erstes = letztes = 0;
   const trennschaerfe = gesamt > 0 ? best / (n * n) / gesamt : 0;
-  return { schwelle: von + (idx + 1) * breite, trennschaerfe, n };
+  return { schwelle: von + ((erstes + letztes) / 2 + 1) * breite, trennschaerfe, n };
 }
 
 // Zonen: Stammt das Luftbild aus zwei Flügen (an einer Kachelgrenze: im
@@ -475,16 +487,20 @@ export function schwelleNachOtsu(werte, maske, { von = -0.3, bis = 0.8, faecher 
 // Sommerrasens (0,37) und sähe aus wie Pflaster. NEU gegenüber dem Bauplan
 // (dort nur: Rasen einzeln prüfen): Dann gilt je Luftbild-Kachel eine eigene
 // Schwelle, mit der Jahreszeit ihres Flugdatums.
-// flug: wie ladeAnalysebild es liefert ({ kacheln: [{ kachel, datum }],
-// einheitlich }). Rückgabe: { zone: Uint8Array (je Bildpunkt die Nummer der
-// Zone), liste: [{ kachel, jahreszeit }] } – ohne verschiedene Flüge genau
-// eine Zone.
+// flug: wie ladeAnalysebild es liefert ({ kacheln: [{ kachel, datum }] }).
+// Verschiedene Flüge sind es, sobald zwei bekannte Daten im AUSSCHNITT
+// verschieden sind – auch wenn nur der Rand in der anderen Kachel liegt:
+// Die Schwelle kommt aus dem ganzen Ausschnitt. (Das hängt nicht an
+// flug.einheitlich – das sagt seit der Prüfung nur noch, ob das GRUNDSTÜCK
+// über Flüge verschiedener Jahreszeit reicht.) Rückgabe: { zone: Uint8Array
+// (je Bildpunkt die Nummer der Zone), liste: [{ kachel, jahreszeit }] } –
+// ohne verschiedene Flüge genau eine Zone.
 function zonenFuer(R, flug, jahreszeit) {
   const W = R.breite, H = R.hoehe;
   const zone = new Uint8Array(W * H);
   const kacheln = flug && Array.isArray(flug.kacheln) ? flug.kacheln.filter((k) => k && typeof k.kachel === "string") : [];
   const daten = new Set(kacheln.map((k) => k.datum).filter(Boolean));
-  if (!flug || flug.einheitlich !== false || daten.size <= 1 || kacheln.length <= 1 || kacheln.length > 250) {
+  if (!flug || daten.size <= 1 || kacheln.length <= 1 || kacheln.length > 250) {
     return { zone, liste: [{ kachel: null, jahreszeit }] };
   }
   const liste = kacheln.map((k) => ({ kachel: k.kachel, jahreszeit: k.datum ? jahreszeitVon(k.datum) : jahreszeit }));
@@ -1011,9 +1027,15 @@ export function kappeEcken(ring, max) {
 // verboten: die Maske hinter „frei“ (verbotenMaske). Ist sie da und hat die
 // Form Löcher, sind beim Vereinfachen auch die Löcher selbst verboten (bis
 // auf ihren Randbildpunkt, siehe freiOhneLoecher).
-export function umrisseFuer(form, raster, { frei = null, zuschnitt = null, E = STANDARD, minFlaeche = 0, verboten = null } = {}) {
+// teilMin (NEU nach der Prüfung): Wird die Form geteilt (Löcher, mehr als
+// 24 Ecken), kann am Rand ein Splitter entstehen (im Test-Garten des
+// Luftbild-Nachbaus ein Rasen-Teil von 1,5 m² – kleiner als rasenMin, kam
+// trotzdem in Runde 1). Ein Teil unter teilMin wird darum mit einem
+// Nachbarteil derselben Form vereint (siehe kleineTeileAnschliessen) – oder
+// fällt weg, wenn das nicht geht. Allein vorgeschlagen wird es nie.
+export function umrisseFuer(form, raster, { frei = null, zuschnitt = null, E = STANDARD, minFlaeche = 0, verboten = null, teilMin = 0 } = {}) {
   const erg = hoechstensEcken(form, { frei: verboten && form.loecher.length ? freiOhneLoecher(form, verboten, raster) : frei, maxEcken: E.maxEcken, maxAenderung: E.maxAenderung });
-  const ringe = [];
+  let ringe = [];
   for (const r of erg.ringe) {
     const utm = r.map((q) => raster.zuUtm(q));
     for (const teil of schneide(utm, zuschnitt)) {
@@ -1021,7 +1043,71 @@ export function umrisseFuer(form, raster, { frei = null, zuschnitt = null, E = S
       if (offen(gekappt).length >= 3 && ringFlaeche(gekappt) > Math.max(minFlaeche, 1e-6)) ringe.push(alsGegenUhrzeiger(gekappt));
     }
   }
+  if (ringe.length > 1 && teilMin > 0) ringe = kleineTeileAnschliessen(ringe, teilMin, E.maxEcken);
   return { ringe, geteilt: ringe.length > 1, notbehelf: erg.notbehelf };
+}
+
+// kleineTeileAnschliessen(ringe, teilMin, maxEcken) → [Ring]
+// Die Teile einer Form (UTM, gegen den Uhrzeiger): Jedes Teil unter teilMin
+// (m²) – das kleinste zuerst – wird mit dem größten Nachbarteil vereint, mit
+// dem es eine Kante teilt, wenn das Ergebnis EIN einfacher Ring ohne Loch
+// ist (Ecken, die dabei auf einer Geraden liegen, fallen weg; hat er dann
+// mehr als maxEcken Ecken, werden die kleinsten abgeschnitten wie in
+// kappeEcken). Sonst fällt das Teil weg. (Die Teile stoßen an ihren
+// Schnittlinien genau aneinander – darum geht das Vereinen ohne Lücke.)
+export function kleineTeileAnschliessen(ringe, teilMin, maxEcken) {
+  if (ringe.length < 2) return ringe;
+  const [o0, n0] = ringe[0][0];
+  const lokal = (r) => geschlossen(offen(r).map(([o, n]) => [o - o0, n - n0]));
+  const zurueck = (r) => geschlossen(ohneGerade(offen(r)).map(([x, y]) => [x + o0, y + n0]));
+  let liste = ringe.map((ring) => ({ ring, flaeche: ringFlaeche(ring) }));
+  for (;;) {
+    const klein = liste.filter((t) => t.flaeche < teilMin).sort((a, b) => a.flaeche - b.flaeche)[0];
+    if (!klein) break;
+    let vereint = null;
+    for (const nachbar of liste.filter((t) => t !== klein).sort((a, b) => b.flaeche - a.flaeche)) {
+      let u;
+      try {
+        u = polygonClipping.union([lokal(klein.ring)], [lokal(nachbar.ring)]);
+      } catch {
+        continue;
+      }
+      if (u.length !== 1 || u[0].length !== 1) continue; // nicht benachbart – oder es entstünde ein Loch
+      let ring = alsGegenUhrzeiger(zurueck(u[0][0]));
+      // Zu viele Ecken? Dann die kleinsten Ecken abschneiden (kappeEcken – das
+      // Teil wird dabei nur kleiner, bleibt also im Grundstück und
+      // überlappt kein anderes).
+      if (offen(ring).length > maxEcken) ring = alsGegenUhrzeiger(kappeEcken(ring, maxEcken));
+      if (offen(ring).length < 3 || offen(ring).length > maxEcken || !istEinfach(ring)) continue;
+      vereint = { nachbar, ring };
+      break;
+    }
+    liste = liste.filter((t) => t !== klein);
+    if (vereint) liste = liste.map((t) => (t === vereint.nachbar ? { ring: vereint.ring, flaeche: ringFlaeche(vereint.ring) } : t));
+  }
+  return liste.map((t) => t.ring);
+}
+
+// Ecken, die (fast) genau auf der Geraden ihrer Nachbarn liegen, fallen weg –
+// sie entstehen, wenn zwei Teile an einer Schnittlinie vereint werden.
+function ohneGerade(p) {
+  let q = p.slice();
+  let weiter = true;
+  while (weiter && q.length > 3) {
+    weiter = false;
+    for (let i = 0; i < q.length && q.length > 3; i++) {
+      const a = q[(i + q.length - 1) % q.length], b = q[i], c = q[(i + 1) % q.length];
+      const kreuz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      const laenge = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      const vor = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]);
+      if (Math.abs(kreuz) <= 1e-7 * Math.max(1, laenge) && vor >= 0) {
+        q.splice(i, 1);
+        weiter = true;
+        i--;
+      }
+    }
+  }
+  return q;
 }
 // freiOhneLoecher(form, verboten, raster) → frei
 // Ein Loch, das nicht gefüllt wird (ein Teich, ein Pool, ein Beet im Rasen),
@@ -1087,7 +1173,8 @@ export function verbotenMaske(raster, { gebaeude = true } = {}) {
 // 10. Sicherheit (zum Ordnen – keine Trefferquote)
 // -------------------------------------------------------------------------
 // Rasen:     0,45 + 0,4 · (Median-Grün − Schwelle) / 0,15 (höchstens 1)
-//            + 0,15 bei Trennschärfe ab 0,6 − 0,15 bei mehr als 30 % Schatten
+//            + 0,15, wenn die Schwelle seiner Zone aus zwei klaren Gruppen
+//            kam (nicht fest) − 0,15 bei mehr als 30 % Schatten
 // Befestigt: 0,4 + 0,3 · (Schwelle − Median-Grün) / 0,15 (höchstens 1)
 //            + 0,15, wenn zu 90 % niedriger als 0,2 m − 0,15 bei Kies;
 //            höchstens 0,85
@@ -1096,10 +1183,10 @@ export function verbotenMaske(raster, { gebaeude = true } = {}) {
 // (Die Grenze 0,55 für Winterbild, ohne Infrarot und gemischte Flüge setzt
 // flaechenvorschlaege.js – sie ist eine Regel der Prüfung, kein Bildbefund.)
 const rund2 = (x) => Math.round(x * 100) / 100;
-function sicherheitRasen(medGruen, T, eta, schattenAnteil, E) {
+function sicherheitRasen(medGruen, T, klar, schattenAnteil, E) {
   const S = E.sicherheit;
   let s = 0.45 + 0.4 * begrenze((medGruen - T) / S.bezug, 0, 1);
-  if (eta >= S.etaGut) s += 0.15;
+  if (klar) s += 0.15;
   if (schattenAnteil > S.schattenAnteil) s -= 0.15;
   return rund2(begrenze(s, 0, 1));
 }
@@ -1184,26 +1271,32 @@ export function erkenneFlaechen(raster, { jahreszeit = "unbekannt", flug = null,
       T = sommer ? SW.fest : SW.festWinter;
       fest = true;
     }
-    let gruenZahl = 0, n = 0;
+    let gruenZahl = 0, n = 0, imGrund = 0;
     const gruenAb = Math.max(T, SW.gruenMin);
     for (let k = 0; k < N; k++) {
+      if (zone[k] === nr && R.imGrund[k]) imGrund++;
       if (probe[k] !== nr + 1) continue;
       n++;
       if (R.gruen[k] >= gruenAb) gruenZahl++;
     }
     const gruenAnteil = n ? gruenZahl / n : 0;
     const kaumGruen = !sommer && gruenAnteil < E.gruenAnteilMin;
-    return { kachel: z.kachel, jahreszeit: z.jahreszeit, wert: T, trennschaerfe: otsu.trennschaerfe, gruenAnteil, fest, kaumGruen };
+    return { kachel: z.kachel, jahreszeit: z.jahreszeit, wert: T, trennschaerfe: otsu.trennschaerfe, gruenAnteil, fest, kaumGruen, imGrund };
   });
   // Die Zone unter der Mitte des Grundstücks ist „die“ Schwelle (wie das
   // Flugdatum der Luftbild-Zeile).
   const kasten = kastenDesGrundstuecks(R);
   if (!kasten) return leer({ wert: NaN, trennschaerfe: 0, gruenAnteil: 0, quelle, fest: false });
   const haupt = jeZone[zone[Math.floor((kasten[1] + kasten[3]) / 2) * R.breite + Math.floor((kasten[0] + kasten[2]) / 2)]];
-  if (jeZone.some((z) => z.fest)) hinweise.push("schwelle-fest");
-  if (jeZone.some((z) => z.kaumGruen)) hinweise.push("kaum-gruen");
+  // Die Hinweise kommen nur aus Zonen, in denen ein Teil des Grundstücks
+  // liegt: Der Rand dient nur der Schwelle. (Vorher machte eine Straße im
+  // Winterflug am Rand den ganzen Garten „kaum grün“ – ohne Wege und Plätze,
+  // obwohl das Grundstück ganz im Sommerbild lag.)
+  const imGrundstueck = jeZone.filter((z) => z.imGrund > 0);
+  if (imGrundstueck.some((z) => z.fest)) hinweise.push("schwelle-fest");
+  if (imGrundstueck.some((z) => z.kaumGruen)) hinweise.push("kaum-gruen");
   const schwelle = { wert: haupt.wert, trennschaerfe: haupt.trennschaerfe, gruenAnteil: haupt.gruenAnteil, quelle, fest: haupt.fest };
-  if (jeZone.length > 1) schwelle.zonen = jeZone.map(({ kachel, jahreszeit: jz, wert, trennschaerfe, gruenAnteil, fest, kaumGruen: kaum }) => ({ kachel, jahreszeit: jz, wert, trennschaerfe, gruenAnteil, fest, kaumGruen: kaum }));
+  if (jeZone.length > 1) schwelle.zonen = jeZone.map(({ kachel, jahreszeit: jz, wert, trennschaerfe, gruenAnteil, fest, kaumGruen: kaum, imGrund }) => ({ kachel, jahreszeit: jz, wert, trennschaerfe, gruenAnteil, fest, kaumGruen: kaum, imGrundstueck: imGrund > 0 }));
 
   // Ab hier nur noch im Grundstück und RAND_AUSSCHNITT_M darum (genug für
   // den Saum und die Rampe des Höhenmodells).
@@ -1280,29 +1373,39 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
   // --- Rasen: Formen → Umrisse ------------------------------------------
   {
     const { formen, nummern } = flaechenFormen(rasenM, W, H, { minBildpunkte: Math.ceil(E.rasenMin / m2) });
-    const jeForm = formen.map(() => ({ gruen: [], schatten: 0, unterBaum: 0, schwelle: 0 }));
+    const jeForm = formen.map(() => ({ gruen: [], schatten: 0, unterBaum: 0, schwelle: 0, zonen: new Map() }));
     for (let k = 0; k < N; k++) {
       const n = nummern[k];
       if (n < 0) continue;
       const s = jeForm[n];
       s.schwelle += schwelleBei[k];
+      s.zonen.set(zone[k], (s.zonen.get(zone[k]) || 0) + 1);
       if (klasse[k] === RASEN && !unterBaum[k]) s.gruen.push(R.gruen[k]);
       if (R.schatten[k]) s.schatten++;
       if (unterBaum[k]) s.unterBaum++;
     }
-    formen.forEach((form, i) => {
+    // Die Formen der Größe nach – sind maxFunde Teile da, ist Schluss.
+    const folge = formen.map((_, i) => i).sort((a, b) => formen[b].bildpunkte - formen[a].bildpunkte || a - b);
+    for (const i of folge) {
+      if (funde.rasen.length >= E.maxFunde) break;
+      const form = formen[i];
       const st = jeForm[i];
       const med = median(st.gruen);
       const schattenAnteil = st.schatten / form.bildpunkte;
       const Tf = st.schwelle / form.bildpunkte;
-      const eta = jeZone[zone[form.punkte ? form.punkte[0] : 0]].trennschaerfe;
-      const sicherheit = sicherheitRasen(Number.isFinite(med) ? med : Tf, Tf, eta, schattenAnteil, E);
+      // Die Zone (Luftbild-Kachel) der Form: die, in der die meisten ihrer
+      // Bildpunkte liegen. (Vorher stand hier die Zone des ersten
+      // Bildpunkts des Ausschnitts – bei zwei Flügen oft die falsche.)
+      let zoneDerForm = 0, meist = -1;
+      for (const [z, n] of st.zonen) if (n > meist) { meist = n; zoneDerForm = z; }
+      const klar = !jeZone[zoneDerForm].fest;
+      const sicherheit = sicherheitRasen(Number.isFinite(med) ? med : Tf, Tf, klar, schattenAnteil, E);
       const merkmale = [];
       if (schattenAnteil > E.sicherheit.schattenAnteil) merkmale.push("schatten");
       if (st.unterBaum * m2 >= 1) merkmale.push("unter-baum");
-      const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.rasenMin / 4, verboten });
+      const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.rasenMin / 4, verboten, teilMin: E.rasenMin });
       for (const ring of ringe) funde.rasen.push(fund("rasen", ring, sicherheit, geteilt ? [...merkmale, "geteilt"] : merkmale));
-    });
+    }
   }
 
   // --- 8. Befestigt: zerlegen, Typ, Umrisse -----------------------------
@@ -1319,7 +1422,12 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
     const grenzBp = E.stellplatz.grenzAbstandM / bp + 0.5;
     const querBp = E.stellplatz.querAbstandM / bp + 0.5;
     const hausBp = E.amHausM / bp + 0.5;
-    for (let id = 0; id < arten.length; id++) {
+    // Die Stücke der Größe nach – sind maxFunde da, ist Schluss.
+    const groesseJe = new Int32Array(arten.length);
+    for (let k = 0; k < N; k++) if (stueck[k] >= 0) groesseJe[stueck[k]]++;
+    const folge = arten.map((_, id) => id).sort((a, b) => groesseJe[b] - groesseJe[a] || a - b);
+    for (const id of folge) {
+      if (funde.befestigt.length >= E.maxFunde) break;
       const formen = formenImKasten((k) => stueck[k] === id, kaesten[id], W, H, { minBildpunkte: Math.ceil(E.befestigtMin / m2) });
       for (const form of formen) {
         let nGrenze = 0, nahHaus = false, flach = 0, kiesZahl = 0, kiesAlle = 0, innenMax = 0;
@@ -1367,7 +1475,7 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
         const med = median(gruen);
         const Tf = schwelleSumme / n;
         const sicherheit = sicherheitBefestigt(Number.isFinite(med) ? med : Tf - E.randAbstand, Tf, flach / n, kies, E);
-        const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.befestigtMin / 4, verboten });
+        const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.befestigtMin / 4, verboten, teilMin: E.befestigtMin });
         for (const ring of ringe) funde.befestigt.push(fund(typ, ring, sicherheit, geteilt ? [...merkmale, "geteilt"] : merkmale));
       }
     }
@@ -1378,24 +1486,22 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
     const { formen, nummern } = flaechenFormen(poolM, W, H, { minBildpunkte: Math.ceil(E.poolMin / m2) });
     const gruen = formen.map(() => []);
     for (let k = 0; k < N; k++) if (nummern[k] >= 0 && klasse[k] === POOL) gruen[nummern[k]].push(R.gruen[k]);
-    formen.forEach((form, i) => {
-      const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.poolMin / 4, verboten });
+    const folge = formen.map((_, i) => i).sort((a, b) => formen[b].bildpunkte - formen[a].bildpunkte || a - b);
+    for (const i of folge) {
+      if (funde.pools.length >= E.maxFunde) break;
+      const form = formen[i];
+      const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.poolMin / 4, verboten, teilMin: E.poolMin });
       for (const ring of ringe) {
         const rechteck = kleinstesRechteck(offen(ring));
         const fuellt = rechteck && rechteck.flaeche > 0 ? ringFlaeche(ring) / rechteck.flaeche : 0;
         const sicherheit = sicherheitPool(fuellt, median(gruen[i]), R.mitInfrarot);
         funde.pools.push(fund("pool", ring, sicherheit, geteilt ? ["geteilt"] : []));
       }
-    });
+    }
   }
 
-  // Ordnen (größte zuerst) und begrenzen (nur ein Schutz gegen Ausreißer).
-  for (const liste of Object.values(funde)) liste.sort((a, b) => b.flaeche - a.flaeche);
-  const alle = [...funde.rasen, ...funde.befestigt, ...funde.pools];
-  if (alle.length > E.maxFunde) {
-    const bleiben = new Set(alle.sort((a, b) => b.flaeche - a.flaeche).slice(0, E.maxFunde));
-    for (const art of Object.keys(funde)) funde[art] = funde[art].filter((f) => bleiben.has(f));
-  }
+  // Ordnen (größte zuerst) und begrenzen – je Familie (siehe maxFunde).
+  for (const art of Object.keys(funde)) funde[art] = funde[art].sort((a, b) => b.flaeche - a.flaeche).slice(0, E.maxFunde);
   const erg = { ...funde, schwelle, hinweise, zeitMs: performance.now() - t0 };
   // Für Tests: die Masken, aus denen die Umrisse entstanden (nach dem Füllen
   // der Löcher), im Ausschnitt Q (mit zuPixel/zuUtm).

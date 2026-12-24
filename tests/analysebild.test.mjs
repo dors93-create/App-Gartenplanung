@@ -25,6 +25,7 @@ import { schreibePng } from "./png-schreiben.mjs";
 
 const A = await import(new URL("../src/analysebild.js", import.meta.url).href);
 const H = await import(new URL("../src/hoehen.js", import.meta.url).href);
+const M = await import(new URL("../src/messen.js", import.meta.url).href);
 const L = await import(new URL("./luftbild-kuenstlich.mjs", import.meta.url).href);
 const require = createRequire(import.meta.url);
 const NB = require("./hoehen-nachbau.cjs");
@@ -53,9 +54,11 @@ const quadrat = (o, n, b, h = b) => [{ id: `q-${o}-${n}-${b}-${h}`, ring25832: [
 // -------------------------------------------------------------------------
 // 1. Einstellungen
 // -------------------------------------------------------------------------
-pruefe("Einstellungen wie im Bauplan: Ebenen, 15 cm je Bildpunkt, 15 m Rand, 400.000 Bildpunkte, 20 s / 5 s, decken (2, 98 %, ±2), Schatten unter 45",
+// (Das Flugdatum wartet seit der Prüfung 15 s wie die Luftbild-Zeile – vorher
+// 5 s; siehe entwurf-schritt4/behebung.md, „Flugdatum zweimal geholt“.)
+pruefe("Einstellungen wie im Bauplan: Ebenen, 15 cm je Bildpunkt, 15 m Rand, 400.000 Bildpunkte, 20 s / 15 s (Flugdatum wie die Luftbild-Zeile), decken (2, 98 %, ±2), Schatten unter 45",
   A.EBENE_FARBE === "nw_dop_rgb" && A.EBENE_INFRAROT === "nw_dop_cir" && A.EBENE_INFO === "nw_dop_utm_info" && A.BILDPUNKT_CM === 15 && A.BILDPUNKT_M === 0.15 &&
-  A.RAND_M === 15 && A.MAX_BILDPUNKTE === 400000 && A.WARTEZEIT_MS === 20000 && A.WARTEZEIT_INFO_MS === 5000 &&
+  A.RAND_M === 15 && A.MAX_BILDPUNKTE === 400000 && A.WARTEZEIT_MS === 20000 && A.WARTEZEIT_INFO_MS === 15000 &&
   gleich({ ...A.DECKEN }, { toleranz: 2, anteilMin: 0.98, suche: 2 }) && A.HELL_SCHATTEN === 45);
 
 // -------------------------------------------------------------------------
@@ -365,7 +368,9 @@ const tick = () => new Promise((ja) => setTimeout(ja, 0));
   ab.abort();
   const e = await fehlerVon(() => p);
   await tick();
-  pruefe("Ablage Höhen: mit dem Dienst aus „dienste“; beim Abbruch bricht auch die Anfrage ab, die ladeHoehen gestellt hat", optionenVonLadeHoehen.dienst === NB.DIENST && istFehler(e, "abgebrochen") && signale.length === 1 && signale[0].aborted);
+  // (Seit der Prüfung meldet die Ablage den Abbruch der Höhen als
+  // HoehenFehler „abgebrochen“ – so wie ladeHoehen selbst, siehe unten.)
+  pruefe("Ablage Höhen: mit dem Dienst aus „dienste“; beim Abbruch bricht auch die Anfrage ab, die ladeHoehen gestellt hat – Fehler: HoehenFehler „abgebrochen“", optionenVonLadeHoehen.dienst === NB.DIENST && e instanceof H.HoehenFehler && e.grund === "abgebrochen" && signale.length === 1 && signale[0].aborted);
 }
 {
   // Alles echt zusammen: ladeAnalysebild und ladeHoehen über die Ablage,
@@ -464,8 +469,11 @@ const TGR = rasterVon(TG);
   const b = kontrolle(gedreht, rasterVon(gedreht));
   pruefe("Masken: auch bei gedrehter Szene (17 Grad, schräge Kanten) genau", b.falschG === 0 && b.falschH === 0 && b.nH > 2000, JSON.stringify(b));
   const alsObjekte = A.analyseRaster(TG.bild, { gitter: TG.gitter, grundstueck: TEST, gebaeude: TG.gebaeude.map((ring) => ({ ring25832: ring, ring: [[8, 51]] })) });
-  const nurLngLat = A.analyseRaster(TG.bild, { gitter: TG.gitter, grundstueck: [{ ring: TEST[0].ring25832 }] });
-  pruefe("Masken: Flurstücke und Gebäude dürfen auch Objekte mit „ring25832“ sein; ein Objekt nur mit „ring“ (Länge/Breite) zählt nicht", gleich(alsObjekte.imGrund, TGR.imGrund) && gleich(alsObjekte.gebaeude, TGR.gebaeude) && nurLngLat.imGrund.every((v) => v === 0));
+  // Ein Objekt nur mit „ring“ (Länge/Breite oder Meter? – nicht zu
+  // erkennen): seit der Prüfung ein deutlicher Fehler statt still nichts.
+  let nurRing = null;
+  try { A.analyseRaster(TG.bild, { gitter: TG.gitter, grundstueck: [{ ring: TEST[0].ring25832 }] }); } catch (f) { nurRing = f; }
+  pruefe("Masken: Flurstücke und Gebäude dürfen auch Objekte mit „ring25832“ sein; ein Objekt nur mit „ring“ ist ein Fehler im Programm (deutlich, nicht still übergangen)", gleich(alsObjekte.imGrund, TGR.imGrund) && gleich(alsObjekte.gebaeude, TGR.gebaeude) && nurRing instanceof Error && !(nurRing instanceof A.AnalyseFehler));
   const { ms } = zeitMs(() => rasterVon(TG));
   pruefe("Rechenzeit: analyseRaster für 187.668 Bildpunkte höchstens 60 ms (Median aus 5)", ms <= 60, `${rund(ms, 1)} ms`);
 }
@@ -553,6 +561,90 @@ const TGR = rasterVon(TG);
   let grossFehler = null;
   try { L.eingabe("gross"); } catch (e) { grossFehler = e; }
   pruefe("Generator: der Fall „gross“ ist zu groß – schon beim Rahmen, bevor etwas gezeichnet wird", istFehler(grossFehler, "zu-gross"));
+}
+
+// -------------------------------------------------------------------------
+// 9. Funde der Prüfung (entwurf-schritt4/behebung.md)
+// -------------------------------------------------------------------------
+{
+  // Eine Auskunft, die NACH dem Datum abgeschnitten ist (das Datum ist ganz
+  // da, der Schluss </msGMLOutput> fehlt): zählt nicht. (Die Prüfung oben
+  // schnitt bei Zeichen 200 ab – noch vor dem Datum; dass der Schluss fehlen
+  // muss, prüfte sie nicht.)
+  const info = L.infoAntwort("2025-06-18", "451_5744");
+  const nachDemDatum = info.slice(0, info.indexOf("</Bildflugdatum>") + "</Bildflugdatum>".length + 5);
+  pruefe("Flugdatum lesen: nach dem Datum abgeschnitten (das Datum ganz da, der Schluss fehlt) → null; ganz → das Datum", nachDemDatum.includes("<Bildflugdatum>") && !nachDemDatum.includes("</msGMLOutput>") && A.leseFlugdatum(nachDemDatum) === null && A.leseFlugdatum(info) === "2025-06-18");
+}
+{
+  // „einheitlich“ nach Jahreszeit und nur über die Kacheln, die das
+  // GRUNDSTÜCK berühren (Prüfung: eine Nachbarkachel im 15-m-Rand machte
+  // jeden Rasen „gemischt“). Das Test-Grundstück liegt ganz in 451_5744,
+  // nur sein Rand reicht nach 450_5744.
+  const kasten = [451000, 5744500, 451040, 5744530];
+  pruefe("einheitlich: Grundstück ganz in einer Kachel, nur der Rand in einer Winterkachel → ja; zwei Sommerflüge an verschiedenen Tagen → ja; Winter und Sommer über dem Grundstück → nein; unbekannte Daten zählen nicht",
+    A.einheitlichFuer([{ kachel: "450_5744", datum: "2026-03-05" }, { kachel: "451_5744", datum: "2025-06-18" }], kasten) === true &&
+    A.einheitlichFuer([{ kachel: "450_5744", datum: "2025-06-19" }, { kachel: "451_5744", datum: "2025-06-18" }], [450990, 5744500, 451040, 5744530]) === true &&
+    A.einheitlichFuer([{ kachel: "450_5744", datum: "2026-03-05" }, { kachel: "451_5744", datum: "2025-06-18" }], [450990, 5744500, 451040, 5744530]) === false &&
+    A.einheitlichFuer([{ kachel: "450_5744", datum: null }, { kachel: "451_5744", datum: "2025-06-18" }], [450990, 5744500, 451040, 5744530]) === true);
+  const rand = L.eingabe("testgarten", { flug: { kacheln: { "450_5744": "2026-03-05", "451_5744": "2025-06-18" } } });
+  const b = await A.ladeAnalysebild(TEST, { dienst: DIENST, holen: nachbau(rand.szene).holen });
+  pruefe("Laden: nur der Rand in einer Winterkachel – einheitlich bleibt true (das Grundstück liegt ganz im Sommerflug); die Kacheln behalten beide Daten", b.flug.einheitlich === true && gleich(b.flug.kacheln, [{ kachel: "450_5744", datum: "2026-03-05" }, { kachel: "451_5744", datum: "2025-06-18" }]) && b.flug.datum === "2025-06-18", JSON.stringify(b.flug));
+  pruefe("Jahreszeit: Mai bis September Sommer, sonst Winter, ein ungültiger Tag unbekannt", A.jahreszeitVon("2025-05-01") === "sommer" && A.jahreszeitVon("2025-09-30") === "sommer" && A.jahreszeitVon("2025-04-30") === "winter" && A.jahreszeitVon("2025-02-30") === "unbekannt" && A.jahreszeitVon(null) === "unbekannt");
+}
+{
+  // Schon bekannte Flugdaten (aus der Luftbild-Zeile) werden nicht noch
+  // einmal gefragt; das Flugdatum wartet so lange wie die Zeile (15 s).
+  const nb = nachbau(TG.szene);
+  const b = await A.ladeAnalysebild(TEST, { dienst: DIENST, holen: nb.holen, bekannteDaten: { "451_5744": "2025-06-18" } });
+  pruefe("bekannteDaten: für die bekannte Kachel geht keine Anfrage hinaus (3 statt 4), ihr Datum gilt; die andere wird gefragt", b.anfragen === 3 && nb.protokoll.filter((x) => x.art === "info").length === 1 && gleich(b.flug.kacheln, [{ kachel: "450_5744", datum: "2025-06-18" }, { kachel: "451_5744", datum: "2025-06-18" }]) && b.flug.datum === "2025-06-18", nb.protokoll.map((x) => x.art).join());
+  const nb2 = nachbau(TG.szene);
+  const b2 = await A.ladeAnalysebild(TEST, { dienst: DIENST, holen: nb2.holen, bekannteDaten: { "451_5744": "2025-02-30", "450_5744": null } });
+  pruefe("bekannteDaten: ein ungültiger Tag oder null zählt nicht – dann wird gefragt", b2.anfragen === 4 && b2.flug.datum === "2025-06-18");
+  // Ein Flugdatum, das erst nach 6 s kommt (die Luftbild-Zeile wartet 15 s):
+  // Standard ist jetzt dieselbe Geduld. (Nachgestellt mit kurzen Zeiten:
+  // das Datum braucht 120 ms, die Wartezeit fürs Datum ist 100 ms bzw. – wie
+  // beim Standard – länger als das Datum braucht.)
+  const nb3 = nachbau(TG.szene, { info: 120 });
+  const kurz = await A.ladeAnalysebild(TEST, { dienst: DIENST, holen: nb3.holen, wartezeitInfo: 100 });
+  const nb4 = nachbau(TG.szene, { info: 120 });
+  const lang = await A.ladeAnalysebild(TEST, { dienst: DIENST, holen: nb4.holen, wartezeitInfo: 300 });
+  pruefe("Flugdatum: ist die Wartezeit fürs Datum kürzer als die Antwort, fehlt es; ist sie länger, kommt es (Standard 15 s = Luftbild-Zeile)", kurz.flug.datum === null && lang.flug.datum === "2025-06-18" && A.WARTEZEIT_INFO_MS >= 15000);
+}
+{
+  // Gebäude des Plans (Länge und Breite, etwa ein von Hand gezeichnetes
+  // Gartenhaus) zählen genauso wie Ringe in UTM – vorher wurden sie still
+  // übergangen (Prüfung: Tipp mit Typ Rasen mitten im Haus ging durch).
+  const alsPlan = TG.gebaeude.map((ring) => ({ typ: "gartenhaus", art: "flaeche", coords: ring.map((p) => M.nachLngLat(p)) }));
+  const r = A.analyseRaster(TG.bild, { gitter: TG.gitter, grundstueck: TEST, gebaeude: alsPlan });
+  let gleicheBp = 0, alle = 0;
+  for (let k = 0; k < r.gebaeude.length; k++) { if (TGR.gebaeude[k] || r.gebaeude[k]) alle++; if (TGR.gebaeude[k] && r.gebaeude[k]) gleicheBp++; }
+  pruefe("Gebäude des Plans (Länge/Breite) im Raster: dieselben Gebäude-Bildpunkte wie mit den UTM-Ringen (höchstens ein Bildpunkt Unterschied durch die Umrechnung)", alle > 4000 && alle - gleicheBp <= 1, `${gleicheBp} von ${alle}`);
+  let fehler = null;
+  try { A.utmRingeAus([{ typ: "baum", art: "kreis", center: [7, 51], radius: 3 }]); } catch (f) { fehler = f; }
+  pruefe("… ein Baum (kein Umriss) ist ein Fehler im Programm – nicht still übergangen; leere Einträge (null) fallen weg", fehler instanceof Error && A.utmRingeAus([null, undefined]).length === 0);
+}
+{
+  // Die Ablage mit dem ladeHoehen aus Schritt 2 (es kennt die Option
+  // „signal“ und meldet einen Abbruch als HoehenFehler „abgebrochen“, ohne
+  // Rückfall aufs Standardbild): Die Ablage gibt ihm ihr Signal mit; der
+  // Wartende bekommt einen HoehenFehler „abgebrochen“ – den behandelt der
+  // Editor still (vorher: AnalyseFehler, ein „Programmfehler“ für ihn).
+  let optionen = null, anfragen = 0;
+  const ladeHoehenS2 = (parcels, o) => {
+    optionen = o;
+    return new Promise((ja, nein) => {
+      anfragen++;
+      if (!o.signal) return; // (ein ladeHoehen ohne Signal hängt hier)
+      o.signal.addEventListener("abort", () => nein(new H.HoehenFehler("abgebrochen", "Die Abfrage der Höhen wurde abgebrochen.")), { once: true });
+    });
+  };
+  const ablage = A.neueAblage({ ladeHoehen: ladeHoehenS2, dienste: { hoehen: NB.DIENST } });
+  const ab = new AbortController();
+  const p = ablage.hoehen("g", TEST, { signal: ab.signal });
+  await tick();
+  ab.abort();
+  const e = await fehlerVon(() => p);
+  pruefe("Ablage Höhen mit dem ladeHoehen aus Schritt 2: es bekommt das Abbruch-Signal (Option „signal“); der Abbruch kommt als HoehenFehler „abgebrochen“ an", !!optionen && optionen.signal instanceof AbortSignal && optionen.signal.aborted && e instanceof H.HoehenFehler && e.grund === "abgebrochen" && anfragen === 1, e ? `${e.name} ${e.grund}` : "kein Fehler");
 }
 
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);
