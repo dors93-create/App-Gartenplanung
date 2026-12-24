@@ -131,3 +131,20 @@ Die ursprünglichen Funde:
   Nachbarn erst ohne (später als kleiner Nachtrag möglich), F2 Teilen/Drucken später als eigener
   Schritt (PDF, A4, Titelfeld, fester Maßstab). F3 „Ø“ überall: als eigene Entscheidung mitgeteilt,
   kein Widerspruch. F4 (Testseite auf der Live-Adresse) noch fragen, wenn die Vorschau D7 da ist.
+
+## Stand 24.12., 15:50 UTC
+- Schritt 2 fertig neu gebaut (claude/wip-schritt2 = 277068d): B7 Nachbarbaum, B8 Prüf-Karte
+  (src/pruefung.js, src/vorschlagkarte.js), B9 Anbindung „Automatisch erfassen/ergänzen“ mit
+  Höhenmodell, Doku, alle Tests im Nachbau grün (npm test 1168/1168; Browser: ablauf 32,
+  feinheiten 41, gaerten 114, rasen-bilanz 136, vorschlaege 136, zeichnen 420, inselspiel 35,
+  zuzweit 43, zuzweit-verbindung 26, grundriss3d 63). Live ist Vorfahr (schneller Vorlauf möglich).
+- Bewusste Änderung an Schritt 1, der Nutzerin beim Veröffentlichen sagen: Nach „Automatisch
+  erfassen“ nennt die Leiste nicht mehr die Gebäudearten und rät nicht mehr zu „Rasen“.
+- Läuft: Prüfung vor dem Veröffentlichen (Ablauf schritt2-pruefung, ablaeufe/schritt2-pruefung.js,
+  Lauf wf_bcdd21d6-2f3; vier Blickwinkel + Gegenprüfung, dann Behebung → claude/wip-schritt2).
+  Danach: auf den Live-Zweig (schneller Vorlauf), Bescheid geben, was neu ist und was am iPhone
+  auszuprobieren ist. Probe am echten Dienst (KATASTER=echt) nachholen, sobald erreichbar.
+- Geodienste: auch um 14:05 UTC noch gesperrt; nächste Prüfung 20:10 UTC (geplante Nachricht).
+- Schritt 4, C11: Vorschlag an die Nutzerin – vorübergehende Hol-Seite auf der Live-Adresse für
+  echte Luftbilder zweier öffentlicher Orte (Coesfelder Block, Münster-Roxel), optional der
+  eigene Garten (nur in der Sitzung). Antwort steht aus – vorher nichts bauen.
