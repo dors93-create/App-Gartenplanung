@@ -8,12 +8,15 @@
 //     bestand.js);
 //   - ausErkennung und ausKataster: Form der Kandidaten, die
 //     Nachbarbaum-Regel (vorgeschlagen, wenn die Krone hereinragt – nicht,
-//     wenn er eher ein Stück des Nachbarhauses ist), Rückfall;
+//     wenn er eher ein Stück des Nachbarhauses ist; Stamm mehr als 1 m
+//     jenseits: ein Nachbarbaum, Typ „nachbarbaum“ – auf der Grenze bleibt
+//     es ein Baum), Rückfall;
 //   - ordne: jede Überschneidungs-Regel aus Bauplan 5.3 (Baum, Hecke,
 //     Gartenhaus, Gebäude aus dem Kataster), Erledigtes kommt nicht wieder
-//     (außer bei neuerem Stand), Reihenfolge, Obergrenze;
+//     (außer bei neuerem Stand; Baum und Nachbarbaum gelten dabei als
+//     derselbe Typ), Reihenfolge, Obergrenze;
 //   - ladung: Runde 1 (Kataster und ab 0,6 sicher – ohne Gartenhäuser,
-//     mögliche Nachbarbäume und Hecken beim Nachbarn) und Runde 2, je
+//     Nachbarbäume, mögliche Nachbarbäume und Hecken beim Nachbarn) und Runde 2, je
 //     höchstens 10, die Ladung bleibt beisammen; was ebenso gut etwas
 //     anderes sein kann (der abgetrennte Baum einer verwachsenen Krone, ein
 //     Auto oder eine kurze geschnittene Hecke), kommt nie in Runde 1;
@@ -92,7 +95,7 @@ function kandidat(typ, sicherheit, merkmale = [], quelle = "hoehenmodell") {
   const x = 30 * platz++;
   const herkunft = quelle === "kataster" ? { quelle, stand: "2024-10-22" } : { quelle, stand: STAND };
   const objekt =
-    typ === "baum" ? { typ, art: "kreis", center: P(x, 0), radius: 3, hoehe: 7, herkunft }
+    typ === "baum" || typ === "nachbarbaum" ? { typ, art: "kreis", center: P(x, 0), radius: 3, hoehe: 7, herkunft }
     : typ === "hecke" ? { typ, art: "linie", coords: [P(x, 0), P(x + 8, 0)], hoehe: 1.8, breite: 1.2, herkunft }
     : { typ, art: "flaeche", coords: rechteck(x, 0, 3, 2.5), ...(quelle === "kataster" ? {} : { hoehe: 2.4 }), herkunft };
   return { quelle, sicherheit, merkmale, objekt, ort: V.ortVon(objekt) };
@@ -139,6 +142,14 @@ const bis = (von, n) => Array.from({ length: n - von + 1 }, (_, i) => von + i);
   const eigenerAnGrenze = kandidatenAus({ baeume: [fundBaum(10, 10, 3, { merkmale: ["an-grenze"] })] });
   const eigenerAmHaus = kandidatenAus({ baeume: [fundBaum(10, 10, 3, { imGrundstueck: 0.5, merkmale: ["am-haus"] })] });
   pruefe("… ein eigener Baum an der Grenze (nur „an-grenze“) – oder am Haus, egal wie viel Krone im Grundstück: ein Vorschlag", eigenerAnGrenze.length === 1 && gleich(eigenerAnGrenze[0].merkmale, ["an-grenze"]) && eigenerAmHaus.length === 1);
+  // Der Nachbarbaum als eigener Typ (B7, Entscheidung der Nutzerin): Stamm
+  // mehr als 1 m jenseits der Grenze → Typ „nachbarbaum“; auf der Grenze
+  // (höchstens 1 m jenseits, „an-grenze“) bleibt es ein Baum – mit dem
+  // Hinweis „vielleicht ein Nachbarbaum“ in der Begründung.
+  const [nb] = nachbar(8);
+  pruefe("… Stamm mehr als 1 m jenseits: sein Objekt ist ein Nachbarbaum – ein Kreis wie der Baum (Typ „nachbarbaum“, mit Höhe und Herkunft, sonst nichts); auch länglich", !!nb && gleich(nb.objekt, { typ: "nachbarbaum", art: "kreis", center: M.nachLngLat(utm(10, 10)), radius: 3, hoehe: 7, herkunft: { quelle: "hoehenmodell", stand: STAND } }) && nachbar(8, ["nachbar", "laenglich"])[0].objekt.typ === "nachbarbaum", nb && JSON.stringify(nb.objekt));
+  pruefe("… der Grenzbaum (nachbar und an-grenze, auch am Haus) und die eigenen Bäume bleiben ein Baum (Typ „baum“)", grenzbaum[0].objekt.typ === "baum" && nachbar(8, ["nachbar", "an-grenze", "am-haus"])[0].objekt.typ === "baum" && eigenerAnGrenze[0].objekt.typ === "baum" && eigenerAmHaus[0].objekt.typ === "baum" && kandidatenAus({ baeume: [fundBaum(10, 10, 3)] })[0].objekt.typ === "baum", JSON.stringify([grenzbaum[0].objekt.typ, eigenerAnGrenze[0].objekt.typ, eigenerAmHaus[0].objekt.typ]));
+  pruefe("… im Rückfall genauso: ein Nachbarbaum mit der Mitte der groben Klasse und „genau: grob“", (() => { const [g] = kandidatenAus({ baeume: [fundBaum(10, 10, 3, { imGrundstueck: 8, merkmale: ["nachbar"], hoehe: 7.5 })] }, { genau: "grob" }); return g && g.objekt.typ === "nachbarbaum" && g.objekt.hoehe === 7.5 && g.objekt.herkunft.genau === "grob"; })());
 }
 {
   const fund = fundHecke([[0, 0], [6, 0.2], [12, 0]], { hoehe: 1.9, breite: 1.3, seite: "aussen", sicherheit: 0.74 });
@@ -278,6 +289,11 @@ const bis = (von, n) => Array.from({ length: n - von + 1 }, (_, i) => von + i);
   pruefe("Baum: seine Kreismitte liegt in einem vorhandenen Baum (2 m neben dessen Mitte, Radius 3 m) – entfällt", faelltWeg(klein, [planBaum(10, 10, 3)]));
   pruefe("… die Mitte eines vorhandenen kleinen Baums liegt in seiner Krone (2,5 m, Radius 3 m) – entfällt", faelltWeg(gross, [planBaum(10, 10, 1)]));
   pruefe("… zwei Bäume, deren Kronen sich nur berühren (5 m, Radien je 2 m) – bleibt", bleibt(daneben, [planBaum(10, 10, 2)]));
+  // Für den Nachbarbaum gilt dieselbe Regel – in beide Richtungen: Er ist
+  // ein Kreis wie der Baum.
+  const [nachbarKlein] = kandidatenAus({ baeume: [fundBaum(12, 10, 1, { merkmale: ["nachbar"] })] });
+  const nachbarImPlan = (x, y, radius) => ({ ...planBaum(x, y, radius), typ: "nachbarbaum" });
+  pruefe("… ebenso ein Nachbarbaum: Seine Kreismitte liegt in einem vorhandenen Baum oder Nachbarbaum – entfällt; ein Nachbarbaum im Plan hält auch einen Baum fern; Kronen, die sich nur berühren – bleibt", nachbarKlein.objekt.typ === "nachbarbaum" && faelltWeg(nachbarKlein, [planBaum(10, 10, 3)]) && faelltWeg(nachbarKlein, [nachbarImPlan(10, 10, 3)]) && faelltWeg(klein, [nachbarImPlan(10, 10, 3)]) && bleibt(daneben, [nachbarImPlan(10, 10, 2)]));
   // … oder seine höchste Stelle liegt in einem Gebäude oder Pool
   const spitzeIn = (x, y) => kandidatenAus({ baeume: [fundBaum(35, 43, 4, { spitze: utm(x, y) })] })[0];
   const haus = planFlaeche("haus", rechteck(30, 30, 10, 8));
@@ -336,6 +352,13 @@ const bis = (von, n) => Array.from({ length: n - von + 1 }, (_, i) => von + i);
   const [ohneStand] = V.ausErkennung(ergebnis({ baeume: [fundBaum(50, 50, 3)] }), { genau: "fein" });
   pruefe("… ein Kandidat ohne eigenen Stand nimmt den Stand der Suche (ordne: stand) – mit neuerem kommt er wieder, ohne Stand nicht", bleibt(ohneStand, [], { erledigt: [eintrag()], stand: "2026-06-30" }) && faelltWeg(ohneStand, [], { erledigt: [eintrag()] }));
   pruefe("… kaputte Einträge (ohne Ort, null) stören nicht", bleibt(baum, [], { erledigt: [null, { typ: "baum" }, { typ: "baum", ort: [NaN, 1], stand: STAND }] }));
+  // Baum und Nachbarbaum gelten dabei als derselbe Typ: Ob die Erkennung
+  // einen Baum dicht an der Grenze als eigenen oder als den des Nachbarn
+  // meldet, kann sich ändern – und die Nutzerin stellt den Typ vielleicht
+  // selbst um. Verworfenes soll nicht unter dem anderen Typ wiederkommen.
+  const [nachbarbaum] = kandidatenAus({ baeume: [fundBaum(50, 50, 3, { merkmale: ["nachbar"] })] });
+  pruefe("… Baum und Nachbarbaum gelten dabei als derselbe Typ: Ein verworfener Baum kommt nicht als Nachbarbaum wieder – und ein verworfener Nachbarbaum nicht als Baum (gleich welche Antwort)", nachbarbaum.objekt.typ === "nachbarbaum" && V.ANTWORTEN.every((antwort) => faelltWeg(nachbarbaum, [], { erledigt: [eintrag({ antwort })] }) && faelltWeg(baum, [], { erledigt: [eintrag({ typ: "nachbarbaum", antwort })] })));
+  pruefe("… auch dabei gilt: Hat das Land neu gemessen, kommt er wieder; 1,6 m daneben oder ein anderer Typ (Hecke) hält ihn nicht fern", bleibt(nachbarbaum, [], { erledigt: [eintrag({ stand: "2022-07-01" })] }) && bleibt(baum, [], { erledigt: [eintrag({ typ: "nachbarbaum", stand: "2022-07-01" })] }) && bleibt(nachbarbaum, [], { erledigt: [eintrag({ ort: P(50, 51.6) })] }) && bleibt(nachbarbaum, [], { erledigt: [eintrag({ typ: "hecke" })] }));
   const [garage] = V.ausKataster([{ ring: rechteck(0, 0, 6, 3), typ: "garage", herkunft: { quelle: "kataster", stand: "2024-10-22" }, imGrundstueck: true }]);
   const garagenEintrag = (stand) => ({ typ: "garage", ort: M.ringMitte(rechteck(0, 0, 6, 3)), antwort: "gibt-es-nicht", stand });
   pruefe("… beim Kataster zählt sein eigener Stand: gleich – kommt nicht wieder; das Kataster ist neuer – kommt wieder", faelltWeg(garage, [], { erledigt: [garagenEintrag("2024-10-22")], stand: "2030-01-01" }) && bleibt(garage, [], { erledigt: [garagenEintrag("2023-01-15")], stand: STAND }));
@@ -366,9 +389,11 @@ const bis = (von, n) => Array.from({ length: n - von + 1 }, (_, i) => von + i);
     kandidat("gartenhaus", 0.95), kandidat("baum", 0.9, ["nachbar", "an-grenze"]), kandidat("hecke", 0.8, ["aussen"]),
     kandidat("hecke", 0.8, ["innen"]), kandidat("hecke", 0.8, ["grenze"]), kandidat("baum", 0.6), kandidat("baum", 0.59),
     kandidat("gartenhaus", 1, [], "kataster"), kandidat("baum", 0.9, ["an-grenze", "am-haus"]),
+    kandidat("nachbarbaum", 0.95, ["nachbar"]), kandidat("nachbarbaum", 0.9),
   ], {});
   const runde = (typ, s, m = []) => V.runde(v.find((x) => x.objekt.typ === typ && x.sicherheit === s && gleich(x.merkmale, m)));
   pruefe("Runde 2: jedes Gartenhaus (auch mit 0,95), jeder mögliche Nachbarbaum (auch mit 0,9), jede Hecke beim Nachbarn", runde("gartenhaus", 0.95) === 2 && runde("baum", 0.9, ["nachbar", "an-grenze"]) === 2 && runde("hecke", 0.8, ["aussen"]) === 2);
+  pruefe("… und jeder Nachbarbaum (Typ „nachbarbaum“) – auch mit 0,95 und auch ganz ohne Merkmal; sein Merkmal „nachbar“ bleibt dabei", runde("nachbarbaum", 0.95, ["nachbar"]) === 2 && runde("nachbarbaum", 0.9) === 2 && v.filter((x) => x.objekt.typ === "nachbarbaum").length === 2);
   pruefe("… und was unter 0,6 liegt (0,59)", runde("baum", 0.59) === 2);
   pruefe("Runde 1: ab 0,6 (genau 0,6 zählt), Hecken auf der eigenen Seite oder auf der Grenze, Bäume mit anderen Merkmalen", runde("baum", 0.6) === 1 && runde("hecke", 0.8, ["innen"]) === 1 && runde("hecke", 0.8, ["grenze"]) === 1 && runde("baum", 0.9, ["an-grenze", "am-haus"]) === 1);
   pruefe("… und alles aus dem Kataster – auch ein Gartenhaus laut Kataster", runde("gartenhaus", 1) === 1);
@@ -542,6 +567,8 @@ const vBaum = (radius, merkmale = [], hoehe = 7, mehr = {}) => vorschlag({ typ: 
 const vHecke = (laenge, breite, merkmale = [], hoehe = 2.1) => vorschlag({ typ: "hecke", art: "linie", coords: [P(0, 0), P(laenge / 2, 0), P(laenge, 0)], hoehe, breite, herkunft: { quelle: "hoehenmodell", stand: STAND } }, merkmale);
 const vHaus = (lang, breit, merkmale = [], hoehe = 2.4) => vorschlag({ typ: "gartenhaus", art: "flaeche", coords: rechteck(0, 0, lang, breit), hoehe, herkunft: { quelle: "hoehenmodell", stand: STAND } }, merkmale);
 const vKataster = (typ, stand = "2024-10-22") => vorschlag({ typ, art: "flaeche", coords: rechteck(0, 0, 6, 3), herkunft: { quelle: "kataster", stand } }, [], "kataster");
+// Ein Nachbarbaum, wie ausErkennung ihn vorschlägt (Krone 8 m breit)
+const vNachbar = (hoehe, radius = 4) => vorschlag({ typ: "nachbarbaum", art: "kreis", center: P(0, 0), radius, hoehe, herkunft: { quelle: "hoehenmodell", stand: STAND } }, ["nachbar"]);
 const alleTexte = []; // für die Prüfung auf Komma am Ende
 function t(text) {
   alleTexte.push(text);
@@ -563,6 +590,7 @@ function t(text) {
   pruefe("… die anderen Klassen: „1 bis 1,5 m“, „3 bis 5 m“, „25 bis 50 m“ und oben offen „über 50 m“", t(V.titel(vHecke(6, 1, [], 1.25), "grob")) === "Hecke, 1 bis 1,5 m hoch" && t(V.titel(vBaum(3, [], 4), "grob")) === "Baum, 3 bis 5 m hoch" && t(V.titel(vBaum(3, [], 37.5), "grob")) === "Baum, 25 bis 50 m hoch" && t(V.titel(vBaum(3, [], 50), "grob")) === "Baum, über 50 m hoch");
   pruefe("… jede grobe Klasse von hoehen.js passt zu ihrer Spanne in der Erkennung (von, bis)", H.GROBE_STUFEN.slice(1).every((s, i, a) => V.titel(vBaum(3, [], s.mitte), "grob") === (i === a.length - 1 ? `Baum, über ${s.unten} m hoch` : `Baum, ${String(s.unten).replace(".", ",")} bis ${String(s.oben).replace(".", ",")} m hoch`)));
   pruefe("Titel Kataster: „Garage laut Kataster“ (auch „Gartenhaus laut Kataster“)", t(V.titel(vKataster("garage"))) === "Garage laut Kataster" && t(V.titel(vKataster("gartenhaus"))) === "Gartenhaus laut Kataster");
+  pruefe("Titel Nachbarbaum: „Nachbarbaum, etwa 14 m hoch“ (der Typ fett für sich) · im Rückfall „Nachbarbaum, 15 bis 20 m hoch“ · der Grenzbaum bleibt „Baum, etwa 8 m hoch“", t(V.titel(vNachbar(14), "fein")) === "Nachbarbaum, etwa 14 m hoch" && gleich(V.titelTeile(vNachbar(14), "fein"), { typ: "Nachbarbaum", rest: ", etwa 14 m hoch" }) && t(V.titel(vNachbar(17.5), "grob")) === "Nachbarbaum, 15 bis 20 m hoch" && t(V.titel(vBaum(3, ["nachbar", "an-grenze"], 8), "fein")) === "Baum, etwa 8 m hoch", [V.titel(vNachbar(14), "fein"), V.titel(vNachbar(17.5), "grob")].join(" | "));
   pruefe("titelTeile: der Typ für sich (fett gesetzt) und der Rest; ohne Höhe nur der Typ, ohne Objekt nichts", gleich(V.titelTeile(vBaum(3), "fein"), { typ: "Baum", rest: ", etwa 7 m hoch" }) && gleich(V.titelTeile(vKataster("garage")), { typ: "Garage", rest: " laut Kataster" }) && V.titel(vBaum(3, [], null)) === "Baum" && V.titel(null) === "" && V.titel({}) === "");
 }
 {
@@ -571,6 +599,7 @@ function t(text) {
   pruefe("… an-grenze: „Krone rund 3 m breit, steht genau auf der Grenze.“", b(1.5, ["an-grenze"]) === "Krone rund 3 m breit, steht genau auf der Grenze.");
   pruefe("… nachbar (Stamm weiter als 1 m jenseits): „Krone rund 7 m breit, ragt vom Nachbarn herein.“", b(3.5, ["nachbar"]) === "Krone rund 7 m breit, ragt vom Nachbarn herein." && b(3.5, ["nachbar", "laenglich"]) === "Krone rund 7 m breit, ragt vom Nachbarn herein.");
   pruefe("… nachbar und an-grenze (Stamm höchstens 1 m jenseits): „Krone rund 7 m breit, steht auf der Grenze – vielleicht ein Nachbarbaum.“", b(3.5, ["nachbar", "an-grenze"]) === "Krone rund 7 m breit, steht auf der Grenze – vielleicht ein Nachbarbaum.");
+  pruefe("… beim Nachbarbaum (Typ „nachbarbaum“, Krone 8 m breit): „Krone rund 8 m breit, ragt vom Nachbarn herein.“", t(V.begruendung(vNachbar(14))) === "Krone rund 8 m breit, ragt vom Nachbarn herein.", V.begruendung(vNachbar(14)));
   pruefe("… am-haus: „Krone rund 6 m breit. Dicht am Haus – die Krone kann mit dem Dach verschmolzen sein.“", b(3, ["am-haus"]) === "Krone rund 6 m breit. Dicht am Haus – die Krone kann mit dem Dach verschmolzen sein.");
   pruefe("… laenglich: „Krone rund 6 m breit, länglich – vielleicht mehrere Bäume.“", b(3, ["laenglich"]) === "Krone rund 6 m breit, länglich – vielleicht mehrere Bäume.");
   pruefe("… flach: „Krone rund 2 m breit, oben flach – vielleicht ein Dach.“", b(1, ["flach"]) === "Krone rund 2 m breit, oben flach – vielleicht ein Dach.");
@@ -647,7 +676,7 @@ function t(text) {
     ...bis(0, 99).flatMap((n) => [V.LEISTE.sucheNachKataster(n), V.LEISTE.nichtsGefunden(n), V.LEISTE.hoehenNichtErreichbar(n)]),
     ...zahlen.slice(1).flatMap((n) => [V.LEISTE.offen(n), V.LEISTE.allesGeprueft(n, 200 - n)]), ...bis(1, 10).map(V.LEISTE.alleUebernommen)];
   const status = zahlen.slice(1).flatMap((n) => [V.status("start", { gesamt: n }), ...["nummer", ...Object.keys(V.STATUS_VORNE)].map((art) => V.status(art, { nummer: n, gesamt: 200 }))]);
-  const titelAlle = [...bis(30, 400).map((h) => V.titel(vBaum(3, [], h / 10), "fein")), ...bis(10, 65).map((h) => V.titel(vHecke(6, 1, [], h / 10), "fein")), ...bis(18, 50).map((h) => V.titel(vHaus(3, 2, [], h / 10), "fein")), ...H.GROBE_STUFEN.slice(1).map((s) => V.titel(vBaum(3, [], s.mitte), "grob")), ...["haus", "garage", "carport", "ueberdachung", "gewaechshaus", "gartenhaus"].map((typ) => V.titel(vKataster(typ)))];
+  const titelAlle = [...bis(30, 400).map((h) => V.titel(vBaum(3, [], h / 10), "fein")), ...bis(30, 400).map((h) => V.titel(vNachbar(h / 10), "fein")), ...bis(10, 65).map((h) => V.titel(vHecke(6, 1, [], h / 10), "fein")), ...bis(18, 50).map((h) => V.titel(vHaus(3, 2, [], h / 10), "fein")), ...H.GROBE_STUFEN.slice(1).map((s) => V.titel(vBaum(3, [], s.mitte), "grob")), ...H.GROBE_STUFEN.slice(1).map((s) => V.titel(vNachbar(s.mitte), "grob")), ...["haus", "garage", "carport", "ueberdachung", "gewaechshaus", "gartenhaus"].map((typ) => V.titel(vKataster(typ)))];
   // Hecken: kurze (3 bis 98,5 m) und lange mit drei und vier Stellen vor dem
   // Komma – bis einmal um das größte Grundstück, in dem Grünriss sucht
   // (469 m × 469 m: 1.875,5 m).
@@ -659,7 +688,10 @@ function t(text) {
   ];
   pruefe("… keiner der Hinweise (0 bis 99 Gebäude, 1 bis 200 Vorschläge) ist länger als der längste in „leiste“", laengster(leiste) <= laengster(L.leiste), `${laengster(leiste)} ≤ ${laengster(L.leiste)} Zeichen`);
   pruefe("… keine Statuszeile (Nummern 1 bis 200) länger als die längste in „status“", laengster(status) <= laengster(L.status), `${laengster(status)} ≤ ${laengster(L.status)}`);
-  pruefe("… kein Titel (Bäume 3 bis 40 m, Hecken 1 bis 6,5 m, Gartenhäuser 1,8 bis 5 m, Rückfall, Kataster) länger als der längste in „titel“", laengster(titelAlle) <= laengster(L.titel), `${laengster(titelAlle)} ≤ ${laengster(L.titel)}`);
+  pruefe("… kein Titel (Bäume und Nachbarbäume 3 bis 40 m, Hecken 1 bis 6,5 m, Gartenhäuser 1,8 bis 5 m, Rückfall, Kataster) länger als der längste in „titel“", laengster(titelAlle) <= laengster(L.titel), `${laengster(titelAlle)} ≤ ${laengster(L.titel)}`);
+  const titelNachbar = L.titel.filter((x) => x.startsWith("Nachbarbaum, "));
+  const laengsteTitel = L.titel.filter((x) => x.length === laengster(L.titel));
+  pruefe("… „titel“ umfasst die Titel der Nachbarbäume – genau und im Rückfall (jede Klasse ab 3 m); die längsten Titel sind ihre („Nachbarbaum, etwa 37,5 m hoch“)", L.titel.includes("Nachbarbaum, etwa 37,5 m hoch") && L.titel.includes("Nachbarbaum, etwa 9,5 m hoch") && H.GROBE_STUFEN.filter((s) => s.oben > E.STANDARD.baumMinHoehe).every((s) => L.titel.includes(V.titel(vNachbar(s.mitte), "grob"))) && laengsteTitel.includes("Nachbarbaum, etwa 37,5 m hoch") && laengsteTitel.every((x) => x.startsWith("Nachbarbaum, ")), `${titelNachbar.join(" | ")} – am längsten: ${laengsteTitel.join(" | ")}`);
   pruefe("… keine Begründung (Kronen bis 19,5 m, Hecken bis 1.875,5 m, Gartenhäuser bis 40 m²) länger als die längste in „begruendung“", laengster(begr) <= laengster(L.begruendung), `${laengster(begr)} ≤ ${laengster(L.begruendung)}`);
   pruefe("… dort steht die längste Hecke: „Rund 1875,5 m lang und 3,5 m breit, an der Grenze auf deiner Seite. …“", L.begruendung.includes("Rund 1875,5 m lang und 3,5 m breit, an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer möglich."));
   // Gegenprobe mit der Erkennung selbst: Für die Länge einer Hecke kennt sie
@@ -717,7 +749,7 @@ function t(text) {
   const kandidaten = V.ausErkennung(erg, { stand: STAND, genau: erg.hinweise.includes("grob") ? "grob" : "fein" });
   const plan = [{ id: "haus", typ: "haus", art: "flaeche", coords: kataster.gebaeude[0].map(M.nachLngLat).concat([M.nachLngLat(kataster.gebaeude[0][0])]) }];
   const offen = V.ordne(kandidaten, { objekte: plan, erledigt: [], stand: STAND });
-  pruefe("… 6 Vorschläge: auch der Nachbarbaum 2,5 m jenseits der Grenze (seine Krone ragt herein) und der Grenzbaum (0,6 m jenseits)", offen.length === 6 && offen.filter((v) => v.objekt.typ === "baum").length === 4 && gleich(offen.filter((v) => v.merkmale.includes("nachbar")).map((v) => v.merkmale), [["nachbar", "an-grenze"], ["nachbar"]]), JSON.stringify(offen.map((v) => [v.objekt.typ, v.merkmale])));
+  pruefe("… 6 Vorschläge: auch der Nachbarbaum 2,5 m jenseits der Grenze (seine Krone ragt herein; Typ „nachbarbaum“) und der Grenzbaum (0,6 m jenseits; ein Baum)", offen.length === 6 && offen.filter((v) => v.objekt.art === "kreis").length === 4 && offen.filter((v) => v.objekt.typ === "baum").length === 3 && gleich(offen.filter((v) => v.merkmale.includes("nachbar")).map((v) => [v.objekt.typ, v.merkmale]), [["baum", ["nachbar", "an-grenze"]], ["nachbarbaum", ["nachbar"]]]), JSON.stringify(offen.map((v) => [v.objekt.typ, v.merkmale])));
   const l1 = V.ladung(offen);
   const typen = (ids) => ids.map((id) => offen.find((v) => v.id === id)).map((v) => v.objekt.typ + (v.merkmale.includes("nachbar") ? "-nachbar" : ""));
   pruefe("… Runde 1: die 2 eigenen Bäume und die Hecke auf der eigenen Seite (Nummern 1 bis 3)", l1.runde === 1 && gleich(typen(l1.ids).sort(), ["baum", "baum", "hecke"]) && gleich(nummern(offen, l1.ids), [1, 2, 3]), JSON.stringify(typen(l1.ids)));
@@ -729,7 +761,7 @@ function t(text) {
   }
   // (Kein entfallenDurch: Übernommenes ist nicht von Hand gezeichnet.)
   const l2 = V.ladung(zustand.offen);
-  pruefe("… „Alle 3 übernehmen“: danach Runde 2 mit dem Grenzbaum, dem Nachbarbaum und dem Gartenhaus (Nummern 4 bis 6)", l2.runde === 2 && gleich(typen(l2.ids).sort(), ["baum-nachbar", "baum-nachbar", "gartenhaus"]) && gleich(nummern(offen, l2.ids), [4, 5, 6]) && zustand.offen.length === 3, JSON.stringify(typen(l2.ids)));
+  pruefe("… „Alle 3 übernehmen“: danach Runde 2 mit dem Grenzbaum (ein Baum), dem Nachbarbaum und dem Gartenhaus (Nummern 4 bis 6)", l2.runde === 2 && gleich(typen(l2.ids).sort(), ["baum-nachbar", "gartenhaus", "nachbarbaum-nachbar"]) && gleich(nummern(offen, l2.ids), [4, 5, 6]) && zustand.offen.length === 3, JSON.stringify(typen(l2.ids)));
   const nachbarV = offen.find((v) => gleich(v.merkmale, ["nachbar"]));
   pruefe("… der Nachbarbaum mit eigenem Text: „Krone rund 7,5 m breit, ragt vom Nachbarn herein.“", V.begruendung(nachbarV) === "Krone rund 7,5 m breit, ragt vom Nachbarn herein.", V.begruendung(nachbarV));
   pruefe("… alle übernommenen Objekte besteht pruefeObjekte (gaerten.js)", G.pruefeObjekte(objekte).verworfen === 0 && G.pruefeObjekte(objekte).objekte.length === 4);
@@ -738,7 +770,7 @@ function t(text) {
   const nochmal = V.ordne(V.ausErkennung(E.erkenne(garten(formen, kataster)), { stand: STAND, genau: "fein" }), { objekte, erledigt: zustand.erledigt, stand: STAND });
   pruefe("… „Automatisch ergänzen“ danach: nichts Neues (Übernommenes liegt im Plan, Verworfenes ist erledigt)", nochmal.length === 0, JSON.stringify(nochmal.map((v) => v.objekt.typ)));
   const neuGemessen = V.ordne(V.ausErkennung(E.erkenne(garten(formen, kataster)), { stand: "2026-06-20", genau: "fein" }), { objekte, erledigt: zustand.erledigt, stand: "2026-06-20" });
-  pruefe("… mit neuem Stand des Landes: nur die drei verworfenen kommen wieder", neuGemessen.length === 3 && gleich(neuGemessen.map((v) => v.objekt.typ).sort(), ["baum", "baum", "gartenhaus"]), JSON.stringify(neuGemessen.map((v) => v.objekt.typ)));
+  pruefe("… mit neuem Stand des Landes: nur die drei verworfenen kommen wieder (Grenzbaum, Nachbarbaum, Gartenhaus)", neuGemessen.length === 3 && gleich(neuGemessen.map((v) => v.objekt.typ).sort(), ["baum", "gartenhaus", "nachbarbaum"]), JSON.stringify(neuGemessen.map((v) => v.objekt.typ)));
 }
 {
   // Nachbarbäume an künstlichen Gärten (Frage F1, geändert): je ein Baum
@@ -752,12 +784,13 @@ function t(text) {
   // (1) Stamm 2 m jenseits, Krone 8 m breit: Sie ragt rund 8 m² herein.
   const herein = kette([kuppel(8, 25, 9, 4, 3)]);
   const v = herein.offen[0];
-  pruefe("Nachbarbaum, Stamm 2 m jenseits der Grenze, Krone 8 m breit (ragt rund 8 m² herein): ein Vorschlag in Runde 2 mit dem Merkmal „nachbar“", herein.offen.length === 1 && gleich(v.merkmale, ["nachbar"]) && V.runde(v) === 2 && herein.erg.baeume[0].imGrundstueck >= 5, JSON.stringify(herein.erg.baeume.map((b) => [b.imGrundstueck, b.merkmale])));
-  pruefe("… mit eigenem Text: „Baum, etwa 9 m hoch“ – „Krone rund 7,5 m breit, ragt vom Nachbarn herein.“", V.titel(v, "fein") === "Baum, etwa 9 m hoch" && V.begruendung(v) === "Krone rund 7,5 m breit, ragt vom Nachbarn herein.", `${V.titel(v)} | ${V.begruendung(v)}`);
-  // Wie ein bestätigter Nachbarbaum gespeichert und gezeigt wird, ist noch
-  // offen: alsObjekt macht daraus einen Baum wie jeden anderen.
+  pruefe("Nachbarbaum, Stamm 2 m jenseits der Grenze, Krone 8 m breit (ragt rund 8 m² herein): ein Vorschlag in Runde 2 mit dem Merkmal „nachbar“ – als Nachbarbaum (Typ „nachbarbaum“)", herein.offen.length === 1 && gleich(v.merkmale, ["nachbar"]) && v.objekt.typ === "nachbarbaum" && V.runde(v) === 2 && herein.erg.baeume[0].imGrundstueck >= 5, JSON.stringify(herein.erg.baeume.map((b) => [b.imGrundstueck, b.merkmale])));
+  pruefe("… mit eigenem Text: „Nachbarbaum, etwa 9 m hoch“ – „Krone rund 7,5 m breit, ragt vom Nachbarn herein.“", V.titel(v, "fein") === "Nachbarbaum, etwa 9 m hoch" && V.begruendung(v) === "Krone rund 7,5 m breit, ragt vom Nachbarn herein.", `${V.titel(v)} | ${V.begruendung(v)}`);
+  // So ist es entschieden (B7): Ein bestätigter Nachbarbaum bleibt im Plan
+  // ein Nachbarbaum – ein Kreis wie der Baum, nur mit dem Typ
+  // „nachbarbaum“ (heller und gestrichelt, in der Bilanz für sich gezählt).
   const objekt = V.alsObjekt(v, "nb");
-  pruefe("… übernommen ein Baum wie jeder andere (alsObjekt unverändert, kein eigenes Kennzeichen) – pruefeObjekte nimmt ihn an", gleich(Object.keys(objekt).sort(), ["art", "center", "herkunft", "hoehe", "id", "radius", "typ"]) && G.pruefeObjekte([objekt]).verworfen === 0, JSON.stringify(objekt));
+  pruefe("… übernommen ein Nachbarbaum (Typ „nachbarbaum“) mit denselben Angaben wie ein Baum (Kreis, Höhe, Herkunft) – pruefeObjekte nimmt ihn an, der Typ bleibt", objekt.typ === "nachbarbaum" && gleich(Object.keys(objekt).sort(), ["art", "center", "herkunft", "hoehe", "id", "radius", "typ"]) && G.pruefeObjekte([objekt]).verworfen === 0 && G.pruefeObjekte([objekt]).objekte[0].typ === "nachbarbaum", JSON.stringify(objekt));
   // (2) Stamm 5 m jenseits, Krone 6 m breit: Sie ragt nicht herein.
   const draussen = kette([kuppel(5, 25, 9, 3, 3)]);
   pruefe("… Stamm 5 m jenseits, Krone 6 m breit – sie ragt nicht herein: kein Vorschlag", draussen.offen.length === 0, JSON.stringify(draussen.erg.baeume.map((b) => [b.imGrundstueck, b.merkmale])));
@@ -871,7 +904,7 @@ function imRing([x, y], r) {
   const sichereEigene = erg.baeume.filter((b) => !hat(b, "nachbar") && b.sicherheit >= 0.6);
   pruefe(`… „Automatisch erfassen“: ${offen.length} Vorschläge; Runde 1 sind genau die ${sichereEigene.length} eigenen Bäume ab 0,6 (Nummern 1 bis ${sichereEigene.length})`, offen.length === 10 && l1.runde === 1 && l1.ids.length === sichereEigene.length && l1.ids.every((id) => { const v = offen.find((x) => x.id === id); return v.objekt.typ === "baum" && !v.merkmale.includes("nachbar"); }) && gleich(nummern(offen, l1.ids), bis(1, sichereEigene.length)), JSON.stringify(offen.map((v) => [v.rang, v.objekt.typ, v.sicherheit, v.merkmale])));
   const runde2 = offen.filter((v) => V.runde(v) === 2);
-  pruefe("… Runde 2: die Hecke beim Nachbarn, der Grenzbaum und die 3 Nachbarbäume", gleich(runde2.map((v) => v.objekt.typ).sort(), ["baum", "baum", "baum", "baum", "hecke"]) && runde2.find((v) => v.objekt.typ === "hecke").merkmale[0] === "aussen" && runde2.filter((v) => v.objekt.typ === "baum").every((v) => v.merkmale.includes("nachbar")), JSON.stringify(runde2.map((v) => [v.objekt.typ, v.merkmale])));
+  pruefe("… Runde 2: die Hecke beim Nachbarn, der Grenzbaum (ein Baum) und die 3 Nachbarbäume (Typ „nachbarbaum“)", gleich(runde2.map((v) => v.objekt.typ).sort(), ["baum", "hecke", "nachbarbaum", "nachbarbaum", "nachbarbaum"]) && runde2.find((v) => v.objekt.typ === "hecke").merkmale[0] === "aussen" && runde2.filter((v) => v.objekt.art === "kreis").every((v) => v.merkmale.includes("nachbar")) && runde2.filter((v) => v.objekt.typ === "baum").every((v) => v.merkmale.includes("an-grenze")), JSON.stringify(runde2.map((v) => [v.objekt.typ, v.merkmale])));
   const hecke = offen.find((v) => v.objekt.typ === "hecke");
   // (Die Hecke ist seit dem Weiterverfolgen ganz dabei: rund 10 m statt 8 m;
   // sie endet an der Krone des Grenzbaums – siehe tests/erkennung.test.mjs.)
@@ -879,7 +912,7 @@ function imRing([x, y], r) {
   const grenzbaum = offen.find((v) => v.merkmale.includes("nachbar") && v.merkmale.includes("an-grenze"));
   pruefe("… der Grenzbaum: „… steht auf der Grenze – vielleicht ein Nachbarbaum.“ (nachbar geht allen anderen Merkmalen vor – auch am-haus)", grenzbaum && grenzbaum.merkmale.includes("am-haus") && V.begruendung(grenzbaum).endsWith("steht auf der Grenze – vielleicht ein Nachbarbaum."), grenzbaum && V.begruendung(grenzbaum));
   const nachbarV = offen.filter((v) => gleich(v.merkmale, ["nachbar"]));
-  pruefe("… die 3 Nachbarbäume: „Krone rund … m breit, ragt vom Nachbarn herein.“", nachbarV.length === 3 && nachbarV.every((v) => /^Krone rund [\d,]+ m breit, ragt vom Nachbarn herein\.$/.test(V.begruendung(v))), nachbarV.map((v) => V.begruendung(v)).join(" | "));
+  pruefe("… die 3 Nachbarbäume: „Nachbarbaum, etwa … m hoch“ – „Krone rund … m breit, ragt vom Nachbarn herein.“", nachbarV.length === 3 && nachbarV.every((v) => v.objekt.typ === "nachbarbaum" && /^Nachbarbaum, etwa [\d,]+ m hoch$/.test(V.titel(v, "fein")) && /^Krone rund [\d,]+ m breit, ragt vom Nachbarn herein\.$/.test(V.begruendung(v))), nachbarV.map((v) => `${V.titel(v, "fein")} – ${V.begruendung(v)}`).join(" | "));
   const objekte = offen.map((v, i) => V.alsObjekt(v, "o" + i));
   pruefe("… alle 10 als Objekte: pruefeObjekte (gaerten.js) nimmt jedes an", G.pruefeObjekte(objekte).verworfen === 0 && G.pruefeObjekte(objekte).objekte.length === 10);
   // „Automatisch ergänzen“ in einem von Hand gezeichneten Garten: ein Haus
@@ -917,7 +950,9 @@ function imRing([x, y], r) {
   const offen = V.ordne(V.ausErkennung(erg, { stand: STAND, genau: D.genau }), {});
   const spanne = (b) => (b.hoeheStufe.bis === null ? `über ${b.hoeheStufe.von} m` : `${String(b.hoeheStufe.von).replace(".", ",")} bis ${String(b.hoeheStufe.bis).replace(".", ",")} m`);
   pruefe("Echtes Standardbild D (Rückfall): jeder Vorschlag trägt genau: \"grob\" und als Höhe die Mitte seiner Klasse", D.genau === "grob" && offen.length > 0 && offen.every((v) => v.objekt.herkunft.genau === "grob" && H.GROBE_STUFEN.some((s) => s.mitte === v.objekt.hoehe)), JSON.stringify(offen.map((v) => v.objekt.hoehe)));
-  pruefe("… der Titel nennt die Spanne der Erkennung („Baum, 5 bis 10 m hoch“)", offen.every((v) => erg.baeume.some((b) => gleich(M.nachLngLat(b.mitte), v.objekt.center) && V.titel(v, "grob") === `Baum, ${spanne(b)} hoch`)) && offen.some((v) => V.titel(v, "grob") === "Baum, 5 bis 10 m hoch"), offen.map((v) => V.titel(v, "grob")).join(" | "));
+  // (Der Typ vorn: „Baum“ – beim Nachbarbaum „Nachbarbaum“.)
+  const typVorn = (v) => (v.objekt.typ === "nachbarbaum" ? "Nachbarbaum" : "Baum");
+  pruefe("… der Titel nennt die Spanne der Erkennung („Baum, 5 bis 10 m hoch“, ein Nachbarbaum „Nachbarbaum, 5 bis 10 m hoch“)", offen.every((v) => erg.baeume.some((b) => gleich(M.nachLngLat(b.mitte), v.objekt.center) && V.titel(v, "grob") === `${typVorn(v)}, ${spanne(b)} hoch` && (v.objekt.typ === "nachbarbaum") === (b.merkmale.includes("nachbar") && !b.merkmale.includes("an-grenze")))) && offen.some((v) => V.titel(v, "grob") === "Baum, 5 bis 10 m hoch"), offen.map((v) => V.titel(v, "grob")).join(" | "));
 }
 
 // -------------------------------------------------------------------------
@@ -928,7 +963,7 @@ function imRing([x, y], r) {
   const werte = ["ANTWORTEN", "ERLEDIGT_MAX", "GRENZWERTE", "KNOEPFE", "LADUNG_MAX", "LAENGSTE_TEXTE", "LEISTE", "MERKMALE_JE_TYP", "OFFEN_MAX", "SICHER_AB", "STATUS_VORNE"];
   pruefe("Alles, was der Editor braucht, ist da (Funktionen und Konstanten)", funktionen.every((n) => typeof V[n] === "function") && werte.every((n) => n in V) && gleich(Object.keys(V).sort(), [...funktionen, ...werte].sort()), Object.keys(V).sort().join(", "));
   pruefe("… die Schwellen wie im Bauplan: Runde 1 ab 0,6, je Ladung höchstens 10, 1,5 m, ein Viertel, 1,5 m", V.SICHER_AB === 0.6 && V.LADUNG_MAX === 10 && gleich(V.GRENZWERTE, { heckeDaneben: 1.5, bedeckt: 0.25, erledigtDaneben: 1.5 }));
-  pruefe("… die erlaubten Merkmale je Typ – aus erkennung.js (bei der Hecke ihre Seite)", gleich(V.MERKMALE_JE_TYP, { baum: E.MERKMALE.baum, hecke: E.SEITEN, gartenhaus: E.MERKMALE.gartenhaus }) && gleich(V.ANTWORTEN, ["stimmt", "geaendert", "gibt-es-nicht"]));
+  pruefe("… die erlaubten Merkmale je Typ – aus erkennung.js (bei der Hecke ihre Seite; der Nachbarbaum hat die des Baums)", gleich(V.MERKMALE_JE_TYP, { baum: E.MERKMALE.baum, nachbarbaum: E.MERKMALE.baum, hecke: E.SEITEN, gartenhaus: E.MERKMALE.gartenhaus }) && gleich(V.ANTWORTEN, ["stimmt", "geaendert", "gibt-es-nicht"]));
 }
 
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);

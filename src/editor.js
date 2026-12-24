@@ -9,6 +9,9 @@
 //     Über Kreuz angetippte Ecken werden dabei der Reihe nach verbunden.
 //   Bäume: als Kreis. Jeder Tipp setzt einen Baum – so lange, bis „Fertig“
 //     gedrückt wird. Der nächste Baum bekommt die Größe des letzten.
+//     Ein Nachbarbaum (seine Krone ragt vom Nachbarn herein) ist ein Kreis
+//     wie der Baum, nur heller und gestrichelt; aus einem Baum wird er beim
+//     Bearbeiten in der Zeile „Typ“.
 //   Linien (Zaun, Hecke): Punkte nacheinander antippen, dann "Linie fertig".
 //
 //   Bearbeiten: Objekt antippen -> es erscheinen ziehbare Griffe.
@@ -356,6 +359,7 @@ const SRC_OBJ = "ed-objekte";
 const SRC_SEL = "ed-auswahl";
 const SRC_PROG = "ed-fortschritt";
 const LAYER_FILL = "ed-fill";
+const LAYER_GESTRICHELT = "ed-linie-gestrichelt"; // gestrichelter Rand (Nachbarbaum)
 const LAYER_LINIEN = "ed-linien"; // Linien-Objekte (Zaun, Hecke)
 
 // Alle Arten von Griffen (Ecken und Verschieben, Zwischenpunkte, Drehen).
@@ -575,12 +579,26 @@ export function initEditor(map, optionen = {}) {
       filter: keineLinie,
       paint: { "fill-color": fuellFarbe, "fill-opacity": 0.5 },
     });
+    // Der Rand: durchgezogen – außer bei den Typen mit „gestrichelt“ in
+    // TYPEN (dem Nachbarbaum). Die bekommen eine eigene Ebene mit
+    // gestricheltem Rand, gleich darüber: Die Karte kann die Strichelung nicht
+    // je Objekt wechseln, nur je Ebene. (Ein Strich ist 3, eine Lücke 2
+    // Strichbreiten lang – bei 2 Bildpunkten Breite also 6 und 4 Bildpunkte.)
+    const gestrichelt = Object.keys(TYPEN).filter((k) => TYPEN[k].gestrichelt);
+    const istGestrichelt = ["in", ["get", "typ"], ["literal", gestrichelt]];
     map.addLayer({
       id: "ed-linie",
       type: "line",
       source: SRC_OBJ,
-      filter: keineLinie,
+      filter: ["all", keineLinie, ["!", istGestrichelt]],
       paint: { "line-color": randFarbe, "line-width": 2 },
+    });
+    map.addLayer({
+      id: LAYER_GESTRICHELT,
+      type: "line",
+      source: SRC_OBJ,
+      filter: ["all", keineLinie, istGestrichelt],
+      paint: { "line-color": randFarbe, "line-width": 2, "line-dasharray": [3, 2] },
     });
 
     // Linien-Objekte (Zaun, Hecke): je Typ in eigener Farbe und Stärke – über
@@ -1708,16 +1726,42 @@ export function initEditor(map, optionen = {}) {
   // dem Typ (oder dem Namen) davor, damit sie nicht wie eine Seite des
   // Grundstücks aussieht. Auch Gebäude (Haus, Garage, Carport …) nennen ihren
   // Typ, wenn sie keinen Namen haben („Garage · 36 m²“): Auf dem Luftbild
-  // sehen ihre Farben einander zum Verwechseln ähnlich. Das aber nur, solange
-  // Platz ist (siehe typNurMitPlatz) – „nurZahl“: der Text ohne den Typ.
+  // sehen ihre Farben einander zum Verwechseln ähnlich. Ebenso der
+  // Nachbarbaum („Nachbarbaum · ⌀ 8 m“) – so sieht man auch am Etikett, dass
+  // er nicht zum eigenen Garten gehört. Das aber nur, solange Platz ist (siehe
+  // typNurMitPlatz) – „nurZahl“: der Text ohne den Typ. Mit Namen steht immer
+  // der Name davor („Walnuss · ⌀ 6 m“).
   function etikettText(o, nurZahl = false) {
-    if (o.art === "kreis") return mitName(o, "⌀ " + fMeter(o.radius * 2));
+    if (o.art === "kreis") {
+      const durchmesser = "⌀ " + fMeter(o.radius * 2);
+      if (!o.name && nenntTyp(o) && !nurZahl) return `${typName(o)} · ${durchmesser}`;
+      return mitName(o, durchmesser);
+    }
     if (o.art === "linie") {
       return `${o.name ? kurzName(o.name) : typName(o)} · ${fMeter(linienLaenge(o.coords))}`;
     }
     const flaeche = fQm(objektFlaeche(o));
-    if (!o.name && gruppeVon(o) === "bebaut" && !nurZahl) return `${typName(o)} · ${flaeche}`;
+    if (!o.name && nenntTyp(o) && !nurZahl) return `${typName(o)} · ${flaeche}`;
     return mitName(o, flaeche);
+  }
+
+  // Welche Objekte ohne Namen ihren Typ auf dem Etikett nennen, wo Platz ist
+  // (siehe etikettText): die Gebäude (alles, was in der Flächenbilanz
+  // „bebaut“ ist) und der Nachbarbaum.
+  function nenntTyp(o) {
+    if (o.art === "flaeche") return gruppeVon(o) === "bebaut";
+    return o.art === "kreis" && o.typ === "nachbarbaum";
+  }
+
+  // Ein Etikett, das seinen Typ nur nennt, solange dafür Platz ist, merkt
+  // sich beide Texte: mit Typ und nur die Zahl (siehe typNurMitPlatz). Bei
+  // allen anderen sind beide gleich – dann merkt es sich nichts.
+  function beideTexteMerken(el, o) {
+    const nurZahl = etikettText(o, true);
+    if (nurZahl !== el.textContent) {
+      el.dataset.mitTyp = el.textContent;
+      el.dataset.nurZahl = nurZahl;
+    }
   }
 
   // Die Seitenlängen einer Punktfolge als Etiketten – je neben der Mitte
@@ -1780,7 +1824,9 @@ export function initEditor(map, optionen = {}) {
       }
 
       if (o.art === "kreis") {
-        if (!aufDemGriff) massEtikett(o.center, etikettText(o), "masslabel--wert");
+        // (Ein Nachbarbaum ohne Namen nennt seinen Typ nur, solange dafür
+        // Platz ist – wie ein Gebäude, siehe unten.)
+        if (!aufDemGriff) beideTexteMerken(massEtikett(o.center, etikettText(o), "masslabel--wert"), o);
         return;
       }
       if (o.art === "linie") {
@@ -1811,11 +1857,7 @@ export function initEditor(map, optionen = {}) {
         // Ein Gebäude ohne Namen nennt seinen Typ nur, solange dafür Platz
         // ist. Sein Etikett merkt sich deshalb beide Texte: mit Typ und nur
         // die Zahl (siehe typNurMitPlatz).
-        const nurZahl = etikettText(o, true);
-        if (nurZahl !== el.textContent) {
-          el.dataset.mitTyp = el.textContent;
-          el.dataset.nurZahl = nurZahl;
-        }
+        beideTexteMerken(el, o);
       }
 
       // Seitenlängen nur für das ausgewählte Objekt (sonst zu unruhig). Neben
@@ -1826,11 +1868,12 @@ export function initEditor(map, optionen = {}) {
     typNurMitPlatz();
   }
 
-  // Gebäude ohne Namen nennen auf ihrem Etikett den Typ („Garage · 36 m²“,
-  // siehe etikettText). Das macht das Etikett zwei- bis viermal so breit.
-  // Kleine Gebäude stehen aber oft dicht beieinander – die Garage am Haus –,
-  // und am Handy lägen ihre langen Etiketten dann übereinander: Das obere
-  // verdeckte Typ und Zahl des unteren. Deshalb steht der Typ nur dort, wo
+  // Gebäude und Nachbarbäume ohne Namen nennen auf ihrem Etikett den Typ
+  // („Garage · 36 m²“, „Nachbarbaum · ⌀ 8 m“, siehe etikettText). Das macht
+  // das Etikett zwei- bis viermal so breit. Kleine Gebäude stehen aber oft
+  // dicht beieinander – die Garage am Haus –, Bäume ebenso, und am Handy
+  // lägen ihre langen Etiketten dann übereinander: Das obere verdeckte Typ
+  // und Zahl des unteren. Deshalb steht der Typ nur dort, wo
   // das Etikett mit ihm kein anderes Werte-Etikett überdeckt (das eines
   // anderen Objekts oder die Pille des ausgewählten); sonst steht dort nur
   // die Zahl. Die Pille selbst behält immer ihren vollen Text. (Das grüne
@@ -1843,9 +1886,10 @@ export function initEditor(map, optionen = {}) {
   // Geprüft wird an den fertigen Etiketten, in drei Schritten – so rechnet
   // der Browser die Lage der Etiketten nur einmal neu aus, statt nach jedem
   // einzelnen Etikett wieder:
-  //   1. Alle Gebäude-Etiketten bekommen ihren Text mit Typ.
+  //   1. Alle Etiketten, die ihren Typ nennen können (Gebäude,
+  //      Nachbarbäume), bekommen ihren Text mit Typ.
   //   2. Die Rahmen aller Werte-Etiketten werden gelesen.
-  //   3. Wo ein Gebäude-Etikett ein anderes überdeckt, steht nur die Zahl.
+  //   3. Wo eines davon ein anderes überdeckt, steht nur die Zahl.
   // Das geschieht jedes Mal, wenn die Etiketten neu gesetzt werden (siehe
   // aktualisiereMasse), und nach dem Zoomen, Drehen oder Kippen der Karte:
   // Dann rücken die Etiketten näher zusammen oder weiter auseinander. (Beim
@@ -1854,17 +1898,19 @@ export function initEditor(map, optionen = {}) {
     const werte = massMarker
       .map((m) => m.getElement())
       .filter((el) => el.classList.contains("masslabel--wert"));
-    const gebaeude = werte.filter((el) => el.dataset.mitTyp);
-    if (gebaeude.length === 0) return;
+    // (Gebäude und Nachbarbäume ohne Namen – sie haben beide Texte, siehe
+    // beideTexteMerken.)
+    const mitTyp = werte.filter((el) => el.dataset.mitTyp);
+    if (mitTyp.length === 0) return;
     // 1. Alle mit Typ …
-    gebaeude.forEach((el) => {
+    mitTyp.forEach((el) => {
       if (el.textContent !== el.dataset.mitTyp) el.textContent = el.dataset.mitTyp;
     });
     // 2. … die Rahmen lesen (dazu den der Pille) …
     if (etikettGriff) werte.push(etikettGriff);
     const rahmen = new Map(werte.map((el) => [el, el.getBoundingClientRect()]));
     // 3. … und kürzen, was ein anderes überdeckt.
-    gebaeude.forEach((el) => {
+    mitTyp.forEach((el) => {
       const ueberdeckt = werte.some(
         (anderes) => anderes !== el && ueberdecken(rahmen.get(el), rahmen.get(anderes)),
       );
@@ -2439,8 +2485,9 @@ export function initEditor(map, optionen = {}) {
   // -----------------------------------------------------------------------
   // Die Zeile „Typ / Name“ füllen. Zur Wahl stehen die Typen derselben Art:
   // Eine Fläche wird zu einer anderen Fläche (z. B. Haus -> Gartenhaus), eine
-  // Linie zu einer anderen Linie. Bäume und den Rest-Rasen gibt es nur als
-  // einen Typ – dort steht nur der Name zur Wahl.
+  // Linie zu einer anderen Linie, ein Baum zum Nachbarbaum (und umgekehrt –
+  // etwa, wenn sich ein Baum als der des Nachbarn herausstellt). Den
+  // Rest-Rasen gibt es nur als einen Typ – dort steht nur der Name zur Wahl.
   function fuelleEigenschaften(obj) {
     const passende = Object.entries(TYPEN).filter(([, t]) => t.art === obj.art);
     auswahlTyp.textContent = "";

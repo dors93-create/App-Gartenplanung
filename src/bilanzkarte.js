@@ -12,14 +12,16 @@
 //             breit wie ihr Anteil (ohne Beschriftung – die Zahlen stehen
 //             direkt darunter)
 //   Liste     je Gruppe eine Zeile: Farbfeld, Name, m² und Prozent
-//   Bäume     ihre Anzahl (sie haben in der Bilanz keine Fläche)
+//   Bäume     ihre Anzahl (sie haben in der Bilanz keine Fläche) – die
+//             eigenen und die des Nachbarn getrennt („1 Baum · 6 beim
+//             Nachbarn“), dahinter die Länge von Hecke und Zaun
 //   Hinweis   nur im seltenen Fall, dass sich nichts berechnen lässt
 //
 // Diese Datei füllt nur das Grundgerüst aus index.html. Gerechnet wird in
 // bilanz.js; die Gestaltung (auch die Farben der Gruppen) steht in style.css.
 // =========================================================================
 
-import { berechneBilanz, abweichendeAmtlicheFlaeche } from "./bilanz.js";
+import { berechneBilanz, abweichendeAmtlicheFlaeche, baeumeText } from "./bilanz.js";
 import { flaecheVon } from "./gaerten.js";
 
 // Auf großen Fenstern (mindestens 600 px breit und mehr als 480 px hoch) ist
@@ -185,10 +187,11 @@ export function initBilanzKarte() {
 
       // Unter der Liste, was keine Fläche hat: die Anzahl der Bäume und die
       // Länge von Zaun und Hecke – z. B. „3 Bäume · Hecke 18 m · Zaun 42,5 m“.
+      // Nachbarbäume zählen für sich: „1 Baum · 6 beim Nachbarn“, ganz ohne
+      // eigene Bäume „6 Nachbarbäume“ (siehe baeumeText in bilanz.js).
       const zusatz = [];
-      if (bilanz.baeume > 0) {
-        zusatz.push(bilanz.baeume === 1 ? "1 Baum" : bilanz.baeume + " Bäume");
-      }
+      const baeume = baeumeText(bilanz.baeume, bilanz.nachbarbaeume);
+      if (baeume) zusatz.push(baeume);
       (bilanz.linien || []).forEach((l) => zusatz.push(`${l.name} ${fMeter(l.meter)}`));
       elBaeume.hidden = zusatz.length === 0;
       elBaeume.textContent = zusatz.join(" · ");

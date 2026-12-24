@@ -18,7 +18,8 @@
 //
 // Die „gruppe“ sagt, wozu die Fläche in der Flächenbilanz zählt (siehe
 // GRUPPEN weiter unten). Bäume sind Kreise: Sie werden dort nur gezählt,
-// nicht als Fläche gerechnet.
+// nicht als Fläche gerechnet – die eigenen und die Nachbarbäume getrennt
+// (siehe baeumeText in bilanz.js).
 //
 // Zaun und Hecke sind Linien: eine offene Folge von Punkten, ohne Fläche.
 // Sie gehören zu keiner Gruppe der Flächenbilanz – dort steht nur ihre
@@ -29,6 +30,16 @@
 // zum Zeichnen („inReihe: false“) – die Reihe ist am Handy ohnehin lang.
 // Wählbar sind sie trotzdem: beim Bearbeiten in der Zeile „Typ“, etwa wenn
 // man ein Gebäude von Hand gezeichnet hat.
+//
+// Der Nachbarbaum ist ein Baum, der beim Nachbarn steht – seine Krone ragt
+// in den Garten. Er ist ein Kreis wie der Baum, aber heller gefüllt und mit
+// gestricheltem Rand („gestrichelt: true“, siehe editor.js), damit man ihn
+// auf den ersten Blick von den eigenen Bäumen unterscheidet. Meist kommt er
+// als Vorschlag aus dem Höhenmodell (siehe vorschlaege.js); auch er steht
+// darum nicht in der Reihe zum Zeichnen. Aus einem Baum wird er in der Zeile
+// „Typ“ (und umgekehrt). In der Stapelfolge liegt er zwischen den Gebäuden
+// und den eigenen Bäumen („rang: 4.5“): Ragt seine Krone über die eines
+// eigenen Baums, liegt der eigene Baum oben.
 // -------------------------------------------------------------------------
 export const TYPEN = {
   haus: { name: "Haus", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#9aa0a6", rand: "#6b7280" },
@@ -44,6 +55,7 @@ export const TYPEN = {
   beet: { name: "Beet", art: "flaeche", rang: 1, gruppe: "gruen", farbe: "#caa6d6", rand: "#9a6fb0" },
   rasen: { name: "Rasen", art: "flaeche", rang: 0, gruppe: "gruen", farbe: "#8cc06a", rand: "#5fa03f" },
   baum: { name: "Baum", art: "kreis", rang: 5, gruppe: "gruen", farbe: "#3f9b46", rand: "#2f7a34" },
+  nachbarbaum: { name: "Nachbarbaum", art: "kreis", rang: 4.5, gruppe: "gruen", farbe: "#b5ddb0", rand: "#2f7a34", gestrichelt: true, inReihe: false },
   hecke: { name: "Hecke", art: "linie", rang: 6, gruppe: null, farbe: "#2e6b35", rand: "#1f4d25", breite: 7 },
   zaun: { name: "Zaun", art: "linie", rang: 6, gruppe: null, farbe: "#7a5a3c", rand: "#5b422b", breite: 3 },
 };

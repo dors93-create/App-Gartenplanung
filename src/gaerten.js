@@ -20,7 +20,9 @@
 // Ein Objekt hat einen Typ (siehe typen.js), eine Art und – je nach Art –
 // seine Form:
 //   Fläche  { art: "flaeche", coords: Ring }  (der Rest-Rasen: multi statt coords)
-//   Baum    { art: "kreis", center: Punkt, radius: Meter }
+//   Baum    { art: "kreis", center: Punkt, radius: Meter }  (auch der
+//           Nachbarbaum, typ: "nachbarbaum" – ein Baum beim Nachbarn,
+//           dessen Krone hereinragt)
 //   Linie   { art: "linie", coords: Punktfolge }  (Zaun, Hecke; offen)
 // Dazu kann es einen Namen tragen (name, z. B. „Kräuterbeet“), eine Höhe in
 // Metern (hoehe: beim Baum die höchste Stelle der Krone, bei der Hecke ihre
@@ -57,10 +59,10 @@
 //             in den Plan legt (eine Kennung bekommt es erst dabei, einen
 //             Namen hat es nicht), ort ein Punkt [Länge, Breite] – etwa die
 //             Kreismitte (freiwillig).
-//   erledigt  schon beantwortet: Typ, Ort (ein Punkt [Länge, Breite]),
-//             Antwort („stimmt“, „geaendert“ oder „gibt-es-nicht“) und
-//             Stand. Daran erkennt eine neue Suche, was nicht wiederkommen
-//             soll.
+//   erledigt  schon beantwortet: Typ (ein Typ aus typen.js, auch
+//             „nachbarbaum“), Ort (ein Punkt [Länge, Breite]), Antwort
+//             („stimmt“, „geaendert“ oder „gibt-es-nicht“) und Stand. Daran
+//             erkennt eine neue Suche, was nicht wiederkommen soll.
 // Mehr als diese Angaben merkt sich ein Vorschlag nicht: Was sonst an ihm
 // hängt (etwa „seite“ bei einer Hecke – dafür gibt es die Merkmale „innen“,
 // „grenze“ und „aussen“), fehlt nach dem Neuladen und in der Datei. Texte
@@ -88,9 +90,11 @@ export const FORMAT_NAME = "gruenriss-garten";
 //   3  dazu Linien (Zaun, Hecke) und Namen an den Objekten
 //   4  dazu die Typen Garage und Überdachung und die Herkunft der Objekte
 //      (Gebäude aus dem Kataster)
-//   5  dazu die Vorschläge im Garten (vorschlaege), die Breite einer Hecke
-//      und in der Herkunft die Angabe „genau“ (Bäume, Hecken und
-//      Gartenhäuser aus dem Höhenmodell)
+//   5  dazu die Vorschläge im Garten (vorschlaege), die Breite einer Hecke,
+//      in der Herkunft die Angabe „genau“ (Bäume, Hecken und Gartenhäuser
+//      aus dem Höhenmodell) und der Typ Nachbarbaum (eine Fassung mit
+//      Version 4 kennt ihn nicht: Sie zeigte ihn grau und zählte ihn als
+//      eigenen Baum – einen Garten mit Version 5 lehnt sie aber ohnehin ab)
 // Gelesen wird jede Version bis zur aktuellen; gespeichert wird immer die
 // aktuelle. Wozu die neue Nummer? Eine ältere Fassung von Grünriss – etwa in
 // einem Browserfenster, das seit dem letzten Update offen ist – kennt keine

@@ -227,13 +227,15 @@ export function verteileGanzzahlig(anteile, gesamt) {
 //   {
 //     gesamt: 2146,   ganze m² – genau die Summe aller Teile
 //     teile: [{ id: "bebaut", name: "Bebaut", anteil: 0.2, qm: 429, prozent: 20 }, …],
-//     baeume: 3,      Anzahl der Bäume
+//     baeume: 3,      Anzahl der eigenen Bäume
+//     nachbarbaeume: 6,  Anzahl der Nachbarbäume (Typ „nachbarbaum“)
 //     linien: [{ typ: "zaun", name: "Zaun", meter: 42.3 }, …]
 //                     Gesamtlänge je Linien-Typ (siehe linienLaengen)
 //   }
 // „teile“ nennt die Gruppen in fester Reihenfolge (GRUPPEN in typen.js);
 // Gruppen ohne Anteil fehlen. Bäume (Kreise) haben in der Bilanz keine
-// Fläche – sie werden nur gezählt. Lässt sich die Aufteilung nicht berechnen
+// Fläche – sie werden nur gezählt, die eigenen und die des Nachbarn
+// getrennt (siehe zaehleBaeume). Lässt sich die Aufteilung nicht berechnen
 // (kein Grundstück bekannt, oder die Verschneidung scheitert), ist „teile“
 // leer.
 //
@@ -250,7 +252,7 @@ export function verteileGanzzahlig(anteile, gesamt) {
 //   - Die Quadratmeter beziehen sich auf „gesamtQm“: Jede Gruppe bekommt
 //     ihren Anteil davon, auf ganze Zahlen verteilt (verteileGanzzahlig).
 export function berechneBilanz(grundstueck, objekte, gesamtQm, verschneide = polygonClipping) {
-  const baeume = objekte.filter((o) => o.art === "kreis").length;
+  const { baeume, nachbarbaeume } = zaehleBaeume(objekte);
   const linien = linienLaengen(objekte);
   const bekannt = typeof gesamtQm === "number" && gesamtQm > 0;
 
@@ -258,12 +260,12 @@ export function berechneBilanz(grundstueck, objekte, gesamtQm, verschneide = pol
   // nicht berechnen lässt.
   const gemessen = misseGruppen(grundstueck, objekte, verschneide);
   if (gemessen === null) {
-    return { gesamt: bekannt ? Math.round(gesamtQm) : 0, teile: [], baeume, linien };
+    return { gesamt: bekannt ? Math.round(gesamtQm) : 0, teile: [], baeume, nachbarbaeume, linien };
   }
 
   const summe = GRUPPEN.reduce((s, gruppe) => s + gemessen[gruppe.id], 0);
   const gesamt = Math.round(bekannt ? gesamtQm : summe);
-  if (summe <= 0) return { gesamt, teile: [], baeume, linien };
+  if (summe <= 0) return { gesamt, teile: [], baeume, nachbarbaeume, linien };
 
   // Anteile (zusammen 1), daraus ganze m² und ganze Prozent.
   const anteile = GRUPPEN.map((gruppe) => gemessen[gruppe.id] / summe);
@@ -278,7 +280,31 @@ export function berechneBilanz(grundstueck, objekte, gesamtQm, verschneide = pol
     prozent: prozent[i],
   })).filter((teil) => teil.anteil > 0);
 
-  return { gesamt, teile, baeume, linien };
+  return { gesamt, teile, baeume, nachbarbaeume, linien };
+}
+
+// Bäume zählen – die eigenen und die des Nachbarn getrennt. Jeder Kreis ist
+// ein Baum; ein Kreis vom Typ „nachbarbaum“ steht beim Nachbarn (seine Krone
+// ragt herein). Auch ein Kreis mit unbekanntem Typ (aus einer fremden Datei)
+// zählt als eigener Baum – so wie bisher.
+// Rückgabe: { baeume, nachbarbaeume }
+export function zaehleBaeume(objekte) {
+  const kreise = objekte.filter((o) => o.art === "kreis");
+  const nachbarbaeume = kreise.filter((o) => o.typ === "nachbarbaum").length;
+  return { baeume: kreise.length - nachbarbaeume, nachbarbaeume };
+}
+
+// Die Bäume in Worten – für die Zeile unter der Flächenbilanz (vor Hecke
+// und Zaun):
+//   nur eigene          „1 Baum“, „3 Bäume“ (wie bisher)
+//   eigene und andere   „1 Baum · 6 beim Nachbarn“, „3 Bäume · 1 beim Nachbarn“
+//   nur Nachbarbäume    „1 Nachbarbaum“, „6 Nachbarbäume“
+//   gar keine           "" (dann steht dort nichts dazu)
+export function baeumeText(baeume, nachbarbaeume) {
+  const eigene = baeume === 1 ? "1 Baum" : `${baeume} Bäume`;
+  if (!(nachbarbaeume > 0)) return baeume > 0 ? eigene : "";
+  if (!(baeume > 0)) return nachbarbaeume === 1 ? "1 Nachbarbaum" : `${nachbarbaeume} Nachbarbäume`;
+  return `${eigene} · ${nachbarbaeume} beim Nachbarn`;
 }
 
 // Zäune und Hecken haben keine Fläche – die Bilanz nennt ihre Länge: je Typ

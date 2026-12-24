@@ -52,6 +52,12 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Bildpunkten) setzt dagegen keinen weiteren Baum. Zaun und Hecke als Linie:
   Punkte antippen, „Linie fertig“ (Speicherform `art: "linie"`, offene
   Punktfolge).
+- Nachbarbaum: ein Baum, der beim Nachbarn steht und dessen Krone in den
+  Garten ragt (Typ `nachbarbaum`). Er ist ein Kreis wie der Baum, aber heller
+  gefüllt und mit gestricheltem Rand (eine eigene Ebene der Karte). In der
+  Reihe der Typen zum Zeichnen steht er nicht (er kommt meist als Vorschlag
+  aus dem Höhenmodell, siehe `src/vorschlaege.js`); aus einem Baum wird er
+  beim Bearbeiten in der Zeile „Typ“ – und umgekehrt.
 - Beim Zeichnen zoomt ein Doppeltipp die Karte nicht – auch nicht der, mit
   dem eine Form fertig wird. Ein Tipp (fast) auf den zuletzt gesetzten Punkt
   oder Baum zählt nicht – bei Bäumen auch der zweite Tipp eines Doppeltipps
@@ -179,7 +185,8 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   genau. Rote Knöpfe für Abbrechen/Löschen.
 - Typ und Name: Beim Bearbeiten steht in der Leiste eine Zeile, in der sich
   der Typ umstellen lässt (innerhalb derselben Art: aus der Terrasse wird ein
-  Weg, aus der Hecke ein Zaun) und das Objekt einen Namen bekommt (höchstens
+  Weg, aus der Hecke ein Zaun, aus dem Baum ein Nachbarbaum) und das Objekt
+  einen Namen bekommt (höchstens
   40 Zeichen, gespeichert als `name`). Der Name steht dann auf dem Etikett,
   z. B. „Kräuterbeet · 12 m²“ – ein langer gekürzt auf 20 Zeichen („…“;
   gezählt werden ganze Zeichen, so wie man sie sieht: Ein Emoji ist eines,
@@ -216,8 +223,10 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
 - Flächenbilanz: Oben im Editor zeigt eine kleine Karte, wie sich das
   Grundstück aufteilt – Bebaut, Befestigt, Wasser, Grün, Noch offen – als
   schmaler Balken und in ganzen m² und Prozent, die zusammen genau die
-  Grundstücksfläche bzw. 100 ergeben; darunter die Zahl der Bäume und die
-  Länge von Hecke und Zaun (Linien haben keine Fläche). Wo sich Flächen
+  Grundstücksfläche bzw. 100 ergeben; darunter die Zahl der Bäume – eigene
+  und Nachbarbäume getrennt („1 Baum · 6 beim Nachbarn“, ganz ohne eigene
+  „6 Nachbarbäume“; wer nur eigene hat, sieht „3 Bäume“ wie bisher) – und
+  die Länge von Hecke und Zaun (Linien haben keine Fläche). Wo sich Flächen
   überlappen, zählt die obere; was über die Grundstücksgrenze ragt, zählt
   nicht. Am Handy ist die Karte zugeklappt (ein Tipp auf den Kopf klappt sie
   auf); im Querformat steht sie schmal in der linken Ecke, damit das
@@ -243,13 +252,15 @@ auch Nicht-Programmierer:innen dem Projekt folgen können.
   Querformat am Handy ist die Leiste beim Bearbeiten dafür zu hoch; sie
   verdeckt dann den Süden des Grundstücks (kommt mit der Überarbeitung der
   Handy-Bedienung; der Test `zeichnen` vermerkt es als „HINWEIS (offen)“).
-- Stapelfolge: Objekte liegen nach Typ übereinander (Rasen unten, Bäume oben –
-  `rang` in `TYPEN`). Liegen unter einem Tipp mehrere Objekte, wird das
+- Stapelfolge: Objekte liegen nach Typ übereinander (Rasen unten, Bäume oben,
+  Nachbarbäume zwischen Gebäuden und eigenen Bäumen – `rang` in `TYPEN`).
+  Liegen unter einem Tipp mehrere Objekte, wird das
   kleinste gewählt; so bleibt ein Baum oder Beet auf dem Rasen erreichbar.
 - Bemaßung: je Objekt die Fläche (m², bei Bäumen der Durchmesser, bei
   Linien die Länge; bei Gebäuden ohne Namen steht ihr Typ davor, wo Platz
   ist, „Garage · 36 m²“ – ihre Farben sind auf dem Luftbild kaum zu
-  unterscheiden); für das ausgewählte Objekt zusätzlich die Seitenlängen
+  unterscheiden –, ebenso beim Nachbarbaum, „Nachbarbaum · ⌀ 8 m“; mit Namen
+  immer „Walnuss · ⌀ 6 m“); für das ausgewählte Objekt zusätzlich die Seitenlängen
   bzw. die Länge jedes Abschnitts – außen neben der Seite, damit die Griffe
   frei bleiben (beim Rest-Rasen, der keine Griffe hat, auf der Seite wie beim
   Grundstück). Platz ist, wenn das Etikett mit dem Typ kein Etikett mit
@@ -405,8 +416,9 @@ src/grundstueck.js    Schritt 2: Flurstück abrufen, ausblenden, bemaßen
 src/editor.js         Schritt 3a: Objekte zeichnen/setzen, bearbeiten (Griffe,
                       Drehen, Ecken, Typ und Name), bemaßen, speichern
 src/typen.js          Objekt-Typen (Name, Art, Farben, Stapelfolge, bei Linien
-                      die Strichbreite) und zu welcher Gruppe der
-                      Flächenbilanz jeder Typ zählt
+                      die Strichbreite, ob ein Typ in der Reihe zum
+                      Zeichnen steht und ob sein Rand gestrichelt ist) und
+                      zu welcher Gruppe der Flächenbilanz jeder Typ zählt
 src/formen.js         Formen verändern: drehen, Rechteck aus zwei Ecken,
                       Rechteck-Ecke ziehen, über Kreuz angetippte Ecken
                       ordnen; ob ein Tipp nah an der ersten Ecke eine
@@ -673,7 +685,15 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   breites Etikett rückt dort neben die runden Knöpfe, bei Beet und Baum;
   auch beim Zeichnen von Rasen reicht die Leiste nie bis an den Südzaun);
   die Seitenlängen eines Beets am Südrand oder in der Südost-Ecke liegen
-  frei, nicht unter Leiste oder runden Knöpfen; am
+  frei, nicht unter Leiste oder runden Knöpfen; der Nachbarbaum (heller
+  gefüllt und gestrichelt – aus einem Bildschirmfoto gemessen –, sein
+  Etikett mit Typ nur, wo Platz ist, nach dem Hineinzoomen wieder mit Typ,
+  mit Namen immer „Walnuss · ⌀ 6 m“; in der Flächenbilanz für sich gezählt;
+  Baum ↔ Nachbarbaum in der Zeile „Typ“, mit Rückgängig, Wiederholen und
+  Strg + Z; nicht in der Reihe zum Zeichnen; am iPhone SE Etiketten, Zeile
+  „Typ / Name“ und die aufgeklappte Flächenbilanz – dass „Nachbarbaum“ dort
+  in der Typ-Auswahl abgeschnitten ist, wie schon „Gewächshaus“, vermerkt
+  der Test als „HINWEIS (offen)“); am
   Handy Größen, Lage und Eingabe, die höhere Leiste beim
   Bearbeiten, die aufgeklappte Flächenbilanz – und das Drehen des Handys.
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird

@@ -10,7 +10,8 @@
 // liefert: mit Ort, die Quelle vielleicht nur in der Herkunft des Objekts),
 // Höhe und Breite an Objekten, Herkunft aus dem Höhenmodell (auch grob),
 // Versionen 2 bis 6, Umstellen eines Gartens auf andere Flurstücke (auch
-// auf gleich viele, aber andere).
+// auf gleich viele, aber andere) und der Typ Nachbarbaum (Lesen, Datei,
+// Speicher, Umstellen).
 // Aufruf: npm test
 // =========================================================================
 import { isDeepStrictEqual as gleich } from "node:util";
@@ -644,6 +645,24 @@ pruefe("löschen entfernt den Garten", g.ladeGarten(neu.id) === null);
   const ohneVorschlaege = g.bereinigeGarten(rohGarten({ version: 5 }));
   g.setzeFlurstuecke(ohneVorschlaege, [flurstueck("B")]);
   pruefe("… ein Garten ohne Vorschläge bekommt beim Umstellen keine", !("vorschlaege" in ohneVorschlaege) && kennungen(ohneVorschlaege.flurstuecke) === "B");
+
+  // --- Der Nachbarbaum (B7): ein eigener Typ im Format 5 – ohne neue
+  // Versionsnummer (5 ist noch nicht veröffentlicht). Ein Kreis wie der Baum.
+  const nachbarbaumHM = { id: "nb", typ: "nachbarbaum", art: "kreis", center: [8.2803, 51.8403], radius: 4, name: "Walnuss", hoehe: 14, herkunft: HM };
+  const offenerNachbarbaum = { id: "v-5", rang: 5, quelle: "hoehenmodell", sicherheit: 0.8, merkmale: ["nachbar"], objekt: { typ: "nachbarbaum", art: "kreis", center: [8.2807, 51.8407], radius: 3.5, hoehe: 12.5, herkunft: HM }, ort: [8.2807, 51.8407] };
+  const erledigtNachbarbaum = { typ: "nachbarbaum", ort: [8.2808, 51.8408], antwort: "gibt-es-nicht", stand: "2024-06-29" };
+  const VORSCHLAEGE_NB = { stand: "2024-06-29", genau: "fein", offen: [offenerNachbarbaum, offeneHecke], erledigt: [erledigtNachbarbaum, erledigtBaum] };
+  const nb5 = g.bereinigeGarten(rohGarten({ version: 5, id: "g-nb", name: "Mit Nachbarbaum", objekte: [nachbarbaumHM, baumHM], vorschlaege: VORSCHLAEGE_NB }));
+  pruefe("Nachbarbaum (Format 5, Version bleibt 5): ein Objekt vom Typ „nachbarbaum“ wird gelesen, wie es ist – Kreis, Name, Höhe, Herkunft; ebenso ein offener Vorschlag und eine erledigte Antwort mit diesem Typ", !!nb5 && g.FORMAT_VERSION === 5 && nb5.version === 5 && gleich(nb5.objekte, [nachbarbaumHM, baumHM]) && gleich(nb5.vorschlaege, VORSCHLAEGE_NB) && nb5.verworfen === 0, JSON.stringify(nb5 && { objekte: nb5.objekte, vorschlaege: nb5.vorschlaege }));
+  const textNb = g.alsDateiText(nb5);
+  const zurueckNb = g.ausDateiText(textNb);
+  pruefe("… als Datei gesichert und wieder geladen: derselbe Garten, Zeichen für Zeichen (der Typ „nachbarbaum“ steht in der Datei)", !zurueckNb.fehler && gleich(zurueckNb.garten, nb5) && g.alsDateiText(zurueckNb.garten) === textNb && JSON.parse(textNb).objekte[0].typ === "nachbarbaum" && JSON.parse(textNb).version === 5);
+  pruefe("… im Speicher: gespeichert und wieder gelesen derselbe – auch in der Liste „Meine Gärten“", g.speichereGarten(nb5) === true && gleich(g.ladeGarten("g-nb"), nb5) && gleich(g.alleGaerten().find((x) => x.id === "g-nb").objekte[0], nachbarbaumHM));
+  const nbUmzug = g.ladeGarten("g-nb");
+  g.setzeFlurstuecke(nbUmzug, [flurstueck("A"), flurstueck("C")]);
+  pruefe("… auf andere Flurstücke umgestellt: Der Nachbarbaum bleibt im Plan, die erledigte Antwort mit seinem Typ bleibt – nur die offenen Vorschläge fallen weg (wie bei jedem Typ); so wird er auch gespeichert", gleich(nbUmzug.objekte, [nachbarbaumHM, baumHM]) && gleich(nbUmzug.vorschlaege, { ...VORSCHLAEGE_NB, offen: [] }) && g.speichereGarten(nbUmzug) === true && gleich(g.ladeGarten("g-nb").objekte[0], nachbarbaumHM) && gleich(g.ladeGarten("g-nb").vorschlaege.erledigt, [erledigtNachbarbaum, erledigtBaum]) && kennungen(g.ladeGarten("g-nb").flurstuecke) === "A,C", JSON.stringify(nbUmzug.vorschlaege));
+  pruefe("… eine erledigte Antwort braucht einen bekannten Typ: „nachbarbaum“ ist einer (ohne ihn fiele sie weg), „Nachbarbaum“ (anders geschrieben) nicht", gleich(erledigtMit(erledigtNachbarbaum), [erledigtNachbarbaum]) && erledigtMit({ ...erledigtNachbarbaum, typ: "Nachbarbaum" }).length === 0);
+  pruefe("… ein Nachbarbaum, der kein Kreis ist (ohne Radius) oder außerhalb des Gradnetzes liegt, fällt weg und wird gezählt – wie jeder Baum", faelltWeg({ ...nachbarbaumHM, radius: undefined }) && faelltWeg({ ...nachbarbaumHM, center: [8.28, 95] }) && bleibt({ ...nachbarbaumHM, name: undefined, hoehe: undefined, herkunft: undefined }));
 }
 
 // -------------------------------------------------------------------------

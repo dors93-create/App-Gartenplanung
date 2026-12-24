@@ -3,7 +3,8 @@
 // -------------------------------------------------------------------------
 // Geprüft: die Flächenbilanz (Gruppen, Überlappungen nach Stapelfolge,
 // Beschneiden auf das Grundstück, mehrere Flurstücke, Zahlen, die genau
-// aufgehen, Bäume, Zaun und Hecke, unbekannte Typen, dazu eine Gegenprobe durch Auszählen
+// aufgehen, Bäume – eigene und Nachbarbäume getrennt, samt der Zeile „1 Baum · 6 beim
+// Nachbarn“ –, Zaun und Hecke, unbekannte Typen, dazu eine Gegenprobe durch Auszählen
 // von Rasterpunkten), der Rest-Rasen (freie Fläche, Nachführen, nichts mehr
 // frei, gescheiterte Verschneidung), das Umstellen älterer Gärten und die
 // amtliche Fläche.
@@ -58,6 +59,15 @@ pruefe("Zaun und Hecke sind Linien ohne Gruppe, mit eigener Strichstärke (Hecke
 pruefe("… kommt ein Zaun doch als Fläche vor (von Hand bearbeitete Datei), zählt er als „Befestigt“", t.gruppeVon({ typ: "zaun" }) === "befestigt" && t.gruppeVon({ typ: "hecke" }) === "befestigt");
 pruefe("unbekannter Typ (auch ein Name wie „toString“): Gruppe „Befestigt“, Rang in der Mitte", t.gruppeVon({ typ: "sandkasten" }) === "befestigt" && t.gruppeVon({ typ: "toString" }) === "befestigt" && t.rangVon({ typ: "sandkasten" }) === 2 && t.rangVon({ typ: "toString" }) === 2);
 pruefe("Stapelfolge wie bisher: Rasen < Beet < Terrasse < Pool < Haus < Baum", ["rasen", "beet", "terrasse", "pool", "haus", "baum"].map((typ) => t.rangVon({ typ })).join() === "0,1,2,3,4,5");
+// Der Nachbarbaum (B7): ein Kreis wie der Baum – heller, gestrichelt, nicht
+// in der Reihe zum Zeichnen; in der Stapelfolge zwischen Gebäuden und
+// eigenen Bäumen.
+const NB = t.TYPEN.nachbarbaum;
+const hell = (farbe) => { const [r, g, bl] = [1, 3, 5].map((i) => parseInt(farbe.slice(i, i + 2), 16)); return 0.299 * r + 0.587 * g + 0.114 * bl; };
+pruefe("Nachbarbaum: ein eigener Typ „Nachbarbaum“ – ein Kreis wie der Baum, Gruppe „Grün“, nicht in der Reihe zum Zeichnen (wie Garage und Überdachung), mit gestricheltem Rand; nur er ist gestrichelt", !!NB && NB.name === "Nachbarbaum" && NB.art === "kreis" && NB.gruppe === "gruen" && NB.inReihe === false && NB.gestrichelt === true && t.istBekannterTyp("nachbarbaum") && t.typNameVon("nachbarbaum") === "Nachbarbaum" && Object.keys(t.TYPEN).filter((k) => t.TYPEN[k].gestrichelt).join() === "nachbarbaum", JSON.stringify(NB));
+pruefe("… heller gefüllt als der Baum (#b5ddb0 statt #3f9b46), der Rand wie beim Baum", !!NB && NB.farbe === "#b5ddb0" && hell(NB.farbe) > hell(t.TYPEN.baum.farbe) + 40 && NB.rand === t.TYPEN.baum.rand, NB && `${NB.farbe} (${hell(NB.farbe).toFixed(0)}) gegen ${t.TYPEN.baum.farbe} (${hell(t.TYPEN.baum.farbe).toFixed(0)})`);
+pruefe("… in der Stapelfolge zwischen Gebäuden und eigenen Bäumen: Haus < Nachbarbaum < Baum (ragt seine Krone über die eines eigenen Baums, liegt der eigene oben)", ["haus", "garage", "gartenhaus"].every((typ) => t.rangVon({ typ }) < t.rangVon({ typ: "nachbarbaum" })) && t.rangVon({ typ: "nachbarbaum" }) < t.rangVon({ typ: "baum" }), String(t.rangVon({ typ: "nachbarbaum" })));
+pruefe("… in der Reihenfolge der Typen gleich hinter dem Baum (so stehen beide in der Zeile „Typ“: Baum, Nachbarbaum)", Object.keys(t.TYPEN).filter((k) => t.TYPEN[k].art === "kreis").join() === "baum,nachbarbaum");
 
 // -------------------------------------------------------------------------
 // Ganze Zahlen, die genau aufgehen (Verfahren der größten Reste)
@@ -150,6 +160,17 @@ const mitBaeumen = [haus, baum(30, 10), baum(40, 10), baum(45, 15)];
 bilanz = b.berechneBilanz(GRUNDSTUECK, mitBaeumen, 1000);
 pruefe("Bäume werden gezählt (3), haben aber keine Fläche: Bebaut 100, offen 900", bilanz.baeume === 3 && gleich(bilanz.teile.map((x) => [x.id, x.qm]), [["bebaut", 100], ["offen", 900]]), kurz(bilanz));
 pruefe("ein Baum auf dem Haus nimmt dem Haus nichts weg", teil(b.berechneBilanz(GRUNDSTUECK, [haus, baum(10, 10)], 1000), "bebaut").qm === 100);
+// Nachbarbäume: für sich gezählt, ohne Fläche
+const nachbarbaum = (x, y, mehr = {}) => baum(x, y, { typ: "nachbarbaum", ...mehr });
+bilanz = b.berechneBilanz(GRUNDSTUECK, [haus, baum(30, 10), nachbarbaum(40, 18), nachbarbaum(48, 2, { radius: 5 }), nachbarbaum(10, 10)], 1000);
+pruefe("Nachbarbäume werden für sich gezählt (1 Baum, 3 Nachbarbäume) und haben keine Fläche – auch keiner auf dem Haus nimmt dem Haus etwas weg: Bebaut 100, offen 900", bilanz.baeume === 1 && bilanz.nachbarbaeume === 3 && gleich(bilanz.teile.map((x) => [x.id, x.qm]), [["bebaut", 100], ["offen", 900]]), kurz(bilanz) + ` | ${bilanz.nachbarbaeume} Nachbarbäume`);
+pruefe("… ohne Nachbarbäume: 0 (die eigenen wie bisher); auch wenn sich die Bilanz nicht berechnen lässt, sind beide Zahlen da", b.berechneBilanz(GRUNDSTUECK, mitBaeumen, 1000).nachbarbaeume === 0 && b.berechneBilanz(GRUNDSTUECK, mitBaeumen, 1000).baeume === 3 && b.berechneBilanz(GRUNDSTUECK, [baum(1, 1), nachbarbaum(2, 2)], 1000, KAPUTT).nachbarbaeume === 1 && b.berechneBilanz(null, [baum(1, 1), nachbarbaum(2, 2)], 0).baeume === 1 && b.berechneBilanz(GRUNDSTUECK, [], 1000).nachbarbaeume === 0);
+pruefe("… ein Kreis mit unbekanntem Typ (fremde Datei) zählt weiter als eigener Baum", gleich(b.zaehleBaeume([baum(1, 1, { typ: "apfel" }), nachbarbaum(2, 2), flaeche("beet", rechteck(0, 0, 2, 2))]), { baeume: 1, nachbarbaeume: 1 }));
+// Die Zeile unter der Bilanz: „1 Baum“ / „3 Bäume“ – mit Nachbarbäumen „1 Baum · 6 beim Nachbarn“, ganz ohne eigene „6 Nachbarbäume“ / „1 Nachbarbaum“
+const zeile = (eigene, nachbar) => b.baeumeText(eigene, nachbar);
+pruefe("baeumeText: nur eigene Bäume wie bisher – „1 Baum“, „3 Bäume“; gar keine: leer", zeile(1, 0) === "1 Baum" && zeile(3, 0) === "3 Bäume" && zeile(0, 0) === "", [zeile(1, 0), zeile(3, 0), zeile(0, 0)].join(" | "));
+pruefe("… mit Nachbarbäumen: „1 Baum · 6 beim Nachbarn“, „3 Bäume · 1 beim Nachbarn“", zeile(1, 6) === "1 Baum · 6 beim Nachbarn" && zeile(3, 1) === "3 Bäume · 1 beim Nachbarn" && zeile(12, 20) === "12 Bäume · 20 beim Nachbarn", [zeile(1, 6), zeile(3, 1)].join(" | "));
+pruefe("… ganz ohne eigene Bäume: „6 Nachbarbäume“, „1 Nachbarbaum“", zeile(0, 6) === "6 Nachbarbäume" && zeile(0, 1) === "1 Nachbarbaum", [zeile(0, 6), zeile(0, 1)].join(" | "));
 
 // Unbekannte Typen
 bilanz = b.berechneBilanz(GRUNDSTUECK, [flaeche("sandkasten", rechteck(0, 0, 10, 10)), flaeche("pool", rechteck(5, 0, 10, 10)), flaeche("rasen", rechteck(0, 0, 20, 20))], 1000);
@@ -347,7 +368,7 @@ const rest = b.mitAktuellemRestRasen([flaeche("haus", rechteck(0, 0, 10, 10)), z
 pruefe("… und den Rest-Rasen auch nicht (eine Linie ist keine Fläche)", etwa(b.formFlaeche(rest.find(b.istRestRasen).multi), 900));
 pruefe("… auch wenn sich die Bilanz nicht berechnen lässt, stehen die Längen da", b.berechneBilanz(null, [zaunA], 0).linien.length === 1 && b.berechneBilanz(GRUNDSTUECK, [zaunA], 1000, KAPUTT).linien.length === 1);
 
-const erwartet = ["abweichendeAmtlicheFlaeche", "amtlicheFlaecheVon", "berechneBilanz", "formFlaeche", "freieFlaeche", "istRestRasen", "linienLaengen", "mitAktuellemRestRasen", "mitEinemRestRasen", "verteileGanzzahlig"];
+const erwartet = ["abweichendeAmtlicheFlaeche", "amtlicheFlaecheVon", "baeumeText", "berechneBilanz", "formFlaeche", "freieFlaeche", "istRestRasen", "linienLaengen", "mitAktuellemRestRasen", "mitEinemRestRasen", "verteileGanzzahlig", "zaehleBaeume"];
 pruefe("alle Funktionen, die Editor und Oberfläche brauchen, sind vorhanden", erwartet.every((name) => typeof b[name] === "function") && typeof t.rangVon === "function" && typeof t.gruppeVon === "function" && typeof t.TYPEN === "object", erwartet.filter((name) => typeof b[name] !== "function").join(", "));
 
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);

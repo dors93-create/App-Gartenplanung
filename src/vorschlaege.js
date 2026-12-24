@@ -42,7 +42,8 @@
 //   sicherheit  0 bis 1 (zum Ordnen; keine gemessene Trefferquote)
 //   merkmale    Wörter aus einer festen Liste (MERKMALE_JE_TYP)
 //   objekt      genau das Objekt, das „Stimmt“ in den Plan legt – nur die
-//               Kennung (id) bekommt es erst dabei. Es trägt kein Feld
+//               Kennung (id) bekommt es erst dabei (ein Baum beim Nachbarn
+//               hat den Typ „nachbarbaum“, siehe ausErkennung). Es trägt kein Feld
 //               „vorschlag“. Bäume, Hecken und Gartenhäuser haben ihre Höhe
 //               in Metern (hoehe), Hecken auch ihre Breite (breite, in
 //               Metern – nicht zu verwechseln mit der Strichbreite in
@@ -113,14 +114,26 @@ export const GRENZWERTE = {
 export const ANTWORTEN = ["stimmt", "geaendert", "gibt-es-nicht"];
 
 // Die Wörter, die in „merkmale“ eines Vorschlags stehen dürfen – je Typ.
-// Baum und Gartenhaus wie in erkennung.js; bei der Hecke steht dort, wo sie
-// steht („innen“, „grenze“ oder „aussen“ – in erkennung.js das Feld
-// „seite“). Vorschläge aus dem Kataster haben keine Merkmale. Was nicht in
-// diesen Listen steht, gibt es nicht (gaerten.js lässt es beim Lesen weg).
+// Baum und Gartenhaus wie in erkennung.js (der Nachbarbaum ist ein Baum der
+// Erkennung – er hat dieselben); bei der Hecke steht dort, wo sie steht
+// („innen“, „grenze“ oder „aussen“ – in erkennung.js das Feld „seite“).
+// Vorschläge aus dem Kataster haben keine Merkmale. Was nicht in diesen
+// Listen steht, gibt es nicht (gaerten.js lässt es beim Lesen weg).
 export const MERKMALE_JE_TYP = {
   baum: [...MERKMALE.baum],
+  nachbarbaum: [...MERKMALE.baum],
   hecke: [...SEITEN],
   gartenhaus: [...MERKMALE.gartenhaus],
+};
+
+// Baum und Nachbarbaum sind für einen schon beantworteten Vorschlag derselbe
+// Typ (siehe schonErledigt): Ob die Erkennung einen Baum dicht an der Grenze
+// als eigenen oder als den des Nachbarn meldet, kann sich mit jeder Suche
+// ändern – und die Nutzerin stellt den Typ vielleicht selbst um. Ein
+// verworfener Baum soll nicht unter dem anderen Typ wiederkommen.
+const gleicherTyp = (a, b) => {
+  const alsBaum = (typ) => (typ === "nachbarbaum" ? "baum" : typ);
+  return alsBaum(a) === alsBaum(b);
 };
 
 // So hoch darf ein Objekt sein, so breit eine Hecke (Meter) – wie gaerten.js
@@ -305,13 +318,16 @@ export function ortVon(objekt) {
 // im Grundstück. So ist es entschieden (Frage F1, geändert nach der Probe an
 // einem echten Garten): Die Kronen der Nachbarn liegen mit auf dem Garten.
 // Sie kommen in Runde 2 (nie über „Alle übernehmen“) und behalten ihr
-// Merkmal „nachbar“ – steht der Stamm höchstens 1 m jenseits, dazu
-// „an-grenze“ (dann kann es auch ein eigener Baum sein). Keinen
-// Vorschlag gibt es, wenn die Krone nicht hereinragt, und für „Nachbarbäume“
-// weiter als 1 m jenseits mit einem der Merkmale aus NACHBAR_EHER_HAUS
-// (meist ein Stück des Nachbarhauses). Wie ein bestätigter Nachbarbaum im
-// Plan gespeichert und gezeigt wird, ist noch offen – darum bekommt das
-// Objekt kein eigenes Kennzeichen, nur der Vorschlag das Merkmal.
+// Merkmal „nachbar“. Und so ist es für den Plan entschieden: Steht der
+// Stamm mehr als 1 m jenseits der Grenze, wird das Objekt ein Nachbarbaum (Typ
+// „nachbarbaum“ – heller und gestrichelt, in der Flächenbilanz für sich
+// gezählt, Titel „Nachbarbaum, etwa 14 m hoch“). Steht er höchstens 1 m
+// jenseits (dazu das Merkmal „an-grenze“), kann es auch ein eigener Baum
+// sein: Dann bleibt es ein Baum, und die Begründung sagt „vielleicht ein
+// Nachbarbaum“. (Den Typ stellt die Nutzerin bei Bedarf in der Zeile „Typ“
+// um.) Keinen Vorschlag gibt es, wenn die Krone nicht hereinragt, und für
+// „Nachbarbäume“ weiter als 1 m jenseits mit einem der Merkmale aus
+// NACHBAR_EHER_HAUS (meist ein Stück des Nachbarhauses).
 // Im Rückfall ist die Höhe die Mitte der groben Klasse (so liefert sie die
 // Erkennung); die Herkunft trägt dann genau: "grob".
 export function ausErkennung(ergebnis, optionen) {
@@ -342,12 +358,15 @@ export function ausErkennung(ergebnis, optionen) {
       if (!(b.imGrundstueck >= STANDARD.nachbarMinFlaeche)) continue;
       if (!merkmale.includes("an-grenze") && NACHBAR_EHER_HAUS.some((m) => merkmale.includes(m))) continue;
     }
+    // Der Stamm mehr als 1 m jenseits der Grenze: ein Nachbarbaum. Auf der
+    // Grenze (an-grenze) bleibt es ein Baum (siehe oben).
+    const typ = merkmale.includes("nachbar") && !merkmale.includes("an-grenze") ? "nachbarbaum" : "baum";
     const center = nachLngLat(b.mitte);
     kandidaten.push({
       quelle: "hoehenmodell",
       sicherheit: sicherheitVon(b),
       merkmale,
-      objekt: { typ: "baum", art: "kreis", center, radius: b.radius, ...mitHoehe(b.hoehe, 0.5), herkunft: herkunft() },
+      objekt: { typ, art: "kreis", center, radius: b.radius, ...mitHoehe(b.hoehe, 0.5), herkunft: herkunft() },
       ort: [center[0], center[1]],
       spitze: istPunkt(b.spitze) ? nachLngLat(b.spitze) : [center[0], center[1]],
     });
@@ -506,10 +525,11 @@ function anteilBedeckt(flaeche, objekte) {
   }
 }
 
-// Ist ein Kandidat schon beantwortet? Gleicher Typ, höchstens 1,5 m daneben
-// und kein neuerer Stand. Hat das Land neu gemessen (neueres Datum), darf
-// auch Verworfenes noch einmal kommen – der Garten kann sich verändert
-// haben. Fehlt ein Datum, lässt sich „neuer“ nicht sagen: Dann bleibt es
+// Ist ein Kandidat schon beantwortet? Gleicher Typ (Baum und Nachbarbaum
+// zählen als derselbe, siehe gleicherTyp), höchstens 1,5 m daneben und kein
+// neuerer Stand. Hat das Land neu gemessen (neueres Datum), darf auch
+// Verworfenes noch einmal kommen – der Garten kann sich verändert haben.
+// Fehlt ein Datum, lässt sich „neuer“ nicht sagen: Dann bleibt es
 // beantwortet.
 const istNeuer = (a, b) => istDatum(a) && istDatum(b) && a > b;
 function schonErledigt(k, erledigt, ersatzStand) {
@@ -517,7 +537,7 @@ function schonErledigt(k, erledigt, ersatzStand) {
   return erledigt.some(
     (e) =>
       e &&
-      e.typ === k.objekt.typ &&
+      gleicherTyp(e.typ, k.objekt.typ) &&
       istPunkt(e.ort) &&
       abstandMeter(e.ort, k.ort) <= GRENZWERTE.erledigtDaneben &&
       !istNeuer(stand, e.stand),
@@ -580,14 +600,15 @@ export function ordne(kandidaten, optionen) {
 // -------------------------------------------------------------------------
 // Kommt ein Vorschlag für Runde 1 in Frage? Alles aus dem Kataster – und
 // aus dem Höhenmodell, was mindestens SICHER_AB sicher ist, außer
-// Gartenhäusern, Nachbarbäumen (auf der Grenze oder jenseits, Merkmal
-// „nachbar“) und Hecken beim Nachbarn (die sind zu unsicher für „Alle
-// übernehmen“; Bauplan E4).
+// Gartenhäusern, Nachbarbäumen (Typ „nachbarbaum“ – immer, mit welchen
+// Merkmalen auch immer – und Bäumen auf der Grenze, Merkmal „nachbar“) und
+// Hecken beim Nachbarn (die sind zu unsicher für „Alle übernehmen“;
+// Bauplan E4).
 function kommtInRunde1(v) {
   if (v.quelle === "kataster") return true;
   const typ = v.objekt.typ;
   const m = liste(v.merkmale);
-  if (typ === "gartenhaus") return false;
+  if (typ === "gartenhaus" || typ === "nachbarbaum") return false;
   if (typ === "baum" && m.includes("nachbar")) return false;
   if (typ === "hecke" && m.includes("aussen")) return false;
   return v.sicherheit >= SICHER_AB;
@@ -981,8 +1002,8 @@ export const bilanzZeile = (n) =>
 // gemessen wird jeder Text einzeln, der größte Wert gilt:
 //   leiste       die Hinweise der Leiste (außerhalb der Prüf-Karte)
 //   status       die Statuszeilen der Prüf-Karte
-//   titel        die Titel (Bäume, Hecken, Gartenhäuser – genau und im
-//                Rückfall – und jedes Gebäude aus dem Kataster)
+//   titel        die Titel (Bäume, Nachbarbäume, Hecken, Gartenhäuser –
+//                genau und im Rückfall – und jedes Gebäude aus dem Kataster)
 //   stand        die Angabe rechts neben dem Titel (jeder Monat)
 //   begruendung  jede Begründung (höchstens zwei Zeilen)
 //   knoepfe      die Beschriftungen der Knöpfe
@@ -1015,10 +1036,13 @@ function baueLaengsteTexte() {
 
   const titelListe = [];
   // Wie hoch ein Fund sein kann – die Grenzen der Erkennung (erkennung.js,
-  // STANDARD): Bäume ab 3 m, Hecken 1 bis 6,5 m, Gartenhäuser 1,8 bis 5 m.
+  // STANDARD): Bäume ab 3 m (auch Nachbarbäume – ihr Titel ist länger:
+  // „Nachbarbaum, etwa 37,5 m hoch“), Hecken 1 bis 6,5 m, Gartenhäuser 1,8
+  // bis 5 m.
   const S = STANDARD;
   const spannen = [
     ["baum", S.baumMinHoehe, Infinity, [37.5, 9.5]],
+    ["nachbarbaum", S.baumMinHoehe, Infinity, [37.5, 9.5]],
     ["hecke", S.heckeMinHoehe, S.heckeMaxHoehe, [6.5, 2.9]],
     ["gartenhaus", S.hausMinHoehe, S.hausMaxHoehe, [4.5, 2.9]],
   ];
