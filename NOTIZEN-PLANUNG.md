@@ -127,3 +127,7 @@ Die ursprünglichen Funde:
   als eigene Entscheidung „Ø“ mitgeteilt), F4 Testseite auf der Live-Adresse für die
   Zurück-Wischgeste (Empfehlung ja – noch fragen). Bau D1–D7 (nur neue Dateien) läuft als
   Ablauf schritt3-bausteine-d, Zwischenstände auf claude/wip-schritt3.
+- Entscheidung der Nutzerin (24.12.): Empfehlungen für Schritt 3 übernommen – F1 Häuser der
+  Nachbarn erst ohne (später als kleiner Nachtrag möglich), F2 Teilen/Drucken später als eigener
+  Schritt (PDF, A4, Titelfeld, fester Maßstab). F3 „Ø“ überall: als eigene Entscheidung mitgeteilt,
+  kein Widerspruch. F4 (Testseite auf der Live-Adresse) noch fragen, wenn die Vorschau D7 da ist.
