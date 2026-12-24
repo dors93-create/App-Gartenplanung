@@ -1,0 +1,7 @@
+UTM-Umrechnung der Vorschau gegen proj4 – 2026-12-24T09:11:27.349Z
+Punkte der Beispielgärten: 459, größte Abweichung 0.471 mm
+Raster über NRW: 3525 Punkte, größte Abweichung 0.499 mm, Mittel 0.457 mm
+Südseite des Hauses im Beispielgarten: Vorschau 11.0000 m, proj4 11.0000 m
+Gitternord gegen geografisch Nord, Aachen (6,08° O): 2,26°
+Gitternord gegen geografisch Nord, Beispielgärten (8,3° O): 0,55°
+Gitternord gegen geografisch Nord, Höxter (9,38° O): -0,30°

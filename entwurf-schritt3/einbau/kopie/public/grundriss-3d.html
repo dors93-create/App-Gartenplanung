@@ -1,0 +1,2649 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Obergeschoss in 3D</title>
+<meta name="description" content="Interaktives 3D-Modell eines Obergeschosses mit Empore im Dachgeschoss – mit Möbeln in jedem Raum.">
+<style>
+  /* ---------------------------------------------------------------
+     Gestaltung: hell und ruhig, genau EINE Akzentfarbe (Grün),
+     sanfte Schatten statt harter Rahmen – wie im Gartenplaner.
+     --------------------------------------------------------------- */
+  :root {
+    --accent: #16a34a;
+    --accent-weich: rgba(22, 163, 74, 0.12);
+    --text: #1f2328;
+    --text-leise: #6b7076;
+    --flaeche: #ffffff;
+    --hintergrund: #f4f4f1;
+    --schatten: 0 6px 24px rgba(20, 24, 28, 0.10), 0 1px 3px rgba(20, 24, 28, 0.08);
+    --radius: 14px;
+  }
+  /* „hidden“ hat immer Vorrang, auch vor eigenen display-Angaben */
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--hintergrund); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #buehne { position: fixed; inset: 0; touch-action: none; }
+  #buehne canvas { display: block; outline: none; }
+
+  /* Kopf oben links */
+  .kopf {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px;
+    background: var(--flaeche); border-radius: var(--radius); box-shadow: var(--schatten);
+    padding: 10px 14px; max-width: calc(100vw - 24px);
+  }
+  .kopf h1 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+  .kopf p { margin: 2px 0 0; font-size: 12px; color: var(--text-leise); }
+
+  /* Werkzeugleiste oben rechts (auf dem Handy unter dem Kopf) */
+  .werkzeuge {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px;
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
+    max-width: calc(100vw - 24px);
+  }
+  .segment, .knopf {
+    background: var(--flaeche); border-radius: 999px; box-shadow: var(--schatten);
+  }
+  .segment { display: flex; padding: 3px; }
+  .segment button, .knopf {
+    border: 0; background: transparent; font: inherit; font-size: 13px; color: var(--text);
+    padding: 7px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  }
+  .segment button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .knopf { background: var(--flaeche); }
+  .knopf[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+  .knopf:focus-visible, .segment button:focus-visible, .chip:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+
+  /* Raumnamen, die in der Szene „schweben“ */
+  #beschriftungen { position: fixed; inset: 0; pointer-events: none; }
+  .schild {
+    position: absolute; left: 0; top: 0; transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.92); border-radius: 10px; padding: 4px 9px;
+    box-shadow: 0 2px 10px rgba(20, 24, 28, 0.12); text-align: center; white-space: nowrap;
+    pointer-events: auto; cursor: pointer; user-select: none;
+  }
+  .schild b { display: block; font-size: 12px; font-weight: 650; }
+  .schild span { display: block; font-size: 11px; color: var(--text-leise); }
+  .schild.aktiv { background: var(--accent); }
+  .schild.aktiv b, .schild.aktiv span { color: #fff; }
+
+  /* Infokarte (Raum oder Möbelstück) */
+  .info {
+    position: fixed; left: 12px; bottom: calc(70px + env(safe-area-inset-bottom));
+    width: min(340px, calc(100vw - 24px));
+    background: var(--flaeche); border-radius: var(--radius); box-shadow: var(--schatten);
+    padding: 12px 14px;
+  }
+  .info h2 { margin: 0 32px 2px 0; font-size: 15px; font-weight: 650; }
+  .info .unter { margin: 0; font-size: 12px; color: var(--text-leise); }
+  .info ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+  .info li {
+    font-size: 12px; background: var(--hintergrund); border-radius: 999px; padding: 3px 9px; cursor: pointer;
+  }
+  .info li:hover { background: var(--accent-weich); }
+  .info .zeile { display: flex; gap: 8px; margin-top: 10px; }
+  .info .zeile button {
+    border: 0; font: inherit; font-size: 13px; padding: 8px 12px; border-radius: 999px; cursor: pointer;
+    background: var(--accent); color: #fff;
+  }
+  .info .schraenke { background: var(--hintergrund); box-shadow: none; margin-top: 10px; width: max-content; max-width: 100%; }
+  .info .schraenke button { padding: 6px 10px; font-size: 12px; }
+  .info .schliessen {
+    position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%;
+    border: 0; background: var(--hintergrund); font-size: 16px; line-height: 1; cursor: pointer; color: var(--text-leise);
+  }
+
+  /* Raumliste unten (waagrecht wischbar) */
+  .raeume {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+    display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  }
+  .raeume::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; border: 0; font: inherit; font-size: 13px; cursor: pointer;
+    background: var(--flaeche); color: var(--text); border-radius: 999px; padding: 9px 14px;
+    box-shadow: var(--schatten);
+  }
+  .chip[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+  /* Leiste im Rundgang (Augenhöhe) */
+  .rundgang {
+    position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%);
+    background: var(--flaeche); border-radius: 999px; box-shadow: var(--schatten);
+    display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; font-size: 13px;
+    max-width: calc(100vw - 24px);
+  }
+  .rundgang span { color: var(--text-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rundgang button {
+    border: 0; font: inherit; font-size: 13px; padding: 8px 12px; border-radius: 999px; cursor: pointer;
+    background: var(--accent); color: #fff; white-space: nowrap;
+  }
+  body.im-rundgang .kopf, body.im-rundgang .werkzeuge, body.im-rundgang .hinweis { display: none; }
+
+  .hinweis {
+    position: fixed; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom));
+    font-size: 11px; color: var(--text-leise); text-align: right; line-height: 1.5;
+    background: rgba(255,255,255,0.7); border-radius: 10px; padding: 6px 9px;
+  }
+  .laden {
+    position: fixed; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--text-leise);
+  }
+
+  @media (max-width: 720px) {
+    .werkzeuge { top: calc(max(12px, env(safe-area-inset-top)) + 62px); left: 12px; justify-content: flex-start; }
+    .hinweis { display: none; }
+    .info { bottom: calc(64px + env(safe-area-inset-bottom)); }
+    .schild { padding: 3px 7px; }
+    .schild b { font-size: 11px; }
+    .schild span { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="buehne" aria-label="3D-Ansicht des Obergeschosses"></div>
+<div class="laden" id="laden">3D-Modell wird aufgebaut …</div>
+<div id="beschriftungen"></div>
+
+<header class="kopf">
+  <h1>Obergeschoss in 3D</h1>
+  <p>Zweifamilienhaus · 1. OG und DG · eingerichtet</p>
+</header>
+
+<div class="werkzeuge">
+  <div class="segment" role="group" aria-label="Ebene">
+    <button type="button" data-etage="og" aria-pressed="true">1. OG</button>
+    <button type="button" data-etage="dg" aria-pressed="false">DG</button>
+  </div>
+  <div class="segment" role="group" aria-label="Ansicht">
+    <button type="button" data-modus="offen" aria-pressed="true">Offen</button>
+    <button type="button" data-modus="dach" aria-pressed="false">Mit Dach</button>
+    <button type="button" data-modus="grundriss" aria-pressed="false">Grundriss</button>
+  </div>
+  <button type="button" class="knopf" id="knopf-schilder" aria-pressed="true">Namen</button>
+  <button type="button" class="knopf" id="knopf-draufsicht">Von oben</button>
+  <button type="button" class="knopf" id="knopf-uebersicht">Übersicht</button>
+</div>
+
+<section class="info" id="info" hidden aria-live="polite">
+  <button type="button" class="schliessen" id="info-zu" aria-label="Schließen">×</button>
+  <h2 id="info-titel"></h2>
+  <p class="unter" id="info-unter"></p>
+  <ul id="info-liste"></ul>
+  <div class="segment schraenke" id="schraenke" role="group" aria-label="Schränke im Hauswirtschaftsraum" hidden>
+    <button type="button" data-hwr="zu" aria-pressed="true">Fronten zu</button>
+    <button type="button" data-hwr="auf" aria-pressed="false">Innenleben</button>
+    <button type="button" data-hwr="trocknen" aria-pressed="false">Wäscheständer</button>
+  </div>
+  <div class="zeile" id="info-zeile"><button type="button" id="knopf-hinein">Hineinstellen (Augenhöhe)</button></div>
+</section>
+
+<div class="rundgang" id="rundgang" hidden>
+  <span id="rundgang-text">Ziehen zum Umschauen · Boden antippen zum Gehen</span>
+  <button type="button" id="knopf-rundgang-ende">Zurück</button>
+</div>
+
+<div class="hinweis" id="hinweis">
+  Ziehen: drehen · Rechte Maustaste: verschieben · Mausrad: zoomen<br>
+  Raum oder Möbel antippen für Details
+</div>
+
+<nav class="raeume" id="raeume" aria-label="Räume"></nav>
+
+<!-- three.js (freie 3D-Bibliothek, MIT-Lizenz) liegt als eigene Datei daneben,
+     damit die Seite auch ohne Internet bzw. ohne fremde Server läuft. -->
+<script src="vendor/three-r170.min.js"></script>
+<script>
+"use strict";
+/* =====================================================================
+   Obergeschoss in 3D
+   ---------------------------------------------------------------------
+   Grundlage sind die Baupläne „Grundriss DG“ (hier: 1. OG, die Wohnung)
+   und „Grundriss DS“ (hier: DG, die Empore im Spitzboden), M 1:100.
+   Alle Maße sind in Metern aus den Maßketten abgelesen. Koordinaten:
+     x = von West nach Ost (links → rechts im Plan), 0 = Außenkante West
+     z = von Nord nach Süd (oben → unten im Plan),   0 = Außenkante Nord
+     y = Höhe über dem Rohfußboden des 1. OG
+   Nicht im Plan (und deshalb angenommen): Dachneigung, Kniestock,
+   Fensterrahmen, Möblierung im Detail. Die Dachneigung ist aus der
+   eingezeichneten „2‑m‑Linie“ abgeleitet.
+   ===================================================================== */
+
+/* ---------- Einstellbare Werte ---------- */
+const AUSSEN_B = 11.46;          // Außenbreite (Ost-West) laut Plan
+const AUSSEN_T = 11.0;           // Außentiefe (Nord-Süd), aus dem Plan gemessen
+const KAPPE_OFFEN = 2.5;         // Wände werden in der Ansicht „Offen“ hier abgeschnitten
+const KAPPE_GRUNDRISS = 1.05;    // … und in der Ansicht „Grundriss“ hier
+const AUGENHOEHE = 1.6;          // Kamerahöhe im Rundgang (über dem Fußboden)
+const BODEN_Y = 0.01;            // Fußböden liegen 1 cm über der Rohdecke – liegen
+                                 // zwei Flächen fast gleich hoch, flackern sie
+const DECKE_OG = 2.5;            // Decke der Räume unter der Empore (Innenwände enden hier)
+const EMPORE_HOEHE = 14 * 0.199; // Fußboden der Empore: 14 Steigungen à 19,9 cm laut Plan
+const KAPPE_DG_OFFEN = EMPORE_HOEHE + 1.4;         // Schnitthöhe der Außenwände in der Ebene DG
+const KAPPE_DG_GRUNDRISS = EMPORE_HOEHE + 1.05;
+
+// Dach: Satteldach, First in Ost-West-Richtung (im Plan „First“ eingezeichnet)
+const DACH = {
+  innenNord: 0.36,     // Innenkante Nordwand
+  innenSued: 10.63,    // Innenkante Südwand
+  kniestock: 1.11,     // Höhe der Dachschräge an der Innenkante der Außenwand
+  steigung: 0.757,     // Höhenzuwachs je Meter (≈ 37°) – passt zur 2‑m‑Linie
+  dicke: 0.30,         // Dachaufbau – dick genug, dass die Außenmauer an der Traufe darunter bleibt
+  ueberstand: 0.45,    // Dachüberstand an Traufe
+  giebelUeberstand: 0.3
+};
+DACH.first = (DACH.innenNord + DACH.innenSued) / 2;          // z des Firsts
+const GAUBE_HOEHE = DECKE_OG;                               // Deckenhöhe in den Gauben
+const GAUBE_TIEFE = (GAUBE_HOEHE - DACH.kniestock) / DACH.steigung;
+
+/** Höhe der Dachunterseite über dem Fußboden an der Stelle z. */
+function dachHoehe(z) {
+  const abstand = Math.min(z - DACH.innenNord, DACH.innenSued - z);
+  return DACH.kniestock + DACH.steigung * abstand;
+}
+
+/* Gauben: dort ist die Decke flach (GAUBE_HOEHE) statt schräg.
+   x0/x1 = Außenkanten der Gaubenwangen; genau so breit ist auch die
+   Aussparung im Dach, damit Dach und Wangen bündig anschließen.
+   Die Loggia ist ein Dacheinschnitt: über ihr ist das Dach offen, ihre
+   Seitenwände folgen der Dachschräge. Erst dahinter (ab zAb, über dem
+   Wohnraum) sitzt ein flaches Gaubenstück für die hohe Fenstertür.   */
+const GAUBEN = [
+  { name: "Gaube Kinderzimmer", seite: "N", x0: 1.70, x1: 3.37 },
+  { name: "Loggia",             seite: "N", x0: 7.07, x1: 11.06, zAb: 1.44 },
+  { name: "Gaube Abstell",      seite: "S", x0: 1.55, x1: 3.26 },
+  { name: "Gaube Küche",        seite: "S", x0: 7.97, x1: 9.68 }
+];
+
+/* Dachflächenfenster (im Plan „Grundriss DS“ als Rechtecke in den
+   Dachflächen eingezeichnet). x0..x1 / z0..z1 = Lage im Grundriss.     */
+const DACHFENSTER = [
+  { name: "Dachfenster Bad",         raum: "bad",    seite: "N", x0: 4.45, x1: 5.55, z0: 0.55, z1: 1.55 },
+  { name: "Dachfenster Empore",      raum: "empore", seite: "S", x0: 1.78, x1: 2.95, z0: 6.85, z1: 7.75 },
+  { name: "Dachfenster Treppenhaus", raum: "trh",    seite: "S", x0: 5.15, x1: 6.00, z0: 9.55, z1: 10.40 }
+];
+
+/** Liegt der Punkt (bzw. der x-Bereich) unter einer Gaube? */
+function gaubeBei(xa, xb, z) {
+  for (const g of GAUBEN) {
+    if (xb <= g.x0 || xa >= g.x1) continue;
+    if (g.zAb != null && z < g.zAb) continue;
+    if (g.seite === "N" && z < DACH.innenNord + GAUBE_TIEFE) return g;
+    if (g.seite === "S" && z > DACH.innenSued - GAUBE_TIEFE) return g;
+  }
+  return null;
+}
+
+/** Höhe des Raumes (Dachunterseite oder Gaubendecke) für einen x-Bereich bei z. */
+function raumHoehe(xa, xb, z) {
+  return gaubeBei(xa, xb, z) ? Math.max(GAUBE_HOEHE, dachHoehe(z)) : dachHoehe(z);
+}
+
+/* ---------- Räume (Innenmaße, Flächen laut Plan) ---------- */
+// Die Flächen im Plan sind nach Wohnflächenverordnung gerechnet (Dachschrägen zählen anteilig).
+const RAEUME = [
+  // im Plan „Schlafen-2“, genutzt als Kinderzimmer
+  { id: "kind", name: "Kinderzimmer", flaeche: "14,42 m²", boden: "parkett",
+    umriss: [[0.30, 0.36], [3.81, 0.36], [3.81, 4.47], [0.30, 4.47]], mitte: [1.9, 2.6],
+    stand: [3.0, 4.1], blick: [1.4, 2.2] },
+  { id: "bad", name: "Bad-2", flaeche: "9,95 m²", boden: "fliesen",
+    umriss: [[3.925, 0.36], [6.685, 0.36], [6.685, 4.47], [3.925, 4.47]], mitte: [5.0, 2.6],
+    stand: [4.45, 4.0], blick: [5.0, 1.0] },
+  { id: "wc", name: "WC-2", flaeche: "2,24 m²", boden: "fliesen",
+    umriss: [[0.30, 4.585], [2.06, 4.585], [2.06, 5.855], [0.30, 5.855]], mitte: [1.2, 5.22],
+    stand: [1.8, 5.4], blick: [0.6, 5.1] },
+  { id: "abst1", name: "Abst. 2/1", flaeche: "3,94 m²", boden: "vinyl",
+    umriss: [[0.30, 5.97], [2.06, 5.97], [2.06, 8.33], [0.30, 8.33]], mitte: [1.25, 7.3],
+    stand: [1.85, 6.45], blick: [0.6, 7.6] },
+  { id: "abst2", name: "Abst. 2/2", flaeche: "7,82 m²", boden: "vinyl",
+    umriss: [[0.30, 8.445], [4.685, 8.445], [4.685, 10.63], [0.30, 10.63]], mitte: [2.5, 9.5],
+    stand: [3.1, 8.75], blick: [2.2, 10.2] },
+  { id: "flur", name: "Flur-2", flaeche: "8,11 m²", boden: "parkett",
+    umriss: [[2.175, 4.585], [4.935, 4.585], [4.935, 8.33], [2.175, 8.33]], mitte: [3.55, 6.5],
+    stand: [3.9, 8.0], blick: [3.4, 5.0] },
+  { id: "trh", name: "Treppenhaus", flaeche: "5,50 m²", boden: "stein",
+    umriss: [[4.925, 7.12], [6.31, 7.12], [6.31, 8.4], [4.925, 8.4]], mitte: [5.62, 7.7],
+    stand: [5.6, 7.5], blick: [5.6, 10.0] },
+  { id: "wohnen", name: "Wohnen/Essen/Kochen-2", flaeche: "39,16 m²", boden: "parkett",
+    umriss: [[6.86, 1.62], [11.06, 1.62], [11.06, 10.63], [6.55, 10.63], [6.55, 7.0],
+             [5.05, 7.0], [5.05, 4.585], [6.86, 4.585]], mitte: [8.9, 5.4],
+    stand: [9.9, 9.2], blick: [7.6, 3.2] },
+  { id: "loggia", name: "Loggia", flaeche: "Dacheinschnitt", boden: "holzdeck",
+    umriss: [[7.07, -1.1], [11.5, -1.1], [11.5, 0.0], [11.06, 0.0], [11.06, 1.44], [7.07, 1.44]],
+    mitte: [9.0, 0.15], stand: [9.0, 1.2], blick: [9.0, -1.0] }
+];
+for (const raum of RAEUME) { raum.ebene = "og"; raum.y0 = 0; }
+
+/* ---------- DG: Empore im Spitzboden (Plan „Grundriss DS“) ----------
+   Die Empore liegt über dem Westteil der Wohnung (Kinderzimmer, Bad, Flur,
+   Abstellräume). Über dem Wohnraum ist sie offen („Wohnraum im DG nach oben
+   offen“, 4,20 m), dazwischen liegt das Treppenloch (4,75 m vom Westgiebel,
+   1,81 m tief, Treppe 0,80 m + 1,21 m breit). Der Fußboden reicht nur so weit,
+   wie das Dach darüber liegt; die Decke darunter reicht bis zur Dachschräge. */
+const EMPORE_Z = (y) => [DACH.innenNord + (y - DACH.kniestock) / DACH.steigung,
+                         DACH.innenSued - (y - DACH.kniestock) / DACH.steigung];
+/** Grundriss der Empore zwischen zwei z-Grenzen (Nord, Süd). */
+function emporeUmriss([zN, zS]) {
+  return [[0.30, zN], [6.86, zN], [6.86, 4.745], [5.05, 4.745], [5.05, 6.755],
+          [6.55, 6.755], [6.55, zS], [0.30, zS]];
+}
+const EMPORE_BODEN = emporeUmriss(EMPORE_Z(EMPORE_HOEHE));   // wo das Dach über dem Boden liegt
+const EMPORE_DECKE = emporeUmriss(EMPORE_Z(DECKE_OG));       // Decke der Räume darunter
+RAEUME.push({ id: "empore", name: "Empore", flaeche: "18,62 m²", boden: "parkett", ebene: "dg", y0: EMPORE_HOEHE,
+  umriss: EMPORE_BODEN, mitte: [2.6, 5.5], stand: [4.6, 5.6], blick: [0.9, 5.6] });
+// Kante zum Luftraum und ums Treppenloch: hier steht ein Geländer (nicht am Treppenaustritt)
+const EMPORE_GELAENDER = [
+  [[6.86, EMPORE_BODEN[0][1]], [6.86, 4.745]],
+  [[6.86, 4.745], [5.05, 4.745]],
+  [[5.05, 4.745], [5.05, 5.955]],
+  [[5.05, 6.755], [6.55, 6.755]],
+  [[6.55, 6.755], [6.55, EMPORE_BODEN[6][1]]]
+];
+
+/* ---------- Wände ----------
+   Jede Wand ist im Grundriss ein Rechteck (x0..x1, z0..z1).
+   Öffnungen laufen entlang der langen Seite: von/bis in Metern,
+   br = Brüstungshöhe, h = Oberkante. Maße der Öffnungen laut Plan
+   (z. B. „151,0 / 134,0“ = 1,51 m breit, 1,34 m hoch).
+   Wichtig: Wände dürfen sich an den Ecken nicht überlappen, sonst
+   flimmern die doppelten Flächen. Jede Ecke gehört genau einer Wand.  */
+const WAENDE = [
+  // Außenwände
+  { x0: 0.30, x1: 7.07, z0: 0, z1: 0.36, aussen: true,          // Nord (Schlafen, Bad)
+    oeff: [{ von: 1.84, bis: 3.225, br: 0, h: 2.26, art: "fenster" }] },
+  { x0: 0.30, x1: 11.06, z0: 10.63, z1: AUSSEN_T, aussen: true, // Süd
+    oeff: [{ von: 1.65, bis: 3.16, br: 0.92, h: 2.26, art: "fenster" },
+           { von: 8.07, bis: 9.58, br: 0.92, h: 2.26, art: "fenster" }] },
+  { x0: 0, x1: 0.30, z0: 0, z1: AUSSEN_T, aussen: true, oeff: [] },  // West (Grenzwand)
+  { x0: 11.06, x1: AUSSEN_B, z0: 0, z1: AUSSEN_T, aussen: true,     // Ost (Giebel)
+    oeff: [{ von: 6.52, bis: 7.53, br: 0, h: 2.26, art: "fenster" },
+           { von: 8.10, bis: 9.11, br: 0, h: 2.26, art: "fenster" }] },
+  { x0: 6.86, x1: 7.07, z0: 0.36, z1: 1.44, aussen: true, oeff: [] },  // Loggia-Seitenwand
+  { x0: 6.86, x1: 11.06, z0: 1.44, z1: 1.62, aussen: true,             // Loggia-Rückwand
+    oeff: [{ von: 7.45, bis: 10.46, br: 0, h: 2.26, art: "fenster", sprossen: 2 }] },
+
+  // Innenwände
+  { x0: 3.81, x1: 3.925, z0: 0.36, z1: 4.47, oeff: [] },           // Schlafen | Bad
+  { x0: 6.685, x1: 6.86, z0: 0.36, z1: 4.47, oeff: [] },           // Bad | Wohnen
+  { x0: 0.30, x1: 6.86, z0: 4.47, z1: 4.585,                       // Schlafen/Bad | Flur
+    oeff: [{ von: 2.60, bis: 3.485, br: 0, h: 2.135, art: "tuer" },
+           { von: 4.00, bis: 4.885, br: 0, h: 2.135, art: "tuer" }] },
+  { x0: 2.06, x1: 2.175, z0: 4.585, z1: 8.33,                      // WC/Abst. | Flur
+    oeff: [{ von: 5.00, bis: 5.76, br: 0, h: 2.135, art: "tuer" },
+           { von: 6.07, bis: 6.83, br: 0, h: 2.135, art: "tuer" }] },  // Abst. 2/1: Tür im Nordteil (so gebaut, im Plan weiter südlich)
+  { x0: 0.30, x1: 2.06, z0: 5.855, z1: 5.97, oeff: [] },           // WC | Abst. 2/1
+  { x0: 0.30, x1: 4.925, z0: 8.33, z1: 8.445,                      // Abst./Flur | Abst. 2/2
+    oeff: [{ von: 2.60, bis: 3.485, br: 0, h: 2.135, art: "tuer" }] },
+  { x0: 4.685, x1: 4.925, z0: 8.445, z1: 10.63, oeff: [] },        // Abst. 2/2 | Treppenhaus
+  { x0: 4.935, x1: 5.05, z0: 4.585, z1: 7.0,                       // Flur | Wohnen
+    oeff: [{ von: 4.72, bis: 5.605, br: 0, h: 2.135, art: "tuer" }] },
+  { x0: 4.81, x1: 4.935, z0: 7.0, z1: 8.33,                        // Wohnungstür
+    oeff: [{ von: 7.20, bis: 8.21, br: 0, h: 2.135, art: "tuer" }] },
+  { x0: 4.935, x1: 6.31, z0: 7.0, z1: 7.12, oeff: [] },            // Treppenhaus Nord
+  { x0: 6.31, x1: 6.55, z0: 7.0, z1: 10.63, oeff: [] }             // Treppenhaus | Wohnen
+];
+
+/* =====================================================================
+   Grundgerüst: Szene, Kamera, Licht
+   ===================================================================== */
+const buehne = document.getElementById("buehne");
+// logarithmischer Tiefenpuffer: rechnet auch auf Handys genau genug, welche von
+// zwei dicht übereinanderliegenden Flächen vorne ist (sonst flackert der Boden)
+const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+buehne.appendChild(renderer.domElement);
+
+const szene = new THREE.Scene();
+szene.background = new THREE.Color("#f4f4f1");
+szene.fog = new THREE.Fog("#f4f4f1", 45, 110);
+
+const NAH = 0.1, NAH_RUNDGANG = 0.05;   // nächste sichtbare Entfernung (größer = genauerer Tiefenpuffer)
+const kamera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, NAH, 300);
+const steuerung = new THREE.OrbitControls(kamera, renderer.domElement);
+steuerung.enableDamping = true;
+steuerung.dampingFactor = 0.08;
+steuerung.screenSpacePanning = false;
+steuerung.minDistance = 3;
+steuerung.maxDistance = 45;
+steuerung.maxPolarAngle = Math.PI * 0.49;
+
+// Himmel-/Bodenlicht (weich) + Sonne (wirft Schatten)
+szene.add(new THREE.HemisphereLight("#ffffff", "#d8d2c4", 1.25));
+const sonne = new THREE.DirectionalLight("#fff6e8", 2.2);
+sonne.position.set(-4, 16, 14);
+sonne.target.position.set(AUSSEN_B / 2, 0, AUSSEN_T / 2);
+sonne.castShadow = true;
+sonne.shadow.mapSize.set(2048, 2048);
+sonne.shadow.camera.left = -11; sonne.shadow.camera.right = 11;
+sonne.shadow.camera.top = 11; sonne.shadow.camera.bottom = -11;
+sonne.shadow.camera.near = 1; sonne.shadow.camera.far = 50;
+sonne.shadow.bias = -0.0004;
+sonne.shadow.normalBias = 0.02;
+szene.add(sonne, sonne.target);
+
+/* =====================================================================
+   Materialien und Texturen (alles im Browser gezeichnet, keine Bilder)
+   ===================================================================== */
+const materialCache = new Map();
+/** Liefert ein (geteiltes) Material in der gewünschten Farbe. */
+function mat(farbe, optionen = {}) {
+  const schluessel = farbe + JSON.stringify(optionen);
+  if (!materialCache.has(schluessel)) {
+    materialCache.set(schluessel, new THREE.MeshStandardMaterial({
+      color: farbe,
+      roughness: optionen.rau ?? 0.8,
+      metalness: optionen.metall ?? 0,
+      transparent: optionen.durchsichtig != null,
+      opacity: optionen.durchsichtig ?? 1,
+      emissive: optionen.leuchten ?? "#000000",
+      emissiveIntensity: optionen.leuchten ? 1 : 0,
+      side: optionen.beidseitig ? THREE.DoubleSide : THREE.FrontSide,
+      depthWrite: optionen.durchsichtig == null
+    }));
+  }
+  return materialCache.get(schluessel);
+}
+
+// Ein einfacher Zufallsgenerator mit festem Startwert: jedes Laden sieht gleich aus.
+function zufall(startwert) {
+  let s = startwert >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+/** Zeichnet eine Textur auf eine Leinwand. groesse = wie viele Meter sie abdeckt. */
+function textur(groesse, zeichnen) {
+  const leinwand = document.createElement("canvas");
+  leinwand.width = leinwand.height = 512;
+  zeichnen(leinwand.getContext("2d"), 512);
+  const t = new THREE.CanvasTexture(leinwand);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1 / groesse, 1 / groesse);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+const BODEN = {
+  // Eichenparkett: Dielen 18 cm breit, unterschiedlich lang
+  parkett: new THREE.MeshStandardMaterial({ roughness: 0.65, map: textur(2.4, (c, n) => {
+    const r = zufall(7), reihen = 13, h = n / reihen;
+    for (let i = 0; i < reihen; i++) {
+      let x = -r() * 200;
+      while (x < n) {
+        const l = 120 + r() * 160, ton = 190 + r() * 28;
+        c.fillStyle = `rgb(${ton}, ${ton * 0.80 | 0}, ${ton * 0.58 | 0})`;
+        c.fillRect(x, i * h, l, h);
+        c.fillStyle = "rgba(90,60,30,0.10)";
+        for (let k = 0; k < 4; k++) c.fillRect(x, i * h + r() * h, l, 1);
+        c.fillStyle = "rgba(70,45,20,0.45)";
+        c.fillRect(x, i * h, 1.5, h);
+        x += l;
+      }
+      c.fillStyle = "rgba(70,45,20,0.4)";
+      c.fillRect(0, i * h, n, 1.5);
+    }
+  }) }),
+  // Fliesen 60 × 60 cm, hellgrau mit Fugen
+  fliesen: new THREE.MeshStandardMaterial({ roughness: 0.35, map: textur(1.2, (c, n) => {
+    c.fillStyle = "#e3e2de"; c.fillRect(0, 0, n, n);
+    const r = zufall(3);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      const t = 222 + r() * 10;
+      c.fillStyle = `rgb(${t},${t},${t - 3})`;
+      c.fillRect(i * n / 2 + 2, j * n / 2 + 2, n / 2 - 4, n / 2 - 4);
+    }
+  }) }),
+  // Vinyl/Linoleum in den Abstellräumen
+  vinyl: new THREE.MeshStandardMaterial({ roughness: 0.7, map: textur(2, (c, n) => {
+    c.fillStyle = "#d9d6cf"; c.fillRect(0, 0, n, n);
+    const r = zufall(11);
+    for (let i = 0; i < 3000; i++) {
+      c.fillStyle = `rgba(0,0,0,${r() * 0.05})`; c.fillRect(r() * n, r() * n, 2, 2);
+    }
+  }) }),
+  // Naturstein im Treppenhaus
+  stein: new THREE.MeshStandardMaterial({ roughness: 0.5, map: textur(1.2, (c, n) => {
+    c.fillStyle = "#c9c5bd"; c.fillRect(0, 0, n, n);
+    c.fillStyle = "#d6d2ca"; c.fillRect(2, 2, n / 2 - 4, n - 4); c.fillRect(n / 2 + 2, 2, n / 2 - 4, n - 4);
+  }) }),
+  // Holzdielen draußen auf der Loggia
+  holzdeck: new THREE.MeshStandardMaterial({ roughness: 0.85, map: textur(1.5, (c, n) => {
+    const r = zufall(5), b = n / 10;
+    for (let i = 0; i < 10; i++) {
+      const t = 140 + r() * 25;
+      c.fillStyle = `rgb(${t},${t * 0.86 | 0},${t * 0.7 | 0})`;
+      c.fillRect(i * b, 0, b - 5, n);
+    }
+  }) })
+};
+
+// Dachziegel (anthrazit) – Reihen quer zur Dachneigung
+const DACHZIEGEL = new THREE.MeshStandardMaterial({ roughness: 0.75,
+  map: textur(1.2, (c, n) => {
+    c.fillStyle = "#4b4f54"; c.fillRect(0, 0, n, n);
+    const r = zufall(9);
+    for (let j = 0; j < 4; j++) {
+      for (let i = 0; i < 4; i++) {
+        const t = 70 + r() * 14;
+        c.fillStyle = `rgb(${t},${t + 4},${t + 9})`;
+        c.fillRect(i * n / 4 + 2, j * n / 4 + 3, n / 4 - 4, n / 4 - 6);
+      }
+    }
+  }) });
+
+const FARBE = {
+  wandInnen: "#f4f2ed", wandAussen: "#ebe5da", schnitt: "#b9b2a6",
+  eiche: "#c49a6c", eicheHell: "#d8b78e", nussbaum: "#7a5236", weiss: "#f5f4f0",
+  grau: "#8d9196", anthrazit: "#3a3e43", schwarz: "#1d1f22", stahl: "#b9bdc1",
+  stoffGrau: "#a7a59f", stoffSalbei: "#8fa58b", stoffSand: "#d8cbb4", stoffBlau: "#6f8299",
+  terrakotta: "#b8673f", blatt: "#4f7a45", blattHell: "#6d9a5c", karton: "#c7a477"
+};
+
+/* =====================================================================
+   Kleine Bauklötze für Möbel und Bauteile
+   ===================================================================== */
+/** Fügt einen (leicht abgerundeten) Quader hinzu. y = Unterkante. */
+function kiste(gruppe, b, h, t, farbe, x, y, z, optionen = {}) {
+  const r = optionen.rund ?? Math.min(0.015, b / 4, h / 4, t / 4);
+  const geo = r > 0.002 ? new THREE.RoundedBoxGeometry(b, h, t, 2, r) : new THREE.BoxGeometry(b, h, t);
+  const m = new THREE.Mesh(geo, typeof farbe === "string" ? mat(farbe, optionen) : farbe);
+  m.position.set(x, y + h / 2, z);
+  if (optionen.dreh) m.rotation.y = optionen.dreh;
+  m.castShadow = optionen.schatten !== false;
+  m.receiveShadow = true;
+  gruppe.add(m);
+  return m;
+}
+
+/** Fügt einen Zylinder hinzu. y = Unterkante. */
+function zylinder(gruppe, rOben, rUnten, h, farbe, x, y, z, optionen = {}) {
+  const geo = new THREE.CylinderGeometry(rOben, rUnten, h, optionen.segmente ?? 28, 1, optionen.offen ?? false);
+  const m = new THREE.Mesh(geo, typeof farbe === "string" ? mat(farbe, optionen) : farbe);
+  m.position.set(x, y + h / 2, z);
+  m.castShadow = optionen.schatten !== false;
+  m.receiveShadow = true;
+  gruppe.add(m);
+  return m;
+}
+
+/** Dünner Stab (Seil, Strebe) von Punkt a nach Punkt b (je [x, y, z]), Querschnitt dicke². */
+function stab(gruppe, a, b, dicke, farbe, optionen = {}) {
+  const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(dicke, dicke, va.distanceTo(vb)), mat(farbe, optionen));
+  m.position.copy(va).add(vb).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), vb.clone().sub(va).normalize());
+  m.castShadow = true;
+  gruppe.add(m);
+  return m;
+}
+
+/** Vier Beine unter einer Platte (b × t), Höhe h. */
+function beine(gruppe, b, t, h, farbe, dicke = 0.04, einzug = 0.04) {
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    kiste(gruppe, dicke, h, dicke, farbe, sx * (b / 2 - einzug), 0, sz * (t / 2 - einzug), { rund: 0.005 });
+  }
+}
+
+/* =====================================================================
+   Möbel-Bibliothek
+   Jedes Möbel wird um den eigenen Mittelpunkt gebaut; die Vorderseite
+   zeigt nach +z (im Plan nach unten). Beim Aufstellen wird gedreht.
+   ===================================================================== */
+// Raster für den Hauswirtschaftsraum (Abst. 2/1), wie bei Küchenmöbeln
+const HWR = { sockel: 0.10, korpusOben: 2.12, aufsatzOben: 2.47, decke: 2.495,
+              korpus: "#f3f2ee", front: "#f7f6f2", griff: "#9ea3a8" };
+const MOEBEL = {
+  bett(b = 1.6, l = 2.0, decke = FARBE.stoffSand, plaid = FARBE.stoffSalbei) {
+    const g = new THREE.Group();
+    kiste(g, b + 0.08, 0.26, l + 0.04, FARBE.eiche, 0, 0.06, 0.02);
+    beine(g, b + 0.04, l, 0.06, FARBE.nussbaum, 0.05, 0.06);
+    kiste(g, b, 0.2, l - 0.02, FARBE.weiss, 0, 0.32, 0.02, { rund: 0.05 });
+    kiste(g, b + 0.04, 0.07, l * 0.62, decke, 0, 0.5, l * 0.2, { rund: 0.035 });
+    kiste(g, b + 0.06, 0.02, 0.5, plaid, 0, 0.57, l * 0.36, { rund: 0.01 });
+    if (b >= 1.2) for (const s of [-1, 1]) kiste(g, b / 2 - 0.12, 0.13, 0.38, FARBE.weiss, s * b / 4, 0.5, -l / 2 + 0.3, { rund: 0.06 });
+    else kiste(g, b - 0.2, 0.13, 0.38, FARBE.weiss, 0, 0.5, -l / 2 + 0.3, { rund: 0.06 });
+    kiste(g, b + 0.12, 1.0, 0.08, FARBE.stoffGrau, 0, 0.06, -l / 2 - 0.02, { rund: 0.03 });
+    return g;
+  },
+  nachttisch() {
+    const g = new THREE.Group();
+    kiste(g, 0.45, 0.36, 0.38, FARBE.eiche, 0, 0.14, 0);
+    beine(g, 0.42, 0.34, 0.14, FARBE.nussbaum, 0.025, 0.03);
+    kiste(g, 0.4, 0.004, 0.005, FARBE.nussbaum, 0, 0.32, 0.191, { rund: 0 });
+    zylinder(g, 0.05, 0.06, 0.03, FARBE.anthrazit, 0.08, 0.5, -0.05);
+    zylinder(g, 0.008, 0.008, 0.28, FARBE.anthrazit, 0.08, 0.53, -0.05);
+    zylinder(g, 0.08, 0.12, 0.15, FARBE.stoffSand, 0.08, 0.76, -0.05, { offen: true, beidseitig: true, leuchten: "#5a4a30" });
+    return g;
+  },
+  kleiderschrank(b = 2.4, h = 2.0, t = 0.6) {
+    const g = new THREE.Group();
+    kiste(g, b, h, t, FARBE.weiss, 0, 0, 0, { rund: 0.01 });
+    const tueren = Math.round(b / 0.6);
+    for (let i = 1; i < tueren; i++) {
+      kiste(g, 0.006, h - 0.04, 0.004, "#d6d4cf", -b / 2 + i * b / tueren, 0.02, t / 2 + 0.001, { rund: 0 });
+    }
+    for (let i = 0; i < tueren; i++) {
+      const x = -b / 2 + (i + (i % 2 ? 0.12 : 0.88)) * b / tueren;
+      kiste(g, 0.015, 0.3, 0.02, FARBE.stahl, x, h * 0.45, t / 2 + 0.01, { rund: 0.004, metall: 0.8, rau: 0.3 });
+    }
+    return g;
+  },
+  kommode(b = 1.2, h = 0.8, t = 0.45) {
+    const g = new THREE.Group();
+    kiste(g, b, h - 0.12, t, FARBE.weiss, 0, 0.12, 0);
+    beine(g, b - 0.04, t - 0.04, 0.12, FARBE.nussbaum, 0.03);
+    kiste(g, b + 0.02, 0.025, t + 0.02, FARBE.eiche, 0, h - 0.01, 0);
+    for (let i = 1; i < 3; i++) kiste(g, b - 0.02, 0.004, 0.004, "#d6d4cf", 0, 0.12 + i * (h - 0.12) / 3, t / 2, { rund: 0 });
+    zylinder(g, 0.09, 0.07, 0.2, FARBE.terrakotta, -b / 3, h + 0.015, 0);
+    for (let i = 0; i < 4; i++) zylinder(g, 0.004, 0.004, 0.35 + i * 0.05, FARBE.blatt, -b / 3 + (i - 1.5) * 0.02, h + 0.2, 0);
+    kiste(g, 0.25, 0.32, 0.02, FARBE.nussbaum, b / 4, h + 0.015, -t / 2 + 0.05, { dreh: 0.08 });
+    kiste(g, 0.21, 0.28, 0.005, FARBE.stoffSalbei, b / 4, h + 0.035, -t / 2 + 0.061, { dreh: 0.08 });
+    return g;
+  },
+  teppich(b, t, farbe, rand = null) {
+    const g = new THREE.Group();
+    // liegt ganz auf dem Fußboden (BODEN_Y) – nicht darin, sonst flackert es
+    kiste(g, b, 0.012, t, farbe, 0, BODEN_Y + 0.002, 0, { rund: 0.004, schatten: false });
+    if (rand) kiste(g, b - 0.2, 0.004, t - 0.2, rand, 0, BODEN_Y + 0.014, 0, { rund: 0, schatten: false });
+    return g;
+  },
+  sofa(b = 2.2, t = 0.92, farbe = FARBE.stoffGrau) {
+    const g = new THREE.Group();
+    kiste(g, b, 0.22, t, farbe, 0, 0.1, 0, { rund: 0.03 });
+    beine(g, b - 0.06, t - 0.06, 0.1, FARBE.nussbaum, 0.04);
+    const sitz = 3, sb = (b - 0.34) / sitz;
+    for (let i = 0; i < sitz; i++) {
+      kiste(g, sb - 0.02, 0.15, t - 0.27, farbe, -b / 2 + 0.17 + sb * (i + 0.5), 0.31, 0.1, { rund: 0.05 });
+      kiste(g, sb - 0.04, 0.4, 0.16, farbe, -b / 2 + 0.17 + sb * (i + 0.5), 0.36, -t / 2 + 0.22, { rund: 0.06, dreh: 0 });
+    }
+    kiste(g, b, 0.48, 0.16, farbe, 0, 0.3, -t / 2 + 0.08, { rund: 0.05 });
+    for (const s of [-1, 1]) kiste(g, 0.16, 0.34, t, farbe, s * (b / 2 - 0.08), 0.3, 0, { rund: 0.06 });
+    kiste(g, 0.42, 0.36, 0.12, FARBE.stoffSalbei, -b / 2 + 0.45, 0.42, -t / 2 + 0.33, { rund: 0.06, dreh: 0.2 });
+    kiste(g, 0.4, 0.34, 0.12, FARBE.stoffSand, b / 2 - 0.45, 0.42, -t / 2 + 0.33, { rund: 0.06, dreh: -0.15 });
+    return g;
+  },
+  sessel(farbe = FARBE.stoffSalbei) {
+    const g = new THREE.Group();
+    kiste(g, 0.78, 0.2, 0.8, farbe, 0, 0.16, 0, { rund: 0.04 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      zylinder(g, 0.015, 0.012, 0.16, FARBE.nussbaum, sx * 0.32, 0, sz * 0.32);
+    }
+    kiste(g, 0.56, 0.12, 0.58, farbe, 0, 0.36, 0.08, { rund: 0.05 });
+    kiste(g, 0.78, 0.5, 0.16, farbe, 0, 0.36, -0.32, { rund: 0.06 });
+    for (const s of [-1, 1]) kiste(g, 0.12, 0.26, 0.74, farbe, s * 0.33, 0.36, 0.02, { rund: 0.05 });
+    return g;
+  },
+  couchtisch(b = 1.1, t = 0.6) {
+    const g = new THREE.Group();
+    kiste(g, b, 0.04, t, FARBE.eiche, 0, 0.36, 0, { rund: 0.015 });
+    kiste(g, b - 0.1, 0.02, t - 0.1, FARBE.eiche, 0, 0.1, 0, { rund: 0.006 });
+    beine(g, b, t, 0.36, FARBE.anthrazit, 0.025, 0.05);
+    kiste(g, 0.24, 0.03, 0.18, FARBE.stoffBlau, -0.2, 0.4, 0.05, { dreh: 0.3 });
+    kiste(g, 0.22, 0.025, 0.16, FARBE.stoffSand, -0.19, 0.43, 0.04, { dreh: 0.1 });
+    zylinder(g, 0.1, 0.07, 0.07, FARBE.weiss, 0.25, 0.4, -0.05);
+    return g;
+  },
+  regal(b, h, t, startwert = 1, buecher = true) {
+    const g = new THREE.Group();
+    const holz = FARBE.eicheHell, faecher = Math.max(2, Math.round(h / 0.36));
+    for (const s of [-1, 1]) kiste(g, 0.025, h, t, holz, s * (b / 2 - 0.0125), 0, 0, { rund: 0.004 });
+    kiste(g, b, h, 0.01, "#e7e2d8", 0, 0, -t / 2 + 0.005, { rund: 0 });
+    const r = zufall(startwert), farben = ["#7d8f86", "#c9b48f", "#8a5a44", "#5f6f83", "#d9d4c8", "#a35d4a", "#3f4a55", "#b49a6a"];
+    for (let i = 0; i <= faecher; i++) {
+      const y = i * (h - 0.025) / faecher;
+      kiste(g, b - 0.03, 0.025, t - 0.01, holz, 0, y, 0.005, { rund: 0.004 });
+      if (!buecher || i === faecher) continue;
+      let x = -b / 2 + 0.04;
+      const fachH = (h - 0.025) / faecher - 0.05;
+      while (x < b / 2 - 0.1) {
+        if (r() < 0.12) { x += 0.12 + r() * 0.15; continue; }
+        if (r() < 0.1) {   // ab und zu eine Kiste oder Vase statt Bücher
+          kiste(g, 0.22, Math.min(0.18, fachH), t * 0.7, farben[(r() * farben.length) | 0], x + 0.11, y + 0.025, 0, { rund: 0.01 });
+          x += 0.26; continue;
+        }
+        const bb = 0.025 + r() * 0.03, bh = Math.min(fachH, 0.17 + r() * 0.1);
+        kiste(g, bb, bh, t * (0.6 + r() * 0.25), farben[(r() * farben.length) | 0], x + bb / 2, y + 0.025, 0.02, { rund: 0.003 });
+        x += bb + 0.003;
+      }
+    }
+    return g;
+  },
+  esstisch(b = 1.8, t = 0.9) {
+    const g = new THREE.Group();
+    kiste(g, b, 0.04, t, FARBE.eiche, 0, 0.72, 0, { rund: 0.015 });
+    beine(g, b, t, 0.72, FARBE.nussbaum, 0.06, 0.08);
+    zylinder(g, 0.11, 0.08, 0.09, FARBE.weiss, 0, 0.76, 0);
+    for (let i = 0; i < 3; i++) zylinder(g, 0.035, 0.035, 0.035, i === 1 ? "#d9a23a" : "#a9b35a", (i - 1) * 0.05, 0.82, 0.01);
+    return g;
+  },
+  stuhl(farbe = FARBE.eiche) {
+    const g = new THREE.Group();
+    kiste(g, 0.44, 0.04, 0.44, farbe, 0, 0.44, 0, { rund: 0.012 });
+    beine(g, 0.44, 0.44, 0.44, FARBE.nussbaum, 0.03, 0.03);
+    for (const s of [-1, 1]) kiste(g, 0.03, 0.42, 0.03, FARBE.nussbaum, s * 0.19, 0.48, -0.2, { rund: 0.006 });
+    kiste(g, 0.42, 0.16, 0.025, farbe, 0, 0.72, -0.2, { rund: 0.01 });
+    return g;
+  },
+  kuechenzeile(b, spueleX = null, herdX = null) {
+    const g = new THREE.Group();
+    kiste(g, b, 0.1, 0.52, FARBE.anthrazit, 0, 0, -0.03, { rund: 0 });
+    kiste(g, b, 0.76, 0.58, FARBE.weiss, 0, 0.1, 0, { rund: 0.004 });
+    kiste(g, b + 0.01, 0.04, 0.63, "#5c5853", 0, 0.86, 0.01, { rund: 0.004, rau: 0.4 });
+    const n = Math.round(b / 0.6);
+    for (let i = 1; i < n; i++) kiste(g, 0.004, 0.74, 0.004, "#d4d2cd", -b / 2 + i * b / n, 0.11, 0.291, { rund: 0 });
+    for (let i = 0; i < n; i++) kiste(g, 0.4, 0.012, 0.02, FARBE.stahl, -b / 2 + (i + 0.5) * b / n, 0.8, 0.3, { rund: 0.004, metall: 0.8, rau: 0.3 });
+    if (spueleX == null || herdX == null) return g;   // Eckstück: nur Schrank und Platte
+    // Spüle mit Armatur
+    kiste(g, 0.55, 0.012, 0.42, "#a6aaae", spueleX, 0.895, 0.03, { rund: 0.01, metall: 0.7, rau: 0.25 });
+    zylinder(g, 0.015, 0.018, 0.28, FARBE.stahl, spueleX, 0.9, -0.22, { metall: 0.9, rau: 0.2 });
+    kiste(g, 0.03, 0.025, 0.2, FARBE.stahl, spueleX, 1.16, -0.13, { rund: 0.01, metall: 0.9, rau: 0.2 });
+    // Kochfeld (Glaskeramik)
+    kiste(g, 0.6, 0.008, 0.52, FARBE.schwarz, herdX, 0.9, 0.02, { rund: 0.004, rau: 0.15 });
+    for (const [dx, dz, r] of [[-0.15, -0.12, 0.09], [0.15, -0.12, 0.07], [-0.15, 0.13, 0.07], [0.15, 0.13, 0.09]]) {
+      zylinder(g, r, r, 0.002, "#3b3e42", herdX + dx, 0.908, 0.02 + dz, { segmente: 32, rau: 0.2 });
+    }
+    // Ein paar Dinge auf der Arbeitsplatte
+    kiste(g, 0.4, 0.025, 0.28, FARBE.eicheHell, herdX - 0.75, 0.9, 0.05, { rund: 0.01 });
+    zylinder(g, 0.07, 0.07, 0.2, FARBE.stahl, -b / 2 + 0.2, 0.9, -0.15, { metall: 0.8, rau: 0.3 });
+    zylinder(g, 0.08, 0.06, 0.14, FARBE.terrakotta, spueleX + 0.5, 0.9, -0.18);
+    for (let i = 0; i < 5; i++) zylinder(g, 0.006, 0.006, 0.18, FARBE.blattHell, spueleX + 0.5 + (i - 2) * 0.02, 1.02, -0.18);
+    return g;
+  },
+  hochschrank(b = 1.2, h = 2.0, t = 0.6) {
+    const g = new THREE.Group();
+    kiste(g, b, h, t, FARBE.weiss, 0, 0, 0, { rund: 0.006 });
+    kiste(g, 0.004, h - 0.04, 0.004, "#d4d2cd", 0, 0.02, t / 2 + 0.001, { rund: 0 });
+    kiste(g, b / 2 - 0.004, 0.004, 0.004, "#d4d2cd", -b / 4, 1.2, t / 2 + 0.001, { rund: 0 });
+    // Backofen und Mikrowelle in der rechten Hälfte
+    kiste(g, b / 2 - 0.06, 0.58, 0.01, FARBE.schwarz, b / 4, 0.8, t / 2 + 0.002, { rund: 0.01, rau: 0.15 });
+    kiste(g, b / 2 - 0.06, 0.38, 0.01, FARBE.schwarz, b / 4, 1.42, t / 2 + 0.002, { rund: 0.01, rau: 0.15 });
+    kiste(g, 0.4, 0.015, 0.02, FARBE.stahl, b / 4, 1.32, t / 2 + 0.015, { rund: 0.005, metall: 0.8, rau: 0.3 });
+    for (const y of [0.7, 1.35]) kiste(g, 0.015, 0.35, 0.02, FARBE.stahl, -0.05, y, t / 2 + 0.012, { rund: 0.005, metall: 0.8, rau: 0.3 });
+    return g;
+  },
+  kaminofen() {
+    const g = new THREE.Group();
+    kiste(g, 0.95, 0.008, 0.85, "#cfd8dc", 0, BODEN_Y + 0.002, 0.12, { rund: 0.004, durchsichtig: 0.55, rau: 0.1 });
+    zylinder(g, 0.26, 0.26, 1.05, FARBE.anthrazit, 0, 0.01, 0, { rau: 0.6 });
+    kiste(g, 0.28, 0.34, 0.06, "#2a1e17", 0, 0.32, 0.22, { rund: 0.02, leuchten: "#a6461a" });
+    zylinder(g, 0.08, 0.08, 1.4, FARBE.anthrazit, 0, 1.06, 0, { rau: 0.5 });
+    zylinder(g, 0.11, 0.11, 0.42, FARBE.nussbaum, 0.4, 0, 0.0, { segmente: 10 });
+    return g;
+  },
+  pflanze(h = 1.1, startwert = 2) {
+    const g = new THREE.Group();
+    zylinder(g, 0.17, 0.13, 0.32, FARBE.terrakotta, 0, 0, 0);
+    zylinder(g, 0.15, 0.15, 0.02, "#5b4636", 0, 0.3, 0);
+    const r = zufall(startwert);
+    for (let i = 0; i < 7; i++) {
+      const kugel = new THREE.Mesh(new THREE.SphereGeometry(0.12 + r() * 0.1, 14, 10), mat(r() < 0.5 ? FARBE.blatt : FARBE.blattHell, { rau: 0.9 }));
+      kugel.position.set((r() - 0.5) * 0.35, 0.45 + r() * (h - 0.55), (r() - 0.5) * 0.35);
+      kugel.castShadow = true;
+      g.add(kugel);
+    }
+    zylinder(g, 0.015, 0.02, h - 0.3, "#6b5139", 0, 0.3, 0);
+    return g;
+  },
+  stehlampe() {
+    const g = new THREE.Group();
+    zylinder(g, 0.14, 0.15, 0.025, FARBE.anthrazit, 0, 0, 0);
+    zylinder(g, 0.012, 0.012, 1.45, FARBE.anthrazit, 0, 0.025, 0);
+    zylinder(g, 0.17, 0.22, 0.28, FARBE.stoffSand, 0, 1.38, 0, { offen: true, beidseitig: true, leuchten: "#4d4030" });
+    return g;
+  },
+  badewanne(b = 0.75, l = 1.7) {
+    const g = new THREE.Group();
+    kiste(g, b, 0.58, l, FARBE.weiss, 0, 0, 0, { rund: 0.03, rau: 0.25 });
+    kiste(g, b - 0.14, 0.01, l - 0.16, "#dfe8eb", 0, 0.575, 0, { rund: 0.05, rau: 0.15 });
+    zylinder(g, 0.02, 0.02, 0.18, FARBE.stahl, 0, 0.58, -l / 2 + 0.05, { metall: 0.9, rau: 0.2 });
+    kiste(g, 0.04, 0.03, 0.14, FARBE.stahl, 0, 0.74, -l / 2 + 0.11, { rund: 0.01, metall: 0.9, rau: 0.2 });
+    return g;
+  },
+  vorwandWc(b = 0.9, h = 1.1) {
+    const g = new THREE.Group();
+    kiste(g, b, h, 0.2, "#eceae6", 0, 0, -0.1, { rund: 0.006 });
+    kiste(g, 0.24, 0.16, 0.012, FARBE.weiss, 0, 0.92, 0.003, { rund: 0.006 });
+    // wandhängendes WC
+    const schuessel = zylinder(g, 0.19, 0.16, 0.34, FARBE.weiss, 0, 0.12, 0.27, { rau: 0.25 });
+    schuessel.scale.z = 1.45;
+    const deckel = zylinder(g, 0.19, 0.19, 0.03, "#fbfbf9", 0, 0.46, 0.27, { rau: 0.3 });
+    deckel.scale.z = 1.45;
+    return g;
+  },
+  waschtisch(b = 0.8) {
+    const g = new THREE.Group();
+    kiste(g, b, 0.45, 0.46, FARBE.eiche, 0, 0.38, 0, { rund: 0.008 });
+    kiste(g, b, 0.04, 0.48, FARBE.weiss, 0, 0.83, 0.01, { rund: 0.01, rau: 0.25 });
+    kiste(g, b * 0.62, 0.012, 0.32, "#e2e7e9", 0, 0.865, 0.04, { rund: 0.03 });
+    zylinder(g, 0.015, 0.018, 0.2, FARBE.stahl, 0, 0.87, -0.18, { metall: 0.9, rau: 0.2 });
+    kiste(g, 0.025, 0.02, 0.12, FARBE.stahl, 0, 1.05, -0.13, { rund: 0.008, metall: 0.9, rau: 0.2 });
+    kiste(g, b, 0.75, 0.02, "#cfdfe6", 0, 1.15, -0.23, { rund: 0.01, metall: 0.6, rau: 0.08 });
+    return g;
+  },
+  handwaschbecken() {
+    const g = new THREE.Group();
+    kiste(g, 0.45, 0.12, 0.3, FARBE.weiss, 0, 0.78, 0.0, { rund: 0.03, rau: 0.25 });
+    zylinder(g, 0.012, 0.014, 0.15, FARBE.stahl, 0, 0.9, -0.1, { metall: 0.9, rau: 0.2 });
+    const spiegel = zylinder(g, 0.22, 0.22, 0.015, "#cfdfe6", 0, 1.15, -0.15, { metall: 0.6, rau: 0.08, segmente: 40 });
+    spiegel.rotation.x = Math.PI / 2;
+    return g;
+  },
+  dusche(b, t, glas) {
+    // glas: Liste der offenen Seiten, die eine Glaswand bekommen ("n", "w", …)
+    const g = new THREE.Group();
+    kiste(g, b, 0.03, t, FARBE.weiss, 0, 0, 0, { rund: 0.006, rau: 0.25 });
+    kiste(g, 0.12, 0.004, 0.12, "#9aa0a5", 0, 0.03, 0, { rund: 0, metall: 0.8 });
+    const glasMat = mat("#cfe4ea", { durchsichtig: 0.28, rau: 0.05, beidseitig: true });
+    if (glas.includes("n")) kiste(g, b * 0.55, 1.95, 0.012, glasMat, b / 2 - b * 0.275, 0.03, -t / 2, { rund: 0, schatten: false });
+    if (glas.includes("w")) kiste(g, 0.012, 1.95, t, glasMat, -b / 2, 0.03, 0, { rund: 0, schatten: false });
+    kiste(g, 0.02, 1.9, 0.02, FARBE.stahl, b / 2 - 0.05, 0.03, 0.1, { rund: 0.006, metall: 0.9, rau: 0.2 });
+    zylinder(g, 0.11, 0.11, 0.015, FARBE.stahl, b / 2 - 0.18, 1.95, 0.1, { metall: 0.9, rau: 0.2 });
+    return g;
+  },
+  handtuchheizkoerper() {
+    const g = new THREE.Group();
+    for (const s of [-1, 1]) zylinder(g, 0.015, 0.015, 1.2, FARBE.weiss, s * 0.24, 0.25, 0);
+    for (let i = 0; i < 9; i++) {
+      const stab = zylinder(g, 0.01, 0.01, 0.48, FARBE.weiss, 0, 0.3 + i * 0.13, 0);
+      stab.rotation.z = Math.PI / 2;
+    }
+    kiste(g, 0.4, 0.5, 0.04, FARBE.stoffSalbei, 0, 0.75, 0.03, { rund: 0.015 });
+    return g;
+  },
+  waschmaschine(glasFarbe = "#5b6b75") {
+    const g = new THREE.Group();
+    kiste(g, 0.6, 0.85, 0.6, FARBE.weiss, 0, 0, 0, { rund: 0.02, rau: 0.4 });
+    kiste(g, 0.58, 0.08, 0.01, "#e2e2df", 0, 0.75, 0.3, { rund: 0.004 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 12, 32), mat("#c7cbce", { metall: 0.5, rau: 0.3 }));
+    ring.position.set(0, 0.42, 0.305);
+    g.add(ring);
+    const glas = zylinder(g, 0.15, 0.15, 0.01, glasFarbe, 0, 0.42, 0.3, { rau: 0.1, segmente: 32 });
+    glas.rotation.x = Math.PI / 2; glas.position.y = 0.42;
+    return g;
+  },
+  waeschekorb() {
+    const g = new THREE.Group();
+    zylinder(g, 0.21, 0.18, 0.5, FARBE.stoffSand, 0, 0, 0, { offen: true, beidseitig: true });
+    zylinder(g, 0.17, 0.17, 0.02, FARBE.weiss, 0, 0.38, 0);
+    return g;
+  },
+  garderobe(b = 1.1) {
+    const g = new THREE.Group();
+    kiste(g, b, 0.04, 0.38, FARBE.eiche, 0, 0.44, 0.0, { rund: 0.01 });
+    for (const s of [-1, 1]) kiste(g, 0.03, 0.44, 0.36, FARBE.eiche, s * (b / 2 - 0.02), 0, 0, { rund: 0.006 });
+    kiste(g, b - 0.06, 0.02, 0.34, FARBE.eiche, 0, 0.16, 0, { rund: 0.004 });
+    const r = zufall(4);
+    for (let i = 0; i < 4; i++) {
+      kiste(g, 0.1, 0.08, 0.26, ["#3f4a55", "#a35d4a", FARBE.weiss, "#2e2e2e"][i], -b / 2 + 0.18 + i * 0.22, 0.18, 0.02, { rund: 0.03 });
+    }
+    kiste(g, b, 0.9, 0.025, FARBE.eiche, 0, 1.0, -0.18, { rund: 0.006 });
+    const jacken = ["#5f6f83", "#8fa58b", "#d8cbb4", "#3a3e43"];
+    for (let i = 0; i < 4; i++) {
+      const x = -b / 2 + 0.16 + i * (b - 0.32) / 3;
+      zylinder(g, 0.012, 0.012, 0.06, FARBE.anthrazit, x, 1.72, -0.15);
+      kiste(g, 0.36, 0.72 - r() * 0.15, 0.12, jacken[i], x, 1.0 + r() * 0.1, -0.09, { rund: 0.05 });
+    }
+    return g;
+  },
+  sideboard(b = 1.0, h = 0.85, t = 0.35) {
+    const g = new THREE.Group();
+    kiste(g, b, h, t, FARBE.weiss, 0, 0, 0, { rund: 0.008 });
+    kiste(g, b + 0.01, 0.025, t + 0.01, FARBE.eiche, 0, h, 0, { rund: 0.006 });
+    kiste(g, 0.004, h - 0.04, 0.004, "#d6d4cf", 0, 0.02, t / 2 + 0.001, { rund: 0 });
+    const spiegel = zylinder(g, 0.32, 0.32, 0.02, "#cfdfe6", 0, 1.45, -t / 2 + 0.02, { metall: 0.6, rau: 0.08, segmente: 48 });
+    spiegel.rotation.x = Math.PI / 2;
+    const rahmen = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.015, 8, 48), mat(FARBE.eiche));
+    rahmen.position.set(0, 1.45, -t / 2 + 0.03);
+    g.add(rahmen);
+    kiste(g, 0.25, 0.04, 0.15, FARBE.nussbaum, 0.25, h + 0.025, 0, { rund: 0.01 });
+    return g;
+  },
+  kartons(startwert = 3) {
+    const g = new THREE.Group();
+    const r = zufall(startwert);
+    let y = 0;
+    for (let i = 0; i < 3; i++) {
+      const b = 0.4 + r() * 0.15, h = 0.28 + r() * 0.1, t = 0.35 + r() * 0.1;
+      kiste(g, b, h, t, i === 2 ? FARBE.weiss : FARBE.karton, (r() - 0.5) * 0.06, y, 0, { rund: 0.006, dreh: (r() - 0.5) * 0.15 });
+      y += h;
+    }
+    return g;
+  },
+  koffer() {
+    const g = new THREE.Group();
+    kiste(g, 0.45, 0.68, 0.26, FARBE.stoffBlau, 0, 0.04, 0, { rund: 0.04 });
+    for (const s of [-1, 1]) zylinder(g, 0.03, 0.03, 0.03, FARBE.schwarz, s * 0.17, 0, 0.08);
+    kiste(g, 0.16, 0.08, 0.03, FARBE.schwarz, 0, 0.72, 0, { rund: 0.01 });
+    return g;
+  },
+  schreibtisch(b = 1.3, t = 0.65, lampe = true) {
+    const g = new THREE.Group();
+    kiste(g, b, 0.03, t, FARBE.weiss, 0, 0.72, 0, { rund: 0.008 });
+    for (const s of [-1, 1]) kiste(g, 0.04, 0.72, t - 0.1, FARBE.anthrazit, s * (b / 2 - 0.08), 0, 0, { rund: 0.006 });
+    kiste(g, 0.34, 0.02, 0.22, "#2d3034", 0.1, 0.75, 0.05, { rund: 0.006, dreh: 0.1 });
+    const deckel = kiste(g, 0.34, 0.22, 0.012, "#2d3034", 0.1, 0.76, -0.07, { rund: 0.006 });
+    deckel.rotation.x = -0.35; deckel.rotation.y = 0.1;
+    if (!lampe) return g;
+    zylinder(g, 0.06, 0.07, 0.02, FARBE.anthrazit, -b / 2 + 0.18, 0.75, -0.18);
+    zylinder(g, 0.008, 0.008, 0.38, FARBE.anthrazit, -b / 2 + 0.18, 0.77, -0.18);
+    zylinder(g, 0.05, 0.08, 0.1, FARBE.anthrazit, -b / 2 + 0.18, 1.12, -0.12, { offen: true, beidseitig: true });
+    return g;
+  },
+  buerostuhl() {
+    const g = new THREE.Group();
+    for (let i = 0; i < 5; i++) {
+      const fuss = kiste(g, 0.03, 0.03, 0.3, FARBE.anthrazit, 0, 0.05, 0, { rund: 0.01 });
+      fuss.rotation.y = i * Math.PI * 2 / 5;
+      fuss.position.x = Math.sin(fuss.rotation.y) * 0.14; fuss.position.z = Math.cos(fuss.rotation.y) * 0.14;
+    }
+    zylinder(g, 0.025, 0.025, 0.36, FARBE.stahl, 0, 0.06, 0, { metall: 0.8, rau: 0.3 });
+    kiste(g, 0.48, 0.07, 0.46, FARBE.anthrazit, 0, 0.42, 0, { rund: 0.03 });
+    kiste(g, 0.44, 0.5, 0.06, FARBE.anthrazit, 0, 0.55, -0.24, { rund: 0.03 });
+    return g;
+  },
+  bistrotisch() {
+    const g = new THREE.Group();
+    zylinder(g, 0.35, 0.35, 0.025, "#7d8a80", 0, 0.72, 0, { segmente: 36 });
+    zylinder(g, 0.02, 0.02, 0.72, FARBE.anthrazit, 0, 0, 0);
+    zylinder(g, 0.2, 0.22, 0.02, FARBE.anthrazit, 0, 0, 0);
+    zylinder(g, 0.04, 0.035, 0.12, "#e8e6df", 0.1, 0.745, 0.05);
+    return g;
+  },
+  bistrostuhl() {
+    const g = new THREE.Group();
+    kiste(g, 0.42, 0.03, 0.42, "#7d8a80", 0, 0.45, 0, { rund: 0.01 });
+    beine(g, 0.42, 0.42, 0.45, FARBE.anthrazit, 0.022, 0.03);
+    for (let i = 0; i < 3; i++) kiste(g, 0.4, 0.04, 0.02, "#7d8a80", 0, 0.58 + i * 0.1, -0.2, { rund: 0.008 });
+    for (const s of [-1, 1]) kiste(g, 0.022, 0.42, 0.022, FARBE.anthrazit, s * 0.19, 0.45, -0.2, { rund: 0.004 });
+    return g;
+  },
+  pflanzkuebel(b = 0.8, startwert = 6) {
+    const g = new THREE.Group();
+    kiste(g, b, 0.4, 0.35, FARBE.anthrazit, 0, 0, 0, { rund: 0.02 });
+    const r = zufall(startwert);
+    for (let i = 0; i < 6; i++) {
+      const kugel = new THREE.Mesh(new THREE.SphereGeometry(0.12 + r() * 0.08, 12, 8), mat(r() < 0.5 ? FARBE.blatt : FARBE.blattHell, { rau: 0.9 }));
+      kugel.position.set((r() - 0.5) * (b - 0.2), 0.45 + r() * 0.2, (r() - 0.5) * 0.15);
+      kugel.castShadow = true;
+      g.add(kugel);
+    }
+    return g;
+  },
+  spielkiste() {
+    const g = new THREE.Group();
+    kiste(g, 0.62, 0.4, 0.4, "#e3c86a", 0, 0.02, 0, { rund: 0.03 });
+    kiste(g, 0.64, 0.05, 0.42, "#d9b44a", 0, 0.42, 0, { rund: 0.02 });
+    for (const s of [-1, 1]) zylinder(g, 0.03, 0.03, 0.02, FARBE.weiss, s * 0.22, 0, 0.15);
+    return g;
+  },
+  bauklötze(startwert = 8) {
+    // ein kleiner Turm und ein paar verstreute Klötze
+    const g = new THREE.Group(), r = zufall(startwert);
+    const farben = ["#d9534f", "#f0ad4e", "#5bc0de", "#5cb85c", "#f7f1e3"];
+    for (let i = 0; i < 4; i++) kiste(g, 0.08, 0.08, 0.08, farben[i % 5], 0, i * 0.08, 0, { rund: 0.008, dreh: r() * 0.6 });
+    for (let i = 0; i < 7; i++) kiste(g, 0.08, 0.08, 0.08, farben[(r() * 5) | 0], (r() - 0.5) * 0.7, 0, (r() - 0.5) * 0.6, { rund: 0.008, dreh: r() * 3 });
+    return g;
+  },
+  kuscheltier(farbe = "#b98b5e") {
+    const g = new THREE.Group();
+    const kugel = (r, x, y, z, f = farbe) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), mat(f, { rau: 1 }));
+      m.position.set(x, y, z); m.castShadow = true; g.add(m);
+    };
+    kugel(0.12, 0, 0.12, 0); kugel(0.085, 0, 0.3, 0.02);
+    kugel(0.035, -0.06, 0.38, 0.0); kugel(0.035, 0.06, 0.38, 0.0);
+    kugel(0.035, 0, 0.29, 0.095, "#e9d6bb");
+    return g;
+  },
+  sitzsack(farbe = FARBE.stoffSalbei) {
+    const g = new THREE.Group();
+    const sack = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 16), mat(farbe, { rau: 1 }));
+    sack.scale.set(1, 0.7, 1);
+    sack.position.y = 0.27;
+    sack.castShadow = true;
+    g.add(sack);
+    return g;
+  },
+  staubsauger() {
+    const g = new THREE.Group();
+    zylinder(g, 0.05, 0.05, 1.1, FARBE.grau, 0, 0.05, 0);
+    kiste(g, 0.25, 0.05, 0.08, FARBE.anthrazit, 0, 0, 0.03, { rund: 0.02 });
+    kiste(g, 0.12, 0.3, 0.12, "#7a9a8a", 0, 0.55, 0.05, { rund: 0.04 });
+    return g;
+  },
+
+  /* ---------- Abstellraum (Abst. 2/1): Hauswirtschaftsraum wie vom Küchenstudio ----------
+     Raster wie bei Küchenmöbeln: Sockel 10 cm (5 cm zurückgesetzt), Hochschränke bis
+     2,12 m, darüber ein Aufsatz bis 2,47 m und eine Deckenblende bis unter die Decke.
+     Korpus und Fronten weiß matt, Griffe als schmale Stangen.
+     Der Raum hat drei Zustände (Umschalter in der Infokarte, siehe zeigeInnenleben):
+     „zu“ – alle Fronten geschlossen, so sieht der Raum im Alltag aus;
+     „auf“ – Türen offen, Auszüge herausgezogen, das Bügelbrett ausgeklappt;
+     „trocknen“ – alles zu, nur der Wäscheständer in Pos. 9 ist abgeklappt.
+     (Wäscheständer und offene Auszüge gleichzeitig ginge nicht: Sie stießen aneinander.)
+     Ein Teil mit userData.hwr = "zu trocknen" ist in diesen beiden Zuständen zu sehen;
+     Teile ohne Angabe immer. */
+
+  /** Legt die Untergruppen für „geschlossen“ und „offen“ an. Was in der ersten steckt,
+   *  ist bei geschlossenen Fronten zu sehen (auch beim Trocknen), die zweite nur offen. */
+  hwrZustaende(g) {
+    const zu = new THREE.Group(), auf = new THREE.Group();
+    zu.userData.hwr = "zu trocknen";
+    auf.userData.hwr = "auf";
+    g.add(zu, auf);
+    return [zu, auf];
+  },
+  /** Gemeinsamer Hochschrank-Korpus (b × t) mit zurückgesetztem Sockel.
+   *  rueckwand = false lässt die Rückwand weg (z. B. vor Leitungen). */
+  hwrKorpus(g, b, t, oben = HWR.korpusOben, rueckwand = true) {
+    const s = HWR.sockel, d = 0.019;
+    kiste(g, b - 0.02, s, 0.019, HWR.front, 0, 0, t / 2 - 0.05, { rund: 0 });               // Sockelblende
+    for (const x of [-1, 1]) kiste(g, d, oben - s, t, HWR.korpus, x * (b / 2 - d / 2), s, 0, { rund: 0.002 });
+    kiste(g, b - 2 * d, d, t, HWR.korpus, 0, s, 0, { rund: 0.002 });                        // Boden
+    kiste(g, b - 2 * d, d, t, HWR.korpus, 0, oben - d, 0, { rund: 0.002 });                 // Deckel
+    if (rueckwand) kiste(g, b - 2 * d, oben - s - 2 * d, 0.008, HWR.korpus, 0, s + d, -t / 2 + 0.004, { rund: 0 });
+  },
+  /** Waagerechter Griff auf einer Front (Mitte x, Höhe y, Frontvorderseite z). */
+  hwrGriff(g, x, y, z, laenge = 0.16, senkrecht = false) {
+    kiste(g, senkrecht ? 0.012 : laenge, senkrecht ? laenge : 0.012, 0.022, HWR.griff, x, y, z + 0.011, { rund: 0.004, metall: 0.6, rau: 0.35 });
+  },
+  /** Geschlossene Front (Breite b, von y0 bis y1) vor dem Korpus, Vorderkante z. */
+  hwrFront(g, b, y0, y1, x, z) {
+    return kiste(g, b, y1 - y0, 0.019, HWR.front, x, y0, z + 0.0095, { rund: 0.002 });
+  },
+  /** Tür, um 90° geöffnet: Band an der Kante x (Vorderkante z); seite = +1, wenn
+   *  das Band rechts (lokal +x) sitzt, −1 links. Liefert die Innenseite (x) zurück. */
+  hwrTuerOffen(g, b, y0, y1, x, z, seite) {
+    kiste(g, 0.019, y1 - y0, b, HWR.front, x - seite * 0.0095, y0, z + b / 2 + 0.003, { rund: 0.002 });
+    return x - seite * 0.019;
+  },
+  /** Drehbarer Quader (für Schuhroste, Streben): wie kiste, danach um x gekippt. */
+  hwrSchraeg(g, b, h, t, farbe, x, y, z, winkel, optionen = {}) {
+    const m = kiste(g, b, h, t, farbe, x, y, z, optionen);
+    m.rotation.x = winkel;
+    return m;
+  },
+
+  /** Offener, geflochtener Wäschekorb (dunkel, wie auf dem Vorbild-Foto)
+   *  mit Wäsche darin und einem Handtuch über dem Rand. Steht mit der
+   *  Unterseite auf Höhe y, Mitte bei (x, z). */
+  korbGeflochten(g, x, y, z, b = 0.46, t = 0.34, h = 0.30) {
+    const farbe = "#3a3431", w = 0.008;
+    kiste(g, b, w, t, farbe, x, y, z, { rund: 0.004 });                                  // Boden
+    for (const s of [-1, 1]) {
+      kiste(g, b, h, w, farbe, x, y, z + s * (t / 2 - w / 2), { rund: 0.003 });          // vorn/hinten
+      kiste(g, w, h, t, farbe, x + s * (b / 2 - w / 2), y, z, { rund: 0.003 });          // Seiten
+      kiste(g, 0.09, 0.025, 0.012, "#1f1b19", x + s * (b / 2 - 0.004), y + h - 0.06, z, { rund: 0.006 }); // Griffloch-Andeutung
+    }
+    // Flechtmuster: waagerechte Rillen außen
+    for (let i = 1; i < 6; i++) {
+      for (const s of [-1, 1]) kiste(g, b + 0.002, 0.004, 0.004, "#2a2523", x, y + i * h / 6, z + s * (t / 2), { rund: 0 });
+    }
+    kiste(g, b - 0.03, 0.12, t - 0.03, "#e9e4da", x, y + h - 0.14, z, { rund: 0.04 });   // Wäsche darin
+    // Handtuch hängt vorn über den Rand
+    kiste(g, 0.18, 0.012, 0.08, "#ddd5c6", x + 0.08, y + h, z + t / 2 - 0.03, { rund: 0.004 });
+    kiste(g, 0.18, 0.22, 0.01, "#ddd5c6", x + 0.08, y + h - 0.21, z + t / 2 + 0.012, { rund: 0.004 });
+  },
+
+  /** Pos. 1 – Wasch-Trocken-Säule (70 cm breit, 64 cm tief). Seitenwangen bis 2,12 m.
+   *  Podest 40 cm: unten ein Auszug für 2 Getränkekisten nebeneinander (darum 70 statt
+   *  65 cm: innen 66 cm), direkt darüber ein flaches Ausziehbrett zum Abstellen des
+   *  Wäschekorbs. Darauf Waschmaschine, Zwischenbaurahmen und Trockner (oben 2,115 m).
+   *  Die Waschmaschine steht so auf bequemer Höhe (Bullauge auf ca. 85 cm). */
+  waschsaeule(b = 0.70, t = 0.64) {
+    const g = new THREE.Group();
+    const [zu, auf] = MOEBEL.hwrZustaende(g);
+    const d = 0.019, podest = 0.40, vorne = t / 2, innen = b - 2 * d;
+    for (const x of [-1, 1]) kiste(g, d, HWR.korpusOben, t, HWR.korpus, x * (b / 2 - d / 2), 0, 0, { rund: 0.002 });
+    kiste(g, innen, 0.025, t - 0.02, HWR.korpus, 0, podest - 0.025, -0.01, { rund: 0.002 });     // Podestplatte
+    kiste(g, innen, podest - 0.03, 0.008, HWR.korpus, 0, 0, -t / 2 + 0.004, { rund: 0 });         // Rückwand im Podest
+    // geschlossen: Kistenauszug (bis zum Boden) und schmale Brettblende
+    MOEBEL.hwrFront(zu, b - 0.004, 0.012, 0.345, 0, vorne);
+    MOEBEL.hwrGriff(zu, 0, 0.29, vorne + 0.019, 0.3);
+    MOEBEL.hwrFront(zu, b - 0.004, 0.35, 0.395, 0, vorne);
+    MOEBEL.hwrGriff(zu, 0, 0.366, vorne + 0.019, 0.12);
+    // offen: Kistenauszug 42 cm herausgezogen …
+    const aus = 0.42, kv = vorne + aus;
+    MOEBEL.hwrFront(auf, b - 0.004, 0.012, 0.345, 0, kv);
+    MOEBEL.hwrGriff(auf, 0, 0.29, kv + 0.019, 0.3);
+    kiste(auf, innen - 0.03, 0.015, 0.5, FARBE.stahl, 0, 0.02, kv - 0.25, { rund: 0, metall: 0.4 });
+    for (const x of [-1, 1]) kiste(auf, 0.012, 0.12, 0.5, FARBE.stahl, x * (innen / 2 - 0.02), 0.02, kv - 0.25, { rund: 0, metall: 0.4 });
+    for (const [seite, farbe, flasche] of [[-1, "#2f7a45", "#cfe3d4"], [1, "#6b4a2b", "#4a3420"]]) {
+      const kx = seite * 0.158, kz = kv - 0.23;
+      kiste(auf, 0.3, 0.27, 0.4, farbe, kx, 0.035, kz, { rund: 0.01 });
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) {
+        zylinder(auf, 0.013, 0.028, 0.035, flasche, kx - 0.09 + i * 0.09, 0.305, kz - 0.14 + j * 0.093, { segmente: 10, rau: 0.2 });
+      }
+    }
+    // … und das Ausziehbrett direkt unter der Maschine (wie eine flache
+    // Schublade mit schmaler Blende): Es fährt weiter heraus als der
+    // Kistenauszug, damit der Korb frei davor steht – Bullauge darüber,
+    // Wäsche fällt direkt hinein.
+    const bv = vorne + 0.50;
+    MOEBEL.hwrFront(auf, b - 0.004, 0.35, 0.395, 0, bv);
+    MOEBEL.hwrGriff(auf, 0, 0.366, bv + 0.019, 0.12);
+    kiste(auf, innen - 0.02, 0.018, 0.56, HWR.front, 0, 0.358, bv - 0.28, { rund: 0.004 });
+    for (const x of [-1, 1]) kiste(auf, 0.012, 0.03, 0.56, FARBE.stahl, x * (innen / 2 - 0.016), 0.36, bv - 0.28, { rund: 0, metall: 0.4 });
+    MOEBEL.korbGeflochten(auf, 0, 0.376, bv - 0.2);
+    // Waschmaschine auf dem Podest, darüber Zwischenbaurahmen und Trockner
+    const wm = MOEBEL.waschmaschine();
+    wm.position.y = podest;
+    g.add(wm);
+    kiste(g, 0.6, 0.015, 0.6, FARBE.stahl, 0, podest + 0.85, 0, { rund: 0, metall: 0.4, rau: 0.4 });
+    const tr = MOEBEL.waschmaschine("#8a9399");
+    tr.position.y = podest + 0.865;
+    g.add(tr);
+    return g;
+  },
+
+  /** Wäschekippe (wie im Küchenstudio): Front oben antippen, sie kippt gut 18° nach
+   *  vorn, dahinter hängt ein herausnehmbarer Stoffsack. zu/auf = Gruppen für
+   *  geschlossen/offen, Front von y0 bis y1, Vorderkante des Korpus bei z = vorne. */
+  hwrKippe(zu, auf, b, y0, y1, vorne, sack, waesche) {
+    const h = y1 - y0, bf = b - 0.004;
+    MOEBEL.hwrFront(zu, bf, y0, y1, 0, vorne);
+    MOEBEL.hwrGriff(zu, 0, y1 - 0.05, vorne + 0.019, 0.16);
+    // offen: alles dreht sich um die Unterkante der Front (vorn)
+    const dreh = new THREE.Group();
+    dreh.position.set(0, y0, vorne + 0.019);
+    dreh.rotation.x = 0.31;
+    auf.add(dreh);
+    kiste(dreh, bf, h, 0.019, HWR.front, 0, 0, -0.0095, { rund: 0.002 });
+    MOEBEL.hwrGriff(dreh, 0, h - 0.05, 0, 0.16);
+    const tiefe = 0.25, hs = h - 0.10, bs = b - 0.08, mz = -0.019 - tiefe / 2;
+    for (const x of [-1, 1]) kiste(dreh, 0.01, hs, tiefe, FARBE.stahl, x * (bs / 2 + 0.008), 0.01, mz, { rund: 0, metall: 0.4 });  // Seitenbügel
+    kiste(dreh, bs, hs - 0.03, tiefe - 0.02, sack, 0, 0.01, mz, { rund: 0.025 });                                   // Stoffsack
+    kiste(dreh, bs - 0.05, 0.03, tiefe - 0.07, waesche, 0, hs - 0.03, mz, { rund: 0.012 });                          // Wäsche darin
+  },
+
+  /** Pos. 2 – Wäscheschrank (45 cm), alles direkt neben der Maschine:
+   *  unten und oben je eine Wäschekippe (hell / dunkel, je ca. 40 l), dazwischen auf
+   *  Arbeitshöhe die Schublade mit dem Klappbügelbrett: Schublade auf, Brett
+   *  aufklappen und herausziehen – es ragt 80 cm in den Gang (Bügeln auf 92 cm,
+   *  man steht seitlich davor). Zwischen Schublade und oberer Kippe bleibt eine
+   *  schmale Fuge, durch die das Brett fährt. Oben hinter der Tür Waschmittel,
+   *  Klammern, Fleckenmittel und Bügeleisen. */
+  waescheschrank(b = 0.45, t = 0.60) {
+    const g = new THREE.Group();
+    const [zu, auf] = MOEBEL.hwrZustaende(g);
+    MOEBEL.hwrKorpus(g, b, t);
+    const s = HWR.sockel, oben = HWR.korpusOben, vorne = t / 2, bf = b - 0.004;
+    const kippeUnten = [s + 0.003, 0.755], buegel = [0.758, 0.90], kippeOben = [0.926, 1.52], tuer = [1.523, oben - 0.003];
+    // feste Böden: unter der Bügelschublade, über der oberen Kippe, einer hinter der Tür
+    for (const y of [0.738, 1.505, 1.82]) kiste(g, b - 0.04, 0.019, t - 0.03, HWR.korpus, 0, y, -0.005, { rund: 0.002 });
+    // Inhalt hinter der Tür
+    const r = zufall(23);
+    const farben = ["#2f6fb3", "#e27a2b", "#4aa36c", "#f2f2f2", "#c2304b", "#7a5bb5"];
+    for (let i = 0; i < 3; i++) {
+      const f = farben[Math.floor(r() * farben.length)];
+      kiste(g, 0.11, 0.2 + r() * 0.06, 0.16, f, -0.13 + i * 0.13, 1.524, 0.02, { rund: 0.015 });     // Waschmittel
+    }
+    kiste(g, 0.2, 0.12, 0.2, "#d9e4ef", -0.09, 1.839, 0.0, { rund: 0.02 });                           // Klammerkorb
+    zylinder(g, 0.035, 0.035, 0.2, "#e27a2b", 0.16, 1.839, 0.1, { segmente: 14 });                    // Fleckenmittel
+    kiste(g, 0.13, 0.14, 0.24, "#7f8c99", 0.08, 1.839, -0.06, { rund: 0.03 });                       // Bügeleisen
+    // zwei Wäschekippen: unten hell, oben dunkel
+    MOEBEL.hwrKippe(zu, auf, b, kippeUnten[0], kippeUnten[1], vorne, "#e6e0d4", "#fbfaf6");
+    MOEBEL.hwrKippe(zu, auf, b, kippeOben[0], kippeOben[1], vorne, "#5f6f83", "#3f4a55");
+    // Bügelschublade: zu …
+    MOEBEL.hwrFront(zu, bf, buegel[0], buegel[1], 0, vorne);
+    MOEBEL.hwrGriff(zu, 0, buegel[1] - 0.045, vorne + 0.019, 0.16);
+    // … und offen: Schublade 30 cm heraus, das Brett liegt aufgeklappt darüber
+    const sv = vorne + 0.30;
+    MOEBEL.hwrFront(auf, bf, buegel[0], buegel[1], 0, sv);
+    MOEBEL.hwrGriff(auf, 0, buegel[1] - 0.045, sv + 0.019, 0.16);
+    for (const x of [-1, 1]) kiste(auf, 0.012, 0.11, 0.5, FARBE.stahl, x * (b / 2 - 0.035), buegel[0] + 0.02, sv - 0.25, { rund: 0, metall: 0.4 });
+    MOEBEL.buegelbrett(auf, 0, 0.905, vorne - 0.455, vorne + 0.80);
+    // Tür (Band links/Süden, Griff rechts)
+    MOEBEL.hwrFront(zu, bf, tuer[0], tuer[1], 0, vorne);
+    MOEBEL.hwrGriff(zu, b / 2 - 0.04, tuer[0] + 0.08, vorne + 0.019, 0.25, true);
+    MOEBEL.hwrTuerOffen(auf, bf, tuer[0], tuer[1], -b / 2, vorne, -1);
+    return g;
+  },
+
+  /** Klappbügelbrett aus dem Schubkasten (125,5 cm lang, 30 cm breit), aufgeklappt:
+   *  liegt mit der Unterseite auf Höhe y, von z0 (hinten, im Schrank) bis z1 (Spitze). */
+  buegelbrett(g, x, y, z0, z1, b = 0.30) {
+    const farbe = "#8f979e", nase = 0.26;
+    kiste(g, b, 0.02, z1 - nase - z0, farbe, x, y, (z0 + z1 - nase) / 2, { rund: 0.006 });
+    const spitze = zylinder(g, b / 2, b / 2, 0.02, farbe, x, y, z1 - nase, { segmente: 32 });
+    spitze.scale.z = nase / (b / 2);                                                   // spitz zulaufend
+    kiste(g, b + 0.004, 0.021, 0.006, "#6f777e", x, y, (z0 + z1) / 2 + 0.05, { rund: 0 }); // Klappgelenk
+    kiste(g, 0.2, 0.015, 0.55, FARBE.stahl, x, y - 0.016, z0 + 0.5, { rund: 0, metall: 0.5 }); // Teleskopschiene
+  },
+
+  /** Pos. 3 – Wäscheständer-Auszug (25 cm): ein Hochauszug, ganz herausziehbar.
+   *  Oben ein Leitergestell für Bügel und Handtücher; darunter links und rechts je
+   *  ein Flügel (48 × 49 cm), der im Schrank hochgeklappt steht. Ausgezogen klappt
+   *  man die Flügel herunter, Seile halten sie waagerecht auf 95 cm – zusammen gut
+   *  7 m Leine, und alles hängt im Gang. Zustände: zu, Innenleben (ausgezogen,
+   *  Flügel hoch), Trocknen (Flügel herunter, Wäsche darauf). */
+  waeschestaender(b = 0.25, t = 0.60, aus = 0.58) {
+    const g = new THREE.Group();
+    const gruppe = sichtbar => { const x = new THREE.Group(); x.userData.hwr = sichtbar; g.add(x); return x; };
+    const zu = gruppe("zu"), raus = gruppe("auf trocknen"), hoch = gruppe("auf"), runter = gruppe("trocknen");
+    MOEBEL.hwrKorpus(g, b, t);
+    const s = HWR.sockel, oben = HWR.korpusOben, vorne = t / 2, bf = b - 0.004;
+    MOEBEL.hwrFront(zu, bf, s + 0.003, oben - 0.003, 0, vorne);
+    MOEBEL.hwrGriff(zu, 0, 0.95, vorne + 0.019, 0.4, true);
+    // ausgezogen: Front, hinterer Pfosten, Platten oben und unten
+    const fv = vorne + aus, tiefe = 0.53, z0 = fv - tiefe, mz = fv - tiefe / 2;
+    const weiss = "#e8e6e1", gb = 0.12;
+    MOEBEL.hwrFront(raus, bf, s + 0.003, oben - 0.003, 0, fv);
+    MOEBEL.hwrGriff(raus, 0, 0.95, fv + 0.019, 0.4, true);
+    kiste(raus, gb, oben - s - 0.04, 0.025, weiss, 0, s + 0.02, z0 + 0.0125, { rund: 0.004 });
+    for (const y of [s + 0.02, oben - 0.045]) kiste(raus, gb, 0.02, tiefe, weiss, 0, y, mz, { rund: 0.004 });
+    // Stange entlang der Auszugstiefe
+    const stange = (grp, x, y, za, zb, r = 0.006) => {
+      const st = zylinder(grp, r, r, zb - za, FARBE.stahl, 0, 0, 0, { segmente: 8, metall: 0.5 });
+      st.rotation.x = Math.PI / 2;
+      st.position.set(x, y, (za + zb) / 2);
+      return st;
+    };
+    // Leitergestell oben (beide Seiten)
+    for (const x of [-gb / 2, gb / 2]) for (let i = 0; i < 5; i++) stange(raus, x, 1.52 + i * 0.1, z0 + 0.03, fv - 0.01);
+    // Flügel: Gelenk auf 95 cm neben dem Gestell
+    const hy = 0.95, hx = gb / 2 + 0.01, fl = 0.48, za = z0 + 0.02, zb = fv - 0.02, zm = (za + zb) / 2;
+    const waesche = ["#8fa58b", "#d8cbb4", "#9fb7c9", "#e9e4da", "#c98f7a", "#f2f0ea"];
+    for (const sx of [-1, 1]) {
+      // hochgeklappt (im Schrank und beim Blick ins Innenleben): senkrecht neben dem Gestell
+      const xh = sx * (hx + 0.009);
+      for (const zz of [za, zb]) kiste(hoch, 0.018, fl, 0.018, weiss, xh, hy, zz, { rund: 0.003 });
+      for (const y of [hy, hy + fl - 0.018]) kiste(hoch, 0.018, 0.018, zb - za, weiss, xh, y, zm, { rund: 0.003 });
+      for (let i = 1; i < 7; i++) stange(hoch, xh, hy + i * fl / 7, za, zb, 0.005);
+      // heruntergeklappt: waagerecht, außen von zwei Seilen gehalten
+      for (const zz of [za, zb]) kiste(runter, fl, 0.018, 0.018, weiss, sx * (hx + fl / 2), hy, zz, { rund: 0.003 });
+      for (const xx of [hx + 0.009, hx + fl - 0.009]) kiste(runter, 0.018, 0.018, zb - za, weiss, sx * xx, hy, zm, { rund: 0.003 });
+      for (let i = 1; i < 7; i++) stange(runter, sx * (hx + i * fl / 7), hy + 0.012, za, zb, 0.005);
+      for (const zz of [za + 0.01, zb - 0.01]) stab(runter, [sx * gb / 2, oben - 0.07, zz], [sx * (hx + fl - 0.012), hy + 0.022, zz], 0.006, "#3a3e43");
+      // Wäsche auf den Flügeln
+      for (const i of [1, 3, 5, 6]) {
+        const f = waesche[(i + (sx > 0 ? 2 : 0)) % waesche.length];
+        kiste(runter, 0.008, 0.36, 0.4, f, sx * (hx + i * fl / 7), hy + 0.012 - 0.36, zm, { rund: 0.003 });
+      }
+    }
+    // zwei Handtücher an der Leiter
+    for (const sx of [-1, 1]) kiste(runter, 0.008, 0.32, 0.3, waesche[sx > 0 ? 4 : 1], sx * (gb / 2 + 0.008), 1.62 - 0.32, mz, { rund: 0.003 });
+    return g;
+  },
+
+  /** Pos. 4 – Schuh-Hochauszug (40 cm): ganz herausziehbar, zur Nordseite offen,
+   *  hinten eine gelochte Rückwand, oben ein Lichtband. Die Schuhe stehen quer zur
+   *  Auszugsrichtung – so nutzen 3 Paar hintereinander die volle Tiefe. 8 Böden ×
+   *  3 Paar = 24 Paar, unten 2 Paar Stiefel. Ein Regal mit Böden fasst auf
+   *  derselben Breite nur etwa 12 Paar: die hintere Hälfte bliebe leer. */
+  schuhauszug(b = 0.40, t = 0.60, aus = 0.52) {
+    const g = new THREE.Group();
+    const [zu, auf] = MOEBEL.hwrZustaende(g);
+    MOEBEL.hwrKorpus(g, b, t);
+    const s = HWR.sockel, oben = HWR.korpusOben, vorne = t / 2, bf = b - 0.004;
+    MOEBEL.hwrFront(zu, bf, s + 0.003, oben - 0.003, 0, vorne);
+    MOEBEL.hwrGriff(zu, -b / 2 + 0.05, 0.95, vorne + 0.019, 0.4, true);
+    const fv = vorne + aus, tiefe = 0.53, z0 = fv - tiefe, mz = fv - tiefe / 2;
+    MOEBEL.hwrFront(auf, bf, s + 0.003, oben - 0.003, 0, fv);
+    MOEBEL.hwrGriff(auf, -b / 2 + 0.05, 0.95, fv + 0.019, 0.4, true);
+    kiste(auf, 0.012, oben - s - 0.06, tiefe, "#5c6166", -b / 2 + 0.035, s + 0.03, mz, { rund: 0, metall: 0.3 });  // gelochte Rückwand (Süd)
+    for (const y of [s + 0.025, oben - 0.045]) kiste(auf, b - 0.06, 0.016, tiefe, HWR.korpus, 0, y, mz, { rund: 0.002 });
+    kiste(auf, b - 0.1, 0.008, tiefe - 0.06, "#fff4d6", 0, oben - 0.054, mz, { rund: 0, leuchten: "#ffe2a0" });     // Lichtband
+    const r = zufall(19);
+    const farben = ["#2e2e2e", "#f2f0ea", "#7a5236", "#3f4a55", "#a35d4a", "#c9c3b6", "#6f8299", "#b8673f"];
+    const x0 = -b / 2 + 0.05, lang = 0.29;          // Spitze an der Rückwand, Ferse zur offenen Seite
+    const schuh = (y, z, f, hoch) => {
+      kiste(auf, lang, 0.035, 0.072, f, x0 + lang / 2, y, z, { rund: 0.015 });
+      kiste(auf, 0.13, hoch, 0.072, f, x0 + lang - 0.065, y, z, { rund: 0.02 });
+    };
+    // unten 2 Paar Stiefel
+    for (let k = 0; k < 4; k++) {
+      const f = farben[(k >> 1) * 3 % farben.length], z = z0 + 0.07 + k * 0.125;
+      kiste(auf, lang, 0.09, 0.08, f, x0 + lang / 2, s + 0.041, z, { rund: 0.02 });
+      kiste(auf, 0.11, 0.38, 0.08, f, x0 + lang - 0.055, s + 0.041, z, { rund: 0.025 });
+    }
+    // 8 Böden mit je 3 Paar hintereinander, vorn eine Fersenleiste
+    for (let ebene = 0; ebene < 8; ebene++) {
+      const y = 0.56 + ebene * 0.18;
+      kiste(auf, b - 0.07, 0.008, tiefe - 0.02, FARBE.stahl, 0.005, y, mz, { rund: 0, metall: 0.5 });
+      kiste(auf, 0.012, 0.025, tiefe - 0.02, FARBE.stahl, b / 2 - 0.04, y + 0.008, mz, { rund: 0, metall: 0.5 });
+      for (let paar = 0; paar < 3; paar++) {
+        const f = farben[Math.floor(r() * farben.length)], hoch = 0.08 + r() * 0.05;
+        const zp = z0 + 0.03 + (paar + 0.5) * (tiefe - 0.06) / 3;
+        for (const dz of [-0.039, 0.039]) schuh(y + 0.008, zp + dz, f, hoch);
+      }
+    }
+    return g;
+  },
+
+  /** Pos. 5 – Putzschrank (50 cm) mit Parkplatz für den Saugroboter: unten eine
+   *  Nische ohne Sockel (innen 46 × 48 cm, Steckdose für die Station). Die Klappe
+   *  davor schwenkt nach oben und bleibt waagerecht stehen (Klappenhalter), der
+   *  Roboter fährt darunter heraus. Darüber hinter der Tür (Band rechts/Norden):
+   *  Akkusauger in der Ladehalterung (Steckdose), Besen, Wischmopp, Eimer; oben
+   *  der Vorrat Klopapier; in der Tür Ablagen für Putzmittel, Klopapier und
+   *  Küchenrolle. */
+  putzschrank(b = 0.50, t = 0.60) {
+    const g = new THREE.Group();
+    const [zu, auf] = MOEBEL.hwrZustaende(g);
+    const d = 0.019, oben = HWR.korpusOben, vorne = t / 2, bf = b - 0.004, nische = 0.50;
+    for (const x of [-1, 1]) kiste(g, d, oben, t, HWR.korpus, x * (b / 2 - d / 2), 0, 0, { rund: 0.002 });
+    kiste(g, b - 2 * d, d, t, HWR.korpus, 0, nische - d, 0, { rund: 0.002 });              // Boden über der Nische
+    kiste(g, b - 2 * d, d, t, HWR.korpus, 0, oben - d, 0, { rund: 0.002 });                // Deckel
+    kiste(g, b - 2 * d, oben - 0.01, 0.008, HWR.korpus, 0, 0.005, -t / 2 + 0.004, { rund: 0 });
+    // Saugroboter mit Absaugstation
+    kiste(g, 0.34, 0.42, 0.14, "#ecebe7", 0, 0.004, -t / 2 + 0.085, { rund: 0.02 });
+    kiste(g, 0.2, 0.06, 0.005, "#2a2d31", 0, 0.3, -t / 2 + 0.157, { rund: 0 });
+    zylinder(g, 0.17, 0.17, 0.085, "#f2f2f0", 0, 0.008, 0.03, { segmente: 32 });
+    zylinder(g, 0.13, 0.13, 0.004, "#2a2d31", 0, 0.093, 0.03, { segmente: 32 });
+    zylinder(g, 0.035, 0.035, 0.02, "#3a3e43", 0, 0.097, -0.03, { segmente: 16 });
+    kiste(g, 0.07, 0.07, 0.02, FARBE.weiss, 0.17, 0.3, -t / 2 + 0.018, { rund: 0.004 });   // Steckdose (Station)
+    // Klappe vor der Nische: zu …
+    const k0 = 0.012, k1 = nische - 0.003, kl = k1 - k0;
+    MOEBEL.hwrFront(zu, bf, k0, k1, 0, vorne);
+    MOEBEL.hwrGriff(zu, 0, k1 - 0.06, vorne + 0.019, 0.16);
+    // … und hochgeschwenkt: waagerecht, mit zwei Klappenhaltern
+    kiste(auf, bf, 0.019, kl, HWR.front, 0, k1 - 0.019, vorne + kl / 2, { rund: 0.002 });
+    for (const x of [-1, 1]) stab(auf, [x * (b / 2 - 0.03), nische - 0.17, vorne - 0.03], [x * (b / 2 - 0.03), k1 - 0.028, vorne + 0.17], 0.012, FARBE.stahl, { metall: 0.5 });
+    // oberer Teil
+    kiste(g, 0.24, d, t - 0.04, HWR.korpus, -b / 2 + d + 0.12, 1.88, -0.01, { rund: 0.002 });        // Boden über dem Sauger
+    kiste(g, 0.22, 0.19, 0.3, "#f7f7f2", -b / 2 + d + 0.12, 1.899, -0.08, { rund: 0.02 });           // Vorrat Klopapier
+    kiste(g, 0.07, 0.11, 0.02, FARBE.weiss, -0.12, 1.52, -t / 2 + 0.018, { rund: 0.004 });           // Steckdose (Akkusauger)
+    const sauger = MOEBEL.akkusauger();
+    sauger.position.set(-0.10, nische, -0.17);
+    g.add(sauger);
+    const geraete = MOEBEL.putzleiste();
+    geraete.position.set(b / 2 - 0.07, nische, -0.02);
+    geraete.rotation.y = -Math.PI / 2;
+    g.add(geraete);
+    zylinder(g, 0.11, 0.09, 0.24, "#4f8fb8", 0.03, nische, 0.05, { segmente: 20 });               // Eimer
+    MOEBEL.hwrFront(zu, bf, nische + 0.003, oben - 0.003, 0, vorne);
+    MOEBEL.hwrGriff(zu, -b / 2 + 0.04, 1.0, vorne + 0.019, 0.25, true);
+    // offen: Tür um 90° auf, innen vier Ablagen
+    const innenX = MOEBEL.hwrTuerOffen(auf, bf, nische + 0.003, oben - 0.003, b / 2, vorne, 1);
+    const ablage = y => kiste(auf, 0.11, 0.05, bf - 0.08, FARBE.stahl, innenX - 0.055, y, vorne + bf / 2, { rund: 0, metall: 0.4 });
+    for (const y of [0.78, 1.04]) {
+      ablage(y);
+      for (let j = 0; j < 4; j++) zylinder(auf, 0.028, 0.032, 0.21, ["#7a5bb5", "#4aa36c", "#2f6fb3", "#e6c83a"][j], innenX - 0.055, y + 0.01, vorne + 0.08 + j * 0.11, { segmente: 12 });
+    }
+    for (const y of [1.30, 1.48]) {         // Klopapier
+      ablage(y);
+      for (let j = 0; j < 4; j++) zylinder(auf, 0.05, 0.05, 0.105, "#fbfbf8", innenX - 0.055, y + 0.01, vorne + 0.07 + j * 0.115, { segmente: 16, rau: 0.95 });
+    }
+    ablage(1.72);                           // Küchenrolle
+    for (let j = 0; j < 3; j++) zylinder(auf, 0.054, 0.054, 0.24, "#fbfbf8", innenX - 0.055, 1.73, vorne + 0.09 + j * 0.15, { segmente: 16, rau: 0.95 });
+    return g;
+  },
+
+  /** Pos. 6 – Aufsatzschrank über Pos. 2 bis 5 (1,60 m, 34 cm hoch, innen 30 cm).
+   *  Über der Wasch-Trocken-Säule bleibt es frei: dort sitzt die Lüftung.
+   *  Fächer von Nord nach Süd: 45 cm (Handgepäck) | 115 cm ohne Mittelwand
+   *  (großer Koffer bis 30 cm dick, Reisetasche). Klappen in den Breiten der
+   *  Schränke darunter (45 | 65 | 50). */
+  aufsatzschrank(b = 1.60, h = 0.34, t = 0.60) {
+    const g = new THREE.Group();
+    const [zu] = MOEBEL.hwrZustaende(g);
+    const d = 0.019;
+    kiste(g, b, d, t, HWR.korpus, 0, 0, 0, { rund: 0.002 });
+    kiste(g, b, d, t, HWR.korpus, 0, h - d, 0, { rund: 0.002 });
+    kiste(g, b - 2 * d, h - 2 * d, 0.008, HWR.korpus, 0, d, -t / 2 + 0.004, { rund: 0 });
+    for (const x of [b / 2 - d / 2, b / 2 - 0.45, -b / 2 + d / 2]) kiste(g, d, h - 2 * d, t, HWR.korpus, x, d, 0, { rund: 0.002 });
+    kiste(g, 0.4, 0.22, 0.55, "#a33b3b", b / 2 - 0.225, d, 0, { rund: 0.04 });            // Handgepäck
+    kiste(g, 0.75, 0.29, 0.5, "#2f4f6f", -0.05, d, 0, { rund: 0.04 });                    // großer Koffer
+    kiste(g, 0.18, 0.025, 0.03, FARBE.schwarz, -0.05, d + 0.14, 0.26, { rund: 0.01 });
+    kiste(g, 0.3, 0.22, 0.45, "#8a6f4e", -0.6, d, 0, { rund: 0.05 });                     // Reisetasche
+    // Klappen
+    let x = b / 2;
+    for (const w of [0.45, 0.65, 0.50]) {
+      const bx = x - w / 2;
+      MOEBEL.hwrFront(zu, w - 0.004, 0.002, h - 0.002, bx, t / 2);
+      MOEBEL.hwrGriff(zu, bx, 0.04, t / 2 + 0.019, Math.min(0.2, w * 0.4));
+      x -= w;
+    }
+    return g;
+  },
+
+  /** Pos. 7 – Schmaler Hochschrank an der Flurwand (26 cm breit, 22 cm tief, bis 2,47 m),
+   *  für Kleinkram: Glühbirnen, Batterien, Werkzeug, Putzmittel-Vorrat. */
+  hochschrankSchmal(b = 0.26, t = 0.22) {
+    const g = new THREE.Group();
+    const [zu, auf] = MOEBEL.hwrZustaende(g);
+    const oben = HWR.aufsatzOben;
+    MOEBEL.hwrKorpus(g, b, t, oben);
+    const r = zufall(41);
+    for (const y of [0.55, 1.0, 1.45, 1.9]) {
+      kiste(g, b - 0.04, 0.016, t - 0.03, HWR.korpus, 0, y, -0.005, { rund: 0.002 });
+      kiste(g, 0.18, 0.1 + r() * 0.12, 0.15, ["#c7a477", "#9fb7c9", "#d9e4ef", "#c2304b"][Math.floor(r() * 4)], 0, y + 0.016, 0, { rund: 0.01 });
+    }
+    kiste(g, 0.2, 0.16, 0.16, "#c2304b", 0, HWR.sockel + 0.019, 0, { rund: 0.015 });     // Werkzeugkoffer
+    MOEBEL.hwrFront(zu, b - 0.004, HWR.sockel + 0.003, oben - 0.003, 0, t / 2);
+    MOEBEL.hwrGriff(zu, -b / 2 + 0.04, 1.1, t / 2 + 0.019, 0.25, true);
+    MOEBEL.hwrTuerOffen(auf, b - 0.004, HWR.sockel + 0.003, oben - 0.003, b / 2, t / 2, 1);
+    return g;
+  },
+
+  /** Pos. 9 – Hängeschrank an der Flurwand über dem Heizkreisverteiler (120 cm breit,
+   *  117 cm hoch, 22 cm tief, unten auf 1,30 m). Links (72 cm, zwei Türen) zwei
+   *  Böden für Vorräte und Kleinkram (Wasch- und Putzmittel, Glühbirnen, Batterien).
+   *  Rechts (48 cm) hinter der Tür der Stromkasten: ohne Rückwand und Böden. */
+  haengeschrank(b = 1.2, h = 1.17, t = 0.22) {
+    const g = new THREE.Group();
+    const [zu, auf] = MOEBEL.hwrZustaende(g);
+    const d = 0.019, teilung = 0.12, vorne = t / 2;          // lokal +x = Süden
+    for (const x of [-b / 2 + d / 2, teilung, b / 2 - d / 2]) kiste(g, d, h, t, HWR.korpus, x, 0, 0, { rund: 0.002 });
+    kiste(g, b - 2 * d, d, t, HWR.korpus, 0, 0, 0, { rund: 0.002 });
+    kiste(g, b - 2 * d, d, t, HWR.korpus, 0, h - d, 0, { rund: 0.002 });
+    const l0 = -b / 2 + d, l1 = teilung - d / 2, lb = l1 - l0, lm = (l0 + l1) / 2;
+    kiste(g, lb, h - 2 * d, 0.008, HWR.korpus, lm, d, -t / 2 + 0.004, { rund: 0 });          // Rückwand nur links
+    const r = zufall(57);
+    const farben = ["#9fb7c9", "#c7a477", "#d9e4ef", "#e27a2b", "#4aa36c", FARBE.karton];
+    for (const y of [d, 0.39, 0.78]) {
+      if (y > d) kiste(g, lb, 0.016, t - 0.03, HWR.korpus, lm, y, -0.005, { rund: 0.002 });
+      for (const dx of [-0.2, 0.02, 0.22]) {
+        kiste(g, 0.17, 0.12 + r() * 0.1, 0.16, farben[Math.floor(r() * farben.length)], lm + dx, y + 0.016, 0, { rund: 0.012 });
+      }
+    }
+    // Türen: zwei links (Griffe in der Mitte), eine rechts vor dem Stromkasten
+    const tb = (teilung + b / 2) / 2, rb = b / 2 - teilung;
+    for (const [x, gx] of [[-b / 2 + tb / 2, -b / 2 + tb - 0.04], [teilung - tb / 2, teilung - tb + 0.04]]) {
+      MOEBEL.hwrFront(zu, tb - 0.004, 0.002, h - 0.002, x, vorne);
+      MOEBEL.hwrGriff(zu, gx, 0.12, vorne + 0.019, 0.2, true);
+    }
+    MOEBEL.hwrFront(zu, rb - 0.004, 0.002, h - 0.002, teilung + rb / 2, vorne);
+    MOEBEL.hwrGriff(zu, teilung + 0.04, 0.12, vorne + 0.019, 0.2, true);
+    MOEBEL.hwrTuerOffen(auf, tb - 0.004, 0.002, h - 0.002, -b / 2, vorne, -1);
+    MOEBEL.hwrTuerOffen(auf, tb - 0.004, 0.002, h - 0.002, teilung, vorne, 1);
+    MOEBEL.hwrTuerOffen(auf, rb - 0.004, 0.002, h - 0.002, b / 2, vorne, 1);
+    return g;
+  },
+
+  /** Pos. 8 – Unterschrank vor dem Heizkreisverteiler (120 cm breit, bis 0,90 m, 22 cm tief).
+   *  An Verteiler und Stromkasten muss man nur selten – im Notfall aber schnell.
+   *  Darum: zwei Revisionstüren ohne Schloss, links ohne Rückwand, Boden und
+   *  Fachboden (dort steht der Verteiler im Schrank), rechts ein Fach mit Boden.
+   *  Die Oberseite ist die neue Ablage; darüber bleibt bis 1,30 m eine offene
+   *  Nische für den Router (WLAN). */
+  unterschrankVerteiler(b = 1.2, t = 0.22, trennung = 0.215) {
+    const g = new THREE.Group();
+    const [zu] = MOEBEL.hwrZustaende(g);     // offen: Türen weg, man sieht den Verteiler
+    const d = 0.019, s = HWR.sockel, oben = 0.9;
+    kiste(g, b - 0.02, s, d, HWR.front, 0, 0, t / 2 - 0.05, { rund: 0 });                    // Sockelblende
+    for (const x of [-b / 2 + d / 2, trennung, b / 2 - d / 2]) kiste(g, d, oben - s - d, t, HWR.korpus, x, s, 0, { rund: 0.002 });
+    kiste(g, b, d, t, HWR.korpus, 0, oben - d, 0, { rund: 0.002 });                           // Oberseite = Ablage
+    const rechts0 = trennung + d / 2, rechts1 = b / 2 - d;
+    kiste(g, rechts1 - rechts0, d, t, HWR.korpus, (rechts0 + rechts1) / 2, s, 0, { rund: 0.002 });
+    kiste(g, rechts1 - rechts0, d, t - 0.02, HWR.korpus, (rechts0 + rechts1) / 2, 0.49, -0.01, { rund: 0.002 });
+    for (const x of [-1, 1]) {
+      kiste(zu, b / 2 - 0.004, oben - s - 0.006, d, HWR.front, x * b / 4, s + 0.003, t / 2 + d / 2, { rund: 0.002 });
+      MOEBEL.hwrGriff(zu, x * 0.04, oben - 0.22, t / 2 + d, 0.16, true);
+    }
+    return g;
+  },
+
+  /** Pos. 10 – Passblenden an den Wänden und Deckenblende bis unter die Decke.
+   *  Wird in Weltkoordinaten relativ zur Raummitte gebaut (keine Drehung). */
+  hwrBlenden(mx, mz) {
+    const g = new THREE.Group();
+    const w = (x, z) => [x - mx, z - mz];
+    const vorne = 0.30 + 0.60;                       // Vorderkante der Korpusse (x); Fronten davor
+    const blende = (z0, z1, xv, unten, oben) => {
+      const [x, z] = w(xv + 0.0095, (z0 + z1) / 2);
+      kiste(g, 0.019, oben - unten, z1 - z0, HWR.front, x, unten, z, { rund: 0 });
+    };
+    // an der Wand zum WC: neben der Säule (4 cm tiefer) bis 2,12 m – darüber bleibt die Lüftung frei
+    blende(5.97, 6.0, 0.30 + 0.64, 0.012, HWR.korpusOben);
+    blende(8.30, 8.33, vorne, 0.012, HWR.decke - 0.003);   // an der Wand zum Abst. 2/2
+    // Deckenblende über dem Aufsatz (Westwand, nicht über der Säule)
+    let [x, z] = w(vorne + 0.0095, 7.50);
+    kiste(g, 0.019, HWR.decke - HWR.aufsatzOben - 0.003, 1.60, HWR.front, x, HWR.aufsatzOben, z, { rund: 0 });
+    // Deckenblende über Hochschrank und Hängeschrank (Ostwand)
+    [x, z] = w(2.06 - 0.22 - 0.0095, (6.86 + 8.33) / 2);
+    kiste(g, 0.019, HWR.decke - HWR.aufsatzOben - 0.003, 8.33 - 6.86, HWR.front, x, HWR.aufsatzOben, z, { rund: 0 });
+    return g;
+  },
+
+  /** Akku-Staubsauger in der Wandhalterung (mit Ladestation). */
+  akkusauger() {
+    const g = new THREE.Group();
+    kiste(g, 0.2, 0.34, 0.02, FARBE.weiss, 0, 0.9, -0.1, { rund: 0.006 });        // Halterung an der Wand
+    zylinder(g, 0.018, 0.018, 0.9, FARBE.grau, 0, 0.1, 0.0, { segmente: 12 });       // Rohr
+    kiste(g, 0.1, 0.24, 0.16, "#8a6fb0", 0, 1.0, 0.0, { rund: 0.03 });              // Motor mit Behälter
+    kiste(g, 0.03, 0.12, 0.05, FARBE.anthrazit, 0, 1.24, -0.04, { rund: 0.01 });    // Griff
+    kiste(g, 0.25, 0.05, 0.1, FARBE.anthrazit, 0, 0.05, 0.03, { rund: 0.02 });      // Bodendüse
+    kiste(g, 0.05, 0.12, 0.05, FARBE.anthrazit, 0.08, 0.95, -0.06, { rund: 0.01 }); // Zubehör
+    return g;
+  },
+
+  /** Gerätehalter: Besen, Wischmopp, Handfeger (im Putzschrank an der Seitenwand). */
+  putzleiste() {
+    const g = new THREE.Group();
+    kiste(g, 0.26, 0.04, 0.025, FARBE.stahl, 0, 1.45, -0.025, { rund: 0.004, metall: 0.4 });
+    // Besen (Stiel in der Klemme, Kopf unten)
+    zylinder(g, 0.012, 0.012, 1.25, FARBE.eicheHell, -0.07, 0.23, 0.0, { segmente: 10 });
+    kiste(g, 0.24, 0.06, 0.05, "#3a3e43", -0.07, 0.17, 0.0, { rund: 0.01 });
+    kiste(g, 0.22, 0.07, 0.04, "#b9a27a", -0.07, 0.1, 0.0, { rund: 0.005 });
+    // Wischmopp
+    zylinder(g, 0.011, 0.011, 1.38, FARBE.stahl, 0.07, 0.07, 0.01, { segmente: 10 });
+    kiste(g, 0.2, 0.04, 0.07, "#6f8299", 0.07, 0.03, 0.01, { rund: 0.01 });
+    // Handfeger und Kehrschaufel
+    kiste(g, 0.06, 0.25, 0.03, "#c2304b", 0.0, 1.12, 0.0, { rund: 0.01 });
+    return g;
+  },
+
+  /** Heizkreisverteiler der Fußbodenheizung im Wandkasten, oben eine Ablage. */
+  verteilerkasten(ablage = false) {
+    const g = new THREE.Group();
+    kiste(g, 0.75, 0.78, 0.12, "#f2f1ec", 0, 0.1, 0, { rund: 0.006 });
+    kiste(g, 0.004, 0.7, 0.003, "#c9c7c0", 0, 0.14, 0.061, { rund: 0 });           // Türfuge
+    kiste(g, 0.04, 0.02, 0.01, FARBE.grau, 0.06, 0.5, 0.065, { rund: 0 });          // Verschluss
+    if (ablage) kiste(g, 0.79, 0.03, 0.17, "#e8e6e1", 0, 0.88, 0.025, { rund: 0.004 }); // alte Ablage
+    return g;
+  },
+
+  /** Router mit Netzwerkdosen (liegt auf der Ablage des Verteilers). */
+  router() {
+    const g = new THREE.Group();
+    kiste(g, 0.22, 0.045, 0.15, "#e9e9e6", 0, 0, 0.0, { rund: 0.015 });
+    for (const x of [-0.06, 0.06]) kiste(g, 0.008, 0.004, 0.008, "#4aa36c", x, 0.045, 0.07, { rund: 0, leuchten: "#2f8f4a" });
+    return g;
+  },
+
+  /** Kleiner Stromkasten (Unterverteilung) mit Kabelkanal nach unten. */
+  stromkasten() {
+    const g = new THREE.Group();
+    kiste(g, 0.35, 0.65, 0.14, "#efeeea", 0, 0, 0, { rund: 0.008 });
+    kiste(g, 0.31, 0.003, 0.003, "#c9c7c0", 0, 0.33, 0.071, { rund: 0 });
+    kiste(g, 0.06, 0.6, 0.04, "#efeeea", 0.1, -0.6, -0.05, { rund: 0.004 });          // Kabelkanal
+    return g;
+  },
+
+  /** Lüftungsventil (Tellerventil) an der Decke, Durchmesser 16 cm. */
+  lueftungsventil() {
+    const g = new THREE.Group();
+    zylinder(g, 0.08, 0.08, 0.012, FARBE.weiss, 0, 0.013, 0, { segmente: 32 });
+    zylinder(g, 0.055, 0.06, 0.013, "#dcdcd8", 0, 0, 0, { segmente: 32 });
+    return g;
+  },
+
+  /** Luftentfeuchter (der Raum hat kein Fenster), b × h × t. */
+  luftentfeuchter(b = 0.3, h = 0.5, t = 0.2) {
+    const g = new THREE.Group();
+    kiste(g, b, h, t, FARBE.weiss, 0, 0.02, 0, { rund: 0.03 });
+    kiste(g, b - 0.06, 0.01, t - 0.08, FARBE.grau, 0, h + 0.02, 0, { rund: 0 });
+    kiste(g, 0.08, 0.03, 0.005, "#3a6f9e", 0, h - 0.08, t / 2, { rund: 0, leuchten: "#2a5c8a" });
+    return g;
+  }
+};
+
+/* =====================================================================
+   Aufbau des Hauses
+   ===================================================================== */
+const MITTE = new THREE.Vector3(AUSSEN_B / 2, 0, AUSSEN_T / 2 - 0.3);
+const haus = new THREE.Group();         // alles, was zum Haus gehört
+szene.add(haus);
+const waendeGruppe = new THREE.Group(); // wird beim Umschalten der Ansicht neu gebaut
+const dachGruppe = new THREE.Group();
+const moebelGruppe = new THREE.Group();
+// DG: Empore mit Decke, Fußboden, Geländer und eigenen Möbeln (ein- und ausblendbar)
+const emporeGruppe = new THREE.Group();
+const emporeMoebel = new THREE.Group();
+emporeGruppe.add(emporeMoebel);
+haus.add(waendeGruppe, dachGruppe, moebelGruppe, emporeGruppe);
+/** Alle Möbelstücke beider Ebenen. */
+const alleMoebel = () => [...moebelGruppe.children, ...emporeMoebel.children];
+
+const ausgewaehltMat = new THREE.MeshBasicMaterial({ color: "#16a34a", transparent: true, opacity: 0.13, depthWrite: false });
+
+/** Wandelt eine Liste von [x, z]-Punkten in eine three.js-Form (x, −z) um. */
+function formAus(punkte) {
+  const form = new THREE.Shape();
+  punkte.forEach(([x, z], i) => (i ? form.lineTo(x, -z) : form.moveTo(x, -z)));
+  form.closePath();
+  return form;
+}
+
+/** Flache Fläche aus [x, z]-Punkten auf der Höhe y (Uvs in Metern). */
+function flaeche(punkte, material, y) {
+  const geo = new THREE.ShapeGeometry(formAus(punkte));
+  geo.rotateX(-Math.PI / 2);   // aus der Zeichenebene auf den Boden legen
+  const m = new THREE.Mesh(geo, material);
+  m.position.y = y;
+  m.receiveShadow = true;
+  return m;
+}
+
+/* ---------- Unterbau: Geschossdecke und das Erdgeschoss als Block ---------- */
+(function unterbau() {
+  // Geschossdecke (mit Loch für die Treppe nach unten)
+  const umriss = formAus([[0, 0], [7.07, 0], [7.07, -1.1], [11.5, -1.1], [11.5, 0], [AUSSEN_B, 0],
+                          [AUSSEN_B, AUSSEN_T], [0, AUSSEN_T]]);
+  umriss.holes.push(formAus([[4.925, 8.4], [4.925, 10.63], [6.31, 10.63], [6.31, 8.4]]));
+  const decke = new THREE.ExtrudeGeometry(umriss, { depth: 0.22, bevelEnabled: false });
+  decke.rotateX(-Math.PI / 2);
+  const deckeMesh = new THREE.Mesh(decke, mat("#d3cdc2"));
+  deckeMesh.position.y = -0.22;
+  deckeMesh.receiveShadow = deckeMesh.castShadow = true;
+  haus.add(deckeMesh);
+
+  // Erdgeschoss nur angedeutet (schlichter Block mit dem Treppenschacht)
+  const eg = formAus([[0, 0], [AUSSEN_B, 0], [AUSSEN_B, AUSSEN_T], [0, AUSSEN_T]]);
+  eg.holes.push(formAus([[4.925, 7.12], [4.925, 10.63], [6.31, 10.63], [6.31, 7.12]]));
+  const egGeo = new THREE.ExtrudeGeometry(eg, { depth: 2.53, bevelEnabled: false });   // endet 2 cm unter der Decke
+  egGeo.rotateX(-Math.PI / 2);
+  const egMesh = new THREE.Mesh(egGeo, mat("#e6e1d8"));
+  egMesh.position.y = -2.78;
+  egMesh.receiveShadow = egMesh.castShadow = true;
+  haus.add(egMesh);
+  // eine feine Fuge zwischen EG und Decke – nur als schmaler Ring außen herum,
+  // damit sie nicht im Treppenschacht steht und keine Fläche doppelt liegt
+  const fuge = formAus([[-0.01, -0.01], [AUSSEN_B + 0.01, -0.01], [AUSSEN_B + 0.01, AUSSEN_T + 0.01], [-0.01, AUSSEN_T + 0.01]]);
+  fuge.holes.push(formAus([[0.05, 0.05], [0.05, AUSSEN_T - 0.05], [AUSSEN_B - 0.05, AUSSEN_T - 0.05], [AUSSEN_B - 0.05, 0.05]]));
+  const fugeGeo = new THREE.ExtrudeGeometry(fuge, { depth: 0.024, bevelEnabled: false });
+  fugeGeo.rotateX(-Math.PI / 2);
+  const fugeMesh = new THREE.Mesh(fugeGeo, mat("#c8c1b4"));
+  fugeMesh.position.y = -0.247;   // zwischen EG-Oberkante (−0,23) und Deckenunterseite (−0,22) versteckt
+  haus.add(fugeMesh);
+
+  // Boden ringsum (fängt den Schatten auf)
+  const boden = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat("#e9ebe4", { rau: 1 }));
+  boden.rotation.x = -Math.PI / 2;
+  boden.position.set(MITTE.x, -2.78, MITTE.z);
+  boden.receiveShadow = true;
+  szene.add(boden);
+})();
+
+/* ---------- Fußböden der Räume ----------
+   Jeder Fußboden liegt BODEN_Y (1 cm) über der Rohdecke, Teppiche liegen
+   darauf, die grüne Markierung noch etwas höher. Abstände unter 1 cm
+   flackern beim Drehen (die Grafikkarte kann die Flächen nicht trennen). */
+const bodenMeshesOG = [];
+for (const raum of RAEUME) {
+  const eltern = raum.ebene === "dg" ? emporeGruppe : haus;
+  const m = flaeche(raum.umriss, BODEN[raum.boden], raum.y0 + BODEN_Y);
+  m.userData.raum = raum;
+  raum.boden3d = m;
+  eltern.add(m);
+  if (raum.ebene === "og") bodenMeshesOG.push(m);
+  // grüne Markierung, wenn der Raum ausgewählt ist
+  const markierung = flaeche(raum.umriss, ausgewaehltMat, raum.y0 + BODEN_Y + 0.03);
+  markierung.visible = false;
+  raum.markierung = markierung;
+  eltern.add(markierung);
+}
+
+/* ---------- Treppen ---------- */
+(function treppen() {
+  // Treppe nach unten im Treppenhaus (gerader Lauf, Rest verschwindet im Schacht)
+  const tritt = 0.2, stufe = 0.19;
+  for (let i = 1; i <= 12; i++) {
+    const zVorne = 8.4 + tritt * (i - 1);
+    const oben = -stufe * i;
+    kiste(haus, 1.385, 0.05, tritt + 0.02, FARBE.eicheHell, 5.6175, oben - 0.05, zVorne + tritt / 2, { rund: 0.004 });
+    kiste(haus, 1.385, Math.max(0.05, oben + 2.78 - 0.05), tritt, "#d9d4ca", 5.6175, -2.78, zVorne + tritt / 2, { rund: 0, schatten: false });
+  }
+  // Handlauf an der Ostwand des Treppenhauses
+  // verläuft 0,90 m über den Stufenkanten von z = 8,40 bis 10,60
+  const lauf = 2.2, fall = 12 * stufe;
+  const handlauf = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, Math.hypot(lauf, fall), 12), mat(FARBE.stahl, { metall: 0.8, rau: 0.3 }));
+  handlauf.position.set(6.25, 0.9 - fall / 2, 8.4 + lauf / 2);
+  handlauf.rotation.x = Math.atan2(-lauf, fall);
+  haus.add(handlauf);
+
+  // Offene Holztreppe zur Empore im Spitzboden (14 Steigungen 19,9 / 23,3 laut Plan)
+  // Sie steigt nach Westen und endet genau an der Kante der Empore (x = 5,05).
+  const empore = new THREE.Group();
+  empore.userData.moebel = { name: "Treppe zur Empore (DG)", raum: "Wohnen/Essen/Kochen-2", raumId: "wohnen", masse: "14 Stufen · 0,80 m breit" };
+  const anzahl = 14, steig = 0.199, auftritt = 0.233, xStart = 8.08, z0 = 5.955, z1 = 6.755;
+  for (let i = 0; i < anzahl - 1; i++) {
+    kiste(empore, 0.27, 0.05, z1 - z0 - 0.08, FARBE.eiche, xStart - auftritt * (i + 0.5), steig * (i + 1) - 0.05, (z0 + z1) / 2, { rund: 0.006 });
+  }
+  // Linie über die Stufenkanten: vom Boden (x = xStart + Auftritt) bis zur Empore
+  const laufE = auftritt * anzahl, hub = steig * anzahl, xFuss = xStart + auftritt;
+  const laenge = Math.hypot(laufE, hub);
+  const winkel = Math.atan2(hub, laufE);
+  for (const z of [z0 + 0.02, z1 - 0.02]) {
+    const wange = kiste(empore, laenge, 0.22, 0.03, FARBE.anthrazit, 0, 0, z, { rund: 0.005 });
+    wange.position.set(xFuss - laufE / 2, hub / 2 - 0.05, z);
+    wange.rotation.z = -winkel;
+  }
+  // Geländer an der offenen Südseite (innen an der Wange, damit es nicht in die Emporendecke ragt)
+  const zG = z1 - 0.03;
+  const handlaufE = kiste(empore, laenge, 0.04, 0.04, FARBE.anthrazit, 0, 0, zG, { rund: 0.01 });
+  handlaufE.position.set(xFuss - laufE / 2, hub / 2 + 0.9, zG);
+  handlaufE.rotation.z = -winkel;
+  for (let i = 0; i <= 4; i++) {
+    const x = Math.max(xFuss - laufE + 0.05, xFuss - laufE * (i / 4) - 0.05);
+    const yUnten = (xFuss - x) * Math.tan(winkel);
+    kiste(empore, 0.025, 0.92, 0.025, FARBE.anthrazit, x, yUnten, zG, { rund: 0.004 });
+  }
+  empore.userData.oben = hub;   // Höhe der obersten Stufe (für die Prüfung)
+  moebelGruppe.add(empore);
+})();
+
+/* ---------- Geländer der Loggia (Glas mit Handlauf) ---------- */
+(function gelaender() {
+  const glasMat = mat("#d5e6ea", { durchsichtig: 0.3, rau: 0.05, beidseitig: true });
+  const strecken = [[[7.07, -1.1], [11.5, -1.1]], [[11.5, -1.1], [11.5, 0]], [[7.07, -1.1], [7.07, 0]]];
+  for (const [[xa, za], [xb, zb]] of strecken) {
+    const l = Math.hypot(xb - xa, zb - za), entlangX = za === zb;
+    kiste(haus, entlangX ? l : 0.015, 0.95, entlangX ? 0.015 : l, glasMat, (xa + xb) / 2, 0.06, (za + zb) / 2, { rund: 0, schatten: false });
+    kiste(haus, entlangX ? l + 0.04 : 0.05, 0.04, entlangX ? 0.05 : l + 0.04, FARBE.anthrazit, (xa + xb) / 2, 1.0, (za + zb) / 2, { rund: 0.01 });
+  }
+  // Kante der Balkonplatte
+  kiste(haus, 4.43, 0.04, 0.02, FARBE.anthrazit, 9.285, -0.22, -1.11, { rund: 0 });
+})();
+
+/* ---------- DG: Decke der Empore und Geländer ---------- */
+(function emporeBauen() {
+  // Unterseite = weiße Decke der Räume darunter (auf DECKE_OG, nach unten sichtbar)
+  const unten = flaeche(EMPORE_DECKE, mat(FARBE.wandInnen, { rau: 0.95 }), DECKE_OG);
+  unten.material = new THREE.MeshStandardMaterial({ color: FARBE.wandInnen, roughness: 0.95, side: THREE.BackSide });
+  emporeGruppe.add(unten);
+  // Deckenpaket darüber (Schnittfarbe), oben 1 cm unter dem Fußboden der Empore
+  const koerper = new THREE.ExtrudeGeometry(formAus(EMPORE_DECKE), { depth: EMPORE_HOEHE - 0.01 - (DECKE_OG + 0.01), bevelEnabled: false });
+  koerper.rotateX(-Math.PI / 2);
+  const k = new THREE.Mesh(koerper, mat(FARBE.schnitt, { rau: 0.95 }));
+  k.position.y = DECKE_OG + 0.01;
+  k.castShadow = k.receiveShadow = true;
+  emporeGruppe.add(k);
+
+  // Geländer: Glas mit Handlauf, 1,0 m hoch – unter der Dachschräge niedriger
+  const glasMat = mat("#d5e6ea", { durchsichtig: 0.3, rau: 0.05, beidseitig: true });
+  const y0 = EMPORE_HOEHE + BODEN_Y;
+  const hoehe = z => Math.max(0, Math.min(1.0, dachHoehe(z) - y0 - 0.03));
+  for (const [[xa, za], [xb, zb]] of EMPORE_GELAENDER) {
+    const entlangX = za === zb;
+    const a = entlangX ? Math.min(xa, xb) : Math.min(za, zb), b = entlangX ? Math.max(xa, xb) : Math.max(za, zb);
+    // Stützpunkte: Enden, First und wo die Schräge die volle Höhe erreicht
+    const s = new Set([a, b]);
+    if (!entlangX) for (const z of [DACH.first, ...EMPORE_Z(y0 + 1.03)]) if (z > a && z < b) s.add(z);
+    const punkte = [...s].sort((p, q) => p - q).map(v => [v, entlangX ? hoehe(za) : hoehe(v)]);
+    if (punkte.every(([, h]) => h < 0.05)) continue;
+    const form = new THREE.Shape();
+    form.moveTo(a, 0);
+    form.lineTo(b, 0);
+    for (let i = punkte.length - 1; i >= 0; i--) form.lineTo(punkte[i][0], punkte[i][1]);
+    form.closePath();
+    const glas = new THREE.Mesh(new THREE.ExtrudeGeometry(form, { depth: 0.015, bevelEnabled: false }), glasMat);
+    // Handlauf als Kette kurzer Stäbe über der Oberkante
+    const lauf = new THREE.Group();
+    for (let i = 0; i + 1 < punkte.length; i++) {
+      const [s0, h0] = punkte[i], [s1, h1] = punkte[i + 1];
+      const stab = kiste(lauf, Math.hypot(s1 - s0, h1 - h0) + 0.03, 0.04, 0.05, FARBE.anthrazit, 0, 0, 0, { rund: 0.01 });
+      stab.position.set((s0 + s1) / 2, (h0 + h1) / 2 + 0.02, 0.0075);
+      stab.rotation.z = Math.atan2(h1 - h0, s1 - s0);
+    }
+    // in die Welt setzen: Form-x läuft entlang der Kante, 3 cm auf der Empore
+    for (const teil of [glas, lauf]) {
+      if (entlangX) {
+        const zInnen = za + (za > 5.5 ? 0.03 : -0.045);   // Seite der Empore (Süd- bzw. Nordkante des Lochs)
+        teil.position.set(0, y0, zInnen);
+      } else {
+        teil.rotation.y = -Math.PI / 2;
+        teil.position.set(xa - 0.03 + 0.015, y0, 0);
+      }
+      emporeGruppe.add(teil);
+    }
+  }
+})();
+
+/* =====================================================================
+   Wände – werden je nach Ansicht neu gebaut
+   Jede Wand wird in Stücke zerlegt: volle Abschnitte zwischen den
+   Öffnungen, darunter die Brüstung, darüber der Sturz. Die Oberkante
+   folgt der Dachschräge (bzw. der Schnitthöhe der Ansicht).
+   ===================================================================== */
+const wandMatInnen = [mat(FARBE.wandInnen, { rau: 0.95 }), mat(FARBE.schnitt, { rau: 0.95 })];
+const wandMatAussen = [mat(FARBE.wandAussen, { rau: 0.95 }), mat(FARBE.schnitt, { rau: 0.95 })];
+const rahmenMat = mat(FARBE.anthrazit, { rau: 0.5 });
+const zargenMat = mat(FARBE.weiss, { rau: 0.6 });
+const fensterGlas = mat("#bcd7e0", { durchsichtig: 0.32, rau: 0.05, beidseitig: true });
+
+/** Oberkante einer Wand an Position s entlang ihrer Achse. */
+function wandOberkante(wand, achse, s, kappe) {
+  const h = achse === "x"
+    // genau an der Stelle s messen: ein Bereich (s ± ε) würde an einer Gaubenkante
+    // noch die Gaube „sehen“ – die Mauer fiel dann schräg ab und ragte durchs Dach
+    ? raumHoehe(s, s, Math.max(wand.z0, Math.min(wand.z1, DACH.first)))
+    : raumHoehe(wand.x0, wand.x1, s);
+  return Math.min(kappe, h);
+}
+
+/** Alle Knickstellen der Oberkante im Bereich a..b (dort ändert sich die Höhe). */
+function knickstellen(achse, a, b, kappe) {
+  const s = new Set([a, b]);
+  if (achse === "x") for (const g of GAUBEN) { s.add(g.x0); s.add(g.x1); }
+  else {
+    s.add(DACH.first);
+    s.add(DACH.innenNord + GAUBE_TIEFE); s.add(DACH.innenSued - GAUBE_TIEFE);
+    for (const g of GAUBEN) if (g.zAb != null) s.add(g.zAb);
+    // Schnittpunkte der Schräge mit der Schnitthöhe und der Decke unter der Empore
+    for (const k of [kappe, DECKE_OG]) {
+      if (!Number.isFinite(k)) continue;
+      s.add(DACH.innenNord + (k - DACH.kniestock) / DACH.steigung);
+      s.add(DACH.innenSued - (k - DACH.kniestock) / DACH.steigung);
+    }
+  }
+  return [...s].filter(v => v >= a && v <= b).sort((p, q) => p - q);
+}
+
+/** Obere Umrisslinie (von a nach b) als Liste von [s, y] – mit Sprüngen an Gauben. */
+function oberkantenLinie(wand, achse, a, b, kappe) {
+  const punkte = [];
+  const ks = knickstellen(achse, a, b, kappe);
+  for (const s of ks) {
+    const links = wandOberkante(wand, achse, Math.max(a, s - 0.0005), kappe);
+    const rechts = wandOberkante(wand, achse, Math.min(b, s + 0.0005), kappe);
+    if (s > a && Math.abs(links - rechts) > 0.001) punkte.push([s, links]);
+    punkte.push([s, s === a ? rechts : (s === b ? links : rechts)]);
+  }
+  return punkte;
+}
+
+/** Baut ein Wandstück als extrudierte Form; unten = y-Werte (konstant), oben = Linie. */
+function wandStueck(wand, achse, a, b, yUnten, kappe, nurBis = null) {
+  let linie = oberkantenLinie(wand, achse, a, b, kappe);
+  if (nurBis != null) linie = linie.map(([s, y]) => [s, Math.min(y, nurBis)]);
+  if (linie.every(([, y]) => y <= yUnten + 0.01)) return;
+  const form = new THREE.Shape();
+  form.moveTo(a, yUnten);
+  form.lineTo(b, yUnten);
+  for (let i = linie.length - 1; i >= 0; i--) form.lineTo(linie[i][0], Math.max(yUnten, linie[i][1]));
+  form.closePath();
+  const dicke = achse === "x" ? wand.z1 - wand.z0 : wand.x1 - wand.x0;
+  const geo = new THREE.ExtrudeGeometry(form, { depth: dicke, bevelEnabled: false });
+  const m = new THREE.Mesh(geo, wand.aussen ? wandMatAussen : wandMatInnen);
+  m.userData.innen = !wand.aussen;
+  if (achse === "x") {
+    m.position.set(0, 0, wand.z0);          // Form liegt in der x-y-Ebene, Dicke nach +z
+  } else {
+    m.rotation.y = -Math.PI / 2;           // Form-x wird zu Welt-z, Dicke zeigt nach −x
+    m.position.set(wand.x1, 0, 0);
+  }
+  m.castShadow = m.receiveShadow = true;
+  waendeGruppe.add(m);
+}
+
+/** Fensterrahmen + Glas oder Türzarge in eine Öffnung setzen. */
+function oeffnungAusstatten(wand, achse, o, kappe) {
+  const oben = Math.min(o.h, kappe);
+  if (oben <= o.br + 0.05) return;
+  const dicke = achse === "x" ? wand.z1 - wand.z0 : wand.x1 - wand.x0;
+  const mitteQuer = achse === "x" ? (wand.z0 + wand.z1) / 2 : (wand.x0 + wand.x1) / 2;
+  const breite = o.bis - o.von, mitteLang = (o.von + o.bis) / 2;
+  const setze = (lang, hoehe, quer, posLang, y, material) => {
+    // lang = Ausdehnung entlang der Wand, quer = durch die Wand
+    if (achse === "x") kiste(waendeGruppe, lang, hoehe, quer, material, posLang, y, mitteQuer, { rund: 0, schatten: false });
+    else kiste(waendeGruppe, quer, hoehe, lang, material, mitteQuer, y, posLang, { rund: 0, schatten: false });
+  };
+  if (o.art === "tuer") {
+    const t = dicke + 0.03;
+    setze(0.04, oben, t, o.von + 0.02, 0, zargenMat);
+    setze(0.04, oben, t, o.bis - 0.02, 0, zargenMat);
+    if (oben === o.h) setze(breite, 0.04, t, mitteLang, oben - 0.04, zargenMat);
+    return;
+  }
+  const r = 0.06;
+  setze(r, oben - o.br, 0.08, o.von + r / 2, o.br, rahmenMat);
+  setze(r, oben - o.br, 0.08, o.bis - r / 2, o.br, rahmenMat);
+  setze(breite, r, 0.08, mitteLang, o.br, rahmenMat);
+  if (oben === o.h) setze(breite, r, 0.08, mitteLang, oben - r, rahmenMat);
+  for (let i = 1; i <= (o.sprossen ?? (breite > 1.2 ? 1 : 0)); i++) {
+    setze(0.05, oben - o.br, 0.07, o.von + i * breite / ((o.sprossen ?? 1) + 1), o.br, rahmenMat);
+  }
+  setze(breite - 0.02, oben - o.br - 0.02, 0.012, mitteLang, o.br + 0.01, fensterGlas);
+  if (o.br > 0.3) setze(breite + 0.04, 0.03, dicke + 0.05, mitteLang, o.br - 0.03, mat("#d9d6cf"));
+}
+
+function waendeBauen(kappe) {
+  // Alte Wände wegräumen (Speicher freigeben)
+  for (const kind of [...waendeGruppe.children]) {
+    kind.geometry?.dispose();
+    waendeGruppe.remove(kind);
+  }
+  const kappeAussen = kappe;
+  for (const wand of WAENDE) {
+    // Innenwände enden an der Decke unter der Empore (bzw. an der Dachschräge),
+    // Außenwände laufen bis unters Dach
+    kappe = wand.aussen ? kappeAussen : Math.min(kappeAussen, DECKE_OG);
+    const achse = (wand.x1 - wand.x0) >= (wand.z1 - wand.z0) ? "x" : "z";
+    const a = achse === "x" ? wand.x0 : wand.z0;
+    const b = achse === "x" ? wand.x1 : wand.z1;
+    const oeff = [...wand.oeff].sort((p, q) => p.von - q.von);
+    let s = a;
+    for (const o of oeff) {
+      if (o.von > s) wandStueck(wand, achse, s, o.von, 0, kappe);
+      if (o.br > 0) wandStueck(wand, achse, o.von, o.bis, 0, kappe, o.br);   // Brüstung
+      wandStueck(wand, achse, o.von, o.bis, o.h, kappe);                      // Sturz
+      oeffnungAusstatten(wand, achse, o, kappe);
+      s = o.bis;
+    }
+    if (s < b) wandStueck(wand, achse, s, b, 0, kappe);
+  }
+  kappe = kappeAussen;
+  // Gaubenwangen: senkrechte Dreiecke zwischen Dachschräge und Gaubendecke
+  if (kappe > DACH.kniestock + 0.1) {
+    const dicke = 0.115;
+    for (const g of GAUBEN) {
+      for (const x of [g.x0, g.x1 - dicke]) {
+        const form = new THREE.Shape();
+        const oben = Math.min(GAUBE_HOEHE, kappe);
+        if (g.seite === "N") {
+          // beginnt an der Außenwand bzw. (Loggia) an der Wand hinter dem Einschnitt
+          const zStart = Math.max(DACH.innenNord, g.zAb ?? 0);
+          if (dachHoehe(zStart) >= oben) continue;
+          const zEnde = DACH.innenNord + (oben - DACH.kniestock) / DACH.steigung;
+          form.moveTo(zStart, dachHoehe(zStart)); form.lineTo(zEnde, oben); form.lineTo(zStart, oben);
+        } else {
+          const zStart = DACH.innenSued - (oben - DACH.kniestock) / DACH.steigung;
+          form.moveTo(zStart, oben); form.lineTo(DACH.innenSued, DACH.kniestock); form.lineTo(DACH.innenSued, oben);
+        }
+        form.closePath();
+        const m = new THREE.Mesh(new THREE.ExtrudeGeometry(form, { depth: dicke, bevelEnabled: false }), wandMatAussen);
+        m.rotation.y = -Math.PI / 2;
+        m.position.set(x + dicke, 0, 0);
+        m.castShadow = m.receiveShadow = true;
+        waendeGruppe.add(m);
+      }
+    }
+  }
+}
+
+/* =====================================================================
+   Dach (nur in der Ansicht „Mit Dach“)
+   ===================================================================== */
+/** Eine Platte auf der Dachschräge: Umriss im Grundriss (mit Löchern), um
+    „versatz“ über der Dachunterseite, „dicke“ senkrecht gemessen. Die Punkte
+    werden auf die Schräge gehoben (Scherung – die Flächen bleiben eben).   */
+function schraegPlatte(umriss, loecher, versatz, dicke, material) {
+  const form = formAus(umriss);
+  for (const l of loecher) form.holes.push(formAus(l));
+  const geo = new THREE.ExtrudeGeometry(form, { depth: dicke, bevelEnabled: false });
+  geo.rotateX(-Math.PI / 2);   // flach hinlegen, Dicke zeigt nach oben
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + dachHoehe(pos.getZ(i)) + versatz);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, material);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+const rechteck = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+
+(function dachBauen() {
+  const ue = DACH.ueberstand, gu = DACH.giebelUeberstand;
+  const xa = -gu, xb = AUSSEN_B + gu, zN = -ue, zS = AUSSEN_T + ue, f = DACH.first;
+  const gN = DACH.innenNord + GAUBE_TIEFE, gS = DACH.innenSued - GAUBE_TIEFE;
+  // Die Dachflächen werden aus Rechtecken zusammengesetzt (ein zerklüftetes
+  // Vieleck zerfällt beim Triangulieren sonst manchmal fehlerhaft – es
+  // entstanden Löcher). Zwischen den Gauben reicht ein Rechteck von der
+  // Traufe bis zum First, über einer Gaube erst ab ihrer Rückseite.
+  const rechtecke = [];
+  for (const seite of ["N", "S"]) {
+    const gauben = GAUBEN.filter(g => g.seite === seite).sort((p, q) => p.x0 - q.x0);
+    const traufe = seite === "N" ? zN : zS, rueck = seite === "N" ? gN : gS;
+    let x = xa;
+    // Ein Streifen von x0..x1 zwischen za und zb; liegt ein Dachfenster darin,
+    // wird er um das Fenster herum in kleinere Rechtecke zerlegt.
+    const streifen = (x0, x1, za, zb) => {
+      const z0 = Math.min(za, zb), z1 = Math.max(za, zb);
+      if (x1 - x0 < 0.001 || z1 - z0 < 0.001) return;
+      const f = DACHFENSTER.find(w => w.seite === seite && w.x0 < x1 && w.x1 > x0 && w.z0 < z1 && w.z1 > z0);
+      if (!f) { rechtecke.push(rechteck(x0, x1, z0, z1)); return; }
+      streifen(x0, f.x0, z0, z1);
+      streifen(f.x1, x1, z0, z1);
+      streifen(Math.max(x0, f.x0), Math.min(x1, f.x1), z0, f.z0);
+      streifen(Math.max(x0, f.x0), Math.min(x1, f.x1), f.z1, z1);
+    };
+    for (const g of gauben) {
+      streifen(x, g.x0, traufe, f);
+      streifen(g.x0, g.x1, rueck, f);
+      x = g.x1;
+    }
+    streifen(x, xb, traufe, f);
+  }
+  for (const umriss of rechtecke) {
+    dachGruppe.add(schraegPlatte(umriss, [], 0.005, DACH.dicke, DACHZIEGEL));
+    // Unterseite: weiß verputzte Dachschräge (von innen sichtbar)
+    const innen = new THREE.ShapeGeometry(formAus(umriss));
+    innen.rotateX(-Math.PI / 2);
+    const ip = innen.attributes.position;
+    for (let i = 0; i < ip.count; i++) ip.setY(i, dachHoehe(ip.getZ(i)) + 0.002);
+    innen.computeVertexNormals();
+    const putz = new THREE.Mesh(innen, mat(FARBE.wandInnen, { rau: 0.95, beidseitig: true }));
+    putz.receiveShadow = true;
+    dachGruppe.add(putz);
+  }
+  // Dachflächenfenster: weißer Rahmen durch das ganze Dachpaket, Glas
+  // oben, außen ein anthrazitfarbener Eindeckrahmen auf den Ziegeln
+  for (const f of DACHFENSTER) {
+    const loch = rechteck(f.x0, f.x1, f.z0, f.z1);
+    const r = 0.07;
+    const glasUmriss = rechteck(f.x0 + r, f.x1 - r, f.z0 + r, f.z1 - r);
+    // beidseitig: die Innenseiten des Rahmens (Löcher in der Form) zeigen sonst nach außen und blieben unsichtbar
+    const rahmen = schraegPlatte(loch, [glasUmriss], -0.02, DACH.dicke + 0.05, mat(FARBE.weiss, { rau: 0.6, beidseitig: true }));
+    rahmen.name = "Dachfenster-Rahmen";
+    const glas = schraegPlatte(glasUmriss, [], DACH.dicke - 0.03, 0.01, fensterGlas);
+    glas.name = "Dachfenster-Glas";
+    glas.castShadow = false;
+    const eindeckung = schraegPlatte(rechteck(f.x0 - 0.06, f.x1 + 0.06, f.z0 - 0.06, f.z1 + 0.06), [loch],
+                                     DACH.dicke + 0.005, 0.035, mat(FARBE.anthrazit, { rau: 0.5 }));
+    for (const teil of [rahmen, glas, eindeckung]) { teil.userData.dachfenster = f.name; dachGruppe.add(teil); }
+  }
+  // Firstziegel
+  const firstH = dachHoehe(f) + DACH.dicke;
+  const firstStein = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, xb - xa, 16), mat("#3d4146", { rau: 0.7 }));
+  firstStein.rotation.z = Math.PI / 2;
+  firstStein.position.set(AUSSEN_B / 2, firstH, f);
+  firstStein.castShadow = true;
+  dachGruppe.add(firstStein);
+  // Flachdächer der Gauben und über dem Wohnraum an der Loggia
+  const flach = (x0, x1, z0, z1) => {
+    kiste(dachGruppe, x1 - x0, 0.2, z1 - z0, "#55595e", (x0 + x1) / 2, GAUBE_HOEHE + 0.025, (z0 + z1) / 2, { rund: 0.01 });
+    kiste(dachGruppe, x1 - x0 - 0.02, 0.02, z1 - z0 - 0.02, FARBE.wandInnen, (x0 + x1) / 2, GAUBE_HOEHE + 0.003, (z0 + z1) / 2, { rund: 0 });
+  };
+  for (const g of GAUBEN) {
+    if (g.seite === "N") flach(g.x0 - 0.1, g.x1 + 0.1, g.zAb != null ? g.zAb - 0.04 : -0.2, gN + 0.15);
+    else flach(g.x0 - 0.1, g.x1 + 0.1, gS - 0.15, AUSSEN_T + 0.2);
+  }
+  // Dachrinnen an den Traufen
+  for (const z of [zN, zS]) {
+    const rinne = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, xb - xa, 12), mat(FARBE.stahl, { metall: 0.6, rau: 0.4 }));
+    rinne.rotation.z = Math.PI / 2;
+    rinne.position.set(AUSSEN_B / 2, dachHoehe(z), z);
+    dachGruppe.add(rinne);
+  }
+  dachGruppe.visible = false;
+})();
+
+/* =====================================================================
+   Möbel aufstellen
+   ===================================================================== */
+const NACH_S = 0, NACH_N = Math.PI, NACH_O = Math.PI / 2, NACH_W = -Math.PI / 2;
+const raumNamen = Object.fromEntries(RAEUME.map(r => [r.id, r.name]));
+
+/** Stellt ein Möbelstück auf (x, z) mit Blickrichtung und merkt sich Name/Maße. */
+function stelle(raumId, name, masse, gruppe, x, z, drehung = 0, y = 0) {
+  const raum = RAEUME.find(r => r.id === raumId);
+  gruppe.position.set(x, raum.y0 + y, z);   // y = Höhe über dem Fußboden des Raumes
+  gruppe.rotation.y = drehung;
+  gruppe.userData.moebel = { name, raum: raumNamen[raumId], raumId, masse };
+  (raum.ebene === "dg" ? emporeMoebel : moebelGruppe).add(gruppe);
+  return gruppe;
+}
+/** Richtung zu einem Punkt als Drehwinkel (Vorderseite zeigt dorthin). */
+const richtung = (x, z, zuX, zuZ) => Math.atan2(zuX - x, zuZ - z);
+
+// --- Kinderzimmer (im Plan „Schlafen-2“) ---
+// Bett an der Westwand, Schreibtisch im hellen Gaubenfenster, Spielfläche in der Mitte
+stelle("kind", "Kinderbett", "0,90 × 2,00 m", MOEBEL.bett(0.9, 2.0, FARBE.stoffBlau, "#e3c86a"), 0.30 + 1.08, 3.65, NACH_O);
+stelle("kind", "Nachttisch", "45 × 38 cm", MOEBEL.nachttisch(), 0.55, 2.9, NACH_O);
+stelle("kind", "Kuscheltier", "", MOEBEL.kuscheltier(), 0.75, 3.62, NACH_O, 0.57);
+stelle("kind", "Kleiderschrank", "1,80 × 0,60 m, 2,0 m hoch", MOEBEL.kleiderschrank(1.8, 2.0, 0.6), 3.51, 3.3, NACH_W);
+stelle("kind", "Schreibtisch", "1,20 × 0,60 m", MOEBEL.schreibtisch(1.2, 0.6), 2.53, 0.68, NACH_S);
+stelle("kind", "Schreibtischstuhl", "", MOEBEL.buerostuhl(), 2.5, 1.35, NACH_N);
+stelle("kind", "Spielzeugregal", "1,00 × 0,35 m", MOEBEL.regal(1.0, 0.75, 0.35, 23), 0.48, 1.75, NACH_O);
+stelle("kind", "Spielkiste", "62 × 40 cm", MOEBEL.spielkiste(), 0.75, 0.75, NACH_S);
+stelle("kind", "Spielteppich", "1,60 × 1,60 m", MOEBEL.teppich(1.6, 1.6, "#9fc3d6", "#bcd8e4"), 1.75, 2.15, NACH_S);
+stelle("kind", "Bauklötze", "", MOEBEL.bauklötze(), 1.8, 2.1, 0, BODEN_Y + 0.014);   // auf dem Spielteppich
+
+// --- Bad-2 ---
+stelle("bad", "Badewanne", "1,70 × 0,75 m", MOEBEL.badewanne(0.75, 1.7), 6.31, 1.21);
+stelle("bad", "WC (wandhängend)", "Vorwand 0,90 m", MOEBEL.vorwandWc(0.9, 1.1), 4.85, 0.56, NACH_S);
+stelle("bad", "Waschtisch mit Spiegel", "0,80 × 0,48 m", MOEBEL.waschtisch(0.8), 6.435, 2.7, NACH_W);
+stelle("bad", "Dusche (bodengleich)", "1,10 × 0,90 m", MOEBEL.dusche(1.1, 0.9, ["n", "w"]), 6.135, 4.02);
+stelle("bad", "Handtuchheizkörper", "", MOEBEL.handtuchheizkoerper(), 3.95, 2.6, NACH_O);
+stelle("bad", "Badematte", "0,60 × 0,90 m", MOEBEL.teppich(0.9, 0.6, "#c9d3cf"), 5.2, 2.7, NACH_S);
+stelle("bad", "Wäschekorb", "", MOEBEL.waeschekorb(), 4.2, 1.6);
+
+// --- WC-2 ---
+stelle("wc", "WC (wandhängend)", "Vorwand 0,80 m", MOEBEL.vorwandWc(0.8, 1.1), 0.50, 5.22, NACH_O);
+stelle("wc", "Handwaschbecken", "45 × 30 cm", MOEBEL.handwaschbecken(), 1.45, 4.74, NACH_S);
+
+// --- Abstellraum 2/1 (Hauswirtschaft) ---
+// Geplant wie vom Küchenstudio (siehe abstellraum-planung.html, gleiche Positionsnummern).
+// Westwand, von Nord nach Süd (Arbeitsablauf: Korb → Waschen → Trocknen → Bügeln):
+// Passblende 3 · Pos. 1 Wasch-Trocken-Säule 70 (darunter Getränkekisten) · Pos. 2 Wäsche-
+// schrank 45 · Pos. 3 Wäscheständer-Auszug 25 · Pos. 4 Schuh-Hochauszug 40 · Pos. 5 Putz-
+// schrank 50 mit Saugroboter-Parkplatz · Passblende 3; darüber (nicht über der Säule: Lüftung)
+// Pos. 6 Aufsatz und die Deckenblende.
+// Flurwand (Ost), 22 cm tief: Tür (nach außen aufschlagend) · Pos. 7 schmaler Hochschrank ·
+// Pos. 8 Unterschrank vor dem Heizkreisverteiler (Revisionstüren) · offene Nische für Router
+// und Luftentfeuchter · Pos. 9 Hängeschrank, rechts dahinter der Stromkasten.
+// Die Nordwand bleibt frei (Bullaugen der Maschinen öffnen dorthin, Platz zum Hinstellen).
+stelle("abst1", "Pos. 1 · Wasch-Trocken-Säule mit Ausziehbrett, darunter 2 Getränkekisten", "70 × 212 × 64 cm · Podest 40 cm (Kistenauszug + Brett für den Wäschekorb)",
+       MOEBEL.waschsaeule(), 0.62, 6.35, NACH_O);
+stelle("abst1", "Pos. 2 · Wäscheschrank: 2 Wäschekörbe zum Kippen, Bügelbrett-Auszug, Waschmittel", "45 × 212 × 60 cm · Bügelbrett ragt 80 cm in den Gang, Arbeitshöhe 92 cm",
+       MOEBEL.waescheschrank(), 0.60, 6.925, NACH_O);
+stelle("abst1", "Pos. 3 · Wäscheständer-Auszug mit Klappflügeln", "25 × 212 × 60 cm · 2 Flügel 48 × 49 cm auf 95 cm Höhe",
+       MOEBEL.waeschestaender(), 0.60, 7.275, NACH_O);
+stelle("abst1", "Pos. 4 · Schuh-Hochauszug für 26 Paar Schuhe", "40 × 212 × 60 cm · 8 Böden × 3 Paar + 2 Paar Stiefel",
+       MOEBEL.schuhauszug(), 0.60, 7.60, NACH_O);
+stelle("abst1", "Pos. 5 · Putzschrank: Saugroboter-Parkplatz, Akkusauger, Besen, Klopapier, Küchenrolle", "50 × 212 × 60 cm · Nische unten 46 × 48 cm",
+       MOEBEL.putzschrank(), 0.60, 8.05, NACH_O);
+stelle("abst1", "Pos. 6 · Aufsatzschrank für Koffer", "160 × 34 × 60 cm (innen 30 cm hoch), nicht über der Säule", MOEBEL.aufsatzschrank(), 0.60, 7.50, NACH_O, 2.13);
+// Lüftung über der Säule (Bestand): bleibt frei, genaue Lage noch aufmessen
+stelle("abst1", "Lüftung über der Säule (Bestand)", "Lage angenommen", MOEBEL.lueftungsventil(), 0.62, 6.35, 0, 2.47);
+stelle("abst1", "Pos. 7 · Schmaler Hochschrank für Kleinkram", "26 × 247 × 22 cm", MOEBEL.hochschrankSchmal(), 1.95, 6.99, NACH_W);
+// Bestand an der Flurwand: nicht verbauen
+stelle("abst1", "Heizkreisverteiler (Bestand)", "ca. 75 cm breit", MOEBEL.verteilerkasten(), 2.0, 7.55, NACH_W);
+stelle("abst1", "Router in der offenen Nische (Bestand)", "", MOEBEL.router(), 1.98, 7.75, NACH_W, 0.9);
+stelle("abst1", "Stromkasten (Bestand)", "ca. 35 × 65 cm", MOEBEL.stromkasten(), 1.99, 8.055, NACH_W, 1.55);
+stelle("abst1", "Pos. 8 · Unterschrank vor dem Verteiler (Revisionstüren, ohne Rückwand)", "120 × 90 × 22 cm, darüber offene Nische bis 1,30 m",
+       MOEBEL.unterschrankVerteiler(), 1.95, 7.73, NACH_W);
+stelle("abst1", "Pos. 9 · Hängeschrank für Vorräte (rechts: Stromkasten)", "120 × 117 × 22 cm, unten auf 1,30 m",
+       MOEBEL.haengeschrank(), 1.95, 7.73, NACH_W, 1.30);
+stelle("abst1", "Pos. 10 · Pass- und Deckenblenden", "", MOEBEL.hwrBlenden(1.18, 7.15), 1.18, 7.15);
+// Luftentfeuchter in der offenen Nische (der Boden vor dem Putzschrank bleibt für den Saugroboter frei)
+stelle("abst1", "Pos. 11 · Luftentfeuchter (kompakt, in der offenen Nische)", "30 × 33 × 18 cm",
+       MOEBEL.luftentfeuchter(0.3, 0.32, 0.18), 1.95, 7.35, NACH_W, 0.9);
+
+// --- Abstellraum 2/2 ---
+stelle("abst2", "Regal", "2,00 × 0,45 m", MOEBEL.regal(2.0, 1.85, 0.45, 41), 1.35, 8.68, NACH_S);
+stelle("abst2", "Schreibtisch", "1,30 × 0,65 m", MOEBEL.schreibtisch(1.3, 0.65), 2.405, 10.28, NACH_N);
+stelle("abst2", "Bürostuhl", "", MOEBEL.buerostuhl(), 2.35, 9.6, richtung(2.35, 9.6, 2.405, 10.3));
+stelle("abst2", "Niedriges Regal", "1,10 × 0,40 m", MOEBEL.regal(1.1, 0.75, 0.4, 51), 4.05, 10.41, NACH_N);
+stelle("abst2", "Kartons", "", MOEBEL.kartons(7), 0.62, 10.05, NACH_O);
+stelle("abst2", "Koffer", "", MOEBEL.koffer(), 0.62, 9.45, NACH_O);
+stelle("abst2", "Staubsauger", "", MOEBEL.staubsauger(), 4.45, 8.75, NACH_W);
+
+// --- Flur-2 ---
+stelle("flur", "Garderobe mit Bank", "1,10 m breit", MOEBEL.garderobe(1.1), 2.37, 7.6, NACH_O);
+stelle("flur", "Schuhschrank mit Spiegel", "1,00 × 0,35 m", MOEBEL.sideboard(1.0, 0.85, 0.35), 4.76, 6.35, NACH_W);
+stelle("flur", "Läufer", "0,90 × 2,60 m", MOEBEL.teppich(0.9, 2.6, "#b9c2bb", "#c9d1ca"), 3.55, 6.2, NACH_S);
+stelle("flur", "Zimmerpflanze", "", MOEBEL.pflanze(0.9, 33), 3.74, 4.8);
+
+// --- Treppenhaus ---
+stelle("trh", "Fußmatte", "", MOEBEL.teppich(0.8, 0.5, "#6f675c"), 5.3, 7.7, NACH_O);
+
+// --- Wohnen/Essen/Kochen-2: Wohnecke an der Loggia ---
+stelle("wohnen", "Sofa", "2,20 × 0,92 m", MOEBEL.sofa(2.2, 0.92), 7.33, 3.3, NACH_O);
+stelle("wohnen", "Couchtisch", "1,10 × 0,60 m", MOEBEL.couchtisch(1.1, 0.6), 8.45, 3.3, NACH_O);
+stelle("wohnen", "Sessel", "", MOEBEL.sessel(), 9.6, 2.4, richtung(9.6, 2.4, 8.45, 3.3));
+stelle("wohnen", "Sessel", "", MOEBEL.sessel(FARBE.stoffSand), 9.6, 4.2, richtung(9.6, 4.2, 8.45, 3.3));
+stelle("wohnen", "Teppich", "2,60 × 3,00 m", MOEBEL.teppich(3.0, 2.6, "#ddd6c8", "#e6e0d4"), 8.55, 3.3, NACH_O);
+stelle("wohnen", "Bücherregal", "2,40 × 0,40 m, 2,0 m hoch", MOEBEL.regal(2.4, 2.0, 0.4, 61), 10.86, 3.4, NACH_W);
+stelle("wohnen", "Stehlampe", "", MOEBEL.stehlampe(), 7.15, 1.98);
+stelle("wohnen", "Zimmerpflanze", "", MOEBEL.pflanze(1.3, 71), 10.72, 1.92);
+// Kaminofen am Ostgiebel
+stelle("wohnen", "Kaminofen", "Ø 52 cm", MOEBEL.kaminofen(), 10.68, 5.95, NACH_W);
+// Essplatz
+stelle("wohnen", "Esstisch", "1,80 × 0,90 m", MOEBEL.esstisch(1.8, 0.9), 9.3, 7.75);
+for (const x of [8.85, 9.75]) {
+  stelle("wohnen", "Stuhl", "", MOEBEL.stuhl(), x, 7.05, NACH_S);
+  stelle("wohnen", "Stuhl", "", MOEBEL.stuhl(), x, 8.45, NACH_N);
+}
+stelle("wohnen", "Stuhl", "", MOEBEL.stuhl(), 8.1, 7.75, NACH_O);
+stelle("wohnen", "Stuhl", "", MOEBEL.stuhl(), 10.5, 7.75, NACH_W);
+// Küche: Zeile unter dem Gaubenfenster, Hochschränke an der Treppenhauswand
+stelle("wohnen", "Küchenzeile mit Spüle und Kochfeld", "4,35 × 0,60 m", MOEBEL.kuechenzeile(4.35, -0.1, 1.3), 8.725, 10.33, NACH_N);
+stelle("wohnen", "Küchenzeile (Eckstück)", "0,60 × 0,60 m", MOEBEL.kuechenzeile(0.6), 6.85, 9.73, NACH_O);
+stelle("wohnen", "Hochschränke mit Kühlschrank und Backofen", "1,20 × 0,60 m, 2,0 m hoch", MOEBEL.hochschrank(1.2, 2.0, 0.6), 6.85, 8.82, NACH_O);
+stelle("wohnen", "Zimmerpflanze", "", MOEBEL.pflanze(1.4, 81), 10.75, 9.6);
+
+// --- Loggia ---
+stelle("loggia", "Bistrotisch", "Ø 70 cm", MOEBEL.bistrotisch(), 8.4, 0.3);
+stelle("loggia", "Bistrostuhl", "", MOEBEL.bistrostuhl(), 7.8, 0.5, richtung(7.8, 0.5, 8.4, 0.3));
+stelle("loggia", "Bistrostuhl", "", MOEBEL.bistrostuhl(), 9.0, 0.6, richtung(9.0, 0.6, 8.4, 0.3));
+stelle("loggia", "Pflanzkübel", "0,80 m", MOEBEL.pflanzkuebel(0.8, 91), 10.6, -0.85, NACH_N);
+stelle("loggia", "Pflanzkübel", "0,80 m", MOEBEL.pflanzkuebel(0.8, 92), 7.6, -0.85, NACH_N);
+
+// --- DG: Empore ---
+// Unter dem First ist es am höchsten (gut 2,2 m); zu den Traufen hin wird es
+// niedrig. Deshalb stehen hohe Möbel in der Mitte, niedrige unter der Schräge.
+stelle("empore", "Schlafsofa für Gäste", "2,00 × 0,92 m", MOEBEL.sofa(2.0, 0.92, FARBE.stoffBlau), 2.6, 4.46, NACH_S);
+stelle("empore", "Teppich", "2,00 × 1,20 m", MOEBEL.teppich(2.0, 1.2, "#e2dccf", "#ebe6db"), 2.6, 5.45, NACH_S);
+stelle("empore", "Bücherregal am Giebel", "1,60 × 0,35 m, 1,5 m hoch", MOEBEL.regal(1.6, 1.5, 0.35, 101), 0.475, 5.5, NACH_O);
+stelle("empore", "Leselampe", "", MOEBEL.stehlampe(), 0.95, 5.1);
+stelle("empore", "Lesesessel", "", MOEBEL.sessel(FARBE.stoffSand), 1.1, 6.5, richtung(1.1, 6.5, 2.6, 5.4));
+stelle("empore", "Schreibtisch unter dem Dachfenster", "1,40 × 0,60 m", MOEBEL.schreibtisch(1.4, 0.6, false), 2.36, 6.85, NACH_N);
+stelle("empore", "Schreibtischstuhl", "", MOEBEL.buerostuhl(), 2.36, 6.25, NACH_S);
+stelle("empore", "Sitzsack", "Ø 76 cm", MOEBEL.sitzsack(), 5.7, 4.1);
+stelle("empore", "Zimmerpflanze", "", MOEBEL.pflanze(0.9, 111), 6.45, 4.35);
+stelle("empore", "Truhe", "64 × 42 cm", MOEBEL.spielkiste(), 6.05, 7.25, NACH_N);
+stelle("empore", "Koffer", "", MOEBEL.koffer(), 5.45, 7.1, NACH_N);
+
+// Schattenwurf für alle Möbelteile einschalten
+for (const g of [moebelGruppe, emporeMoebel]) g.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow !== false; o.receiveShadow = true; } });
+
+// Möbel-Listen je Raum (für die Infokarte)
+for (const raum of RAEUME) raum.moebel = [];
+for (const g of alleMoebel()) {
+  const info = g.userData.moebel;
+  const raum = RAEUME.find(r => r.name === info.raum);
+  if (raum && !raum.moebel.some(m => m.userData.moebel.name === info.name)) raum.moebel.push(g);
+}
+
+/* =====================================================================
+   Ansichten: Offen / Mit Dach / Grundriss
+   ===================================================================== */
+let modus = "offen";
+let etage = "og";   // "og" = 1. OG (Wohnung), "dg" = Empore darüber
+function setzeModus(neu) {
+  modus = neu;
+  const kappen = etage === "dg" ? [KAPPE_DG_GRUNDRISS, KAPPE_DG_OFFEN] : [KAPPE_GRUNDRISS, KAPPE_OFFEN];
+  const kappe = neu === "dach" ? Infinity : (neu === "grundriss" ? kappen[0] : kappen[1]);
+  waendeBauen(kappe);
+  dachGruppe.visible = neu === "dach";
+  // Die Empore ist in der Ebene DG zu sehen – und mit Dach (dann ist sie die
+  // Decke der Räume darunter und von unten im Rundgang sichtbar)
+  emporeGruppe.visible = etage === "dg" || neu === "dach";
+  document.querySelectorAll("[data-modus]").forEach(k => k.setAttribute("aria-pressed", String(k.dataset.modus === neu)));
+}
+setzeModus("offen");
+
+/* =====================================================================
+   Raumnamen als schwebende Schilder
+   ===================================================================== */
+const schilderEbene = document.getElementById("beschriftungen");
+let schilderAn = true;
+for (const raum of RAEUME) {
+  const el = document.createElement("div");
+  el.className = "schild";
+  el.innerHTML = `<b></b><span></span>`;
+  el.querySelector("b").textContent = raum.name;
+  el.querySelector("span").textContent = raum.flaeche;
+  el.addEventListener("click", () => waehleRaum(raum));
+  schilderEbene.appendChild(el);
+  raum.schild = el;
+}
+const hilfsVektor = new THREE.Vector3();
+function schilderAktualisieren() {
+  const sichtbar = schilderAn && modus !== "dach" && !rundgang.aktiv;
+  schilderEbene.hidden = !sichtbar;
+  if (!sichtbar) return;
+  const b = window.innerWidth, h = window.innerHeight;
+  for (const raum of RAEUME) {
+    if (raum.ebene !== etage) { raum.schild.style.display = "none"; continue; }
+    hilfsVektor.set(raum.mitte[0], raum.y0 + 0.25, raum.mitte[1]);
+    hilfsVektor.project(kamera);
+    const vorne = hilfsVektor.z < 1;
+    raum.schild.style.display = vorne ? "" : "none";
+    raum.schild.style.transform = `translate(${(hilfsVektor.x + 1) / 2 * b}px, ${(1 - hilfsVektor.y) / 2 * h}px) translate(-50%, -50%)`;
+  }
+}
+
+/* =====================================================================
+   Kamerafahrten
+   ===================================================================== */
+let fahrt = null;
+function fahreZu(position, ziel, dauer = 900) {
+  fahrt = {
+    start: performance.now(), dauer,
+    vonPos: kamera.position.clone(), vonZiel: steuerung.target.clone(),
+    nachPos: position.clone(), nachZiel: ziel.clone()
+  };
+}
+function fahrtSchritt(jetzt) {
+  if (!fahrt) return;
+  let t = Math.min(1, (jetzt - fahrt.start) / fahrt.dauer);
+  t = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // sanft an- und auslaufen
+  kamera.position.lerpVectors(fahrt.vonPos, fahrt.nachPos, t);
+  steuerung.target.lerpVectors(fahrt.vonZiel, fahrt.nachZiel, t);
+  if (t >= 1) fahrt = null;
+}
+
+/** Abstand, damit eine Kugel mit diesem Radius ganz ins Bild passt
+    (berücksichtigt Hoch- und Querformat). */
+function abstandFuer(radius) {
+  const senkrecht = THREE.MathUtils.degToRad(kamera.fov);
+  const waagrecht = 2 * Math.atan(Math.tan(senkrecht / 2) * kamera.aspect);
+  return radius / Math.sin(Math.min(senkrecht, waagrecht) / 2);
+}
+
+const zielHoehe = () => (etage === "dg" ? EMPORE_HOEHE : 0);
+
+function uebersicht(sofort = false) {
+  const ziel = new THREE.Vector3(MITTE.x, zielHoehe() - 0.2, MITTE.z);
+  const d = abstandFuer(kamera.aspect < 1 ? 7.9 : 6.8);
+  const pos = ziel.clone().add(new THREE.Vector3(0.42, 0.72, 0.56).normalize().multiplyScalar(d));
+  if (sofort) { kamera.position.copy(pos); steuerung.target.copy(ziel); }
+  else fahreZu(pos, ziel);
+}
+
+function draufsicht() {
+  const ziel = new THREE.Vector3(MITTE.x, zielHoehe(), MITTE.z);
+  const pos = ziel.clone().add(new THREE.Vector3(0, abstandFuer(kamera.aspect < 1 ? 5.6 : 6.3), 0.01));
+  fahreZu(pos, ziel);
+}
+
+/* =====================================================================
+   Auswahl: Raum oder Möbelstück
+   ===================================================================== */
+const info = document.getElementById("info");
+const infoTitel = document.getElementById("info-titel");
+const infoUnter = document.getElementById("info-unter");
+const infoListe = document.getElementById("info-liste");
+const infoZeile = document.getElementById("info-zeile");
+let gewaehlterRaum = null;
+
+// grüner Rahmen um ein angetipptes Möbelstück
+const auswahlRahmen = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+  new THREE.LineBasicMaterial({ color: "#16a34a" })
+);
+auswahlRahmen.visible = false;
+szene.add(auswahlRahmen);
+
+/** Hülle nur um die sichtbaren Teile (ausgeblendete Türen oder Auszüge zählen nicht). */
+function sichtbareHuelle(gruppe) {
+  const box = new THREE.Box3();
+  gruppe.traverseVisible(o => { if (o.isMesh) box.union(new THREE.Box3().setFromObject(o)); });
+  return box;
+}
+/** Ist ein Teil zu sehen? (es selbst und alle Gruppen darüber) */
+function istSichtbar(o) {
+  for (; o; o = o.parent) if (!o.visible) return false;
+  return true;
+}
+let markiertesMoebel = null;
+function markiereMoebel(gruppe) {
+  markiertesMoebel = gruppe;
+  if (!gruppe) { auswahlRahmen.visible = false; return; }
+  const box = sichtbareHuelle(gruppe);
+  box.getCenter(auswahlRahmen.position);
+  box.getSize(auswahlRahmen.scale);
+  auswahlRahmen.scale.addScalar(0.04);
+  auswahlRahmen.visible = true;
+}
+
+function raumGrenzen(raum) {
+  const xs = raum.umriss.map(p => p[0]), zs = raum.umriss.map(p => p[1]);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+}
+
+function waehleRaum(raum, mitFahrt = true) {
+  gewaehlterRaum = raum;
+  for (const r of RAEUME) {
+    r.markierung.visible = r === raum;
+    r.schild.classList.toggle("aktiv", r === raum);
+    r.chip.setAttribute("aria-pressed", String(r === raum));
+  }
+  markiereMoebel(null);
+  if (!raum) { info.hidden = true; return; }
+  infoTitel.textContent = raum.name;
+  const g = raumGrenzen(raum);
+  infoUnter.textContent = `${raum.flaeche} laut Plan · ca. ${(g.x1 - g.x0).toFixed(2).replace(".", ",")} × ${(g.z1 - g.z0).toFixed(2).replace(".", ",")} m`;
+  infoListe.replaceChildren(...raum.moebel.map(m => {
+    const li = document.createElement("li");
+    li.textContent = m.userData.moebel.name;
+    li.addEventListener("click", () => waehleMoebel(m, false));
+    return li;
+  }));
+  infoZeile.hidden = false;
+  schraenkeWahl.hidden = raum.id !== "abst1";
+  info.hidden = false;
+  raum.chip.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  if (mitFahrt && !rundgang.aktiv) {
+    const ziel = new THREE.Vector3((g.x0 + g.x1) / 2, raum.y0 + 0.3, (g.z0 + g.z1) / 2);
+    const radius = Math.max(1.8, Math.hypot(g.x1 - g.x0, g.z1 - g.z0) / 2);
+    const d = abstandFuer(radius * 0.9) + 1;
+    fahreZu(ziel.clone().add(new THREE.Vector3(0.35, 0.85, 0.6).normalize().multiplyScalar(d)), ziel);
+  }
+}
+
+function waehleMoebel(gruppe, raumAuch = true) {
+  const m = gruppe.userData.moebel;
+  if (raumAuch) {
+    const raum = RAEUME.find(r => r.name === m.raum);
+    if (raum && raum !== gewaehlterRaum) waehleRaum(raum, false);
+  }
+  infoTitel.textContent = m.name;
+  infoUnter.textContent = [m.raum, m.masse].filter(Boolean).join(" · ");
+  infoListe.replaceChildren();
+  infoZeile.hidden = rundgang.aktiv;
+  schraenkeWahl.hidden = m.raumId !== "abst1";
+  info.hidden = false;
+  markiereMoebel(gruppe);
+}
+
+/* ---------- Hauswirtschaftsraum: Fronten zu, Innenleben oder Wäscheständer ----------
+   Jedes Möbel dort hat Teile, die nur in bestimmten Zuständen zu sehen sind
+   (userData.hwr, z. B. "zu trocknen"): Türen, Auszüge, Bügelbrett, Wäscheständer. */
+const schraenkeWahl = document.getElementById("schraenke");
+let hwrZustand = "zu";
+/** zustand: "zu", "auf" oder "trocknen" (true/false gehen auch: offen/zu) */
+function zeigeInnenleben(zustand) {
+  hwrZustand = typeof zustand === "string" ? zustand : zustand ? "auf" : "zu";
+  moebelGruppe.traverse(o => { if (o.userData.hwr) o.visible = o.userData.hwr.split(" ").includes(hwrZustand); });
+  schraenkeWahl.querySelectorAll("[data-hwr]").forEach(k => k.setAttribute("aria-pressed", String(k.dataset.hwr === hwrZustand)));
+  if (markiertesMoebel && auswahlRahmen.visible) markiereMoebel(markiertesMoebel);
+}
+zeigeInnenleben("zu");
+
+/* ---------- Antippen erkennen (ohne das Drehen zu stören) ---------- */
+const strahl = new THREE.Raycaster();
+const zeiger = new THREE.Vector2();
+let druckStart = null;
+renderer.domElement.addEventListener("pointerdown", e => { druckStart = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!druckStart) return;
+  const weit = Math.hypot(e.clientX - druckStart.x, e.clientY - druckStart.y);
+  const lang = performance.now() - druckStart.t;
+  druckStart = null;
+  if (weit > 6 || lang > 600) return;
+  zeiger.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  strahl.setFromCamera(zeiger, kamera);
+  // Wände und Dach halten den Strahl auf: man tippt nicht „durch die Wand“
+  // (unsichtbare Gruppen nicht mitnehmen – der Strahl prüft die Sichtbarkeit nicht)
+  const ziele = [moebelGruppe, ...bodenMeshesOG, waendeGruppe];
+  if (emporeGruppe.visible) ziele.push(emporeGruppe);
+  if (dachGruppe.visible) ziele.push(dachGruppe);
+  const treffer = strahl.intersectObjects(ziele, true).find(t => istSichtbar(t.object));
+  if (!treffer) return;
+  // vom getroffenen Teil hoch bis zum Möbelstück oder Fußboden
+  let o = treffer.object;
+  while (o && !o.userData.moebel && !o.userData.raum) o = o.parent;
+  if (!o) return;
+  if (o.userData.moebel) { waehleMoebel(o); return; }
+  if (rundgang.aktiv) { geheZu(treffer.point); return; }
+  waehleRaum(o.userData.raum);
+});
+
+/* =====================================================================
+   Rundgang auf Augenhöhe
+   Die Kamera steht im Raum; Ziehen dreht den Blick, ein Tipp auf den
+   Boden geht dorthin.
+   ===================================================================== */
+const rundgang = { aktiv: false, vorher: null };
+const rundgangLeiste = document.getElementById("rundgang");
+
+function rundgangStart(raum) {
+  rundgang.aktiv = true;
+  rundgang.vorher = { modus, pos: kamera.position.clone(), ziel: steuerung.target.clone() };
+  document.body.classList.add("im-rundgang");
+  rundgangLeiste.hidden = false;
+  info.hidden = true;
+  for (const r of RAEUME) r.markierung.visible = false;
+  markiereMoebel(null);
+  setzeModus("dach");
+  kamera.fov = 68; kamera.near = NAH_RUNDGANG; kamera.updateProjectionMatrix();
+  steuerung.enableZoom = false;
+  steuerung.enablePan = false;
+  steuerung.rotateSpeed = -0.35;
+  steuerung.minDistance = 0; steuerung.maxDistance = 1;
+  steuerung.minPolarAngle = 0.25; steuerung.maxPolarAngle = Math.PI - 0.25;
+  const auge = augeBei(raum.stand[0], raum.y0 + BODEN_Y, raum.stand[1]);
+  const blick = new THREE.Vector3(raum.blick[0], raum.y0 + 1.25, raum.blick[1]).sub(auge).normalize();
+  fahreZu(auge, auge.clone().add(blick.multiplyScalar(0.05)), 1100);
+  document.getElementById("rundgang-text").textContent = `${raum.name} · Ziehen zum Umschauen · Boden antippen zum Gehen`;
+}
+
+/** Augenpunkt über einem Fußboden – aber immer unter der Decke bzw. Schräge. */
+function augeBei(x, bodenY, z) {
+  const decke = bodenY < DECKE_OG && emporeGruppe.visible && innen(x, z, EMPORE_DECKE) ? DECKE_OG : raumHoehe(x, x, z);
+  return new THREE.Vector3(x, Math.min(bodenY + AUGENHOEHE, decke - 0.25), z);
+}
+/** Liegt der Punkt (x, z) im Vieleck? (Strahlverfahren) */
+function innen(x, z, vieleck) {
+  let drin = false;
+  for (let i = 0, j = vieleck.length - 1; i < vieleck.length; j = i++) {
+    const [xi, zi] = vieleck[i], [xj, zj] = vieleck[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) drin = !drin;
+  }
+  return drin;
+}
+
+function geheZu(punkt) {
+  const blick = steuerung.target.clone().sub(kamera.position);
+  const auge = augeBei(punkt.x, punkt.y, punkt.z);
+  fahreZu(auge, auge.clone().add(blick), 700);
+}
+
+function rundgangEnde() {
+  rundgang.aktiv = false;
+  document.body.classList.remove("im-rundgang");
+  rundgangLeiste.hidden = true;
+  kamera.fov = 42; kamera.near = NAH; kamera.updateProjectionMatrix();
+  steuerung.enableZoom = true;
+  steuerung.enablePan = true;
+  steuerung.rotateSpeed = 1;
+  steuerung.minDistance = 3; steuerung.maxDistance = 45;
+  steuerung.minPolarAngle = 0; steuerung.maxPolarAngle = Math.PI * 0.49;
+  setzeModus(rundgang.vorher.modus);
+  fahreZu(rundgang.vorher.pos, rundgang.vorher.ziel, 1000);
+  if (gewaehlterRaum) waehleRaum(gewaehlterRaum, false);
+}
+
+/* =====================================================================
+   Bedienelemente
+   ===================================================================== */
+const raumLeiste = document.getElementById("raeume");
+for (const raum of RAEUME) {
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = "chip";
+  chip.textContent = raum.name;
+  chip.setAttribute("aria-pressed", "false");
+  // Zweiter Tipp auf den Chip hebt die Auswahl auf – aber nur, wenn die Karte
+  // gerade diesen Raum zeigt (und nicht etwa ein Möbelstück darin).
+  chip.addEventListener("click", () => {
+    const zeigtDiesenRaum = gewaehlterRaum === raum && !info.hidden && infoTitel.textContent === raum.name;
+    waehleRaum(zeigtDiesenRaum ? null : raum);
+  });
+  chip.hidden = raum.ebene !== etage;
+  raumLeiste.appendChild(chip);
+  raum.chip = chip;
+}
+
+/** Ebene wechseln: 1. OG oder DG (Empore). */
+function setzeEtage(neu, mitFahrt = true) {
+  etage = neu;
+  waehleRaum(null);
+  for (const raum of RAEUME) raum.chip.hidden = raum.ebene !== neu;
+  document.querySelectorAll("[data-etage]").forEach(k => k.setAttribute("aria-pressed", String(k.dataset.etage === neu)));
+  setzeModus(modus);
+  if (mitFahrt) uebersicht();
+}
+document.querySelectorAll("[data-modus]").forEach(k => k.addEventListener("click", () => setzeModus(k.dataset.modus)));
+document.querySelectorAll("[data-etage]").forEach(k => k.addEventListener("click", () => setzeEtage(k.dataset.etage)));
+document.getElementById("knopf-schilder").addEventListener("click", e => {
+  schilderAn = !schilderAn;
+  e.currentTarget.setAttribute("aria-pressed", String(schilderAn));
+});
+document.getElementById("knopf-draufsicht").addEventListener("click", () => { setzeModus(modus === "dach" ? "offen" : modus); draufsicht(); });
+document.getElementById("knopf-uebersicht").addEventListener("click", () => { waehleRaum(null); uebersicht(); });
+document.getElementById("info-zu").addEventListener("click", () => { info.hidden = true; markiereMoebel(null); });
+document.getElementById("knopf-hinein").addEventListener("click", () => gewaehlterRaum && rundgangStart(gewaehlterRaum));
+document.getElementById("knopf-rundgang-ende").addEventListener("click", rundgangEnde);
+schraenkeWahl.querySelectorAll("[data-hwr]").forEach(k => k.addEventListener("click", () => zeigeInnenleben(k.dataset.hwr)));
+window.addEventListener("keydown", e => { if (e.key === "Escape") (rundgang.aktiv ? rundgangEnde() : waehleRaum(null)); });
+
+window.addEventListener("resize", () => {
+  kamera.aspect = window.innerWidth / window.innerHeight;
+  kamera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* =====================================================================
+   Los geht's
+   ===================================================================== */
+uebersicht(true);
+document.getElementById("laden").remove();
+renderer.setAnimationLoop(jetzt => {
+  fahrtSchritt(jetzt);
+  steuerung.update();
+  renderer.render(szene, kamera);
+  schilderAktualisieren();
+});
+// Für automatische Tests: Ansicht und Auswahl von außen steuerbar
+window.grundriss3d = {
+  setzeModus, setzeEtage, RAEUME, WAENDE, DACHFENSTER, uebersicht,
+  EMPORE_HOEHE, DECKE_OG, BODEN_Y, dachHoehe, raumHoehe, EMPORE_DECKE, innen,
+  // Was liegt senkrecht unter einem Punkt? (zur Fehlersuche: Gruppe, Höhe, Ausdehnung)
+  senkrecht: (x, z) => {
+    const r = new THREE.Raycaster(new THREE.Vector3(x, 20, z), new THREE.Vector3(0, -1, 0));
+    const gruppen = [waendeGruppe, moebelGruppe];
+    if (emporeGruppe.visible) gruppen.push(emporeGruppe);
+    if (dachGruppe.visible) gruppen.push(dachGruppe);
+    return r.intersectObjects(gruppen, true).slice(0, 4).map(t => {
+      const b = new THREE.Box3().setFromObject(t.object);
+      const gruppe = gruppen.find(g => { let o = t.object; while (o) { if (o === g) return true; o = o.parent; } return false; });
+      return { gruppe: gruppe === waendeGruppe ? "wand" : gruppe === dachGruppe ? "dach" : gruppe === emporeGruppe ? "empore" : "moebel",
+               name: t.object.name, y: +t.point.y.toFixed(3),
+               box: [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map(v => +v.toFixed(2)) };
+    });
+  },
+  nah: ([x, y, z], [dx, dy, dz]) => { fahrt = null; steuerung.target.set(x, y, z); kamera.position.set(x + dx, y + dy, z + dz); },
+  // Kamera sofort aus einer Richtung auf das Haus richten (für Tests/Bilder)
+  blick: (dx, dy, dz) => {
+    fahrt = null;
+    steuerung.target.set(MITTE.x, 0.5, MITTE.z);
+    kamera.position.copy(steuerung.target).add(new THREE.Vector3(dx, dy, dz).normalize().multiplyScalar(abstandFuer(7)));
+  }, draufsicht, rundgangEnde,
+  waehleRaum: id => waehleRaum(RAEUME.find(r => r.id === id)),
+  rundgangStart: id => rundgangStart(RAEUME.find(r => r.id === id)),
+  zustand: () => ({ modus, etage, dach: dachGruppe.visible, empore: emporeGruppe.visible, rundgang: rundgang.aktiv,
+                    wandTeile: waendeGruppe.children.length, dreiecke: renderer.info.render.triangles,
+                    logTiefe: renderer.capabilities.logarithmicDepthBuffer, nah: kamera.near, innenleben: hwrZustand,
+                    auge: kamera.position.toArray().map(v => +v.toFixed(3)) }),
+  // Höchster Punkt aller Innenwände (müssen unter der Empore enden)
+  innenwandOben: () => Math.max(...waendeGruppe.children.filter(m => m.userData.innen)
+                                 .map(m => new THREE.Box3().setFromObject(m).max.y)),
+  // Höhe der obersten Stufe der Treppe zur Empore
+  treppeOben: () => moebelGruppe.children.find(g => g.userData.oben).userData.oben,
+  // Jedes Teil jedes Möbelstücks als Kasten (für „ragt nichts durchs Dach“)
+  // zustand: in welchen Zuständen des Hauswirtschaftsraums das Teil da ist („zu“, „auf“,
+  // „trocknen“, durch Leerzeichen getrennt), null = immer;
+  // sichtbar: gerade zu sehen
+  moebelTeile: () => alleMoebel().flatMap(g => {
+    const teile = [];
+    g.traverse(o => {
+      if (!o.isMesh) return;
+      let zustand = null;
+      for (let p = o; p && p !== g.parent; p = p.parent) if (p.userData.hwr) { zustand = p.userData.hwr; break; }
+      const b = new THREE.Box3().setFromObject(o);
+      teile.push({ name: g.userData.moebel.name, raumId: g.userData.moebel.raumId, zustand, sichtbar: istSichtbar(o),
+        x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y0: b.min.y, y1: b.max.y });
+    });
+    return teile;
+  }),
+  zeigeInnenleben,
+  // Lage der Fußböden und Teppiche (gegen Flackern: nichts liegt in einer anderen Fläche)
+  hoehen: () => ({
+    boeden: RAEUME.map(r => ({ id: r.id, y: r.boden3d.position.y, ueber: r.y0 })),
+    teppiche: alleMoebel().filter(g => /teppich|matte|läufer/i.test(g.userData.moebel.name))
+      .map(g => ({ name: g.userData.moebel.name, unten: new THREE.Box3().setFromObject(g).min.y, raumId: g.userData.moebel.raumId }))
+  }),
+  // Bildschirmposition eines Punktes im Modell (für Tests, die in die Szene tippen)
+  aufBildschirm: (x, y, z) => {
+    const v = new THREE.Vector3(x, y, z).project(kamera);
+    return { x: (v.x + 1) / 2 * window.innerWidth, y: (1 - v.y) / 2 * window.innerHeight };
+  },
+  // Wo steht jedes Möbelstück? (Mittelpunkt im Grundriss, für die Prüfung „liegt im richtigen Raum“)
+  moebelLagen: () => alleMoebel().map(g => {
+    const mitte = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
+    return { name: g.userData.moebel.name, raum: g.userData.moebel.raum, x: mitte.x, z: mitte.z };
+  })
+};
+</script>
+</body>
+</html>

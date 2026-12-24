@@ -1,0 +1,80 @@
+Rechenzeit Planblatt (Entwurf) in Chromium 159.0.8154.112 – Stand 2026-12-24T08:58:01.483Z
+Median in Millisekunden; „gesamt“ = rechnen + einsetzen + malen.
+
+Rechner (Blatt 1000 px, Pixeldichte 1), CPU 1× gedrosselt
+  Garten            Stil              rechnen  einsetzen   malen   gesamt     SVG
+  klein (12 Obj.)   Skizze                38          6      80      124    155 KB
+  klein (12 Obj.)   Sauber                10          3      21       34     49 KB
+  mittel (60 Obj.)  Skizze               127         14      12      153    561 KB
+  mittel (60 Obj.)  Skizze o. Filter     117         12      16      144    561 KB
+  mittel (60 Obj.)  Sauber                25          5      14       44    171 KB
+  groß (300 Obj.)   Skizze               225         18      21      264   1032 KB
+  groß (300 Obj.)   Sauber                90         12      14      116    458 KB
+  groß+Rest (300)   Skizze               298         22      15      335   1057 KB
+  groß+Rest (300)   Skizze o. Filter     258         21      24      302   1057 KB
+  groß+Rest (300)   Sauber               103         13      11      126    466 KB
+
+Rechner (Blatt 1000 px, Pixeldichte 1), CPU 4× gedrosselt
+  Garten            Stil              rechnen  einsetzen   malen   gesamt     SVG
+  klein (12 Obj.)   Skizze               138         19      19      176    155 KB
+  klein (12 Obj.)   Sauber                47         17      21       85     49 KB
+  mittel (60 Obj.)  Skizze               506         60      41      607    561 KB
+  mittel (60 Obj.)  Skizze o. Filter     337         38      33      408    561 KB
+  mittel (60 Obj.)  Sauber                83         27      18      128    171 KB
+  groß (300 Obj.)   Skizze               898         96      51     1045   1032 KB
+  groß (300 Obj.)   Sauber               472         59      27      558    458 KB
+  groß+Rest (300)   Skizze              1137         91      64     1292   1057 KB
+  groß+Rest (300)   Skizze o. Filter    1153        108      46     1307   1057 KB
+  groß+Rest (300)   Sauber               418         45      25      487    466 KB
+
+Rechner (Blatt 1000 px, Pixeldichte 1), CPU 6× gedrosselt
+  Garten            Stil              rechnen  einsetzen   malen   gesamt     SVG
+  klein (12 Obj.)   Skizze               135         21      17      172    155 KB
+  klein (12 Obj.)   Sauber                70         14      20      104     49 KB
+  mittel (60 Obj.)  Skizze               353         49      24      426    561 KB
+  mittel (60 Obj.)  Skizze o. Filter     295         65      28      389    561 KB
+  mittel (60 Obj.)  Sauber               117         39      29      186    171 KB
+  groß (300 Obj.)   Skizze               994        122      41     1156   1032 KB
+  groß (300 Obj.)   Sauber               326         76      36      438    458 KB
+  groß+Rest (300)   Skizze              1388        157      64     1609   1057 KB
+  groß+Rest (300)   Skizze o. Filter    1116        100      54     1270   1057 KB
+  groß+Rest (300)   Sauber               523         93      39      656    466 KB
+
+Handy (Blatt 390 px, Pixeldichte 3), CPU 1× gedrosselt
+  Garten            Stil              rechnen  einsetzen   malen   gesamt     SVG
+  klein (12 Obj.)   Skizze                29          4      18       51    112 KB
+  klein (12 Obj.)   Sauber                 8          2      20       31     42 KB
+  mittel (60 Obj.)  Skizze                53          9      18       79    288 KB
+  mittel (60 Obj.)  Skizze o. Filter      51          7      16       73    288 KB
+  mittel (60 Obj.)  Sauber                19          4      14       38    117 KB
+  groß (300 Obj.)   Skizze               137         14      14      164    587 KB
+  groß (300 Obj.)   Sauber                53         10      17       80    367 KB
+  groß+Rest (300)   Skizze               162         15      15      191    606 KB
+  groß+Rest (300)   Skizze o. Filter     142         14      15      170    606 KB
+  groß+Rest (300)   Sauber               104         10      16      130    375 KB
+
+Handy (Blatt 390 px, Pixeldichte 3), CPU 4× gedrosselt
+  Garten            Stil              rechnen  einsetzen   malen   gesamt     SVG
+  klein (12 Obj.)   Skizze                96         14      20      131    112 KB
+  klein (12 Obj.)   Sauber                48         11      13       71     42 KB
+  mittel (60 Obj.)  Skizze               253         30      15      298    288 KB
+  mittel (60 Obj.)  Skizze o. Filter     165         26      12      203    288 KB
+  mittel (60 Obj.)  Sauber                92         17      25      134    117 KB
+  groß (300 Obj.)   Skizze               515         56      31      603    587 KB
+  groß (300 Obj.)   Sauber               268         45      18      331    367 KB
+  groß+Rest (300)   Skizze               612         81      39      732    606 KB
+  groß+Rest (300)   Skizze o. Filter     594         62      30      686    606 KB
+  groß+Rest (300)   Sauber               300         39      20      360    375 KB
+
+Handy (Blatt 390 px, Pixeldichte 3), CPU 6× gedrosselt
+  Garten            Stil              rechnen  einsetzen   malen   gesamt     SVG
+  klein (12 Obj.)   Skizze               170         21      53      245    112 KB
+  klein (12 Obj.)   Sauber                43         19      28       90     42 KB
+  mittel (60 Obj.)  Skizze               268         40      25      333    288 KB
+  mittel (60 Obj.)  Skizze o. Filter     339         42      26      408    288 KB
+  mittel (60 Obj.)  Sauber               116         27      23      165    117 KB
+  groß (300 Obj.)   Skizze               784        111      59      954    587 KB
+  groß (300 Obj.)   Sauber               355         85      30      469    367 KB
+  groß+Rest (300)   Skizze              1025         78      52     1154    606 KB
+  groß+Rest (300)   Skizze o. Filter     808         79      70      957    606 KB
+  groß+Rest (300)   Sauber               498         63      40      601    375 KB

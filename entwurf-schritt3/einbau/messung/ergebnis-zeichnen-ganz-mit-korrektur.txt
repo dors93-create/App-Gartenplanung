@@ -1,0 +1,530 @@
+
+--- Teil 1: Rückgängig und Wiederholen (Desktop) ---
+OK     U1 Im offenen Editor stehen „Rückgängig“ und „Wiederholen“ als runde Knöpfe über der rechten Ecke der Werkzeugleiste (44 px, daumengroß)  -> {"kz":{"l":924,"o":551,"r":968,"u":595,"b":44,"h":44},"kv":{"l":976,"o":551,"r":1020,"u":595,"b":44,"h":44},"leiste":{"l":260,"o":603,"r":1020,"u":782,"b":760,"h":179}}
+OK     U1 … mit Namen für Vorlese-Programme; am Anfang ist beides nicht bedienbar (nichts zurückzunehmen)  -> aus/aus
+OK     U2 Eine Terrasse gezeichnet (rund 70 m²): „Rückgängig“ ist jetzt bedienbar, „Wiederholen“ nicht  -> 70 m² · an/aus
+OK     U2 „Rückgängig“: Die Terrasse ist weg – auf der Karte und im Speicher; die Leiste sagt es  -> 0 Etiketten, 0 gespeichert, „Die letzte Änderung ist zurückgenommen.“
+OK     U2 … jetzt ist „Wiederholen“ bedienbar, „Rückgängig“ nicht mehr  -> aus/an
+OK     U2 „Wiederholen“: Die Terrasse ist wieder da – dieselbe wie vorher (Kennung und Ecken), auch im Speicher  -> „Die Änderung ist wiederhergestellt.“ · an/aus
+OK     U3 Tastatur: Strg + Z nimmt zurück, Strg + Y wiederholt – ebenso Strg + Umschalt + Z  -> 0 / 1 / 1 Objekte
+OK     U3 … und löst dabei keine Adresssuche im ausgeblendeten Suchfeld aus (früher nahm der Browser dort die Eingabe zurück und suchte)  -> 1 Suchen (nach dem Tippen waren es 1)
+OK     U4 Ein Baum gesetzt und an eine andere Stelle gezogen  -> 70 m², ⌀ 6 m
+OK     U4 „Rückgängig“ nimmt zuerst nur das Verschieben zurück: Der Baum steht wieder, wo er gesetzt wurde  -> 70 m², ⌀ 6 m
+OK     U4 … beim zweiten Mal das Setzen: Der Baum ist weg, die Terrasse bleibt
+OK     U4 Zweimal „Wiederholen“: Der Baum steht wieder an der Stelle, an die er gezogen wurde  -> 70 m², ⌀ 6 m
+OK     U5 Den Baum größer gezogen (⌀ 10 m) und zurückgenommen: wieder ⌀ 6 m – er bleibt ausgewählt, die Griffe sitzen an der kleinen Krone  -> ⌀ 9,9 m -> ⌀ 6 m, 2 Griffe
+OK     U5 … und lässt sich gleich weiter bearbeiten (⌀ 8 m, gespeichert)  -> ⌀ 7,9 m
+OK     U5 Nach einer neuen Änderung gibt es nichts mehr zu wiederholen  -> an/aus
+OK     U6 Rest-Rasen angelegt, Terrasse gelöscht (der Rasen wächst auf 1.200 m²), zurückgenommen: Die Terrasse ist wieder da, der Rasen spart sie wieder aus  -> 1130 -> 1200 -> 1130 m²
+OK     U6 Noch einmal „Rückgängig“: Der Rest-Rasen ist wieder weg (Terrasse und Baum bleiben)
+OK     U6 „Wiederholen“ bringt ihn zurück – als Rest-Rasen, der weiter mitrechnet
+OK     U7 Eine Fläche über das ganze Grundstück gezeichnet: Der Rest-Rasen fällt weg, und die Leiste sagt es  -> „Es ist nichts mehr frei – der Rest-Rasen ist deshalb weggefallen. „Rückgängig“ holt ihn zurück.“
+OK     U7 „Rückgängig“ holt ihn zurück
+OK     U8 Beim freien Zeichnen (drei Ecken gesetzt) nimmt „Rückgängig“ die letzte Ecke zurück – der Plan selbst bleibt; „Wiederholen“ ruht solange  -> 3 Punkt(e) – weiter tippen oder „Fläche fertig“. -> 2 Punkt(e) – weiter tippen oder „Fläche fertig“.
+OK     U8 … ebenso Strg + Z (noch 1 Punkt)  -> 1 Punkt(e) – weiter tippen oder „Fläche fertig“.
+OK     U9 Editor geschlossen und den Garten neu geöffnet: Der Verlauf beginnt von vorn (nichts zurückzunehmen), der Plan ist unverändert  -> an/an -> aus/aus
+OK     Teil 1: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 2: Rückgängig am Handy ---
+OK     U1 Handy: Die beiden runden Knöpfe stehen über der Werkzeugleiste, ganz im Bild, 44 px groß – und verdecken weder Leiste noch Flächenbilanz  -> {"kz":{"l":282,"o":441,"r":326,"u":485,"b":44,"h":44},"kv":{"l":334,"o":441,"r":378,"u":485,"b":44,"h":44},"leiste":{"l":12,"o":493,"r":378,"u":646,"b":366,"h":153}}
+OK     U1 Handy: Das Grundstück liegt nach dem Öffnen nicht unter den Knöpfen  -> unterstes Maß bei 329 px, Knöpfe ab 441 px
+OK     U2 Handy: zwei Bäume gesetzt  -> ⌀ 6 m, ⌀ 6 m
+OK     U2 Handy: Ein Tipp auf „Rückgängig“ nimmt den zweiten Baum zurück  -> ⌀ 6 m
+OK     U2 Handy: „Wiederholen“ bringt ihn zurück
+OK     Teil 2: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 3: Bäume nacheinander (Desktop) ---
+OK     B1 „Baum“ gewählt und dreimal auf die Karte getippt: drei Bäume (je ⌀ 6 m) – das Werkzeug bleibt gewählt  -> ⌀ 6 m | ⌀ 6 m | ⌀ 6 m · Werkzeug: baum
+OK     B1 … der zuletzt gesetzte Baum ist ausgewählt (Griff mit Durchmesser, Griff am Rand); die Leiste bietet „Fertig“ und „Löschen“ und sagt, wie es weitergeht  -> „Weitere Stellen antippen setzt weitere Bäume (gleich groß). „Fertig“ beendet das Setzen.“
+OK     B2 Den letzten Baum größer gezogen (⌀ 8 m): Der nächste Tipp setzt einen gleich großen Baum  -> ⌀ 7,9 m -> ⌀ 7,9 m
+OK     B3 „Löschen“ entfernt nur den eben gesetzten Baum – das Werkzeug bleibt gewählt, die Leiste bietet wieder „Abbrechen“  -> 3 Bäume · „Tippe auf die Karte, um einen Baum zu setzen.“
+OK     B3 … und der nächste Baum wird wieder ⌀ 8 m groß  -> ⌀ 7,9 m
+OK     B4 „Fertig“ beendet das Setzen: kein Werkzeug mehr gewählt, keine Griffe; die Flächenbilanz zählt 4 Bäume  -> „Wähle oben ein Objekt zum Zeichnen – oder tippe ein vorhandenes an, um es zu bearbeiten.“ · 4 Bäume
+OK     B5 Jeder Baum ist ein eigener Schritt: „Rückgängig“ nimmt nur den letzten zurück  -> ⌀ 6 m, ⌀ 6 m, ⌀ 7,9 m
+OK     B6 Esc beendet das Setzen ebenso – der eben gesetzte Baum bleibt  -> null · 4 Objekte
+OK     B7 Einen eben gesetzten Baum (⌀ 8 m) größer gezogen (⌀ 10 m), dann „Rückgängig“: Er ist wieder so groß wie vorher – und der nächste Baum auch (nicht ⌀ 10 m)  -> ⌀ 7,9 m -> ⌀ 9,9 m -> ⌀ 7,9 m, nächster: ⌀ 7,9 m
+OK     B8 In einer engen Reihe zählt jeder Tipp: 5 Bäume im Abstand von 4 m (der Tipp trifft jeweils den Griff am Rand des vorigen Baums) und 5 Bäume im Abstand von 2 m  -> 5 bei 4 m (unter dem Zeiger: Karte, Rand, Rand, Rand, Rand), 5 bei 2 m Abstand
+OK     B9 Ein Doppelklick beim Setzen: nur ein Baum – und die Karte zoomt nicht hinein  -> 1 Baum/Bäume, Maßstab 14.10 -> 14.10 px/m
+OK     B9 … nach „Fertig“ zoomt ein Doppelklick die Karte wieder wie gewohnt hinein  -> 14.10 -> 28.25 px/m
+OK     Teil 3: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 4: Drehen und Rechtecke (Desktop) ---
+OK     R1 Neue Terrasse (Rechteck, rund 70 m²) ausgewählt: vier Ecken, vier Punkte für neue Ecken – und darüber der Dreh-Griff, mittig, ein Stück über der obersten Ecke  -> {"dreh":{"x":702,"y":183},"ecken":4,"pille":"70 m²"}
+OK     R1 … das Etikett mit der Fläche ist zugleich der Griff zum Verschieben und sitzt in der Mitte; die Seitenlängen stehen außen neben den Seiten  -> {"text":"70 m²","x":702,"y":277,"l":666.5390625,"o":263.8046875,"r":737.4609375,"u":290.1953125}
+OK     R2 Den Dreh-Griff eine Vierteldrehung um die Mitte geführt: Die Leiste zeigt dabei den Winkel („Gedreht um 90°“)  -> „Gedreht um 89°“
+OK     R2 … die Terrasse steht jetzt quer: 7 m breit, 10 m tief, um dieselbe Mitte – Fläche und Seitenlängen bleiben  -> 7.08 × 9.93 m · 70 m²
+OK     R3 Nach dem Loslassen steht der Dreh-Griff wieder mittig über der gedrehten Terrasse  -> {"x":702,"y":162}
+OK     R4 Das Drehen ist ein Schritt: „Rückgängig“ stellt die Terrasse wieder genau so hin wie vorher …
+OK     R4 … „Wiederholen“ dreht sie wieder
+OK     R5 Eine Ecke des Rechtecks schräg nach außen gezogen: Es bleibt ein Rechteck – alle Winkel 90°, die gegenüberliegende Ecke bleibt, wo sie war  -> 90.00°, 90.00°, 90.00°, 90.00°
+OK     R5 … es ist größer geworden (8 m × 11,5 m = 92 m²); Etikett und Bilanz ziehen mit  -> 94 m² · Bilanz {"befestigt":94,"offen":1106}
+OK     R6 Bei einer frei gezeichneten Fläche (kein Rechteck) bewegt sich beim Ziehen nur die gezogene Ecke  -> Ecke 1 um 1.06 m nach Westen
+OK     R7 Karte gedreht (um gut 20°), dann ein Rechteck gezogen: Es steht gerade auf dem Bildschirm, mit den Ecken genau an den beiden Tipps  -> Karte um -25.7° gedreht · Ecken [[725,137],[802,137],[802,37],[725,37]] · Tipps [[725,137],[802,37]]
+OK     R7 … im Plan ist es ein echtes Rechteck (alle Winkel 90°); der Dreh-Griff steht mittig über ihm (ist dort kein Platz: darunter) – ganz im Bild und frei  -> 90.00°, 90.00°, 90.00°, 90.00° · Dreh-Griff darunter (darüber kein Platz)
+OK     Teil 4: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 5: Ecken einfügen und löschen (Desktop) ---
+OK     E1 Den kleinen Punkt zwischen zwei Ecken 2 m nach außen gezogen: Dort ist eine neue Ecke (5 Ecken, 5 Punkte), die Fläche ist um das neue Dreieck größer  -> 71 -> 81 m² (Seite 9.9 m)
+OK     E1 … die neue Ecke liegt genau dort, wo losgelassen wurde; die anderen Ecken bleiben  -> {"neu":[899,353],"losgelassen":[899,353]}
+OK     E2 „Rückgängig“: wieder 4 Ecken, die Fläche wie vorher
+OK     E2 „Wiederholen“: Die neue Ecke ist wieder da
+OK     E3 Eine Ecke angetippt (nicht gezogen): Sie ist markiert, „Ecke löschen“ erscheint, die Leiste sagt es  -> „Ecke ausgewählt – „Ecke löschen“ entfernt sie.“
+OK     E3 … ein zweiter Tipp hebt die Wahl wieder auf  -> „Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab. Am Pfeil drehen, an den kleinen Punkten neue Ecken herausziehen.“
+OK     E4 Eine Ecke gezogen: Das zählt nicht als Tipp (keine Ecke markiert) – ein Tipp gleich danach wählt sie aber  -> nach dem Ziehen 0 markiert
+OK     E5 Die erste Ecke angetippt, „Ecke löschen“: Sie ist weg; die anderen bleiben, und die Fläche bleibt geschlossen (Anfang = Ende)  -> 5 -> 4 Ecken
+OK     E5 … „Ecke löschen“ bleibt an seinem Platz, ist aber ausgegraut, bis die nächste Ecke angetippt ist (so rückt nicht „Löschen“ an seine Stelle); die Leiste sagt, wie es weitergeht  -> {"da":true,"an":false} · „Ecke gelöscht – „Rückgängig“ holt sie zurück. Weitere Ecke antippen, um auch sie zu löschen.“
+OK     E5 „Rückgängig“ holt die Ecke zurück
+OK     E6 Ecke angetippt und Entf gedrückt: Gelöscht wird die Ecke – nicht die ganze Fläche  -> 1 Objekt(e), 3 Ecken
+OK     E6 … ein zweites Entf gleich danach löscht nichts (früher verschwand damit die ganze Fläche); die Leiste sagt, warum keine Ecke mehr geht  -> 1 Objekt(e), 3 Ecken · „Ecke gelöscht – „Rückgängig“ holt sie zurück. Eine Fläche braucht mindestens drei Ecken.“
+OK     E7 Beim Dreieck lässt sich keine Ecke mehr löschen: kein Knopf, die Leiste sagt warum – und Entf löscht dann auch nicht die ganze Fläche  -> „Eine Fläche braucht mindestens drei Ecken.“
+OK     E8 Esc beendet die Bearbeitung (keine Griffe mehr)  -> „Wähle oben ein Objekt zum Zeichnen – oder tippe ein vorhandenes an, um es zu bearbeiten.“
+OK     E9 Doppelklick auf „Ecke löschen“: Gelöscht ist genau eine Ecke (5 -> 4) – der zweite Klick trifft den ausgegrauten Knopf, nicht „Löschen“  -> {"fuenf":5,"objekte":1,"ecken":4,"knopf":{"da":true,"an":false}}
+OK     E10 Entf festgehalten: Gelöscht ist genau eine Ecke (4 -> 3), die Fläche bleibt  -> 1 Objekt(e), 3 Ecken · „Ecke gelöscht – „Rückgängig“ holt sie zurück. Eine Fläche braucht mindestens drei Ecken.“
+OK     Teil 5: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 6: Über Kreuz gezeichnet (Desktop) ---
+OK     F1 Ein Garten von früher mit einer über Kreuz gezeichneten Terrasse (zwei Schleifen à 10 m²): Etikett 20 m², der Rest-Rasen spart beide Schleifen aus (1.180 m²), die Bilanz nennt dieselben Zahlen  -> 20 m², 1.180 m² | {"befestigt":20,"gruen":1180}
+OK     F2 Ein Beet mit über Kreuz angetippten Ecken gezeichnet: Die Ecken werden der Reihe nach verbunden (rund 70 m² statt zweier Dreiecke) – die Leiste sagt es  -> 70 m² · „Die Ecken waren über Kreuz angetippt – sie sind jetzt der Reihe nach verbunden.“
+OK     F2 … der Rest-Rasen spart das ganze Beet aus; „Grün“ bleibt 1.180 m²  -> Rasen 1110 m² + Beet 70 m²
+OK     F3 Der Reihe nach angetippt (ein Dreieck, 40 m²): Die Fläche bleibt, wie gezeichnet – ohne Hinweis  -> 40 m² · „Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab. Am Pfeil drehen, an den kleinen Punkten neue Ecken herausziehen.“
+OK     Teil 6: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 7: Typ und Name (Desktop) ---
+OK     N1 Beim Bearbeiten steht in der Leiste die Zeile „Typ / Name“: zur Wahl alle Flächen-Typen (keine Bäume, Zäune oder Hecken), gewählt „Terrasse“, der Name leer mit Beispiel  -> {"da":true,"typDa":true,"typ":"terrasse","optionen":["haus","gartenhaus","gewaechshaus","carport","garage","ueberdachung","stellplatz","terrasse","weg","pool","beet","rasen"],"name":"","platzhalter":"z. B. Kräuterbeet"}
+OK     N2 Typ auf „Beet“ umgestellt: gilt sofort (gespeichert) – in der Bilanz wandert die Fläche von „Befestigt“ zu „Grün“  -> {"befestigt":70,"offen":1130} -> {"gruen":70,"offen":1130}
+OK     N2 Strg + Z – gleich im Auswahlfeld für den Typ gedrückt – macht wieder eine Terrasse daraus, auch in der Zeile  -> terrasse
+OK     N3 Namen „Sitzplatz“ eingetippt: Er steht schon beim Tippen auf dem Etikett (gespeichert wird beim Verlassen des Felds)  -> {"pille":"Sitzplatz · 70 m²"}
+OK     N3 Rücktaste und Entf wirken im Feld auf den Text, nicht auf die Fläche; Enter speichert den Namen – am Rechner bleibt man dabei im Feld  -> {"nachRuecktaste":{"objekte":1,"name":"Sitzpla"},"nachEnter":{"gespeichert":"Sitzplatz","imFeld":true}}
+OK     N3 … eine Rücktaste gleich nach Enter nimmt den letzten Buchstaben – die Terrasse bleibt (früher wurde sie damit gelöscht)  -> {"objekte":1,"feld":"Sitzplat","pille":"Sitzplat · 70 m²"}
+OK     N4 „Rückgängig“ nimmt den Namen zurück: Etikett wieder nur mit der Fläche, das Feld leer  -> 70 m²
+OK     N4 „Wiederholen“ bringt ihn zurück
+OK     N5 Ein Name hat höchstens 40 Zeichen – mehr nimmt das Feld nicht an; auf dem Etikett steht er gekürzt (20 Zeichen, das letzte „…“), im Feld ganz  -> „Sehr langer Name für die Terrasse hinter“ | Sehr langer Name fü… · 70 m²
+OK     N6 Neuen Namen getippt und – ohne das Feld zu verlassen – „Rückgängig“: Zurückgenommen wird genau dieser Name, der vorige steht wieder da  -> „Sehr langer Name für die Terrasse hinter“
+OK     N6 … „Wiederholen“ bringt „Grillplatz“ zurück
+OK     N7 Ein Baum hat nur einen Typ: Zur Wahl steht nur der Name („z. B. Apfelbaum“) – auf dem Etikett steht er vor dem Durchmesser (beim Setzen ist die Zeile nicht da)  -> {"da":true,"typDa":false,"typ":"baum","optionen":["baum"],"name":"","platzhalter":"z. B. Apfelbaum"}
+OK     N8 Auch der Rest-Rasen lässt sich benennen (ohne Typ-Wahl) – und behält den Namen, wenn er sich an ein neues Beet anpasst  -> Spielwiese · 1.130 m² -> Spielwiese · 1.100 m² (Beet 30 m²)
+OK     N9 Neuen Namen getippt und – ohne das Feld zu verlassen – den Editor geschlossen: Der Name ist gespeichert  -> Terrasse Süd · 70 m², Apfelbaum · ⌀ 6 m, Spielwiese · 1.100 m², 30 m²
+OK     N10 Namen getippt und – ohne das Feld zu verlassen – die Seite wird unsichtbar (am Handy: Wechsel in eine andere App): Der Name ist gespeichert  -> „Hinterm Haus“
+OK     N11 … noch etwas angehängt und – wieder ohne das Feld zu verlassen – die Seite neu geladen: Auch das ist gespeichert und steht auf dem Etikett  -> „Hinterm Haus links“ | Hinterm Haus links · 70 m², Apfelbaum · ⌀ 6 m, Spielwiese · 1.100 m², 30 m²
+OK     Teil 7: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 8: Zaun und Hecke (Desktop) ---
+OK     L1 „Zaun“ gewählt: Die Leiste sagt, dass die Punkte nacheinander anzutippen sind; „Linie fertig“ erscheint ab dem zweiten Punkt  -> {"h0":"„Zaun“: Punkte der Linie nacheinander antippen.","h1":{"hinweis":"1 Punkt(e) – weiter tippen oder „Linie fertig“.","fertig":false},"h2":{"fertig":true,"text":"Linie fertig"}}
+OK     L1 „Linie fertig“: Der Zaun ist gespeichert (eine offene Linie aus 3 Punkten); sein Etikett nennt Typ und Länge (32 m + 18 m = 50 m), an den Abschnitten stehen ihre Längen  -> Zaun · 49,9 m | 40 m, 30 m, 40 m, 30 m, 32 m, 18 m
+OK     L1 … zum Bearbeiten: 3 Punkte, 2 Punkte für neue Ecken, kein Dreh-Griff (eine Linie dreht man an ihren Punkten) – die Leiste sagt es  -> „Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab. An den kleinen Punkten neue Ecken herausziehen.“
+OK     L1 Die Flächenbilanz nennt den Zaun mit seiner Länge – an den Flächen ändert er nichts (der Rest-Rasen bleibt 1.200 m²)  -> Zaun 49,9 m | {"gruen":1200}
+OK     L2 Das Etikett zum Verschieben steht neben der Mitte des Zauns, auf der Innenseite (über ihm); die Länge des Abschnitts steht auf der anderen Seite – nichts liegt auf der Linie  -> {"pille":{"text":"Zaun · 49,9 m","x":928,"y":354,"l":869.5859375,"o":340.8046875,"r":986.4140625,"u":367.1953125},"linie":[929,381],"lab32":{"text":"32 m","x":802,"y":397}}
+OK     L3 Ein Tipp knapp neben den Zaun (6 Bildpunkte) wählt ihn – obwohl darunter der Rasen liegt  -> {"text":"Zaun · 49,9 m","x":928,"y":354,"l":869.5859375,"o":340.8046875,"r":986.4140625,"u":367.1953125}
+OK     L3 … ein Tipp ein Stück weiter weg (30 Bildpunkte) wählt den Rasen  -> {"pille":null,"hinweis":"Dieser Rasen füllt die freie Fläche von selbst – er passt sich an, sobald du etwas einzeichnest oder änderst."}
+OK     L4 Entf löscht den ausgewählten Zaun (auch aus der Bilanz), Strg + Z holt ihn zurück  -> {"zaun":false,"zusatz":""}
+OK     L5 Eine Hecke aus zwei Punkten: „Hecke · 32 m“, 2 Punkte, 1 Punkt für eine neue Ecke, keine Abschnittslängen (nur ein Abschnitt); in der Bilanz erst die Hecke, dann der Zaun  -> Hecke · 32 m | Hecke 32 m · Zaun 49,9 m
+OK     L6 Eine Linie aus zwei Punkten verliert keinen mehr: kein „Ecke löschen“, die Leiste sagt warum  -> „Eine Linie braucht mindestens zwei Punkte.“
+OK     L7 Den Punkt in der Mitte der Hecke 3 m nach Süden gezogen: eine neue Ecke – die Hecke ist jetzt 32,6 m lang (2 × √(16² + 3²))  -> Hecke · 32,6 m
+OK     L8 Bei einer Linie stehen nur Hecke und Zaun zur Wahl; umgestellt auf „Zaun“: Etikett und Bilanz ziehen mit  -> ["hecke","zaun"] | Zaun · 32,6 m | Zaun 82,5 m
+OK     L9 Esc mitten beim Zeichnen einer Linie: Das Werkzeug ist beendet, nichts Halbes bleibt zurück  -> 3 Objekte · „Wähle oben ein Objekt zum Zeichnen – oder tippe ein vorhandenes an, um es zu bearbeiten.“
+OK     L10 Neu geladen: Beide Zäune sind noch da – mit ihren Längen  -> 1.200 m², Zaun · 49,9 m, Zaun · 32,6 m
+OK     L11 Die zweite Linie auf „Hecke“ umgestellt (das Etikett wird breiter), dann am Etikett 60 Bildpunkte nach unten gezogen: Sie wandert genau so weit – ohne Sprung  -> Zaun · 32,6 m -> Hecke · 32,6 m | -0.07 m / -4.24 m (soll 0 / -4.26 m)
+OK     L12 Dieselbe Linie mit langem Namen (auf dem Etikett gekürzt) noch einmal 60 Bildpunkte gezogen: wieder genau so weit  -> Hecke am Nordzaun e… · 32,6 m | -0.05 m / -4.21 m (soll 0 / -4.26 m)
+OK     Teil 8: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 9: Zeichnen am Handy ---
+OK     H1 Handy: Die Zeile „Typ / Name“ passt in die Werkzeugleiste – beide Felder nebeneinander, ganz im Bild, 40 px hoch, Schrift 16 px (sonst zoomt das iPhone beim Antippen hinein)  -> {"leiste":{"l":12,"o":426,"r":378,"u":646,"b":366,"h":220},"zeile":{"l":24,"o":487,"r":366,"u":527,"b":342,"h":40},"typ":{"l":24,"o":487,"r":169,"u":527,"b":145,"h":40},"name":{"l":177,"o":487,"r":366,"u":527,"b":189,"h":40},"schrift":["16px","16px"]}
+OK     H2 Handy: Das Etikett der neuen Terrasse (zugleich ihr Griff) ist zu sehen – nicht unter der Leiste, den runden Knöpfen oder der Flächenbilanz  -> {"text":"71 m²","x":115,"y":183,"l":80.8671875,"o":169.8046875,"r":149.1328125,"u":196.1953125}
+OK     H3 Handy: Namen eingetippt und mit der Eingabetaste bestätigt – gespeichert, das Etikett nennt ihn  -> Sitzplatz · 71 m²
+OK     H4 Handy: Den kleinen Punkt für eine neue Ecke trifft auch ein Finger knapp daneben (14 px neben seiner Mitte)
+OK     H5 Handy: „Baum“ und zwei Tipps – zwei Bäume, das Werkzeug bleibt gewählt  -> 2 Bäume
+OK     H5 Handy: In einer engen Reihe zählt jeder Tipp – 5 Bäume im Abstand von 2 m (der Finger trifft einen Griff des vorigen Baums) und 5 im Abstand von 3 m (den Griff an seinem Rand)  -> 5 bei 2 m (unter dem Finger: Karte, Rand, Rand, Rand, Rand), 5 bei 3 m (Karte, Rand, Rand, Rand, Rand)
+OK     H5 Handy: Ein Doppeltipp beim Setzen setzt nur einen Baum – und zoomt die Karte nicht  -> 1 Baum/Bäume, Maßstab 7.95 -> 7.95 px/m
+OK     H5 Handy: … auch wenn der Finger beim zweiten Tipp etwas verrutscht (10 Bildpunkte daneben)  -> 1 Baum/Bäume
+OK     H6 Handy: Zaun mit zwei Tipps und „Linie fertig“ – „Zaun · 32 m“, das Etikett ganz im Bild  -> {"text":"Zaun · 31,9 m","x":194,"y":139,"l":136.8984375,"o":125.8046875,"r":251.1015625,"u":152.1953125}
+OK     H7 Handy: Ein Beet am Südrand des Grundstücks gezeichnet – beim Bearbeiten (höhere Leiste mit „Typ / Name“) liegen alle seine Ecken und sein Etikett frei über der Leiste  -> {"leisteOben":426,"ecken":[326,326,306,306],"pille":329.1953125}
+OK     Teil 9: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 10: Handy drehen ---
+OK     D1 Im Querformat geöffnet, dann das Handy hochkant gedreht: Das Grundstück wird neu eingepasst – ganz im Bild, zwischen Flächenbilanz und Werkzeugleiste  -> {"seiten":[[196,329],[354,208],[194,90],[36,211]],"karte":{"l":12,"o":16,"r":378,"u":72,"b":366,"h":56},"leiste":{"l":12,"o":493,"r":378,"u":646,"b":366,"h":153}}
+OK     D2 Hat man die Karte selbst verschoben, bleibt sie beim Drehen so – das Grundstück wird nicht zurückgeholt  -> {"m0":{"x":195,"y":209.5},"m1":{"x":275,"y":209.5},"m2":{"x":455,"y":48.5}}
+OK     Teil 10: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 11: Formen ohne Fläche, Auswahl neben Linien (Desktop) ---
+OK     Z1 Rechteck: Liegt die zweite Ecke genau neben der ersten (gleiche Höhe), entsteht nichts – die Leiste sagt, was zu tun ist; der nächste Tipp schräg gegenüber ergibt das Rechteck (70 m²)  -> {"objekte":0,"hinweis":"Für ein Rechteck die schräg gegenüberliegende Ecke antippen – für sehr schmale Flächen vorher hineinzoomen."} | 70 m²
+OK     Z2 Fläche aus drei Ecken auf einer Linie: „Fläche fertig“ legt nichts an – die Leiste sagt warum; mit einer Ecke daneben wird es ein Beet (36 m²)  -> {"objekte":1,"hinweis":"Die Ecken liegen auf einer Linie – tippe noch eine Ecke daneben an.","fertigDa":true} | 36 m²
+OK     Z3 Linie: Ein zweiter Tipp auf denselben Punkt zählt nicht (sonst entstünde ein Zaun ohne Länge) – die Leiste sagt warum und was hilft; erst ein Tipp daneben ist der zweite Punkt  -> {"hinweis":"Zu nah am letzten Punkt – für so kurze Stücke vorher hineinzoomen.","fertigDa":false}
+OK     Z4 Fläche: Drei Ecken schnell nacheinander (je 150 ms) und nah beieinander (16 Bildpunkte) – jede zählt, „Fläche fertig“ legt das Dreieck an  -> {"hinweis":"3 Punkt(e) – weiter tippen oder „Fläche fertig“.","fertigDa":true} | 3 Ecken
+OK     K1 Ein Zaun an der Kante der Terrasse: Ein Tipp fast genau auf ihn wählt ihn; 7 Bildpunkte daneben in der Terrasse die Terrasse, 7 Bildpunkte außerhalb den Zaun  -> {"knappInnen":"Zaun · 10 m","innen":"70 m²","aussen":"Zaun · 10 m"}
+OK     K2 Eine Hecke mitten durch einen Baum: Ein Tipp fast genau auf sie wählt sie; 9 Bildpunkte daneben (in der Krone) den Baum  -> {"genau":"Hecke · 10 m","daneben":"⌀ 6 m"}
+OK     L14 Ein Zaun als „L“ (10 m + 10 m, die Mitte genau an der Ecke): Sein Etikett steht neben der Ecke – nicht auf dem anderen Schenkel; die kleinen Punkte bleiben frei  -> Zaun · 20 m bei 632|240 · Ecke bei 631|214 · neben der Linie · frei
+OK     Teil 11: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 12: Zaun an der Grundstücksgrenze (Desktop) ---
+OK     L13 Desktop: Zaun an der Ostgrenze – sein Etikett steht innen, ganz im Bild und frei  -> Zaun · 25,9 m bei 1012|252 · frei
+OK     L13 Desktop: … mit langem Namen ebenso  -> Zaun zum Nachbarn a… · 25,9 m · frei
+OK     L13 Desktop: … ein Tipp auf das Etikett ändert nichts – der Zaun bleibt ausgewählt  -> an/aus
+OK     L13 Desktop: Zaun an der Westgrenze – sein Etikett steht innen, ganz im Bild und frei  -> Zaun · 25,9 m bei 589|257 · frei
+OK     L13 Desktop: Zaun an der Nordgrenze – sein Etikett steht innen, ganz im Bild und frei  -> Zaun · 35,9 m bei 799|68 · frei
+OK     L13 Desktop: Zaun an der Südgrenze – sein Etikett steht innen, ganz im Bild und frei  -> Zaun · 35,9 m bei 802|441 · frei
+OK     Teil 12: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 13: Zaun an der Grundstücksgrenze (Handy hochkant) ---
+OK     L13 Handy hochkant: Zaun an der Ostgrenze – sein Etikett steht innen, ganz im Bild und frei  -> Zaun · 26,1 m bei 285|209 · frei
+OK     L13 Handy hochkant: … mit langem Namen ebenso  -> Zaun zum Nachbarn a… · 26,1 m · frei
+OK     L13 Handy hochkant: … ein Tipp auf das Etikett ändert nichts – der Zaun bleibt ausgewählt  -> an/aus
+OK     L13 Handy hochkant: Zaun an der Westgrenze – sein Etikett steht innen, ganz im Bild und frei  -> Zaun · 26,1 m bei 105|210 · frei
+OK     L13 Handy hochkant: Zaun an der Nordgrenze – sein Etikett steht innen, ganz im Bild und frei  -> Zaun · 35,9 m bei 194|115 · frei
+OK     L13 Handy hochkant: Zaun an der Südgrenze – sein Etikett steht innen, ganz im Bild und frei  -> Zaun · 35,9 m bei 196|304 · frei
+OK     Teil 13: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 14: Zaun an der Grundstücksgrenze (Handy quer) ---
+OK     L13 Handy quer: Zaun an der Ostgrenze – sein Etikett steht innen, ganz im Bild und frei  -> Zaun · 26,2 m bei 476|97 · frei
+OK     L13 Handy quer: … mit langem Namen ebenso  -> Zaun zum Nachbarn a… · 26,2 m · frei
+OK     L13 Handy quer: … ein Tipp auf das Etikett ändert nichts – der Zaun bleibt ausgewählt  -> an/aus
+OK     L13 Handy quer: Zaun an der Westgrenze – sein Etikett steht innen, ganz im Bild und frei  -> Zaun · 26,2 m bei 466|97 · frei
+OK     L13 Handy quer: Zaun an der Nordgrenze – sein Etikett steht innen, ganz im Bild und frei  -> Zaun · 36,1 m bei 471|67 · frei
+HINWEIS (offen): Im Querformat liegt der Zaun an der Südgrenze beim Bearbeiten noch unter der Leiste.
+OK     L13 Handy quer: Zaun an der Südgrenze – sein Etikett steht innen, ganz im Bild und frei (vorerst ohne die Leiste, siehe oben)  -> Zaun · 36,1 m bei 472|127 · #ed-toolbar
+OK     Teil 14: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 15: Doppelklicks, erste Ecke, zu nahe Tipps (Desktop) ---
+OK     Q1 Doppelklick auf „Fläche fertig“ (aus Gewohnheit): Das Beet ist angelegt und bleibt ausgewählt, der Editor bleibt offen – obwohl an der Stelle des Knopfs jetzt „Schließen“ steht  -> {"offen":true,"beete":1,"ausgewaehlt":true,"dortJetzt":"ed-close"}
+OK     Q2 Doppelklick auf „Fertig“: Die Bearbeitung ist beendet, der Editor bleibt offen – obwohl an der Stelle jetzt „Schließen“ steht  -> {"offen":true,"ausgewaehlt":false,"beete":1,"dortJetzt":"ed-close"}
+OK     Q3 Doppelklick auf „Linie fertig“: Der Zaun ist angelegt und ausgewählt, der Editor bleibt offen  -> {"offen":true,"zaeune":1,"ausgewaehlt":true}
+OK     Q4 Doppelklick auf einen anderen Typ (vom Beet zum Weg): Der Weg ist gewählt – der zweite Klick schaltet ihn nicht gleich wieder aus  -> weg
+OK     Q5 Doppelklick auf „Rückgängig“ gleich nach „Linie fertig“: Zweimal derselbe Knopf zählt zweimal – der erste öffnet den Zaun wieder, der zweite nimmt seinen letzten Punkt zurück (1 Punkt); nach Esc holt Strg + Y den fertigen Zaun zurück  -> {"q5":{"objekte":1,"zaeune":0,"hinweis":"1 Punkt(e) – weiter tippen oder „Linie fertig“.","chip":"zaun"},"q5b":{"zaeune":1,"objekte":2}}
+OK     Q6 Rechteck: Doppelklick auf die zweite Ecke – das Rechteck ist angelegt und ausgewählt, der zweite Klick wählt keine Ecke aus, und die Karte zoomt nicht  -> {"terrassen":1,"ausgewaehlt":true,"eckeGewaehlt":false,"eckeLoeschen":false,"hinweis":"Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab. Am Pfeil drehen, an den kleinen Punkten neue Ecken herausziehen."} | Maßstab 14.10 -> 14.10 px/m
+OK     S1 Fläche frei gezeichnet: Ein Tipp auf die erste Ecke schließt sie (wie „Fläche fertig“) – ein Dreieck mit 3 Ecken, ohne doppelte Ecke und ohne Seite „0 m“  -> {"beete":2,"ecken":3,"ausgewaehlt":true,"seiten":["40 m","30 m","40 m","30 m","8 m","7,2 m","7,3 m"]}
+OK     S2 … auch mit einem Doppelklick auf die erste Ecke: ein Dreieck, keine Ecke ausgewählt, die Karte zoomt nicht  -> {"beete":3,"ecken":3,"eckeGewaehlt":false,"eckeLoeschen":false} | Maßstab 14.10 -> 14.10 px/m
+OK     S4 Ein schmales Beet (0,6 m × 15 m) frei gezeichnet: Der Klick auf die vierte Ecke – nur gut 8 Bildpunkte neben der ersten – setzt eine Ecke und schließt die Fläche nicht …  -> {"hinweis":"4 Punkt(e) – weiter tippen oder „Fläche fertig“.","beete":3,"abstandPx":8.5}
+OK     S4 … „Fläche fertig“ macht daraus ein Beet mit 4 Ecken (rund 9 m²), ausgewählt  -> {"beete":4,"ecken":4,"qm":8.5,"ausgewaehlt":true}
+OK     S5 Desktop: Ein Klick 11 Bildpunkte neben die erste Ecke (neben den Punkt) ist eine weitere Ecke; ein Klick 7 Bildpunkte daneben (auf den größer gezeichneten Punkt) schließt die Fläche  -> {"s5a":{"hinweis":"4 Punkt(e) – weiter tippen oder „Fläche fertig“.","beete":4},"s5b":{"beete":5,"ecken":3,"ausgewaehlt":true}}
+OK     S3 Linie: Ein Tipp auf den ersten Punkt ist ein weiterer Punkt (ein Zaun darf rundherum gehen) – die Hecke hat 4 Punkte, Anfang und Ende gleich  -> 4 Punkt(e) – weiter tippen oder „Linie fertig“. | 4 Punkte
+OK     Z5 Fläche: Ein Tipp gleich neben der letzten Ecke (4 Bildpunkte, etwas später) zählt nicht – die Leiste sagt warum und was hilft (vorher hineinzoomen)  -> Zu nah an der letzten Ecke – für so kleine Formen vorher hineinzoomen.
+OK     Z6 … ein Doppelklick dagegen setzt eine Ecke, ganz ohne Hinweis  -> 2 Punkt(e) – weiter tippen oder „Fläche fertig“.
+OK     Z7 Rechteck: Die zweite Ecke zu nah an der ersten oder fast auf gleicher Höhe – kein Rechteck; die Leiste sagt, was zu tun ist (schräg gegenüber antippen, für schmale Flächen hineinzoomen)  -> {"z7a":"Für ein Rechteck die schräg gegenüberliegende Ecke antippen – für sehr schmale Flächen vorher hineinzoomen.","z7b":{"hinweis":"Für ein Rechteck die schräg gegenüberliegende Ecke antippen – für sehr schmale Flächen vorher hineinzoomen.","terrassen":1}}
+OK     Teil 15: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 16: Namen, Ecke gelöscht, Baumgröße (Desktop) ---
+OK     N12 Desktop: Name tippen, Enter (gespeichert, das Feld bleibt zum Weitertippen), dann Esc – die Bearbeitung ist beendet wie mit „Fertig“  -> {"n12a":{"fokus":"ed-name","name":"Hochbeet"},"n12b":{"ausgewaehlt":false,"zeile":false,"name":"Hochbeet","hinweis":"Wähle oben ein Objekt zum Zeichnen – oder tippe ein vorhandenes an, um es zu bearbeiten."}}
+OK     N12 … Esc gleich nach dem Tippen (ohne Enter) beendet die Bearbeitung ebenso – und der Name ist gespeichert  -> {"ausgewaehlt":false,"name":"Hochbeet Ost"}
+OK     N13 Ein langer Name mit Emojis steht gekürzt auf Etikett und Pille – nach ganzen Zeichen, kein halbes Emoji („�“); gespeichert ist er ganz  -> 🍓🍓🍓🍓🍓🍓🍓🍓🍓🍓🍓 Erdbeer… · 48 m² | 🍓🍓🍓🍓🍓🍓🍓🍓🍓🍓🍓 Erdbeer… · 48 m²
+OK     E11 Ecke gelöscht, dann die Fläche verschoben: Der Hinweis „Ecke gelöscht …“ und der ausgegraute Knopf verschwinden – Entf löscht danach wie gewohnt das ausgewählte Objekt  -> {"e11a":{"hinweis":"Ecke gelöscht – „Rückgängig“ holt sie zurück. Eine Fläche braucht mindestens drei Ecken.","knopf":{"da":true,"an":false},"ecken":3},"e11b":{"hinweis":"Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab. Am Pfeil drehen, an den kleinen Punkten neue Ecken herausziehen.","knopf":{"da":false,"an":false}},"terrasseNochDa":false}
+OK     B10 Baum vergrößert, „Fertig“, dann „Rückgängig“ (der Baum ist dabei nicht ausgewählt): Er ist wieder klein – und der nächste Baum auch  -> vergrößert 4.96 m, nach „Rückgängig“ 3.00 m, nächster Baum 3.00 m
+OK     B11 Ein alter, großer Baum bekommt einen Namen, „Rückgängig“ nimmt ihn zurück – der nächste Baum wird so groß wie der zuletzt gesetzte, nicht wie der große  -> groß 5.95 m, zuletzt gesetzt 4.39 m, neuer Baum 4.39 m, Name „“
+OK     Teil 16: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 17: Späte Antwort des Katasters beim Zeichnen (Desktop) ---
+OK     V1 „Automatisch erfassen“, dann gleich eine Terrasse angefangen (2 Ecken), während die Antwort noch unterwegs ist: Sie bringt die Garage mit ihrer Herkunft und dem Etikett „Garage · 80 m²“ (das Bauteil in ihr nicht, und keinen Rasen) – das Werkzeug bleibt, samt der beiden Ecken  -> {"v1":{"hinweis":"2 Punkt(e) – weiter tippen oder „Fläche fertig“.","objekte":0},"v1b":{"typen":"garage","hinweis":"1 Gebäude aus dem Kataster übernommen: Garage. Der Rest ist noch offen – für Rasen „Rasen“ wählen.","herkunft":[{"quelle":"kataster","stand":"2024-10-15","kennung":"DENWTEST0000GARAGE","art":"Gebäude zum Parken"}],"etikett":"Garage · 80 m²","chip":"terrasse","punktZurueck":true,"abbrechen":true}}
+OK     V2 … weitergezeichnet: Die dritte Ecke zählt, „Fläche fertig“ legt die Terrasse an (3 Ecken); die Garage bleibt, die Bilanz zählt sie als bebaut (80 m²)  -> 3 Punkt(e) – weiter tippen oder „Fläche fertig“. | garage, terrasse | {"bebaut":80,"befestigt":21,"offen":1099}
+OK     V3 „Rückgängig“ öffnet erst die Terrasse wieder (sie ist aus dem Plan, ihre Ecken sind offen); nach „Abbrechen“ nimmt es die automatische Erfassung zurück – danach ist der Plan leer und „Automatisch erfassen“ wieder da  -> {"v3a":{"typen":"garage","hinweis":"Wieder offen – weiter tippen. Für eine Ecke nah an der ersten hineinzoomen.","chip":"terrasse"},"v3b":{"objekte":0,"auto":true}}
+OK     Teil 17: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 18: Baumreihe, Fingerbewegungen, Dreh-Griff, Bilanz (Handy) ---
+OK     Z8 Handy: Eine Ecke einen halben Meter neben der vorigen (gut 4 Bildpunkte) zählt nicht – die Leiste sagt warum und was hilft (vorher hineinzoomen)  -> Zu nah an der letzten Ecke – für so kleine Formen vorher hineinzoomen. (4.0 Bildpunkte)
+OK     B12 Handy: Eine Baumreihe im Abstand von 2 m, zügig getippt (alle 250 ms) – jeder Tipp setzt einen Baum  -> 6 von 6 (Abstand 15.9 Bildpunkte)
+OK     B13 Handy: Den Rand-Griff oder das Etikett des eben gesetzten Baums ein kleines Stück (8 Bildpunkte) mit dem Finger gezogen – das setzt keinen weiteren Baum  -> Bäume 7 -> 7 (Rand-Griff) -> 7 (Etikett)
+OK     R8 Handy: Große Terrasse, eine Ecke angetippt (die Leiste wird höher) – ein kleiner Zug am Dreh-Griff (12 Bildpunkte) dreht sie nur wenig (1–20°)  -> 4.4° (Dreh-Griff bei 195|362)
+OK     R8 Handy: Große Terrasse, eine Ecke gelöscht (die Leiste wird höher) – ein kleiner Zug am Dreh-Griff (12 Bildpunkte) dreht sie nur wenig (1–20°)  -> 5.1° (Dreh-Griff bei 195|352)
+OK     H8 Handy: Eine Fläche ist ausgewählt, ihr Dreh-Griff steht über ihr; dann die Flächenbilanz aufgeklappt (sie läge über dem Griff) – der Dreh-Griff weicht unter die Fläche aus und liegt frei  -> {"drehVor":{"x":195,"y":126},"drehNach":{"x":195,"y":309},"bilanzAuf":{"l":12,"o":16,"r":378,"u":228,"b":366,"h":212},"verdeckt":[]}
+OK     R9 Handy: … ein kleiner Zug (12 Bildpunkte) an diesem Dreh-Griff dreht die Fläche nur wenig (1–20°)  -> 7.5°
+OK     Teil 18: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 19: Tablet mit Tastatur ---
+OK     G1 Tablet mit Tastatur (grober Zeiger): Name, Enter (die Bildschirmtastatur geht zu, das Feld wird verlassen), dann Rücktaste und Entf – das Beet bleibt, ausgewählt und mit seinem Namen  -> {"grob":true,"nachEnter":{"fokus":"BODY","name":"Rosen"},"g1":{"objekte":1,"ausgewaehlt":true}}
+OK     G1 … nach dem nächsten Tipp (hier auf das Etikett) löscht Entf wieder das ausgewählte Beet  -> 0 Objekt(e)
+OK     Teil 19: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 20: Griffe am Südrand frei (Desktop 1280 × 800) ---
+OK     A1 Desktop 1280 × 800: Ein Beet in der Südost-Ecke ist ausgewählt – alle seine Griffe (4 Ecken, 4 Zwischenpunkte, Etikett, Dreh-Griff) liegen frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> 10 Griffe, alle frei
+OK     A1 Desktop 1280 × 800: Ein Beet im Osten des Südrands ist ausgewählt – alle seine Griffe (4 Ecken, 4 Zwischenpunkte, Etikett, Dreh-Griff) liegen frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> 10 Griffe, alle frei
+OK     Teil 20: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 21: Griffe am Südrand frei (Desktop 1366 × 768) ---
+OK     A2 Desktop 1366 × 768: Ein Beet in der Südost-Ecke ist ausgewählt – alle seine Griffe (4 Ecken, 4 Zwischenpunkte, Etikett, Dreh-Griff) liegen frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> 10 Griffe, alle frei
+OK     A2 Desktop 1366 × 768: Ein Beet im Osten des Südrands ist ausgewählt – alle seine Griffe (4 Ecken, 4 Zwischenpunkte, Etikett, Dreh-Griff) liegen frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> 10 Griffe, alle frei
+OK     Teil 21: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 22: Griffe am Südrand frei (Desktop 1280 × 720) ---
+OK     A3 Desktop 1280 × 720: Ein Beet in der Südost-Ecke ist ausgewählt – alle seine Griffe (4 Ecken, 4 Zwischenpunkte, Etikett, Dreh-Griff) liegen frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> 10 Griffe, alle frei
+OK     A3 Desktop 1280 × 720: Ein Beet im Osten des Südrands ist ausgewählt – alle seine Griffe (4 Ecken, 4 Zwischenpunkte, Etikett, Dreh-Griff) liegen frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> 10 Griffe, alle frei
+OK     Teil 22: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 23: Griffe am Südrand frei (Handy hochkant, quadratisches Grundstück) ---
+OK     A4 Handy hochkant, quadratisches Grundstück: Ein Beet in der Südost-Ecke ist ausgewählt – alle seine Griffe (4 Ecken, 4 Zwischenpunkte, Etikett, Dreh-Griff) liegen frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> 10 Griffe, alle frei
+OK     A4 Handy hochkant, quadratisches Grundstück: Ein Beet im Osten des Südrands ist ausgewählt – alle seine Griffe (4 Ecken, 4 Zwischenpunkte, Etikett, Dreh-Griff) liegen frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> 10 Griffe, alle frei
+OK     Teil 23: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 24: Doppelklick auf Griffe, Emoji-Namen, Rückgängig doppelt (Desktop) ---
+OK     Q7 Doppelklick auf den Rand-Griff eines ausgewählten Baums: Die Karte zoomt nicht – der Baum bleibt ausgewählt und so groß, wie er war, kein zweiter Baum  -> {"baeume":1,"ausgewaehlt":true,"radius":3,"massstab":14.1} (vorher 14.10 px/m, Radius 3.00 m)
+OK     Q8 Doppelklick auf eine Ecke: Sie ist ausgewählt („Ecke löschen“ ist da) – der zweite Klick hebt die Wahl nicht gleich wieder auf, und die Karte zoomt nicht  -> [false,true,false,false] · Maßstab 14.10 -> 14.10 px/m
+OK     Q9 Doppelklick auf das Etikett (zugleich der Griff zum Verschieben): Die Karte zoomt nicht – das Beet bleibt ausgewählt und unverändert  -> {"ausgewaehlt":true,"unveraendert":true,"massstab":14.1} (vorher 14.10 px/m)
+OK     Q9 Doppelklick auf einen der kleinen Punkte zwischen den Ecken: Die Karte zoomt nicht – das Beet bleibt ausgewählt und unverändert  -> {"ausgewaehlt":true,"unveraendert":true,"massstab":14.1} (vorher 14.10 px/m)
+OK     Q9 Doppelklick auf den Dreh-Griff: Die Karte zoomt nicht – das Beet bleibt ausgewählt und unverändert  -> {"ausgewaehlt":true,"unveraendert":true,"massstab":14.1} (vorher 14.10 px/m)
+OK     N14 Lange Namen mit Flaggen (🇩🇪), einer Familie aus mehreren Teilen (👨‍👩‍👧‍👦) und Hautfarben (👍🏽): Pille und Etikett kürzen nach ganzen Zeichen – keine Flagge, Familie oder Hautfarbe wird zerschnitten; gespeichert ist der Name ganz  -> Grüße aus 🇩🇪🇳🇱🇫🇷🇮🇹🇪🇸 Fah… · 70 m² | Familie Sommer 👨‍👩‍👧‍👦 gr… · 70 m² | Daumen hoch 👍🏽👍🏽👍🏽👍🏽 fü… · 70 m² | Etikett: Daumen hoch 👍🏽👍🏽👍🏽👍🏽 fü… · 70 m²
+OK     Q10 Desktop: Ein Weg ist eben gezeichnet (die Leiste ist hoch), dann ein Doppelklick auf „Rückgängig“ – die Leiste wird niedriger, der Knopf bleibt aber stehen: Beide Klicks zählen (Weg und Terrasse sind zurückgenommen), die Karte zoomt nicht  -> {"vorher":2,"objekte":2,"leisteOben":[536,603],"knopfOben":[484,484],"massstab":["14.10","14.10"]}
+OK     Q10 … kurz danach stehen die runden Knöpfe wieder direkt über der Leiste  -> {"leiste":{"l":260,"o":603,"r":1020,"u":782,"b":760,"h":179},"knopf":{"l":924,"o":551,"r":968,"u":595,"b":44,"h":44},"verschoben":"","massstab":14.1}
+OK     Teil 24: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 25: Verrutschter Finger, erste Ecke, Doppeltipp, Pfeile (Handy) ---
+OK     H9 Handy: Eine Ecke angetippt, der Finger ist dabei 5 Bildpunkte verrutscht – die Ecke ist ausgewählt („Ecke löschen“ erscheint) und bleibt, wo sie war  -> {"gewaehlt":[false,false,true,false],"eckeLoeschen":true,"unveraendert":true}
+OK     H11 Handy: Doppeltipp auf eine andere Ecke – sie ist ausgewählt (der zweite Tipp hebt die Wahl nicht gleich wieder auf), die Karte zoomt nicht  -> [true,false,false,false] · Maßstab 7.95 -> 7.95 px/m
+OK     H10 Handy: Bäume setzen – ein Tipp auf den Rand-Griff des eben gesetzten Baums, der Finger verrutscht dabei 5 Bildpunkte: Er setzt den nächsten Baum, der erste bleibt so groß  -> 2 Bäume, Radius 3.00 -> 3.00 m
+OK     H13 Handy: Bäume setzen – zwei schnelle Tipps 10 Bildpunkte auseinander gelten als Doppeltipp: ein Baum; die Leiste sagt, dass es bei einem bleibt und was hilft (langsamer tippen)  -> {"neu":1,"hinweis":"Doppeltipp – es bleibt bei einem Baum. Für eine dichte Reihe etwas langsamer tippen."}
+OK     H13 … ein Tipp an dieselbe Stelle etwas später setzt dort den nächsten Baum – der Hinweis ist wieder der übliche  -> {"neu":2,"hinweis":"Weitere Stellen antippen setzt weitere Bäume (gleich groß). „Fertig“ beendet das Setzen."}
+OK     H13 … ein Doppeltipp auf (fast) dieselbe Stelle setzt einen Baum, ganz ohne Hinweis – da steht ja der Baum  -> {"neu":3,"hinweis":"Weitere Stellen antippen setzt weitere Bäume (gleich groß). „Fertig“ beendet das Setzen."}
+OK     H12 Handy: Fläche frei gezeichnet (3 Ecken), dann ein Tipp 10 Bildpunkte neben die erste Ecke – er schließt die Fläche wie „Fläche fertig“: ein Dreieck, ausgewählt  -> {"neu":1,"ecken":3,"ausgewaehlt":true}
+OK     H12 … ein Tipp 16 Bildpunkte neben die erste Ecke ist dagegen eine weitere Ecke (4 Punkte, noch keine Fläche)  -> {"hinweis":"4 Punkt(e) – weiter tippen oder „Fläche fertig“.","neu":0}
+OK     H15 Handy: Ein schmaler Weg (1 m × 27 m) frei gezeichnet – der Tipp auf die vierte Ecke, nur gut 8 Bildpunkte neben der ersten, setzt eine Ecke und schließt den Weg nicht  -> {"hinweis":"4 Punkt(e) – weiter tippen oder „Fläche fertig“.","neu":0,"abstandPx":8}
+OK     H15 … ein Tipp genau auf die erste Ecke schließt ihn: ein Weg mit 4 Ecken (rund 27 m²), ausgewählt  -> {"neu":1,"ecken":4,"qm":26.9,"ausgewaehlt":true}
+OK     H14 Handy: Zwei schnelle Tipps (150 ms) auf den Pfeil am rechten Rand der Typen – die Reihe blättert zweimal ein gutes Stück weiter, kein Typ wird gewählt  -> nach zwei Tipps 458 Bildpunkte weiter (einer: 239), Typ: null
+OK     H14 … kurz vor dem Ende der Reihe: Der erste Tipp blättert bis ans Ende (der Pfeil verschwindet) – ein zweiter Tipp gleich danach wählt nicht den Typ, der darunter zum Vorschein kam; ein Tipp nach einer Pause wählt ihn  -> {"pfeilVorher":true,"pfeilWeg":true,"ms":99,"typ":null,"danach":"zaun"}
+OK     Teil 25: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 26: „Rückgängig“ zweimal schnell getippt (iPhone SE) ---
+OK     Q11 iPhone SE: Drei Bäume gesetzt, „Fertig“, dann zweimal schnell auf „Rückgängig“ – die Leiste ändert dabei ihre Höhe, der Knopf bleibt aber stehen: Beide Tipps zählen (3 → 1 Baum), die Karte zoomt nicht  -> {"baeume":1,"leisteOben":[380,414],"knopfOben":[328,328],"massstab":["5.50","5.50"]}
+OK     Q11 … kurz danach stehen die runden Knöpfe wieder direkt über der Leiste  -> {"leiste":{"l":12,"o":414,"r":308,"u":550,"b":296,"h":136},"knopf":{"l":212,"o":362,"r":256,"u":406,"b":44,"h":44},"verschoben":"","massstab":5.5}
+OK     Q11 iPhone SE: Ein Beet gezeichnet (die Leiste ist hoch), dann zweimal schnell auf „Rückgängig“ – Beet und letzter Baum sind zurückgenommen, der Knopf ist stehen geblieben  -> {"objekte":0,"leisteOben":[330,368],"knopfOben":[278,278]}
+OK     Q11 … gleich danach „Schließen“ und den Garten wieder geöffnet: Die runden Knöpfe stehen an ihrem Platz direkt über der Leiste  -> {"nachSchliessen":"","leiste2":{"l":12,"o":334,"r":308,"u":550,"b":296,"h":216},"knopf2":{"l":212,"o":282,"r":256,"u":326,"b":44,"h":44}}
+OK     Teil 26: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 27: Schmales Grundstück (iPhone 13) ---
+OK     A5 iPhone 13: Ein schmales, tiefes Grundstück (7 m × 30 m) ist groß zu sehen – mindestens 9,2 Bildpunkte je Meter (früher 8,1): Es liegt links neben den runden Knöpfen und darf bis an die Leiste reichen  -> 9.33 Bildpunkte je Meter
+OK     A5 iPhone 13: Rasen zeichnen (noch ohne Rest-Rasen) – vor der ersten Ecke, mit Ecken, nach einem zu nahen Tipp und als Rechteck mit dem langen Hinweis: Die Leiste reicht nie bis an den Südzaun (mindestens 20 Bildpunkte darunter)  -> {"ohneEcke":48,"dreiEcken":48,"zuNah":31,"vierEcken":48,"rechteck":60}
+OK     A5 iPhone 13: … Tipps einen halben Meter über dem Südzaun setzen Ecken; „Restfläche als Rasen“ steht nur vor der ersten Ecke da (danach verwürfe er die gesetzten Ecken)  -> {"rest":[true,false],"hinweise":["3 Punkt(e) – weiter tippen oder „Fläche fertig“.","Zu nah an der letzten Ecke – für so kleine Formen vorher hineinzoomen.","4 Punkt(e) – weiter tippen oder „Fläche fertig“.","Für ein Rechteck die schräg gegenüberliegende Ecke antippen – für sehr schmale Flächen vorher hineinzoomen."]}
+OK     A5 iPhone 13: Ein Beet am Südrand ist ausgewählt, dann eine Ecke angetippt, dann gelöscht – alle Griffe liegen jedes Mal frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> ausgewählt: 10 Griffe, alle frei | Ecke angetippt: 10 Griffe, alle frei | Ecke gelöscht: 8 Griffe, alle frei
+OK     A5 iPhone 13: … auch seine Seitenlängen (außen neben den Seiten) und die des Grundstücks liegen jedes Mal frei – lesbar, nicht unter der Leiste oder den runden Knöpfen  -> ausgewählt: alle frei | Ecke angetippt: alle frei | Ecke gelöscht: alle frei
+OK     A5 iPhone 13: Das Beet am Südrand heißt „Kräuterbeet am Zaun Süd“, eine Ecke ist angetippt – sein breites Etikett liegt ganz im Bild und nicht unter „Rückgängig“ (am kleinsten Handy höchstens mit seinem Ende): Es lässt sich anfassen, wo Schrift steht, steht auf der Höhe des Beets und auf ihm; die übrigen Griffe liegen frei  -> „Kräuterbeet am Zaun… · 18 m²“ bei 65–277 × 353 · Beet 166–226 × 340–366
+OK     A5 iPhone 13: … am Etikett gezogen, wandert das Beet genau so weit wie der Finger – 3 m nach Norden, nicht zur Seite  -> -0.02 m nach Osten, 3.03 m nach Norden
+OK     A5 iPhone 13: Ein Baum „Walnussbaum vom Nachbarn“ – sein Etikett liegt ganz im Bild; am Etikett hinunter bis auf die Höhe der runden Knöpfe gezogen, liegt es auch danach ganz im Bild und nicht unter „Rückgängig“ (am kleinsten Handy höchstens mit seinem Ende): Es lässt sich anfassen, steht auf der Höhe des Baums und auf ihm  -> Baum 3.5|15.0 -> 3.3|-4.7 m (im Bild 194|413) · „Walnussbaum vom Nac… · ⌀ 3 m“ bei 52–278 × 413 · vorher bei 82–308 (Bild 390 breit)
+OK     A5 iPhone 13: … noch einmal am Etikett gezogen, wandert der Baum genau so weit wie der Finger – 5 m nach Norden, nicht zur Seite  -> 0.05 m nach Osten, 5.05 m nach Norden
+OK     Teil 27: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 28: Schmales Grundstück (Desktop 1280 × 800) ---
+OK     A6 Desktop 1280 × 800: Ein schmales, tiefes Grundstück (7 m × 30 m) ist groß zu sehen – mindestens 15,2 Bildpunkte je Meter (früher 14,3): Es liegt links neben den runden Knöpfen und darf bis an die Leiste reichen  -> 15.53 Bildpunkte je Meter
+OK     A6 Desktop 1280 × 800: Rasen zeichnen (noch ohne Rest-Rasen) – vor der ersten Ecke, mit Ecken, nach einem zu nahen Tipp und als Rechteck mit dem langen Hinweis: Die Leiste reicht nie bis an den Südzaun (mindestens 20 Bildpunkte darunter)  -> {"ohneEcke":49,"dreiEcken":49,"zuNah":49,"vierEcken":49,"rechteck":49}
+OK     A6 Desktop 1280 × 800: … Tipps einen halben Meter über dem Südzaun setzen Ecken; „Restfläche als Rasen“ steht nur vor der ersten Ecke da (danach verwürfe er die gesetzten Ecken)  -> {"rest":[true,false],"hinweise":["3 Punkt(e) – weiter tippen oder „Fläche fertig“.","Zu nah an der letzten Ecke – für so kleine Formen vorher hineinzoomen.","4 Punkt(e) – weiter tippen oder „Fläche fertig“.","Für ein Rechteck die schräg gegenüberliegende Ecke antippen – für sehr schmale Flächen vorher hineinzoomen."]}
+OK     A6 Desktop 1280 × 800: Ein Beet am Südrand ist ausgewählt, dann eine Ecke angetippt, dann gelöscht – alle Griffe liegen jedes Mal frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> ausgewählt: 10 Griffe, alle frei | Ecke angetippt: 10 Griffe, alle frei | Ecke gelöscht: 8 Griffe, alle frei
+OK     A6 Desktop 1280 × 800: … auch seine Seitenlängen (außen neben den Seiten) und die des Grundstücks liegen jedes Mal frei – lesbar, nicht unter der Leiste oder den runden Knöpfen  -> ausgewählt: alle frei | Ecke angetippt: alle frei | Ecke gelöscht: alle frei
+OK     A6 Desktop 1280 × 800: Das Beet am Südrand heißt „Kräuterbeet am Zaun Süd“, eine Ecke ist angetippt – sein breites Etikett liegt ganz im Bild und nicht unter „Rückgängig“ (am kleinsten Handy höchstens mit seinem Ende): Es lässt sich anfassen, wo Schrift steht, steht auf der Höhe des Beets und auf ihm; die übrigen Griffe liegen frei  -> „Kräuterbeet am Zaun… · 18 m²“ bei 696–908 × 481 · Beet 753–851 × 459–503
+OK     A6 Desktop 1280 × 800: … am Etikett gezogen, wandert das Beet genau so weit wie der Finger – 3 m nach Norden, nicht zur Seite  -> 0.03 m nach Osten, 3.02 m nach Norden
+OK     A6 Desktop 1280 × 800: Ein Baum „Walnussbaum vom Nachbarn“ – sein Etikett liegt ganz im Bild; am Etikett hinunter bis auf die Höhe der runden Knöpfe gezogen, liegt es auch danach ganz im Bild und nicht unter „Rückgängig“ (am kleinsten Handy höchstens mit seinem Ende): Es lässt sich anfassen, steht auf der Höhe des Baums und auf ihm  -> Baum 3.5|15.0 -> 3.3|-1.0 m (im Bild 801|523) · „Walnussbaum vom Nac… · ⌀ 3 m“ bei 688–914 × 523 · vorher bei 688–914 (Bild 1280 breit)
+OK     A6 Desktop 1280 × 800: … noch einmal am Etikett gezogen, wandert der Baum genau so weit wie der Finger – 5 m nach Norden, nicht zur Seite  -> 0.05 m nach Osten, 5.01 m nach Norden
+OK     Teil 28: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 29: Schmales Grundstück (iPhone SE) ---
+OK     A7 iPhone SE: Ein schmales, tiefes Grundstück (7 m × 30 m) ist groß zu sehen – mindestens 5,5 Bildpunkte je Meter (früher 5,5): Es liegt links neben den runden Knöpfen und darf bis an die Leiste reichen  -> 5.53 Bildpunkte je Meter
+OK     A7 iPhone SE: Rasen zeichnen (noch ohne Rest-Rasen) – vor der ersten Ecke, mit Ecken, nach einem zu nahen Tipp und als Rechteck mit dem langen Hinweis: Die Leiste reicht nie bis an den Südzaun (mindestens 20 Bildpunkte darunter)  -> {"ohneEcke":20,"dreiEcken":49,"zuNah":49,"vierEcken":49,"rechteck":78}
+OK     A7 iPhone SE: … Tipps einen halben Meter über dem Südzaun setzen Ecken; „Restfläche als Rasen“ steht nur vor der ersten Ecke da (danach verwürfe er die gesetzten Ecken)  -> {"rest":[true,false],"hinweise":["3 Punkt(e) – weiter tippen oder „Fläche fertig“.","Zu nah an der letzten Ecke – für so kleine Formen vorher hineinzoomen.","4 Punkt(e) – weiter tippen oder „Fläche fertig“.","Für ein Rechteck die schräg gegenüberliegende Ecke antippen – für sehr schmale Flächen vorher hineinzoomen."]}
+OK     A7 iPhone SE: Ein Beet am Südrand ist ausgewählt, dann eine Ecke angetippt, dann gelöscht – alle Griffe liegen jedes Mal frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> ausgewählt: 10 Griffe, alle frei | Ecke angetippt: 10 Griffe, alle frei | Ecke gelöscht: 8 Griffe, alle frei
+OK     A7 iPhone SE: … auch seine Seitenlängen (außen neben den Seiten) und die des Grundstücks liegen jedes Mal frei – lesbar, nicht unter der Leiste oder den runden Knöpfen  -> ausgewählt: alle frei | Ecke angetippt: alle frei | Ecke gelöscht: alle frei
+OK     A7 iPhone SE: Das Beet am Südrand heißt „Kräuterbeet am Zaun Süd“, eine Ecke ist angetippt – sein breites Etikett liegt ganz im Bild und nicht unter „Rückgängig“ (am kleinsten Handy höchstens mit seinem Ende): Es lässt sich anfassen, wo Schrift steht, steht auf der Höhe des Beets und auf ihm; die übrigen Griffe liegen frei  -> „Kräuterbeet am Zaun… · 17 m²“ bei 4–216 × 246 · Beet 79–113 × 238–253
+OK     A7 iPhone SE: … am Etikett gezogen, wandert das Beet genau so weit wie der Finger – 3 m nach Norden, nicht zur Seite  -> 0.03 m nach Osten, 2.84 m nach Norden
+OK     A7 iPhone SE: Ein Baum „Walnussbaum vom Nachbarn“ – sein Etikett liegt ganz im Bild; am Etikett hinunter bis auf die Höhe der runden Knöpfe gezogen, liegt es auch danach ganz im Bild und nicht unter „Rückgängig“ (am kleinsten Handy höchstens mit seinem Ende): Es lässt sich anfassen, steht auf der Höhe des Baums und auf ihm  -> Baum 3.5|15.0 -> 3.2|-11.1 m (im Bild 95|316) · „Walnussbaum vom Nac… · ⌀ 3 m“ bei 4–230 × 317 – die letzten 18 Bildpunkte unter: 212|317: ed-zurueck, 218|317: ed-zurueck · vorher bei 4–230 (Bild 320 breit)
+OK     A7 iPhone SE: … noch einmal am Etikett gezogen, wandert der Baum genau so weit wie der Finger – 5 m nach Norden, nicht zur Seite  -> 0.05 m nach Osten, 4.88 m nach Norden
+OK     Teil 29: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 30: Nach „Rückgängig“ gleich woanders getippt (Handy) ---
+OK     C1 Handy: Eine Terrasse gezeichnet, dann „Rückgängig“ – die Terrasse ist weg, die Leiste niedriger, die runden Knöpfe bleiben dabei stehen  -> {"knopfHoch":{"l":334,"o":374,"r":378,"u":418,"b":44,"h":44},"gehalten":{"knopf":{"l":334,"o":374,"r":378,"u":418,"b":44,"h":44},"verschoben":"translateY(-84px)","objekte":1}}
+OK     C1 … gleich danach das Beet angetippt: Es ist ausgewählt, und die Knöpfe stehen wieder direkt über der (wieder hohen) Leiste – nicht ein Stück darüber, mitten über der Karte  -> {"ok":true,"knopf":{"l":334,"o":374,"r":378,"u":418,"b":44,"h":44},"leisteOben":426,"verschoben":"","pille":"176 m²"}
+OK     C2 … ein Tipp dorthin, wo die Knöpfe sonst jetzt schwebten (aufs Beet), gilt dem Beet – „Wiederholen“ holt die Terrasse nicht zurück  -> {"objekte":1,"verlauf":"aus/an","pille":"176 m²","ortInMetern":[40.1,1.9]}
+OK     C3 … ebenso, wenn gleich nach „Rückgängig“ ein Typ gewählt wird: Die Knöpfe stehen wieder direkt über der Leiste  -> {"ok":true,"knopf":{"l":334,"o":411,"r":378,"u":455,"b":44,"h":44},"leisteOben":463,"verschoben":"","gehalten":"translateY(-84px)","typ":"beet"}
+OK     C4 … und wenn das Handy gleich nach „Rückgängig“ gedreht wird: Die Knöpfe stehen gleich danach direkt über der Leiste  -> {"ok":true,"knopf":{"l":694,"o":136,"r":738,"u":180,"b":44,"h":44},"leisteOben":188,"verschoben":"","gehalten":"translateY(-84px)"}
+OK     Teil 30: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 31: Seitenlängen am Rand eines schmalen Grundstücks (Desktop 1280 × 800) ---
+OK     A8 Desktop 1280 × 800: Ein Beet (6 m × 3 m) in der Südost-Ecke eines 12 m breiten Grundstücks ist ausgewählt, dann eine Ecke angetippt, dann gelöscht – seine Seitenlängen (und die des Grundstücks) liegen jedes Mal frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> {"d1":{"verdeckt":[],"seiten":8,"ausgewaehlt":true},"d2":{"verdeckt":[],"eckeLoeschen":true},"d3":{"verdeckt":[],"hinweis":"Ecke gelöscht – „Rückgängig“ holt sie zurück. Eine Fläche braucht mindestens drei Ecken."}}
+OK     Teil 31: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 32: Seitenlängen am Rand eines schmalen Grundstücks (iPhone 13) ---
+OK     A9 iPhone 13: Ein Beet (6 m × 3 m) in der Südost-Ecke eines 12 m breiten Grundstücks ist ausgewählt, dann eine Ecke angetippt, dann gelöscht – seine Seitenlängen (und die des Grundstücks) liegen jedes Mal frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> {"d1":{"verdeckt":[],"seiten":8,"ausgewaehlt":true},"d2":{"verdeckt":[],"eckeLoeschen":true},"d3":{"verdeckt":[],"hinweis":"Ecke gelöscht – „Rückgängig“ holt sie zurück. Eine Fläche braucht mindestens drei Ecken."}}
+OK     Teil 32: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 33: Seitenlängen am Rand eines schmalen Grundstücks (Pixel 5) ---
+OK     A10 Pixel 5: Ein Beet (6 m × 3 m) in der Südost-Ecke eines 12 m breiten Grundstücks ist ausgewählt, dann eine Ecke angetippt, dann gelöscht – seine Seitenlängen (und die des Grundstücks) liegen jedes Mal frei, nicht unter der Leiste oder „Rückgängig“/„Wiederholen“  -> {"d1":{"verdeckt":[],"seiten":8,"ausgewaehlt":true},"d2":{"verdeckt":[],"eckeLoeschen":true},"d3":{"verdeckt":[],"hinweis":"Ecke gelöscht – „Rückgängig“ holt sie zurück. Eine Fläche braucht mindestens drei Ecken."}}
+OK     Teil 33: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 34: Tipp, während die runden Knöpfe an ihren Platz gleiten (Handy) ---
+OK     C5 Handy: Eine Terrasse gezeichnet, dann „Rückgängig“ – die Leiste wird niedriger, die runden Knöpfe bleiben einen Moment weiter oben stehen. Ein Tipp (der Finger liegt 0,15 s auf) aufs Hochbeet genau dort, wohin „Wiederholen“ gleich gleitet, wählt das Hochbeet – „Wiederholen“ holt die Terrasse nicht zurück  -> {"versatz":-84,"dort":"canvas","ortInMetern":[33,5.9],"objekte":"beet","pille":"Hochbeet · 336 m²","hinweis":"Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab. Am Pfeil drehen, an den kleinen Punkten neue Ecken herausziehen."}
+OK     C6 Handy: Rasen frei zeichnen – die erste Ecke, dann „Rückgängig“: Die Leiste wird höher („Restfläche als Rasen“ ist wieder da), die runden Knöpfe bleiben einen Moment tiefer stehen. Ein Tipp (0,15 s) auf die Karte dort, wohin „Rückgängig“ gleich gleitet, setzt die erste Ecke – er nimmt nicht noch etwas zurück  -> {"versatz":46,"dort":"canvas","objekte":2,"vorher":2,"hinweis":"1 Punkt(e) – weiter tippen oder „Fläche fertig“."}
+OK     Teil 34: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 35: Pille nach „Rückgängig“ gedrückt halten, dann ziehen (Handy) ---
+OK     C7 Handy: Nach „Rückgängig“ (die runden Knöpfe stehen noch fest, die Pille weicht ihnen aus) die Pille gedrückt, 0,35 s gehalten, dann gezogen: Die Pille bleibt unter dem ruhenden Finger, und das Beet wandert genau so weit wie der Finger  -> {"gehalten":"translateY(-34px)","pille":[208,379],"pilleNachDemHalten":[208,379],"ist":[-9.97,7.58],"soll":[-10,7.63]}
+OK     Teil 35: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 36: Klick, während die runden Knöpfe an ihren Platz gleiten (Desktop) ---
+OK     C8 Desktop: Eine Terrasse gezeichnet, dann „Rückgängig“ – ein Klick (Taste 0,15 s gedrückt) aufs Hochbeet genau dort, wohin „Wiederholen“ gleich gleitet, wählt das Hochbeet; er geht nicht verloren und holt die Terrasse nicht zurück  -> {"versatz":-67,"ortInMetern":[33.1,8],"objekte":"beet","pille":"Hochbeet · 336 m²","hinweis":"Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab. Am Pfeil drehen, an den kleinen Punkten neue Ecken herausziehen."}
+OK     Teil 36: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 37: Erste Ecke bei Flächen mit kurzen Seiten (Handy) ---
+OK     H16 Handy: Eine L-förmige Terrasse (Absatz 1,5 m) frei gezeichnet – ein Tipp 10 Bildpunkte neben die erste Ecke schließt sie: 6 Ecken, rund 93 m², ausgewählt  -> {"neu":1,"ecken":6,"qm":93.2,"ausgewaehlt":true,"hinweis":""}
+OK     H17 … ebenso ein Haus mit einem Versatz von 1 m: 6 Ecken, rund 145 m²  -> {"neu":1,"ecken":6,"qm":144.1,"ausgewaehlt":true,"hinweis":""}
+OK     H18 … und ein kleines Beet (3 m × 2 m): Ein Tipp 8 Bildpunkte neben die erste Ecke schließt es – 4 Ecken, rund 6 m²  -> {"neu":1,"ecken":4,"qm":6,"ausgewaehlt":true,"hinweis":""}
+OK     Teil 37: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 38: Schmaler Weg am kleinsten Handy (iPhone SE) ---
+OK     H19 iPhone SE: Ein schmaler Weg frei gezeichnet, der vierte Tipp liegt 5 Bildpunkte neben der ersten Ecke – er schließt nicht still ein Dreieck, die Leiste sagt, was hilft („Fläche fertig“ oder hineinzoomen)  -> {"hinweis":"Zu nah an der ersten Ecke – zum Schließen „Fläche fertig“, sonst hineinzoomen.","neu":0}
+OK     H19 … ein Tipp 7 Bildpunkte neben der ersten Ecke setzt die vierte Ecke, ein Tipp genau auf die erste Ecke schließt den Weg: 4 Ecken  -> {"h19b":{"hinweis":"4 Punkt(e) – weiter tippen oder „Fläche fertig“.","neu":0},"h19c":{"neu":1,"ecken":4}}
+OK     H20 iPhone SE: … ebenso, wenn die Abstände genau 6 Bildpunkte sind: kein Weg mit 3 Ecken  -> {"hinweis":"3 Punkt(e) – weiter tippen oder „Fläche fertig“.","neu":0}
+OK     Teil 38: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 39: Erste Ecke, wenn noch eine Ecke fehlt (Handy) ---
+OK     H21 Handy: Ein schmaler Weg in L-Form (1,25 m breit), an einem Ende begonnen – der Tipp auf seine letzte Ecke, 8 Bildpunkte neben der ersten, setzt sie (6 Punkte); der Weg wird nicht still ohne sie angelegt …  -> {"neu":0,"ecken":0,"qm":0,"hinweis":"6 Punkt(e) – weiter tippen oder „Fläche fertig“."}
+OK     H21 … ein Tipp genau auf die erste Ecke schließt ihn: 6 Ecken, rund 24,5 m²  -> {"neu":1,"ecken":6,"qm":23.4,"hinweis":""}
+OK     H21 … ebenso ein Weg in U-Form: Der Tipp 8 Bildpunkte neben der ersten Ecke ist seine letzte Ecke (8 Punkte), ein Tipp auf die erste Ecke schließt ihn mit 8 Ecken (rund 21 m²)  -> {"h21c":{"neu":0,"ecken":0,"qm":0,"hinweis":"8 Punkt(e) – weiter tippen oder „Fläche fertig“."},"h21d":{"neu":1,"ecken":8,"qm":21.3,"hinweis":""}}
+OK     H22 Handy: Ein Eckbeet (Dreieck, 3 m × 3 m) – ein Tipp 8,5 oder 11,3 Bildpunkte neben die erste Ecke schließt es (3 Ecken, rund 4,5 m²); es kommt keine vierte Ecke dazu  -> [{"daneben":8.5,"neu":1,"ecken":3,"qm":4.5,"hinweis":""},{"daneben":11.3,"neu":1,"ecken":3,"qm":4.5,"hinweis":""}]
+OK     H23 Handy: Eine L-Terrasse, an ihrem Absatz begonnen – der Tipp auf die letzte Ecke (1,2 m neben der ersten) setzt sie (6 Punkte), statt die Terrasse ohne den Absatz zu schließen …  -> {"neu":0,"ecken":0,"qm":0,"hinweis":"6 Punkt(e) – weiter tippen oder „Fläche fertig“."}
+OK     H23 … ein Tipp auf die erste Ecke schließt sie mit 6 Ecken: rund 93,6 m²  -> {"neu":1,"ecken":6,"qm":93.7,"hinweis":""}
+OK     H24 Handy: Ein Haus mit 1 m Versatz, am Versatz begonnen – der Tipp auf die letzte Ecke (1 m neben der ersten) setzt sie (6 Punkte), ein Tipp auf die erste Ecke schließt das Haus mit 6 Ecken (rund 145 m²)  -> {"h24a":{"neu":0,"ecken":0,"qm":0,"hinweis":"6 Punkt(e) – weiter tippen oder „Fläche fertig“."},"h24b":{"neu":1,"ecken":6,"qm":144.1,"hinweis":""}}
+OK     Teil 39: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 40: Erste Ecke am kleinsten Handy (iPhone SE) ---
+OK     H25 iPhone SE: Die L-Terrasse (Absatz 1,5 m), an ihrem Absatz begonnen – der Tipp auf die letzte Ecke (gut 8 Bildpunkte neben der ersten) setzt sie; ein Tipp auf die erste Ecke schließt sie mit 6 Ecken (rund 93 m²)  -> {"h25a":{"neu":0,"ecken":0,"qm":0,"hinweis":"6 Punkt(e) – weiter tippen oder „Fläche fertig“."},"h25b":{"neu":1,"ecken":6,"qm":92.9,"hinweis":""}}
+OK     H26 iPhone SE: Ein Eckbeet (3 m × 3 m) – ein Tipp auf den gezeichneten ersten Punkt, 7 Bildpunkte neben seiner Mitte, schließt es: 3 Ecken, kein Hinweis „zu nah“  -> {"neu":1,"ecken":3,"qm":4.8,"hinweis":""}
+OK     H27 iPhone SE: Ein kleines Beet (3 m × 2 m) – die vierte Ecke, 11 Bildpunkte über der ersten, wird gesetzt (kein Dreieck); dann schließt ein Tipp 10 Bildpunkte neben die erste Ecke das Beet: 4 Ecken, rund 6 m²  -> {"h27a":{"neu":0,"ecken":0,"qm":0,"hinweis":"4 Punkt(e) – weiter tippen oder „Fläche fertig“."},"h27b":{"neu":1,"ecken":4,"qm":6.2,"hinweis":""}}
+OK     Teil 40: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 41: Runde Knöpfe nach einem Fingerzug und unter dem Finger (Handy) ---
+OK     C9 Handy: Drei Bäume gesetzt, „Rückgängig“ (die Knöpfe bleiben stehen), gleich danach die Karte verschoben – ein Tipp auf „Rückgängig“ 0,15 s nach dem Abheben nimmt den nächsten Baum zurück: 1 Baum, kein neuer Baum unter dem Knopf  -> {"versatz":-17,"baeumeVorher":3,"dortLiegt":"#ed-zurueck","baeume":1,"hinweis":"Die letzte Änderung ist zurückgenommen."}
+OK     C10 Handy: Beet frei zeichnen (4 Ecken), zweimal „Rückgängig“ (die Knöpfe bleiben stehen), dann die Karte verschoben – ein Tipp auf „Rückgängig“ 0,25 s danach nimmt die nächste Ecke zurück (1 Punkt), statt unter dem Knopf eine Ecke zu setzen  -> {"nachZweitem":"2 Punkt(e) – weiter tippen oder „Fläche fertig“.","versatz":-46,"dortLiegt":"#ed-zurueck","hinweis":"1 Punkt(e) – weiter tippen oder „Fläche fertig“."}
+OK     C12 Handy: Beet frei zeichnen, zweimal „Rückgängig“ – ein dritter Tipp auf „Rückgängig“ 0,65 s später, der Finger liegt 0,35 s auf (die Zeit zum Stehenbleiben läuft dabei ab): Er zählt (1 Punkt) – der Knopf gleitet nicht unter dem Finger weg  -> {"nachZweitem":"2 Punkt(e) – weiter tippen oder „Fläche fertig“.","versatz":-46,"hinweis":"1 Punkt(e) – weiter tippen oder „Fläche fertig“."}
+OK     C13 Handy: … ein Tipp auf „Rückgängig“ genau in dem Moment, in dem die Knöpfe losgleiten (der Finger liegt 0,3 s auf): Die Knöpfe bleiben unter dem Finger, der Tipp zählt (1 Punkt)  -> {"nachZweitem":"2 Punkt(e) – weiter tippen oder „Fläche fertig“.","versatz":-46,"hinweis":"1 Punkt(e) – weiter tippen oder „Fläche fertig“."}
+OK     Teil 41: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 42: Runde Knöpfe nach einem Mauszug (Desktop) ---
+OK     C11 Desktop: Beet und Terrasse gezeichnet, „Rückgängig“ (die Knöpfe bleiben stehen), gleich danach die Karte mit der Maus gezogen – ein Klick auf „Rückgängig“ 0,15 s danach nimmt auch das Beet zurück  -> {"vorher":2,"nachErstem":1,"versatz":-67,"nachZweitem":0,"hinweis":"Die letzte Änderung ist zurückgenommen."}
+OK     Teil 42: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 43: Erste Ecke: schräges Ende, sanfter Knick, Teich, Zwischenpunkt (Handy) ---
+OK     H28 Handy: Ein Weg mit schrägem fernem Ende (25°) – der Tipp auf seine vierte Ecke, knapp 10 Bildpunkte neben der ersten, setzt sie (4 Punkte), statt den Weg still als Dreieck anzulegen; ein Tipp auf die erste Ecke schließt ihn mit 4 Ecken (rund 15,9 m²)  -> {"h28a":{"neu":0,"ecken":0,"qm":0,"hinweis":"4 Punkt(e) – weiter tippen oder „Fläche fertig“."},"h28b":{"neu":1,"ecken":4,"qm":16.4,"hinweis":""}}
+OK     H29 Handy: Ein Beet mit sanftem Knick (20°) an der letzten Ecke – ein Tipp genau auf die erste Ecke schließt es, ebenso einer 8 Bildpunkte daneben: 5 Ecken, rund 221 m² (keine Phantom-Ecke, kein Hinweis „zu nah“)  -> [{"daneben":0,"neu":1,"ecken":5,"qm":220.8,"hinweis":""},{"daneben":8,"neu":1,"ecken":5,"qm":220.8,"hinweis":""}]
+OK     H30 Handy: Ein runder Teich aus 10 ungleich getippten Ecken – ein Tipp genau auf die erste Ecke schließt ihn, ebenso einer 8 Bildpunkte daneben: 10 Ecken, rund 27 m²  -> [{"daneben":0,"neu":1,"ecken":10,"qm":27.2,"hinweis":""},{"daneben":8.1,"neu":1,"ecken":10,"qm":27.2,"hinweis":""}]
+OK     H31 Handy: Eine L-Terrasse, am Absatz begonnen, mit einem Zwischenpunkt auf einer Seite – der Tipp auf die letzte Ecke setzt sie (7 Punkte); ein Tipp auf die erste Ecke schließt die Terrasse mit Absatz (7 Ecken, rund 93,6 m²)  -> {"h31a":{"neu":0,"ecken":0,"qm":0,"hinweis":"7 Punkt(e) – weiter tippen oder „Fläche fertig“."},"h31b":{"neu":1,"ecken":7,"qm":93.5,"hinweis":""}}
+OK     H31 … mit leicht geknickter Seite: Der Tipp auf die Absatz-Ecke legt die Terrasse nicht still ohne Absatz an, die Leiste sagt, was hilft  -> {"neu":0,"ecken":0,"qm":0,"hinweis":"Zu nah an der ersten Ecke – zum Schließen „Fläche fertig“, sonst hineinzoomen."}
+OK     Teil 43: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 44: Erste Ecke: L-Weg, Trapez, Eckbeet (iPhone SE) ---
+OK     H32 iPhone SE: Ein L-Weg (1,25 m breit), am Ende begonnen und außen entlang – der Tipp auf die Innenecke (knapp 12 Bildpunkte neben der ersten Ecke) setzt sie (5 Punkte), ebenso der auf die letzte Ecke (6 Punkte); ein Tipp auf die erste Ecke schließt den Weg mit 6 Ecken (rund 24,7 m²)  -> {"h32a":{"neu":0,"ecken":0,"qm":0,"hinweis":"5 Punkt(e) – weiter tippen oder „Fläche fertig“."},"h32b":{"neu":0,"ecken":0,"qm":0,"hinweis":"6 Punkt(e) – weiter tippen oder „Fläche fertig“."},"h32c":{"neu":1,"ecken":6,"qm":25.2,"hinweis":""}}
+OK     H33 iPhone SE: Ein Trapez-Beet (unten 4 m, oben 2 m), an einer oberen Ecke begonnen – der Tipp auf die vierte Ecke (11 Bildpunkte neben der ersten) legt nicht still ein Dreieck an: Die Leiste sagt, was hilft („Fläche fertig“ oder hineinzoomen)  -> {"h33a":{"neu":0,"ecken":0,"qm":0,"hinweis":"Zu nah an der ersten Ecke – zum Schließen „Fläche fertig“, sonst hineinzoomen."}}
+OK     H34 iPhone SE: Ein Eckbeet (3 m × 3 m), an einer spitzen Ecke begonnen – ein Tipp 10 Bildpunkte schräg neben die erste Ecke (dort wäre keine Ecke sinnvoll) schließt es: 3 Ecken, rund 4,5 m²  -> {"neu":1,"ecken":3,"qm":4.5,"hinweis":""}
+OK     Teil 44: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 45: Erste Ecke mit der Maus: sanfter Knick, Teich (Desktop) ---
+OK     D1 Desktop: Ein Klick genau auf den ersten Punkt schließt ein Beet mit sanftem Knick an der letzten Ecke (5 Ecken, rund 20,4 m²) und einen Teich aus 9 ungleich geklickten Ecken (9 Ecken, rund 17,8 m²) – kein Hinweis „zu nah“  -> {"d1":{"neu":1,"ecken":5,"qm":20.2,"hinweis":""},"d2":{"neu":1,"ecken":9,"qm":17.8,"hinweis":""}}
+OK     Teil 45: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 46: Runde Knöpfe nach einem kurzen Fingerzug (Handy) ---
+OK     C14 Handy: Drei Bäume, „Rückgängig“ (die Knöpfe bleiben stehen), gleich danach ein kurzer Zug über die Karte (17 Bildpunkte) – ein Tipp auf „Rückgängig“ 0,15 s danach nimmt den nächsten Baum zurück: 1 Baum, kein neuer unter dem Knopf  -> {"versatz":-17,"baeumeVorher":3,"dortLiegt":"#ed-zurueck","baeume":1}
+OK     Teil 46: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 47: Erste Ecke: Doppeltipp, Trapez, Nische, Eckbeet, schiefe Grenze, Wiederöffnen (Handy) ---
+OK     R1 Handy: Eine Ecke nah an der ersten (11 Bildpunkte) mit einem Doppeltipp gesetzt – bei einer L-Terrasse, am 1-m-Absatz begonnen, und einem U-Beet: Der zweite Tipp zählt nicht, die Fläche bleibt offen (3 bzw. 6 Punkte); fertig gezeichnet hat sie alle Ecken (6 Ecken, 83 m²; 8 Ecken, 14 m²)  -> {"r1a":{"neu":0,"ecken":0,"qm":0,"hinweis":"3 Punkt(e) – weiter tippen oder „Fläche fertig“."},"r1b":{"neu":1,"ecken":6,"qm":83.2,"hinweis":""},"r1c":{"neu":0,"ecken":0,"qm":0,"hinweis":"6 Punkt(e) – weiter tippen oder „Fläche fertig“."},"r1d":{"neu":1,"ecken":8,"qm":14.1,"hinweis":""}}
+OK     R2 Handy: Ein Trapez-Rasen (12 m × 8 m, Nordkante 1 m schräg) – ein Schluss-Tipp 9,5 Bildpunkte schräg neben die erste Ecke schließt ihn, auch als Doppeltipp: 4 Ecken, rund 102 m² (keine Phantom-Ecke)  -> [{"doppelt":false,"neu":1,"ecken":4,"qm":102.2,"hinweis":""},{"doppelt":true,"neu":1,"ecken":4,"qm":102.2,"hinweis":""}]
+OK     R3 Handy: Ein Haus mit 1,2-m-Nische und ein T-Weg, an einer Ecke der Öffnung begonnen und zuerst außen herum – der Tipp auf die andere Ecke der Öffnung (9 Bildpunkte neben der ersten) setzt sie (6 Punkte), statt die Fläche ohne Nische bzw. Abzweig anzulegen; fertig: je 8 Ecken (rund 78,8 bzw. 32,2 m²)  -> {"r3a":{"neu":0,"ecken":0,"qm":0,"hinweis":"6 Punkt(e) – weiter tippen oder „Fläche fertig“."},"r3b":{"neu":1,"ecken":8,"qm":78.5,"hinweis":""},"r3c":{"neu":0,"ecken":0,"qm":0,"hinweis":"6 Punkt(e) – weiter tippen oder „Fläche fertig“."},"r3d":{"neu":1,"ecken":8,"qm":31.9,"hinweis":""}}
+OK     R4 Handy: Ein Eckbeet (3 m × 3 m) in der Grundstücksecke, am rechten Winkel begonnen – ein Tipp außen neben dem letzten Schenkel (10 Bildpunkte neben der ersten Ecke; dort könnte auch die vierte Ecke eines Trapezes liegen) gibt einen Hinweis statt einer Phantom-Ecke; ein Tipp nach innen schließt es: 3 Ecken, rund 4,5 m²  -> {"r4a":{"neu":0,"ecken":0,"qm":0,"hinweis":"Zu nah an der ersten Ecke – zum Schließen „Fläche fertig“, sonst hineinzoomen."},"r4b":{"neu":1,"ecken":3,"qm":4.3,"hinweis":""}}
+OK     R5 Handy: Ein Rasen an einer schiefen Grenze (Westseite 5° schräg), an der NW-Ecke begonnen – ein Schluss-Tipp 10 Bildpunkte links oberhalb der ersten Ecke schließt ihn: 4 Ecken, rund 233 m² (keine Phantom-Ecke)  -> {"neu":1,"ecken":4,"qm":232.8,"hinweis":""}
+OK     R6 Handy: Ein Beet an einem um 8° geknickten Zaun, am Knick begonnen – ein Schluss-Tipp 7 Bildpunkte schräg nach innen schließt es: 6 Ecken, rund 28 m² (kein Hinweis „zu nah“)  -> {"neu":1,"ecken":6,"qm":27.9,"hinweis":""}
+OK     R7 Handy: Gleich nach dem Schließen öffnet „Rückgängig“ die Fläche wieder – mit allen 3 Ecken, „Beet“ bleibt gewählt, die Leiste sagt es; eine weitere Ecke und ein Tipp auf die erste ergeben das Beet mit 4 Ecken (24 m²)  -> {"r7a":{"neu":1,"ecken":3,"qm":11.8,"hinweis":""},"r7b":{"neu":0,"ecken":0,"qm":0,"hinweis":"Wieder offen – weiter tippen. Für eine Ecke nah an der ersten hineinzoomen.","chip":"beet","fertigKnopf":true},"r7c":{"neu":0,"ecken":0,"qm":0,"hinweis":"4 Punkt(e) – weiter tippen oder „Fläche fertig“."},"r7d":{"neu":1,"ecken":4,"qm":23.9,"hinweis":""}}
+OK     R8 Handy: Ebenso ein Zaun – nach „Linie fertig“ öffnet „Rückgängig“ ihn wieder (die Leiste sagt es); „Abbrechen“ verwirft die offene Linie, „Wiederholen“ holt den fertigen Zaun zurück (3 Punkte)  -> {"z0":0,"r8a":1,"r8b":{"zaeune":0,"hinweis":"Linie wieder offen – weiter tippen oder „Linie fertig“.","chip":"zaun"},"r8c":{"zaeune":1,"punkte":3}}
+OK     Teil 47: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 48: Erste Ecke: sanfter Knick an der letzten Ecke (Pixel 5) ---
+OK     R9 Pixel 5: Ein Rasen (20 m × 12 m) mit einem sanften Knick (0,5 m) an der letzten Ecke – ein Schluss-Tipp 7–8 Bildpunkte schräg neben die erste Ecke schließt ihn: 5 Ecken, rund 245 m² (keine Phantom-Ecke)  -> [{"daneben":[-6,-6],"neu":1,"ecken":5,"qm":244.8,"hinweis":""},{"daneben":[-3,-7],"neu":1,"ecken":5,"qm":244.8,"hinweis":""},{"daneben":[6,-6],"neu":1,"ecken":5,"qm":244.8,"hinweis":""}]
+OK     Teil 48: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 49: Erste Ecke: Doppeltipp auf die Innenecke, Nische (iPhone SE) ---
+OK     R10 iPhone SE: Der L-Weg aus H32, die Innenecke (knapp 12 Bildpunkte neben der ersten) mit einem Doppeltipp gesetzt – der zweite Tipp schließt den Weg nicht (5 Punkte); fertig hat er 6 Ecken (rund 24,7 m²)  -> {"r10a":{"neu":0,"ecken":0,"qm":0,"hinweis":"5 Punkt(e) – weiter tippen oder „Fläche fertig“."},"r10b":{"neu":1,"ecken":6,"qm":25.2,"hinweis":""}}
+OK     R11 iPhone SE: Ein Haus mit 1,8 m breiter, 1,5 m tiefer Nische, an einer Nischen-Ecke begonnen – der Tipp auf die andere Nischen-Ecke (10 Bildpunkte neben der ersten) setzt sie (6 Punkte); fertig: 8 Ecken, rund 77,3 m²  -> {"r11a":{"neu":0,"ecken":0,"qm":0,"hinweis":"6 Punkt(e) – weiter tippen oder „Fläche fertig“."},"r11b":{"neu":1,"ecken":8,"qm":77.5,"hinweis":""}}
+OK     Teil 49: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 50: Runde Knöpfe nach einem kurzen Zug nah an ihnen (Handy) ---
+OK     C15 Handy: Drei Bäume, „Rückgängig“ (die Knöpfe bleiben stehen), dann ein kurzer Zug (17 Bildpunkte) nah an den Knöpfen – ein Tipp auf „Rückgängig“ 0,15 s danach nimmt den nächsten Baum zurück (3 → 1), statt einen neuen unter den Knopf zu setzen  -> [{"name":"25 px links, nach links","vorher":3,"nachher":1},{"name":"45 px links, auf die Knöpfe zu","vorher":3,"nachher":1}]
+OK     Teil 50: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 51: Erste Ecke mit der Maus: Klick auf den Rand des Punkts (Desktop) ---
+OK     D2 Desktop: Ein Klick auf den Rand des ersten Punkts (5–6 Bildpunkte neben seiner Mitte) schließt eine Terrasse mit leicht schräger Seite (3°; 4 Ecken, rund 94 m²) und ein Beet am geknickten Zaun (6°; 6 Ecken, rund 19,6 m²) – keine Phantom-Ecke, kein Hinweis  -> [{"daneben":[-6,-2],"neu":1,"ecken":4,"qm":94.2,"hinweis":""},{"daneben":[-6,2],"neu":1,"ecken":4,"qm":94.2,"hinweis":""},{"daneben":[0,-5],"neu":1,"ecken":6,"qm":19.6,"hinweis":""},{"daneben":[2,-6],"neu":1,"ecken":6,"qm":19.6,"hinweis":""}]
+OK     Teil 51: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 52: Luftbild-Zeile: Flugdatum und Sommerbild (Desktop) ---
+OK     J1c Schon während das Flugdatum abgefragt wird, ist die Zeile so hoch wie mit Knopf: Die Flächenbilanz ändert ihre Höhe nicht, wenn das Datum kommt  -> {"vorher":{"text":"Luftbild: Flugdatum wird abgefragt …","zeile":40,"karteUnten":169.28125},"nachher":{"text":"Luftbild vom 05.03.2026 · ohne Laub","zeile":40,"karteUnten":169.28125}}
+OK     J1 Beim Öffnen steht oben in der Flächenbilanz „Luftbild vom 05.03.2026 · ohne Laub“ und ein Knopf „Sommerbild“; die Karte zeigt das aktuelle Luftbild – das Archiv ist noch nicht gefragt  -> {"text":"Luftbild vom 05.03.2026 · ohne Laub","roh":"Luftbild vom 05.03.2026 · ohne Laub","knopf":"Sommerbild","gedrueckt":"false","aus":false,"zeileHoch":40,"karteUnten":169.3,"aktuell":1,"archiv":0,"karte":"aktuell","imKopf":true}
+OK     J1b … „05.03.2026 · ohne Laub“ bricht nicht mittendurch um (geschützte Leerzeichen) – höchstens nach „Luftbild vom“  -> "Luftbild vom 05.03.2026 · ohne Laub"
+OK     J2 „Sommerbild“ – doppelt getippt, solange das Archiv noch sucht: Das Archiv wird nur einmal gefragt; die Karte zeigt das jüngste Sommerbild (25.06.2024, Ebene nw_hist_dop_2024); der Knopf heißt weiter „Sommerbild“ und ist gedrückt – das aktuelle Luftbild wird dafür nicht neu geladen  -> {"text":"Sommerbild vom 25.06.2024 · mit Laub","roh":"Sommerbild vom 25.06.2024 · mit Laub","knopf":"Sommerbild","gedrueckt":"true","aus":false,"zeileHoch":40,"karteUnten":169.3,"karte":"sommer","archiv":1,"ebenen":"nw_hist_dop_2024","waehrend":{"text":"Sommerbild wird gesucht …","aus":true}}
+OK     J3 Noch ein Tipp: wieder das Bild vom 05.03.2026 – sofort, ohne eine Kachel neu zu laden; der Knopf ist nicht mehr gedrückt  -> {"text":"Luftbild vom 05.03.2026 · ohne Laub","roh":"Luftbild vom 05.03.2026 · ohne Laub","knopf":"Sommerbild","gedrueckt":"false","aus":false,"zeileHoch":40,"karteUnten":169.3,"karte":"aktuell","ebenen":""}
+OK     J3b Sommerbild an und gleich wieder aus, solange seine Kacheln noch laden: Die Karte zeigt danach das aktuelle Luftbild, so wie die Zeile sagt  -> {"text":"Luftbild vom 05.03.2026 · ohne Laub","roh":"Luftbild vom 05.03.2026 · ohne Laub","knopf":"Sommerbild","gedrueckt":"false","aus":false,"zeileHoch":40,"karteUnten":169.3,"karte":"aktuell"}
+OK     J4 Ein zweites Mal „Sommerbild“ fragt das Archiv nicht neu; beim Schließen des Editors zeigt die Karte wieder das aktuelle Luftbild  -> Archiv gefragt: 1 | vor dem Schließen: sommer | danach: aktuell
+OK     J5 Derselbe Garten noch einmal geöffnet: Datum und Knopf stehen gleich da – ohne neue Anfrage  -> {"text":"Luftbild vom 05.03.2026 · ohne Laub","roh":"Luftbild vom 05.03.2026 · ohne Laub","knopf":"Sommerbild","gedrueckt":"false","aus":false,"zeileHoch":40,"karteUnten":169.3,"aktuell":1}
+OK     J14 Scheitern die Kacheln des Sommerbilds (Status 500), zeigt die Karte wieder das aktuelle Luftbild; die Zeile sagt „Luftbild vom 05.03.2026 · Sommerbild gerade nicht abrufbar“ (kein „Sommerbild vom“), der Knopf ist nicht gedrückt und bleibt bedienbar  -> {"text":"Luftbild vom 05.03.2026 · Sommerbild gerade nicht abrufbar","roh":"Luftbild vom 05.03.2026 · Sommerbild gerade nicht abrufbar","knopf":"Sommerbild","gedrueckt":"false","aus":false,"zeileHoch":40,"karteUnten":169.3,"karte":"aktuell","archivKacheln":15}
+OK     J14b … ebenso, wenn der Dienst statt der Kachel eine Fehlermeldung schickt (Status 200)  -> {"text":"Luftbild vom 05.03.2026 · Sommerbild gerade nicht abrufbar","roh":"Luftbild vom 05.03.2026 · Sommerbild gerade nicht abrufbar","knopf":"Sommerbild","gedrueckt":"false","aus":false,"zeileHoch":40,"karteUnten":169.3,"karte":"aktuell","archivKacheln":15}
+OK     J14c … und ein neuer Versuch, bei dem die Kacheln ankommen, zeigt das Sommerbild  -> {"text":"Sommerbild vom 25.06.2024 · mit Laub","roh":"Sommerbild vom 25.06.2024 · mit Laub","knopf":"Sommerbild","gedrueckt":"true","aus":false,"zeileHoch":40,"karteUnten":169.3,"karte":"sommer"}
+OK     Teil 52: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 53: Luftbild-Zeile: Dienst nicht erreichbar, Fehlermeldung, schon ein Sommerbild, kein Sommerbild im Archiv (Desktop) ---
+OK     J6 Antwortet der Dienst nicht: „Luftbild: Flugdatum nicht abrufbar“, kein Knopf  -> {"text":"Luftbild: Flugdatum nicht abrufbar","roh":"Luftbild: Flugdatum nicht abrufbar","knopf":null,"gedrueckt":"false","aus":false,"zeileHoch":40,"karteUnten":169.3}
+OK     J6b Meldet der Dienst einen Fehler (mit Status 200): ebenso „nicht abrufbar“ – und beim nächsten Öffnen fragt die App neu und zeigt das Datum  -> {"a2":{"text":"Luftbild: Flugdatum nicht abrufbar","roh":"Luftbild: Flugdatum nicht abrufbar","knopf":null,"gedrueckt":"false","aus":false,"zeileHoch":40,"karteUnten":169.3,"aktuell":2},"a3":{"text":"Luftbild vom 05.03.2026 · ohne Laub","roh":"Luftbild vom 05.03.2026 · ohne Laub","knopf":"Sommerbild","gedrueckt":"false","aus":false,"zeileHoch":40,"karteUnten":169.3,"aktuell":3}}
+OK     J7 Ist das aktuelle Luftbild im Sommer aufgenommen: „Luftbild vom 12.06.2026 · mit Laub“ – ohne Knopf „Sommerbild“  -> {"text":"Luftbild vom 12.06.2026 · mit Laub","roh":"Luftbild vom 12.06.2026 · mit Laub","knopf":null,"gedrueckt":"false","aus":false,"zeileHoch":40,"karteUnten":169.3}
+OK     J8 Im April steht nichts zum Laub; gibt es im Archiv kein Sommerbild, steht das hinten in der Zeile: „Luftbild vom 07.04.2026 · kein Sommerbild“ (umbrechen kann sie nur vor der Meldung) – die Flächenbilanz wird dabei nicht höher, der Knopf bleibt ausgegraut da (mit dem Fokus)  -> {"c1":{"text":"Luftbild vom 07.04.2026","roh":"Luftbild vom 07.04.2026","knopf":"Sommerbild","gedrueckt":"false","aus":false,"zeileHoch":40,"karteUnten":169.3},"c2":{"text":"Luftbild vom 07.04.2026 · kein Sommerbild","roh":"Luftbild vom 07.04.2026 · kein Sommerbild","knopf":"Sommerbild","gedrueckt":"false","aus":true,"zeileHoch":40,"karteUnten":169.3,"fokus":"luftbild-sommer","archiv":1}}
+OK     J8b … ein weiterer Tipp auf den ausgegrauten Knopf tut nichts: Der Text wird nicht einmal neu geschrieben, das Archiv nicht gefragt  -> {"text":"Luftbild vom 07.04.2026 · kein Sommerbild","roh":"Luftbild vom 07.04.2026 · kein Sommerbild","knopf":"Sommerbild","gedrueckt":"false","aus":true,"zeileHoch":40,"karteUnten":169.3,"archiv":1,"aenderungen":0}
+OK     J9 Antwortet das Archiv nicht: „Luftbild vom 07.04.2026 · Sommerbild gerade nicht abrufbar“ – die Flächenbilanz wird dabei nicht höher, der Knopf bleibt für einen neuen Versuch; der klappt dann  -> {"d1":{"text":"Luftbild vom 07.04.2026","roh":"Luftbild vom 07.04.2026","knopf":"Sommerbild","gedrueckt":"false","aus":false,"zeileHoch":40,"karteUnten":169.3},"d":{"text":"Luftbild vom 07.04.2026 · Sommerbild gerade nicht abrufbar","roh":"Luftbild vom 07.04.2026 · Sommerbild gerade nicht abrufbar","knopf":"Sommerbild","gedrueckt":"false","aus":false,"zeileHoch":40,"karteUnten":169.3},"d2":{"text":"Sommerbild vom 25.06.2024 · mit Laub","roh":"Sommerbild vom 25.06.2024 · mit Laub","knopf":"Sommerbild","gedrueckt":"true","aus":false,"zeileHoch":40,"karteUnten":169.3}}
+OK     Teil 53: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 54: Luftbild-Zeile am Handy: zugeklappt verborgen (mit Sommerbild ein Vermerk im Kopf), aufgeklappt da – quer neben dem Kopf ---
+OK     J10 Handy hochkant: In der zugeklappten Flächenbilanz steht die Luftbild-Zeile nicht – die Karte bleibt so niedrig wie ihr Kopf (56 Bildpunkte), das Grundstück liegt darunter  -> {"karte":{"l":12,"o":16,"r":378,"u":72,"b":366,"h":56},"zeile":null,"zugeklappt":true,"obenGrundstueck":90}
+OK     J11 Handy hochkant, aufgeklappt: Die Zeile steht unter dem Kopf („Luftbild vom 05.03.2026 · ohne Laub“), ganz in der Karte; der Knopf ist mindestens 30 Bildpunkte hoch  -> {"kopf":{"l":12,"o":16,"r":378,"u":72.390625},"zeile":{"l":12,"o":72.390625,"r":378,"u":112.390625},"knopf":{"l":270.265625,"o":72.59375,"r":364,"u":104.1875},"karte":{"l":12,"o":16,"r":378,"u":169.28125},"text":"Luftbild vom 05.03.2026 · ohne Laub","passt":true}
+OK     J12 Handy: Ein Tipp auf „Sommerbild“ wirkt  -> {"text":"Sommerbild vom 25.06.2024 · mit Laub","roh":"Sommerbild vom 25.06.2024 · mit Laub","knopf":"Sommerbild","gedrueckt":"true","aus":false,"zeileHoch":40,"karteUnten":169.3}
+OK     J12b Handy, wieder zugeklappt und mit Sommerbild: Im Kopf steht „Sommerbild 2024 · 1.200 m²“ (statt der amtlichen Fläche) – die Karte bleibt so niedrig wie ihr Kopf (höchstens 58 Bildpunkte)  -> {"zugeklappt":true,"zweiteZeile":"Sommerbild 2024 · 1.200 m²","flaeche":"1.200 m² · amtlich 1.203 m²","hoch":56,"zeile":false}
+OK     J12c … ausgeschaltet (aufklappen, „Sommerbild“, zuklappen): Der Vermerk ist weg – im Kopf steht wieder „1.200 m² · amtlich 1.203 m²“  -> {"ausgeschaltet":"Luftbild vom 05.03.2026 · ohne Laub","zugeklappt":true,"zweiteZeile":"1.200 m² · amtlich 1.203 m²","flaeche":"1.200 m² · amtlich 1.203 m²","hoch":56,"zeile":false}
+OK     J13 Handy quer, aufgeklappt: Die Zeile steht rechts neben dem Kopf (in seiner Höhe), ganz in der Karte  -> {"aufgeklappt":true,"text":"Luftbild vom 05.03.2026 · ohne Laub","kopf":{"l":16,"o":16,"r":276,"u":72,"h":56},"name":{"l":30,"o":25,"r":232,"u":45,"h":20,"text":"Probegarten","gekuerzt":false},"zeile":{"l":276,"o":16,"r":576,"u":72,"h":56},"knopf":{"l":468,"o":28,"r":562,"u":60,"h":32},"details":{"l":16,"o":72,"r":576,"u":129,"h":57},"karte":{"l":16,"o":16,"r":576,"u":129,"h":113},"passt":true}
+OK     J13b Handy quer, aufgeklappt, mit langem Gartennamen („Ingrid-von-Schmettow-Straße 2, 4, 6“): Der Name endet mit „…“, der Kopf bleibt einzeilig (höchstens 58 Bildpunkte hoch) – die Zeile mit Knopf steht weiter rechts daneben  -> {"aufgeklappt":true,"text":"Luftbild vom 05.03.2026 · ohne Laub","kopf":{"l":16,"o":16,"r":276,"u":72,"h":56},"name":{"l":30,"o":25,"r":232,"u":45,"h":20,"text":"Ingrid-von-Schmettow-Straße 2, 4, 6","gekuerzt":true},"zeile":{"l":276,"o":16,"r":576,"u":72,"h":56},"knopf":{"l":468,"o":28,"r":562,"u":60,"h":32},"details":{"l":16,"o":72,"r":576,"u":129,"h":57},"karte":{"l":16,"o":16,"r":576,"u":129,"h":113},"passt":true}
+OK     J13c Handy quer: Auch mit der Meldung „Sommerbild gerade nicht abrufbar“ steht die Zeile neben dem Kopf, in seiner Höhe – die Einzelheiten rücken nicht nach unten  -> {"aufgeklappt":true,"text":"Luftbild vom 05.03.2026 · Sommerbild gerade nicht abrufbar","kopf":{"l":16,"o":16,"r":276,"u":72,"h":56},"name":{"l":30,"o":25,"r":232,"u":45,"h":20,"text":"Ingrid-von-Schmettow-Straße 2, 4, 6","gekuerzt":true},"zeile":{"l":276,"o":16,"r":576,"u":72,"h":56},"knopf":{"l":468,"o":28,"r":562,"u":60,"h":32},"details":{"l":16,"o":72,"r":576,"u":129,"h":57},"karte":{"l":16,"o":16,"r":576,"u":129,"h":113},"passt":true}
+OK     J13d Kleinstes Handy hochkant (320 Bildpunkte breit): Die Meldung bricht um, statt über den Knopf zu ragen  -> {"aufgeklappt":true,"text":"Luftbild vom 05.03.2026 · Sommerbild gerade nicht abrufbar","textRechts":168,"knopfLinks":200,"zeilen":3,"passt":true}
+OK     Teil 54: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 55: „Automatisch erfassen“ ohne Gebäude im Kataster (Desktop) ---
+OK     V4 Kennt das Kataster keine Gebäude: „Keine Gebäude im Kataster gefunden – jetzt selbst einzeichnen.“ – der gespeicherte Garten bleibt, wie er war (nicht neu geschrieben, keine neue Versionsnummer), nichts zum Zurücknehmen  -> {"hinweis":"Keine Gebäude im Kataster gefunden – jetzt selbst einzeichnen.","gleich":true,"knopf":true,"verlauf":"aus/aus"}
+OK     V5 … und ein noch nicht gespeicherter Garten wird dabei nicht angelegt (kein leerer Garten in „Meine Gärten“)  -> []
+OK     Teil 55: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 56: „Automatisch erfassen“: Kataster nicht erreichbar, dann ein zweiter Versuch (Desktop) ---
+OK     V6 Kataster nicht erreichbar: Solange gesucht wird, sagt die Leiste „Erfasse amtliche Gebäude …“, der Knopf ist gesperrt; danach „Automatische Erfassung nicht möglich (Dienst nicht erreichbar).“ – der Knopf ist wieder bedienbar, gespeichert ist nichts (der Garten unverändert, nichts zum Zurücknehmen, kein Objekt)  -> {"waehrend":{"hinweis":"Erfasse amtliche Gebäude …","knopf":{"da":true,"an":false}},"danach":{"anfragen":1,"hinweis":"Automatische Erfassung nicht möglich (Dienst nicht erreichbar).","knopf":{"da":true,"an":true},"gleich":true,"verlauf":"aus/aus","etiketten":0}}
+OK     V7 … der zweite Versuch geht: Haus und Anbau (an seiner Wand) werden „Haus“, der Schuppen an der Grenze – Wand an Wand mit dem Haus des Nachbarn – bleibt ein Gartenhaus („Gartenhaus · 12 m²“); das Haus des Nachbarn kommt nicht in den Garten  -> {"anfragen":2,"objekte":3,"haus":"haus","anbau":"haus","schuppen":"gartenhaus","nachbarhaus":"fehlt","hinweis":"3 Gebäude aus dem Kataster übernommen: 2 × Haus, Gartenhaus. Der Rest ist noch offen – für Rasen „Rasen“ wählen.","schuppenEtikett":"Gartenhaus · 12 m²"}
+OK     Teil 56: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 57: Gebäude-Etiketten am Handy: Typ nur, wo Platz ist (iPhone SE) ---
+OK     W1 iPhone SE: Nach dem Öffnen überdecken sich keine Etiketten der Objekte. Die frei stehende Garage trägt „Garage · 24 m²“; die Garage am Haus nur die Zahl („18 m²“) – mit Typ überdeckte ihr Etikett das des Hauses (jedes Gebäude-Etikett so, wie die Regel es verlangt)  -> {"massstab":"5.50","haus":"126 m²","garage":"18 m²","frei":"Garage · 24 m²","regel":[],"ueberdeckt":[]}
+OK     W2 iPhone SE: Die Garage am Haus angetippt – ihre Pille trägt den vollen Text „Garage · 18 m²“, die übrigen Gebäude-Etiketten folgen der Regel (auch gegenüber der Pille)  -> {"pille":"Garage · 18 m²","regel":[],"texte":"Garage · 18 m², 126 m², Garage · 24 m²"}
+OK     W3 iPhone SE: Hineingezoomt (Doppeltipp) – jetzt ist Platz: Die Garage am Haus bekommt ihren Typ zurück („Garage · 18 m²“), das Haus auch („Haus · 126 m²“); nichts überdeckt sich  -> {"massstab":"5.50 -> 10.98","haus":"Haus · 126 m²","garage":"Garage · 18 m²","regel":[],"ueberdeckt":[]}
+OK     Teil 57: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 58: Gebäude-Etiketten am Handy: Typ nur, wo Platz ist (iPhone 13) ---
+OK     W1 iPhone 13: Nach dem Öffnen überdecken sich keine Etiketten der Objekte. Die frei stehende Garage trägt „Garage · 24 m²“; die Garage am Haus nur die Zahl („18 m²“) – mit Typ überdeckte ihr Etikett das des Hauses (jedes Gebäude-Etikett so, wie die Regel es verlangt)  -> {"massstab":"7.95","haus":"126 m²","garage":"18 m²","frei":"Garage · 24 m²","regel":[],"ueberdeckt":[]}
+OK     W2 iPhone 13: Die Garage am Haus angetippt – ihre Pille trägt den vollen Text „Garage · 18 m²“, die übrigen Gebäude-Etiketten folgen der Regel (auch gegenüber der Pille)  -> {"pille":"Garage · 18 m²","regel":[],"texte":"Garage · 18 m², 126 m², Garage · 24 m²"}
+OK     W3 iPhone 13: Hineingezoomt (Doppeltipp) – jetzt ist Platz: Die Garage am Haus bekommt ihren Typ zurück („Garage · 18 m²“), das Haus auch („Haus · 126 m²“); nichts überdeckt sich  -> {"massstab":"7.95 -> 15.93","haus":"Haus · 126 m²","garage":"Garage · 18 m²","regel":[],"ueberdeckt":[]}
+OK     Teil 58: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 59: Gebäude-Etiketten am Desktop: Herauszoomen und Drehen der Karte ---
+OK     W4 Desktop: Alle drei Gebäude-Etiketten tragen ihren Typ, nichts überdeckt sich  -> {"massstab":"14.10","texte":"Haus · 126 m², Garage · 18 m², Garage · 24 m²","regel":[],"ueberdeckt":[]}
+OK     W5 Desktop, eine Stufe herausgezoomt (Knopf „−“): Haus und Garage rücken zusammen – beide zeigen nur noch ihre Zahl („126 m²“, „18 m²“), die frei stehende Garage behält den Typ  -> {"massstab":"14.10 -> 7.08","texte":"126 m², 18 m², Garage · 24 m²","regel":[]}
+OK     W6 Desktop: Karte gedreht (um gut 30°) – Haus und Garage stehen jetzt schräg übereinander, ihre Etiketten haben Platz: wieder mit Typ („Haus · 126 m²“, „Garage · 18 m²“), nichts überdeckt sich  -> {"neigung":"32.6","texte":"Haus · 126 m², Garage · 18 m², Garage · 24 m²","regel":[],"ueberdeckt":[]}
+OK     Teil 59: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 60: Gebäude-Etiketten am Desktop: Grundstück und Seitenlängen zählen für den Typ nicht ---
+OK     W7 Desktop: Das Etikett des Hauses liegt auf dem mit der Fläche des Grundstücks („1.200 m²“) – und behält doch seinen Typ („Haus · 126 m²“): Die Etiketten des Grundstücks zählen dafür nicht  -> {"haus":"Haus · 126 m²","grundstueck":"1.200 m²","aufeinander":true,"regel":[]}
+OK     W8 Desktop: Das Haus angetippt (Pille „Haus · 126 m²“) – das Etikett der Garage an seiner Ostwand liegt auf seiner Seitenlänge „9 m“ und behält doch seinen Typ („Garage · 18 m²“): Die Seitenlängen des ausgewählten Objekts zählen dafür nicht  -> {"pille":"Haus · 126 m²","garage":"Garage · 18 m²","aufSeite":["9 m"],"regel":[]}
+OK     Teil 60: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 61: Gebäude mit Namen am Handy: immer „Name · Fläche“ (iPhone SE) ---
+OK     W9 iPhone SE: Die Garage am Haus heißt „Werkstatt“ – ihr Etikett heißt „Werkstatt · 18 m²“, ohne Text mit Typ oder nur mit der Zahl dahinter (es wird nie gekürzt); das Haus zeigt nur seine Zahl („126 m²“), jedes Gebäude-Etikett ohne Namen folgt der Regel  -> {"texte":"126 m², Werkstatt · 18 m², Garage · 24 m²","werkstatt":{"text":"Werkstatt · 18 m²","mitTyp":"","nurZahl":""},"haus":"126 m²","regel":[]}
+OK     W10 iPhone SE: Die Werkstatt angetippt – ihre Pille heißt „Werkstatt · 18 m²“ (der Name, nicht der Typ)  -> Werkstatt · 18 m²
+OK     Teil 61: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 62: Gebäude mit Namen am Handy: immer „Name · Fläche“ (iPhone 13) ---
+OK     W9 iPhone 13: Die Garage am Haus heißt „Werkstatt“ – ihr Etikett heißt „Werkstatt · 18 m²“, ohne Text mit Typ oder nur mit der Zahl dahinter (es wird nie gekürzt); das Haus zeigt nur seine Zahl („126 m²“), jedes Gebäude-Etikett ohne Namen folgt der Regel  -> {"texte":"126 m², Werkstatt · 18 m², Garage · 24 m²","werkstatt":{"text":"Werkstatt · 18 m²","mitTyp":"","nurZahl":""},"haus":"126 m²","regel":[]}
+OK     W10 iPhone 13: Die Werkstatt angetippt – ihre Pille heißt „Werkstatt · 18 m²“ (der Name, nicht der Typ)  -> Werkstatt · 18 m²
+OK     Teil 62: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 63: Gebäude aus dem Kataster mit Rand: Schuppen am Nachbarhaus, Garagenreihe über die Grenze (Desktop) ---
+OK     V9 Gebäude mit Rand: holeGebaeude fragt das Kataster einmal – mit einem Rahmen 15 m größer als das Grundstück (auf ganze Meter gerundet) – und liefert alle Gebäude darin, auch die der Nachbarn; erfasseGebaeude fragt genau das Rechteck um das Grundstück (wie in Schritt 1) und liefert nur die eigenen  -> -15,-15,55,45 | 0,0,40,30 | 0,0,41.5,30 {"mitRand":{"HAUS":"haus","SCHUPPEN":"gartenhaus","GARAGENMASS":"garage","NACHBARHAUS":"haus nebenan","NACHBARGARAGE":"garage nebenan"},"ohneRand":{"HAUS":"haus","SCHUPPEN":"gartenhaus","GARAGENMASS":"gartenhaus"},"schraeg":{"HAUS":"haus","SCHUPPEN":"gartenhaus","GARAGENMASS":"gartenhaus"}}
+OK     V10 Ein eigener Schuppen an der Wand des Nachbarhauses (0,2 m hinter der Grenze) bleibt ein Gartenhaus – mit Rand (das Nachbarhaus kommt dabei mit: ein Haus, nicht auf dem Grundstück) und ohne, auch an einer schrägen Grenze, deren Rechteck das Nachbarhaus schon ohne Rand erfasst  -> {"mitRand":"gartenhaus","ohneRand":"gartenhaus","schraeg":"gartenhaus"}
+OK     V11 Eine Garagenreihe über die Grenze erkennt der Rand: Neben der Garage des Nachbarn wird das eigene Gebäude im Garagenmaß eine Garage – ohne Rand (wie in Schritt 1) bleibt es ein Gartenhaus  -> {"mitRand":"garage","ohneRand":"gartenhaus"}
+OK     Teil 63: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+ERGEBNIS: 400 von 400 Prüfungen bestanden
+exit 0

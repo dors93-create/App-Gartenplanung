@@ -1,0 +1,46 @@
+
+--- Teil 1: Rückgängig und Wiederholen (Desktop) ---
+OK     U1 Im offenen Editor stehen „Rückgängig“ und „Wiederholen“ als runde Knöpfe über der rechten Ecke der Werkzeugleiste (44 px, daumengroß)  -> {"kz":{"l":924,"o":551,"r":968,"u":595,"b":44,"h":44},"kv":{"l":976,"o":551,"r":1020,"u":595,"b":44,"h":44},"leiste":{"l":260,"o":603,"r":1020,"u":782,"b":760,"h":179}}
+OK     U1 … mit Namen für Vorlese-Programme; am Anfang ist beides nicht bedienbar (nichts zurückzunehmen)  -> aus/aus
+OK     U2 Eine Terrasse gezeichnet (rund 70 m²): „Rückgängig“ ist jetzt bedienbar, „Wiederholen“ nicht  -> 70 m² · an/aus
+OK     U2 „Rückgängig“: Die Terrasse ist weg – auf der Karte und im Speicher; die Leiste sagt es  -> 0 Etiketten, 0 gespeichert, „Die letzte Änderung ist zurückgenommen.“
+OK     U2 … jetzt ist „Wiederholen“ bedienbar, „Rückgängig“ nicht mehr  -> aus/an
+OK     U2 „Wiederholen“: Die Terrasse ist wieder da – dieselbe wie vorher (Kennung und Ecken), auch im Speicher  -> „Die Änderung ist wiederhergestellt.“ · an/aus
+OK     U3 Tastatur: Strg + Z nimmt zurück, Strg + Y wiederholt – ebenso Strg + Umschalt + Z  -> 0 / 1 / 1 Objekte
+OK     U3 … und löst dabei keine Adresssuche im ausgeblendeten Suchfeld aus (früher nahm der Browser dort die Eingabe zurück und suchte)  -> 1 Suchen (nach dem Tippen waren es 1)
+OK     U4 Ein Baum gesetzt und an eine andere Stelle gezogen  -> 70 m², ⌀ 6 m
+OK     U4 „Rückgängig“ nimmt zuerst nur das Verschieben zurück: Der Baum steht wieder, wo er gesetzt wurde  -> 70 m², ⌀ 6 m
+OK     U4 … beim zweiten Mal das Setzen: Der Baum ist weg, die Terrasse bleibt
+OK     U4 Zweimal „Wiederholen“: Der Baum steht wieder an der Stelle, an die er gezogen wurde  -> 70 m², ⌀ 6 m
+OK     U5 Den Baum größer gezogen (⌀ 10 m) und zurückgenommen: wieder ⌀ 6 m – er bleibt ausgewählt, die Griffe sitzen an der kleinen Krone  -> ⌀ 9,9 m -> ⌀ 6 m, 2 Griffe
+OK     U5 … und lässt sich gleich weiter bearbeiten (⌀ 8 m, gespeichert)  -> ⌀ 7,9 m
+OK     U5 Nach einer neuen Änderung gibt es nichts mehr zu wiederholen  -> an/aus
+OK     U6 Rest-Rasen angelegt, Terrasse gelöscht (der Rasen wächst auf 1.200 m²), zurückgenommen: Die Terrasse ist wieder da, der Rasen spart sie wieder aus  -> 1130 -> 1200 -> 1130 m²
+OK     U6 Noch einmal „Rückgängig“: Der Rest-Rasen ist wieder weg (Terrasse und Baum bleiben)
+OK     U6 „Wiederholen“ bringt ihn zurück – als Rest-Rasen, der weiter mitrechnet
+OK     U7 Eine Fläche über das ganze Grundstück gezeichnet: Der Rest-Rasen fällt weg, und die Leiste sagt es  -> „Es ist nichts mehr frei – der Rest-Rasen ist deshalb weggefallen. „Rückgängig“ holt ihn zurück.“
+OK     U7 „Rückgängig“ holt ihn zurück
+OK     U8 Beim freien Zeichnen (drei Ecken gesetzt) nimmt „Rückgängig“ die letzte Ecke zurück – der Plan selbst bleibt; „Wiederholen“ ruht solange  -> 3 Punkt(e) – weiter tippen oder „Fläche fertig“. -> 2 Punkt(e) – weiter tippen oder „Fläche fertig“.
+OK     U8 … ebenso Strg + Z (noch 1 Punkt)  -> 1 Punkt(e) – weiter tippen oder „Fläche fertig“.
+OK     U9 Editor geschlossen und den Garten neu geöffnet: Der Verlauf beginnt von vorn (nichts zurückzunehmen), der Plan ist unverändert  -> an/an -> aus/aus
+OK     Teil 1: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+--- Teil 15: Doppelklicks, erste Ecke, zu nahe Tipps (Desktop) ---
+OK     Q1 Doppelklick auf „Fläche fertig“ (aus Gewohnheit): Das Beet ist angelegt und bleibt ausgewählt, der Editor bleibt offen – obwohl an der Stelle des Knopfs jetzt „Schließen“ steht  -> {"offen":true,"beete":1,"ausgewaehlt":true,"dortJetzt":"ed-close"}
+OK     Q2 Doppelklick auf „Fertig“: Die Bearbeitung ist beendet, der Editor bleibt offen – obwohl an der Stelle jetzt „Schließen“ steht  -> {"offen":true,"ausgewaehlt":false,"beete":1,"dortJetzt":"ed-close"}
+OK     Q3 Doppelklick auf „Linie fertig“: Der Zaun ist angelegt und ausgewählt, der Editor bleibt offen  -> {"offen":true,"zaeune":1,"ausgewaehlt":true}
+OK     Q4 Doppelklick auf einen anderen Typ (vom Beet zum Weg): Der Weg ist gewählt – der zweite Klick schaltet ihn nicht gleich wieder aus  -> weg
+OK     Q5 Doppelklick auf „Rückgängig“ gleich nach „Linie fertig“: Zweimal derselbe Knopf zählt zweimal – der erste öffnet den Zaun wieder, der zweite nimmt seinen letzten Punkt zurück (1 Punkt); nach Esc holt Strg + Y den fertigen Zaun zurück  -> {"q5":{"objekte":1,"zaeune":0,"hinweis":"1 Punkt(e) – weiter tippen oder „Linie fertig“.","chip":"zaun"},"q5b":{"zaeune":1,"objekte":2}}
+OK     Q6 Rechteck: Doppelklick auf die zweite Ecke – das Rechteck ist angelegt und ausgewählt, der zweite Klick wählt keine Ecke aus, und die Karte zoomt nicht  -> {"terrassen":1,"ausgewaehlt":true,"eckeGewaehlt":false,"eckeLoeschen":false,"hinweis":"Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab. Am Pfeil drehen, an den kleinen Punkten neue Ecken herausziehen."} | Maßstab 14.10 -> 14.10 px/m
+OK     S1 Fläche frei gezeichnet: Ein Tipp auf die erste Ecke schließt sie (wie „Fläche fertig“) – ein Dreieck mit 3 Ecken, ohne doppelte Ecke und ohne Seite „0 m“  -> {"beete":2,"ecken":3,"ausgewaehlt":true,"seiten":["40 m","30 m","40 m","30 m","8 m","7,2 m","7,3 m"]}
+OK     S2 … auch mit einem Doppelklick auf die erste Ecke: ein Dreieck, keine Ecke ausgewählt, die Karte zoomt nicht  -> {"beete":3,"ecken":3,"eckeGewaehlt":false,"eckeLoeschen":false} | Maßstab 14.10 -> 14.10 px/m
+OK     S4 Ein schmales Beet (0,6 m × 15 m) frei gezeichnet: Der Klick auf die vierte Ecke – nur gut 8 Bildpunkte neben der ersten – setzt eine Ecke und schließt die Fläche nicht …  -> {"hinweis":"4 Punkt(e) – weiter tippen oder „Fläche fertig“.","beete":3,"abstandPx":8.5}
+OK     S4 … „Fläche fertig“ macht daraus ein Beet mit 4 Ecken (rund 9 m²), ausgewählt  -> {"beete":4,"ecken":4,"qm":8.5,"ausgewaehlt":true}
+OK     S5 Desktop: Ein Klick 11 Bildpunkte neben die erste Ecke (neben den Punkt) ist eine weitere Ecke; ein Klick 7 Bildpunkte daneben (auf den größer gezeichneten Punkt) schließt die Fläche  -> {"s5a":{"hinweis":"4 Punkt(e) – weiter tippen oder „Fläche fertig“.","beete":4},"s5b":{"beete":5,"ecken":3,"ausgewaehlt":true}}
+OK     S3 Linie: Ein Tipp auf den ersten Punkt ist ein weiterer Punkt (ein Zaun darf rundherum gehen) – die Hecke hat 4 Punkte, Anfang und Ende gleich  -> 4 Punkt(e) – weiter tippen oder „Linie fertig“. | 4 Punkte
+OK     Z5 Fläche: Ein Tipp gleich neben der letzten Ecke (4 Bildpunkte, etwas später) zählt nicht – die Leiste sagt warum und was hilft (vorher hineinzoomen)  -> Zu nah an der letzten Ecke – für so kleine Formen vorher hineinzoomen.
+OK     Z6 … ein Doppelklick dagegen setzt eine Ecke, ganz ohne Hinweis  -> 2 Punkt(e) – weiter tippen oder „Fläche fertig“.
+OK     Z7 Rechteck: Die zweite Ecke zu nah an der ersten oder fast auf gleicher Höhe – kein Rechteck; die Leiste sagt, was zu tun ist (schräg gegenüber antippen, für schmale Flächen hineinzoomen)  -> {"z7a":"Für ein Rechteck die schräg gegenüberliegende Ecke antippen – für sehr schmale Flächen vorher hineinzoomen.","z7b":{"hinweis":"Für ein Rechteck die schräg gegenüberliegende Ecke antippen – für sehr schmale Flächen vorher hineinzoomen.","terrassen":1}}
+OK     Teil 15: keine Fehler auf der Seite, kein unerwartetes Browser-Fenster, keine Anfrage ans Kataster
+
+ERGEBNIS: 40 von 40 Prüfungen bestanden

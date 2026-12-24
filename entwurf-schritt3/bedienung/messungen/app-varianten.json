@@ -1,0 +1,234 @@
+[
+ {
+  "geraet": "iPhone SE",
+  "listeA": {
+   "eintragHoehe": 127,
+   "aktionen": [
+    "Weiter planen: 2 Z.",
+    "Als Datei sichern: 2 Z.",
+    "Löschen: 2 Z."
+   ],
+   "infoZeilen": 2
+  },
+  "listeB": {
+   "eintragHoehe": 144,
+   "aktionen": [
+    "Weiter planen: 3 Z.",
+    "Plan ansehen: 3 Z.",
+    "Als Datei sichern: 3 Z.",
+    "Löschen: 3 Z."
+   ],
+   "infoZeilen": 2
+  },
+  "listeC": {
+   "eintragHoehe": 127,
+   "aktionen": [
+    "Weiter planen: 2 Z.",
+    "Plan ansehen: 2 Z.",
+    "Sichern: 2 Z.",
+    "Löschen: 2 Z."
+   ],
+   "infoZeilen": 2
+  },
+  "listeD": {
+   "eintragHoehe": 127,
+   "aktionen": [
+    "Weiter planen: 2 Z.",
+    "Als Datei sichern: 2 Z.",
+    "Löschen: 2 Z."
+   ],
+   "infoZeilen": 2
+  },
+  "bilanzVorher": {
+   "hoehe": 56,
+   "breite": 296,
+   "kopfHoehe": 56,
+   "nameGanz": true,
+   "flaecheText": "836 m² · amtlich 838 m²",
+   "unterzeileGanz": true
+  },
+  "bilanzMitPlan": {
+   "hoehe": 56,
+   "breite": 296,
+   "kopfHoehe": 56,
+   "nameGanz": true,
+   "flaecheText": "836 m² · amtlich 838 m²",
+   "unterzeileGanz": true
+  },
+  "fremdeAnfragenAbgebrochen": 19
+ },
+ {
+  "geraet": "iPhone 13",
+  "listeA": {
+   "eintragHoehe": 93,
+   "aktionen": [
+    "Weiter planen: 1 Z.",
+    "Als Datei sichern: 1 Z.",
+    "Löschen: 1 Z."
+   ],
+   "infoZeilen": 1
+  },
+  "listeB": {
+   "eintragHoehe": 110,
+   "aktionen": [
+    "Weiter planen: 2 Z.",
+    "Plan ansehen: 2 Z.",
+    "Als Datei sichern: 2 Z.",
+    "Löschen: 2 Z."
+   ],
+   "infoZeilen": 1
+  },
+  "listeC": {
+   "eintragHoehe": 110,
+   "aktionen": [
+    "Weiter planen: 2 Z.",
+    "Plan ansehen: 2 Z.",
+    "Sichern: 2 Z.",
+    "Löschen: 2 Z."
+   ],
+   "infoZeilen": 1
+  },
+  "listeD": {
+   "eintragHoehe": 110,
+   "aktionen": [
+    "Weiter planen: 1 Z.",
+    "Als Datei sichern: 1 Z.",
+    "Löschen: 1 Z."
+   ],
+   "infoZeilen": 2
+  },
+  "bilanzVorher": {
+   "hoehe": 56,
+   "breite": 366,
+   "kopfHoehe": 56,
+   "nameGanz": true,
+   "flaecheText": "836 m² · amtlich 838 m²",
+   "unterzeileGanz": true
+  },
+  "bilanzMitPlan": {
+   "hoehe": 56,
+   "breite": 366,
+   "kopfHoehe": 56,
+   "nameGanz": true,
+   "flaecheText": "836 m² · amtlich 838 m²",
+   "unterzeileGanz": true
+  },
+  "fremdeAnfragenAbgebrochen": 23
+ },
+ {
+  "geraet": "iPhone SE quer",
+  "listeA": {
+   "eintragHoehe": 93,
+   "aktionen": [
+    "Weiter planen: 1 Z.",
+    "Als Datei sichern: 1 Z.",
+    "Löschen: 1 Z."
+   ],
+   "infoZeilen": 1
+  },
+  "listeB": {
+   "eintragHoehe": 93,
+   "aktionen": [
+    "Weiter planen: 1 Z.",
+    "Plan ansehen: 1 Z.",
+    "Als Datei sichern: 1 Z.",
+    "Löschen: 1 Z."
+   ],
+   "infoZeilen": 1
+  },
+  "listeC": {
+   "eintragHoehe": 93,
+   "aktionen": [
+    "Weiter planen: 1 Z.",
+    "Plan ansehen: 1 Z.",
+    "Sichern: 1 Z.",
+    "Löschen: 1 Z."
+   ],
+   "infoZeilen": 1
+  },
+  "listeD": {
+   "eintragHoehe": 103,
+   "aktionen": [
+    "Weiter planen: 1 Z.",
+    "Als Datei sichern: 1 Z.",
+    "Löschen: 1 Z."
+   ],
+   "infoZeilen": 1
+  },
+  "bilanzVorher": {
+   "hoehe": 56,
+   "breite": 544,
+   "kopfHoehe": 56,
+   "nameGanz": true,
+   "flaecheText": "836 m² · amtlich 838 m²",
+   "unterzeileGanz": true
+  },
+  "bilanzMitPlan": {
+   "hoehe": 56,
+   "breite": 544,
+   "kopfHoehe": 56,
+   "nameGanz": true,
+   "flaecheText": "836 m² · amtlich 838 m²",
+   "unterzeileGanz": true
+  },
+  "fremdeAnfragenAbgebrochen": 16
+ },
+ {
+  "geraet": "Desktop",
+  "listeA": {
+   "eintragHoehe": 93,
+   "aktionen": [
+    "Weiter planen: 1 Z.",
+    "Als Datei sichern: 1 Z.",
+    "Löschen: 1 Z."
+   ],
+   "infoZeilen": 1
+  },
+  "listeB": {
+   "eintragHoehe": 93,
+   "aktionen": [
+    "Weiter planen: 1 Z.",
+    "Plan ansehen: 1 Z.",
+    "Als Datei sichern: 1 Z.",
+    "Löschen: 1 Z."
+   ],
+   "infoZeilen": 1
+  },
+  "listeC": {
+   "eintragHoehe": 93,
+   "aktionen": [
+    "Weiter planen: 1 Z.",
+    "Plan ansehen: 1 Z.",
+    "Sichern: 1 Z.",
+    "Löschen: 1 Z."
+   ],
+   "infoZeilen": 1
+  },
+  "listeD": {
+   "eintragHoehe": 103,
+   "aktionen": [
+    "Weiter planen: 1 Z.",
+    "Als Datei sichern: 1 Z.",
+    "Löschen: 1 Z."
+   ],
+   "infoZeilen": 1
+  },
+  "bilanzVorher": {
+   "hoehe": 287,
+   "breite": 320,
+   "kopfHoehe": 56,
+   "nameGanz": true,
+   "flaecheText": "836 m² · amtlich 838 m²",
+   "unterzeileGanz": true
+  },
+  "bilanzMitPlan": {
+   "hoehe": 287,
+   "breite": 320,
+   "kopfHoehe": 56,
+   "nameGanz": true,
+   "flaecheText": "836 m² · amtlich 838 m²",
+   "unterzeileGanz": true
+  },
+  "fremdeAnfragenAbgebrochen": 51
+ }
+]

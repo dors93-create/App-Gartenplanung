@@ -1,0 +1,27 @@
+OK     Der Garten bleibt unverändert (nichts wird umgestellt oder gespeichert)
+OK     Grundstücksfläche wie in der Flächenbilanz: 1.200 m², amtlich 1.203 m² (weicht ab, steht dabei)  -> 1200 / 1203
+OK     Grundstück in Metern: ein Vieleck, 1.200 m², Südwest-Ecke 1 m vom Rand des Rahmens (Ursprung = Rahmen minus Rand)  -> 1200.000 m², SW 1.000/1.000
+OK     Rahmen: reicht bis zur Krone des Nachbarbaums (x bis 46 m + Rand), nicht bis zum Baum 5 km weiter  -> {"x1":0,"y1":0,"x2":48,"y2":32}
+OK     Objekte weit weg (5 km; 89° West) kommen nicht aufs Blatt, werden aber gezählt („ausserhalb“: 2) – keine kaputten Zahlen im Rahmen  -> 2
+OK     Haus: Fläche in Metern 120 m² – genau die Zahl des Editors (objektFlaeche)  -> 120.000 / 120.000
+OK     Haus: Typ-Name, Gruppe „bebaut“ und Herkunft (Kataster, Stand) kommen mit
+OK     Baum: Mitte auf den Millimeter an der richtigen Stelle, Durchmesser 6 m, Höhe 8 m  -> 31.000/21.000
+OK     Zaun: Länge 30,0 m (wie die Flächenbilanz misst), Hecke: 40 m, Breite 0,8 m, Höhe 1,6 m
+OK     Namen kommen mit („Kräuterbeet“, „Terrasse Süd“)
+OK     Nachbarbaum (Typ aus Schritt 2, in typen.js noch unbekannt): Name „Nachbarbaum“, liegt in der Stapelfolge bei den Bäumen  -> Nachbarbaum, Rang 5
+OK     Stapelfolge wie auf der Karte: Beet unten, dann Terrasse, Haus, Bäume, zuletzt Hecke und Zaun  -> beet, terrasse, haus, nachbarbaum, baum, hecke, zaun
+OK     Bäume getrennt gezählt: 1 eigener, 1 beim Nachbarn  -> 1 / 1
+OK     Noch offen: Grundstück minus alle Flächen (1.200 − 174 = 1.026 m²) – als Form und als Zahl der Flächenbilanz  -> 1026.00 m², Bilanz 1026 m²
+OK     Mit Rest-Rasen: nichts mehr offen; der Rest-Rasen liegt ganz unten und hat Löcher (Haus, Terrasse, Beet)  -> 1 Vieleck(e), Ringe 4, 1026.00 m²
+OK     Garten von früher: sein Rasen gilt auf dem Blatt als Rest-Rasen (wie beim Öffnen im Editor) – gespeichert wird nichts
+OK     Rest-Rasen auf aktuellem Stand gerechnet (das Haus liegt jetzt woanders – der Rasen spart es dort aus)
+OK     Über Kreuz gezeichnete Fläche: beide Schleifen, zusammen 50 m² (nicht 0) – wie im Editor  -> 2 Schleifen, 50.000 m²
+OK     Ohne gespeicherten Umriss (übernommener alter Plan): kein Blatt, sondern { fehler: "kein-umriss" }
+OK     Vorschläge kommen nicht aufs Blatt, sie werden nur gezählt (2 noch zu prüfen)  -> 2 offen, 7 Objekte
+OK     Zwei Flurstücke: zusammen ein Grundstück (ein Vieleck, 1.200 m²), dazu jedes Flurstück einzeln (für die innere Grenze)  -> 1 Vieleck(e), 1200.000 m²
+OK     Antippen: der Baum in seiner Krone, das Beet, die Terrasse – nichts auf freier Fläche
+OK     Antippen auf dem Rest-Rasen: der Rasen – im Haus (Loch im Rasen) aber das Haus
+OK     Antippen knapp neben dem Zaun (0,3 m): der Zaun
+OK     Großer Garten (95 m × 95 m, 301 Objekte, Rest-Rasen mit 100 Löchern): Blatt in unter 1 s gerechnet  -> 30 ms
+
+ERGEBNIS: 25 von 25 Prüfungen bestanden

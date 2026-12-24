@@ -1,0 +1,68 @@
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+plandaten.min.js                                4009 B roh    2001 B gzip    1906 B brotli
+rough.min.js                                   27335 B roh    9180 B gzip    8211 B brotli
+zeichnen-prototyp.min.js                       41500 B roh   14973 B gzip   13470 B brotli
+caveat-cyrillic-ext-wght-normal.woff2          42856 B roh   42889 B gzip   42860 B brotli
+caveat-cyrillic-wght-normal.woff2              77216 B roh   77259 B gzip   77221 B brotli
+caveat-latin-ext-wght-normal.woff2             29472 B roh   29500 B gzip   29462 B brotli
+caveat-latin-wght-normal.woff2                 74932 B roh   74975 B gzip   74937 B brotli
+
+=== dist-0-basis
+Datei                                                              roh       gzip     brotli  beim Start?
+assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2               7.2 KB     7.3 KB     7.3 KB  später
+assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2                  14.7 KB    14.8 KB    14.7 KB  später
+assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2                 16.1 KB    16.2 KB    16.1 KB  später
+assets/geist-latin-wght-normal-BgDaEnEv.woff2                     28.7 KB    28.7 KB    28.7 KB  später
+assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2                 7.8 KB     7.8 KB     7.8 KB  später
+assets/index-BME-QbSg.css                                         82.2 KB    13.2 KB    11.1 KB  ja
+assets/index-Doq0Mp_7.js                                        1030.9 KB   297.6 KB   250.4 KB  ja
+index.html                                                        10.4 KB     3.4 KB     3.0 KB  ja
+Summe beim Start (index.html + JS + CSS)                        1123.5 KB   314.2 KB   264.6 KB
+Summe JS/CSS, die erst später geladen werden                       0.0 KB     0.0 KB     0.0 KB
+
+=== dist-A-statisch
+Datei                                                              roh       gzip     brotli  beim Start?
+assets/caveat-cyrillic-ext-wght-normal-DiMfzA-V.woff2             41.9 KB    41.9 KB    41.9 KB  später
+assets/caveat-cyrillic-wght-normal-D5lnP6kL.woff2                 75.4 KB    75.4 KB    75.4 KB  später
+assets/caveat-latin-ext-wght-normal-Byk3UhVp.woff2                28.8 KB    28.8 KB    28.8 KB  später
+assets/caveat-latin-wght-normal-C1hSzPvX.woff2                    73.2 KB    73.2 KB    73.2 KB  später
+assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2               7.2 KB     7.3 KB     7.3 KB  später
+assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2                  14.7 KB    14.8 KB    14.7 KB  später
+assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2                 16.1 KB    16.2 KB    16.1 KB  später
+assets/geist-latin-wght-normal-BgDaEnEv.woff2                     28.7 KB    28.7 KB    28.7 KB  später
+assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2                 7.8 KB     7.8 KB     7.8 KB  später
+assets/index-BLloOKRF.js                                        1104.2 KB   323.2 KB   271.6 KB  ja
+assets/index-CsBPu9l8.css                                         86.0 KB    13.8 KB    11.7 KB  ja
+index.html                                                        12.2 KB     4.0 KB     3.6 KB  ja
+Summe beim Start (index.html + JS + CSS)                        1202.4 KB   341.0 KB   286.9 KB
+Summe JS/CSS, die erst später geladen werden                       0.0 KB     0.0 KB     0.0 KB
+
+=== dist-B-dynamisch
+Datei                                                              roh       gzip     brotli  beim Start?
+assets/caveat-cyrillic-ext-wght-normal-DiMfzA-V.woff2             41.9 KB    41.9 KB    41.9 KB  später
+assets/caveat-cyrillic-wght-normal-D5lnP6kL.woff2                 75.4 KB    75.4 KB    75.4 KB  später
+assets/caveat-latin-ext-wght-normal-Byk3UhVp.woff2                28.8 KB    28.8 KB    28.8 KB  später
+assets/caveat-latin-wght-normal-C1hSzPvX.woff2                    73.2 KB    73.2 KB    73.2 KB  später
+assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2               7.2 KB     7.3 KB     7.3 KB  später
+assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2                  14.7 KB    14.8 KB    14.7 KB  später
+assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2                 16.1 KB    16.2 KB    16.1 KB  später
+assets/geist-latin-wght-normal-BgDaEnEv.woff2                     28.7 KB    28.7 KB    28.7 KB  später
+assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2                 7.8 KB     7.8 KB     7.8 KB  später
+assets/index-BME-QbSg.css                                         82.2 KB    13.2 KB    11.1 KB  ja
+assets/index-DfgMd6t9.js                                        1033.2 KB   298.6 KB   251.1 KB  ja
+assets/planblatt-probe-BQFoMw0a.js                                71.2 KB    24.7 KB    22.0 KB  später
+assets/planblatt-probe-tBLxMPRF.css                                3.8 KB     1.3 KB     1.1 KB  später
+index.html                                                        12.2 KB     4.0 KB     3.6 KB  ja
+Summe beim Start (index.html + JS + CSS)                        1127.5 KB   315.8 KB   265.8 KB
+Summe JS/CSS, die erst später geladen werden                      75.0 KB    26.0 KB    23.1 KB
+
+JSON {"dist-0-basis":[{"datei":"assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2","bytes":7420,"gzip":7443,"brotli":7424,"start":false},{"datei":"assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2","bytes":15084,"gzip":15107,"brotli":15084,"start":false},{"datei":"assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2","bytes":16512,"gzip":16540,"brotli":16514,"start":false},{"datei":"assets/geist-latin-wght-normal-BgDaEnEv.woff2","bytes":29400,"gzip":29428,"brotli":29404,"start":false},{"datei":"assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2","bytes":8004,"gzip":8027,"brotli":8008,"start":false},{"datei":"assets/index-BME-QbSg.css","bytes":84139,"gzip":13466,"brotli":11352,"start":true},{"datei":"assets/index-Doq0Mp_7.js","bytes":1055647,"gzip":304724,"brotli":256448,"start":true},{"datei":"index.html","bytes":10663,"gzip":3522,"brotli":3113,"start":true}],"dist-A-statisch":[{"datei":"assets/caveat-cyrillic-ext-wght-normal-DiMfzA-V.woff2","bytes":42856,"gzip":42889,"brotli":42860,"start":false},{"datei":"assets/caveat-cyrillic-wght-normal-D5lnP6kL.woff2","bytes":77216,"gzip":77259,"brotli":77221,"start":false},{"datei":"assets/caveat-latin-ext-wght-normal-Byk3UhVp.woff2","bytes":29472,"gzip":29500,"brotli":29462,"start":false},{"datei":"assets/caveat-latin-wght-normal-C1hSzPvX.woff2","bytes":74932,"gzip":74975,"brotli":74937,"start":false},{"datei":"assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2","bytes":7420,"gzip":7443,"brotli":7424,"start":false},{"datei":"assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2","bytes":15084,"gzip":15107,"brotli":15084,"start":false},{"datei":"assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2","bytes":16512,"gzip":16540,"brotli":16514,"start":false},{"datei":"assets/geist-latin-wght-normal-BgDaEnEv.woff2","bytes":29400,"gzip":29428,"brotli":29404,"start":false},{"datei":"assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2","bytes":8004,"gzip":8027,"brotli":8008,"start":false},{"datei":"assets/index-BLloOKRF.js","bytes":1130750,"gzip":330913,"brotli":278159,"start":true},{"datei":"assets/index-CsBPu9l8.css","bytes":88051,"gzip":14137,"brotli":11945,"start":true},{"datei":"index.html","bytes":12504,"gzip":4134,"brotli":3672,"start":true}],"dist-B-dynamisch":[{"datei":"assets/caveat-cyrillic-ext-wght-normal-DiMfzA-V.woff2","bytes":42856,"gzip":42889,"brotli":42860,"start":false},{"datei":"assets/caveat-cyrillic-wght-normal-D5lnP6kL.woff2","bytes":77216,"gzip":77259,"brotli":77221,"start":false},{"datei":"assets/caveat-latin-ext-wght-normal-Byk3UhVp.woff2","bytes":29472,"gzip":29500,"brotli":29462,"start":false},{"datei":"assets/caveat-latin-wght-normal-C1hSzPvX.woff2","bytes":74932,"gzip":74975,"brotli":74937,"start":false},{"datei":"assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2","bytes":7420,"gzip":7443,"brotli":7424,"start":false},{"datei":"assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2","bytes":15084,"gzip":15107,"brotli":15084,"start":false},{"datei":"assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2","bytes":16512,"gzip":16540,"brotli":16514,"start":false},{"datei":"assets/geist-latin-wght-normal-BgDaEnEv.woff2","bytes":29400,"gzip":29428,"brotli":29404,"start":false},{"datei":"assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2","bytes":8004,"gzip":8027,"brotli":8008,"start":false},{"datei":"assets/index-BME-QbSg.css","bytes":84139,"gzip":13466,"brotli":11352,"start":true},{"datei":"assets/index-DfgMd6t9.js","bytes":1057953,"gzip":305791,"brotli":257163,"start":true},{"datei":"assets/planblatt-probe-BQFoMw0a.js","bytes":72872,"gzip":25337,"brotli":22563,"start":false},{"datei":"assets/planblatt-probe-tBLxMPRF.css","bytes":3913,"gzip":1332,"brotli":1133,"start":false},{"datei":"index.html","bytes":12504,"gzip":4134,"brotli":3692,"start":true}]}

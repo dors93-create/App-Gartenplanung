@@ -1,0 +1,32 @@
+Beispielgärten (erfunden) – Zahlen aus src/bilanz.js (berechneBilanz, linienLaengen)
+
+Probeweg 5 (g-beispiel): 1 Flurstück(e), gerechnet 836.0 m², 23 Objekte, offene Vorschläge 0
+  Typen: haus 1, garage 1, stellplatz 1, weg 2, terrasse 1, ueberdachung 1, beet 3, rasen 2, gartenhaus 1, gewaechshaus 1, pool 1, baum 2, nachbarbaum 2, hecke 2, zaun 2
+  Bilanz: {"gesamt":836,"teile":[{"id":"bebaut","name":"Bebaut","anteil":0.22249292638316412,"qm":186,"prozent":22},{"id":"befestigt","name":"Befestigt","anteil":0.11212281173797592,"qm":94,"prozent":11},{"id":"wasser","name":"Wasser","anteil":0.01723256849056122,"qm":14,"prozent":2},{"id":"gruen","name":"Grün","anteil":0.4799418034795402,"qm":401,"prozent":48},{"id":"offen","name":"Noch offen","anteil":0.16820988990875854,"qm":141,"prozent":17}],"baeume":4,"linien":[{"typ":"hecke","name":"Hecke","meter":26.70047997564464},{"typ":"zaun","name":"Zaun","meter":46.19988016153022}]}
+  Linien: [{"typ":"hecke","name":"Hecke","meter":26.70047997564464},{"typ":"zaun","name":"Zaun","meter":46.19988016153022}]
+  Noch offen (Vielecke): 1, Nachbarhäuser: 3
+Probeweg 7 (g-leer): 1 Flurstück(e), gerechnet 540.0 m², 0 Objekte, offene Vorschläge 0
+  Typen: 
+  Bilanz: {"gesamt":540,"teile":[{"id":"offen","name":"Noch offen","anteil":1,"qm":540,"prozent":100}],"baeume":0,"linien":[]}
+  Linien: []
+  Noch offen (Vielecke): 1, Nachbarhäuser: 0
+Probeweg 9 (g-gebaeude): 1 Flurstück(e), gerechnet 649.6 m², 3 Objekte, offene Vorschläge 0
+  Typen: haus 1, carport 1, gartenhaus 1
+  Bilanz: {"gesamt":650,"teile":[{"id":"bebaut","name":"Bebaut","anteil":0.2247370265262844,"qm":146,"prozent":22},{"id":"offen","name":"Noch offen","anteil":0.7752629734737155,"qm":504,"prozent":78}],"baeume":0,"linien":[]}
+  Linien: []
+  Noch offen (Vielecke): 1, Nachbarhäuser: 0
+Hofweg 2 (g-gross): 2 Flurstück(e), gerechnet 8094.0 m², 37 Objekte, offene Vorschläge 0
+  Typen: haus 2, garage 1, stellplatz 1, weg 1, terrasse 1, pool 1, beet 1, gewaechshaus 1, baum 23, nachbarbaum 1, hecke 2, zaun 1, rasen 1
+  Bilanz: {"gesamt":8094,"teile":[{"id":"bebaut","name":"Bebaut","anteil":0.06671667557135111,"qm":540,"prozent":7},{"id":"befestigt","name":"Befestigt","anteil":0.07091571023505283,"qm":574,"prozent":7},{"id":"wasser","name":"Wasser","anteil":0.005560010632773262,"qm":45,"prozent":0},{"id":"gruen","name":"Grün","anteil":0.8568076035608228,"qm":6935,"prozent":86}],"baeume":24,"linien":[{"typ":"hecke","name":"Hecke","meter":106.12460706496809},{"typ":"zaun","name":"Zaun","meter":69.60390491915612}]}
+  Linien: [{"typ":"hecke","name":"Hecke","meter":106.12460706496809},{"typ":"zaun","name":"Zaun","meter":69.60390491915612}]
+  Noch offen (Vielecke): 0, Nachbarhäuser: 2
+Probeweg 11 (g-schmal): 1 Flurstück(e), gerechnet 204.0 m², 12 Objekte, offene Vorschläge 0
+  Typen: haus 1, weg 2, beet 2, terrasse 1, rasen 1, gartenhaus 1, baum 1, zaun 2, hecke 1
+  Bilanz: {"gesamt":204,"teile":[{"id":"bebaut","name":"Bebaut","anteil":0.33823031053855973,"qm":69,"prozent":34},{"id":"befestigt","name":"Befestigt","anteil":0.185290071175135,"qm":38,"prozent":19},{"id":"gruen","name":"Grün","anteil":0.41468514693944275,"qm":84,"prozent":41},{"id":"offen","name":"Noch offen","anteil":0.06179447134686264,"qm":13,"prozent":6}],"baeume":1,"linien":[{"typ":"hecke","name":"Hecke","meter":2.500453841947625},{"typ":"zaun","name":"Zaun","meter":36.29937286984827}]}
+  Linien: [{"typ":"hecke","name":"Hecke","meter":2.500453841947625},{"typ":"zaun","name":"Zaun","meter":36.29937286984827}]
+  Noch offen (Vielecke): 4, Nachbarhäuser: 2
+Probeweg 13 (g-vorschlaege): 1 Flurstück(e), gerechnet 720.0 m², 5 Objekte, offene Vorschläge 4
+  Typen: haus 1, terrasse 1, stellplatz 1, rasen 1, baum 1
+  Bilanz: {"gesamt":720,"teile":[{"id":"bebaut","name":"Bebaut","anteil":0.13749151111504848,"qm":99,"prozent":14},{"id":"befestigt","name":"Befestigt","anteil":0.09444628383842994,"qm":68,"prozent":9},{"id":"gruen","name":"Grün","anteil":0.39929853838197227,"qm":287,"prozent":40},{"id":"offen","name":"Noch offen","anteil":0.3687636666645493,"qm":266,"prozent":37}],"baeume":1,"linien":[]}
+  Linien: []
+  Noch offen (Vielecke): 1, Nachbarhäuser: 0

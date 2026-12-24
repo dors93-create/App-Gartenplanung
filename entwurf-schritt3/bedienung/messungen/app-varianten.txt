@@ -1,0 +1,30 @@
+Messung Varianten „Plan ansehen“ (ist3, 2d71b6e) – 2026-12-24T08:33:14.482Z
+
+iPhone SE
+  Eintrag „Meine Gärten“: A heute 127 px (Weiter planen: 2 Z., Als Datei sichern: 2 Z., Löschen: 2 Z.; Angaben 2 Z.)
+                          B + Plan ansehen 144 px (Weiter planen: 3 Z., Plan ansehen: 3 Z., Als Datei sichern: 3 Z., Löschen: 3 Z.)
+                          C + Plan, „Sichern“ 127 px (Weiter planen: 2 Z., Plan ansehen: 2 Z., Sichern: 2 Z., Löschen: 2 Z.)
+                          D heute + Mini-Plan 127 px (Angaben 2 Z.)
+  Flächenbilanz: vorher 296 × 56 px (Kopf 56), mit „Plan“ 296 × 56 px (Kopf 56); Name ganz: true, Unterzeile ganz: true („836 m² · amtlich 838 m²“)
+  Fremde Anfragen abgebrochen: 19
+iPhone 13
+  Eintrag „Meine Gärten“: A heute 93 px (Weiter planen: 1 Z., Als Datei sichern: 1 Z., Löschen: 1 Z.; Angaben 1 Z.)
+                          B + Plan ansehen 110 px (Weiter planen: 2 Z., Plan ansehen: 2 Z., Als Datei sichern: 2 Z., Löschen: 2 Z.)
+                          C + Plan, „Sichern“ 110 px (Weiter planen: 2 Z., Plan ansehen: 2 Z., Sichern: 2 Z., Löschen: 2 Z.)
+                          D heute + Mini-Plan 110 px (Angaben 2 Z.)
+  Flächenbilanz: vorher 366 × 56 px (Kopf 56), mit „Plan“ 366 × 56 px (Kopf 56); Name ganz: true, Unterzeile ganz: true („836 m² · amtlich 838 m²“)
+  Fremde Anfragen abgebrochen: 23
+iPhone SE quer
+  Eintrag „Meine Gärten“: A heute 93 px (Weiter planen: 1 Z., Als Datei sichern: 1 Z., Löschen: 1 Z.; Angaben 1 Z.)
+                          B + Plan ansehen 93 px (Weiter planen: 1 Z., Plan ansehen: 1 Z., Als Datei sichern: 1 Z., Löschen: 1 Z.)
+                          C + Plan, „Sichern“ 93 px (Weiter planen: 1 Z., Plan ansehen: 1 Z., Sichern: 1 Z., Löschen: 1 Z.)
+                          D heute + Mini-Plan 103 px (Angaben 1 Z.)
+  Flächenbilanz: vorher 544 × 56 px (Kopf 56), mit „Plan“ 544 × 56 px (Kopf 56); Name ganz: true, Unterzeile ganz: true („836 m² · amtlich 838 m²“)
+  Fremde Anfragen abgebrochen: 16
+Desktop
+  Eintrag „Meine Gärten“: A heute 93 px (Weiter planen: 1 Z., Als Datei sichern: 1 Z., Löschen: 1 Z.; Angaben 1 Z.)
+                          B + Plan ansehen 93 px (Weiter planen: 1 Z., Plan ansehen: 1 Z., Als Datei sichern: 1 Z., Löschen: 1 Z.)
+                          C + Plan, „Sichern“ 93 px (Weiter planen: 1 Z., Plan ansehen: 1 Z., Sichern: 1 Z., Löschen: 1 Z.)
+                          D heute + Mini-Plan 103 px (Angaben 1 Z.)
+  Flächenbilanz: vorher 320 × 287 px (Kopf 56), mit „Plan“ 320 × 287 px (Kopf 56); Name ganz: true, Unterzeile ganz: true („836 m² · amtlich 838 m²“)
+  Fremde Anfragen abgebrochen: 51

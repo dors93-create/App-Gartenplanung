@@ -1,0 +1,23 @@
+Pakete für das Planblatt – Stand 2026-12-24T09:04:07.464Z
+
+rough.js 4.6.6 – Lizenz MIT (MIT License / Copyright (c) 2019 Preet Shihn / Permission is hereby granted, free of charge, to any person obtaining a copy)
+  bundled/rough.esm.js (das nimmt Vite, Abhängigkeiten schon eingebaut): 27.1 KB, gzip 8.7 KB
+  Lizenzhinweis in der Datei selbst: nein – Hinweis muss die App selbst mitliefern (MIT verlangt den Copyright-Vermerk)
+
+Caveat (Handschrift) als @fontsource-variable/caveat 5.3.1 – Lizenz OFL-1.1 (Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat) / This Font Software is licensed under the SIL Open Font License, Version 1.1. / This license is copied below, and is also available with a FAQ at:)
+  caveat-cyrillic-ext-wght-normal.woff2          41.9 KB
+  caveat-cyrillic-wght-normal.woff2              75.4 KB
+  caveat-latin-ext-wght-normal.woff2             28.8 KB
+  caveat-latin-wght-normal.woff2                 73.2 KB
+  Der Browser lädt nur die Teile, deren Zeichen auf dem Blatt vorkommen (unicode-range):
+  für deutsche Texte nur „latin“; „latin-ext“ erst bei Zeichen wie Œ, Š; kyrillisch nie.
+
+Gebaute Vorschau (vorschau/dist, Vite 5 wie die App):
+  index-C8WHeAOO.css                    1.5 KB  gzip   0.5 KB   Startseite (sofort)
+  index-CJyCnwxO.js                   170.9 KB  gzip  57.2 KB   Startseite (sofort)
+  planansicht-BG9wDOiv.css              1.2 KB  gzip   0.4 KB   nachgeladen bei „Plan ansehen“
+  planansicht-DhBYHuM1.js               1.7 KB  gzip   0.9 KB   nachgeladen bei „Plan ansehen“
+  planblatt-D9PH1IAN.js                80.1 KB  gzip  28.6 KB   nachgeladen bei „Plan ansehen“
+  Summe nachgeladen (Code + CSS): 82.9 KB, gzip 29.9 KB; dazu Schrift Caveat latin 73.2 KB (woff2, schon gepackt)
+  rough.js steckt nur im nachgeladenen Teil: ja
+  Schriftmaße (schriftmasse.js) im nachgeladenen Teil: ja

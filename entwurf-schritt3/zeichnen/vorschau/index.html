@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Planblatt – Vorschau (Entwurf)</title>
+    <style>
+      /* Wie in der App: „hidden“ hat immer Vorrang */
+      [hidden] { display: none !important; }
+      :root { --accent: #16a34a; --text: #1c1f23; --muted: #6b7280; --shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.08); }
+      html, body { margin: 0; background: #f5f6f7; font-family: "Geist Variable", system-ui, sans-serif; color: var(--text); }
+      .leiste { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; background: rgba(245,246,247,.94); }
+      .leiste button, .leiste select { font: 500 14px/1 "Geist Variable", system-ui, sans-serif; border: 0; border-radius: 999px; padding: 9px 14px; background: #fff; box-shadow: var(--shadow); color: var(--text); }
+      .umschalter { display: inline-flex; background: #fff; border-radius: 999px; padding: 3px; box-shadow: var(--shadow); }
+      .umschalter button { box-shadow: none; background: transparent; color: var(--muted); padding: 8px 14px; }
+      .umschalter button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+      #blatt { margin: 0 auto; max-width: 1400px; overflow: auto; -webkit-overflow-scrolling: touch; }
+      .steckbrief { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: 320px; background: #fff; border-radius: 12px; box-shadow: var(--shadow); padding: 12px 14px; font-size: 14px; line-height: 1.45; }
+      .steckbrief h2 { margin: 0 28px 6px 0; font-size: 16px; }
+      .steckbrief dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; }
+      .steckbrief dt { color: var(--muted); }
+      .steckbrief dd { margin: 0; }
+      .steckbrief .zu { position: absolute; top: 6px; right: 6px; border: 0; background: transparent; font-size: 22px; color: var(--muted); padding: 4px 8px; }
+    </style>
+  </head>
+  <body>
+    <div class="leiste">
+      <button type="button" id="oeffnen">Plan ansehen</button>
+      <div class="umschalter" role="group" aria-label="Darstellung" hidden>
+        <button type="button" data-stil="skizze" aria-pressed="true">Skizze</button>
+        <button type="button" data-stil="sauber" aria-pressed="false">Sauber</button>
+      </div>
+      <select id="garten" aria-label="Garten">
+        <option value="beispiel">Beispielgarten</option>
+        <option value="klein">klein (12 Objekte)</option>
+        <option value="mittel">mittel (60 Objekte)</option>
+        <option value="gross">groß (300 Objekte)</option>
+        <option value="gross-rest">groß mit Rest-Rasen</option>
+      </select>
+    </div>
+    <div id="blatt"></div>
+    <div class="steckbrief" id="steckbrief" hidden>
+      <button type="button" class="zu" aria-label="Schließen">×</button>
+      <h2></h2>
+      <dl></dl>
+    </div>
+    <script type="module" src="./vorschau.js"></script>
+  </body>
+</html>

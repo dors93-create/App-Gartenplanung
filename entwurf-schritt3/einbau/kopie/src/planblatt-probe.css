@@ -1,0 +1,124 @@
+/* =========================================================================
+   PROBE (nur Messung): das Blatt der Planansicht über der App
+   -------------------------------------------------------------------------
+   Gestaltung nach dem Prototyp, aber auf das Blatt (<dialog id="plan">)
+   begrenzt – nichts davon wirkt auf die übrige App. Das Blatt ist ein
+   <dialog>, geöffnet mit showModal(): Es liegt über allem (auch über
+   Werkzeugleiste und Flächenbilanz), der Rest der Seite ist solange gesperrt,
+   und Esc schließt es.
+   ========================================================================= */
+.planblatt {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0 max(5vw, 16px, env(safe-area-inset-right, 0px)) 0 max(5vw, 16px, env(safe-area-inset-left, 0px));
+  background: #f5efe0; /* Papier – fest hell, auch bei dunklem System */
+  color: #1f2937;
+  color-scheme: light;
+  overflow: hidden;
+  font-family: "Geist Variable", system-ui, sans-serif;
+}
+.planblatt:not([open]) {
+  display: none;
+}
+.planblatt.sauber {
+  background: #fbfaf7;
+}
+.planblatt::backdrop {
+  background: transparent;
+}
+.planblatt #blatt {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+}
+
+/* Kopf: Umschalter Skizze | Sauber und „Schließen“ */
+.planblatt .leiste {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.planblatt .titel {
+  display: none;
+  margin: 0;
+  font: 700 34px/1 "Caveat Variable", "Bradley Hand", cursive;
+  color: #3a3734;
+}
+.planblatt.sauber .titel {
+  font: 650 22px/1.1 "Geist Variable", system-ui, sans-serif;
+  color: #374151;
+}
+.planblatt .umschalter {
+  display: inline-flex;
+  background: #fff;
+  border-radius: 999px;
+  padding: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+.planblatt .umschalter button,
+.planblatt .planblatt__zu {
+  font: 500 14px/1 "Geist Variable", system-ui, sans-serif;
+  border: 0;
+  background: transparent;
+  color: #6b7280;
+  padding: 9px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  min-height: 36px;
+}
+.planblatt .umschalter button[aria-pressed="true"] {
+  background: #16a34a;
+  color: #fff;
+}
+.planblatt .planblatt__zu {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.08);
+  color: #1c1f23;
+}
+
+/* Steckbrief eines angetippten Objekts */
+.planblatt .steckbrief {
+  position: fixed;
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  width: 260px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.08);
+  padding: 12px 14px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.planblatt .steckbrief h2 { font-size: 15px; margin: 0 26px 6px 0; }
+.planblatt .steckbrief dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; }
+.planblatt .steckbrief dt { color: #6b7280; }
+.planblatt .steckbrief dd { margin: 0; }
+.planblatt .steckbrief .zu {
+  position: absolute; top: 8px; right: 8px; border: 0; background: transparent;
+  font-size: 18px; line-height: 1; color: #6b7280; cursor: pointer; padding: 4px 6px;
+}
+
+/* Handy hochkant (bis 700 px): Kopf oben, Plan in voller Breite, das Blatt rollt */
+@media (max-width: 700px) {
+  .planblatt { overflow: auto; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: 24px; }
+  .planblatt .leiste { position: static; justify-content: space-between; flex-wrap: wrap; }
+  .planblatt .titel { display: block; }
+  .planblatt #blatt { height: auto; }
+  .planblatt .steckbrief {
+    left: calc(max(5vw, 16px) + env(safe-area-inset-left, 0px));
+    right: calc(max(5vw, 16px) + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: auto; padding: 14px 16px 16px; font-size: 15px;
+  }
+}

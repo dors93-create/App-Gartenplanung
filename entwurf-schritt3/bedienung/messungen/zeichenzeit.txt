@@ -1,0 +1,28 @@
+Zeichenzeit der Planansicht (attrappe.html) – 2026-12-24T09:09:15.231Z
+Maschine: 4 Kerne, Last (1/5/15 min) vorher 6.4 / 4.2 / 2.9, nachher 8.1 / 5.5 / 3.5
+Median aus 3 Runden zu je 7 Durchgängen (in Klammern die Mediane der Runden).
+
+iPhone SE CPU ×1  g-beispiel   skizze  bild   74 ms (Runden 74/76/72)   zeichnen   36 ms   26 Objekte, 4 Etiketten
+iPhone SE CPU ×1  g-beispiel   sauber  bild   33 ms (Runden 33/33/34)   zeichnen   12 ms   26 Objekte, 6 Etiketten
+iPhone SE CPU ×1  g-gross      skizze  bild   53 ms (Runden 61/53/50)   zeichnen   28 ms   39 Objekte, 1 Etiketten
+iPhone SE CPU ×1  g-gross      sauber  bild   34 ms (Runden 33/34/34)   zeichnen   13 ms   39 Objekte, 3 Etiketten
+iPhone SE CPU ×1  g-schmal     skizze  bild   46 ms (Runden 46/41/52)   zeichnen   24 ms   14 Objekte, 3 Etiketten
+iPhone SE CPU ×1  g-schmal     sauber  bild   33 ms (Runden 33/33/33)   zeichnen    8 ms   14 Objekte, 3 Etiketten
+iPhone SE CPU ×4  g-beispiel   skizze  bild  173 ms (Runden 185/173/147)   zeichnen   83 ms   26 Objekte, 4 Etiketten
+iPhone SE CPU ×4  g-beispiel   sauber  bild   76 ms (Runden 76/108/68)   zeichnen   36 ms   26 Objekte, 6 Etiketten
+iPhone SE CPU ×4  g-gross      skizze  bild  210 ms (Runden 226/166/210)   zeichnen  131 ms   39 Objekte, 1 Etiketten
+iPhone SE CPU ×4  g-gross      sauber  bild   74 ms (Runden 74/69/87)   zeichnen   39 ms   39 Objekte, 3 Etiketten
+iPhone SE CPU ×4  g-schmal     skizze  bild  101 ms (Runden 86/101/101)   zeichnen   50 ms   14 Objekte, 3 Etiketten
+iPhone SE CPU ×4  g-schmal     sauber  bild   67 ms (Runden 73/67/54)   zeichnen   25 ms   14 Objekte, 3 Etiketten
+Desktop   CPU ×1  g-beispiel   skizze  bild  131 ms (Runden 180/124/131)   zeichnen   29 ms   26 Objekte, 7 Etiketten
+Desktop   CPU ×1  g-beispiel   sauber  bild   35 ms (Runden 33/44/35)   zeichnen   15 ms   26 Objekte, 9 Etiketten
+Desktop   CPU ×1  g-gross      skizze  bild  161 ms (Runden 232/161/159)   zeichnen   63 ms   39 Objekte, 8 Etiketten
+Desktop   CPU ×1  g-gross      sauber  bild   48 ms (Runden 52/48/36)   zeichnen   11 ms   39 Objekte, 8 Etiketten
+Desktop   CPU ×1  g-schmal     skizze  bild   66 ms (Runden 66/57/77)   zeichnen   24 ms   14 Objekte, 5 Etiketten
+Desktop   CPU ×1  g-schmal     sauber  bild   33 ms (Runden 33/31/33)   zeichnen    9 ms   14 Objekte, 5 Etiketten
+Desktop   CPU ×4  g-beispiel   skizze  bild  284 ms (Runden 284/319/184)   zeichnen  137 ms   26 Objekte, 7 Etiketten
+Desktop   CPU ×4  g-beispiel   sauber  bild   86 ms (Runden 95/86/85)   zeichnen   51 ms   26 Objekte, 9 Etiketten
+Desktop   CPU ×4  g-gross      skizze  bild  284 ms (Runden 426/266/284)   zeichnen  146 ms   39 Objekte, 8 Etiketten
+Desktop   CPU ×4  g-gross      sauber  bild  100 ms (Runden 154/100/84)   zeichnen   40 ms   39 Objekte, 8 Etiketten
+Desktop   CPU ×4  g-schmal     skizze  bild  181 ms (Runden 165/218/181)   zeichnen   91 ms   14 Objekte, 5 Etiketten
+Desktop   CPU ×4  g-schmal     sauber  bild   52 ms (Runden 59/52/44)   zeichnen   23 ms   14 Objekte, 5 Etiketten

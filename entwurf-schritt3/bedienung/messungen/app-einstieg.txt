@@ -1,0 +1,30 @@
+Messung „Plan ansehen“ in der heutigen App (ist3, 2d71b6e) – 2026-12-24T08:31:10.746Z
+
+iPhone SE (320 × 568)
+  Gärtenliste: Aktionen heute 1 Zeile(n), Breite 284 px; mit „Plan ansehen“ 1 Zeile(n); dazu „Sichern“ statt „Als Datei sichern“: 1 Zeile(n)
+    Knöpfe mit Plan: Weiter planen 61px@213 | Plan ansehen 70px@213 | Als Datei sichern 63px@213 | Löschen 70px@213
+  Leiste Ruhe heute: 170 px hoch, Knopfzeilen 3; mit „Plan ansehen“: 170 px, Knopfzeilen 3
+  Leiste Ruhe mit Schritt-2-Knöpfen: ohne Plan 262 px (5 Zeilen), mit Plan 262 px (5 Zeilen)
+  Leiste beim Bearbeiten (Haus): 220 px; Flächenbilanz 296 × 56 px
+  Fremde Anfragen abgebrochen: 23 (www.wms.nrw.de); Seitenfehler: 0
+iPhone 13 (390 × 664)
+  Gärtenliste: Aktionen heute 1 Zeile(n), Breite 354 px; mit „Plan ansehen“ 1 Zeile(n); dazu „Sichern“ statt „Als Datei sichern“: 1 Zeile(n)
+    Knöpfe mit Plan: Weiter planen 85px@196 | Plan ansehen 82px@196 | Als Datei sichern 97px@196 | Löschen 70px@196
+  Leiste Ruhe heute: 153 px hoch, Knopfzeilen 3; mit „Plan ansehen“: 153 px, Knopfzeilen 3
+  Leiste Ruhe mit Schritt-2-Knöpfen: ohne Plan 199 px (4 Zeilen), mit Plan 245 px (5 Zeilen)
+  Leiste beim Bearbeiten (Haus): 220 px; Flächenbilanz 366 × 56 px
+  Fremde Anfragen abgebrochen: 27 (www.wms.nrw.de); Seitenfehler: 0
+iPhone SE quer (568 × 320)
+  Gärtenliste: Aktionen heute 1 Zeile(n), Breite 532 px; mit „Plan ansehen“ 1 Zeile(n); dazu „Sichern“ statt „Als Datei sichern“: 1 Zeile(n)
+    Knöpfe mit Plan: Weiter planen 104px@196 | Plan ansehen 100px@196 | Als Datei sichern 119px@196 | Löschen 70px@196
+  Leiste Ruhe heute: 153 px hoch, Knopfzeilen 3; mit „Plan ansehen“: 153 px, Knopfzeilen 3
+  Leiste Ruhe mit Schritt-2-Knöpfen: ohne Plan 153 px (3 Zeilen), mit Plan 199 px (4 Zeilen)
+  Leiste beim Bearbeiten (Haus): 203 px; Flächenbilanz 544 × 56 px
+  Fremde Anfragen abgebrochen: 17 (www.wms.nrw.de); Seitenfehler: 0
+Desktop (1280 × 800)
+  Gärtenliste: Aktionen heute 1 Zeile(n), Breite 548 px; mit „Plan ansehen“ 1 Zeile(n); dazu „Sichern“ statt „Als Datei sichern“: 1 Zeile(n)
+    Knöpfe mit Plan: Weiter planen 104px@196 | Plan ansehen 100px@196 | Als Datei sichern 119px@196 | Löschen 70px@196
+  Leiste Ruhe heute: 179 px hoch, Knopfzeilen 4; mit „Plan ansehen“: 179 px, Knopfzeilen 4
+  Leiste Ruhe mit Schritt-2-Knöpfen: ohne Plan 179 px (4 Zeilen), mit Plan 179 px (4 Zeilen)
+  Leiste beim Bearbeiten (Haus): 246 px; Flächenbilanz 320 × 287 px
+  Fremde Anfragen abgebrochen: 55 (www.wms.nrw.de); Seitenfehler: 0

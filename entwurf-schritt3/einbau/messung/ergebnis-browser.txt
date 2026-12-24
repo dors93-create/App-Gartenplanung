@@ -1,0 +1,64 @@
+
+--- Teil 1: Liste und Blatt am Desktop ---
+OK     L Desktop: jeder Garten hat vier Aktionen, „Plan ansehen“ an zweiter Stelle, alle einzeilig  -> ["Weiter planen:33","Plan ansehen:33","Als Datei sichern:33","Löschen:33"]
+MESSUNG P erstes Öffnen (Klick bis fertiges Blatt, ms): 210
+MESSUNG P davon: Daten / Schriften / Zeichnen (ms), SVG-Elemente: {"daten":9.400000000372529,"schriften":12,"zeichnen":107.3999999994412,"elemente":3378}
+MESSUNG P beim ersten Öffnen geladen: ["/assets/planblatt-probe-BQFoMw0a.js","/assets/planblatt-probe-tBLxMPRF.css","/assets/caveat-latin-wght-normal-C1hSzPvX.woff2"]
+OK     P Beim ersten „Plan ansehen“ kommen nur eigene Dateien: der Baustein (JS + CSS) und die Handschrift (Caveat, Latein)  -> 3 Anfragen
+OK     P Keine fremden Server (kein fonts.googleapis.com, kein jsdelivr) – während der ganzen Seite
+MESSUNG H Desktop 1280 × 800: Schrift der Etiketten auf dem Bildschirm (px): 15.6
+MESSUNG P Umschalten auf „Sauber“ (ms): 72
+OK     P Ein Tipp auf ein Objekt zeigt seinen Steckbrief  -> × Pool Typ Wasserbecken Standort sonnig Fläche 18,0 m²
+OK     P Esc schließt das Blatt (wieder „hidden“, nicht offen)
+OK     P Im Speicher hat sich nichts geändert (nur ansehen)
+MESSUNG P zweites Öffnen (ms): 65
+OK     P „Schließen“ schließt das Blatt
+OK     F Alter Plan ohne Umriss: kein Blatt, der Hinweis sagt, was hilft  -> Für diesen Garten fehlt noch der Umriss des Grundstücks – einmal „Weiter planen“, dann geht es.
+MESSUNG G großer Garten: Klick bis Blatt (ms), Stil beim Öffnen: {"ms":192,"stil":"sauber"}
+MESSUNG G großer Garten „skizze“: Zeichnen (ms), SVG-Elemente: {"ms":305,"elemente":8682}
+MESSUNG G großer Garten „skizze“: Bildaufbau ganz / 3-fach gezoomt (ms, Median von 5): {"ganz":519,"zoom3":951}
+MESSUNG G großer Garten „sauber“: Zeichnen (ms), SVG-Elemente: {"ms":106,"elemente":5935}
+MESSUNG G großer Garten „sauber“: Bildaufbau ganz / 3-fach gezoomt (ms, Median von 5): {"ganz":150,"zoom3":167}
+MESSUNG G Probegarten (40 m × 30 m, 12 Objekte) „skizze“: Zeichnen (ms), SVG-Elemente: {"ms":60,"elemente":3378}
+MESSUNG G Probegarten „skizze“: Bildaufbau ganz / 3-fach gezoomt (ms, Median von 5): {"ganz":415,"zoom3":788}
+MESSUNG G Probegarten (40 m × 30 m, 12 Objekte) „sauber“: Zeichnen (ms), SVG-Elemente: {"ms":30,"elemente":1847}
+MESSUNG G Probegarten „sauber“: Bildaufbau ganz / 3-fach gezoomt (ms, Median von 5): {"ganz":121,"zoom3":114}
+OK     Teil 1: Liste und Blatt am Desktop: keine Fehler auf der Seite
+
+--- Teil 2: Plan ansehen im Editor (Desktop) ---
+OK     E Im Editor (in Ruhe, Plan nicht leer) steht „Plan ansehen“ neben „Schließen“
+OK     E Beim Bearbeiten (Terrasse angetippt) ist „Plan ansehen“ nicht zu sehen
+OK     E Der eben getippte Name steht auf dem Blatt („Sonnenterrasse“) – und ist gespeichert
+OK     E Strg+Z, Entf und Rücktaste bei offenem Blatt ändern am Plan nichts
+OK     E Esc schließt nur das Blatt – der Editor bleibt offen, der Plan unverändert
+OK     E Speichern scheitert (Speicher voll): Warnung im Editor – das Blatt zeigt trotzdem „Gemüsebeet“ (Stand im Editor)
+MESSUNG E Höhe der Werkzeugleiste in Ruhe mit „Plan ansehen“ (px): 179
+OK     Teil 2: Plan ansehen im Editor (Desktop): keine Fehler auf der Seite
+
+--- Teil 3: Baustein nicht ladbar (nach einem Update) ---
+OK     F Baustein nicht ladbar: kein halbes Blatt, der Hinweis sagt „bitte die Seite neu laden“  -> Der Plan lässt sich gerade nicht öffnen – bitte die Seite neu laden.
+OK     Teil 3: Baustein nicht ladbar (nach einem Update): keine Fehler auf der Seite
+
+--- Teil 4: iPhone 13 hochkant und quer ---
+MESSUNG L iPhone 13: Liste: {"seite":390,"fenster":390,"rechts":378,"hoehen":[50,50,50,50,50,50,50,50,50,50,50,50],"breiten":["Weiter planen:85","Plan ansehen:82","Als Datei sichern:97","Löschen:70"]}
+OK     L iPhone 13: Liste mit vier Aktionen passt in die Breite
+FEHLER L iPhone 13: jede Aktion bleibt einzeilig (höchstens 34 px hoch, wie am Desktop)  -> 50,50,50,50,50,50,50,50,50,50,50,50
+MESSUNG H iPhone 13 hochkant: Schrift der Etiketten auf dem Bildschirm (px), Blatt, Fenster: {"schriftPx":8.3,"blatt":[351,561],"genutzt":[351,561],"fenster":[390,664],"rollt":true}
+MESSUNG H iPhone 13 quer: Schrift der Etiketten (px), Blatt, Fenster: {"schriftPx":7.6,"blatt":[760,390],"genutzt":[429,390],"fenster":[844,390],"rollt":false}
+MESSUNG H Quer genutzte Breite des Blatts / Breite des Fensters (px): 429 von 844
+OK     Teil 4: iPhone 13 hochkant und quer: keine Fehler auf der Seite
+
+--- Teil 5: iPhone SE (320 px) ---
+MESSUNG L iPhone SE: Liste: {"seite":320,"fenster":320,"rechts":308,"hoehen":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"breiten":["Weiter planen:61","Plan ansehen:70","Als Datei sichern:63","Löschen:70"]}
+OK     L iPhone SE: Liste mit vier Aktionen passt in die Breite
+FEHLER L iPhone SE: jede Aktion bleibt einzeilig (höchstens 34 px hoch, wie am Desktop)  -> 67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67
+MESSUNG E iPhone SE: Leiste in Ruhe – leerer Garten / Garten mit Objekten: {"leer":{"hoehe":216,"knoepfe":["Automatisch erfassen","Schließen"]},"voll":{"hoehe":170,"knoepfe":["Schließen","Plan ansehen"]}}
+OK     E iPhone SE: Mit „Plan ansehen“ wird die Leiste nicht höher als mit „Automatisch erfassen“  -> 216 px / 170 px
+OK     Teil 5: iPhone SE (320 px): keine Fehler auf der Seite
+
+--- Teil 6: Zeichen der Handschrift ---
+MESSUNG S Zeichen, die „Caveat Variable“ nicht hat (Ersatzschrift springt ein): ⌀
+OK     S Umlaute, ß, „…“, – und ² hat die Handschrift  -> ⌀
+OK     Teil 6: Zeichen der Handschrift: keine Fehler auf der Seite
+
+ERGEBNIS: 25 von 27 Prüfungen bestanden

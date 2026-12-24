@@ -1,0 +1,650 @@
+[
+ {
+  "geraet": "Rechner",
+  "breite": 1000,
+  "pixeldichte": 1,
+  "drossel": 1,
+  "reihen": [
+   {
+    "garten": "klein",
+    "stil": "Skizze",
+    "rechnen": 38.09999999962747,
+    "einsetzen": 6.2999999998137355,
+    "malen": 80,
+    "gesamt": 124.3999999994412,
+    "kb": 155.1240234375,
+    "objekte": 12
+   },
+   {
+    "garten": "klein",
+    "stil": "Sauber",
+    "rechnen": 10,
+    "einsetzen": 2.900000000372529,
+    "malen": 20.799999999813735,
+    "gesamt": 33.700000000186265,
+    "kb": 49.4326171875,
+    "objekte": 12
+   },
+   {
+    "garten": "mittel",
+    "stil": "Skizze",
+    "rechnen": 127.20000000018626,
+    "einsetzen": 14.100000000093132,
+    "malen": 11.599999999627471,
+    "gesamt": 152.89999999990687,
+    "kb": 560.9609375,
+    "objekte": 60
+   },
+   {
+    "garten": "mittel",
+    "stil": "Skizze o. Filter",
+    "rechnen": 116.89999999990687,
+    "einsetzen": 11.5,
+    "malen": 16.09999999962747,
+    "gesamt": 144.49999999953434,
+    "kb": 560.9609375,
+    "objekte": 60
+   },
+   {
+    "garten": "mittel",
+    "stil": "Sauber",
+    "rechnen": 25,
+    "einsetzen": 5.399999999906868,
+    "malen": 13.699999999720603,
+    "gesamt": 44.09999999962747,
+    "kb": 170.6796875,
+    "objekte": 60
+   },
+   {
+    "garten": "gross",
+    "stil": "Skizze",
+    "rechnen": 225.3000000002794,
+    "einsetzen": 18.299999999813735,
+    "malen": 20.5,
+    "gesamt": 264.10000000009313,
+    "kb": 1032.443359375,
+    "objekte": 300
+   },
+   {
+    "garten": "gross",
+    "stil": "Sauber",
+    "rechnen": 90.10000000009313,
+    "einsetzen": 12.100000000093132,
+    "malen": 14,
+    "gesamt": 116.20000000018626,
+    "kb": 458.2431640625,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Skizze",
+    "rechnen": 298.29999999981374,
+    "einsetzen": 22,
+    "malen": 14.799999999813735,
+    "gesamt": 335.09999999962747,
+    "kb": 1057.4482421875,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Skizze o. Filter",
+    "rechnen": 257.5,
+    "einsetzen": 21,
+    "malen": 23.700000000186265,
+    "gesamt": 302.20000000018626,
+    "kb": 1057.4482421875,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Sauber",
+    "rechnen": 102.6999999997206,
+    "einsetzen": 12.700000000186265,
+    "malen": 10.800000000279397,
+    "gesamt": 126.20000000018626,
+    "kb": 466.408203125,
+    "objekte": 300
+   }
+  ]
+ },
+ {
+  "geraet": "Rechner",
+  "breite": 1000,
+  "pixeldichte": 1,
+  "drossel": 4,
+  "reihen": [
+   {
+    "garten": "klein",
+    "stil": "Skizze",
+    "rechnen": 138,
+    "einsetzen": 19.299999999813735,
+    "malen": 18.700000000186265,
+    "gesamt": 176,
+    "kb": 155.1240234375,
+    "objekte": 12
+   },
+   {
+    "garten": "klein",
+    "stil": "Sauber",
+    "rechnen": 46.90000000037253,
+    "einsetzen": 16.899999999906868,
+    "malen": 20.799999999813735,
+    "gesamt": 84.60000000009313,
+    "kb": 49.4326171875,
+    "objekte": 12
+   },
+   {
+    "garten": "mittel",
+    "stil": "Skizze",
+    "rechnen": 506.1999999997206,
+    "einsetzen": 59.8000000002794,
+    "malen": 40.8000000002794,
+    "gesamt": 606.8000000002794,
+    "kb": 560.9609375,
+    "objekte": 60
+   },
+   {
+    "garten": "mittel",
+    "stil": "Skizze o. Filter",
+    "rechnen": 337.39999999990687,
+    "einsetzen": 37.8000000002794,
+    "malen": 32.8000000002794,
+    "gesamt": 408.00000000046566,
+    "kb": 560.9609375,
+    "objekte": 60
+   },
+   {
+    "garten": "mittel",
+    "stil": "Sauber",
+    "rechnen": 83.10000000009313,
+    "einsetzen": 26.899999999906868,
+    "malen": 17.90000000037253,
+    "gesamt": 127.90000000037253,
+    "kb": 170.6796875,
+    "objekte": 60
+   },
+   {
+    "garten": "gross",
+    "stil": "Skizze",
+    "rechnen": 897.9000000003725,
+    "einsetzen": 95.5,
+    "malen": 51.40000000037253,
+    "gesamt": 1044.800000000745,
+    "kb": 1032.443359375,
+    "objekte": 300
+   },
+   {
+    "garten": "gross",
+    "stil": "Sauber",
+    "rechnen": 472.10000000009313,
+    "einsetzen": 59,
+    "malen": 26.800000000279397,
+    "gesamt": 557.9000000003725,
+    "kb": 458.2431640625,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Skizze",
+    "rechnen": 1137.3999999999069,
+    "einsetzen": 90.60000000009313,
+    "malen": 63.799999999813735,
+    "gesamt": 1291.7999999998137,
+    "kb": 1057.4482421875,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Skizze o. Filter",
+    "rechnen": 1152.8000000002794,
+    "einsetzen": 108.40000000037253,
+    "malen": 45.5,
+    "gesamt": 1306.700000000652,
+    "kb": 1057.4482421875,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Sauber",
+    "rechnen": 417.59999999962747,
+    "einsetzen": 44.799999999813735,
+    "malen": 24.699999999720603,
+    "gesamt": 487.0999999991618,
+    "kb": 466.408203125,
+    "objekte": 300
+   }
+  ]
+ },
+ {
+  "geraet": "Rechner",
+  "breite": 1000,
+  "pixeldichte": 1,
+  "drossel": 6,
+  "reihen": [
+   {
+    "garten": "klein",
+    "stil": "Skizze",
+    "rechnen": 134.8000000002794,
+    "einsetzen": 20.59999999962747,
+    "malen": 16.899999999906868,
+    "gesamt": 172.29999999981374,
+    "kb": 155.1240234375,
+    "objekte": 12
+   },
+   {
+    "garten": "klein",
+    "stil": "Sauber",
+    "rechnen": 69.5,
+    "einsetzen": 14.199999999720603,
+    "malen": 20.100000000093132,
+    "gesamt": 103.79999999981374,
+    "kb": 49.4326171875,
+    "objekte": 12
+   },
+   {
+    "garten": "mittel",
+    "stil": "Skizze",
+    "rechnen": 352.5,
+    "einsetzen": 49.1999999997206,
+    "malen": 24.300000000279397,
+    "gesamt": 426,
+    "kb": 560.9609375,
+    "objekte": 60
+   },
+   {
+    "garten": "mittel",
+    "stil": "Skizze o. Filter",
+    "rechnen": 295.29999999981374,
+    "einsetzen": 65.39999999990687,
+    "malen": 28.300000000279397,
+    "gesamt": 389,
+    "kb": 560.9609375,
+    "objekte": 60
+   },
+   {
+    "garten": "mittel",
+    "stil": "Sauber",
+    "rechnen": 116.89999999990687,
+    "einsetzen": 39.200000000186265,
+    "malen": 29.399999999906868,
+    "gesamt": 185.5,
+    "kb": 170.6796875,
+    "objekte": 60
+   },
+   {
+    "garten": "gross",
+    "stil": "Skizze",
+    "rechnen": 993.8000000002794,
+    "einsetzen": 121.60000000009313,
+    "malen": 40.799999999813735,
+    "gesamt": 1156.2000000001863,
+    "kb": 1032.443359375,
+    "objekte": 300
+   },
+   {
+    "garten": "gross",
+    "stil": "Sauber",
+    "rechnen": 325.89999999990687,
+    "einsetzen": 75.6999999997206,
+    "malen": 36,
+    "gesamt": 437.59999999962747,
+    "kb": 458.2431640625,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Skizze",
+    "rechnen": 1388.3999999999069,
+    "einsetzen": 156.8000000002794,
+    "malen": 64.1999999997206,
+    "gesamt": 1609.3999999999069,
+    "kb": 1057.4482421875,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Skizze o. Filter",
+    "rechnen": 1115.5,
+    "einsetzen": 100,
+    "malen": 54,
+    "gesamt": 1269.5,
+    "kb": 1057.4482421875,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Sauber",
+    "rechnen": 523,
+    "einsetzen": 93.10000000009313,
+    "malen": 39.39999999990687,
+    "gesamt": 655.5,
+    "kb": 466.408203125,
+    "objekte": 300
+   }
+  ]
+ },
+ {
+  "geraet": "Handy",
+  "breite": 390,
+  "pixeldichte": 3,
+  "drossel": 1,
+  "reihen": [
+   {
+    "garten": "klein",
+    "stil": "Skizze",
+    "rechnen": 29.100000000093132,
+    "einsetzen": 3.7999999998137355,
+    "malen": 17.899999999906868,
+    "gesamt": 50.799999999813735,
+    "kb": 111.8818359375,
+    "objekte": 12
+   },
+   {
+    "garten": "klein",
+    "stil": "Sauber",
+    "rechnen": 8.299999999813735,
+    "einsetzen": 2.3000000002793968,
+    "malen": 20.300000000279397,
+    "gesamt": 30.90000000037253,
+    "kb": 41.7197265625,
+    "objekte": 12
+   },
+   {
+    "garten": "mittel",
+    "stil": "Skizze",
+    "rechnen": 52.6999999997206,
+    "einsetzen": 8.5,
+    "malen": 17.5,
+    "gesamt": 78.6999999997206,
+    "kb": 288.3505859375,
+    "objekte": 60
+   },
+   {
+    "garten": "mittel",
+    "stil": "Skizze o. Filter",
+    "rechnen": 50.89999999990687,
+    "einsetzen": 6.5,
+    "malen": 15.599999999627471,
+    "gesamt": 72.99999999953434,
+    "kb": 288.3505859375,
+    "objekte": 60
+   },
+   {
+    "garten": "mittel",
+    "stil": "Sauber",
+    "rechnen": 19.299999999813735,
+    "einsetzen": 4.2000000001862645,
+    "malen": 14.200000000186265,
+    "gesamt": 37.700000000186265,
+    "kb": 117.046875,
+    "objekte": 60
+   },
+   {
+    "garten": "gross",
+    "stil": "Skizze",
+    "rechnen": 136.5,
+    "einsetzen": 13.5,
+    "malen": 14.299999999813735,
+    "gesamt": 164.29999999981374,
+    "kb": 586.5419921875,
+    "objekte": 300
+   },
+   {
+    "garten": "gross",
+    "stil": "Sauber",
+    "rechnen": 52.5,
+    "einsetzen": 10.100000000093132,
+    "malen": 17.299999999813735,
+    "gesamt": 79.89999999990687,
+    "kb": 367.44140625,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Skizze",
+    "rechnen": 162.29999999981374,
+    "einsetzen": 14.5,
+    "malen": 14.600000000093132,
+    "gesamt": 191.39999999990687,
+    "kb": 606.1181640625,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Skizze o. Filter",
+    "rechnen": 141.70000000018626,
+    "einsetzen": 13.799999999813735,
+    "malen": 14.800000000279397,
+    "gesamt": 170.3000000002794,
+    "kb": 606.1181640625,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Sauber",
+    "rechnen": 104.10000000009313,
+    "einsetzen": 10.399999999906868,
+    "malen": 15.799999999813735,
+    "gesamt": 130.29999999981374,
+    "kb": 375.0849609375,
+    "objekte": 300
+   }
+  ]
+ },
+ {
+  "geraet": "Handy",
+  "breite": 390,
+  "pixeldichte": 3,
+  "drossel": 4,
+  "reihen": [
+   {
+    "garten": "klein",
+    "stil": "Skizze",
+    "rechnen": 96.39999999990687,
+    "einsetzen": 14.299999999813735,
+    "malen": 20.40000000037253,
+    "gesamt": 131.10000000009313,
+    "kb": 111.8818359375,
+    "objekte": 12
+   },
+   {
+    "garten": "klein",
+    "stil": "Sauber",
+    "rechnen": 47.700000000186265,
+    "einsetzen": 11,
+    "malen": 12.5,
+    "gesamt": 71.20000000018626,
+    "kb": 41.7197265625,
+    "objekte": 12
+   },
+   {
+    "garten": "mittel",
+    "stil": "Skizze",
+    "rechnen": 253.39999999990687,
+    "einsetzen": 29.5,
+    "malen": 14.700000000186265,
+    "gesamt": 297.60000000009313,
+    "kb": 288.3505859375,
+    "objekte": 60
+   },
+   {
+    "garten": "mittel",
+    "stil": "Skizze o. Filter",
+    "rechnen": 165.10000000009313,
+    "einsetzen": 25.5,
+    "malen": 12,
+    "gesamt": 202.60000000009313,
+    "kb": 288.3505859375,
+    "objekte": 60
+   },
+   {
+    "garten": "mittel",
+    "stil": "Sauber",
+    "rechnen": 92,
+    "einsetzen": 16.899999999906868,
+    "malen": 24.600000000093132,
+    "gesamt": 133.5,
+    "kb": 117.046875,
+    "objekte": 60
+   },
+   {
+    "garten": "gross",
+    "stil": "Skizze",
+    "rechnen": 515.2000000001863,
+    "einsetzen": 56.10000000009313,
+    "malen": 31.299999999813735,
+    "gesamt": 602.6000000000931,
+    "kb": 586.5419921875,
+    "objekte": 300
+   },
+   {
+    "garten": "gross",
+    "stil": "Sauber",
+    "rechnen": 268.10000000009313,
+    "einsetzen": 45.09999999962747,
+    "malen": 17.90000000037253,
+    "gesamt": 331.10000000009313,
+    "kb": 367.44140625,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Skizze",
+    "rechnen": 612.1999999997206,
+    "einsetzen": 80.60000000009313,
+    "malen": 39,
+    "gesamt": 731.7999999998137,
+    "kb": 606.1181640625,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Skizze o. Filter",
+    "rechnen": 594.1000000000931,
+    "einsetzen": 62,
+    "malen": 30.299999999813735,
+    "gesamt": 686.3999999999069,
+    "kb": 606.1181640625,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Sauber",
+    "rechnen": 300.20000000018626,
+    "einsetzen": 39.299999999813735,
+    "malen": 20.300000000279397,
+    "gesamt": 359.8000000002794,
+    "kb": 375.0849609375,
+    "objekte": 300
+   }
+  ]
+ },
+ {
+  "geraet": "Handy",
+  "breite": 390,
+  "pixeldichte": 3,
+  "drossel": 6,
+  "reihen": [
+   {
+    "garten": "klein",
+    "stil": "Skizze",
+    "rechnen": 170,
+    "einsetzen": 21.300000000279397,
+    "malen": 53.299999999813735,
+    "gesamt": 244.60000000009313,
+    "kb": 111.8818359375,
+    "objekte": 12
+   },
+   {
+    "garten": "klein",
+    "stil": "Sauber",
+    "rechnen": 43.1999999997206,
+    "einsetzen": 18.800000000279397,
+    "malen": 28.299999999813735,
+    "gesamt": 90.29999999981374,
+    "kb": 41.7197265625,
+    "objekte": 12
+   },
+   {
+    "garten": "mittel",
+    "stil": "Skizze",
+    "rechnen": 268.09999999962747,
+    "einsetzen": 39.700000000186265,
+    "malen": 25.100000000093132,
+    "gesamt": 332.89999999990687,
+    "kb": 288.3505859375,
+    "objekte": 60
+   },
+   {
+    "garten": "mittel",
+    "stil": "Skizze o. Filter",
+    "rechnen": 339.29999999981374,
+    "einsetzen": 42,
+    "malen": 26.40000000037253,
+    "gesamt": 407.70000000018626,
+    "kb": 288.3505859375,
+    "objekte": 60
+   },
+   {
+    "garten": "mittel",
+    "stil": "Sauber",
+    "rechnen": 115.60000000009313,
+    "einsetzen": 26.5,
+    "malen": 23,
+    "gesamt": 165.10000000009313,
+    "kb": 117.046875,
+    "objekte": 60
+   },
+   {
+    "garten": "gross",
+    "stil": "Skizze",
+    "rechnen": 783.7999999998137,
+    "einsetzen": 110.60000000009313,
+    "malen": 59.10000000009313,
+    "gesamt": 953.5,
+    "kb": 586.5419921875,
+    "objekte": 300
+   },
+   {
+    "garten": "gross",
+    "stil": "Sauber",
+    "rechnen": 354.5,
+    "einsetzen": 84.6999999997206,
+    "malen": 30.299999999813735,
+    "gesamt": 469.49999999953434,
+    "kb": 367.44140625,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Skizze",
+    "rechnen": 1025,
+    "einsetzen": 77.5,
+    "malen": 51.799999999813735,
+    "gesamt": 1154.2999999998137,
+    "kb": 606.1181640625,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Skizze o. Filter",
+    "rechnen": 807.6000000000931,
+    "einsetzen": 79.10000000009313,
+    "malen": 70,
+    "gesamt": 956.7000000001863,
+    "kb": 606.1181640625,
+    "objekte": 300
+   },
+   {
+    "garten": "gross-rest",
+    "stil": "Sauber",
+    "rechnen": 498.39999999990687,
+    "einsetzen": 62.59999999962747,
+    "malen": 40.40000000037253,
+    "gesamt": 601.3999999999069,
+    "kb": 375.0849609375,
+    "objekte": 300
+   }
+  ]
+ }
+]

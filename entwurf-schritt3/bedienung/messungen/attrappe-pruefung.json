@@ -1,0 +1,874 @@
+{
+ "ergebnisse": [
+  {
+   "geraet": "iPhone SE",
+   "name": "Start: Liste „Meine Gärten“ mit „Plan ansehen“ an jedem Garten",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Plan ansehen (Liste) öffnet das Blatt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Adresse trägt #plan-… (Zurück-Taste schließt das Blatt)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Grundstück frei von Bedienelementen (eingepasst)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 836 m² · 17 % noch offen"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Tipp auf das Haus: Steckbrief mit Herkunft Kataster und amtlicher Art",
+   "ok": true,
+   "detail": "Fläche110 m²Herkunftaus dem Kataster (Stand Okt. 2024)amtlichWohnhaus"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Tipp auf den Nachbarbaum: Steckbrief „Nachbarbaum“, Höhenmodell, ragt herein",
+   "ok": true,
+   "detail": "Kroneø 7,2 mHöheetwa 12 mHerkunftaus dem Höhenmodell (Stand Juni 2024)Steht beim Nachbarn – die Krone ragt herein."
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Tipp auf die Hecke: Länge, Höhe und Breite",
+   "ok": true,
+   "detail": "Länge21 mHöheetwa 2 mBreite0,9 mHerkunftaus dem Höhenmodell (Stand Juni 2024)"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Tipp auf leeres Papier schließt den Steckbrief",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Tipp auf den offenen Rest: Steckbrief „Noch offen“",
+   "ok": true,
+   "detail": "Fläche141 m²Hier ist noch nichts eingezeichnet."
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Umschalter: Sauber",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Tipp auf das Gartenhaus: Herkunft Höhenmodell, Höhe",
+   "ok": true,
+   "detail": "Fläche18 m²Höheetwa 2,5 mHerkunftaus dem Höhenmodell (Stand Juni 2024)"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Legende: nur, was im Garten vorkommt (15 Typen + Nachbarhaus, Noch offen, Grundstück)",
+   "ok": true,
+   "detail": "18 Einträge"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Legende: kein Name abgeschnitten",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Zwei Finger auseinander: vergrößert (etwa 3-fach)",
+   "ok": true,
+   "detail": "8.9 -> 28.4 px/m"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Nach dem Zoomen erscheint das Etikett, das vorher keinen Platz hatte (Gartenteich)",
+   "ok": true,
+   "detail": "vorher 0, danach 1 (Etiketten im Bild: 4 -> 3)"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "„Einpassen“ erscheint nach dem Zoomen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Ein Finger verschiebt (60 | 80 px)",
+   "ok": true,
+   "detail": "Δ 60 | 80 px"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Weit wegschieben: Bildmitte bleibt über dem Grundstück",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Zusammenziehen bis unter „eingepasst“: federt auf eingepasst zurück",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Hineinzoomen ist begrenzt (höchstens 80 px je m bzw. 6-fach)",
+   "ok": true,
+   "detail": "80.0 px/m"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "„Einpassen“ zeigt wieder alles",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "„Zurück“ führt zur Liste",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Editor: „Plan ansehen“ neben „Schließen“, kein „Automatisch erfassen“",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "„Plan ansehen“ und „Schließen“ in einer Zeile",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Plan ansehen (Editor) öffnet das Blatt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Zurück-Taste des Browsers schließt das Blatt, der Editor ist wieder da",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "„Schließen“ im Editor führt zur Liste",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "g-beispiel: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "g-beispiel: Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 836 m² · 17 % noch offen"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "g-leer: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "g-leer: Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 540 m² · noch leer"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Leerer Garten: Hinweis „Noch nichts eingezeichnet“ mit „Weiter planen“",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "… „Weiter planen“ öffnet den Editor (dort „Automatisch erfassen“, kein „Plan ansehen“)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "g-gebaeude: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "g-gebaeude: Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 650 m² · 78 % noch offen"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Nur Gebäude: Unterzeile nennt „78 % noch offen“",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "g-gross: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "g-gross: Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 8.094 m²"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Baumname nicht auf einem Gebäude: Hoflinde eingepasst ohne, gezoomt mit Namen",
+   "ok": true,
+   "detail": "eingepasst 0, gezoomt 1"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "g-schmal: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "g-schmal: Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 204 m² · 6 % noch offen"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "g-vorschlaege: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "g-vorschlaege: Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 720 m² · 37 % noch offen"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Offene Vorschläge: Hinweis, nicht im Plan gezeichnet",
+   "ok": true,
+   "detail": "4 Vorschläge noch nicht geprüft – nicht im Plan. · gezeichnet: 5"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Handy gedreht: Lage „quer“, neu eingepasst, nichts verdeckt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Zurückgedreht: wieder hochkant und eingepasst",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Knöpfe auf dem Blatt mindestens 38 px (Umschalter 38, sonst 44)",
+   "ok": true,
+   "detail": "Zurück 97×44; Skizze 75×38; Sauber 79×38; Legende 114×44"
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Jeder Knopf hat einen Namen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Keine Seitenfehler oder Warnungen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Keine Anfragen an fremde Server",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Start: Liste „Meine Gärten“ mit „Plan ansehen“ an jedem Garten",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Plan ansehen (Liste) öffnet das Blatt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Adresse trägt #plan-… (Zurück-Taste schließt das Blatt)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Grundstück frei von Bedienelementen (eingepasst)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 836 m² · 17 % noch offen"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Tipp auf das Haus: Steckbrief mit Herkunft Kataster und amtlicher Art",
+   "ok": true,
+   "detail": "Fläche110 m²Herkunftaus dem Kataster (Stand Okt. 2024)amtlichWohnhaus"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Tipp auf den Nachbarbaum: Steckbrief „Nachbarbaum“, Höhenmodell, ragt herein",
+   "ok": true,
+   "detail": "Kroneø 7,2 mHöheetwa 12 mHerkunftaus dem Höhenmodell (Stand Juni 2024)Steht beim Nachbarn – die Krone ragt herein."
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Tipp auf die Hecke: Länge, Höhe und Breite",
+   "ok": true,
+   "detail": "Länge21 mHöheetwa 2 mBreite0,9 mHerkunftaus dem Höhenmodell (Stand Juni 2024)"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Tipp auf leeres Papier schließt den Steckbrief",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Tipp auf den offenen Rest: Steckbrief „Noch offen“",
+   "ok": true,
+   "detail": "Fläche141 m²Hier ist noch nichts eingezeichnet."
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Umschalter: Sauber",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Legende: nur, was im Garten vorkommt (15 Typen + Nachbarhaus, Noch offen, Grundstück)",
+   "ok": true,
+   "detail": "18 Einträge"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Legende: kein Name abgeschnitten",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Zwei Finger auseinander: vergrößert (etwa 3-fach)",
+   "ok": true,
+   "detail": "11.4 -> 36.5 px/m"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Nach dem Zoomen erscheint das Etikett, das vorher keinen Platz hatte (Gartenteich)",
+   "ok": true,
+   "detail": "vorher 0, danach 1 (Etiketten im Bild: 5 -> 3)"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "„Einpassen“ erscheint nach dem Zoomen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Ein Finger verschiebt (60 | 80 px)",
+   "ok": true,
+   "detail": "Δ 60 | 80 px"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Weit wegschieben: Bildmitte bleibt über dem Grundstück",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Zusammenziehen bis unter „eingepasst“: federt auf eingepasst zurück",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Hineinzoomen ist begrenzt (höchstens 80 px je m bzw. 6-fach)",
+   "ok": true,
+   "detail": "80.0 px/m"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "„Einpassen“ zeigt wieder alles",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "„Zurück“ führt zur Liste",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Editor: „Plan ansehen“ neben „Schließen“, kein „Automatisch erfassen“",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "„Plan ansehen“ und „Schließen“ in einer Zeile",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Plan ansehen (Editor) öffnet das Blatt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Zurück-Taste des Browsers schließt das Blatt, der Editor ist wieder da",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "„Schließen“ im Editor führt zur Liste",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "g-beispiel: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "g-beispiel: Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 836 m² · 17 % noch offen"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "g-leer: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "g-leer: Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 540 m² · noch leer"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Leerer Garten: Hinweis „Noch nichts eingezeichnet“ mit „Weiter planen“",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "… „Weiter planen“ öffnet den Editor (dort „Automatisch erfassen“, kein „Plan ansehen“)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "g-gebaeude: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "g-gebaeude: Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 650 m² · 78 % noch offen"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Nur Gebäude: Unterzeile nennt „78 % noch offen“",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "g-gross: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "g-gross: Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 8.094 m²"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Baumname nicht auf einem Gebäude: Hoflinde eingepasst ohne, gezoomt mit Namen",
+   "ok": true,
+   "detail": "eingepasst 0, gezoomt 1"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "g-schmal: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "g-schmal: Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 204 m² · 6 % noch offen"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "g-vorschlaege: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "g-vorschlaege: Unterzeile ganz zu sehen",
+   "ok": true,
+   "detail": "Bestandsplan · 720 m² · 37 % noch offen"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Offene Vorschläge: Hinweis, nicht im Plan gezeichnet",
+   "ok": true,
+   "detail": "4 Vorschläge noch nicht geprüft – nicht im Plan. · gezeichnet: 5"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Handy gedreht: Lage „quer“, neu eingepasst, nichts verdeckt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Zurückgedreht: wieder hochkant und eingepasst",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Knöpfe auf dem Blatt mindestens 38 px (Umschalter 38, sonst 44)",
+   "ok": true,
+   "detail": "Zurück 97×44; Skizze 75×38; Sauber 79×38; Legende 114×44"
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Jeder Knopf hat einen Namen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Keine Seitenfehler oder Warnungen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13",
+   "name": "Keine Anfragen an fremde Server",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE quer",
+   "name": "g-beispiel: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE quer",
+   "name": "g-leer: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE quer",
+   "name": "g-gebaeude: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE quer",
+   "name": "g-gross: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE quer",
+   "name": "g-schmal: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE quer",
+   "name": "g-vorschlaege: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE quer",
+   "name": "Legende quer: Spalte rechts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE quer",
+   "name": "Steckbrief quer (Apfelbaum, selbst eingezeichnet)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE quer",
+   "name": "Keine Seitenfehler oder Warnungen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE quer",
+   "name": "Keine Anfragen an fremde Server",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13 quer",
+   "name": "g-beispiel: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13 quer",
+   "name": "g-leer: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13 quer",
+   "name": "g-gebaeude: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13 quer",
+   "name": "g-gross: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13 quer",
+   "name": "g-schmal: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13 quer",
+   "name": "g-vorschlaege: Grundstück frei von Bedienelementen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13 quer",
+   "name": "Legende quer: Spalte rechts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13 quer",
+   "name": "Steckbrief quer (Apfelbaum, selbst eingezeichnet)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13 quer",
+   "name": "Keine Seitenfehler oder Warnungen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone 13 quer",
+   "name": "Keine Anfragen an fremde Server",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "Desktop",
+   "name": "Blatt am Rechner: Legende als Spalte offen, Plan daneben",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "Desktop",
+   "name": "Legende am Rechner ohne Rollen ganz zu sehen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "Desktop",
+   "name": "Mausrad vergrößert, der Punkt unter der Maus bleibt stehen",
+   "ok": true,
+   "detail": "15.9 -> 22.7 px/m, Versatz 0.00 m"
+  },
+  {
+   "geraet": "Desktop",
+   "name": "„−“ verkleinert bis eingepasst",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "Desktop",
+   "name": "Ziehen mit der Maus verschiebt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "Desktop",
+   "name": "Steckbrief am Rechner (Gemüsebeet, 32 m², selbst eingezeichnet)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "Desktop",
+   "name": "Esc schließt zuerst den Steckbrief",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "Desktop",
+   "name": "Esc schließt dann das Blatt (zurück zum Editor)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "Desktop",
+   "name": "Keine Seitenfehler oder Warnungen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "Desktop",
+   "name": "Keine Anfragen an fremde Server",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "geraet": "iPhone SE",
+   "name": "Hinweis „Mit zwei Fingern vergrößern“ beim ersten Öffnen, danach nicht mehr",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "messwerte": {
+  "iPhone SE: Maßstab eingepasst (px je m), Beispielgarten": 8.9,
+  "iPhone SE: Etiketten eingepasst, Beispielgarten": 4,
+  "iPhone SE: Etiketten nach 3-fach Zoom, Beispielgarten": 3,
+  "iPhone SE: Maßstab eingepasst (px je m), g-beispiel": 8.9,
+  "iPhone SE: Maßstab eingepasst (px je m), g-leer": 11.3,
+  "iPhone SE: Maßstab eingepasst (px je m), g-gebaeude": 10.6,
+  "iPhone SE: Maßstab eingepasst (px je m), g-gross": 2,
+  "iPhone SE: großes Grundstück, Etiketten eingepasst → 6-fach (um den Hof)": "1 → 3 (Maßstab 12.2 px/m)",
+  "iPhone SE: Maßstab eingepasst (px je m), g-schmal": 9.9,
+  "iPhone SE: Maßstab eingepasst (px je m), g-vorschlaege": 9.2,
+  "Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×1, g-beispiel, skizze": 49,
+  "Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×1, g-beispiel, sauber": 33,
+  "Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×1, g-gross, skizze": 54,
+  "Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×1, g-gross, sauber": 33,
+  "Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×4, g-beispiel, skizze": 165,
+  "Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×4, g-beispiel, sauber": 83,
+  "Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×4, g-gross, skizze": 183,
+  "Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×4, g-gross, sauber": 60,
+  "iPhone 13: Maßstab eingepasst (px je m), Beispielgarten": 11.4,
+  "iPhone 13: Etiketten eingepasst, Beispielgarten": 5,
+  "iPhone 13: Etiketten nach 3-fach Zoom, Beispielgarten": 3,
+  "iPhone 13: Maßstab eingepasst (px je m), g-beispiel": 11.4,
+  "iPhone 13: Maßstab eingepasst (px je m), g-leer": 14.5,
+  "iPhone 13: Maßstab eingepasst (px je m), g-gebaeude": 13.6,
+  "iPhone 13: Maßstab eingepasst (px je m), g-gross": 2.6,
+  "iPhone 13: großes Grundstück, Etiketten eingepasst → 6-fach (um den Hof)": "2 → 3 (Maßstab 15.6 px/m)",
+  "iPhone 13: Maßstab eingepasst (px je m), g-schmal": 12.8,
+  "iPhone 13: Maßstab eingepasst (px je m), g-vorschlaege": 12.4,
+  "iPhone SE quer: Maßstab eingepasst (px je m), g-beispiel": 6.5,
+  "iPhone SE quer: Maßstab eingepasst (px je m), g-leer": 8.3,
+  "iPhone SE quer: Maßstab eingepasst (px je m), g-gebaeude": 7.6,
+  "iPhone SE quer: Maßstab eingepasst (px je m), g-gross": 1.4,
+  "iPhone SE quer: Maßstab eingepasst (px je m), g-schmal": 7.3,
+  "iPhone SE quer: Maßstab eingepasst (px je m), g-vorschlaege": 7,
+  "iPhone 13 quer: Maßstab eingepasst (px je m), g-beispiel": 7.1,
+  "iPhone 13 quer: Maßstab eingepasst (px je m), g-leer": 9,
+  "iPhone 13 quer: Maßstab eingepasst (px je m), g-gebaeude": 8.4,
+  "iPhone 13 quer: Maßstab eingepasst (px je m), g-gross": 2.9,
+  "iPhone 13 quer: Maßstab eingepasst (px je m), g-schmal": 7.9,
+  "iPhone 13 quer: Maßstab eingepasst (px je m), g-vorschlaege": 9,
+  "Zeichnen bis zum Bild (Median ms), Desktop, CPU ×1, g-gross, skizze": 304,
+  "Zeichnen bis zum Bild (Median ms), Desktop, CPU ×1, g-gross, sauber": 34,
+  "Zeichnen bis zum Bild (Median ms), Desktop, CPU ×4, g-gross, skizze": 328,
+  "Zeichnen bis zum Bild (Median ms), Desktop, CPU ×4, g-gross, sauber": 81
+ },
+ "bilder": [
+  "se-01-meine-gaerten.png",
+  "se-03-blatt-skizze.png",
+  "se-05-steckbrief-haus.png",
+  "se-04-blatt-sauber.png",
+  "se-06-steckbrief-sauber.png",
+  "se-07-legende-sauber.png",
+  "se-08-gezoomt.png",
+  "se-02-editor.png",
+  "se-09-leer.png",
+  "se-10-nur-gebaeude.png",
+  "se-11-gross.png",
+  "se-12-gross-gezoomt.png",
+  "se-13-schmal.png",
+  "se-14-vorschlaege.png",
+  "i13-03-blatt-skizze.png",
+  "i13-02-steckbrief-nachbarbaum.png",
+  "i13-07-legende-sauber.png",
+  "i13-02-editor.png",
+  "i13-01-blatt-skizze.png",
+  "se-15-quer.png",
+  "se-16-quer-legende.png",
+  "i13-15-quer.png",
+  "i13-16-quer-legende.png",
+  "i13-17-quer-steckbrief.png",
+  "desktop-00-meine-gaerten.png",
+  "desktop-03-editor.png",
+  "desktop-01-blatt.png",
+  "desktop-02-sauber-steckbrief.png",
+  "desktop-04-gross.png",
+  "se-17-zoomhinweis.png"
+ ]
+}

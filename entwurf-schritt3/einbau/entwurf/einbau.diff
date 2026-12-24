@@ -1,0 +1,191 @@
+--- a/index.html
++++ b/index.html
+@@ -239,6 +239,14 @@
+           Automatisch erfassen
+         </button>
+         <button id="ed-close" class="btn btn--ghost" type="button">Schließen</button>
++        <!-- „Plan ansehen“: das Blatt mit dem Bestandsplan (Schritt 3). Nur
++             zu sehen, wenn nichts gezeichnet oder bearbeitet wird und der
++             Plan nicht leer ist (src/editor.js). Bewusst HINTER „Schließen“:
++             Nach „Fertig“ rückt so weiter „Schließen“ an dessen Stelle (der
++             Test „zeichnen“, Q2, prüft genau das). -->
++        <button id="ed-plan" class="btn btn--ghost" type="button" hidden>
++          Plan ansehen
++        </button>
+       </div>
+       <!-- Warnung, falls der Plan nicht gespeichert werden konnte -->
+       <p id="ed-warnung" class="toolbar__warnung" hidden>
+@@ -257,6 +265,29 @@
+       <div id="rueckfrage-knoepfe" class="rueckfrage__knoepfe"></div>
+     </dialog>
+ 
++    <!-- Planansicht (Schritt 3): ein Blatt über der ganzen App, nur zum
++         Ansehen. Ein <dialog> wie die Rückfrage – mit showModal() liegt es
++         über allem, der Rest der Seite ist solange gesperrt (auch die Tasten
++         des Editors, siehe dort), und Esc schließt es. Dazu „hidden“, damit es
++         auch unsichtbar bleibt, bevor seine Gestaltung geladen ist. Gezeichnet
++         wird es von src/planblatt.js (erst beim ersten „Plan ansehen“ geladen). -->
++    <dialog id="plan" class="planblatt" aria-labelledby="plan-titel" hidden>
++      <div class="leiste">
++        <h1 id="plan-titel" class="titel">Gartenplan</h1>
++        <div class="umschalter" role="group" aria-label="Darstellung">
++          <button type="button" data-stil="skizze" aria-pressed="true">Skizze</button>
++          <button type="button" data-stil="sauber" aria-pressed="false">Sauber</button>
++        </div>
++        <button id="plan-zu" class="planblatt__zu" type="button">Schließen</button>
++      </div>
++      <svg id="blatt" viewBox="0 0 1100 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bestandsplan"></svg>
++      <div class="steckbrief" id="steckbrief" hidden>
++        <button type="button" class="zu" aria-label="Steckbrief schließen">×</button>
++        <h2></h2>
++        <dl></dl>
++      </div>
++    </dialog>
++
+     <!-- Einstiegspunkt: Vite lädt von hier unseren JavaScript-Code. -->
+     <script type="module" src="/src/main.js"></script>
+   </body>
+--- a/src/main.js
++++ b/src/main.js
+@@ -204,6 +204,7 @@
+ // Liste „Meine Gärten“ geändert haben (neuer Garten, neues Änderungsdatum).
+ const editor = initEditor(map, {
+   luftbild: luftbildZeile,
++  beimPlanAnsehen: (garten) => zeigePlanFuer(garten),
+   beimSchliessen: () => {
+     eingepasst = null; // (siehe passeKarteEin)
+     // Das Bedienfeld erscheint wieder. Seine Knöpfe zählen einen Moment lang
+@@ -732,6 +733,14 @@
+     weiter.className = "garten__aktion garten__aktion--weiter";
+     weiter.textContent = "Weiter planen";
+     weiter.addEventListener("click", () => oeffneGarten(garten.id));
++    const plan = document.createElement("button");
++    plan.type = "button";
++    plan.className = "garten__aktion garten__aktion--plan";
++    plan.textContent = "Plan ansehen";
++    plan.addEventListener("click", async () => {
++      const meldung = await zeigePlanFuer(ladeGarten(garten.id));
++      if (meldung) showHint(meldung, true);
++    });
+     const sichern = document.createElement("button");
+     sichern.type = "button";
+     sichern.className = "garten__aktion garten__aktion--sichern";
+@@ -742,13 +751,36 @@
+     loeschen.className = "garten__aktion garten__aktion--loeschen";
+     loeschen.textContent = "Löschen";
+     loeschen.addEventListener("click", () => loescheNachRueckfrage(garten));
+-    aktionen.append(weiter, sichern, loeschen);
++    aktionen.append(weiter, plan, sichern, loeschen);
+ 
+     zeile.append(oeffnen, aktionen);
+     gaertenListe.append(zeile);
+   });
+ }
+ 
++// „Plan ansehen“ (Schritt 3): das Blatt mit dem Bestandsplan. Der Baustein
++// samt rough.js und Handschrift wird erst beim ersten Tipp geladen
++// (PLAN_LADEN). Rückgabe: null – oder eine Meldung, wenn es nicht geht (etwa
++// in einem Fenster, das seit dem letzten Update offen ist: Die alte Datei
++// gibt es dann nicht mehr). Die Meldung zeigt, wer gefragt hat: die Liste
++// unter der Suchleiste, der Editor in seiner Leiste.
++const PLAN_LADEN = () => import("./planblatt.js");
++async function zeigePlanFuer(garten) {
++  if (!garten) return null;
++  let modul;
++  try {
++    modul = await PLAN_LADEN();
++  } catch (fehler) {
++    console.warn("Planansicht nicht geladen:", fehler);
++    return "Der Plan lässt sich gerade nicht öffnen – bitte die Seite neu laden.";
++  }
++  const ergebnis = await modul.oeffnePlan(garten);
++  if (ergebnis && ergebnis.fehler === "kein-umriss") {
++    return "Für diesen Garten fehlt noch der Umriss des Grundstücks – einmal „Weiter planen“, dann geht es.";
++  }
++  return null;
++}
++
+ // Liste und Knopf passend ein- bzw. ausblenden. Die Liste erscheint nur,
+ // wenn es Gärten gibt und gerade keine Suchtreffer angezeigt werden.
+ function aktualisiereGaertenAnzeige() {
+--- a/src/editor.js
++++ b/src/editor.js
+@@ -397,6 +397,7 @@
+   const btnClose = document.getElementById("ed-close");
+   const btnRest = document.getElementById("ed-rest");
+   const btnAuto = document.getElementById("ed-auto");
++  const btnPlan = document.getElementById("ed-plan"); // „Plan ansehen“ (Schritt 3)
+   const warnung = document.getElementById("ed-warnung");
+   const suchleiste = document.querySelector(".search");
+   const gpPanel = document.getElementById("gp-panel");
+@@ -1492,6 +1493,8 @@
+       { knoepfe: [], hinweise: [HINWEIS_KATASTER_LANG] },
+     ];
+     // Alles, was dabei ein- und ausgeblendet wird – und wie es jetzt ist.
++    // („Plan ansehen“ gehört dazu: Es steht nur in Ruhe da und wird für die
++    // gemessenen Zustände ausgeblendet – sonst zählte es überall mit.)
+     const alle = [
+       eigenschaften,
+       btnConfirm,
+@@ -1503,6 +1506,7 @@
+       btnCancel,
+       btnRest,
+       btnAuto,
++      btnPlan,
+     ];
+     const warVersteckt = alle.map((el) => el.hidden);
+     const hinweisVorher = hint.textContent;
+@@ -2608,6 +2612,10 @@
+     btnRest.hidden = !(aktiverTyp === "rasen" && punkte.length === 0 && !objekte.some(istRestRasen));
+     // „Automatisch erfassen“ nur am Anfang (leerer Plan, kein Werkzeug aktiv).
+     btnAuto.hidden = !(modus === "neutral" && objekte.length === 0);
++    // „Plan ansehen“ nur, solange nichts gezeichnet oder bearbeitet wird und
++    // der Plan nicht leer ist (dann steht dort nie zugleich „Automatisch
++    // erfassen“ – die Leiste wird nicht höher).
++    btnPlan.hidden = !(modus === "neutral" && objekte.length > 0 && !!optionen.beimPlanAnsehen);
+     formBox.hidden = !istFlaeche;
+ 
+     btnFormFrei.classList.toggle("is-active", formModus === "frei");
+@@ -3068,6 +3076,16 @@
+ 
+   btnClose.addEventListener("click", () => beenden());
+ 
++  // „Plan ansehen“: erst einen eben getippten Namen übernehmen (wie beim
++  // Schließen), dann den Plan so weitergeben, wie er im Editor ist – auch
++  // wenn das Speichern gerade nicht klappt (siehe speicherFehler).
++  btnPlan.addEventListener("click", async () => {
++    nameUebernehmen();
++    if (!garten || !optionen.beimPlanAnsehen) return;
++    const meldung = await optionen.beimPlanAnsehen({ ...garten, objekte });
++    if (meldung && aktiv) hint.textContent = meldung;
++  });
++
+   // Kurz nach dem Öffnen zählen auch Klicks auf die Werkzeugleiste noch nicht
+   // (siehe START_SPERRE_MS). Ebenso der zweite Klick eines Doppelklicks, wenn
+   // er etwas anderes träfe als der erste (siehe DOPPELKLICK_MS): Nach
+--- a/package.json
++++ b/package.json
+@@ -8,14 +8,16 @@
+     "dev": "vite",
+     "build": "vite build",
+     "preview": "vite preview",
+-    "test": "node tests/speicher.test.mjs && node tests/bilanz.test.mjs && node tests/messen.test.mjs && node tests/verlauf.test.mjs && node tests/formen.test.mjs && node tests/luftbild.test.mjs && node tests/hoehen.test.mjs && node tests/erkennung.test.mjs && node tests/vorschlaege.test.mjs && node tests/hoehen-nachbau.test.mjs",
++    "test": "node tests/speicher.test.mjs && node tests/bilanz.test.mjs && node tests/messen.test.mjs && node tests/verlauf.test.mjs && node tests/formen.test.mjs && node tests/luftbild.test.mjs && node tests/hoehen.test.mjs && node tests/erkennung.test.mjs && node tests/vorschlaege.test.mjs && node tests/hoehen-nachbau.test.mjs && node tests/plandaten.test.mjs",
+     "test:browser": "node tests/browser.cjs"
+   },
+   "dependencies": {
++    "@fontsource-variable/caveat": "5.3.1",
+     "@fontsource-variable/geist": "^5.2.5",
+     "maplibre-gl": "^4.7.1",
+     "polygon-clipping": "^0.15.7",
+-    "proj4": "^2.15.0"
++    "proj4": "^2.15.0",
++    "roughjs": "4.6.6"
+   },
+   "devDependencies": {
+     "vite": "^5.4.10"
+--- a/tests/browser.cjs
++++ b/tests/browser.cjs
+@@ -27,1 +27,1 @@
+-const TESTS = ['ablauf', 'feinheiten', 'gaerten', 'rasen-bilanz', 'zeichnen', 'inselspiel', 'zuzweit', 'zuzweit-verbindung', 'grundriss3d'];
++const TESTS = ['ablauf', 'feinheiten', 'gaerten', 'rasen-bilanz', 'zeichnen', 'planansicht', 'inselspiel', 'zuzweit', 'zuzweit-verbindung', 'grundriss3d'];

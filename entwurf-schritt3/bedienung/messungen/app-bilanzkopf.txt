@@ -1,0 +1,18 @@
+Messung Knopf im Kopf der Flächenbilanz, ungünstigster Fall (ist3, 2d71b6e) – 2026-12-24T08:35:06.020Z
+(Name „Am Schlossgarten 117a, Rheda“, Unterzeile „2.146 m² · amtlich 2.149 m²“)
+
+iPhone SE – ohne Knopf (0 px): zugeklappt 56 px, Unterzeile ganz true, Name ganz true; aufgeklappt 287 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+iPhone SE – „Plan ansehen“ (108 px): zugeklappt 112 px, Unterzeile ganz true, Name ganz true; aufgeklappt 343 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+iPhone SE – „Plan“ (49 px): zugeklappt 76 px, Unterzeile ganz true, Name ganz true; aufgeklappt 306 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+iPhone 13 – ohne Knopf (0 px): zugeklappt 56 px, Unterzeile ganz true, Name ganz true; aufgeklappt 287 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+iPhone 13 – „Plan ansehen“ (108 px): zugeklappt 76 px, Unterzeile ganz true, Name ganz true; aufgeklappt 306 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+iPhone 13 – „Plan“ (49 px): zugeklappt 56 px, Unterzeile ganz true, Name ganz true; aufgeklappt 287 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+iPhone SE quer – ohne Knopf (0 px): zugeklappt 56 px, Unterzeile ganz true, Name ganz true; aufgeklappt 121 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+iPhone SE quer – „Plan ansehen“ (108 px): zugeklappt 56 px, Unterzeile ganz true, Name ganz true; aufgeklappt 121 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+iPhone SE quer – „Plan“ (49 px): zugeklappt 56 px, Unterzeile ganz true, Name ganz true; aufgeklappt 121 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+iPhone 13 quer – ohne Knopf (0 px): zugeklappt 56 px, Unterzeile ganz true, Name ganz true; aufgeklappt 160 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+iPhone 13 quer – „Plan ansehen“ (108 px): zugeklappt 93 px, Unterzeile ganz true, Name ganz true; aufgeklappt 160 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+iPhone 13 quer – „Plan“ (49 px): zugeklappt 76 px, Unterzeile ganz true, Name ganz true; aufgeklappt 160 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+Desktop – ohne Knopf (0 px): zugeklappt 56 px, Unterzeile ganz true, Name ganz true; aufgeklappt 287 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+Desktop – „Plan ansehen“ (108 px): zugeklappt 93 px, Unterzeile ganz true, Name ganz true; aufgeklappt 323 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false
+Desktop – „Plan“ (49 px): zugeklappt 76 px, Unterzeile ganz true, Name ganz true; aufgeklappt 306 px, Unterzeile ganz true, Luftbild-Zeile da, Knopf überdeckt sie false

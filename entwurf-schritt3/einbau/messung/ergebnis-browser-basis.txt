@@ -1,0 +1,17 @@
+
+--- Basis (Desktop): Liste und Leiste ohne „Plan ansehen“ ---
+MESSUNG L Basis Desktop: Liste: {"seite":1280,"fenster":1280,"hoehen":[33],"aktionen":["Weiter planen:104×33","Als Datei sichern:119×33","Löschen:70×33"]}
+MESSUNG E Basis Desktop: Leiste in Ruhe (Garten mit Objekten): {"hoehe":179,"knoepfe":["Schließen"]}
+OK     Basis (Desktop): Liste und Leiste ohne „Plan ansehen“: keine Fehler auf der Seite
+
+--- Basis (iPhone 13): Liste und Leiste ohne „Plan ansehen“ ---
+MESSUNG L Basis iPhone 13: Liste: {"seite":390,"fenster":390,"hoehen":[33],"aktionen":["Weiter planen:104×33","Als Datei sichern:119×33","Löschen:70×33"]}
+MESSUNG E Basis iPhone 13: Leiste in Ruhe (Garten mit Objekten): {"hoehe":153,"knoepfe":["Schließen"]}
+OK     Basis (iPhone 13): Liste und Leiste ohne „Plan ansehen“: keine Fehler auf der Seite
+
+--- Basis (iPhone SE): Liste und Leiste ohne „Plan ansehen“ ---
+MESSUNG L Basis iPhone SE: Liste: {"seite":320,"fenster":320,"hoehen":[50],"aktionen":["Weiter planen:93×50","Als Datei sichern:105×50","Löschen:70×50"]}
+MESSUNG E Basis iPhone SE: Leiste in Ruhe (Garten mit Objekten): {"hoehe":170,"knoepfe":["Schließen"]}
+OK     Basis (iPhone SE): Liste und Leiste ohne „Plan ansehen“: keine Fehler auf der Seite
+
+ERGEBNIS: 3 von 3 Prüfungen bestanden

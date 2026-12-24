@@ -1,0 +1,14 @@
+MESSUNG Doppelklick auf „Fertig“ (Plan ansehen vor Schließen): {"ausgewaehltVorher":true,"dortJetzt":"ed-plan","editorOffen":true,"blattOffen":false}
+MESSUNG Doppelklick auf „Fertig“ (Plan ansehen nach Schließen): {"ausgewaehltVorher":true,"dortJetzt":"ed-close","editorOffen":true,"blattOffen":false}
+MESSUNG Liste iPhone 13 – wie im Probe-Einbau: {"aktionen":["Weiter planen 85×50","Plan ansehen 82×50","Als Datei sichern 97×50","Löschen 70×50"],"reiheHoch":56,"seite":390,"fenster":390}
+MESSUNG Liste iPhone 13 – kürzer: „Sichern“ statt „Als Datei sichern“: {"aktionen":["Weiter planen 101×50","Plan ansehen 97×50","Sichern 65×50","Löschen 70×50"],"reiheHoch":56,"seite":390,"fenster":390}
+MESSUNG Liste iPhone 13 – kürzer: „Plan“ und „Sichern“: {"aktionen":["Weiter planen 104×33","Plan 47×33","Sichern 65×33","Löschen 70×33"],"reiheHoch":39,"seite":390,"fenster":390}
+MESSUNG Liste iPhone 13 – Abstände kleiner (Innenabstand 6 px, Lücke 0): {"aktionen":["Weiter planen 91×50","Plan ansehen 87×50","Als Datei sichern 105×50","Löschen 62×50"],"reiheHoch":56,"seite":390,"fenster":390}
+MESSUNG Liste iPhone 13 – umbrechen erlaubt (zweite Reihe): {"aktionen":["Weiter planen 104×33","Plan ansehen 100×33","Als Datei sichern 119×33","Löschen 70×33"],"reiheHoch":72,"seite":390,"fenster":390}
+MESSUNG Liste iPhone 13 – Abstände kleiner + „Sichern“: {"aktionen":["Weiter planen 96×33","Plan ansehen 92×33","Sichern 57×33","Löschen 62×33"],"reiheHoch":39,"seite":390,"fenster":390}
+MESSUNG Liste iPhone SE – wie im Probe-Einbau: {"aktionen":["Weiter planen 61×67","Plan ansehen 70×67","Als Datei sichern 63×67","Löschen 70×67"],"reiheHoch":73,"seite":320,"fenster":320}
+MESSUNG Liste iPhone SE – kürzer: „Sichern“ statt „Als Datei sichern“: {"aktionen":["Weiter planen 61×50","Plan ansehen 70×50","Sichern 65×50","Löschen 70×50"],"reiheHoch":56,"seite":320,"fenster":320}
+MESSUNG Liste iPhone SE – kürzer: „Plan“ und „Sichern“: {"aktionen":["Weiter planen 82×50","Plan 47×50","Sichern 65×50","Löschen 70×50"],"reiheHoch":56,"seite":320,"fenster":320}
+MESSUNG Liste iPhone SE – Abstände kleiner (Innenabstand 6 px, Lücke 0): {"aktionen":["Weiter planen 69×50","Plan ansehen 66×50","Als Datei sichern 79×50","Löschen 62×50"],"reiheHoch":56,"seite":320,"fenster":320}
+MESSUNG Liste iPhone SE – umbrechen erlaubt (zweite Reihe): {"aktionen":["Weiter planen 104×33","Plan ansehen 100×33","Als Datei sichern 119×33","Löschen 70×33"],"reiheHoch":72,"seite":320,"fenster":320}
+MESSUNG Liste iPhone SE – Abstände kleiner + „Sichern“: {"aktionen":["Weiter planen 80×50","Plan ansehen 77×50","Sichern 57×50","Löschen 62×50"],"reiheHoch":56,"seite":320,"fenster":320}

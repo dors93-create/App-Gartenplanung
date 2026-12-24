@@ -1,0 +1,26 @@
+Malzeit (Rastern) Planblatt-Entwurf in Chromium 159.0.8154.112 (Software-Rastern, ohne Grafikkarte) – 2026-12-24T09:00:43.347Z
+Median aus 3 Durchgängen; Summe der RasterTask-Abschnitte nach dem Einsetzen des Blatts.
+
+Rechner 1100×860, Pixeldichte 1, Blatt 1000 px
+  Beispiel  Skizze                  101 ms
+  Beispiel  Skizze ohne Filter       48 ms
+  Beispiel  Sauber                   20 ms
+  groß      Skizze                  306 ms
+  groß      Skizze ohne Filter      178 ms
+  groß      Sauber                   44 ms
+
+Rechner 1100×860, Pixeldichte 2, Blatt 1000 px
+  Beispiel  Skizze                  185 ms
+  Beispiel  Skizze ohne Filter       55 ms
+  Beispiel  Sauber                   15 ms
+  groß      Skizze                  240 ms
+  groß      Skizze ohne Filter      145 ms
+  groß      Sauber                   35 ms
+
+Handy 390×844, Pixeldichte 3, Blatt 390 px
+  Beispiel  Skizze                   56 ms
+  Beispiel  Skizze ohne Filter       26 ms
+  Beispiel  Sauber                    5 ms
+  groß      Skizze                  220 ms
+  groß      Skizze ohne Filter       63 ms
+  groß      Sauber                   19 ms

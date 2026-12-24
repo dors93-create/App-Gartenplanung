@@ -1,0 +1,3 @@
+MESSUNG iPhone SE: {"ruhe":{"hoehe":170,"knoepfe":["Schließen","Plan ansehen"]},"ruheMitErgaenzen":{"hoehe":216,"knoepfe":["Automatisch ergänzen","Schließen","Plan ansehen"]},"bearbeiten":{"hoehe":220,"knoepfe":["Fertig","Löschen","Schließen"]}}
+MESSUNG iPhone 13: {"ruhe":{"hoehe":153,"knoepfe":["Schließen","Plan ansehen"]},"ruheMitErgaenzen":{"hoehe":199,"knoepfe":["Automatisch ergänzen","Schließen","Plan ansehen"]},"bearbeiten":{"hoehe":220,"knoepfe":["Fertig","Löschen","Schließen"]}}
+MESSUNG Desktop: {"ruhe":{"hoehe":179,"knoepfe":["Schließen","Plan ansehen"]},"ruheMitErgaenzen":{"hoehe":179,"knoepfe":["Automatisch ergänzen","Schließen","Plan ansehen"]},"bearbeiten":{"hoehe":246,"knoepfe":["Fertig","Löschen","Schließen"]}}

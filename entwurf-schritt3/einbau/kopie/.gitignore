@@ -1,0 +1,14 @@
+# Abhängigkeiten (werden mit `npm install` erzeugt – gehören nicht ins Git)
+node_modules/
+
+# Build-Ausgabe von Vite
+dist/
+
+# Lokale Logs & Editor-/System-Dateien
+*.log
+.DS_Store
+.vscode/
+.idea/
+
+# Ausgaben der Browser-Tests (Bildschirmfotos, heruntergeladene Dateien)
+tests/ausgabe/

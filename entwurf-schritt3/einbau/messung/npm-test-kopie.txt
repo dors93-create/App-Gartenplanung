@@ -1,0 +1,1051 @@
+
+> gruenriss@0.1.0 test
+> node tests/speicher.test.mjs && node tests/bilanz.test.mjs && node tests/messen.test.mjs && node tests/verlauf.test.mjs && node tests/formen.test.mjs && node tests/luftbild.test.mjs && node tests/hoehen.test.mjs && node tests/erkennung.test.mjs && node tests/vorschlaege.test.mjs && node tests/hoehen-nachbau.test.mjs && node tests/plandaten.test.mjs
+
+OK     2 alte Pläne mit Inhalt werden Gärten  -> übernommen 2, Gärten 2
+OK     Name aus dem Kennzeichen  -> Flurstück 544 | Flurstück 271 u. a.
+OK     unlesbare Objekte eines alten Plans verschwinden nicht stumm: Beim Lesen werden sie gezählt (und so beim ersten Öffnen gemeldet)  -> verworfen 2
+OK     nach der Übernahme liegt kein alter Plan mehr herum (altePlaeneUebrig)
+OK     gültige Objekte übernommen, alter Punkt-Baum wird Kreis, Schrott fällt weg  -> ["flaeche","kreis"]
+OK     Umriss fehlt zunächst (wird beim Öffnen nachgeladen)
+OK     alte Einträge liegen im Archiv, nichts ist verloren
+OK     fremde Einträge bleiben unberührt
+OK     die Kennung des Gartens wird aus dem alten Schlüssel gebildet (so entsteht er nie doppelt)  -> g-alt-05254002600544______ | g-alt-05254002600271______|05254002600544______
+OK     übernommener Garten wird über seine Flurstücke gefunden
+OK     zweiter Aufruf übernimmt nichts doppelt
+OK     … und auch ein dritter ändert am Speicher gar nichts mehr (das Archiv gilt nicht als alter Plan)
+OK     übernommener Garten (Kennung mit „|“) lässt sich speichern, wieder lesen und löschen
+OK     gelöschter Garten kommt durch eine erneute Übernahme nicht zurück
+OK     Archiv-Kopie scheitert: das Original bleibt unberührt liegen, es entsteht kein Garten
+OK     … und das lässt sich abfragen, damit die Oberfläche darauf hinweisen kann (altePlaeneUebrig)
+OK     … der andere Plan wird davon nicht aufgehalten  -> übernommen 1
+OK     … der nächste Start holt den liegengebliebenen Plan nach: genau ein Garten je Plan, Original im Archiv  -> übernommen 1, Gärten 2
+OK     … danach liegt kein alter Plan mehr herum
+OK     Garten lässt sich nicht schreiben: das Original bleibt liegen, nichts wird als übernommen gezählt  -> übernommen 0
+OK     … auch ein weiterer gescheiterter Versuch ändert daran nichts
+OK     … später entsteht genau ein Garten (kein doppelter), das Original ist weg  -> übernommen 1, dann 0, Gärten 1
+OK     Original lässt sich nicht entfernen: der Garten entsteht trotzdem, das Original liegt noch da
+OK     inzwischen bearbeiteter Garten wird von der erneuten Übernahme nicht überschrieben  -> übernommen 0
+OK     … das Original wird dabei entfernt, die Kopie liegt im Archiv
+OK     auch ein hier nicht lesbarer Eintrag unter derselben Kennung wird nicht überschrieben
+OK     zweimal übernehmen verdoppelt nichts: Gärten, Archiv und Inhalt bleiben gleich
+OK     zwei alte Pläne mit derselben Flurstücksnummer (andere Flur) bekommen verschiedene Namen  -> Flurstück 544 | Flurstück 544 (2)
+OK     neuer Garten ist noch nicht gespeichert (das geschieht erst mit dem ersten Objekt)
+OK     speichern klappt
+OK     speichern setzt das Änderungsdatum
+OK     gespeicherter Garten kommt vollständig zurück (ohne Lat/Lon-Ballast)
+OK     Fläche aus dem Umriss  -> 200
+OK     im Speicher steht kein Feld „verworfen“
+OK     Garten wird über genau seine Flurstücke gefunden
+OK     der zuletzt geänderte steht vorn
+OK     gespeichert wird eine eigene Kopie des Umrisses (spätere Änderungen an der Auswahl ändern den Garten nicht)
+OK     Flächen mehrerer Flurstücke werden addiert; fehlt ein Umriss, gibt es keine Fläche  -> 456.25
+OK     Name eines neuen Gartens: ohne Angabe „Mein Garten“, höchstens 80 Zeichen, ohne Leerzeichen am Rand
+OK     jeder neue Garten bekommt eine eigene Kennung
+OK     Breite 95 Grad: Objekt fällt weg und wird gezählt
+OK     Länge 181 Grad: Objekt fällt weg und wird gezählt
+OK     der Rand des Gradnetzes (±180 / ±90) ist noch gültig
+OK     Koordinaten, die keine Zahlen sind, fallen weg
+OK     Kreis mit Radius 0 fällt weg
+OK     Kreis mit negativem Radius fällt weg
+OK     Kreis mit Radius 501 m fällt weg
+OK     Kreis mit Radius 500 m bleibt (auch ein ganz kleiner)
+OK     Radius, der keine Zahl ist, fällt weg
+OK     offener Ring wird geschlossen: der erste Punkt wird angehängt  -> [[8.28,51.84],[8.2801,51.84],[8.2801,51.8401],[8.28,51.84]]
+OK     … die übergebenen Daten selbst bleiben dabei unverändert
+OK     geschlossener Ring bleibt, wie er ist (kein zweiter Schlusspunkt)
+OK     Ring mit weniger als drei Ecken fällt weg (auch wenn er „geschlossen“ ist)
+OK     Ring aus lauter gleichen Punkten ist keine Fläche und fällt weg (ließe sich im Editor nicht einmal antippen)
+OK     Linie mit zwei Punkten bleibt – offen, ohne angehängten Schlusspunkt  -> [[8.28,51.84],[8.2802,51.84]]
+OK     … auch mit mehr Punkten; Zusätze an Punkten (z. B. Höhe) fallen weg
+OK     Linie mit nur einem Punkt, lauter gleichen Punkten oder ohne Punkte fällt weg
+OK     Linie mit einem unbrauchbaren Punkt fällt weg
+OK     … eine Linie aus einer fremden Datei (unbekannter Typ) bleibt – wie bei Flächen
+OK     Name eines Objekts bleibt (an Fläche, Baum und Linie)
+OK     … Leerzeichen am Rand fallen weg, zu lange Namen werden auf 40 Zeichen gekürzt
+OK     … ein leerer Name oder einer, der kein Text ist, fällt weg – das Objekt bleibt
+OK     zusammengesetzte Fläche (multi): auch ihre Ringe werden geschlossen  -> [[[[8.28,51.84],[8.2801,51.84],[8.2801,51.8401],[8.28,51.84]],[[8.280009999999999,51.84001000000001],[8.280109999999999,51.84001000000001],[8.280109999999999,51.84011],[8.280009999999999,51.84001000000001]]],[[[8.28,51.84],[8.2801,51.84],[8.2801,51.8401],[8.28,51.84]]]]
+OK     zusammengesetzte Fläche mit einem unbrauchbaren Ring fällt ganz weg
+OK     unbekannte Art oder fehlender Typ fällt weg
+OK     „verworfen“ zählt genau das Unlesbare, die Reihenfolge der übrigen bleibt  -> verworfen 4, übrig 1,3,4
+OK     keine Liste: leerer Plan (fehlt sie ganz, gilt nichts als verworfen)
+OK     weitere Angaben eines Objekts bleiben erhalten
+OK     doppelte Kennungen: danach sind alle verschieden  -> x,my1d9500-83x8k,y,my1d9500-x1q1f,my1d9500-mlepo
+OK     … das jeweils erste Objekt behält seine Kennung
+OK     … dabei geht kein Objekt verloren, Inhalt und Reihenfolge bleiben
+OK     Objekte ohne brauchbare Kennung bekommen je eine eigene  -> my1d9500-h4v1b,my1d9500-mieph,my1d9500-efyjs,k
+OK     auch im gespeicherten Garten: doppelte Kennungen sind nach dem Lesen verschieden, nichts gilt als verworfen
+OK     plausibler Umriss bleibt erhalten
+OK     Umriss mit unmöglichen Werten wird verworfen (und beim Öffnen neu geholt) – der Garten bleibt gültig
+OK     … ebenso knapp außerhalb des Bereichs um NRW (Ost 200000–700000, Nord 5400000–5900000)
+OK     … ebenso ein Umriss, der keine Zahlen enthält, zu kurz ist oder gar keine Liste ist
+OK     offener Umriss (Schlusspunkt fehlt) wird verworfen statt eine falsche Fläche zu liefern  -> null
+OK     Flurstück mit überlangem Kennzeichen (über 100 Zeichen) ist ungültig, das gültige daneben bleibt
+OK     … ein Garten ganz ohne gültiges Flurstück ist keiner
+OK     … genau 100 Zeichen sind noch erlaubt
+OK     doppelt genanntes Flurstück zählt nur einmal (sonst stimmte die Fläche nicht)  -> A,B, Fläche 456.25
+OK     unbrauchbare Angaben eines Flurstücks werden geleert, Fremdes fällt weg
+OK     fehlende Angaben eines Gartens werden ergänzt (Name, Kennung, Datum, leerer Plan)
+OK     kein Garten: fremdes Format, neuere Version, Version fehlt, gar kein Objekt
+OK     Name wird gekürzt (80 Zeichen) und von Leerzeichen am Rand befreit
+OK     Gärten {A} und {A, B}: zur Auswahl [A] passt genau nur {A} – {A, B} überschneidet sich bloß (obwohl er neuer ist)  -> genau nurA | teilweise AundB
+OK     … zur Auswahl [A, B] ist es umgekehrt  -> genau AundB | teilweise nurA
+OK     … die Reihenfolge der Auswahl spielt keine Rolle
+OK     … zur Auswahl [B] passt keiner genau; nur {A, B} überschneidet sich  -> genau  | teilweise AundB
+OK     … zur Auswahl [A, B, C] passt keiner genau (ein Flurstück mehr ist nicht „genau“)  -> genau  | teilweise AundB,nurA
+OK     keine Überschneidung: beide Listen leer (auch bei leerer Auswahl)
+OK     doppelt genannte Flurstücke in der Auswahl bringen den Vergleich nicht durcheinander  -> [A,A]: genau nurA | teilweise AundB
+OK     … ebenso wenig ein Garten, der ein Flurstück doppelt nennt  -> genau nurA,AA | teilweise AundB
+OK     die Suche ändert nichts am Speicher (Flurstücke eines Gartens werden nie still umgeschrieben)
+OK     mehrere genau passende Gärten: der zuletzt geänderte steht vorn  -> neuester,mittel,aeltester
+OK     Überschneidungen: zuerst der Garten mit den meisten gemeinsamen Flurstücken  -> viel,zweiNah,zweiFern,einsNeu,einsAlt,einsFern
+OK     … bei gleich vielen gemeinsamen der mit weniger fremden Flurstücken  -> viel,zweiNah,zweiFern,einsNeu,einsAlt,einsFern
+OK     … bei Gleichstand der zuletzt geänderte  -> viel,zweiNah,zweiFern,einsNeu,einsAlt,einsFern
+OK     … insgesamt: ähnlichster zuerst, Gärten ohne gemeinsames Flurstück fehlen  -> viel,zweiNah,zweiFern,einsNeu,einsAlt,einsFern
+OK     freier Name bleibt, wie er ist
+OK     vergebener Name bekommt „ (2)“  -> Mozartstraße 3 (2)
+OK     … ein anderer Name bleibt frei
+OK     ist auch „ (2)“ vergeben, wird es „ (3)“  -> Mozartstraße 3 (3)
+OK     der Garten selbst (ausserId) versperrt seinen eigenen Namen nicht
+OK     … ein anderer Garten als der genannte aber sehr wohl
+OK     es wird die erste freie Nummer genommen
+OK     ein unlesbarer Eintrag versperrt keinen Namen
+OK     die Namenssuche ändert nichts am Speicher
+OK     sehr langer Name: auch mit „ (2)“ passt der Vorschlag in die 80 Zeichen und bleibt nach dem Speichern eigen  -> 80 Zeichen: Lange Straße Lange Straße Lange Straße Lange Straße Lange Straße Lange Straß (2)
+OK     überlanger Wunschname wird wie beim Speichern gekürzt – und dann als vergeben erkannt  -> 80 Zeichen: Lange Straße Lange Straße Lange Straße Lange Straße Lange Straße Lange Straß (2)
+OK     erstes Speichern: Heißt inzwischen ein anderer Garten so, bekommt der neue „ (2)“  -> Mozartstraße 3 (2)
+OK     … weiteres Speichern ändert den Namen nicht mehr  -> Mozartstraße 3 (2)
+OK     beschädigte Einträge werden übersprungen statt zu blockieren  -> Gärten: 3
+OK     teilweise lesbarer Garten: Gutes bleibt, Unlesbares wird gezählt  -> {"o":1,"v":2,"id":"teil"}
+OK     Lesen allein ändert nichts: beschädigte Einträge und unlesbare Objekte bleiben im Speicher liegen
+OK     löschen entfernt genau diesen einen Eintrag
+OK     Dateiname ohne Sonderzeichen  -> gruenriss-mozartstrasse-3.json
+OK     Datei lässt sich wieder laden
+OK     sichern und wieder laden ergibt denselben Garten
+OK     in der Datei steht kein Feld „verworfen“; das Lesen einer Datei schreibt noch nichts in den Speicher
+OK     … auch mit mehreren Flurstücken, zusammengesetzter Fläche und Baum  -> {"format":"gruenriss-garten","version":5,"id":"g-reich","name":"Großer Garten","geaendert":1234567890123,"flurstuecke":[{"id":"A","info":"Flur 26","lage":"Mozartstraße 3","amtlicheFlaeche":2149,"ring25832":[[451000,5744000],[451010,5744000],[451010,5744020],[451000,5744020],[451000,5744000]]},{"id":"B","info":"","lage":"","amtlicheFlaeche":null,"ring25832":null}],"objekte":[{"id":"h","typ":"haus","art":"flaeche","coords":[[8.28,51.84],[8.2801,51.84],[8.2801,51.8401],[8.28,51.84]]},{"id":"r","typ":"rasen","art":"flaeche","multi":[[[[8.28,51.84],[8.2801,51.84],[8.2801,51.8401],[8.28,51.84]],[[8.28,51.84],[8.2801,51.84],[8.2801,51.8401],[8.28,51.84]]],[[[8.28,51.84],[8.2801,51.84],[8.2801,51.8401],[8.28,51.84]]]]},{"id":"b","typ":"baum","art":"kreis","center":[8.28,51.84],"radius":3}],"verworfen":0}
+OK     Datei ohne Kennung wird abgelehnt (sonst entstünde bei jedem Laden ein weiterer Garten)
+OK     Datei mit Kennung wird ein Garten mit genau dieser Kennung
+OK     Datei aus einer neueren Version wird mit Meldung abgelehnt
+OK     Garten und Datei der Version 2 werden weiter gelesen (samt Linie)  -> ""
+OK     … gespeichert und gesichert wird als Version 5
+OK     Hecke und Baum mit Namen: als Datei gesichert und wieder geladen – dieselben Objekte samt Namen  -> [{"id":"h","typ":"hecke","art":"linie","coords":[[8.28,51.84],[8.2802,51.8401],[8.2804,51.84]],"name":"Thujahecke"},{"id":"b","typ":"baum","art":"kreis","center":[8.2801,51.8401],"radius":2.5,"name":"Apfelbaum"}]
+OK     Garten der Version 3 wird weiter gelesen – zurück kommt er als Version 5  -> [{"id":"h","typ":"haus","art":"flaeche","coords":[[8.28,51.84],[8.2801,51.84],[8.2801,51.8401],[8.28,51.84]]}]
+OK     Garage und Überdachung mit Herkunft: gelesen, als Datei gesichert und wieder geladen – alles bleibt  -> [{"id":"ga","typ":"garage","art":"flaeche","coords":[[8.28,51.84],[8.2801,51.84],[8.2801,51.8401],[8.28,51.84]],"herkunft":{"quelle":"kataster","stand":"2024-10-15","kennung":"DENW36AL1000K6mQBL","art":"Gebäude zum Parken"}},{"id":"ue","typ":"ueberdachung","art":"flaeche","coords":[[8.28,51.84],[8.2801,51.84],[8.2801,51.8401],[8.28,51.84]],"herkunft":{"quelle":"kataster"}}]
+OK     unbrauchbare Herkunft fällt weg (fremde Quelle, kein Objekt, null) – das Objekt bleibt  -> {"c":{"quelle":"kataster"},"d":{"quelle":"kataster","stand":"2024-10-15","kennung":"DENW1","art":"Wohngebäude"}}
+OK     … fehlerhafte Einzelangaben fallen weg, der Rest bleibt (getrimmt, ohne fremde Felder)  -> {"c":{"quelle":"kataster"},"d":{"quelle":"kataster","stand":"2024-10-15","kennung":"DENW1","art":"Wohngebäude"}}
+OK     Höhenmodell und Luftbild gelten als Quelle; eine Höhe bleibt erhalten  -> [{"id":"t1","typ":"baum","art":"kreis","center":[8.28,51.84],"radius":3,"herkunft":{"quelle":"hoehenmodell","stand":"2024-06-25"},"hoehe":9.5},{"id":"l1","typ":"rasen","art":"flaeche","coords":[[8.28,51.84],[8.2801,51.84],[8.2801,51.8401],[8.28,51.84]],"herkunft":{"quelle":"luftbild"}}]
+OK     … eine unbrauchbare Höhe (0, negativ, über 100 m, Text, null) fällt weg – das Objekt bleibt  -> [{"id":"t2","typ":"baum","art":"kreis","center":[8.28,51.84],"radius":3},{"id":"t3","typ":"baum","art":"kreis","center":[8.28,51.84],"radius":3},{"id":"t4","typ":"baum","art":"kreis","center":[8.28,51.84],"radius":3},{"id":"t5","typ":"baum","art":"kreis","center":[8.28,51.84],"radius":3},{"id":"t6","typ":"baum","art":"kreis","center":[8.28,51.84],"radius":3}]
+OK     kaputter Text wird mit Meldung abgelehnt
+OK     fremde Datei wird mit Meldung abgelehnt
+OK     Datei ohne brauchbares Flurstück oder ohne Versionsangabe enthält keinen lesbaren Garten
+OK     „verworfen“ nennt die Zahl der unlesbaren Objekte der Datei  -> {"v":3,"o":"1,3"}
+OK     … bei genau einem unlesbaren Objekt ist es 1, bei keinem 0
+OK     voller Speicher wird gemeldet statt verschluckt
+OK     … der zuletzt gespeicherte Stand bleibt dabei erhalten
+OK     … sobald wieder Platz ist, klappt das Speichern
+OK     scheitert das Schreiben nur für einen Garten, lassen sich die anderen weiter speichern
+OK     gesperrter Speicher (z. B. privater Modus) bringt nichts zum Absturz: keine Gärten, Speichern meldet „nein“  -> {"alle":0,"einer":null,"gespeichert":false,"suche":{"genau":[],"teilweise":[]},"name":"Mozartstraße 3","alt":0}
+OK     … und am Speicher ändert sich nichts
+OK     löschen entfernt den Garten
+OK     Version 5 wird geschrieben: ein neuer Garten, im Speicher und in der Datei
+OK     Gärten der Versionen 2, 3 und 4 werden weiter gelesen – aus dem Speicher und aus einer Datei; zurück kommen sie als Version 5  -> [5,5,5]
+OK     Version 6 wird abgelehnt: im Speicher übersprungen – der Eintrag bleibt unberührt liegen
+OK     … und als Datei mit Meldung
+OK     Baum, Hecke und Gartenhaus aus dem Höhenmodell (mit Höhe, Breite und Herkunft) bleiben, wie sie sind
+OK     Herkunft aus dem Höhenmodell bleibt – auch mit „genau: grob“ (Rückfall auf grobe Höhenklassen)  -> {"quelle":"hoehenmodell","stand":"2024-06-29","genau":"grob"}
+OK     … „genau“ gilt nur als „grob“: alles andere fällt weg, die Herkunft bleibt
+OK     Höhe: über 0 bis 100 m bleibt (auch 0,1 und genau 100), sonst fällt sie weg – das Objekt bleibt
+OK     Breite einer Hecke: über 0 bis 20 m bleibt (auch 0,1 und genau 20), sonst fällt sie weg – die Hecke bleibt
+OK     … am Zaun (auch eine Linie, etwa nach dem Umstellen des Typs) bleibt sie; an einem Baum oder einer Fläche hat sie keine Bedeutung und fällt weg
+OK     Vorschläge: ein Garten mit offenen und erledigten Vorschlägen wird genau so gelesen, wie er gespeichert ist  -> {"stand":"2024-06-29","genau":"fein","offen":[{"id":"v-1","rang":1,"quelle":"hoehenmodell","sicherheit":0.89,"merkmale":["an-grenze"],"objekt":{"typ":"baum","art":"kreis","center":[8.2802,51.8402],"radius":3.8,"herkunft":{"quelle":"hoehenmodell","stand":"2024-06-29"},"hoehe":7},"ort":[8.2802,51.8402]},{"id":"v-2","rang":2,"quelle":"hoehenmodell","sicherheit":0.7,"merkmale":["grenze"],"objekt":{"typ":"hecke","art":"linie","coords":[[8.2803,51.84],[8.2803,51.8402]],"herkunft":{"quelle":"hoehenmodell","stand":"2024-06-29"},"hoehe":1.8,"breite":1.2}},{"id":"v-3","rang":3,"quelle":"kataster","sicherheit":1,"merkmale":[],"objekt":{"typ":"garage","art":"flaeche","coords":[[8.28,51.84],[8.2801,51.84],[8.2801,51.8401],[8.28,51.84]],"herkunft":{"quelle":"kataster","stand":"2024-10-15","kennung":"DENW36AL1000K6mQBL","art":"Garage"}}}],"erledigt":[{"typ":"baum","ort":[8.2801,51.8401],"antwort":"gibt-es-nicht","stand":"2024-06-29"},{"typ":"hecke","ort":[8.2804,51.8403],"antwort":"stimmt","stand":"2024-06-29"}]}
+OK     … als Datei gesichert und wieder geladen bleibt alles: Objekte mit Höhe, Breite und Herkunft, Vorschläge offen und erledigt – auch Zeichen für Zeichen
+OK     … ebenso im Speicher: gespeichert und wieder gelesen ist er derselbe
+OK     fehlen die Vorschläge, bleibt das Feld weg: beim Lesen, in der Datei und im Speicher – auch ein neuer Garten hat keins (in ihm wurde nie gesucht)
+OK     … auch, wenn es am Garten auf „nichts“ steht (null oder undefined)
+OK     Vorschläge, die gar kein Objekt sind (Text, Zahl, Liste, null, ja), fallen still weg – der Garten bleibt, nichts gilt als verworfen
+OK     unlesbare offene Vorschläge fallen still weg (ohne brauchbare Kennung, mit falschem Rang, ohne Quelle – weder am Vorschlag noch in der Herkunft seines Objekts – oder mit unbrauchbarem Objekt) – die übrigen bleiben in ihrer Reihenfolge  -> "v-1,v-3"
+OK     … „verworfen“ zählt weiter nur Objekte (hier keines)
+OK     … eine Kennung mit genau 80 Zeichen ist noch kurz genug
+OK     beschädigte Vorschläge im Speicher: Der Garten öffnet sich mit dem Lesbaren, und das Lesen allein ändert nichts am Speicher  -> {"offen":[{"id":"v-1","rang":1,"quelle":"hoehenmodell","sicherheit":0.89,"merkmale":["an-grenze"],"objekt":{"typ":"baum","art":"kreis","center":[8.2802,51.8402],"radius":3.8,"herkunft":{"quelle":"hoehenmodell","stand":"2024-06-29"},"hoehe":7},"ort":[8.2802,51.8402]}],"erledigt":[]}
+OK     Sicherheit: eine Zahl von 0 bis 1 bleibt (auch genau 0 und 1), sonst gilt 0,5  -> [0,1,0.42,0.5,0.5,0.5,0.5,0.5,0.5]
+OK     Merkmale: nur bekannte, jedes einmal, in ihrer Reihenfolge; keine Liste heißt keine Merkmale  -> ["am-haus","laenglich","nachbar"]
+OK     … bekannt sind genau die zehn Kennwörter der Erkennung (VORSCHLAG_MERKMALE) – sie alle bleiben
+OK     das Objekt eines Vorschlags wird geprüft wie jedes Objekt – ohne Kennung (die bekommt es erst mit „Stimmt“) und ohne Namen  -> {"typ":"baum","art":"kreis","center":[8.2802,51.8402],"radius":3.8,"herkunft":{"quelle":"hoehenmodell"}}
+OK     … ein Objekt ohne Kennung bekommt beim Lesen auch keine (sonst ergäbe jedes Lesen eine andere)
+OK     jede Kennung eines Vorschlags nur einmal: ein zweiter mit derselben Kennung fällt weg
+OK     höchstens 200 offene Vorschläge – die vorderen bleiben (die Liste beginnt mit den sichersten)  -> 200
+OK     erledigte Vorschläge brauchen einen bekannten Typ, einen Punkt als Ort und eine der drei Antworten – sonst fallen sie still weg  -> [{"typ":"baum","ort":[8.2801,51.8401],"antwort":"gibt-es-nicht","stand":"2024-06-29"},{"typ":"hecke","ort":[8.2804,51.8403],"antwort":"stimmt","stand":"2024-06-29"},{"typ":"gartenhaus","ort":[8.2805,51.8404],"antwort":"geaendert","stand":"2024-06-29"}]
+OK     … ein Stand, der kein Datum ist, fällt weg – der Eintrag bleibt (ohne fremde Angaben, der Ort ohne Zusätze)  -> {"typ":"baum","ort":[8.2801,51.8401],"antwort":"gibt-es-nicht"}
+OK     höchstens 1.000 erledigte Vorschläge – die hinteren bleiben (neue Antworten kommen ans Ende, so bleiben die neuesten)  -> 1000
+OK     Stand und Genauigkeit der Suche: nur ein Datum bzw. „fein“ oder „grob“, sonst fallen sie weg; fehlen die Listen, sind sie leer
+OK     das Prüfen ändert die übergebenen Daten nicht
+OK     ein Vorschlag, wie der Bauplan (4.4) ihn beschreibt – mit Ort, ohne eigene Quelle –, übersteht Speichern und Neuladen und das Laden aus einer Datei: Er bleibt samt Ort, als Quelle gilt die Herkunft seines Objekts  -> [{"id":"v-4","rang":4,"quelle":"hoehenmodell","sicherheit":0.66,"merkmale":["laenglich"],"objekt":{"typ":"baum","art":"kreis","center":[8.2806,51.8406],"radius":2.5,"herkunft":{"quelle":"hoehenmodell","stand":"2024-06-29"},"hoehe":6.5},"ort":[8.2806,51.8406]}]
+OK     … so beantwortet („Gibt es nicht“), bleibt die Antwort auch über das nächste Neuladen erhalten – Verworfenes kommt nicht wieder  -> [{"typ":"baum","ort":[8.2806,51.8406],"antwort":"gibt-es-nicht","stand":"2024-06-29"}]
+OK     Quelle: eine bekannte am Vorschlag bleibt; fehlt sie oder ist sie unbekannt, gilt die Herkunft seines Objekts (Höhenmodell bzw. Kataster); fehlt auch die, fällt der Vorschlag still weg
+OK     Ort: ein Punkt [Länge, Breite] bleibt (ohne Zusätze); alles andere fällt weg – der Vorschlag bleibt
+OK     … mehr merkt sich ein Vorschlag nicht: Kennung, Rang, Quelle, Sicherheit, Merkmale, Objekt und Ort – was sonst an ihm hängt (etwa „seite“ einer Hecke, dafür gibt es das Merkmal), fehlt nach dem Lesen  -> ["id","rang","quelle","sicherheit","merkmale","objekt"]
+OK     dieselben Flurstücke neu gesetzt (Umriss und Angaben frisch vom Kataster, wie beim Öffnen): die offenen Vorschläge bleiben
+OK     Garten auf andere Flurstücke umgestellt: die offenen Vorschläge fallen weg, die erledigten bleiben (samt Stand und Genauigkeit)  -> {"stand":"2024-06-29","genau":"fein","offen":[],"erledigt":[{"typ":"baum","ort":[8.2801,51.8401],"antwort":"gibt-es-nicht","stand":"2024-06-29"},{"typ":"hecke","ort":[8.2804,51.8403],"antwort":"stimmt","stand":"2024-06-29"}]}
+OK     … so wird er auch gespeichert (die Objekte bleiben)
+OK     … dieselben Flurstücke in anderer Reihenfolge sind kein Umstellen: die offenen Vorschläge bleiben
+OK     … ein Flurstück weniger ist auch ein Umstellen
+OK     … gleich viele, aber andere Flurstücke (A und B → A und C) sind auch ein Umstellen: die offenen Vorschläge fallen weg, die erledigten bleiben (samt Stand und Genauigkeit)  -> {"stand":"2024-06-29","genau":"fein","offen":[],"erledigt":[{"typ":"baum","ort":[8.2801,51.8401],"antwort":"gibt-es-nicht","stand":"2024-06-29"},{"typ":"hecke","ort":[8.2804,51.8403],"antwort":"stimmt","stand":"2024-06-29"}]}
+OK     … ein Garten ohne Vorschläge bekommt beim Umstellen keine
+OK     findeGartenFuer gibt es nicht mehr (ersetzt durch sucheGaertenFuer)
+OK     alle Funktionen, die die Oberfläche braucht, sind vorhanden
+
+ERGEBNIS: 192 von 192 Prüfungen bestanden
+OK     Gruppen in fester Reihenfolge: Bebaut – Befestigt – Wasser – Grün – Noch offen
+OK     jeder Flächen-Typ gehört zur vereinbarten Gruppe
+OK     jeder Flächen- und Kreis-Typ nennt eine Gruppe, die es gibt
+OK     Zaun und Hecke sind Linien ohne Gruppe, mit eigener Strichstärke (Hecke breiter)
+OK     … kommt ein Zaun doch als Fläche vor (von Hand bearbeitete Datei), zählt er als „Befestigt“
+OK     unbekannter Typ (auch ein Name wie „toString“): Gruppe „Befestigt“, Rang in der Mitte
+OK     Stapelfolge wie bisher: Rasen < Beet < Terrasse < Pool < Haus < Baum
+OK     drei gleiche Teile von 100: 34 + 33 + 33 (einfaches Runden ergäbe 99)  -> 34+33+33
+OK     … und von 2.146 m²: 716 + 715 + 715 (einfaches Runden ergäbe 2.145)
+OK     der größte Nachkommarest bekommt den fehlenden Zähler: 20 % und 80 % von 2.146 = 429 + 1.717
+OK     einfaches Runden ergäbe hier 101: 33,5 + 33,5 + 33 wird 34 + 33 + 33  -> 34+33+33
+OK     ein Teil ohne Anteil bekommt nie etwas ab
+OK     ein sehr kleiner Teil kann 0 bekommen – die Summe stimmt trotzdem
+OK     500 zufällige Aufteilungen: Die ganzen Zahlen ergeben immer genau die Summe
+OK     … und jede liegt weniger als 1 neben dem genauen Wert
+OK     leerer Garten: alles „Noch offen“ (1.000 m², 100 %), sonst keine Gruppe  -> offen 1000 m² 100 % | 0 Bäume | gesamt 1000
+OK     Haus + Rest-Rasen: Bebaut 100 m² (10 %), Grün 900 m² (90 %) – „Noch offen“ fehlt (kein Rechenrest)  -> bebaut 100 m² 10 % | gruen 900 m² 90 % | 0 Bäume | gesamt 1000
+OK     Gruppen ohne Anteil werden ausgelassen
+OK     die Anteile ergeben zusammen 1
+OK     m² beziehen sich auf die angegebene Grundstücksfläche: 10 % von 2.146 = 215, Rest 1.931 – zusammen genau 2.146  -> bebaut 215 m² 10 % | gruen 1931 m² 90 % | 0 Bäume | gesamt 2146
+OK     fehlt die Grundstücksfläche, gilt die Fläche auf der Karte (1.000 m²)  -> bebaut 100 m² 10 % | offen 900 m² 90 % | 0 Bäume | gesamt 1000
+OK     Überlappung: Haus vor Pool vor Terrasse vor Beet vor Rasen – Bebaut 100, Befestigt 50, Wasser 50, Grün 800  -> bebaut 100 m² 10 % | befestigt 50 m² 5 % | wasser 50 m² 5 % | gruen 800 m² 80 % | 0 Bäume | gesamt 1000
+OK     … unabhängig von der Reihenfolge, in der die Objekte angelegt wurden
+OK     die Objektliste wird beim Rechnen nicht verändert
+OK     Beet und Rasen überlappen: zusammen 150 m² Grün (nichts doppelt gezählt), 850 m² offen  -> gruen 150 m² 15 % | offen 850 m² 85 % | 0 Bäume | gesamt 1000
+OK     was außerhalb des Grundstücks liegt, zählt nicht: halbe Terrasse = 100 m², Haus ganz draußen = keine Gruppe „Bebaut“  -> befestigt 100 m² 10 % | offen 900 m² 90 % | 0 Bäume | gesamt 1000
+OK     eine Fläche über das ganze Grundstück hinaus: 100 % Befestigt, nichts offen  -> befestigt 1000 m² 100 % | 0 Bäume | gesamt 1000
+OK     zwei Flurstücke: Ein Haus über beide zählt nur mit den Teilen auf den Flurstücken (100 von 1.000 m²)  -> bebaut 100 m² 10 % | offen 900 m² 90 % | 0 Bäume | gesamt 1000
+OK     zwei Flurstücke: Der Rest-Rasen liegt auf beiden (900 m² in 2 Stücken)  -> 2 Stücke, 900.00 m²
+OK     drei gleiche Teile: Die Prozente ergeben genau 100 (je 33 oder 34 – einfaches Runden ergäbe 99)  -> bebaut 715 m² 33 % | befestigt 715 m² 33 % | gruen 716 m² 34 % | 0 Bäume | gesamt 2146
+OK     … und die m² genau die Grundstücksfläche (je 715 oder 716 – einfaches Runden ergäbe 2.145)  -> bebaut 715 m² 33 % | befestigt 715 m² 33 % | gruen 716 m² 34 % | 0 Bäume | gesamt 2146
+OK     gemischter Garten, verschiedene Grundstücksflächen: m² ergeben immer genau die Fläche, Prozente genau 100
+OK     Bäume werden gezählt (3), haben aber keine Fläche: Bebaut 100, offen 900  -> bebaut 100 m² 10 % | offen 900 m² 90 % | 3 Bäume | gesamt 1000
+OK     ein Baum auf dem Haus nimmt dem Haus nichts weg
+OK     unbekannter Typ zählt als „Befestigt“ – über dem Rasen, unter dem Pool: Befestigt 50, Wasser 100, Grün 250  -> befestigt 50 m² 5 % | wasser 100 m² 10 % | gruen 250 m² 25 % | offen 600 m² 60 % | 0 Bäume | gesamt 1000
+OK     schräges Haus über die Grundstücksgrenze + Terrasse + Rest-Rasen: alles vergeben, „Noch offen“ erscheint nicht  -> bebaut 372 m² 17 % | befestigt 22 m² 1 % | gruen 1752 m² 82 % | 0 Bäume | gesamt 2146
+OK     … die Fläche des Rest-Rasens passt zu seinem Anteil in der Bilanz  -> 0.8166454791353717 gegen 0.8166454791353717
+OK     Gebäude an der Grenze, Wand an Wand, deckungsgleiche Terrasse, schräger Weg + Rest-Rasen: berechenbar, nichts offen, Summen stimmen  -> bebaut 372 m² 37 % | befestigt 55 m² 6 % | gruen 573 m² 57 % | 0 Bäume | gesamt 1000
+OK     … ohne Rest-Rasen ist dieselbe Fläche „Noch offen“  -> bebaut 372 m² 37 % | befestigt 55 m² 6 % | offen 573 m² 57 % | 0 Bäume | gesamt 1000
+OK     Terrasse ganz unter dem Haus, Pool deckungsgleich darunter: weder „Befestigt“ noch „Wasser“ (kein Rechenrest)  -> bebaut 100 m² 10 % | offen 900 m² 90 % | 0 Bäume | gesamt 1000
+OK     … dasselbe mit schrägen Flächen: Terrasse und Beet liegen ganz unter dem Haus  -> bebaut 173 m² 17 % | offen 827 m² 83 % | 0 Bäume | gesamt 1000
+OK     schiefes Grundstück, Pool ganz daneben: kein „Wasser“ – ein Rechenrest zählt nicht als Anteil  -> offen 2146 m² 100 % | 0 Bäume | gesamt 2146
+OK     ein kleines Beet (0,25 m²) ist kein Rechenrest: „Grün“ erscheint (0 m², 0 %), die Summen stimmen  -> gruen 0 m² 0 % | offen 1000 m² 100 % | 0 Bäume | gesamt 1000
+OK     Gegenprobe: 16 zufällige Gärten Punkt für Punkt ausgezählt – jeder Anteil der Bilanz stimmt auf 1 Prozentpunkt  -> 16 Gärten, größte Abweichung 0.10 Prozentpunkte
+OK     … und mit Rest-Rasen bleibt nie etwas „Noch offen“  -> 0 Gärten mit Rest-Rasen und trotzdem „Noch offen“
+OK     scheitert die Verschneidung, stürzt die Bilanz nicht ab: keine Teile (statt falscher Zahlen), Gesamtfläche und Bäume bleiben  ->  | 1 Bäume | gesamt 1000
+OK     ohne Grundstücksfläche: keine Teile, aber Gesamtfläche und Bäume  ->  | 1 Bäume | gesamt 1000
+OK     istRestRasen: nur ein Rasen mit „rest: true“
+OK     freie Fläche = Grundstück minus Flächen; Bäume zählen nicht (900 m², das Haus als Loch)  -> 900.000 m²
+OK     ohne Objekte ist das ganze Grundstück frei
+OK     nichts mehr frei: leere Form
+OK     ein hauchdünner Rest (4 cm²) gilt als „nichts frei“; ein kleines Stück (100 cm²) bleibt frei
+OK     nicht berechenbar (kein Grundstück, gescheiterte Verschneidung): null – nicht „nichts frei“
+OK     neue Terrasse und von Hand gezeichneter Rasen: Der Rest-Rasen schrumpft um beide (900 -> 750 m²), der Baum ändert nichts  -> 750.000 m²
+OK     … er bleibt dasselbe Objekt (Kennung, Typ, Kennzeichnung) an derselben Stelle der Liste
+OK     … alle anderen Objekte bleiben unberührt, der von Hand gezeichnete Rasen bleibt ein gewöhnliches Objekt
+OK     … die übergebene Liste und ihre Objekte werden nicht verändert
+OK     … die Bilanz dazu: Bebaut 100, Befestigt 50, Grün 850, nichts offen  -> bebaut 100 m² 10 % | befestigt 50 m² 5 % | gruen 850 m² 85 % | 1 Bäume | gesamt 1000
+OK     Terrasse gelöscht: Der Rest-Rasen wächst zurück (800 m²)
+OK     gleicher Stand, noch einmal gerechnet: dieselbe Form
+OK     bleibt nichts frei, fällt der Rest-Rasen weg – die anderen Objekte bleiben
+OK     ohne Rest-Rasen bleibt die Liste, wie sie ist (es entsteht keiner von selbst)
+OK     scheitert die Verschneidung, bleibt der Rest-Rasen in seiner bisherigen Form – nichts geht verloren
+OK     … dasselbe ohne bekannte Grundstücksfläche
+OK     Rest-Rasen mit einfachem Umriss (fremde Datei): bekommt seine richtige Form als zusammengesetzte Fläche
+OK     älterer Garten: Der erste Rasen mit zusammengesetzter Fläche wird der Rest-Rasen
+OK     … weitere solche Rasen fallen weg; Haus, Baum und der von Hand gezeichnete Rasen bleiben
+OK     … die übergebene Liste wird nicht verändert (Öffnen allein schreibt nichts)
+OK     … ein zweites Umstellen ändert nichts mehr
+OK     … und danach passt er sich an: Der alte Rasen (900 m²) lag unter einer später gezeichneten Terrasse – jetzt 850 m²  -> 850.000 m²
+OK     mehrere gekennzeichnete Rest-Rasen (Datei von anderswo): Der erste bleibt, die anderen fallen weg
+OK     … ein Rasen ohne Kennzeichnung bleibt dabei ein gewöhnliches Objekt
+OK     Kennzeichnung an einem Haus oder Baum: Sie wird entfernt, das Objekt bleibt – der Rest-Rasen ist der Rasen
+OK     Garten ohne zusammengesetzten Rasen: Es entsteht kein Rest-Rasen, nichts fällt weg
+OK     amtliche Fläche: Summe über alle Flurstücke
+OK     … ist sie für ein Flurstück unbekannt, gibt es keine (null)
+OK     genannt wird sie nur, wenn sie gerundet von der gerechneten Fläche abweicht (2.146 gegen 2.149)
+OK     … nicht bei gleicher Zahl (2.149 gegen 2.149,4 bzw. 2.148,6) und nicht, wenn sie unbekannt ist
+OK     Längen je Linien-Typ zusammengezählt: Hecke 20 m, Zaun 62 m, Mauer 5 m  -> [{"typ":"hecke","name":"Hecke","meter":19.982601754492954},{"typ":"zaun","name":"Zaun","meter":62.05403180786972},{"typ":"mauer","name":"mauer","meter":5.008503493390796}]
+OK     … in der Reihenfolge der Typen (Hecke vor Zaun), Unbekanntes dahinter – mit Namen
+OK     … ohne Linien eine leere Liste
+OK     … auch unbekannte Typen namens „constructor“ oder „toString“ stehen mit ihrem Kürzel da (nicht als Programmcode)  -> [{"typ":"zaun","name":"Zaun","meter":30.051020502178638},{"typ":"constructor","name":"constructor","meter":7.0119048822742664},{"typ":"toString","name":"toString","meter":2.9973904076582905}]
+OK     Linien ändern die Flächenbilanz nicht – sie stehen nur mit ihrer Länge dabei  -> bebaut 100 m² 10 % | offen 900 m² 90 % | 0 Bäume | gesamt 1000
+OK     … und den Rest-Rasen auch nicht (eine Linie ist keine Fläche)
+OK     … auch wenn sich die Bilanz nicht berechnen lässt, stehen die Längen da
+OK     alle Funktionen, die Editor und Oberfläche brauchen, sind vorhanden
+
+ERGEBNIS: 86 von 86 Prüfungen bestanden
+OK     Abstand: 10 m nach Osten und 8 m nach Norden sind auf den Millimeter 10 m und 8 m  -> 10.0000 m, 8.0000 m
+OK     … auch schräg und über eine lange Strecke (34,9 m; 500 m)
+OK     Fläche: ein Rechteck 10 m × 8 m hat 80,00 m²  -> 80.000
+OK     Fläche: ein Grundstück mit neun Ecken – genau die Fläche, die das Kataster aus denselben Punkten rechnet  -> 1948.500 gegen 1948.500 m²
+OK     … die einfache Umrechnung in Grad läge hier mehr als 1 m² daneben (deshalb UTM)  -> 1946.9 gegen 1948.5 m²
+OK     Ring mit weniger als drei Ecken: Fläche 0
+OK     Vieleck mit Loch: Außenring minus Loch (100 − 16 = 84 m²); ohne Ringe 0
+OK     Mitte eines Rings: der Schwerpunkt seiner Ecken
+OK     Kreis: 48 Ecken und der Schlusspunkt; jede Ecke liegt auf den Millimeter 3 m vom Mittelpunkt  -> 3.0000 bis 3.0000 m
+OK     … seine Fläche ist die des Vielecks mit 48 Ecken (knapp π·r²)  -> 28.194
+OK     Radius-Griff: genau östlich des Mittelpunkts, im Abstand des Radius  -> 4.5000
+OK     Fläche eines Baums: π·r²
+OK     gewöhnliche Fläche (L-Form): ein Teilstück, 56 m²  -> 56.000
+OK     über Kreuz gezeichnetes Viereck: zwei Dreiecke, zusammen 40 m² (halb so groß wie das Rechteck)  -> 2 Teile, 40.000 m²
+OK     … die einfache Formel hätte dafür 0 m² ergeben
+OK     Fläche mit einer kleinen Schlaufe: Die Schlaufe zählt dazu (72 + 2 = 74 m²)  -> 74.000
+OK     alle Ecken auf einer Linie: (so gut wie) 0 m²; als Teilstück bleibt die Fläche, wie sie ist  -> 0.000033
+OK     zusammengesetzte Fläche (Rest-Rasen): Summe der Vielecke, Löcher abgezogen (84 + 25 = 109 m²)  -> 109.000
+OK     am Äquator, am Pol, an der Datumsgrenze, bei 89° West: alles liefert Zahlen, nichts bricht ab
+OK     Baum bei 89° West: ein geschlossener Ring mit 49 Punkten um den Mittelpunkt (rund 3 m)  -> 3.000
+OK     3.000 zufällige Punkte auf der ganzen Welt: alles liefert Zahlen, nichts bricht ab
+OK     eine Linie (Zaun, Hecke) hat keine Fläche
+OK     alle Funktionen, die der Editor braucht, sind vorhanden
+
+ERGEBNIS: 23 von 23 Prüfungen bestanden
+OK     Am Anfang gibt es nichts zurückzunehmen und nichts zu wiederholen
+OK     Nach drei Änderungen: „Rückgängig“ geht, „Wiederholen“ nicht
+OK     Zweimal „Rückgängig“ führt über C zu B  -> C B
+OK     „Wiederholen“ führt zurück zu C – und noch einmal zu D
+OK     … danach lässt sich wieder alles zurücknehmen (D -> C -> B -> A)
+OK     Wer nach „Rückgängig“ etwas Neues ändert, kann das Zurückgenommene nicht mehr wiederholen
+OK     Es bleiben höchstens 50 Schritte – die ältesten fallen weg  -> 50 Schritte, ältester: Stand 30
+OK     … die Grenze lässt sich angeben (hier 2)
+OK     „leere“ vergisst alles (ein anderer Garten wird geöffnet)
+OK     Zwei Verläufe kommen sich nicht in die Quere
+
+10 bestanden, 0 fehlgeschlagen
+OK     Drehen: Alle Seiten sind danach auf den Millimeter so lang wie vorher  -> 12.000 · 5.000 · 5.000 · 4.000 · 7.000 · 9.000
+OK     … die Fläche bleibt gleich (88 m²)  -> 88.0000
+OK     … der Ring bleibt geschlossen, die Mitte bleibt, wo sie war  -> 0.000000 m
+OK     … die übergebene Form wird nicht verändert
+OK     … um genau den verlangten Winkel (37°), gegen den Uhrzeigersinn  -> 37.000°
+OK     … hin und zurück gedreht liegt jede Ecke wieder an ihrem Platz  -> 0.0000000 m
+OK     … auch nach 360 kleinen Schritten einmal rundherum (kein Wegdriften)  -> 0.0000000 m
+OK     Richtung: Osten ist 0°, Norden 90°, Westen 180°  -> 0.56 · 90.56 · -179.44
+OK     Drehen geht auch mit einer Linie (offen): Länge bleibt 16 m  -> 16.000
+OK     Rechteck aus zwei Tipps: vier Ecken, geschlossen, die Tipps sind zwei gegenüberliegende Ecken
+OK     … mit vier rechten Winkeln – und es gilt als Rechteck  -> 90.000 · 90.000 · 90.000 · 90.000
+OK     … steht gerade: Die erste Seite zeigt genau nach Osten, die zweite nach Norden; die Tipps liegen 10 m auseinander  -> 7.941 · 6.078 · 7.941 · 6.078 · 48.264 m²
+OK     … auf einer um 30° gedrehten Karte: immer noch ein Rechteck durch beide Tipps, aber anders ausgerichtet  -> 3.838 · 9.234 · 3.838 · 9.234
+OK     … seine erste Seite liegt waagerecht auf dem Bildschirm (30° von Osten nach Süden)  -> -30.00°
+OK     … von rechts oben nach links unten gezogen entsteht dasselbe Rechteck  -> 48.264 m²
+OK     … liegen beide Tipps auf gleicher Höhe oder aufeinander: ein Rechteck ohne Fläche, aber ohne Fehlwerte  -> 0.000 / 0.000 m²
+OK     Kein Rechteck: Dreieck, schiefes Viereck, Raute, Fünfeck, Unsinn
+OK     Ein gedrehtes Rechteck ist ein Rechteck – ein um 5 cm verzogenes nicht
+OK     Ecke ziehen: Es bleibt ein Rechteck – jetzt 10 m × 7 m = 70 m²  -> 10.000 · 7.000 · 10.000 · 7.000 · 70.000 m²
+OK     … die gegenüberliegende Ecke bleibt aufs Haar stehen, die gezogene liegt am Ziel  -> 0.000000 m
+OK     … die Richtung der Seiten bleibt (25°)
+OK     … der Ring ist geschlossen, das Ausgangs-Rechteck unverändert
+OK     … das gilt für jede der vier Ecken (je 12,5 × … = 75 m²)  -> true true true true
+OK     … auch schräg gezogen folgt die Ecke genau dem Finger
+OK     … über die feste Ecke hinweg gezogen klappt es um und bleibt ein Rechteck
+OK     … ganz zusammenschieben geht nicht: Es bleiben 10 cm Breite  -> 8.000 · 0.100 · 8.000 · 0.100
+OK     … auch nicht auf die feste Ecke selbst (10 cm × 10 cm)  -> 0.100 · 0.100 · 0.100 · 0.100
+OK     Entwirren: Ein im „Z“ angetipptes Rechteck wird ein Rechteck (40 m² statt zweier Dreiecke)  -> 40.000 m²
+OK     … mit denselben vier Ecken; die erste bleibt die erste
+OK     … die übergebene Liste bleibt, wie sie war
+OK     Kreuzt sich nichts, kommt genau die übergebene Liste zurück
+OK     … ebenso bei einem Dreieck und bei zwei Punkten
+OK     Ein Fünfzackstern wird zum Fünfeck (keine Kreuzung mehr)  -> 237.764 m², soll 237.764
+OK     200 wild angetippte Flächen (4 bis 12 Ecken): danach kreuzt sich nirgends mehr etwas, alle Ecken sind noch da  -> 1088 Kreuzungen vorher
+OK     Eine doppelt angetippte Ecke stört nicht
+OK     Ecken auf einer Linie: Entwirren hält an, alle Ecken bleiben, die Fläche bleibt null  -> 0.000 m²
+OK     Linie: 10 m + 6 m + 6 m sind 22 m  -> 22.000
+OK     … ihre Mitte liegt nach 11 m: 1 m hinter der ersten Ecke  -> 10.000 / 1.000
+OK     … eine Linie aus zwei Punkten: die Mitte dazwischen
+OK     … ein einzelner Punkt oder lauter gleiche Punkte: Länge 0, Mitte dort
+OK     … eine Linie hat keine Fläche
+OK     Auch weit weg von NRW (Äquator, Pol, Datumsgrenze) kommt überall eine Zahl heraus
+OK     Erste Ecke: Ist eine Fläche fertig, schließt ein Tipp knapp daneben (bis 12 px) – Dreieck, L-Terrasse, Haus mit Versatz (gleich, wo begonnen), kleines Beet (auch am iPhone SE), schmaler Weg, kleines Eckbeet, runder Rasen
+OK     … ein Eckbeet (3 m × 3 m), am rechten Winkel begonnen, schließt ein Tipp 7 bis 12 px neben der ersten Ecke – innen, auf den Schenkeln und darüber hinaus
+OK     … ebenso an einer spitzen Ecke begonnen: Eckbeet (iPhone SE, iPhone 13) und Hochbeet-Trapez – ein Tipp 9 bis 11 px daneben schließt, wo keine Ecke sinnvoll wäre
+OK     … fertige Flächen mit sanftem Knick an der ersten oder letzten Ecke (Rasen, Beet mit Bucht, Rechteck mit Zwischenpunkt) und ungleich getippte Teiche schließen – genau auf dem Punkt und 4 bis 11 px daneben, mit Finger und Maus
+OK     … ein Rasen, an seinem leichten Knick begonnen: ein Tipp 8 px nach innen (fünf Richtungen) schließt ihn
+OK     … liegt der leichte Knick an der letzten Ecke, schließt auch ein Tipp dorthin, wo sonst die Ecke einer Stufe läge
+OK     … Parallelogramm und Trapez, an der stumpfen Ecke begonnen: ein Tipp 8 bis 10 px schräg neben die erste Ecke, nah an der Schluss-Seite, schließt
+OK     … ein Tipp auf den Punkt selbst (bis 4 px) schließt eine fertige Fläche immer – auch bei sanftem Knick, Teich, L-Terrasse, L-Weg und Weg mit schrägem Ende
+OK     … fehlt dagegen noch eine Ecke nah an der ersten, schließt der Tipp auf sie die Fläche nie: schmaler L- und U-Weg (iPhone 13, SE, Pixel 5, auch 1–3 px vor der Ecke), vierte Ecke eines Wegs oder kleinen Beets, L-Terrasse oder Haus am Absatz begonnen (gleich, in welcher Richtung)
+OK     … ebenso (Prüfung 7): Weg mit schrägem fernem Ende (20–35°, iPhone 13, SE, Pixel 5, Maus), L- und U-Weg vom Ende oder von der Innenecke aus, Trapez-Beet, Quadrat-Beet, L-Terrasse oder Haus am Absatz mit einem Zwischenpunkt auf einer Seite
+OK     … und als Ecke (nicht nur als Hinweis): schmaler Weg mit schrägem Ende, L-Weg und L-Terrasse mit Zwischenpunkt
+OK     … genau auf die fehlende Ecke getippt, wird sie gesetzt; ganz nah an der ersten Ecke (bis 6 px) oder bei einer Form mit schrägen Ecken kommt ein Hinweis  -> L-Weg, genau auf die letzte Ecke: Ecke (9.9 px neben der ersten Ecke) | L-Terrasse am Absatz begonnen, genau auf die letzte Ecke: Ecke (9.5 px neben der ersten Ecke) | … am iPhone SE, 1,5 px davor (5,1 px neben der ersten Ecke): Hinweis (5.1 px neben der ersten Ecke) | Weg 1 m, genau auf die vierte Ecke: Ecke (8.0 px neben der ersten Ecke) | L-Terrasse mit leicht geknickter Seite, auf die Absatz-Ecke: Hinweis (9.5 px neben der ersten Ecke)
+OK     … mit der Maus schließt ein Klick bis 9 px neben der ersten Ecke (dem Punkt selbst), einer 10 px daneben nicht  -> schließt (9.0 px neben der ersten Ecke) | schließt (9.0 px neben der ersten Ecke) | schließt (9.0 px neben der ersten Ecke) | schließt (9.0 px neben der ersten Ecke) | schließt (9.0 px neben der ersten Ecke) | schließt (9.0 px neben der ersten Ecke) | schließt (9.0 px neben der ersten Ecke) | schließt (9.0 px neben der ersten Ecke) | Ecke (10.0 px neben der ersten Ecke)
+OK     Prüfung 8: Ein Tipp auf die zuletzt gesetzte Ecke zählt nicht – auch nah an der ersten Ecke (L-Terrasse am Absatz, U-Beet, L-Weg am iPhone SE, mit der Maus), genau darauf und bis 3 px daneben
+OK     … ein Trapez-Rasen (Kante 1 m schräg) und ein Rasen an einer 5° schiefen Grenze schließen mit einem Tipp schräg neben die erste Ecke (iPhone 13, Pixel 5, iPhone SE); mit der Maus ein Klick auf den Rand des Punkts
+OK     … ein Beet an einem um 6–8° geknickten Zaun, am Knick begonnen, schließt mit einem Tipp nach innen (auch mit der Maus); ein Rasen mit sanftem Knick (0,5 m) an der letzten Ecke ebenso
+OK     … eine Öffnung in einer geraden Seite (Haus mit Nische, T-Weg, U-Beet mit Schlitz), an ihrer Ecke begonnen: Der Tipp auf die andere Ecke der Öffnung wird eine Ecke (iPhone 13, Pixel 5, SE, auch 3 px neben der Linie)
+OK     … ist auch die nächste Ecke der Nische noch offen (iPhone SE), schließt ein Tipp auf sie nicht
+OK     … ein fertiges Rechteck, an einem Punkt mitten auf einer Seite begonnen, schließt ein Tipp neben die Seite
+OK     … ein Eckbeet, am rechten Winkel begonnen: ein Tipp außen neben dem letzten Schenkel (wo auch die vierte Ecke eines Trapezes liegen könnte) gibt einen Hinweis
+OK     … mit der Maus schließt ein Klick auf den sichtbaren Punkt (bis 7 px) eine fertige Fläche immer
+OK     … die erste Ecke ist größer gezeichnet, wenn jeder Tipp auf sie schließt: Beet und Teich ja – L-Terrasse am Absatz begonnen und Weg mit 3 Ecken nicht (dort fehlt wohl noch eine Ecke nah an ihr)  -> true · true · false · false
+OK     … Hauptrichtungen: Eine um 30° gedrehte L-Form ist rechtwinklig (Richtung 30°), ein Teich nicht, eine L-Terrasse mit einer leicht geknickten Seite rechtwinklig, aber nicht ganz  -> -30.0° true/true · Teich false · geknickt true/false
+OK     … der Knick einer Ecke: gerade 0°, rechtwinklig 90°, umkehren 180°; zwei Punkte aufeinander: keiner  -> 0.0 · 90.0 · 180.0 · null
+
+66 bestanden, 0 fehlgeschlagen
+OK     Datum: „27.02.2026“ und „2024-06-25“
+OK     Datum: kein Datum, falscher Tag, leer
+OK     aktuelles Luftbild: ein Eintrag, Flugdatum 05.03.2026  -> [{"datum":{"jahr":2026,"monat":3,"tag":5},"jahrgang":2026}]
+OK     Archiv: vier Jahrgänge – trotz der Feldnamen mit Leerzeichen  -> [{"datum":{"jahr":2024,"monat":6,"tag":25},"jahrgang":2024},{"datum":{"jahr":2022,"monat":2,"tag":28},"jahrgang":2022},{"datum":{"jahr":2020,"monat":5,"tag":21},"jahrgang":2020},{"datum":{"jahr":2017,"monat":3,"tag":25},"jahrgang":2017}]
+OK     Archiv: das jüngste Sommerbild ist das vom 25.06.2024 (Ebene 2024)
+OK     … ohne den Sommer 2024 ist es das vom 21.05.2020
+OK     … ohne jedes Sommerbild: keins
+OK     Jahrgang ohne Pfad der Originalkachel: das Jahr des Flugs
+OK     leere, fremde oder kaputte Antwort: keine Flüge
+OK     Datum in Worten: „05.03.2026“
+OK     Laub: März ohne, Juni mit, April und Oktober nichts
+OK     Sommer: Mai bis September
+OK     Anfrage: GetFeatureInfo genau in der Mitte eines Ausschnitts um den Punkt, als GML  -> ?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&STYLES=&CRS=EPSG:25832&BBOX=399490.0,5757270.0,399590.0,5757370.0&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=100&LAYERS=nw_hist_dop_info&QUERY_LAYERS=nw_hist_dop_info
+OK     Ebene eines Jahrgangs im Archiv: „nw_hist_dop_2024“
+OK     Kataster: Wohngebäude und gemischt genutzte Gebäude werden ein Haus
+OK     Kataster: Gebäude zum Parken -> Garage, Carport -> Carport, Überdachung -> Überdachung
+OK     Kataster: Gebäude zur Freizeitgestaltung -> Gartenhaus, Gewächshaus -> Gewächshaus
+OK     Kataster: unbestimmte Funktion – bis 25 m² ein Gartenhaus, darüber ein Haus
+OK     Kataster: Bauteile (liegen im Gebäude) und Unterirdisches (Tiefgarage) kommen nicht in den Garten
+OK     Kataster: ohne Angaben ein Haus
+OK     Kataster: unbestimmte Funktion unter 3 m² (ein Schacht, ein Sockel) bleibt weg; Land- und Forstwirtschaft zählt als unbestimmt
+OK     Nachbarn: drei gleich große Rechtecke um 3 m × 6 m, Wand an Wand – eine Garagenreihe  -> ["garage","garage","garage"]
+OK     … ein einzelnes Rechteck dieser Größe, frei stehend: ein Gartenhaus (es könnte ein großes sein)  -> ["gartenhaus","haus"]
+OK     … neben einer Garage gleichen Maßes (bis 30 cm Fuge): auch eine Garage  -> ["garage","garage"]
+OK     … an ein Haus angebaut: gehört zum Haus (ein ausdrücklich genanntes Gartenhaus bleibt eines, ein frei stehendes auch)  -> ["haus","haus","gartenhaus","gartenhaus"]
+OK     … nur über Eck in einem halben Meter Abstand: kein Anbau – ein Gartenhaus  -> ["haus","gartenhaus"]
+OK     … an das Haus des Nachbarn gebaut (jenseits der Grundstücksgrenze): kein Anbau – der eigene Schuppen bleibt ein Gartenhaus, genau wie ohne das Nachbarhaus in der Antwort (der Typ hängt nicht am Rahmen der Anfrage)  -> {"amNachbarhaus":["haus","gartenhaus","haus"],"ohneNachbarhaus":["haus","gartenhaus"]}
+OK     … an das eigene Haus gebaut bleibt es ein Anbau (ein Haus) – ebenso beim Nachbarn an dessen Haus  -> ["haus","haus","haus","haus"]
+OK     … eine Garagenreihe darf über die Grenze gehen: neben der Garage des Nachbarn (gleiches Maß) eine Garage  -> ["garage","garage"]
+OK     … die echte Garagenreihe aus Bonn: alle neun werden Garagen  -> ["garage","garage","garage","garage","garage","garage","garage","garage","garage"]
+OK     Nachbarn: an das eigene Haus angebaut (beide auf dem Grundstück) – gehört zum Haus  -> ["haus","haus"]
+OK     … an das Haus des Nachbarn gebaut (Wand an Wand an der Grenze): kein Anbau – ein Gartenhaus  -> ["haus","gartenhaus"]
+OK     … die echten Fälle aus Bonn („Im Mühlenfeld 31“) und Meerbusch („Necklenbroicher Straße 23“): Am Haus auf dem Nachbar-Flurstück bleibt das kleine Gebäude ein Gartenhaus  -> [["gartenhaus","haus"],["gartenhaus","haus"]]
+OK     … ohne die Liste zählt jedes Haus wie ein eigenes (so wie früher): beide würden „Haus“  -> [["haus","haus"],["haus","haus"]]
+OK     … eine Garagenzeile darf über die Grenze gehen: Steht nur ein Teil der Bonner Reihe auf dem Grundstück, werden trotzdem alle neun Garagen  -> ["garage","garage","garage","garage","garage","garage","garage","garage","garage"]
+OK     Nachbarn: ein unbestimmtes Gebäude in Garagengröße Wand an Wand mit einem ausdrücklich genannten Gartenhaus (auch Laube, Schuppen) gleicher Größe – keine Garagenzeile, es bleibt ein Gartenhaus  -> [["gartenhaus","gartenhaus"],["gartenhaus","gartenhaus"],["gartenhaus","gartenhaus"],["gartenhaus","gartenhaus"]]
+OK     … an einer Garage (3 × 6 m) wird ein unbestimmtes Gebäude in Garagengröße eine Garage – auch ein Schuppen von 4 × 5 m an ihrer Rückwand oder 2,5 × 5 m daneben  -> [["garage","garage"],["garage","garage"]]
+OK     … ohne Garagenmaß (3 × 3 m neben der Garage) bleibt es ein Gartenhaus  -> ["garage","gartenhaus"]
+OK     Nachbarn: ein unbestimmtes Gebäude (3 × 6 m) Wand an Wand mit einem ebenso unbestimmten in Garagenmaß, aber über 25 m² (3,4 × 7,5 m = 25,5 m², jenseits der Grenze) – keine Garagenzeile: Das kleine bleibt ein Gartenhaus, das große ist ein Haus  -> ["gartenhaus","haus"]
+OK     … dasselbe neben einer Garage („Gebäude zum Parken“) von 3,4 × 7,5 m: Beide sind Garagen  -> ["garage","garage"]
+OK     … ein unbestimmtes Gebäude über 25 m² (4 × 7 m) an einer Garage (3,5 × 6 m) wird selbst keine Garage, sondern ein Haus  -> ["haus","garage"]
+OK     Kataster antwortet gar nicht: Die Abfrage gibt nach 20 Sekunden auf (Abbruch über das Signal an fetch; geprüft mit 1000-mal schnellerer Uhr)  -> {"ausgang":"AbortError","mitSignal":true,"wartezeiten":[20000],"dauerMs":21}
+OK     Kataster schickt nur den Kopf der Antwort, ihr Inhalt kommt nicht: Die Abfrage gibt nach 20 Sekunden auf (Abbruch über das Signal an fetch; geprüft mit 1000-mal schnellerer Uhr)  -> {"ausgang":"AbortError","mitSignal":true,"wartezeiten":[20000],"dauerMs":20}
+
+ERGEBNIS: 43 von 43 Prüfungen bestanden
+OK     Stufen: 95 feine Stufen, lückenlos und aufsteigend von −1000 bis 1000 m  -> 95 Stufen
+OK     Stufen: 0,1 m von −0,5 bis 3 m, 0,25 m bis 10 m, 0,5 m bis 15 m, 1 m bis 30 m, 5 m bis 50 m
+OK     Stufen: keine Rundungsreste (0,3 ist 0,3)
+OK     Stufen: alle Grenzen der groben Klassen sind auch feine Grenzen
+OK     Stufen: Mitte, bei den offenen Rändern die innere Grenze
+OK     Farben: jede Stufe hat ihre eigene Farbe, jede liest sich zurück
+OK     Farben: Farben des Standardbilds, Schwarz, Weiß und leicht veränderte Farben sind keine feinen Stufen
+OK     Farben: von 100.000 beliebigen Farben gelten fast keine als Stufe (Prüfmuster)  -> 0 Treffer
+OK     Farben: die neun Farben des Standardbilds lesen sich als grobe Klassen
+OK     Farbstil: 96 Einträge – je Grenze einer, mit der Farbe der Stufe darüber
+OK     Farbstil: Grenzen einen halben Zentimeter unter den runden Werten (0,095 statt 0,1) – kein ganzer Zentimeter liegt auf einer Grenze  -> -1.005 -0.505 -0.405 -0.305
+OK     Farbstil: für die Ebene nw_ndom, SLD 1.0.0
+OK     Adresse: unter 7.000 Zeichen  -> 6643 Zeichen
+OK     Adresse: kommt beim Dienst als genau dieser Farbstil an („+“ = Leerzeichen, %-Zeichen)
+OK     Adresse: GetMap 1.1.1, EPSG:25832, BBOX West,Süd,Ost,Nord, 4 Bildpunkte je Meter (196 m × 180 m → 784 × 720), PNG mit Transparenz  -> {"SERVICE":"WMS","VERSION":"1.1.1","REQUEST":"GetMap","LAYERS":"nw_ndom","SRS":"EPSG:25832","BBOX":"373295,5757165,373491,5757345","WIDTH":"784","HEIGHT":"720","FORMAT":"image/png","TRANSPARENT":"TRUE","SLD_BODY":"…"}
+OK     Adresse ohne Farbstil (Rückfall): STYLES leer, kein SLD_BODY, gleiche Größe
+OK     knapp kodieren: & + % # < > " und Leerzeichen; „/“ und „=“ bleiben
+OK     Adresse: zu lang → Fehler statt Anfrage
+OK     Stand: GetFeatureInfo auf nw_ndom_info genau am Punkt, als GML
+OK     Adresse: der Dienst kommt als Option – eine andere Adresse wird genau so benutzt
+OK     Adresse: ohne Dienst → Fehler im Programm (kein HoehenFehler, keine Ersatz-Adresse)
+OK     Baustein: keine feste Adresse des Dienstes (sie steht in main.js); standText gibt es nicht mehr
+OK     Adresse für A: Zeichen für Zeichen die Anfrage, die der Dienst am 23.12.2026 angenommen hat (6.643 Zeichen)  -> 6643 Zeichen
+OK     Adresse für B: Zeichen für Zeichen die Anfrage, die der Dienst am 23.12.2026 angenommen hat (6.643 Zeichen)  -> 6643 Zeichen
+OK     Adresse für D: Zeichen für Zeichen die Anfrage, die der Dienst am 23.12.2026 angenommen hat (212 Zeichen)  -> 212 Zeichen
+OK     Nachbau des Diensts: jede Höhe landet in ihrer Stufe (auch genau auf Grenzen); NaN, −2000 m und 5000 m bleiben ohne Daten  -> 0 falsch: 
+OK     Nachbau: zwischen −1 und 50 m liegt der gelesene Wert höchstens eine halbe Stufe (≤ 2,5 m, bis 3 m ≤ 0,05 m) daneben  -> größte Abweichung 2.500 m
+OK     Nachbau mit 65.536 Eimern: Grenzen genau auf 0,1 m → Werte springen zwischen zwei Ausschnitten in die Nachbarstufe  -> 224 Sprünge von 6600, 194 außerhalb ihrer Stufe
+OK     … mit dem halben Zentimeter Versatz: kein einziger Sprung, jeder Zentimeter-Wert in seiner Stufe  -> 0 Sprünge, 0 falsch
+OK     Ausschnitt: Flurstück plus 15 m Rand, nach außen auf ganze Meter; Größe in 0,5-m-Zellen  -> {"west":373320,"sued":5757254,"ost":373402,"nord":5757315,"spalten":164,"zeilen":122}
+OK     Ausschnitt: mehrere Flurstücke, ohne Rand  -> {"west":373335,"sued":5757269,"ost":373410,"nord":5757310,"spalten":150,"zeilen":82}
+OK     Ausschnitt: ohne Umriss, zu groß (über 500 m) → Fehler mit Grund
+OK     Ausschnitt: Mitte
+OK     Obergrenze: 500 m je Seite samt Rand = 1.000 Zellen = 2.000 Bildpunkte – geht noch; 501 m nicht  -> 1000 Zellen, WIDTH 2000
+OK     0,25 m je Bildpunkt: ein Bild von 12 × 8 Bildpunkten wird ein Gitter von 6 × 4 Zellen zu 0,5 m – Zelle für Zelle die richtige Stufe  -> {"daten":24,"leer":0,"fremd":0,"ungleich":0}
+OK     … und liegt richtig: die Zelle unter einem Punkt (Nordwest-Ecke, Südost-Ecke)
+OK     2 × 2-Prüfung: weicht ein anderer Bildpunkt des Blocks ab, zählt die Zelle als ungleich – die Höhe kommt vom linken oberen  -> {"daten":24,"leer":0,"fremd":0,"ungleich":2}
+OK     2 × 2-Prüfung: durchsichtig ist durchsichtig – auch mit anderer, unsichtbarer Farbe (keine Daten, nicht ungleich)  -> {"daten":23,"leer":1,"fremd":0,"ungleich":0}
+OK     2 × 2-Prüfung: liegt das Raster um einen Bildpunkt verschoben, fällt es auf (jeder Block ungleich)  -> {"daten":20,"leer":4,"fremd":0,"ungleich":24}
+OK     Bild mit nur einem Bildpunkt je Zelle (0,5 m je Bildpunkt, der alte Weg) → Fehler „bild-lesen“ (falsche Größe)
+OK     PNG-Leser: Palette 8 Bit mit Transparenz, jeder der fünf Filter
+OK     PNG-Leser: Palette 1 Bit (mehrere Punkte je Byte)
+OK     PNG-Leser: Palette 2 Bit (mehrere Punkte je Byte)
+OK     PNG-Leser: Palette 4 Bit (mehrere Punkte je Byte)
+OK     PNG-Leser: RGBA 8 Bit (alle Filter gemischt)
+OK     PNG-Leser: RGB 8 Bit
+OK     PNG-Leser: Graustufen 8 Bit
+OK     PNG-Leser: Zusatz-Abschnitte (gAMA, sRGB, tEXt) ändern keine Farbe
+OK     PNG-Leser: kein PNG, Zeilensprung → verständlicher Fehler
+OK     PNG-Leser: beschädigte oder abgeschnittene Bilddaten → verständlicher Fehler „bild-lesen“
+OK     Echtes Bild A: der PNG-Leser sieht jeden Bildpunkt genau wie ein unabhängiger Leser (Pillow, gleiche Prüfsumme)  -> 408 × 408 Bildpunkte, 24.730 Bytes, Lesen 14.1 ms, Gitter 10.0 ms
+OK     Echtes Bild B: der PNG-Leser sieht jeden Bildpunkt genau wie ein unabhängiger Leser (Pillow, gleiche Prüfsumme)  -> 248 × 240 Bildpunkte, 9.249 Bytes, Lesen 2.3 ms, Gitter 0.8 ms
+OK     Echtes Bild D: der PNG-Leser sieht jeden Bildpunkt genau wie ein unabhängiger Leser (Pillow, gleiche Prüfsumme)  -> 248 × 240 Bildpunkte, 2.062 Bytes, Lesen 4.8 ms, Gitter 5.2 ms
+OK     Echtes Bild A: alle 166.464 Bildpunkte tragen eine unserer Farben, keiner ist durchsichtig  -> 166.464 gültig
+OK     Echtes Bild A: zusammengefasst 204 × 204 Zellen zu 0,5 m, fein, alle 41.616 2 × 2-Blöcke gleich  -> {"daten":41616,"leer":0,"fremd":0,"ungleich":0}
+OK     Echtes Bild A: kein 1-m-Muster nach dem Zusammenfassen – Nachbarn an geraden und ungeraden Stellen gleich oft gleich (höchstens 5 Prozentpunkte Unterschied)  -> waagerecht 26.7 / 27.2 %, senkrecht 33 / 33.6 %
+OK     Gegenprobe: ein 1-m-Raster zeigt das Muster deutlich – an geraden Stellen 100 %, an ungeraden weit weniger  -> waagerecht 100 / 14.7 %, senkrecht 100 / 19.1 %
+OK     Echtes Bild A: Dach eines Wohnhauses (Kataster: Wohngebäude DENW51AL2000G0riBL, Mitte) – 8,75 bis 9 m  -> 8.75 bis 9 m bei 373407.25/5757231.25
+OK     Echtes Bild A: Gartenhaus aus dem Kataster (Gebäude zur Freizeitgestaltung DENW51AL40001C5NBL, Mitte) – 2,4 bis 2,5 m  -> 2.4 bis 2.5 m bei 373375.75/5757258.25
+OK     Echtes Bild A: Rasen mitten im Garten (rundherum, 3,5 m × 3,5 m, alles zwischen −0,1 und 0,2 m) – 0 bis 0,1 m  -> 0 bis 0.1 m bei 373361.75/5757239.75
+OK     Echtes Bild A: höchste Stelle außerhalb der Gebäude im Ausschnitt B (vermutlich eine Baumkrone) – 10,5 bis 11 m  -> 10.5 bis 11 m bei 373372.75/5757224.75
+OK     Echtes Bild A: höchste Stelle des Blocks (außerhalb der Gebäude des Katasters) – 11,5 bis 12 m  -> 11.5 bis 12 m bei 373433.25/5757301.75
+OK     Echtes Bild A: tiefste Stelle des Blocks (offene Stufe ganz unten) – tiefer als −1 m  -> -1000 bis -1 m bei 373351.75/5757301.25
+OK     Echtes Bild B: alle 59.520 Bildpunkte gültig; 124 × 120 Zellen, alle 2 × 2-Blöcke gleich  -> {"daten":14880,"leer":0,"fremd":0,"ungleich":0}
+OK     B deckt sich mit A in jeder gemeinsamen Zelle (14.880) und in jedem gemeinsamen Bildpunkt (59.520) – der Versatz im Farbstil wirkt  -> 14880 Zellen gleich, 0 anders; 59520 Bildpunkte gleich, 0 anders
+OK     … und das bei verschiedenen Wertebereichen (A: tiefer als −1 m bis 11,5–12 m; B: −0,1 bis 10,5–11 m)  -> A -1000 … 12 m, B -0.1 … 11 m
+OK     Echtes Bild B: Dach eines Wohnhauses (Kataster: Wohngebäude DENW51AL2000G0riBL, Mitte) – 8,75 bis 9 m  -> 8.75 bis 9 m bei 373407.25/5757231.25
+OK     Echtes Bild B: Gartenhaus aus dem Kataster (Gebäude zur Freizeitgestaltung DENW51AL40001C5NBL, Mitte) – 2,4 bis 2,5 m  -> 2.4 bis 2.5 m bei 373375.75/5757258.25
+OK     Echtes Bild B: Rasen mitten im Garten (rundherum, 3,5 m × 3,5 m, alles zwischen −0,1 und 0,2 m) – 0 bis 0,1 m  -> 0 bis 0.1 m bei 373361.75/5757239.75
+OK     Echtes Bild B: höchste Stelle außerhalb der Gebäude im Ausschnitt B (vermutlich eine Baumkrone) – 10,5 bis 11 m  -> 10.5 bis 11 m bei 373372.75/5757224.75
+OK     Echtes Bild B: Grenzstufe: fein 1,5 bis 1,6 m, im Standardbild 1 bis 1,5 m (vermutlich genau 1,50 m) – 1,5 bis 1,6 m  -> 1.5 bis 1.6 m bei 373363.75/5757272.75
+OK     Echtes Bild D (Standardbild): liest sich grob, alle Farben bekannt, alle 14.880 2 × 2-Blöcke gleich  -> {"daten":14880,"leer":0,"fremd":0,"ungleich":0}
+OK     Fein und grob passen zusammen: In jeder Zelle liegt die feine Stufe aus B in der groben Klasse aus D – bis auf 20 Zellen (80 Bildpunkte) der Stufe 1,50–1,59 m, die das Standardbild zu 1–1,5 m zählt (vermutlich genau 1,50 m)  -> 14860 passen; Ausnahmen: [["fein 1.5–1.6 m, grob 1–1.5 m",20]]
+OK     Echtes Bild D: Dach eines Wohnhauses (Kataster: Wohngebäude DENW51AL2000G0riBL, Mitte) – 5 bis 10 m  -> 5 bis 10 m bei 373407.25/5757231.25
+OK     Echtes Bild D: Gartenhaus aus dem Kataster (Gebäude zur Freizeitgestaltung DENW51AL40001C5NBL, Mitte) – 1,5 bis 3 m  -> 1.5 bis 3 m bei 373375.75/5757258.25
+OK     Echtes Bild D: Rasen mitten im Garten (rundherum, 3,5 m × 3,5 m, alles zwischen −0,1 und 0,2 m) – unter 1 m (durchsichtig)  -> -1000 bis 1 m bei 373361.75/5757239.75
+OK     Echtes Bild D: höchste Stelle außerhalb der Gebäude im Ausschnitt B (vermutlich eine Baumkrone) – 10 bis 15 m  -> 10 bis 15 m bei 373372.75/5757224.75
+OK     Echtes Bild D: Grenzstufe: fein 1,5 bis 1,6 m, im Standardbild 1 bis 1,5 m (vermutlich genau 1,50 m) – 1 bis 1,5 m  -> 1 bis 1.5 m bei 373363.75/5757272.75
+OK     Standardbild Hiltrup (andere Kachel, 4 Bit): jede deckende Farbe ist eine grobe Klasse  -> 48.444 deckend, davon 48.444 bekannt
+OK     Bild mit fremden Farben (anderes Farbschema) → Fehler „farben“, keine falschen Höhen
+OK     Bild in falscher Größe → Fehler
+OK     Halb durchsichtig und eine verrauschte Farbe: keine Daten an diesen Stellen, der Rest gilt  -> {"daten":997,"leer":1,"fremd":2,"ungleich":0}
+OK     Mehr als 0,5 % verrauschte Farben → Fehler „farben“
+OK     Ganz durchsichtiges Bild, ohne zu wissen, welches es ist: „fein“ ohne Daten – die vorsichtige Lesart (es kann die Antwort mit Farbstil sein)  -> {"daten":0,"leer":80,"fremd":0,"ungleich":0}
+OK     … als sicheres Standardbild (nurGrob): „grob“, jede Zelle in der Klasse „unter 1 m“ mit 0 m – keine Zelle ohne Daten  -> {"daten":80,"leer":0,"fremd":0,"ungleich":0}
+OK     … nurGrob mit einem Bild in unseren feinen Farben: Fehler „farben“ statt falscher Höhen
+OK     … nurGrob mit dem echten Standardbild D: genau dasselbe Gitter wie ohne die Angabe
+OK     Nachschlagen: Ecken des Gitters, außerhalb null bzw. NaN
+OK     Nachschlagen: Mitte einer Zelle und zurück
+OK     Stand (echte GML-Antwort, Feldnamen mit Leerzeichen): Oberfläche 29.06.2024, Gelände 10.03.2024, Kachel  -> {"bdom":{"jahr":2024,"monat":6,"tag":29},"dgm":{"jahr":2024,"monat":3,"tag":10},"kachel":"ndom50_32373_5757_1_nw_2024"}
+OK     Stand (echte Antwort als Text, dieselbe Kachel): dasselbe Ergebnis  -> {"bdom":{"jahr":2024,"monat":6,"tag":29},"dgm":{"jahr":2024,"monat":3,"tag":10},"kachel":"ndom50_32373_5757_1_nw_2024"}
+OK     Stand (Münster-Hiltrup, andere Kachel)  -> {"bdom":{"jahr":2024,"monat":6,"tag":29},"dgm":{"jahr":2024,"monat":1,"tag":20},"kachel":"ndom50_32406_5751_1_nw_2024"}
+OK     Stand: leere, fremde Antwort → null; nur der Name der Kachel → ohne Datum
+OK     Stand als Datum zum Speichern: „2024-06-29“ (Datum der Oberfläche, zweistellig); ohne dieses Datum null
+OK     Ablauf: fein, zwei Anfragen (Bild + Stand), Gitter Zelle für Zelle wie der Ausschnitt aus A  -> {"daten":12544,"leer":0,"fremd":0,"ungleich":0}
+OK     Ablauf: angefragt mit 4 Bildpunkten je Meter (56 m → 224 Bildpunkte), Rahmen auf ganze Meter  -> {"art":"fein","adresse":"…","breite":224,"hoehe":224,"bbox":"373355,5757225,373411,5757281"}
+OK     Ablauf: Stand der Daten dabei – als Datum „2024-06-29“
+OK     Ablauf: das Ergebnis hat genau die Felder aus dem Bauplan (Höhengitter + stand, rueckfall, anfragen)  -> spalten, zeilen, zelle, west, sued, ost, nord, werte, stufe, stufen, genau, zaehlung, rueckfall, stand, anfragen
+OK     Ablauf: alle Anfragen gehen an den übergebenen Dienst
+OK     Ablauf: der Rand ist eine Option (5 m statt 15 m → 36 m × 36 m)  -> 373365,5757235,373401,5757271
+OK     Voreinstellungen wie im Bauplan: Rand 15 m, Wartezeit 20 s (auf den Stand der Daten höchstens 5 s), Zelle 0,5 m, Bildpunkt 0,25 m, Adresse höchstens 7.000 Zeichen
+OK     Ablauf: ohne „holen“ fragt ladeHoehen über fetch (wie im Browser)
+OK     Rückfall bei „netz“: grobe Klassen aus dem Standardbild, Grund genannt, drei Anfragen  -> Netzfehler: Failed to fetch
+OK     Rückfall bei „status“: grobe Klassen aus dem Standardbild, Grund genannt, drei Anfragen  -> Der Dienst antwortet mit Status 500.
+OK     Rückfall bei „xml“: grobe Klassen aus dem Standardbild, Grund genannt, drei Anfragen  -> Der Dienst schickt kein Bild (application/vnd.ogc.se_xml).
+OK     Rückfall bei „rauschen“: grobe Klassen aus dem Standardbild, Grund genannt, drei Anfragen  -> Das Höhenbild hat unbekannte Farben (2,7 % der Zellen).
+OK     Rückfall bei „unlesbar“: grobe Klassen aus dem Standardbild, Grund genannt, drei Anfragen  -> Die Bilddaten lassen sich nicht entpacken (PNG-Bild beschädigt).
+OK     Dienst übergeht den Farbstil und schickt das Standardbild: grob ohne zweite Anfrage
+OK     Rückfall mit ganz durchsichtigem Standardbild (nichts über 1 m): „grob“, überall 0 m (Klasse „unter 1 m“), keine Zelle ohne Daten, drei Anfragen  -> grob, {"daten":12544,"leer":0,"fremd":0,"ungleich":0}
+OK     Beide Wege scheitern → HoehenFehler „nicht-erreichbar“
+OK     Dienst antwortet nicht: nach der Zeitgrenze Fehler statt ewig warten  -> 121 ms
+OK     Stand nicht abrufbar: Höhen trotzdem, Stand null
+OK     Nur der Stand hängt (Voreinstellung 20 s je Anfrage): die Höhen nach gut 5 s ohne Stand – nicht erst nach 20 s  -> 5000 ms
+OK     Ohne Umriss, zu groß oder ohne Dienst: Fehler, bevor eine Anfrage hinausgeht (ohne Dienst ein Fehler im Programm, kein HoehenFehler)  -> 0 Anfragen
+OK     Leseweg: zuerst der eigene PNG-Leser – auch wenn der Browser einen Canvas hat, wird er nicht gefragt
+OK     Leseweg: ohne DecompressionStream über den Canvas – ohne Farbverwaltung, Transparenz nicht eingerechnet, ohne Glättung; dasselbe Gitter  -> {"typ":"image/png","optionen":{"premultiplyAlpha":"none","colorSpaceConversion":"none"},"glaettung":false}
+OK     Leseweg: ohne DecompressionStream und ohne Canvas → Fehler „bild-lesen“ (dann greift der Rückfall)
+
+ERGEBNIS: 117 von 117 Prüfungen bestanden
+OK     Künstlicher Garten: genau die Form von hoehen.js – als Bild durch gitterAusBild gelesen, ergibt sich dasselbe Gitter  -> ["spalten","zeilen","zelle","west","sued","ost","nord","werte","stufe","stufen","genau","zaehlung"]
+OK     Künstlicher Garten im Rückfall: genau die Form von hoehen.js – als Bild durch gitterAusBild gelesen, ergibt sich dasselbe Gitter  -> ["spalten","zeilen","zelle","west","sued","ost","nord","werte","stufe","stufen","genau","zaehlung"]
+OK     Schwellen (STANDARD) wie im Entwurf, dazu die nachgeschärften (trenn…, heckeFolge…, heckeLuecke, heckeHoeher…, heckeBruecke…, heckeFluchtFenster, heckeZweifelAnteil, heckeAuto…, zweifelMax)  -> {"baumMinHoehe":3,"baumKroneAnteil":0.4,"baumKroneMin":1.5,"baumAnstieg":0.3,"baumVerschmelzen":0.8,"baumMinFlaeche":2.5,"baumAbstandHaus":1,"nachbarMinFlaeche":1,"trennAbstand":2.5,"trennAnteil":0.65,"trennMinHoehe":5,"trennSenke":0.5,"heckeMinHoehe":1,"heckeMaxHoehe":6.5,"heckeMaxBreite":3.5,"heckeMinLaenge":3,"heckeAussen":2,"heckeInnen":5,"heckeAbstandHaus":0.75,"heckeFolgeHoehe":0.6,"heckeFolgeBreite":2,"heckeLuecke":2,"heckeHoeherPlus":1,"heckeHoeherFaktor":1.5,"heckeBrueckeAbstand":1,"heckeBrueckeMax":6,"heckeFluchtFenster":4,"heckeZweifelAnteil":0.5,"heckeAutoMinLaenge":2.5,"heckeAutoLaenge":5.5,"heckeAutoHoehe":1.6,"heckeAutoBreiteJeHoehe":0.8,"heckeAutoBreiteUnten":1.5,"hausMinHoehe":1.8,"hausMaxHoehe":5,"hausMinFlaeche":3,"hausMaxFlaeche":40,"hausAbstandKataster":0.75,"minSicherheit":0.3,"randEmpfohlen":8,"zweifelMax":0.55}
+OK     Kegel-Baum: genau ein Baum, nichts sonst  -> {"b":1,"h":0,"g":0}
+OK     … Mittelpunkt auf 0,5 m genau, Spitze ebenso  -> 0.00 m / 0.35 m daneben
+OK     … Höhe: so hoch, wie das Höhenmodell zeigt (± 0,5 m; dort ist die Spitze schon weich)  -> 7.5 m gemeldet, 7.375 m im Höhenmodell, 9 m in Wirklichkeit
+OK     … Höhe auf 0,5 m gerundet  -> 7.5 m
+OK     … Kronenradius zwischen 2,45 und 3,85 m (wahr: 3,5 m; die Krone endet bei 40 % der Höhe)  -> 2.6 m
+OK     … eigener Baum, nicht an der Grenze, sicher (≥ 0,8)  -> 0.9 []
+OK     … keine Texte: ein runder, frei stehender Baum hat keine Merkmale und kein Feld „begruendung“  -> {"mitte":[399525,5757375],"spitze":[399524.75,5757375.25],"radius":2.6,"hoehe":7.5,"kronenflaeche":22,"imGrundstueck":22,"sicherheit":0.9,"merkmale":[]}
+OK     Laubbaum: ein Baum, Mitte auf 0,5 m, Radius 3 m ± 0,6 m, Höhe 7 m ± 0,5 m  -> 1 Bäume, 0.00 m daneben, r = 3 m, 7 m
+OK     Zwei sich berührende Kronen: zwei Bäume (nicht einer)  -> 2 Bäume
+OK     … der hohe: Mitte auf 0,7 m, 10 m ± 1 m hoch, Radius 3,5 m ± 0,9 m  -> 0.04 m, 10 m, r = 3.4
+OK     … der niedrige: Mitte auf 0,7 m, 8 m ± 0,6 m hoch, Radius 3 m ± 0,8 m  -> 0.07 m, 8 m, r = 2.8
+OK     Ein Baum mit zwei Buckeln bleibt ein Baum  -> 1 Bäume: [[10,3.8]]
+OK     Zwei verwachsene Kronen mit deutlicher Senke (13 und 12 m hoch, Stämme 3,5 m auseinander): zwei Bäume – ohne die Trennung wäre es einer  -> 2 Bäume, ohne Trennung 1: [[[23.3,25.3],13,2.4],[[26.3,25.3],12,2.3]]
+OK     … jeder an seiner Stelle (Spitze auf 0,5 m genau), 13 und 12 m hoch, Kronenradius je 2,5 m ± 0,6 m, keine Merkmale  -> [[[23.25,25.25],13,2.4,[]],[[26.25,25.25],12,2.3,[]]]
+OK     … der abgetrennte (12 m) nie in Runde 1: Sicherheit höchstens zweifelMax (0,55, unter 0,6) – ohne diesen Deckel wäre er so sicher wie der höhere; der höhere (13 m) bleibt in Runde 1  -> 13 m: 0.9, 12 m: 0.55 (ohne Deckel 0.9)
+OK     Dasselbe Paar, an der Krone eine Lücke im Höhenmodell (Zellen ohne Höhe): nicht geteilt – ein Baum  -> [[[23.3,25.3],13,3.3]]
+OK     Zwei Bäume nahe an den Schwellen der Trennung (Spitzen 2,7 m auseinander, gut 0,5 m Senke): zwei Bäume – in Runde 1 nur der höhere (13 m), der abgetrennte darunter  -> [[13,0.9],[12.5,0.55]]
+OK     … unter leichtem Messrauschen (20 Läufe, feste Zufallsfolge): mal geteilt, mal nicht (geteilt in 14 von 20) – in Runde 1 aber jedes Mal genau der höhere Baum
+OK     Eine unregelmäßige Krone mit flacher Senke (zwei Buckel 3,5 m auseinander, dazwischen kaum tiefer): ein Baum  -> [[12,3.9,[]]]
+OK     … eine große Krone mit zwei Buckeln nah ihrer Mitte (Senke gut 0,5 m): ein Baum  -> [[12,6.2,[]]]
+OK     Ein kleiner Baum als Schulter einer großen Krone (ohne eigene Spitze, 3 Lagen): Die große Krone bleibt genau ein Baum – so breit und an derselben Stelle wie ohne die Schulter (± 0,3 m); für sich allein wird der kleine Baum gefunden  -> allein gefunden: 3 von 3
+HINWEIS (offen) Ein kleiner Baum ohne eigene Spitze direkt an einer großen Krone (ihre „Schulter“) wird nicht gefunden (in 3 von 3 Lagen) – im Höhenmodell nicht vom Saum der großen Krone zu unterscheiden (selbst einzeichnen).
+OK     Nachbarbaum, dessen Krone hereinragt: gemeldet, mit dem Merkmal „nachbar“ (nicht „an-grenze“: die Spitze steht 2 m jenseits)  -> 8 von 45 m² – ["nachbar"]
+OK     … ein Baum 7 m jenseits der Grenze, der nicht hereinragt: nicht gemeldet  -> 0
+OK     … ein Baum direkt an der Grenze (innen): eigener Baum mit dem Merkmal „an-grenze“  -> ["an-grenze"]
+OK     … Stamm 0,6 m jenseits der Grenze: „nachbar“ und „an-grenze“ (ein möglicher Nachbarbaum)  -> ["nachbar","an-grenze"]
+OK     Sträucher unter 3 m: kein Baum  -> 0
+OK     Merkmal „am-haus“: ein Baum 1,3 m neben einer Garage – und darum etwas unsicherer als derselbe Baum frei  -> [[[0.72,["am-haus"]]],[0.9]]
+OK     Merkmal „laenglich“: eine Krone 10 m × 4 m  -> [[0.71,["laenglich"]]]
+OK     … eine nur wenig längliche Krone (8 m × 4,4 m) trägt das Merkmal nicht – etwas unsicherer als eine runde ist sie trotzdem  -> [[0.86,[]]]
+OK     Merkmal „flach“: ein Flachdach 12 × 12 m (7 m), das im Kataster fehlt – ein unsicherer Fund (unter 0,5)  -> [[0.45,["flach"]]]
+OK     Merkmal „eckig“: ein kleines Haus (10 × 8 m), das im Kataster fehlt – ein unsicherer Fund (unter 0,5)  -> [[0.45,["eckig"]]]
+OK     Hecke an der Grenze: genau eine Hecke, kein Baum, kein Häuschen  -> {"h":1,"b":0,"g":0}
+OK     … 20 m lang (± 1,5 m), 2 m hoch (± 0,4 m), 1,6 m breit (± 0,5 m)  -> 19.5 m lang, 1.9 m hoch, 1.8 m breit
+OK     … Mittellinie auf 0,4 m genau auf der Hecke, als Linie mit 2 Punkten  -> [[34.75,39.13],[15.25,39.13]]
+OK     … an der Grenze auf der eigenen Seite (seite „innen“), sicher (≥ 0,75), ohne Texte  -> 0.85: innen
+OK     … Höhe und Breite auf 0,1 m gerundet  -> 1.9 m, 1.8 m
+OK     Hohe Thuja-Hecke (4,5 m) auf der Grenze: eine Hecke (seite „grenze“) – keine Reihe von Bäumen  -> {"hecken":[[3.9,"grenze"]],"baeume":0,"imHoehenmodell":3.875}
+OK     Hecke 1 m jenseits der Grenze: eine Hecke beim Nachbarn (seite „aussen“)  -> [[19.5,"aussen"]]
+OK     Hecke über Eck: eine einzige Linie mit Knick, gut 23 m lang  -> [{"l":22.1,"punkte":5}]
+OK     Wall mitten im Garten: keine Hecke an der Grenze  -> 0
+OK     Hecke mit niedrigem Stück und kleiner Lücke: EINE lange Hecke über alle drei Stücke (rund 17,5 m, ± 1,5 m)  -> [[16.5,0.8,0.8,[[12.3,10.8],[28.8,10.8]]]]
+OK     … ohne das Weiterverfolgen nur das hohe Stück (höchstens 7,5 m)  -> [5]
+OK     … meist niedriger als 1 m: etwas unsicherer – nicht in Runde 1 (unter 0,6)  -> 0.8 m, Sicherheit 0.49
+OK     … dieselbe Hecke überall nur 1 m hoch (im Höhenmodell gut 0,7 m): keine Hecke – sie beginnt nur, wo sie deutlich ist  -> []
+OK     … ein breites, flaches Beet (4 m breit, 0,7 m hoch) in der Flucht einer Hecke verlängert sie nicht – ohne die Breitengrenze liefe sie darüber  -> [[7.5],[7.5],[16.5]]
+OK     Kurze geschnittene Hecken (2 m hoch, 1–1,5 m breit, 4,5–6 m lang; 120 Lagen): jede wird gefunden – in Runde 2
+OK     … eine Hecke aus zwei 4,5-m-Stücken mit 1 m Lücke (60 Lagen): bleibt – als zwei kurze Stücke in Runde 2, nicht verbunden
+OK     Ein Auto an der Grenze wird nie eine Hecke in Runde 1 und nie eine lange – auch nicht zwei hintereinander (100 Lagen)
+OK     … ein Auto (1,1 / 1,2 / 1,5 m hoch) 0,5 bis 1,5 m hinter einer Hecke: Sie wird höchstens 0,5 m länger als ohne Auto und kommt nicht in Runde 1; das Auto ist höchstens ein kurzes Stück in Runde 2 – ohne die Auto-Regel liefe die Hecke darüber (Runde 1)  -> [[13,0.68]]
+OK     Eine Konifere oder ein Großstrauch 1 bis 2 m hinter einer Hecke: Sie endet vor der Mitte des Objekts, wird höchstens 0,5 m länger und kommt nicht in Runde 1 – ohne die Höhenregel liefe sie darüber hinweg  -> ohne Regel bis x = 24.75
+HINWEIS (offen) Ein Großstrauch 1 m hinter einer Hecke wird in einer Rasterlage noch Teil von ihr (11 m, Sicherheit 0,58) – wie vor dem Nachschärfen, nur Runde 2.
+OK     … ein kleiner Baum 1 m hinter dem Heckenende: Die Hecke endet vor ihm, und er bleibt ein Baum (kein Heckenstück)  -> [[[7.5,1.4]],[[[23.3,10.8],5.5]]]
+OK     Eine Mauer am Haus (aus dem Kataster) entlang der Grenze: keine Hecke  -> []
+OK     … eine Hecke, die am Haus endet: nur die Hecke (bis vor das Haus), nicht am Haus vorbei bis zur Mauer  -> [[12.3,10.8],[19.8,10.8]]
+OK     Ein Nachbarhaus mit der Wand auf der Grenze – mit weicher Dachkante (0,5 m Überstand) oder als hohe Wand ohne Überstand (3 Lagen): keine Hecke, kein Baum
+OK     … eine Hecke an der Hausecke (4 m an der Wand entlang, 10 m darüber hinaus; 3 Lagen): eine Hecke ab der Hausecke (bis 2 m danach) bis zu ihrem Ende – nicht an der Hauswand entlang
+OK     Hecke über einen Baum hinweg: Ein kleiner Baum steht in der Flucht einer Hecke, die dahinter weiterläuft (3 Lagen) – eine Hecke über den Fuß des Baums hinweg (x ≤ 13 bis ≥ 32,5, überall in ihrer Flucht ± 0,4 m), in Runde 1, so hoch und so breit wie die Hecke allein (± 0,1 m); der Baum bleibt ein eigener Baum; ohne die Brücke wären es zwei Hecken
+OK     … hinter dem Baum schließt zur Nachbarseite ein höheres Gebüsch an (3 Lagen, auch niedriger dahinter): Die Hecke vor dem Baum bleibt, wie sie ohne die Brücke wäre (Runde 1), dahinter ein eigenes Stück in ihrer Flucht, nie in Runde 1, nicht so hoch wie das Gebüsch – unter Messrauschen in 20 von 20 Läufen
+OK     … Gegenproben (je 3 Lagen): versetzt weiterlaufende Hecke, Einfahrt neben einem Baum, Auto, Beet oder Haus hinter dem Baum, großer Baum, eine Krone 3 m neben der Flucht – nichts wird über den Baum hinweg verbunden oder verlängert
+OK     Gegenprobe: der Kronenrand eines Nachbarbaums direkt hinter dem Ende der Hecke (4 Größen, 3 Lagen der Krone, je 3 Lagen im Raster) – die Hecke wird nicht länger als ohne Brücke (± 0,5 m); unter Messrauschen zu lang in 0 von 20 Läufen
+OK     Gegenprobe: die Kante eines Carports ohne Kataster beim Nachbarn oder der Rand einer großen Krone direkt hinter dem kleinen Baum (je 3 Lagen) – was über das Ende der Hecke ohne Brücke hinausreicht, ist ein eigenes Stück und nie in Runde 1
+OK     Gegenprobe: nach einer echten Brücke der Rand einer weiteren Nachbarkrone gleich hinter dem Ende (2 Größen, Hecke dahinter 1,8 oder 1,2 m hoch, 3 Lagen) – die Hecke endet an ihrem echten Ende
+OK     Gegenprobe: ein Schuppen ohne Kataster (Satteldach) zwischen zwei Stücken Hecke, über der Grenze oder beim Nachbarn (3 Größen, 4 Abstände, 3 Lagen) – keine Brücke über ihn hinweg, seine Gartenhaus-Vorschläge bleiben (13 wie ohne Brücke 13); unter Messrauschen über ihn hinweg in 0 von 20 Läufen
+OK     Gegenprobe: ein Auto hinter dem Baum (4 Lagen, 3 Höhen, 3 Abstände, je 3 Lagen im Raster) – was über das Ende der Hecke hinausreicht, ist ein eigenes Stück, nie in Runde 1; steht dort erst 2,5 m Hecke und dann ein Auto, gibt es kein Stück hinter dem Baum
+OK     Gegenprobe: ein kleines Haus aus dem Kataster in der Flucht hinter dem Baum (in der Lücke oder kurz hinter dem Anfang der Fortsetzung) und ein breites, niedriges Beet in der Flucht (je 3 Lagen) – keine Hecke über das Haus, keine Fortsetzung über das Beet
+OK     Gegenprobe: hinter dem Baum fehlen jenseits der Flucht die Höhen (2 Lagen der Lücke, je 3 Lagen im Raster) – dort wird nicht weiterverfolgt
+OK     Zwei Stücke Hecke (je 4,5 m) über einen Baum verbunden: eine Hecke, aber nicht sicherer als dieselbe Hecke ohne Lücke (die Lücke zählt nicht als gemessene Länge; 3 Lagen)
+OK     … dahinter ein Stück in 1,2 m anderer Flucht (3 Lagen): bleibt für sich, nicht mit dem zweifelhaften Stück verbunden; die Hecke vor dem Baum bleibt in Runde 1
+OK     … hinter dem Baum vor dem Gebüsch, dann die nächste Krone (3 Lagen): Das Stück beginnt hinter der Krone des kleinen Baums und endet vor dem Anstieg zur nächsten (wie an einem höheren Wall)
+OK     … nach dem zweifelhaften Stück ein Keim und eine niedrigere Hecke (3 Lagen): vom Keim bis zum Ende eine Hecke, nicht zweifelhaft
+OK     … der Stamm in der Flucht (3 Lagen): Die Hecke vor dem Baum endet wie ohne die Brücke (± 0,25 m) – der Anstieg zur Krone gehört zum Baum
+OK     … Gegenproben (je 3 Lagen): ein Beet in der Flucht und ein Baum 3 m daneben, ein Beet zwischen Hecke und Baum, ein flaches Dach ohne Kataster zwischen zwei Stücken Hecke – keine Brücke
+HINWEIS (offen) Ein flaches Gebäude ohne Kataster, 5,6 m hoch, zwischen zwei Stücken Hecke wird als „Baum“ überbrückt – in 3 von 3 Lagen eine Hecke darüber hinweg in Runde 1.
+HINWEIS (offen) Ein Auto direkt (ohne Lücke) hinter 2,5 m Hecke wird mit ihr ein Keim; hinter einem Baum reicht die Hecke dann in 2 von 3 Lagen bis ans Ende des Autos (Runde 1).
+OK     Ein Baum im Garten neben der Flucht, dessen Krone selbst ein Keim ist: Die Hecke geht über ihn hinweg in 2 von 3 Lagen  -> 0: [[9.5,1.4,0.66,12.3,21.8],[6,1.4,0.5,26.8,32.8]] · 0.2: [[20.5,1.4,0.68,12.3,32.8]] · 0.4: [[20.5,1.4,0.68,12.8,33.3]]
+OK     Schuppen: genau ein Gartenhaus-Vorschlag, kein Baum, keine Hecke  -> {"g":1,"b":0,"h":0}
+OK     … 7,5 m² (± 2,5), 2,4 m hoch (± 0,2), 3 × 2,5 m (je ± 0,7)  -> 7.4 m², 2.4 m, 3 × 2.5 m
+OK     … Rechteck mit 4 Ecken, Mitte auf 0,5 m genau  -> 40.00, 18.00
+OK     … frei stehend: keine Merkmale, kein Text  -> []
+OK     … sicher (≥ 0,6)  -> 0.85
+OK     … steht er im Kataster: kein Vorschlag  -> 0 Häuschen, 0 Bäume
+OK     Merkmal „anbau“: ein Schuppen direkt an einer Garage aus dem Kataster – 1,5 m daneben nicht mehr  -> [[[0.63,["anbau"]]],[[0.9,[]]]]
+OK     … der Anbau ist unsicherer als der frei stehende Schuppen
+OK     Runder Strauch (3,2 m): kein Gartenhaus  -> []
+OK     Haus aus dem Kataster: weder Baum noch Hecke noch Gartenhaus (auch nicht am weichen Rand)  -> {"b":[],"h":0,"g":0}
+OK     … mit einem Baum 2,5 m neben der Wand: genau dieser Baum  -> [[[37,24],[]]]
+OK     … dasselbe Haus ohne Eintrag im Kataster: höchstens ein Fund – kein Häuschen, keine Hecke  -> [[0.9,[]]]
+OK     Ein Haus mit Satteldach, das im Kataster fehlt, wird immer ein Vorschlag – nie still übergangen (6 Hausformen, je 6 Lagen im Raster)  -> 14 × 10 m mit 30°: 6 von 6 · 12 × 9 m mit 30°: 6 von 6 · 10 × 8 m mit 30°: 3 von 6 · 14 × 10 m mit 45°: 1 von 6 · 12 × 9 m mit 45°: 0 von 6 · 10 × 8 m mit 45°: 0 von 6
+HINWEIS (offen) Ein Haus, das im Kataster fehlt, wird ein sicherer Baum in Runde 1 („Alle übernehmen“) vor allem bei größeren Häusern mit flacherem Dach, bei steilem Dach meist Runde 2 – in so vielen Lagen je Hausform: 14 × 10 m mit 30°: 6 von 6 · 12 × 9 m mit 30°: 6 von 6 · 10 × 8 m mit 30°: 3 von 6 · 14 × 10 m mit 45°: 1 von 6 · 12 × 9 m mit 45°: 0 von 6 · 10 × 8 m mit 45°: 0 von 6. Schwellen an Probegärten nachstellen (Bauplan F3).
+OK     Höhe eines Gartenhauses: jede 0,1-m-Stufe von 1,8 bis 3 m ergibt eine eigene Höhe – ihre Obergrenze (1,80–1,89 m → 1,9 · 2,30–2,39 m → 2,4 · 2,90–2,99 m → 3)  -> [[1.9],[2],[2.1],[2.2],[2.3],[2.4],[2.5],[2.6],[2.7],[2.8],[2.9],[3]]
+OK     … ebenso die Höhe einer Hecke (flacher Kamm in der Stufe): jede Stufe von 1,8 bis 3 m ihre Obergrenze  -> [[1.9],[2],[2.1],[2.2],[2.3],[2.4],[2.5],[2.6],[2.7],[2.8],[2.9],[3]]
+OK     Garage direkt an der Grenze (im Kataster): keine Hecke an ihrer Kante  -> []
+OK     Ganzer Garten: 2 eigene Bäume, 1 Nachbarbaum, 1 Hecke, 1 Gartenhaus  -> {"eigene":[[9,[]],[8,[]]],"nachbarn":1,"hecken":[[15.5,"innen"]],"haeuser":[[3,3]]}
+OK     … jede Liste nach Sicherheit sortiert
+OK     … keine Hinweise (Gitter reicht 10 m über das Grundstück hinaus)  -> []
+OK     … gleiche Eingabe, gleiches Ergebnis
+OK     … das Höhengitter bleibt unverändert (die Erkennung rechnet auf einer eigenen Kopie)
+OK     … alle Punkte in UTM-Metern (EPSG:25832) im Gitter, auf den Zentimeter gerundet  -> 12 Punkte
+OK     Zwei Flurstücke eines Gartens: an der Kante dazwischen keine Grenzhecke  -> []
+OK     Grobe Klassen: Die Erkennung merkt es an gitter.genau – beide Bäume gefunden, Mitte auf 1 m genau  -> [[[25,25],7.5],[[40,20],7.5]]
+OK     … Höhe als Spanne „5 bis 10 m“ (hoeheStufe), als Zahl die Mitte der Klasse (7,5 m)  -> {"hoehe":7.5,"hoeheStufe":{"von":5,"bis":10}}
+OK     … unsicherer als mit genauen Höhen  -> 0.77 gegen 0.9,0.89
+OK     … die Hecke wird trotzdem gefunden: Spanne „1,5 bis 3 m“, Mitte 2,25 m  -> [[2.25,{"von":1.5,"bis":3}]]
+OK     … mit dem Hinweis „grob“ – den es bei genauen Höhen nicht gibt  -> [["grob"],[]]
+OK     … mit genauen Höhen gibt es keine Spannen (kein Feld hoeheStufe)
+OK     Grobe Klassen im ganzen Garten: das Gartenhaus mit Spanne „1,5 bis 3 m“ (Mitte 2,25 m)  -> [[2.25,{"von":1.5,"bis":3}]]
+OK     … jeder Fund hat seine Spanne, und seine Höhe ist die Mitte einer groben Klasse  -> [[7.5,{"von":5,"bis":10}],[7.5,{"von":5,"bis":10}],[7.5,{"von":5,"bis":10}],[2.25,{"von":1.5,"bis":3}],[2.25,{"von":1.5,"bis":3}]]
+OK     … die oberste Klasse ist nach oben offen: Spanne { von: 50, bis: null }  -> [[50,{"von":50,"bis":null}]]
+OK     Flacher Garten (nur Rasen): keine Vorschläge, keine Hinweise
+OK     Kaputte Eingabe (ohne Eingabe): kein Absturz, leeres Ergebnis, Hinweis „kein-gitter“  -> ["kein-gitter"]
+OK     Kaputte Eingabe (Eingabe null): kein Absturz, leeres Ergebnis, Hinweis „kein-gitter“  -> ["kein-gitter"]
+OK     Kaputte Eingabe (ohne Gitter): kein Absturz, leeres Ergebnis, Hinweis „kein-gitter“  -> ["kein-gitter"]
+OK     Kaputte Eingabe (Höhen passen nicht zum Gitter): kein Absturz, leeres Ergebnis, Hinweis „kein-gitter“  -> ["kein-gitter"]
+OK     Kaputte Eingabe (Rand passt nicht zur Zahl der Zellen): kein Absturz, leeres Ergebnis, Hinweis „kein-gitter“  -> ["kein-gitter"]
+OK     Kaputte Eingabe (Rückfall ohne Klassen): kein Absturz, leeres Ergebnis, Hinweis „kein-gitter“  -> ["kein-gitter"]
+OK     Kaputte Eingabe (ohne Grundstück): kein Absturz, leeres Ergebnis, Hinweis „kein-grundstueck“  -> ["kein-grundstueck"]
+OK     Kaputte Eingabe (Grundstück außerhalb des Gitters): kein Absturz, leeres Ergebnis, Hinweis „ausserhalb“  -> ["ausserhalb"]
+OK     Kaputte Eingabe (alle Höhen fehlen): kein Absturz, leeres Ergebnis, Hinweis „keine-hoehen“  -> ["keine-hoehen"]
+OK     Kaputte Eingabe (unsinnige Ringe): kein Absturz, leeres Ergebnis, kein Hinweis  -> []
+OK     Gut ein Drittel des Grundstücks ohne Höhen: Hinweis „luecken“, der Baum wird trotzdem gefunden  -> ["luecken"]
+OK     Gitter reicht kaum über das Grundstück hinaus: Hinweis „rand-knapp“ (Nachbarbäume fehlen vielleicht)  -> ["rand-knapp"]
+OK     1-m-Gitter (je 2 × 2 Zellen gleich): Hinweis „doppelt“, beide Bäume trotzdem gefunden  -> {"hinweise":["doppelt"],"baeume":[10,7]}
+OK     … ein echtes 0,5-m-Gitter bekommt diesen Hinweis nicht
+OK     Echtes Bild A, Flurstück 13 (Ausschnitt 136 × 120 Zellen, wie die App ihn holt): 4 bis 6 eigene Bäume  -> 5 eigene Bäume, 4 Nachbarbäume, 1 Hecken, 0 Gartenhäuser
+OK     … genau eine Hecke: an der Nordgrenze beim Nachbarn (seite „aussen“), rund 10 m lang und 1,8 m hoch  -> [[10.1,1.8,1.3,"aussen"]]
+OK     … kein Baum in einem Gebäude aus dem Kataster (weder Mitte noch Spitze)  -> []
+OK     … „nachbar“ tragen genau die Bäume, deren Spitze außerhalb des Flurstücks steht  -> [[[],true],[[],true],[[],true],[["nachbar"],false],[[],true],[["nachbar"],false],[["an-grenze"],true],[["nachbar"],false],[["nachbar","an-grenze","am-haus","laenglich"],false]]
+OK     … „an-grenze“ passt zur Grenzlinie: mit dem Merkmal steht die Spitze höchstens 1 m von ihr, ohne mehr als 0,5 m  -> [[false,6.78],[false,3.44],[false,2.5],[false,3.68],[false,7.8],[false,2.03],[true,0.08],[false,1.1],[true,0.13]]
+OK     … Hinweis „rand-knapp“ (Bild A reicht nur 7,8 m östlich über das Flurstück hinaus) – sonst keiner  -> ["rand-knapp"]
+OK     … im ganzen Block A (204 × 204 Zellen) dieselben Funde wie im Ausschnitt  -> 5 eigene Bäume, 4 Nachbarbäume, 1 Hecken, 0 Gartenhäuser
+OK     … die Trennung zweier Bäume teilt im ganzen Block keine Krone (große, unregelmäßige Kronen bleiben je ein Baum)  -> 87 Kronen mit, 87 ohne Trennung
+OK     … auch nicht in Block A, an der Süd- oder Westseite beschnitten (eine angeschnittene Krone wird nicht geteilt)  -> Süd −1 m: 85 Kronen mit, 85 ohne Trennung · Süd −22 m: 63 Kronen mit, 63 ohne Trennung · West −11 m: 82 Kronen mit, 82 ohne Trennung
+OK     … unter leichtem Messrauschen teilt die Trennung im Block mal eine Krone (in 2 von 4 Läufen) – ein so abgetrennter Baum kommt nie in Runde 1
+OK     … ohne die Gebäude des Katasters hielte die Erkennung ein Wohnhaus für einen Baum (darum braucht sie alle Gebäude, auch die der Nachbarn)  -> [[10,0.9]]
+HINWEIS (offen) Das flache Gartenhaus in Flurstück 13 (5,6 × 2,9 m, 2,4 m hoch, an einer Baumkrone) findet die Erkennung nicht (Bauplan F2).
+OK     Rechenzeit für einen Garten (Flurstück 13 mit Rand, in Node) unter 100 ms  -> schnellster Lauf 30.3 ms, mittlerer 31.6 ms
+OK     Echtes Standardbild D (Rückfall), Flurstück 13: Hinweis „grob“, jeder Baum mit Spanne statt Höhe (hoehe = Mitte der Klasse)  -> [[7.5,{"von":5,"bis":10}],[7.5,{"von":5,"bis":10}],[7.5,{"von":5,"bis":10}],[7.5,{"von":5,"bis":10}],[7.5,{"von":5,"bis":10}],[4,{"von":3,"bis":5}]]
+OK     … im feinen Bild B derselben Stelle: kein Hinweis „grob“, keine Spannen  -> ["rand-knapp"]
+OK     … jeder Baum aus D steht auch in B (höchstens 1,5 m daneben), und seine genaue Höhe aus B liegt in der Spanne aus D  -> [[0.6,6,"5–10"],[0.1,7,"5–10"],[0,7,"5–10"],[0.3,6.5,"5–10"],[1.3,6.5,"5–10"],[0.2,4,"3–5"]]
+OK     … eine Hecke im Nachbargarten: in D mit der Spanne „1,5 bis 3 m“ (Mitte 2,25 m); ihre genaue Höhe aus B liegt darin  -> [[[13.8,2.25,{"von":1.5,"bis":3}]],[[21.4,1.5]]]
+OK     … sie läuft über den Fuß eines Baums an der Grenze hinweg bis kurz vor die Schuppen in der Ecke: rund 21 m (± 1 m) – ohne die Brücke endete sie am Baum (rund 13 m)  -> [[21.4],[12.9]]
+OK     Rechenzeit für 100 m × 100 m unter 1 s (in Node)  -> 57.7 ms je Durchlauf, 39 Bäume, 0 Hecken
+OK     Kennwörter: die festen Listen aus dem Bauplan (Merkmale, Seiten, Hinweise – dazu vier Hinweise für ein leeres Ergebnis)
+OK     In allen Ergebnissen dieses Tests ist jede Liste nach Sicherheit sortiert, die sicherste zuerst  -> 0 unsortiert
+OK     … nur Wörter aus den festen Listen – Merkmale in ihrer festen Reihenfolge  -> 850 Ergebnisse, 1494 Funde
+OK     … jeder Fund hat genau die beschriebenen Felder (kein Text wie „begruendung“; im Rückfall dazu „hoeheStufe“)
+
+ERGEBNIS: 144 von 144 Prüfungen bestanden
+OK     nachLngLat (messen.js): genau dieselbe Umrechnung wie in bestand.js – an 6 Punkten in und um NRW bis auf die letzte Stelle gleich  -> [[7.157516417740756,51.95169479536054],[8.288624457474336,51.84915290042291],[7.53738768049861,51.9582048828905],[6.178688951328309,50.517740745754274],[9.000001805812115,52.350302223511065],[8.288805341729852,51.84904304081606]]
+OK     … hin und zurück: 10 m nach Osten und 8 m nach Norden sind wieder auf den Millimeter 10 m und 8 m  -> 10.0000 m, 8.0000 m
+OK     … dazugekommen, sonst nichts: messen.js bietet dieselben Funktionen wie bisher und nachLngLat  -> abstandMeter, kreisRing, linienLaenge, linienMitte, meterJeGrad, nachLngLat, objektFlaeche, polygonFlaeche, radiusPunkt, ringFlaeche, ringMitte, teilstuecke
+OK     Baum: ein Kandidat mit genau den Feldern quelle, sicherheit, merkmale, objekt, ort und spitze  -> quelle, sicherheit, merkmale, objekt, ort, spitze
+OK     … das Objekt: ein Kreis aus Mitte und Radius, mit Höhe und Herkunft „hoehenmodell“ samt Stand – sonst nichts (kein Feld „vorschlag“, kein Name)  -> {"typ":"baum","art":"kreis","center":[8.288768206934767,51.84924368314836],"radius":3.8,"hoehe":7,"herkunft":{"quelle":"hoehenmodell","stand":"2024-06-29"}}
+OK     … quelle, Sicherheit und Merkmale wie gefunden; der Ort ist die Kreismitte, die Spitze in Länge und Breite umgerechnet
+OK     Nachbarbaum, Stamm mehr als 1 m jenseits der Grenze, die Krone ragt 8 m² herein: ein Vorschlag mit dem Merkmal „nachbar“  -> [["nachbar"]]
+OK     … die Schwelle: ab 1 m² Krone im Grundstück (STANDARD.nachbarMinFlaeche) – bei 0,75 m² (drei Zellen) keiner, ohne Angabe auch nicht
+OK     … mit dem Merkmal am-haus, eckig oder flach (meist ein Stück des Nachbarhauses): kein Vorschlag
+OK     … länglich (vielleicht mehrere Bäume) ist kein Haus: ein Vorschlag
+OK     … Stamm höchstens 1 m jenseits der Grenze („nachbar“ und „an-grenze“): ein Vorschlag mit beiden Merkmalen – wie bisher auch am Haus  -> [["nachbar","an-grenze"]]
+OK     … ein eigener Baum an der Grenze (nur „an-grenze“) – oder am Haus, egal wie viel Krone im Grundstück: ein Vorschlag
+OK     Hecke: eine Linie mit Höhe und Breite (in Metern), Herkunft „hoehenmodell“  -> {"typ":"hecke","art":"linie","coords":[[8.288624457474336,51.84915290042291],[8.288711529091595,51.849155225198125],[8.288798657401792,51.84915395371016]],"hoehe":1.9,"breite":1.3,"herkunft":{"quelle":"hoehenmodell","stand":"2024-06-29"}}
+OK     … ihre Seite steht in den Merkmalen („aussen“), der Ort ist die Mitte der Linie
+OK     Gartenhaus: ein geschlossenes Rechteck (5 Punkte) mit Höhe und Herkunft, Merkmal „anbau“ bleibt  -> {"typ":"gartenhaus","art":"flaeche","coords":[[8.288911956973584,51.849334465698945],[8.288991798931924,51.849334948293695],[8.288991373919226,51.849361919784755],[8.288911531913175,51.84936143718954],[8.288911956973584,51.849334465698945]],"hoehe":2.4,"herkunft":{"quelle":"hoehenmodell","stand":"2024-06-29"}}
+OK     … der Editor erkennt es als Rechteck (istRechteck aus formen.js) – es bleibt beim Ziehen eines
+OK     … der Ort ist die Mitte der Fläche
+OK     Rückfall (genau „grob“): Herkunft mit genau: "grob", die Höhe bleibt die Mitte der Klasse (2,25 m – nicht auf 2,3 gerundet)  -> [[7.5,{"quelle":"hoehenmodell","stand":"2024-06-29","genau":"grob"}],[2.25,{"quelle":"hoehenmodell","stand":"2024-06-29","genau":"grob"}]]
+OK     … ohne Angabe zählt der Hinweis „grob“ der Erkennung
+OK     … genau „fein“: keine Angabe genau in der Herkunft
+OK     Ohne Stand (oder mit einem Tag, den es nicht gibt): Herkunft nur mit der Quelle
+OK     Höhe gerundet wie in Bauplan 3.1: Bäume auf 0,5 m (7,3 → 7,5), Hecken auf 0,1 m (1,86 → 1,9)  -> [7.5,1.9]
+OK     Merkmale: nur Wörter aus der festen Liste, in fester Reihenfolge (nachbar, an-grenze, …, eckig)  -> [["nachbar","an-grenze","laenglich","eckig"]]
+OK     Kaputte Funde (fehlende Listen, Radius 0, NaN, Linie mit einem Punkt, Ring ohne drei Ecken): keine Kandidaten, kein Absturz  -> [0,0,0,0]
+OK     … eine Höhe, die keine ist (0, über 100 m, NaN), und eine unmögliche Breite (0, über 20 m) fallen weg – der Fund bleibt  -> [[null,null],[null,null],[null,null],[1.8,null],[1.8,null]]
+OK     Die Umrechnung nachLngLat lässt sich mitgeben: 2 Punkte beim Baum (Mitte, Spitze), 3 bei der Hecke, 4 beim Gartenhaus  -> 9 Aufrufe
+OK     ausKataster: nur eigene Gebäude mit Gebäude-Typ – nicht beim Nachbarn, kein Bauteil, nichts Unterirdisches, kein unbekannter Typ, keine Fläche ohne Ecken  -> ["garage","haus","gartenhaus"]
+OK     … Kandidat mit quelle „kataster“, Sicherheit 1, ohne Merkmale; Objekt mit der Herkunft aus Schritt 1 (Stand, Kennung, Bezeichnung)  -> {"quelle":"kataster","sicherheit":1,"merkmale":[],"objekt":{"typ":"garage","art":"flaeche","coords":[[8.288624457474336,51.84915290042291],[8.288711557436738,51.84915342709877],[8.2887111322593,51.84918039858903],[8.28862403224485,51.84917987191266],[8.288624457474336,51.84915290042291]],"herkunft":{"quelle":"kataster","stand":"2024-10-22","kennung":"DENW51AL0","art":"Gebäude zum Parken"}},"ort":[8.288667794853808,51.84916664950585]}
+OK     … ein Ring ohne Schlusspunkt wird geschlossen
+OK     … die Quelle ist immer „kataster“; ein falsches Datum, eine leere Kennung oder eine Bezeichnung, die kein Text ist, fallen weg  -> [{"quelle":"kataster"}]
+OK     … nichts oder Kaputtes: leere Liste
+OK     ordne: jeder Vorschlag hat genau die Felder aus Bauplan 3.2 (id, rang, quelle, sicherheit, merkmale, objekt)  -> ["id","rang","quelle","sicherheit","merkmale","objekt"]
+OK     … Kennungen „v-…“, alle verschieden; Nummern 1 bis 9 ohne Lücke  -> v-my1d9oaj-fph57 v-my1d9oaj-dai4u v-my1d9oaj-ygsto v-my1d9oaj-ibvw7 v-my1d9oaj-chc0f v-my1d9oak-exlyk v-my1d9oak-eorx7 v-my1d9oak-u0p62 v-my1d9oak-8p9el
+OK     … Reihenfolge: Runde 1 zuerst – Kataster, dann die sichersten (bei Gleichstand wie geliefert) –, danach der Rest nach Sicherheit  -> garage:1, baum:0.9, baum:0.9, hecke:0.7, baum:0.61, gartenhaus:0.95, baum:0.92, hecke:0.85, baum:0.59
+OK     … Kataster zuerst, auch bei gleicher Sicherheit  -> [["kataster",1],["hoehenmodell",1]]
+OK     … die Objekte sind Kopien; die Kandidaten bleiben unverändert
+OK     … im Vorschlag stehen weder Ort noch Spitze (sie werden nicht gespeichert)
+OK     … Merkmale bleiben, wie sie waren
+OK     … Merkmale, die es für den Typ nicht gibt, fallen weg (feste Reihenfolge)  -> [["garage",[]],["hecke",["innen"]],["baum",["nachbar","an-grenze","eckig"]]]
+OK     Obergrenze: aus 250 Kandidaten werden höchstens 200 Vorschläge (die ersten), Nummern 1 bis 200  -> 200
+OK     … nichts oder Kaputtes (kein Objekt, keine Form, unbekannter Typ): keine Vorschläge, kein Absturz  -> [[],[],[],[]]
+OK     … eine Sicherheit, die keine ist, gilt als 0,5
+OK     Baum: seine Kreismitte liegt in einem vorhandenen Baum (2 m neben dessen Mitte, Radius 3 m) – entfällt
+OK     … die Mitte eines vorhandenen kleinen Baums liegt in seiner Krone (2,5 m, Radius 3 m) – entfällt
+OK     … zwei Bäume, deren Kronen sich nur berühren (5 m, Radien je 2 m) – bleibt
+OK     … seine höchste Stelle liegt in einem Haus (die Kreismitte draußen) – entfällt
+OK     … seine höchste Stelle liegt in einem Pool – entfällt
+OK     … in einer Garage, einem Carport, einem Gartenhaus (alles „bebaut“) – entfällt
+OK     … in einem Beet, auf der Terrasse oder im Rest-Rasen – bleibt
+OK     … nur die Kreismitte liegt im Haus, die höchste Stelle daneben (die Krone ragt übers Dach) – bleibt
+OK     … eine Spitze im Loch des Rest-Rasens oder außerhalb jeder Fläche zählt nicht als „im Gebäude“
+OK     Hecke: ein Zaun auf ganzer Länge 1 m daneben – entfällt
+OK     … eine gerade Hecke: ein Zaun 1,4 m daneben – entfällt; 1,6 m daneben – bleibt
+OK     … über Eck: An der Ecke liegt der Zaun 1 m innen gut 1,41 m weg – entfällt noch; 1,2 m innen sind es 1,7 m – bleibt
+OK     … eine vorhandene Hecke 0,5 m daneben – entfällt
+OK     … ein Zaun nur auf halber Länge – bleibt (der Rest der Hecke steckt nicht im Plan)
+OK     … zwei Zaunstücke, die zusammen die ganze Länge begleiten – entfällt
+OK     … ein Weg (eine Fläche) unter der Hecke zählt nicht – bleibt
+OK     Gartenhaus 3 × 2 m: zu 30 % auf einer Terrasse – entfällt
+OK     … zu 20 % – bleibt
+OK     … ganz auf Rasen (auch dem Rest-Rasen) – bleibt
+OK     … ganz unter der Krone eines Baums – bleibt (eine Krone darf über ein Häuschen ragen)
+OK     … je 15 % auf einem Beet und einer Terrasse (zusammen 30 %) – entfällt
+OK     … ein Beet auf der Terrasse, beide über denselben 20 % – zählt nur einmal, bleibt
+OK     … eine über Kreuz gezeichnete Fläche zählt mit beiden Schleifen (wie in der Bilanz): zusammen 35 % – entfällt
+OK     … eine Linie (Zaun) quer darüber zählt nicht – bleibt
+OK     Gebäude aus dem Kataster: ein selbst gezeichnetes Haus, etwas neben dem amtlichen Umriss (1 m, 0,5 m) – entfällt
+OK     … ein Haus woanders – bleibt
+OK     … kaputte Objekte im Plan (ohne Ecken, mit NaN) stören nicht
+OK     Erledigt: gleicher Typ, 1,4 m daneben, gleicher Stand – kommt nicht wieder (gleich welche Antwort)
+OK     … 1,6 m daneben – kommt wieder (ein anderer Baum)
+OK     … ein anderer Typ an derselben Stelle – kommt wieder
+OK     … das Land hat neu gemessen (der Kandidat hat einen neueren Stand) – kommt wieder
+OK     … ein älterer Stand als beim Erledigten – kommt nicht wieder
+OK     … Erledigtes ohne Stand – kommt nicht wieder (neuer lässt sich nicht sagen)
+OK     … ein Kandidat ohne eigenen Stand nimmt den Stand der Suche (ordne: stand) – mit neuerem kommt er wieder, ohne Stand nicht
+OK     … kaputte Einträge (ohne Ort, null) stören nicht
+OK     … beim Kataster zählt sein eigener Stand: gleich – kommt nicht wieder; das Kataster ist neuer – kommt wieder
+OK     ladung: 9 offen, davon 6 in Runde 1 – zuerst Runde 1 mit den Nummern 1 bis 6  -> {"runde":1,"ids":["v-my1d9ob5-ke29b","v-my1d9ob5-5ha09","v-my1d9ob5-gjwll","v-my1d9ob5-f0333","v-my1d9ob5-pvum1","v-my1d9ob5-6lbip"]}
+OK     … „Alle 6 übernehmen“ meint genau diese; die Statuszeile zählt alle 9
+OK     … sind die 6 beantwortet: Runde 2 mit den Nummern 7 bis 9  -> {"runde":2,"ids":["v-my1d9ob5-u9ea9","v-my1d9ob5-ndokz","v-my1d9ob5-o7nmp"]}
+OK     … dort „Weitere, etwas unsicherer · Vorschlag 7 von 9“
+OK     Runde 2: jedes Gartenhaus (auch mit 0,95), jeder mögliche Nachbarbaum (auch mit 0,9), jede Hecke beim Nachbarn
+OK     … und was unter 0,6 liegt (0,59)
+OK     Runde 1: ab 0,6 (genau 0,6 zählt), Hecken auf der eigenen Seite oder auf der Grenze, Bäume mit anderen Merkmalen
+OK     … und alles aus dem Kataster – auch ein Gartenhaus laut Kataster
+OK     14 sichere und 3 andere: Runde 1 hat höchstens 10 (Nummern 1 bis 10)  -> [1,2,3,4,5,6,7,8,9,10]
+OK     … danach Runde 2 – ohne „Alle übernehmen“ – mit den Nummern 11 bis 17; die 4 übrigen sicheren Bäume stehen dort, nach Sicherheit eingereiht  -> [[11,"gartenhaus",0.9],[12,"baum",0.85],[13,"baum",0.84],[14,"baum",0.83],[15,"baum",0.82],[16,"hecke",0.5],[17,"baum",0.4]]
+OK     25 offen, 6 davon in Runde 1: Ladungen 1–6 (Runde 1), dann 7–10, 11–20 und 21–25 (Runde 2) – nie mehr als 10  -> [[1,[1,2,3,4,5,6]],[2,[7,8,9,10]],[2,[11,12,13,14,15,16,17,18,19,20]],[2,[21,22,23,24,25]]]
+OK     … die Ladung bleibt beisammen: Ist Nummer 3 beantwortet, rückt Nummer 11 nicht nach  -> [1,2,4,5,6,7,8,9,10]
+OK     … dieselbe Ladung bei jeder Frage (auch nach dem Neuladen – sie hängt nur an den Nummern)
+OK     Holt „Rückgängig“ einen Vorschlag aus Runde 1 zurück, gehört wieder Runde 1 auf die Karte
+OK     Nichts offen: { runde: null, ids: [] } – Kaputtes wird übergangen
+OK     gesamtzahl: die höchste Nummer der offenen Vorschläge (nicht ihre Zahl) – leer: 0
+OK     alsObjekt: das Objekt des Vorschlags samt Kennung – sonst nichts dazu  -> {"id":"objekt-0","typ":"garage","art":"flaeche","coords":[[8.289202291378258,51.8493362203292],[8.28928939170542,51.849336746578565],[8.28928896687057,51.84936371807136],[8.289201866491348,51.84936319182149],[8.289202291378258,51.8493362203292]],"herkunft":{"quelle":"kataster","stand":"2024-10-22","kennung":"DENW51AL2000G0KaBL","art":"Gebäude zum Parken"}}
+OK     … eine Kopie: Wer das Objekt ändert, ändert den Vorschlag nicht
+OK     … kein Feld „vorschlag“, kein Name; ohne Kennung gibt es eine neue
+OK     … kein Vorschlag, kein Objekt: null
+OK     pruefeObjekte (gaerten.js) nimmt alle vier an – Baum, Hecke, Gartenhaus, Gebäude aus dem Kataster  -> 0
+OK     … dabei bleiben Kennung, Typ, Form, Höhe und Herkunft (Quelle „hoehenmodell“ samt Stand; beim Kataster Kennung und Bezeichnung) genau erhalten  -> [["garage",null,{"quelle":"kataster","stand":"2024-10-22","kennung":"DENW51AL2000G0KaBL","art":"Gebäude zum Parken"}],["baum",7,{"quelle":"hoehenmodell","stand":"2024-06-29"}],["hecke",1.9,{"quelle":"hoehenmodell","stand":"2024-06-29"}],["gartenhaus",2.4,{"quelle":"hoehenmodell","stand":"2024-06-29"}]]
+OK     … das Gartenhaus bleibt ein Rechteck (istRechteck)
+HINWEIS (offen) Format 4 reicht „breite“ der Hecke ungeprüft durch (1,3 m kommt an) – geprüft wird sie erst mit Format 5 (B5).
+OK     … auch ein Vorschlag aus dem Rückfall wird gelesen (Höhe 7,5 m = Mitte von „5 bis 10 m“)
+OK     erledige: der Vorschlag verschwindet aus „offen“ …  -> ["garage","baum","hecke","gartenhaus"]
+OK     … und steht mit Typ, Ort (Kreismitte, Mitte der Linie, Mitte der Fläche), Antwort und Stand unter „erledigt“  -> [{"typ":"baum","ort":[8.288768206934767,51.84924368314836],"antwort":"stimmt","stand":"2024-06-29"},{"typ":"hecke","ort":[8.288707305633725,51.84942314196344],"antwort":"geaendert","stand":"2024-06-29"},{"typ":"gartenhaus","ort":[8.289080882393582,51.84920960773452],"antwort":"gibt-es-nicht","stand":"2024-06-29"},{"typ":"garage","ort":[8.289245629111399,51.849349969200155],"antwort":"gibt-es-nicht","stand":"2024-10-22"}]
+OK     … Stand und Genauigkeit der Suche bleiben, der alte Zustand ist unverändert
+OK     … eine Kennung, die nicht offen ist: derselbe Zustand zurück
+OK     … eine unbekannte Antwort ist ein Fehler im Programm – sofort und deutlich  -> vorschlaege.js: unbekannte Antwort „vielleicht“ (erlaubt: stimmt, geaendert, gibt-es-nicht).
+OK     … hat das Objekt keinen Stand, gilt der Stand der Suche
+OK     … höchstens 1.000 Einträge: der älteste fällt weg, der neue steht am Ende
+OK     Nach den Antworten kommt nichts davon wieder (ordne mit „erledigt“)
+OK     … hat das Land neu gemessen (Stand 2026-06-20), kommt alles wieder – was übernommen ist, hält dann der Plan fern (ordne prüft die Überschneidungen)
+OK     antwortZahlen: „geändert“ zählt als übernommen
+OK     entfallenDurch: ohne neue Objekte bleibt alles, mit Kennung und Nummer
+OK     … ein selbst gesetzter Baum auf dem vorgeschlagenen – dieser fällt still weg
+OK     … ein Zaun an der vorgeschlagenen Hecke – sie fällt weg
+OK     … eine Terrasse unter dem vorgeschlagenen Gartenhaus – es fällt weg
+OK     … ein Haus über der Kreismitte eines vorgeschlagenen Baums – er fällt weg (der gespeicherte Vorschlag kennt nur die Kreismitte)
+OK     … die Nummern der übrigen bleiben (Lücken sind erlaubt), nichts wird verändert
+OK     Vertrag von entfallenDurch: ordne schlägt einen Baum dicht am Haus vor (Kreismitte im Haus, höchste Stelle draußen)  -> [1,2]
+OK     … nach „Stimmt“ auf einen anderen Vorschlag und einem Beet, das die Nutzerin woanders zeichnet, bleibt er offen  -> [2]
+OK     … Gegenprobe, warum nie der ganze Plan: Mit Haus, Beet und dem übernommenen Baum verschwände er still – seine Kreismitte liegt im Haus – und stünde nicht unter „erledigt“
+OK     standKurz: „Juni 2024“ (Höhenmodell, 29.06.2024) und „Okt. 2024“ (Kataster)
+OK     … alle Monate: Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.  -> Jan. 2024, Feb. 2024, März 2024, Apr. 2024, Mai 2024, Juni 2024, Juli 2024, Aug. 2024, Sept. 2024, Okt. 2024, Nov. 2024, Dez. 2024
+OK     … kein Datum (falscher Tag, leer, Zahl): leer
+OK     standAngabe rechts neben dem Titel: „Stand Juni 2024“ bzw. „Stand Okt. 2024“ – ohne Datum nichts
+OK     Titel genau: „Baum, etwa 7 m hoch“ · „Hecke, etwa 2,1 m hoch“ · „Gartenhaus, etwa 2,4 m hoch“
+OK     … unter 3 m auf 0,1 m gerundet (1,86 → „1,9“, 2,96 → „3“), darüber auf 0,5 m (3,3 → „3,5“, 7,2 → „7“, 12,8 → „13“, 3 → „3“)  -> Hecke, etwa 1,9 m hoch | Hecke, etwa 3 m hoch | Hecke, etwa 3,5 m hoch | Hecke, etwa 7 m hoch | Hecke, etwa 13 m hoch | Hecke, etwa 3 m hoch
+OK     Titel im Rückfall: „Baum, 5 bis 10 m hoch“ · „Hecke, 1,5 bis 3 m hoch“ · „Gartenhaus, 1,5 bis 3 m hoch“
+OK     … auch ohne die Angabe, wenn die Herkunft genau: "grob" trägt
+OK     … die anderen Klassen: „1 bis 1,5 m“, „3 bis 5 m“, „25 bis 50 m“ und oben offen „über 50 m“
+OK     … jede grobe Klasse von hoehen.js passt zu ihrer Spanne in der Erkennung (von, bis)
+OK     Titel Kataster: „Garage laut Kataster“ (auch „Gartenhaus laut Kataster“)
+OK     titelTeile: der Typ für sich (fett gesetzt) und der Rest; ohne Höhe nur der Typ, ohne Objekt nichts
+OK     Begründung Baum: „Krone rund 7,5 m breit. Inzwischen gefällt? Dann „Gibt es nicht“.“
+OK     … an-grenze: „Krone rund 3 m breit, steht genau auf der Grenze.“
+OK     … nachbar (Stamm weiter als 1 m jenseits): „Krone rund 7 m breit, ragt vom Nachbarn herein.“
+OK     … nachbar und an-grenze (Stamm höchstens 1 m jenseits): „Krone rund 7 m breit, steht auf der Grenze – vielleicht ein Nachbarbaum.“
+OK     … am-haus: „Krone rund 6 m breit. Dicht am Haus – die Krone kann mit dem Dach verschmolzen sein.“
+OK     … laenglich: „Krone rund 6 m breit, länglich – vielleicht mehrere Bäume.“
+OK     … flach: „Krone rund 2 m breit, oben flach – vielleicht ein Dach.“
+OK     … eckig: „Krone rund 4 m breit, eckig – vielleicht ein Gebäude.“
+OK     … mehrere Merkmale: es zählt das erste in der Folge nachbar, am-haus, laenglich, flach, eckig, an-grenze
+OK     … die Krone (der Durchmesser) auf 0,5 m gerundet: 7,2 → „7“, 7,3 → „7,5“
+OK     Begründung Hecke, grenze: „Rund 6,5 m lang und 1,5 m breit, an der Grenze. Auch Sichtschutz oder Mauer möglich.“
+OK     … innen: „… an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer möglich.“
+OK     … aussen (8,1 m lang, 1,3 m breit, gerundet): „Rund 8 m lang und 1,5 m breit, an der Grenze beim Nachbarn. …“
+OK     … nie „0 m breit“ (eine 0,2 m schmale Hecke: „0,5 m“); ohne Breite ohne Angabe
+OK     Begründung Gartenhaus (5,6 × 2,9 m, gerundet): „Etwa 5,5 × 3 m, nicht im Kataster. Auch Carport oder Wintergarten möglich.“
+OK     … die längere Seite zuerst (2,9 × 5,6 m gezeichnet: auch „5,5 × 3“)
+OK     … anbau: „Etwa 4 × 4 m, am Haus, nicht im Kataster – Anbau oder Überdachung?“
+OK     Begründung Kataster: „Steht so im Kataster, fehlt aber noch im Plan.“
+OK     … kein Vorschlag: leer
+OK     Etikett über dem gezeigten Vorschlag: „Vorschlag 3“
+OK     Statuszeile erster Vorschlag: „9 Vorschläge – zählen erst nach „Stimmt““ · bei einem: „1 Vorschlag – zählt erst nach „Stimmt““
+OK     … geblättert oder angetippt: „Vorschlag 5 von 9“
+OK     … nach den Antworten: „Übernommen · Vorschlag 2 von 9“ · „Geändert übernommen · …“ · „Gelöscht · …“ · „Verworfen · …“
+OK     … nach Rückgängig/Wiederholen: „Zurückgenommen · Vorschlag 2 von 9“ · „Wiederhergestellt · Vorschlag 2 von 9“
+OK     … Runde 2: „Weitere, etwas unsicherer · Vorschlag 7 von 9“
+OK     … eine unbekannte Art: einfach „Vorschlag 5 von 9“
+OK     Knöpfe: „Automatisch erfassen“, „Automatisch ergänzen“, „Vorschläge prüfen (5)“
+OK     … Tooltip: „Sucht Bäume, Hecken und Gartenhäuser im Höhenmodell und Gebäude im Kataster – als Vorschläge zum Prüfen“
+OK     … Prüf-Karte: „Stimmt“ · „Ändern“ · „Gibt es nicht“ · „Alle 6 übernehmen“ · „Überspringen“ · „Später“
+OK     … „Alle übernehmen“ bei nur einem ohne Zahl (nicht „Alle 1 übernehmen“)
+OK     Hinweis: „Erfasse amtliche Gebäude …“ (wie heute)
+OK     … „3 Gebäude aus dem Kataster übernommen. Suche jetzt Bäume, Hecken und Gartenhäuser …“ · bei 0: „Keine Gebäude im Kataster gefunden. Suche jetzt …“
+OK     … Ergänzen: „Suche Bäume, Hecken und Gartenhäuser – und Gebäude im Kataster …“
+OK     … „5 Vorschläge sind noch offen – sie zählen erst, wenn du sie bestätigst.“ · bei einem: „1 Vorschlag ist noch offen – er zählt erst, wenn du ihn bestätigst.“
+OK     … „Alle Vorschläge geprüft: 7 übernommen, 2 verworfen.“
+OK     … „6 Vorschläge übernommen – „Rückgängig“ nimmt sie zurück.“ (bei einem: „… nimmt ihn zurück.“)
+OK     … nichts gefunden: „3 Gebäude aus dem Kataster übernommen. Bäume, Hecken oder Gartenhäuser hat das Höhenmodell nicht gefunden.“ · bei 0: „Im Kataster und im Höhenmodell ist nichts zu finden – jetzt selbst einzeichnen.“
+OK     … „Nichts Neues gefunden – alles ist schon im Plan oder geprüft.“
+OK     … Höhenmodell nicht erreichbar: „3 Gebäude aus dem Kataster übernommen. Das Höhenmodell ist gerade nicht erreichbar – später „Automatisch ergänzen“.“ · beim Ergänzen: „Das Höhenmodell ist gerade nicht erreichbar – bitte später noch einmal.“
+OK     … bei 0 Gebäuden (der Plan bleibt leer, dort steht dann wieder „Automatisch erfassen“): „Keine Gebäude im Kataster gefunden. Das Höhenmodell ist gerade nicht erreichbar – bitte später noch einmal.“
+OK     … Kataster nicht erreichbar: „Automatische Erfassung nicht möglich (Dienst nicht erreichbar).“ · beim Ergänzen: „Das Kataster ist gerade nicht erreichbar – bitte später noch einmal.“
+OK     … Grundstück zu groß: „Für so ein großes Grundstück sucht Grünriss keine Bäume und Hecken (höchstens 469 m je Seite).“ – 469 = 1.000 Zellen × 0,5 m − 2 × 15 m Rand − 1 m fürs Aufrunden (hoehen.js)
+OK     Flächenbilanz: „Nicht mitgezählt: 9 offene Vorschläge“ · bei einem: „Nicht mitgezählt: 1 offener Vorschlag“
+OK     Hinweis „zu groß“ ehrlich: Ein Grundstück von genau 469 m × 469 m bekommt seine Höhen in jeder Lage (Grenzen auf ganzen Metern oder 0,01 / 0,25 / 0,5 / 0,99 m daneben, nach Osten wie nach Norden)  -> 469 m
+OK     … Gegenprobe: 1 m mehr (470 m) ist nur auf ganzen Metern noch erlaubt – 0,5 m daneben ist der Ausschnitt 501 m und zu groß
+OK     LAENGSTE_TEXTE: je Stelle eine Liste von Texten (leiste, status, titel, stand, begruendung, knoepfe, bilanz), ohne Doppelte  -> leiste 17, status 10, titel 26, stand 12, begruendung 14, knoepfe 9, bilanz 2
+OK     … keiner der Hinweise (0 bis 99 Gebäude, 1 bis 200 Vorschläge) ist länger als der längste in „leiste“  -> 116 ≤ 116 Zeichen
+OK     … keine Statuszeile (Nummern 1 bis 200) länger als die längste in „status“  -> 49 ≤ 49
+OK     … kein Titel (Bäume 3 bis 40 m, Hecken 1 bis 6,5 m, Gartenhäuser 1,8 bis 5 m, Rückfall, Kataster) länger als der längste in „titel“  -> 27 ≤ 28
+OK     … keine Begründung (Kronen bis 19,5 m, Hecken bis 1.875,5 m, Gartenhäuser bis 40 m²) länger als die längste in „begruendung“  -> 104 ≤ 104
+OK     … dort steht die längste Hecke: „Rund 1875,5 m lang und 3,5 m breit, an der Grenze auf deiner Seite. …“
+OK     … auch die Begründung einer Hecke, wie die Erkennung sie an einem Grundstück von 120 m × 20 m findet (über 100 m lang), ist nicht länger  -> 119.5 m: 103 Zeichen „Rund 119,5 m lang und 1,5 m breit, an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer möglich.“
+OK     … „stand“ hat alle 12 Monate (der längste: „Stand Sept. 2024“), „knoepfe“ „Alle 10 übernehmen“ und „Vorschläge prüfen (200)“
+OK     Alle 4636 Texte dieses Tests: Dezimalzahlen mit Komma (kein „7.5“), keine geraden Anführungszeichen
+OK     Künstlicher Garten: die Erkennung findet 4 Bäume (2 eigene, 2 Nachbarbäume), 1 Hecke, 1 Gartenhaus  -> [["nachbar","an-grenze"],[],[],["nachbar"]]
+OK     … 6 Vorschläge: auch der Nachbarbaum 2,5 m jenseits der Grenze (seine Krone ragt herein) und der Grenzbaum (0,6 m jenseits)  -> [["baum",[]],["baum",[]],["hecke",["innen"]],["baum",["nachbar","an-grenze"]],["baum",["nachbar"]],["gartenhaus",[]]]
+OK     … Runde 1: die 2 eigenen Bäume und die Hecke auf der eigenen Seite (Nummern 1 bis 3)  -> ["baum","baum","hecke"]
+OK     … „Alle 3 übernehmen“: danach Runde 2 mit dem Grenzbaum, dem Nachbarbaum und dem Gartenhaus (Nummern 4 bis 6)  -> ["baum-nachbar","baum-nachbar","gartenhaus"]
+OK     … der Nachbarbaum mit eigenem Text: „Krone rund 7,5 m breit, ragt vom Nachbarn herein.“  -> Krone rund 7,5 m breit, ragt vom Nachbarn herein.
+OK     … alle übernommenen Objekte besteht pruefeObjekte (gaerten.js)
+OK     … am Ende: „Alle Vorschläge geprüft: 3 übernommen, 3 verworfen.“
+OK     … „Automatisch ergänzen“ danach: nichts Neues (Übernommenes liegt im Plan, Verworfenes ist erledigt)  -> []
+OK     … mit neuem Stand des Landes: nur die drei verworfenen kommen wieder  -> ["baum","baum","gartenhaus"]
+OK     Nachbarbaum, Stamm 2 m jenseits der Grenze, Krone 8 m breit (ragt rund 8 m² herein): ein Vorschlag in Runde 2 mit dem Merkmal „nachbar“  -> [[8,["nachbar"]]]
+OK     … mit eigenem Text: „Baum, etwa 9 m hoch“ – „Krone rund 7,5 m breit, ragt vom Nachbarn herein.“  -> Baum, etwa 9 m hoch | Krone rund 7,5 m breit, ragt vom Nachbarn herein.
+OK     … übernommen ein Baum wie jeder andere (alsObjekt unverändert, kein eigenes Kennzeichen) – pruefeObjekte nimmt ihn an  -> {"id":"nb","typ":"baum","art":"kreis","center":[7.537511379405635,51.95798162646934],"radius":3.8,"hoehe":9,"herkunft":{"quelle":"hoehenmodell","stand":"2024-06-29"}}
+OK     … Stamm 5 m jenseits, Krone 6 m breit – sie ragt nicht herein: kein Vorschlag  -> []
+OK     … ein „Baum“ dicht am Nachbarhaus (Merkmale nachbar und am-haus, die Krone ragt herein): kein Vorschlag  -> [[4,["nachbar","am-haus"]]]
+OK     Zwei Bäume mit überlappender Krone (Stämme 4,5 m auseinander): zwei Vorschläge, beide in Runde 1 („Alle 2 übernehmen“)  -> [[10,4.8,0.9],[9,2.5,0.9]]
+OK     … „Stimmt“ auf den einen: der andere bleibt offen
+OK     … Gegenprobe, warum nie Übernommenes: Bekäme entfallenDurch den eben übernommenen Baum, verschwände der andere still (seine Kreismitte liegt in dessen Krone)
+OK     … zweimal „Stimmt“ ergibt dasselbe wie „Alle 2 übernehmen“: beide Bäume im Plan, beide unter „erledigt“
+OK     … „Automatisch ergänzen“ danach: nichts Neues  -> []
+OK     zweifelMax der Erkennung (0,55) liegt unter SICHER_AB (0,6): So ein Fund kommt nie in Runde 1  -> 0.55 / 0.6
+OK     Zwei Bäume aus einer verwachsenen Krone: der höhere in Runde 1, der abgetrennte in Runde 2 (einzeln prüfen, nie „Alle übernehmen“)  -> [[13,0.9,1],[12,0.55,2]]
+OK     … ein Auto an der Grenze: höchstens ein kurzer Vorschlag in Runde 2 – und eine kurze geschnittene Hecke (5 m) wird vorgeschlagen, ebenfalls in Runde 2  -> [[["hecke",0.38]],[["hecke",0.48]]]
+OK     Echtes Bild A, Flurstück 13: 9 Bäume und 1 Hecke gefunden – auch die 3 Nachbarbäume mit dem Stamm weiter als 1 m jenseits werden Kandidaten (ihre Kronen ragen herein), dazu 1 Grenzbaum  -> 10 Kandidaten
+OK     … jeder Baum genau an seiner Stelle (Mitte nach Länge und Breite umgerechnet), mitten in Coesfeld  -> [7.157866017676696,51.95170613000834]
+OK     … im Kataster: genau die 3 eigenen Gebäude (Haus, Garage, Gartenhaus – wie in der Attrappe)  -> [["gartenhaus",23],["haus",80],["garage",20]]
+OK     … „Automatisch erfassen“: 10 Vorschläge; Runde 1 sind genau die 5 eigenen Bäume ab 0,6 (Nummern 1 bis 5)  -> [[1,"baum",0.89,[]],[2,"baum",0.89,[]],[3,"baum",0.84,[]],[4,"baum",0.81,[]],[5,"baum",0.61,["an-grenze"]],[6,"hecke",0.85,["aussen"]],[7,"baum",0.84,["nachbar"]],[8,"baum",0.71,["nachbar"]],[9,"baum",0.6,["nachbar"]],[10,"baum",0.46,["nachbar","an-grenze","am-haus","laenglich"]]]
+OK     … Runde 2: die Hecke beim Nachbarn, der Grenzbaum und die 3 Nachbarbäume  -> [["hecke",["aussen"]],["baum",["nachbar"]],["baum",["nachbar"]],["baum",["nachbar"]],["baum",["nachbar","an-grenze","am-haus","laenglich"]]]
+OK     … die Hecke: „Hecke, etwa 1,8 m hoch“ und „Rund 10 m lang und 1,5 m breit, an der Grenze beim Nachbarn. …“  -> Hecke, etwa 1,8 m hoch | Rund 10 m lang und 1,5 m breit, an der Grenze beim Nachbarn. Auch Sichtschutz oder Mauer möglich.
+OK     … der Grenzbaum: „… steht auf der Grenze – vielleicht ein Nachbarbaum.“ (nachbar geht allen anderen Merkmalen vor – auch am-haus)  -> Krone rund 5 m breit, steht auf der Grenze – vielleicht ein Nachbarbaum.
+OK     … die 3 Nachbarbäume: „Krone rund … m breit, ragt vom Nachbarn herein.“  -> Krone rund 9 m breit, ragt vom Nachbarn herein. | Krone rund 7 m breit, ragt vom Nachbarn herein. | Krone rund 4,5 m breit, ragt vom Nachbarn herein.
+OK     … alle 10 als Objekte: pruefeObjekte (gaerten.js) nimmt jedes an
+OK     „Automatisch ergänzen“ mit einem selbst gezeichneten Haus und Baum: „Garage laut Kataster“ und „Gartenhaus laut Kataster“ zuerst, das Haus und der Baum darunter fehlen  -> [[1,"kataster","gartenhaus"],[2,"kataster","garage"],[3,"hoehenmodell","baum"],[4,"hoehenmodell","baum"],[5,"hoehenmodell","baum"],[6,"hoehenmodell","baum"],[7,"hoehenmodell","hecke"],[8,"hoehenmodell","baum"],[9,"hoehenmodell","baum"],[10,"hoehenmodell","baum"],[11,"hoehenmodell","baum"]]
+OK     … die Gebäude aus dem Kataster stehen in Runde 1
+OK     Echte Höhen, die eigenen Gebäude von Hand 0,5 m größer gezeichnet: ordne schlägt den Grenzbaum vor – seine Kreismitte liegt im Gartenhaus, seine höchste Stelle draußen  -> 10 Vorschläge
+OK     … nach „Stimmt“ auf Nummer 1 ist der Grenzbaum noch offen (9 offen, 1 erledigt)
+OK     … Gegenprobe, warum nie der ganze Plan: Mit den Gebäuden und dem Übernommenen verschwände genau der Grenzbaum still
+OK     Echtes Standardbild D (Rückfall): jeder Vorschlag trägt genau: "grob" und als Höhe die Mitte seiner Klasse  -> [7.5,7.5,7.5,7.5,7.5,4]
+OK     … der Titel nennt die Spanne der Erkennung („Baum, 5 bis 10 m hoch“)  -> Baum, 5 bis 10 m hoch | Baum, 5 bis 10 m hoch | Baum, 5 bis 10 m hoch | Baum, 5 bis 10 m hoch | Baum, 5 bis 10 m hoch | Baum, 3 bis 5 m hoch
+OK     Alles, was der Editor braucht, ist da (Funktionen und Konstanten)  -> ANTWORTEN, ERLEDIGT_MAX, GRENZWERTE, KNOEPFE, LADUNG_MAX, LAENGSTE_TEXTE, LEISTE, MERKMALE_JE_TYP, OFFEN_MAX, SICHER_AB, STATUS_VORNE, alsObjekt, antwortZahlen, ausErkennung, ausKataster, begruendung, bilanzZeile, entfallenDurch, erledige, etikett, gesamtzahl, ladung, ordne, ortVon, runde, standAngabe, standKurz, status, titel, titelTeile
+OK     … die Schwellen wie im Bauplan: Runde 1 ab 0,6, je Ladung höchstens 10, 1,5 m, ein Viertel, 1,5 m
+OK     … die erlaubten Merkmale je Typ – aus erkennung.js (bei der Hecke ihre Seite)
+
+ERGEBNIS: 228 von 228 Prüfungen bestanden
+OK     Der Nachbau bietet genau diese Funktionen und Werte an  -> ARTEN, BETRIEBSARTEN, BREITE, DIENST, EBENE_HOEHEN, EBENE_INFO, ERWARTET, GARAGE, GRUNDSTUECK_RING, MAX_BILDPUNKTE, MUSTER, NORD0, OST0, STAND, SZENE, TIEFE, VERZOEGERUNG_MS, WEICH_M, ZELLE, baueAntwort, gebaeudeGml, hoehenNachbau, katasterGml, szeneHoehen, wo
+OK     … Adresse und Muster wie im Bauplan (6.2): wms_nw_ndom, Ebenen und Zelle wie in hoehen.js, Weichzeichnen wie in kuenstlich.mjs (0,5 m)
+OK     … die Betriebsarten fein, nur-standard, aus, langsam, flach; „langsam“ wartet 3 s
+OK     … „langsam“ bleibt unter der Zeitgrenze für den Stand der Daten (3 s < 5 s)  -> 3000 ms < 5000 ms
+OK     Das Grundstück ist das des Tests „zeichnen“ (40 m × 30 m bei Ost 451000 / Nord 5744500, dort nachgelesen)  -> {"lage":["451000","5744500"],"groesse":["40","30"]}
+OK     Die Szene hat die Maße aus dem Bauplan: Kuppel 8 m mit 3,5 m Kronenradius, Kegel 6 m mit 2,5 m, Hecke 1,8 m hoch und 1,2 m breit, Häuschen 3 × 2,5 m und 2,4 m hoch, Haus 8 m (First)
+OK     … die Hecke an der Ostgrenze (Mitte 1 m davor), der Grenzbaum 0,6 m jenseits der Nordgrenze, der Nachbarbaum 4 m jenseits der Südgrenze
+OK     … eigene Bäume und Häuschen mehr als 5 m von jeder Grenze, jede Krone mehr als 2 m vom Haus, die Garage weit weg von allem  -> {"kuppel":6.5,"kegel":6.5,"haus":[7.5,9.541594578792296,3.7941151005852127]}
+OK     … „wo“ nennt die Mitte jedes Teils (bei der Hecke die Mitte ihrer Linie)
+OK     … ein unbekannter Teil ist ein Fehler; Szene und Erwartung lassen sich nicht aus Versehen verändern
+OK     Szene: 140 × 120 Zellen für den Ausschnitt der App, jede Höhe endlich und nicht unter 0  -> 140 × 120
+OK     … das Haus: im Umriss des Katasters zwischen gut 4,5 m (Traufe) und gut 7,5 m (First, weich)  -> 4.62 bis 7.69 m
+OK     … der Laubbaum (Kuppel 8 m) ist im Höhenmodell knapp 8 m hoch, der Nadelbaum (Kegel 6 m) nur gut 4,5 m – die Spitze wird weich  -> 7.85 m, 4.55 m
+OK     … der Grenzbaum knapp 8 m, seine höchste Stelle jenseits der Nordgrenze; der Nachbarbaum knapp 9 m, und seine Krone ragt herein  -> 7.80 m bei y = 30.6, 8.92 m, 5.61 m am Südrand
+OK     … die Hecke (1,8 m, 1,2 m breit) ist im Höhenmodell gut 1,3 m hoch; vor und hinter ihr ist Boden  -> 1.33 m
+OK     … das Häuschen: Mitte gut 2,3 m hoch (Flachdach), 1,5 m daneben Boden  -> 2.33 m
+OK     … Boden, wo nichts steht – auch auf dem Platz der neuen Garage (sie steht nur im Kataster)
+OK     … ein anderer Ausschnitt (25 m × 39 m, über Kegel, Häuschen, Hecke und Grenzbaum) hat in jeder Zelle genau dieselbe Höhe  -> 3900 von 3900
+OK     … die flache Szene ist überall 0 m
+OK     Bild mit Farbstil: Status 200, image/png, CORS-Freigabe, unser Farbstil erkannt, ohne Wartezeit  -> {"art":"karte-fein","status":200,"contentType":"image/png","headers":{"access-control-allow-origin":"*"},"body":3698,"stilGleich":true,"warten":0}
+OK     … ein PNG mit 8-Bit-Palette, 280 × 240 Bildpunkte (4 je Meter), ohne Transparenz  -> {"kennung":true,"palette":95,"transparenz":null,"abschnitte":["IHDR","PLTE","IDAT","IDAT","IEND"],"breite":280,"hoehe":240,"tiefe":8,"farbtyp":3}
+OK     … die Palette: Farbe der Stufe i = farbeFuerStufe(i), alle 95 Stufen  -> 95 Farben
+OK     … mit hoehen.js gelesen: fein, 140 × 120 Zellen, jede mit Höhe, keine fremde Farbe, jeder 2 × 2-Block gleich  -> {"daten":16800,"leer":0,"fremd":0,"ungleich":0}
+OK     … ergibt die Höhen der Szene auf die Stufe genau: in allen 16.800 Zellen die richtige Stufe, die Höhe höchstens eine halbe Stufe daneben  -> 0 Stufen falsch, 0 Höhen zu weit weg (größter Abstand 0.129 m)
+OK     … genau das Gitter, das kuenstlich.mjs aus denselben Höhen macht (Stufen, Werte, Rand, Zählung)
+OK     … viele verschiedene Stufen kommen vor (Boden, Hecke, Häuschen, Haus, Kronen)  -> 53 Stufen
+OK     … ein anderer Ausschnitt (35 m × 53 m, ungerade Meter) trägt in jeder gemeinsamen Zelle dieselbe Stufe  -> 7420 von 7420
+OK     … mit 2 Bildpunkten je Meter: 140 × 120 Bildpunkte, jeder in der Farbe seiner Zelle  -> 16800 von 16800
+OK     … dieselbe Anfrage ergibt Byte für Byte dasselbe Bild
+OK     Standardbild: Status 200, image/png, CORS-Freigabe, 4-Bit-Palette mit den Farben aus GROBE_STUFEN, Nummer 0 durchsichtig (wie beim echten Dienst)  -> {"tiefe":4,"farbtyp":3,"tRNS":[0]}
+OK     … mit hoehen.js gelesen: grob, jede Zelle in ihrer groben Klasse, jeder 2 × 2-Block gleich  -> 0 falsch, {"daten":16800,"leer":0,"fremd":0,"ungleich":0}
+OK     … alles unter 1 m ist durchsichtig (gelesen als Boden, 0 m)  -> 15346 von 15346
+OK     … feines Bild und Standardbild passen in jeder Zelle zusammen (die feine Stufe liegt in der groben Klasse)  -> 16800 von 16800
+OK     Stand der Daten: GML mit CORS-Freigabe – Flug (bDOM) am 29.06.2024, Gelände am 10.03.2024, Kachel 32451_5744  -> {"bdom":{"jahr":2024,"monat":6,"tag":29},"dgm":{"jahr":2024,"monat":3,"tag":10},"kachel":"ndom50_32451_5744_1_nw_2024"}
+OK     … als Datum zum Speichern „2024-06-29“
+OK     … für einen Punkt in Coesfeld gleicht sie Zeichen für Zeichen der echten Antwort des Dienstes  -> 802 / 802 Zeichen
+OK     nur-standard: mit Farbstil Status 200 und eine XML-Fehlermeldung (kein Bild), ohne Farbstil das Standardbild, der Stand wie immer  -> <?xml version='1.0' encoding="UTF-8" standalone="no" ?>
+<ServiceExceptionReport version="1.1.1">
+<ServiceException>
+msSL
+OK     aus: jede Anfrage bricht ab (Bild, Standardbild, Stand)
+OK     langsam: jede Antwort erst nach 3 s – dann dieselbe wie sonst
+OK     flach: im Bild mit Farbstil jede Zelle in der Stufe „0 bis 0,1 m“, das Standardbild ganz durchsichtig  -> 67200 von 67200 Bildpunkten durchsichtig
+OK     … das ganz durchsichtige Standardbild, so gelesen wie von ladeHoehen im Rückfall (nurGrob): grob, überall 0 m – die Erkennung findet nichts und meldet nur „grob“ (nicht „keine-hoehen“)  -> {"genau":"grob","zaehlung":{"daten":16800,"leer":0,"fremd":0,"ungleich":0},"hinweise":["grob"]}
+OK     Eine unbekannte Betriebsart ist ein Fehler im Test  -> hoehen-nachbau: unbekannte Betriebsart „kaputt“ (möglich: fein, nur-standard, aus, langsam, flach).
+OK     Fehlerhafte Anfragen (andere Ebene, anderes Bezugssystem, verdrehter Rahmen, Bild über 5.000 Bildpunkte, JPEG, fremder Farbstil, andere Info-Ebene, GetCapabilities): je eine XML-Fehlermeldung
+OK     … ein fremder Farbstil wird nicht still beantwortet (stilGleich: false); GetCapabilities zählt als „fremd“
+OK     … Groß- und Kleinschreibung der Parameter zählt nicht (wie bei jedem WMS)
+OK     Zählen: 5 Anfragen – je Art gezählt, mit Betriebsart, Ausschnitt und Bildgröße  -> [{"art":"karte-fein","modus":"fein","bbox":"450985,5744485,451055,5744545","breite":280,"hoehe":240,"stilGleich":true,"abgebrochen":false},{"art":"stand","modus":"fein","bbox":"450970.0,5744465.0,451070.0,5744565.0","breite":101,"hoehe":101,"stilGleich":null,"abgebrochen":false},{"art":"karte-fein","modus":"nur-standard","bbox":"450985,5744485,451055,5744545","breite":280,"hoehe":240,"stilGleich":true,"abgebrochen":false},{"art":"karte-standard","modus":"nur-standard","bbox":"450985,5744485,451055,5744545","breite":280,"hoehe":240,"stilGleich":null,"abgebrochen":false},{"art":"karte-standard","modus":"aus","bbox":"450985,5744485,451055,5744545","breite":280,"hoehe":240,"stilGleich":null,"abgebrochen":true}]
+OK     Einhängen: genau eine Regel mit dem Muster aus dem Bauplan; ein GetMap wird mit dem Bild beantwortet (Status, Inhaltstyp, CORS, Inhalt)
+OK     … „aus“: die Anfrage bricht ab; „langsam“: die Antwort kommt erst nach der Wartezeit  -> 41 ms
+OK     … ist die Seite inzwischen zu, geht das still vorbei (kein Fehler im Test)
+OK     … ein Fehler im Nachbau selbst (unbekannte Betriebsart): Die Anfrage bricht ab statt zu hängen, der Fehler steht in dienst.fehler; beim Anlegen fällt er sofort auf  -> ["hoehen-nachbau: unbekannte Betriebsart „kaputt“ (möglich: fein, nur-standard, aus, langsam, flach)."]
+OK     … das Muster trifft die Anfragen von hoehen.js (Bild, Standardbild, Stand), aber nicht Luftbild, Archiv und Kataster
+OK     … die Adressen von hoehen.js bleiben beim Lesen als URL unverändert (6.643 Zeichen mit Farbstil), der Farbstil kommt Zeichen für Zeichen an  -> 6643 Zeichen
+OK     Kataster: das Wohnhaus der Szene (Haus, im Grundstück, Stand 2024-10-15) – genau mit dem Umriss, den das Höhenbild zeigt  -> [["haus","DENWTEST0000HAUS",5]]
+OK     … mit { garage: true } dazu die neue Garage (Garage, 10 m × 8 m, auf dem Platz der Garage aus „zeichnen“)  -> [["haus",99],["garage",80]]
+OK     … im Stil von gebaeudeGml aus „zeichnen“: dieselben Bausteine, und die Garage ist Zeichen für Zeichen die aus „zeichnen“
+OK     Kette: ladeHoehen über den Nachbau – fein, 2 Anfragen (Bild und Stand), Stand 2024-06-29, kein Rückfall  -> [{"art":"stand","modus":"fein","bbox":"450970.0,5744465.0,451070.0,5744565.0","breite":101,"hoehe":101,"stilGleich":null,"abgebrochen":false},{"art":"karte-fein","modus":"fein","bbox":"450985,5744485,451055,5744545","breite":280,"hoehe":240,"stilGleich":true,"abgebrochen":false}]
+OK     … dasselbe Gitter wie aus dem Bild oben (der ganze Weg der App)
+OK     Erkennung: 4 Bäume, 1 Hecke, 1 Gartenhaus, keine Hinweise  -> {"b":4,"h":1,"g":1,"hinweise":[]}
+OK     … jeder Baum der Szene genau einmal, die Mitte höchstens 0,5 m neben seinem Stamm  -> [["20.00","30.69"],["26.00","20.00"],["30.00","-4.00"],["24.00","9.00"]]
+OK     … die eigenen Bäume ohne Merkmal; der Grenzbaum „nachbar“ und „an-grenze“; der Nachbarbaum nur „nachbar“ – seine Krone ragt herein  -> [[[],35],[[],13],[["nachbar","an-grenze"],8.5],[["nachbar"],2.5]]
+OK     … sicher genug für Runde 1: die eigenen Bäume ab 0,6 (der Laubbaum 0,9)  -> [0.9,0.66]
+OK     … die Hecke an der Ostgrenze auf der eigenen Seite („innen“): ihre Linie auf 0,3 m genau bei x = 39, gut 16 m lang, sicher ab 0,6  -> {"linie":[["39.00","4.25"],["39.00","21.75"]],"laenge":17.5,"hoehe":1.4,"breite":1.3,"s":0.68}
+OK     … das Häuschen: Mitte auf 0,3 m genau, etwa 3 × 2,5 m, ohne Merkmal  -> {"mitte":["32.00","9.00"],"laenge":3,"breite":2.7,"s":0.66}
+OK     … nichts im Haus des Katasters (weder Mitte noch Spitze eines Baums)
+OK     Vorschläge: 6 Kandidaten – auch der Nachbarbaum (Stamm 4 m jenseits): Seine Krone ragt herein  -> 6 Kandidaten
+OK     … genau die Liste ERWARTET.fein: Nummern, Runden, Typen, Merkmale, Höhen, Titel, Begründungen, Stand und Lage  -> 1 Baum, etwa 8 m hoch | 2 Hecke, etwa 1,4 m hoch | 3 Baum, etwa 4,5 m hoch | 4 Baum, etwa 8 m hoch | 5 Baum, etwa 9 m hoch | 6 Gartenhaus, etwa 2,4 m hoch
+OK     … jedes Objekt mit Herkunft „hoehenmodell“ und Stand 2024-06-29 (ohne „genau“)
+OK     … Runde 1: die beiden eigenen Bäume und die Hecke (Nummern 1 bis 3, „Alle 3 übernehmen“)
+OK     … nach „Alle 3 übernehmen“: Runde 2 mit dem Grenzbaum, dem Nachbarbaum und dem Häuschen (Nummern 4 bis 6)
+OK     … „Automatisch ergänzen“ danach: nur noch Grenzbaum, Nachbarbaum und Häuschen (das Übernommene liegt im Plan)  -> [["baum",["nachbar","an-grenze"]],["baum",["nachbar"]],["gartenhaus",[]]]
+OK     Rückfall (nur-standard): 3 Anfragen (Bild mit Farbstil, Standardbild, Stand), grob, mit Grund  -> Der Dienst schickt kein Bild (application/vnd.ogc.se_xml; charset=UTF-8).
+OK     … genau die Liste ERWARTET.grob (Höhen als Spannen, „Baum, 5 bis 10 m hoch“)  -> 1 Baum, 5 bis 10 m hoch | 2 Hecke, 1 bis 1,5 m hoch | 3 Baum, 5 bis 10 m hoch | 4 Baum, 5 bis 10 m hoch | 5 Baum, 3 bis 5 m hoch | 6 Gartenhaus, 1,5 bis 3 m hoch
+OK     … Hinweis „grob“, jede Herkunft mit genau: "grob"
+OK     Mit der Garage im Kataster findet die Erkennung genau dasselbe (die Garage steht nicht im Höhenmodell, weit weg von allen Funden)
+OK     „Automatisch ergänzen“ (Haus schon im Plan): genau die Liste ERWARTET.ergaenzen – „Garage laut Kataster“ zuerst, das Haus nicht noch einmal  -> 1 Garage laut Kataster | 2 Baum, etwa 8 m hoch | 3 Hecke, etwa 1,4 m hoch | 4 Baum, etwa 4,5 m hoch | 5 Baum, etwa 8 m hoch | 6 Baum, etwa 9 m hoch | 7 Gartenhaus, etwa 2,4 m hoch
+OK     … die Garage mit der Herkunft aus dem Kataster
+OK     „Automatisch erfassen“ mit Garage im Kataster: dieselbe Liste ERWARTET.fein
+OK     flach: fein und vollständig – die Erkennung findet nichts, es gibt keinen Vorschlag  -> {"b":0,"h":0,"g":0}
+OK     aus: ladeHoehen meldet „nicht-erreichbar“ – nach 3 abgebrochenen Anfragen (Bild, Standardbild, Stand)  -> nicht-erreichbar, 3 Anfragen
+OK     langsam: dasselbe Gitter wie sonst – nur später (Wartezeit hier auf 60 ms verkürzt)  -> 101 ms
+OK     … länger als die Zeitgrenze von hoehen.js: „nicht-erreichbar“ – der Nachbau bricht das Warten mit ab (kein Hängen)  -> nicht-erreichbar, 100 ms
+
+ERGEBNIS: 81 von 81 Prüfungen bestanden
+OK     Der Garten bleibt unverändert (nichts wird umgestellt oder gespeichert)
+OK     Grundstücksfläche wie in der Flächenbilanz: 1.200 m², amtlich 1.203 m² (weicht ab, steht dabei)  -> 1200 / 1203
+OK     Grundstück in Metern: ein Vieleck, 1.200 m², Südwest-Ecke 1 m vom Rand des Rahmens (Ursprung = Rahmen minus Rand)  -> 1200.000 m², SW 1.000/1.000
+OK     Rahmen: reicht bis zur Krone des Nachbarbaums (x bis 46 m + Rand), nicht bis zum Baum 5 km weiter  -> {"x1":0,"y1":0,"x2":48,"y2":32}
+OK     Objekte weit weg (5 km; 89° West) kommen nicht aufs Blatt, werden aber gezählt („ausserhalb“: 2) – keine kaputten Zahlen im Rahmen  -> 2
+OK     Haus: Fläche in Metern 120 m² – genau die Zahl des Editors (objektFlaeche)  -> 120.000 / 120.000
+OK     Haus: Typ-Name, Gruppe „bebaut“ und Herkunft (Kataster, Stand) kommen mit
+OK     Baum: Mitte auf den Millimeter an der richtigen Stelle, Durchmesser 6 m, Höhe 8 m  -> 31.000/21.000
+OK     Zaun: Länge 30,0 m (wie die Flächenbilanz misst), Hecke: 40 m, Breite 0,8 m, Höhe 1,6 m
+OK     Namen kommen mit („Kräuterbeet“, „Terrasse Süd“)
+OK     Nachbarbaum (Typ aus Schritt 2, in typen.js noch unbekannt): Name „Nachbarbaum“, liegt in der Stapelfolge bei den Bäumen  -> Nachbarbaum, Rang 5
+OK     Stapelfolge wie auf der Karte: Beet unten, dann Terrasse, Haus, Bäume, zuletzt Hecke und Zaun  -> beet, terrasse, haus, nachbarbaum, baum, hecke, zaun
+OK     Bäume getrennt gezählt: 1 eigener, 1 beim Nachbarn  -> 1 / 1
+OK     Noch offen: Grundstück minus alle Flächen (1.200 − 174 = 1.026 m²) – als Form und als Zahl der Flächenbilanz  -> 1026.00 m², Bilanz 1026 m²
+OK     Mit Rest-Rasen: nichts mehr offen; der Rest-Rasen liegt ganz unten und hat Löcher (Haus, Terrasse, Beet)  -> 1 Vieleck(e), Ringe 4, 1026.00 m²
+OK     Garten von früher: sein Rasen gilt auf dem Blatt als Rest-Rasen (wie beim Öffnen im Editor) – gespeichert wird nichts
+OK     Rest-Rasen auf aktuellem Stand gerechnet (das Haus liegt jetzt woanders – der Rasen spart es dort aus)
+OK     Über Kreuz gezeichnete Fläche: beide Schleifen, zusammen 50 m² (nicht 0) – wie im Editor  -> 2 Schleifen, 50.000 m²
+OK     Ohne gespeicherten Umriss (übernommener alter Plan): kein Blatt, sondern { fehler: "kein-umriss" }
+OK     Vorschläge kommen nicht aufs Blatt, sie werden nur gezählt (2 noch zu prüfen)  -> 2 offen, 7 Objekte
+OK     Zwei Flurstücke: zusammen ein Grundstück (ein Vieleck, 1.200 m²), dazu jedes Flurstück einzeln (für die innere Grenze)  -> 1 Vieleck(e), 1200.000 m²
+OK     Antippen: der Baum in seiner Krone, das Beet, die Terrasse – nichts auf freier Fläche
+OK     Antippen auf dem Rest-Rasen: der Rasen – im Haus (Loch im Rasen) aber das Haus
+OK     Antippen knapp neben dem Zaun (0,3 m): der Zaun
+OK     Großer Garten (95 m × 95 m, 301 Objekte, Rest-Rasen mit 100 Löchern): Blatt in unter 1 s gerechnet  -> 26 ms
+
+ERGEBNIS: 25 von 25 Prüfungen bestanden

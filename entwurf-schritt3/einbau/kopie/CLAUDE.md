@@ -1,0 +1,714 @@
+# Grünriss
+
+Ein **Garten-Planungstool** für Privatleute in NRW. Nutzer:innen sollen auf dem
+aktuellen Luftbild ihres Grundstücks ihren Garten planen können.
+
+Diese Datei gibt einen kurzen Überblick und hält die Konventionen fest, damit
+auch Nicht-Programmierer:innen dem Projekt folgen können.
+
+## Aktueller Stand
+
+**Schritt 1 ist umgesetzt:**
+
+- Bildschirmfüllende, interaktive Karte (MapLibre GL JS).
+- Hintergrund: NRW-Luftbild (DOP) als WMS-Layer `nw_dop_rgb` vom Dienst
+  `https://www.wms.nrw.de/geobasis/wms_nw_dop`, angefordert als JPEG-Kacheln
+  (je nach Bildinhalt etwa 6- bis 15-mal kleiner als PNG).
+- Suchfeld mit Adresssuche (Geocoding) über die kostenlose Nominatim-API,
+  inkl. Vorschlägen während des Tippens. Die Suche ist auf NRW begrenzt (nur
+  dort gibt es Luftbild und Kataster); unter den Treffern steht die
+  Quellenangabe für OpenStreetMap. Die Karte fliegt sanft zur Adresse.
+- Oberfläche komplett auf Deutsch.
+
+**Schritt 2 ist umgesetzt – Grundstück auswählen:**
+
+- Über das untere Bedienfeld auf das eigene Grundstück tippen. Mehrere
+  Flurstücke sind möglich: erneutes Antippen eines markierten Flurstücks hebt
+  die Markierung wieder auf (Umschalten).
+- Das amtliche Flurstück wird aus dem NRW-Kataster (ALKIS) geholt:
+  WFS `wfs_nw_alkis_vereinfacht`, Objektart `ave:Flurstueck`.
+  Der Dienst erlaubt direkten Browser-Zugriff (CORS) und liefert GML (XML)
+  in EPSG:25832 (UTM, Meter).
+- Nach „OK" wird alles außerhalb der gewählten Flurstücke weiß ausgeblendet;
+  jedes Flurstück wird bemaßt (Seitenlängen in Metern) und die Gesamtfläche in
+  m² angezeigt – direkt aus den UTM-Koordinaten gerechnet (amtlich genau).
+  Führt das Kataster eine andere amtliche Fläche (sie stammt oft aus älteren
+  Vermessungen), steht sie dabei: „Fläche 2.146 m² (amtlich 2.149 m²)“.
+
+**Schritt 3a ist umgesetzt – Objekt-Editor:**
+
+- Nach „Garten erfassen" können Objekte selbst eingetragen werden:
+  Flächen (Haus, Gartenhaus, Gewächshaus, Carport, Stellplatz, Terrasse, Weg,
+  Pool, Beet, Rasen) wahlweise frei zeichnen oder als Rechteck – es steht
+  gerade auf dem Bildschirm, auch auf einer gedrehten Karte. Werden die Ecken
+  „über Kreuz“ angetippt, verbindet der Editor sie der Reihe nach (mit
+  Hinweis). Bäume als Kreis (Mittelpunkt + Radius): Das Werkzeug bleibt
+  gewählt, jeder Tipp setzt den nächsten Baum, so groß wie der Baum, dessen
+  Größe zuletzt gesetzt oder geändert wurde (auch nach „Rückgängig“ – ein
+  zurückgenommener Name ändert daran nichts); „Fertig“ beendet das Setzen.
+  In einer engen Reihe zählt jeder Tipp – auch zügig getippt und auch einer
+  auf den Griffen des eben gesetzten Baums (selbst wenn der Finger dabei ein
+  wenig verrutscht); ein kleiner Fingerzug an diesen Griffen (ab etwa 8
+  Bildpunkten) setzt dagegen keinen weiteren Baum. Zaun und Hecke als Linie:
+  Punkte antippen, „Linie fertig“ (Speicherform `art: "linie"`, offene
+  Punktfolge).
+- Beim Zeichnen zoomt ein Doppeltipp die Karte nicht – auch nicht der, mit
+  dem eine Form fertig wird. Ein Tipp (fast) auf den zuletzt gesetzten Punkt
+  oder Baum zählt nicht – bei Bäumen auch der zweite Tipp eines Doppeltipps
+  mit etwas verrutschtem Finger (bis 12 Bildpunkte daneben, binnen 0,3 s; ein
+  versehentlicher Doppeltipp setzt also nichts doppelt). Lag der zweite Tipp
+  ein Stück daneben, sagt die Leiste das – vielleicht war der nächste Baum
+  einer sehr dichten Reihe gemeint (dann etwas langsamer tippen). Ecken
+  dürfen dagegen schnell nacheinander und nah beieinander liegen. Wer mit
+  Absicht so nah an die vorige Ecke tippt (eine sehr kleine Form), bekommt
+  einen Hinweis: vorher hineinzoomen. Ein Tipp auf die erste Ecke schließt
+  eine frei gezeichnete Fläche (wie „Fläche fertig“) – am Handy auch einer
+  bis 12 Bildpunkte daneben, mit der Maus nur ein Klick auf den Punkt selbst
+  (bis 9 Bildpunkte; ab drei Ecken ist der erste Punkt dafür etwas größer
+  gezeichnet). Fehlt aber noch eine Ecke, die selbst nah an der ersten
+  liegt, ist ein Tipp auf sie diese Ecke – die Fläche wird nicht still ohne
+  sie angelegt. Das erkennt der Editor an der Lage des Tipps und der Form,
+  die schon gezeichnet ist (`ersteEckeTipp` in `formen.js`):
+  - Ein Tipp auf den Punkt selbst schließt immer – auch einen runden Teich
+    oder ein Beet mit einem sanften Knick: mit dem Finger bis 4 Bildpunkte
+    daneben, mit der Maus ein Klick auf den ganzen Punkt, so wie er zu sehen
+    ist (7 Bildpunkte).
+  - Ein Tipp auf die zuletzt gesetzte Ecke zählt nicht – auch nicht, wenn sie
+    nah an der ersten liegt: Ein Doppeltipp, mit dem eine solche Ecke gesetzt
+    wird, schließt die Fläche nicht.
+  - Eine Öffnung in einer geraden Seite – eine Nische im Haus, ein Abzweig
+    am Weg, ein Schlitz im Beet –, an einer ihrer Ecken begonnen und zuerst
+    außen herum gezeichnet: Beim Schließen läge die erste Ecke mitten auf
+    einer geraden Seite. Dann ist ein Tipp auf die Schluss-Seite die andere
+    Ecke der Öffnung.
+  - Ergäbe er als Ecke keinen Sinn (der Rand kehrte an ihm um, die erste Ecke
+    läge auf einer Geraden, eine neue Seite kreuzte eine andere), schließt
+    er – etwa bei einem Eckbeet, an einer spitzen Ecke begonnen.
+  - Liegt er bei einer rechtwinkligen Form dort, wo die Ecke einer Stufe
+    fehlt – die Schluss-Seite liefe schräg, mit ihm als Ecke dagegen parallel
+    zu den Seiten (eine L-Terrasse oder ein Haus, an ihrem Absatz begonnen;
+    ein L- oder U-Weg; die vierte Ecke eines Wegs, auch mit schrägem Ende) –,
+    wird er diese Ecke. (Die erste Seite muss dafür selbst parallel zu den
+    Seiten laufen – sonst ist die erste Ecke eher der Knick einer schrägen
+    Seite.) Hat die Form auch schräge Ecken (Fase, Erker, Giebel, eine leicht
+    geknickte Seite) oder läuft ihre letzte Seite schräg, könnte die schräge
+    Schluss-Seite gewollt sein: Dann zählt der Tipp nicht, und die Leiste
+    sagt, was hilft („Fläche fertig“ oder hineinzoomen). Keine Stufe ist es,
+    wenn die Schluss-Seite genau so läuft wie eine lange Seite der Form (ein
+    Beet an einem geknickten Zaun, am Knick begonnen) – oder wenn sie nur
+    wenig schräg läuft gegen die Größe der Fläche (ein Rasen an einer
+    schiefen Grundstücksgrenze, ein Trapez mit einer leicht schrägen Kante):
+    Dann schließt der Tipp.
+  - Entstünde beim Schließen an der ersten Ecke eine spitze Zacke (das Ende
+    eines schmalen Wegs fehlt noch), schließt nur ein Tipp bis zur halben
+    Breite dort; weiter daneben wird er eine Ecke. Entstünde die Zacke an der
+    letzten Ecke (und der Tipp liegt deutlich neben der Schluss-Seite), lässt
+    sich nicht sagen, was gemeint war: Ein Eckbeet, am rechten Winkel
+    begonnen, sieht genauso aus wie ein Trapez-Beet, dem die vierte Ecke noch
+    fehlt. Ein Tipp dort weiter daneben als die halbe Breite zählt dann
+    nicht, und die Leiste sagt, was hilft.
+  - Sonst ist die Fläche fertig: Ein Tipp bis 12 Bildpunkte daneben schließt
+    – auch bei einem kleinen Beet und auch, wenn irgendwo eine kurze Seite
+    ist (ein Absatz an der Terrasse, ein Versatz am Haus).
+  Der erste Punkt ist nur dann größer gezeichnet, wenn jeder Tipp auf ihn
+  schließt. Ein Tipp, der nicht schließt, aber ganz nah daneben liegt (bis
+  6 Bildpunkte), zählt gar nicht – die Leiste sagt, was hilft. Nicht
+  unterscheiden lässt sich eine Fase direkt an der ersten Ecke von einer
+  Stufe, deren Ecke noch fehlt: Ein Tipp dorthin, wo die Stufen-Ecke läge,
+  wird eine Ecke („Rückgängig“ nimmt sie zurück). Ebenso wenig ein fertiges
+  kleines Dreieck, Trapez oder Parallelogramm, an seiner spitzen Ecke
+  begonnen, von einem schmalen Stück, dessen Ende noch fehlt: Ein Tipp mehr
+  als die halbe Breite neben der ersten Ecke, dorthin, wo das Ende liegen
+  könnte, wird eine Ecke. Und eine kleine Nische mit zwei fehlenden Ecken,
+  an ihrer inneren Ecke begonnen, sieht in einem großen Haus aus wie eine
+  leicht schräge Seite: Dann schließt der Tipp. Schließt ein Tipp eine
+  Fläche zu früh, öffnet „Rückgängig“ sie wieder (siehe dort). Bei einer
+  Linie ist ein
+  Tipp auf den ersten Punkt ein weiterer Punkt – ein Zaun darf rundherum
+  gehen. Was keine Fläche ergibt,
+  wird nicht angelegt – ein „Rechteck“ aus zwei Tipps auf gleicher Höhe, eine
+  Fläche aus Ecken auf einer Linie; die Leiste sagt dann, was zu tun ist.
+- Doppelklicks aus Gewohnheit: Rückt nach einem Klick ein anderer Knopf an
+  dieselbe Stelle (etwa „Schließen“ nach „Fertig“), trifft ihn der zweite
+  Klick eines Doppelklicks nicht; ein Doppelklick auf einen Typ wählt ihn
+  (statt ihn gleich wieder abzuwählen). Zweimal derselbe Knopf – etwa
+  „Rückgängig“ – zählt zweimal: Ändert die Leiste nach einem Tipp auf
+  „Rückgängig“ oder „Wiederholen“ ihre Höhe, bleiben die beiden runden Knöpfe
+  einen Moment (0,8 s) stehen, wo sie waren, und gleiten erst dann an ihren
+  Platz. Tippt man in diesem Moment woanders hin (ein Objekt, einen Typ) oder
+  dreht das Handy, stehen sie sofort wieder direkt über der Leiste – sie
+  schweben nie mitten über der Karte, und ein Tipp dorthin gilt dem, was auf
+  der Karte liegt. Gleiten sie dabei unter einen Finger, der noch aufliegt
+  (oder eine gedrückte Maustaste), nehmen sie diesen Tipp nicht an – er gilt
+  der Karte –, gleich danach aber wieder jeden, auch direkt nach einem Zug
+  über die Karte (auch einem ganz kurzen, auch nah an den Knöpfen). Liegt
+  ein Finger auf einem der beiden Knöpfe, bleiben sie,
+  bis er abhebt – auch wenn sie gerade losgleiten wollten. Auch die Pfeile
+  am Rand der Typen-Reihe zählen jeden Tipp. Ein
+  Doppelklick auf einen Griff zoomt die Karte nicht (und hebt die Wahl einer
+  eben angetippten Ecke nicht gleich wieder auf). Als Doppelklick gilt ein
+  zweiter Klick binnen 0,5 s und höchstens 12 Bildpunkte neben dem ersten.
+- Bearbeiten: Objekt antippen → ziehbare Griffe als native MapLibre-Marker:
+  Ecken verschieben (ein Rechteck bleibt dabei ein Rechteck), an den kleinen
+  Punkten zwischen zwei Ecken eine neue Ecke herausziehen, eine Ecke antippen
+  und „Ecke löschen“ (ein Griff folgt dem Finger erst ab etwa 8 Bildpunkten,
+  der Maus ab 3 – ein Tipp mit leicht verrutschtem Finger bleibt ein Tipp;
+  ein Griff, auf dem ein Finger ruht, rückt nicht weg, und das Objekt folgt
+  beim Ziehen danach genau dem Finger),
+  bei Bäumen den Radius ändern, eine Fläche am Pfeil über
+  ihr drehen (ist darüber kein Platz, steht der Pfeil darunter; ändern Leiste
+  oder Flächenbilanz ihre Höhe, rückt er mit). Nach „Ecke löschen“ bleibt der
+  Knopf ausgegraut an seinem Platz, bis die nächste Ecke angetippt ist: Ein
+  zweiter Klick oder ein zweites Entf löscht nie die ganze Fläche. Wird die
+  Fläche danach anders geändert (etwa verschoben), verschwinden Knopf und
+  Hinweis, und Entf löscht wieder wie gewohnt das ausgewählte Objekt. Das
+  Etikett mit Fläche, Durchmesser oder Länge ist zugleich der
+  Griff zum Verschieben (eine „Pille“); bei einer Linie steht es neben ihr –
+  bei einer geraden zur Mitte des Grundstücks hin (ein Zaun an der Grenze hat
+  es innen) –, aber nie unter der Werkzeugleiste, den runden Knöpfen oder der
+  Flächenbilanz: Ist dort kein Platz, kommt es auf die andere Seite. Bei
+  Flächen und Bäumen steht es in der Mitte; ragte es dort über den Bildrand
+  (ein langer Name nah am Rand), rückt es so weit hinein, dass es ganz zu
+  sehen ist. Läge es zum Teil unter Leiste, runden Knöpfen oder Bilanz (etwa
+  ein langer Name am Südrand eines schmalen Grundstücks), rückt es
+  waagerecht daneben – höchstens bis an den Bildrand (am kleinsten Handy
+  ragt ein sehr langes dann noch mit seinem Ende unter den Knopf). Gezogen
+  wandert das Objekt trotzdem genau so weit wie der Finger. Eine
+  Linie trifft auch ein Tipp knapp daneben – liegt
+  dort ein Beet oder Baum, gilt dieser, außer der Tipp trifft die Linie fast
+  genau. Rote Knöpfe für Abbrechen/Löschen.
+- Typ und Name: Beim Bearbeiten steht in der Leiste eine Zeile, in der sich
+  der Typ umstellen lässt (innerhalb derselben Art: aus der Terrasse wird ein
+  Weg, aus der Hecke ein Zaun) und das Objekt einen Namen bekommt (höchstens
+  40 Zeichen, gespeichert als `name`). Der Name steht dann auf dem Etikett,
+  z. B. „Kräuterbeet · 12 m²“ – ein langer gekürzt auf 20 Zeichen („…“;
+  gezählt werden ganze Zeichen, so wie man sie sieht: Ein Emoji ist eines,
+  auch eine Flagge, eine Familie aus mehreren Teilen oder ein Daumen mit
+  Hautfarbe). Enter speichert den
+  Namen; am Rechner bleibt man dabei im Feld (die Rücktaste wirkt dann weiter
+  auf den Namen, nicht auf das Objekt), am Handy und Tablet geht die Tastatur
+  zu – und eine angesteckte Tastatur löscht danach mit Rücktaste oder Entf
+  nicht versehentlich das Objekt (erst nach dem nächsten Tipp wieder). Esc im
+  Namensfeld beendet die Bearbeitung wie „Fertig“. Gespeichert wird der Name auch, wenn man das Feld gar
+  nicht verlässt – etwa beim Anfassen eines Griffs, beim Neuladen der Seite
+  oder beim Wechsel in eine andere App.
+- Rückgängig und Wiederholen: zwei runde Knöpfe über der Werkzeugleiste, am
+  Rechner auch Strg + Z und Strg + Y. Mitten im Zeichnen nimmt „Rückgängig“
+  den letzten Punkt zurück. Gleich nach dem Fertigstellen einer frei
+  gezeichneten Fläche oder Linie öffnet es sie wieder – mit allen Ecken, zum
+  Weiterzeichnen (etwa, wenn ein Tipp sie zu früh geschlossen hat; für eine
+  Ecke nah an der ersten dann hineinzoomen). „Abbrechen“ verwirft die wieder
+  offene Zeichnung, „Wiederholen“ holt die fertige Form zurück. Jeder Stand
+  ist der ganze Plan als Text
+  (`src/verlauf.js`); mit jedem Öffnen des Editors beginnt der Verlauf neu.
+  Weitere Tasten: Esc beendet Zeichnen oder Bearbeiten, Entf löscht das
+  ausgewählte Objekt – oder die angetippte Ecke (eine festgehaltene Taste nur
+  einmal). Die Tasten wirken auch, solange das Auswahlfeld für den Typ aktiv
+  ist – nur im Namensfeld gelten sie dem Text (außer Esc).
+- „Restfläche als Rasen": füllt den noch freien Teil des Grundstücks
+  (Grundstück minus alle anderen Flächen) mit Rasen – und dieser „Rest-Rasen“
+  rechnet mit: Sobald etwas eingezeichnet, verschoben oder gelöscht wird,
+  passt er sich von selbst an. Je Garten gibt es höchstens einen
+  (Kennzeichnung `rest: true`); von Hand verformen lässt er sich nicht,
+  löschen schon. Der Knopf steht beim Rasen-Zeichnen nur vor der ersten Ecke
+  da (danach verwürfe er die gesetzten Ecken). Gärten von früher werden beim
+  Öffnen umgestellt (Flächen-Verschneidung via `polygon-clipping`).
+- Flächenbilanz: Oben im Editor zeigt eine kleine Karte, wie sich das
+  Grundstück aufteilt – Bebaut, Befestigt, Wasser, Grün, Noch offen – als
+  schmaler Balken und in ganzen m² und Prozent, die zusammen genau die
+  Grundstücksfläche bzw. 100 ergeben; darunter die Zahl der Bäume und die
+  Länge von Hecke und Zaun (Linien haben keine Fläche). Wo sich Flächen
+  überlappen, zählt die obere; was über die Grundstücksgrenze ragt, zählt
+  nicht. Am Handy ist die Karte zugeklappt (ein Tipp auf den Kopf klappt sie
+  auf); im Querformat steht sie schmal in der linken Ecke, damit das
+  Grundstück daneben Platz hat. Wird das Handy gedreht, passt die Karte das
+  Grundstück neu ein – außer man hat die Karte inzwischen selbst verschoben
+  (das gilt für Gärten aus der Liste wie nach „Garten erfassen“). Beim
+  Einpassen bleibt unten so viel frei, wie die Werkzeugleiste höchstens
+  braucht – beim Bearbeiten (Zeile „Typ / Name“, Knopf „Ecke löschen“) wie
+  beim Zeichnen (Zeile „Frei zeichnen / Rechteck“, „Restfläche als Rasen“,
+  „Fläche fertig“), jeweils mit dem längsten Hinweis und den runden Knöpfen
+  darüber, dazu etwas Rand (`GRIFF_RAND_PX` in `main.js`). So liegen auch die
+  Griffe eines Objekts am unteren Rand des Grundstücks frei. Die runden
+  Knöpfe stehen nur rechts über der Leiste: Ein schmales Grundstück (etwa ein
+  Reihenhausgarten), das links neben ihnen bleibt, darf fast bis an die
+  Leiste selbst reichen und ist so größer zu sehen – fast: Unten und rechts
+  bleibt Platz für die Seitenlängen, die außen neben den Seiten stehen
+  (`ETIKETT_RAND_UNTEN_PX`, `ETIKETT_RAND_RECHTS_PX`). Von beiden Lagen
+  (über Leiste und Knöpfen oder links neben den Knöpfen) gilt die, in der
+  das Grundstück größer zu sehen ist. Freigehalten wird unten höchstens gut
+  die Hälfte der Karte; stößt am kleinsten Handy schon die Lage über den
+  Knöpfen an diese Grenze, gilt bei Gleichstand die links neben ihnen.
+  Ausnahme, noch offen: Im
+  Querformat am Handy ist die Leiste beim Bearbeiten dafür zu hoch; sie
+  verdeckt dann den Süden des Grundstücks (kommt mit der Überarbeitung der
+  Handy-Bedienung; der Test `zeichnen` vermerkt es als „HINWEIS (offen)“).
+- Stapelfolge: Objekte liegen nach Typ übereinander (Rasen unten, Bäume oben –
+  `rang` in `TYPEN`). Liegen unter einem Tipp mehrere Objekte, wird das
+  kleinste gewählt; so bleibt ein Baum oder Beet auf dem Rasen erreichbar.
+- Bemaßung: je Objekt die Fläche (m², bei Bäumen der Durchmesser, bei
+  Linien die Länge; bei Gebäuden ohne Namen steht ihr Typ davor, wo Platz
+  ist, „Garage · 36 m²“ – ihre Farben sind auf dem Luftbild kaum zu
+  unterscheiden); für das ausgewählte Objekt zusätzlich die Seitenlängen
+  bzw. die Länge jedes Abschnitts – außen neben der Seite, damit die Griffe
+  frei bleiben (beim Rest-Rasen, der keine Griffe hat, auf der Seite wie beim
+  Grundstück). Platz ist, wenn das Etikett mit dem Typ kein Etikett mit
+  Fläche, Durchmesser oder Länge eines anderen Objekts überdeckt (auch nicht
+  die Pille); die Seitenlängen des ausgewählten Objekts und die Etiketten
+  des Grundstücks zählen dabei nicht. Sonst steht dort nur die Zahl – am
+  Handy etwa bei einer Garage dicht am Haus, bis man hineinzoomt.
+  Nach dem Zoomen, Drehen oder Kippen der Karte wird das neu entschieden
+  (`typNurMitPlatz` in `editor.js`); die Pille des ausgewählten Objekts
+  trägt immer den vollen Text. Gemessen wird wie beim
+  Grundstück in UTM-Metern – so passen die Maße der Objekte zu denen des
+  Grundstücks und zur Flächenbilanz. Wurde eine Fläche „über Kreuz“
+  gezeichnet (ihre Kanten kreuzen sich), zählen alle ihre Schleifen – auf dem
+  Etikett, auf der Karte und in der Bilanz gleich.
+- Alles farbig und lokal im Browser gespeichert (localStorage), übersteht das
+  Neuladen – siehe „Meine Gärten“.
+
+**Meine Gärten – Pläne wiederfinden, sichern und laden:**
+
+- Jeder Plan gehört zu einem „Garten“: Name (amtliche Lagebezeichnung, z. B.
+  „Mozartstraße 3“), die gewählten Flurstücke samt Umriss und die Objekte.
+  Gespeichert wird er mit dem ersten eingezeichneten Objekt.
+- Beim Start steht unter der Suchleiste die Liste „Meine Gärten“. Ein Tipp
+  öffnet den Garten direkt im Editor – ohne Adresssuche und Antippen; die
+  Karte springt auf das Grundstück (es steht dann neben oder unter der
+  Flächenbilanz – dort, wo es größer zu sehen ist).
+- Wer nach der Grundstückswahl „Garten erfassen“ drückt, landet in seinem
+  vorhandenen Garten, wenn genau dieselben Flurstücke gewählt sind. Überschneidet
+  sich die Auswahl nur mit einem Garten (ein Flurstück mehr oder weniger),
+  fragt Grünriss nach: Garten auf die neue Auswahl umstellen, unverändert
+  öffnen oder einen neuen Garten anlegen. Die Flurstücke eines Gartens werden
+  nie stillschweigend geändert.
+- Jeder Garten trägt einen eigenen Namen; ist ein Name schon vergeben, wird
+  „(2)“, „(3)“ … angehängt.
+- „Als Datei sichern“ lädt den Garten als kleine Datei herunter (Sicherung,
+  Mitnehmen auf ein anderes Gerät); „Garten aus Datei laden“ holt ihn zurück.
+- Was aus dem Speicher oder einer Datei kommt, wird geprüft: Ein beschädigter
+  Eintrag blockiert nichts, unlesbare Objekte werden ausgelassen und gemeldet.
+  Schlägt das Speichern fehl, erscheint eine Warnung im Editor.
+- Pläne aus der ersten Version (Schlüssel `gruenriss:plan:…`) werden beim
+  Start einmalig übernommen; das Original bleibt im Archiv
+  (`gruenriss:archiv:…`). Logik und Speicherformat: `src/gaerten.js`.
+- Das Speicherformat hat eine Versionsnummer (`version`), jetzt 4 – seit es
+  die Typen Garage und Überdachung gibt und Objekte ihre Herkunft tragen
+  (Gebäude aus dem Kataster: `herkunft: { quelle: "kataster", stand,
+  kennung, art }`). Vorbereitet sind schon die Quellen „hoehenmodell“ und
+  „luftbild“ und eine Höhe am Objekt (`hoehe` in m) – für die nächsten
+  Schritte, ohne neue Versionsnummer. Version 3 brachte Zaun und Hecke (Linien) und Namen an
+  den Objekten. Gärten und Dateien der Versionen 2 und 3 werden weiter
+  gelesen, gespeichert wird immer Version 4. So lehnt eine ältere Fassung der
+  App (etwa in einem Browserfenster, das seit dem letzten Update offen ist)
+  einen neueren Garten beim Öffnen ab, statt Zaun und Hecke stillschweigend
+  wegzulassen oder eine Garage falsch zu zählen. Hat ein solches Fenster den
+  Garten aber schon offen, überschreibt es ihn bei seiner nächsten Änderung
+  noch mit seinem älteren Stand – so wie sich zwei offene Fenster auch sonst
+  gegenseitig überschreiben.
+
+**Schritt 3b ist begonnen – Automatische Bestandsaufnahme:**
+
+- Im (leeren) Editor „Automatisch erfassen": Die amtlichen Gebäude (ALKIS,
+  Objektart `ave:GebaeudeBauwerk`) kommen mit ihrer Art in den Garten – aus
+  der Funktion, die das Kataster nennt: „Gebäude zum Parken“ wird eine
+  Garage, „Carport“ ein Carport, „Überdachung“ eine Überdachung, „Gebäude
+  zur Freizeitgestaltung“ ein Gartenhaus, alles andere ein Haus. Sagt die
+  Funktion nichts Genaues („Nach Quellenlage nicht zu spezifizieren“,
+  „Gebäude für Wirtschaft oder Gewerbe“, „… Land- und Forstwirtschaft“,
+  „Sonstiges“), helfen Größe und Nachbarn: Bis 25 m² wird es ein
+  Gartenhaus – an ein Haus auf dem eigenen Grundstück angebaut aber ein Haus
+  (das Haus des Nachbarn zählt nicht), Wand an Wand mit einer Garage oder
+  einem ebenso unbestimmten Gebäude bis 25 m² eine Garage, wenn beide das
+  Maß einer Garage haben (etwa 2,3 bis 4,5 m × 4,8 bis 8 m) und ähnlich groß
+  sind (das größere höchstens anderthalbmal so groß) – eine Garagenzeile,
+  auch über die Grundstücksgrenze; ein ausdrücklich genanntes Gartenhaus,
+  eine Laube oder ein Schuppen daneben zählt dafür nicht. Über 25 m² wird
+  es immer ein Haus, unter 3 m² bleibt es weg (`typenMitNachbarn`).
+  Bauteile (sie liegen im Umriss ihres Gebäudes) und Unterirdisches
+  (Tiefgarage) bleiben weg. Jedes Gebäude
+  merkt sich seine Herkunft: Stand der Daten, Kennung und amtliche
+  Bezeichnung. Die Leiste sagt, was übernommen wurde und was mit dem Rest
+  geht („3 Gebäude aus dem Kataster übernommen: Haus, Garage, Gartenhaus.
+  Der Rest ist noch offen – für Rasen „Rasen“ wählen.“ – gibt es schon
+  einen Rest-Rasen, angelegt, während die Antwort unterwegs war: „… Der
+  Rest-Rasen spart sie aus.“). Den Rest füllt die
+  App nicht mehr ungefragt mit Rasen – ob dort Rasen, eine Einfahrt oder eine
+  Terrasse liegt, weiß das Kataster nicht; er bleibt „noch offen“ (Rasen:
+  „Restfläche als Rasen“). Kennt das Kataster keine Gebäude, wird nichts
+  gespeichert (kein leerer Garten in „Meine Gärten“). Antwortet es nicht
+  binnen 20 Sekunden, sagt die Leiste das. Alles bleibt editierbar. Kommt die
+  Antwort des Katasters erst, während schon gezeichnet wird, bleibt die
+  angefangene Zeichnung; „Rückgängig“ nimmt alle Gebäude in einem Schritt
+  zurück.
+- Garage und Überdachung stehen nicht in der Reihe der Typen zum Zeichnen
+  (sie kommen meist aus dem Kataster), sind aber beim Bearbeiten in der Zeile
+  „Typ“ wählbar.
+- Flugdatum des Luftbilds: Oben in der Flächenbilanz steht, von wann das
+  Luftbild ist („Luftbild vom 27.02.2026 · ohne Laub“) – die Auskunft gibt
+  der Luftbild-Dienst (Ebene `nw_dop_utm_info`). Ist das Bild nicht im
+  Sommer aufgenommen, legt ein Knopf „Sommerbild“ das jüngste Luftbild aus
+  Mai bis September aus dem Archiv des Landes über das aktuelle (WMS
+  `wms_nw_hist_dop`, Ebene `nw_hist_dop_<Jahr>`, auf der Karte eine eigene
+  Ebene direkt über dem Luftbild); ein zweiter Tipp und das Schließen des
+  Editors nehmen es wieder weg – auch Kacheln, die noch laden. Der Knopf
+  heißt immer „Sommerbild“; ist es zu sehen, trägt er einen grünen Rand
+  (für Vorlese-Programme: gedrückt). Gefragt wird das Archiv erst beim
+  ersten Tipp; die Antworten merkt sich die App je Luftbild-Kachel
+  (1 km × 1 km) – nur echte Antworten, keine Fehlermeldung des Dienstes.
+  Antwortet der Dienst nicht, sagt die Zeile das; gibt es kein Sommerbild
+  oder antwortet das Archiv nicht, steht das hinten in der Zeile, an Stelle
+  des Laub-Teils – das Datum bleibt stehen: „Luftbild vom 05.03.2026 · kein
+  Sommerbild“ (der Knopf ist dann ausgegraut) bzw. „… · Sommerbild gerade
+  nicht abrufbar“. Ebenso, wenn die Kacheln des Sommerbilds nicht ankommen
+  (der Dienst meldet einen Fehler): Die Karte zeigt dann wieder das aktuelle
+  Luftbild, der Knopf bleibt für einen neuen Versuch. Datum und Laub brechen
+  nicht mittendurch um; vor einer Meldung darf die Zeile umbrechen. Die
+  Zeile ist von Anfang an so hoch wie mit Knopf, und neben dem Knopf hat
+  auch eine Meldung Platz: Die Flächenbilanz wächst nicht, wenn eine Antwort
+  kommt. (Nur am Handy hochkant kann die aufgeklappte Karte dabei höher
+  werden – am kleinsten, 320 Bildpunkte breit, mit „Sommerbild gerade nicht
+  abrufbar“ um eine Zeile; dort ist das Grundstück aber passend zur
+  zugeklappten Karte eingepasst.) Die Zeile steht nur in der aufgeklappten
+  Flächenbilanz – am Handy also nach einem Tipp auf ihren Kopf; zugeklappt
+  bliebe sonst weniger Platz für das Grundstück. Ist das Sommerbild an,
+  sagt das zugeklappt der Kopf: „Sommerbild 2024 · 2.146 m²“ (die amtliche
+  Fläche steht dann nur in der aufgeklappten Karte; die Karte wird dafür
+  nicht höher). Im Querformat steht die Zeile rechts neben dem Kopf, damit
+  alle Gruppen ohne Rollen zu lesen sind; ein langer Gartenname endet dort
+  mit „…“, statt den Kopf zweizeilig zu machen. Rechnen in
+  `src/luftbild.js`, Anzeige in `src/luftbildzeile.js`.
+- Logik in `src/bestand.js` (WFS-Abruf, GML auslesen, Typ aus Funktion,
+  Größe und Nachbarn, EPSG:25832 → Lat/Lon).
+
+**Geplant (jeweils als eigener, späterer Schritt):**
+
+- Schritt 3b (Teil 2) – Luftbild-/Nutzungs-Analyse für Terrasse/Wege/Bäume
+  (z. B. ALKIS `ave:Nutzung` und Farb-/Textur-Auswertung des Luftbilds).
+
+## Technik
+
+- **Build-Tool:** [Vite](https://vitejs.dev/) (schneller Dev-Server + Build).
+- **Karte:** [MapLibre GL JS](https://maplibre.org/) (freie Karten-Bibliothek).
+- **Geocoding:** [Nominatim](https://nominatim.org/) (OpenStreetMap, kostenlos).
+- **Kataster:** WFS `wfs_nw_alkis_vereinfacht` (Geobasis NRW) für Flurstücke.
+- **Umrechnung:** [proj4](https://github.com/proj4js/proj4js) (EPSG:25832 ↔ 4326).
+- **Schrift:** Geist (über `@fontsource-variable/geist` selbst gehostet).
+- Reines JavaScript (kein Framework), damit der Code leicht lesbar bleibt.
+
+## Projektstruktur
+
+```
+index.html            Grundgerüst (Karte, Suchleiste, Panel, Editor-Leiste)
+src/main.js           Karte, Luftbild-Layer, Adresssuche/-vervollständigung
+src/grundstueck.js    Schritt 2: Flurstück abrufen, ausblenden, bemaßen
+src/editor.js         Schritt 3a: Objekte zeichnen/setzen, bearbeiten (Griffe,
+                      Drehen, Ecken, Typ und Name), bemaßen, speichern
+src/typen.js          Objekt-Typen (Name, Art, Farben, Stapelfolge, bei Linien
+                      die Strichbreite) und zu welcher Gruppe der
+                      Flächenbilanz jeder Typ zählt
+src/formen.js         Formen verändern: drehen, Rechteck aus zwei Ecken,
+                      Rechteck-Ecke ziehen, über Kreuz angetippte Ecken
+                      ordnen; ob ein Tipp nah an der ersten Ecke eine
+                      Fläche schließt oder eine Ecke setzt – nur das
+                      Rechnen (ohne Karte/Oberfläche)
+src/verlauf.js        Rückgängig/Wiederholen: merkt sich frühere Stände des
+                      Plans (ohne Karte/Oberfläche)
+src/bilanz.js         Rest-Rasen und Flächenbilanz: nur das Rechnen (ohne
+                      Karte/Oberfläche)
+src/bilanzkarte.js    Die Karte mit der Flächenbilanz oben im Editor
+src/messen.js         Längen und Flächen der Objekte messen – in UTM-Metern,
+                      wie das Kataster: nur das Rechnen (ohne
+                      Karte/Oberfläche)
+src/bestand.js        Schritt 3b: amtliche Gebäude automatisch erfassen
+                      (mit ihrer Art aus der Funktion des Katasters)
+src/luftbild.js       Flugdatum des Luftbilds und Sommerbild aus dem Archiv:
+                      Anfragen bauen, Antworten lesen (ohne Karte/Oberfläche)
+src/luftbildzeile.js  Die Zeile mit dem Flugdatum in der Flächenbilanz und
+                      der Knopf „Sommerbild“ (wechselt das Luftbild der Karte)
+src/gaerten.js        „Meine Gärten“: Speicherformat, Prüfung, Sichern/Laden
+                      als Datei, Übernahme alter Pläne (ohne Karte/Oberfläche)
+src/rueckfrage.js     Rückfrage-Fenster mit beschrifteten Knöpfen (wenn eine
+                      Entscheidung mehr als „Ja/Nein“ braucht)
+tests/                Automatische Tests (siehe Abschnitt „Tests“)
+src/style.css         Gestaltung (Design-Tokens, Suchleiste, Panel, Editor)
+public/inselspiel.html  Eigenständiges Insel-Aufbauspiel (Bonus): eine einzelne
+                        Datei, läuft auch ohne Server; wird mit veröffentlicht.
+                        Lässt sich als App auf den Homescreen laden (PWA) und
+                        läuft dann im Vollbild, auch ohne Internet. Ziel: als
+                        Erste:r 1500 Siedler. Beim ersten Start erscheint eine
+                        kurze, überspringbare Anleitung (später über ❓).
+public/manifest.webmanifest
+                        App-Beschreibung für die Installation (Name, Icons,
+                        Startseite, Vollbildmodus)
+public/sw.js            Service Worker: legt das Spiel im Zwischenspeicher ab,
+                        damit es offline startet. Fängt bewusst nur die
+                        Spiel-Dateien ab, nicht die Gartenplanung
+public/icon-192.png · icon-512.png · apple-touch-icon.png
+                        App-Symbole für Android und iOS
+public/weisswein.html   Weißwein-Kompass (Bonus): 16 Rebsorten in einer
+                        interaktiven Kreuzmatrix (Süße, Körper, Säure, Frucht,
+                        Duft), Filter nach Herkunft und Essen; ebenfalls eine
+                        einzelne Datei
+public/weisswein-vorschau.png
+                        Vorschaubild, das erscheint, wenn der Link zum
+                        Weißwein-Kompass in einem Chat geteilt wird
+public/kegelpegel.html  Punktestand der Kegelpegel-Olympiade (Bonus): zwei
+                        Teams, zehn Spiele, Login unten für die Spielleitung.
+                        Ebenfalls eine einzelne Datei; teilt den Stand über
+                        Firebase live mit allen. Anleitung: KEGELPEGEL.md
+public/kegelpegel-banner.jpg
+                        Wappen des Kegelpegel (Kopf der Seite)
+public/kegelpegel-vorschau.png
+                        Vorschaubild für geteilte Links
+public/grundriss-3d.html
+                        Obergeschoss in 3D (Bonus): die Wohnung im oberen
+                        Stock eines Zweifamilienhauses nach Bauplan (M 1:100),
+                        mit Möbeln in jedem Raum. Zwei Ebenen: „1. OG“ (Plan
+                        „Grundriss DG“; „Schlafen-2“ ist als Kinderzimmer
+                        eingerichtet) und „DG“ (Plan „Grundriss DS“: Empore
+                        über dem Westteil, Wohnraum nach oben offen, Treppe mit
+                        14 Stufen). Dachflächenfenster laut Plan (u. a. im Bad).
+                        Abstellraum „Abst. 2/1“ als Hauswirtschaftsraum nach
+                        Fotos, geplant wie vom Küchenstudio (Raster `HWR`:
+                        Sockel 10 cm, Hochschränke bis 2,12 m, Aufsatz bis
+                        2,47 m, Blenden): Tür so wie gebaut (Nordteil, neben
+                        der Wohnungstür). Westwand in der Reihenfolge des
+                        Waschtags, nach Vorbild-Fotos: Wasch-Trocken-Säule
+                        (Podest = Auszug für 2 Getränkekisten, darüber
+                        Ausziehbrett für den Korb), Wäscheschrank (2 Wäsche-
+                        kippen, dazwischen Klappbügelbrett aus der Schublade,
+                        Waschmittel), Wäscheständer-Auszug (Flügel klappen
+                        ausgezogen herunter, Seile halten sie), Schuh-
+                        Hochauszug (Schuhe quer, 3 Paar hintereinander,
+                        26 Paar), Putzschrank mit Saugroboter-Parkplatz
+                        (Nische, Klappe nach oben) und Akkusauger, Koffer
+                        oben (nicht über der Säule: dort ist die Lüftung). Flurwand flach (22 cm): Verteiler und
+                        Stromkasten hinter Revisionstüren, Luftentfeuchter in
+                        der offenen Nische. Drei Zustände über den
+                        Umschalter in der Infokarte: „Fronten zu“ (Alltag),
+                        „Innenleben“, „Wäscheständer“ (`userData.hwr`).
+                        Möbelnamen tragen die Positionsnummern der Mappe
+                        Ansichten Offen / Mit Dach / Grundriss, Raumwahl mit
+                        Möbelliste, Rundgang auf Augenhöhe. Maße aus den
+                        Maßketten abgelesen; Dachneigung (aus der 2‑m‑Linie)
+                        und Möblierung angenommen. Wände, Räume, Dachfenster
+                        und Möbel stehen als Listen oben im Skript
+public/abstellraum-planung.html
+                        Planungsmappe für den Abstellraum wie vom Küchenstudio:
+                        Übersicht mit Ansichten, Grundriss und vier Wand-
+                        ansichten mit Maßketten (als SVG aus der Liste `POS`
+                        erzeugt, Maße in cm), Positionsliste, Hinweise und
+                        offene Punkte; druckbar (A4 quer)
+public/abstellraum-ansicht-1.jpg … -6.jpg
+                        Ansichten aus dem 3D-Modell für die Mappe (geschlossen,
+                        Innenleben, Schuhauszug, Wäscheständer, Bügelbrett mit
+                        Wäschekippen, Saugroboter-Parkplatz); neu erzeugen
+                        mit `node werkzeuge/abstellraum-bilder.cjs <Adresse>`
+werkzeuge/abstellraum-bilder.cjs
+                        Macht diese Bilder (Kamera hinter der Wand, die Wand
+                        wird mit der vorderen Schnittebene weggeschnitten;
+                        je Bild ein Zustand der Schränke)
+public/vendor/three-r170.min.js
+                        three.js (3D-Bibliothek, MIT) als eigene Datei, damit
+                        die 3D-Seite ohne fremde Server läuft. Gebündelt mit
+                        esbuild: Kern + OrbitControls + RoundedBoxGeometry
+CLAUDE.md             Diese Übersicht
+KEGELPEGEL.md         Bedienung und Einrichtung des Olympiade-Punktestands
+MEHRSPIELER.md        Zu zweit im Inselspiel: Code vergeben, beitreten,
+                      Firebase-Freigabe
+```
+
+## Veröffentlichung
+
+Jeder Push auf den Branch wird per GitHub Actions automatisch gebaut und auf
+GitHub Pages veröffentlicht (`.github/workflows/deploy.yml`). Live-Adresse:
+`https://dors93-create.github.io/App-Gartenplanung/`.
+
+Arbeitsweise (so vereinbart am 24.11.2026): Änderungen entstehen auf einem
+eigenen Zweig und werden im Browser getestet. Sind die Tests bestanden, kommen
+sie ohne weitere Rückfrage in den Live-Branch
+`claude/grunriss-initial-setup-Fawpx` – und sind damit veröffentlicht.
+
+## Tests
+
+Vor jeder Veröffentlichung laufen die automatischen Tests:
+
+```bash
+npm test               # die Bausteine ohne Oberfläche (gaerten.js, bilanz.js,
+                       # messen.js, verlauf.js, formen.js, luftbild.js und
+                       # aus bestand.js die Typen – auch mit Blick auf die
+                       # Nachbarn – und die Zeitgrenze der Kataster-Abfrage),
+                       # ohne Browser, Sekunden
+npm run test:browser   # alle Browser-Tests, rund 20 Minuten
+npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten,
+                                  # rasen-bilanz, zeichnen (Gartenplaner),
+                                  # inselspiel, zuzweit, zuzweit-verbindung
+                                  # (Inselspiel) oder grundriss3d
+                                  # (Obergeschoss in 3D)
+```
+
+- Die Browser-Tests (`tests/*.test.cjs`) bedienen die App wie ein Mensch – am
+  Desktop und im Handy-Format – und prüfen jeden Schritt. `tests/browser.cjs`
+  startet dafür die App lokal und beendet sie danach wieder.
+- Sie brauchen Playwright mit Chromium (in den Claude-Sitzungen vorinstalliert,
+  bewusst nicht in `package.json`) und Netzzugriff auf `www.wfs.nrw.de`: Das
+  Kataster wird echt abgefragt (wenige Anfragen). Luftbild und Adresssuche
+  werden in den Tests nicht belastet.
+- Neue Funktionen bekommen eigene Prüfungen; ein Fehler, der einmal gefunden
+  wurde, bekommt eine Prüfung, damit er nicht zurückkommt.
+- Ein Seitenfehler oder ein unerwartetes Browser-Fenster lässt den Test
+  scheitern – auch wenn sonst alles stimmt.
+- Der Garten-Test (`tests/gaerten.test.cjs`) besteht aus Teilen mit je einer
+  frischen Seite; jede Kataster-Abfrage geht dabei nur einmal hinaus.
+- `rasen-bilanz` prüft den Rest-Rasen und die Flächenbilanz – und
+  „Automatisch erfassen“ am echten Kataster: die Gebäude mit ihrer Art und
+  Herkunft (ihre Etiketten nennen den Typ, wo Platz ist), der Rest bleibt
+  offen, bis man „Restfläche als Rasen“ wählt; kommt die Antwort erst
+  danach, spart der Rest-Rasen die Gebäude aus, und die Leiste sagt das. Der
+  Rasen folgt
+  beim Zeichnen, Ziehen und Löschen; Gärten von früher werden umgestellt, ohne
+  dass das bloße Öffnen etwas speichert; die Zahlen der Bilanz gehen genau auf
+  und passen zu den Etiketten auf der Karte (der Editor misst wie das
+  Kataster); über Kreuz angetippte Ecken; ein Garten mit Objekten weit
+  weg von NRW öffnet sich trotzdem; die Karte am Handy hochkant und quer und
+  in verschiedenen Fenstergrößen – das Grundstück liegt nach dem Öffnen neben
+  oder unter ihr, nie von ihr verdeckt; die amtliche Fläche.
+- `zeichnen` prüft die Werkzeuge des Editors – ohne Netz, an einem erfundenen
+  Grundstück (40 m × 30 m, einmal auch 30 m × 30 m, 7 m × 30 m und
+  12 m × 30 m), das als Garten im Speicher liegt: Rückgängig und Wiederholen
+  (Knöpfe und Tastatur, auch zweimal schnell, während die Leiste ihre Höhe
+  ändert; wer danach gleich woanders hintippt oder das Handy dreht, findet
+  die runden Knöpfe gleich wieder über der Leiste; ein Tipp oder Klick mit
+  etwas Dauer dort, wohin sie gerade gleiten, gilt der Karte; eine dabei
+  festgehaltene Pille zieht ihr Objekt genau mit; nach einem Zug über die
+  Karte – mit Finger oder Maus, auch einem ganz kurzen, auch nah an den
+  Knöpfen – zählt ein Tipp auf
+  „Rückgängig“ gleich wieder; ein Finger, der auf „Rückgängig“ liegt, während die Knöpfe
+  losgleiten wollen, behält den Knopf unter sich), Bäume
+  nacheinander (die Größe des nächsten Baums auch nach „Rückgängig“), Drehen
+  (ein kleiner Zug dreht wenig – auch nachdem Leiste oder Flächenbilanz ihre
+  Höhe geändert haben), Rechtecke (auch auf gedrehter Karte), neue Ecken und
+  Ecken löschen, über Kreuz Gezeichnetes (auch aus Gärten von früher), Typ
+  und Name (ein Name geht nicht verloren, wenn das Feld nicht verlassen wird
+  – auch nicht beim Neuladen oder Wechsel in eine andere App; lange Namen
+  gekürzt, auch mit Emojis, Flaggen und Hautfarben; Enter und Esc im
+  Namensfeld, auch am Tablet mit Tastatur), Zaun und Hecke (auch mit neuem
+  Typ oder langem Namen genau verschieben); Bäume in enger Reihe, zügig
+  getippt und mit Doppeltipp (knapp daneben: mit Hinweis), kleine Fingerzüge
+  an ihren Griffen, ein Tipp mit leicht verrutschtem Finger (an Ecke und
+  Rand-Griff); Ecken löschen ohne Versehen (zweites Entf, Doppelklick,
+  festgehaltene Taste); Doppelklicks aus Gewohnheit auf Knöpfe, auf die
+  Pfeile der Typen-Reihe und auf Griffe (die Karte zoomt nicht); eine Fläche
+  an ihrer ersten Ecke schließen (am Handy auch knapp daneben, auch bei
+  einer L-förmigen Terrasse, einem Haus mit Versatz, einem kleinen Beet und
+  einem Eckbeet – auch an seiner spitzen Ecke begonnen –, einem runden Teich
+  und einem Beet mit sanftem Knick, dort auch mit der Maus genau auf den
+  Punkt, auch am kleinsten Handy – fehlt dagegen noch eine Ecke nah an der
+  ersten, ist ein Tipp knapp daneben diese Ecke: bei einem schmalen Weg,
+  gerade, mit schrägem Ende, in L- oder U-Form und bei einer L-Terrasse
+  oder einem Haus, an ihrem Absatz begonnen, auch mit einem Zwischenpunkt
+  auf einer Seite, ebenso die andere Ecke einer Nische im Haus oder eines
+  Abzweigs am Weg; am kleinsten Handy ganz nah daneben, bei einer leicht
+  geknickten Seite oder bei einem Trapez-Beet ein Hinweis statt einer
+  stillen falschen Form; ein Doppeltipp auf eine Ecke nah an der ersten
+  schließt nichts; ein Rasen an einer schiefen Grenze, ein Trapez-Rasen,
+  ein Beet am geknickten Zaun und ein Rasen mit sanftem Knick an der
+  letzten Ecke schließen auch mit einem Tipp schräg daneben, mit der Maus
+  schon mit einem Klick auf den Rand des Punkts; ein Eckbeet, am rechten
+  Winkel begonnen, bekommt bei einem Tipp außen einen Hinweis statt einer
+  Phantom-Ecke; „Rückgängig“ gleich nach dem Fertigstellen öffnet Fläche
+  und Linie wieder); Formen ohne
+  Fläche und Tipps zu nah an der vorigen Ecke (mit Hinweis); was ein Tipp
+  neben einer Linie wählt; „Automatisch erfassen“, während schon gezeichnet
+  wird (die Antwort des Katasters ist dabei nachgestellt – eine Garage mit
+  ihrer Herkunft und dem Etikett „Garage · 80 m²“, ein Bauteil, das
+  wegbleibt –, ohne Gebäude wird nichts gespeichert; ist das Kataster nicht
+  erreichbar, sagt die Leiste das, gespeichert wird nichts, und ein zweiter
+  Versuch geht; ein Anbau am eigenen Haus wird ein Haus, ein Schuppen am
+  Haus des Nachbarn bleibt ein Gartenhaus); die Etiketten von Gebäuden
+  nennen den Typ nur, wo Platz ist (am Handy – iPhone SE und iPhone 13 –
+  zeigt eine Garage am Haus nur ihre Zahl, eine frei stehende den Typ,
+  nichts überdeckt sich; nach dem Hineinzoomen bekommt auch die Garage am
+  Haus den Typ zurück, ihre Pille trägt ihn immer; am Desktop nach dem
+  Herauszoomen nur die Zahl, nach dem Drehen der Karte wieder mit Typ; die
+  Etiketten des Grundstücks und die Seitenlängen des angetippten Hauses
+  zählen dafür nicht; ein Gebäude mit Namen zeigt immer „Name · Fläche“,
+  auch dicht am Haus und auf seiner Pille); die
+  Zeile mit dem Flugdatum des Luftbilds und der Knopf
+  „Sommerbild“ (die Antworten des Luftbild-Dienstes sind nachgestellt, die
+  Kacheln einfarbig, so dass ein Bildschirmfoto zeigt, welches Bild die
+  Karte zeigt: Datum und Laub, an und aus – auch, solange die Kacheln des
+  Sommerbilds noch laden –, ein Doppeltipp, solange das Archiv noch sucht,
+  beim Schließen wieder das aktuelle Luftbild, Antworten gemerkt, Dienst
+  nicht erreichbar oder mit Fehlermeldung, kein Sommerbild im Archiv,
+  Kacheln des Sommerbilds, die scheitern (Status 500 oder Fehlermeldung),
+  gleiche Höhe vor und nach der Antwort – auch mit Meldung –, am Handy erst
+  aufgeklappt (zugeklappt mit Sommerbild der Vermerk im Kopf), quer neben
+  dem Kopf – auch mit langem Gartennamen und mit Meldung –, am kleinsten
+  Handy ragt die Meldung nicht über den Knopf); ein Zaun an jeder
+  Grundstücksgrenze (Desktop, Handy hochkant und quer); die Griffe eines
+  Objekts am Südrand liegen frei (am Desktop in drei Fenstergrößen, am
+  Handy; auch bei einem schmalen Grundstück, das größer zu sehen ist – ein
+  breites Etikett rückt dort neben die runden Knöpfe, bei Beet und Baum;
+  auch beim Zeichnen von Rasen reicht die Leiste nie bis an den Südzaun);
+  die Seitenlängen eines Beets am Südrand oder in der Südost-Ecke liegen
+  frei, nicht unter Leiste oder runden Knöpfen; am
+  Handy Größen, Lage und Eingabe, die höhere Leiste beim
+  Bearbeiten, die aufgeklappte Flächenbilanz – und das Drehen des Handys.
+- `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
+  gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, weder
+  Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche
+  mit Abstand, genauer Tiefenpuffer), Dachfenster im Bad, Abstellraum (Tür an
+  der gebauten Stelle, alles Gewünschte da, Verteiler und Stromkasten frei,
+  nichts ragt in die Decke unter der Empore, im Alltag alle Fronten zu und
+  mindestens 80 cm Gang, der Umschalter Fronten zu / Innenleben /
+  Wäscheständer wirkt, beim Öffnen stößt nichts an, Bügelbrett auf Arbeitshöhe,
+  Flügel des Wäscheständers waagerecht, vor der Roboter-Nische ist der Boden
+  frei, Luftentfeuchter nicht vor Router und Kabelkanal; die Planungsmappe hat dieselben
+  Maße wie das Modell und passt aufs Handy), die drei Ansichten,
+  beide Ebenen (1. OG und DG mit Empore), Raumwahl, Antippen eines Möbels,
+  Rundgang. WebGL läuft dabei ohne Grafikkarte (SwiftShader); kein Netz nötig.
+- Das Inselspiel hat drei eigene Browser-Tests im Handy-Format: `inselspiel`
+  (kurze Anleitung, Siegziel, Spielstände), `zuzweit` (gemeinsamer Start, Tempo
+  und Pause vom Gastgeber, ruhige Fahrt beim Gast, kein Spielstand geht
+  verloren) und `zuzweit-verbindung` (Eröffnen, Beitreten, Meldungen bei
+  fehlender Freigabe oder Funkstille). Sie spielen zu zweit in zwei Fenstern
+  über die echten Knöpfe. Die Firebase-Datenbank ist dabei nachgebaut
+  (`tests/firebase-nachbau.cjs`): Es geht nichts ins Netz und nichts in die
+  echte Datenbank – die echte Firebase-Strecke prüfen sie also nicht.
+- Bildschirmfotos der Tests landen in `tests/ausgabe/` (nicht im Git).
+
+## Lokal starten
+
+```bash
+npm install   # einmalig: Abhängigkeiten installieren
+npm run dev   # Dev-Server starten – URL erscheint im Terminal (z. B. http://localhost:5173)
+```
+
+Im Browser die angezeigte Adresse öffnen. Mit `Strg + C` im Terminal stoppen.
+
+Produktions-Build erzeugen: `npm run build` (Ergebnis liegt in `dist/`),
+Vorschau davon: `npm run preview`.
+
+## Design-Konventionen
+
+- **Hell & ruhig:** weißer/sehr heller Hintergrund, viel Weißraum.
+- **Genau EINE Akzentfarbe:** ein frisches Grün (`--accent: #16a34a`),
+  sparsam eingesetzt; sonst neutrale Grautöne.
+- **Farben für Daten sind etwas anderes:** Der Balken der Flächenbilanz hat je
+  Gruppe eine eigene Farbe (`--bilanz-…`), angelehnt an die Farben auf der
+  Karte und darauf geprüft, dass man sie auch mit Farbsehschwäche
+  auseinanderhält – nur gemeinsam und geprüft ändern. Text trägt nie eine
+  dieser Farben.
+- **Sanfte Schatten statt harter Rahmen,** dezent abgerundete Ecken.
+- **Mobile-first:** funktioniert sauber auf Handy und Desktop.
+- Farben, Schatten und Radien stehen als CSS-Variablen oben in `src/style.css`.
+
+## Code-Konventionen
+
+- Code und Kommentare auf Deutsch, ausführlich kommentiert.
+- Einfachheit vor Cleverness – verständlich für Nicht-Programmierer:innen.
+- Konfigurierbare Werte (URLs, Zoomstufen) stehen gesammelt oben in `main.js`.
+- Ein- und Ausblenden läuft über das HTML-Attribut `hidden`. Eine Regel oben in
+  `style.css` gibt ihm Vorrang vor eigenen `display`-Angaben – nicht entfernen.

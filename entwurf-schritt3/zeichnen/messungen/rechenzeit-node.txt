@@ -1,0 +1,14 @@
+Rechenzeit Planblatt (Entwurf) ohne Browser – Node v22.24.0, Intel(R) Xeon(R) Processor @ 2.10GHz, 4 Kerne
+Stand: 2026-12-24T08:56:59.352Z  ·  Blattbreite 1000 px  ·  2 Aufwärm-, 7 Messdurchgänge
+
+Garten                                   Stil     Median   längster   SVG      Etiketten
+Beispielgarten (11 Objekte, 790 m²)      skizze      36 ms     42 ms    155 KB   12 von 12
+Beispielgarten (11 Objekte, 790 m²)      sauber       9 ms     18 ms     45 KB   12 von 12
+klein (12 m × 25 m, 12 Objekte)          skizze      23 ms     31 ms    155 KB   11 von 13
+klein (12 m × 25 m, 12 Objekte)          sauber       6 ms     14 ms     49 KB   11 von 13
+mittel (30 m × 40 m, 60 Objekte)         skizze      81 ms     93 ms    561 KB   24 von 61
+mittel (30 m × 40 m, 60 Objekte)         sauber      21 ms     25 ms    171 KB   26 von 61
+groß (95 m × 95 m, 300 Objekte)          skizze     198 ms    247 ms   1032 KB   16 von 301
+groß (95 m × 95 m, 300 Objekte)          sauber      65 ms     74 ms    458 KB   22 von 301
+groß mit Rest-Rasen (300 Objekte)        skizze     247 ms    279 ms   1057 KB   16 von 300
+groß mit Rest-Rasen (300 Objekte)        sauber      85 ms     96 ms    466 KB   22 von 300

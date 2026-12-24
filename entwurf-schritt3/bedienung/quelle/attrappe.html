@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Grünriss – Vorschau der Planansicht</title>
+<!--
+  =========================================================================
+  Grünriss – klickbare Vorschau der Planansicht (Schritt 3, Entwurf
+  „Bedienung“). Eine einzige Datei, ohne fremde Server: rough.js (MIT) und
+  die Schriften Caveat (OFL) und Geist (OFL) stecken in der Datei.
+  Erzeugt mit werkzeuge/baue-attrappe.mjs aus quelle/attrappe.html,
+  quelle/zeichnen.js und quelle/blatt.js – dort ändern, nicht hier.
+
+  Zu sehen:
+    1. „Meine Gärten“ (Nachbau) mit der neuen kleinen Aktion „Plan ansehen“
+    2. der Editor (vereinfachter Nachbau, ohne Luftbild) mit dem Knopf
+       „Plan ansehen“ neben „Schließen“
+    3. das Blatt: Skizze/Sauber, Legende, Maßstab, Nordpfeil, Etiketten,
+       zoomen und verschieben mit zwei Fingern (Desktop: Mausrad, + / −),
+       Steckbrief beim Antippen, „Zurück“ (auch Wischen/Zurück-Taste)
+  Alle Gärten sind erfunden. Nichts wird gespeichert.
+  =========================================================================
+-->
+<style>/*SCHRIFTEN*/</style>
+<style>
+  /* =======================================================================
+     1. Design-Tokens – wie in src/style.css (eine Akzentfarbe: Grün)
+     ======================================================================= */
+  :root {
+    color-scheme: light;
+    --accent: #16a34a;
+    --accent-strong: #15803d;
+    --bg: #f5f6f7;
+    --surface: #ffffff;
+    --text: #1c1f23;
+    --text-muted: #6b7280;
+    --border: #eceef0;
+    --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.08);
+    --shadow-lift: 0 2px 4px rgba(16, 24, 40, 0.06), 0 12px 32px rgba(16, 24, 40, 0.14);
+    --radius: 14px;
+    --radius-sm: 10px;
+    /* Papier des Blatts (aus dem Prototyp) – bleibt immer hell */
+    --papier: #f5efe0;
+    --papier-sauber: #fbfaf7;
+    --tinte: #3a3734;
+    /* Ränder neben Notch und Home-Leiste */
+    --so: env(safe-area-inset-top, 0px);
+    --su: env(safe-area-inset-bottom, 0px);
+    --sl: env(safe-area-inset-left, 0px);
+    --sr: env(safe-area-inset-right, 0px);
+  }
+  /* Wie in der App: „hidden“ hat immer Vorrang – nicht entfernen. */
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Geist Variable", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
+  }
+  button { font: inherit; color: inherit; }
+  .bildschirm { position: fixed; inset: 0; }
+
+  /* Knöpfe wie in der App */
+  .btn {
+    font-size: 14px; font-weight: 500; border: none; border-radius: var(--radius-sm);
+    padding: 10px 16px; cursor: pointer; white-space: nowrap;
+  }
+  .btn--primary { background: var(--accent); color: #fff; }
+  .btn--ghost { background: transparent; color: var(--text-muted); }
+  .btn--ghost:hover { background: var(--bg); }
+
+  /* =======================================================================
+     2. Start mit „Meine Gärten“ (Nachbau aus index.html / style.css)
+     ======================================================================= */
+  .start { background: #e7eaed; overflow-y: auto; }
+  .search {
+    position: relative; margin: max(16px, var(--so)) auto 0;
+    width: min(560px, calc(100% - 24px));
+  }
+  .search__box {
+    display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 16px;
+    background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-lift);
+  }
+  .search__icon { flex: none; fill: none; stroke: var(--text-muted); stroke-width: 2; }
+  .search__input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: var(--text); }
+  .search__hint { margin: 10px 0 0; text-align: center; font-size: 13px; color: var(--text-muted); }
+  .gaerten { margin: 8px 0 0; padding: 6px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-lift); }
+  .gaerten__kopf { padding: 8px 12px 4px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+  .gaerten__liste { list-style: none; margin: 0; padding: 0; }
+  .garten + .garten { border-top: 1px solid var(--border); }
+  .garten__oeffnen {
+    display: block; width: 100%; text-align: left; background: transparent; border: none;
+    border-radius: var(--radius-sm); padding: 10px 12px 6px; cursor: pointer;
+  }
+  .garten__oeffnen:hover { background: var(--bg); }
+  .garten__name { font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .garten__info { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  .garten__aktionen { display: flex; justify-content: flex-end; gap: 4px; padding: 0 4px 6px; }
+  .garten__aktion {
+    font-size: 13px; color: var(--text-muted); background: transparent; border: none;
+    border-radius: 8px; padding: 8px 10px; cursor: pointer;
+  }
+  .garten__aktion:hover { background: var(--bg); }
+  .garten__aktion--weiter { margin-right: auto; color: var(--accent-strong); font-weight: 500; }
+  /* NEU: „Plan ansehen“ – gleich neben „Weiter planen“, in Textfarbe */
+  .garten__aktion--plan { color: var(--text); font-weight: 500; }
+  .garten__aktion--loeschen { color: #dc2626; }
+  .gaerten__fuss { display: flex; justify-content: flex-end; padding: 4px 0 0; border-top: 1px solid var(--border); }
+  .vorschau-vermerk { margin: 12px 8px 28px; text-align: center; font-size: 12px; line-height: 1.4; color: var(--text-muted); }
+
+  /* =======================================================================
+     3. Editor (vereinfachter Nachbau: kein Luftbild, keine Griffe)
+     ======================================================================= */
+  .editor { background: #fff; }
+  .ed-karte { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .bilanz {
+    position: absolute; top: max(12px, var(--so)); left: 12px; right: 12px; max-width: 360px;
+    background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-soft);
+  }
+  .bilanz__kopf {
+    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 9px 14px;
+    border: 0; background: transparent; text-align: left; cursor: pointer;
+  }
+  .bilanz__titel { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .bilanz__name { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bilanz__unterzeile { font-size: 13px; color: var(--text-muted); }
+  .bilanz__pfeil { flex: none; fill: none; stroke: var(--text-muted); stroke-width: 2; }
+  .toolbar {
+    position: absolute; left: 12px; right: 12px; bottom: max(12px, var(--su)); max-width: 640px; margin: 0 auto;
+    padding: 12px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-lift);
+  }
+  .toolbar__verlauf { position: absolute; right: 4px; top: -56px; display: flex; gap: 8px; }
+  .rundknopf {
+    width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center;
+    background: rgba(255, 255, 255, 0.94); box-shadow: var(--shadow-soft);
+  }
+  .rundknopf svg { width: 20px; height: 20px; fill: none; stroke: #b3b8bf; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .toolbar__chips { display: flex; gap: 8px; overflow: hidden; }
+  .chip {
+    flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px;
+    border: 1px solid var(--border); border-radius: 999px; background: #fff; font-size: 14px;
+  }
+  .chip__farbe { width: 12px; height: 12px; border-radius: 3px; }
+  .toolbar__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .toolbar__hint { margin: 8px 4px 2px; font-size: 13px; line-height: 1.35; color: var(--text-muted); }
+  /* NEU: „Plan ansehen“ – ein Knopf wie „Schließen“, nur im Ruhezustand */
+  #ed-plan { color: var(--text); }
+
+  /* =======================================================================
+     4. Das Blatt (die Planansicht)
+     ======================================================================= */
+  .blatt { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: var(--papier);
+    /* langes Drücken (iPhone) wählt keinen Text aus und öffnet kein Menü */
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .blatt.sauber { background: var(--papier-sauber); }
+  .blatt__flaeche { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+  .blatt__flaeche.zieht { cursor: grabbing; }
+  #plan { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; pointer-events: none; }
+
+  /* runde und längliche Knöpfe auf dem Blatt („Pillen“) */
+  .pille {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 15px;
+    border: 0; border-radius: 999px; background: var(--surface); color: var(--text);
+    box-shadow: var(--shadow-soft); font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  }
+  .pille svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .pille[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-soft); }
+  .pille--zurueck { padding: 0 15px 0 9px; }
+  .pille--rund { width: 44px; padding: 0; font-size: 22px; font-weight: 400; }
+
+  /* Kopf: Zurück, Name und Unterzeile, darunter ggf. der Hinweis */
+  .blatt__kopf {
+    position: absolute; top: calc(10px + var(--so)); left: calc(10px + var(--sl)); right: calc(10px + var(--sr));
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; pointer-events: none;
+  }
+  .blatt__kopf > * { pointer-events: auto; }
+  .blatt__titel { flex: 1; min-width: 0; }
+  .blatt__titel h1 { margin: 0; font: 700 28px/1 "Caveat Variable", "Bradley Hand", cursive; color: var(--tinte);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .blatt__titel p { margin: 3px 0 0; font: 500 16.5px/1.05 "Caveat Variable", "Bradley Hand", cursive; color: #5f5a53;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Papier-Schein hinter dem Titel: lesbar, auch wo ein Nachbarhaus darunter liegt */
+  .blatt__titel h1, .blatt__titel p { text-shadow: 0 0 2px var(--papier), 0 0 6px var(--papier), 0 0 10px var(--papier); }
+  .blatt.sauber .blatt__titel h1, .blatt.sauber .blatt__titel p { text-shadow: 0 0 2px var(--papier-sauber), 0 0 6px var(--papier-sauber), 0 0 10px var(--papier-sauber); }
+  .blatt.sauber .blatt__titel h1 { font: 650 17px/1.2 "Geist Variable", system-ui, sans-serif; color: #374151; }
+  .blatt.sauber .blatt__titel p { font: 400 12.5px/1.3 "Geist Variable", system-ui, sans-serif; color: var(--text-muted); }
+  /* Am schmalen Handy fällt „Bestandsplan ·“ in der Unterzeile weg */
+  @media (max-width: 400px) { .blatt.lage-hochkant .unterzeile__art { display: none; } }
+  .hinweis-karte {
+    flex-basis: 100%; display: flex; align-items: center; gap: 8px; max-width: 520px;
+    padding: 7px 6px 7px 14px; background: #fff; border-radius: var(--radius-sm); box-shadow: var(--shadow-soft);
+    font-size: 13.5px; line-height: 1.35;
+  }
+  .hinweis-karte span { flex: 1; }
+  .hinweis-karte button { flex: none; border: 0; background: transparent; color: var(--accent-strong); font-weight: 600; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+
+  /* Fuß: Umschalter Skizze/Sauber und „Legende“ */
+  .blatt__fuss {
+    position: absolute; left: calc(10px + var(--sl)); right: calc(10px + var(--sr)); bottom: calc(12px + var(--su));
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none;
+  }
+  .blatt__fuss > * { pointer-events: auto; }
+  .umschalter { display: inline-flex; padding: 3px; background: #fff; border-radius: 999px; box-shadow: var(--shadow-soft); }
+  .umschalter button {
+    height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent;
+    font-size: 14px; font-weight: 500; color: var(--text-muted); cursor: pointer;
+  }
+  .umschalter button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+  /* Nordpfeil und Maßstab – links über dem Fuß (gehören zum Blatt) */
+  .rand-info { position: absolute; left: calc(14px + var(--sl)); bottom: calc(12px + 44px + 10px + var(--su)); pointer-events: none; }
+  .rand-info svg { display: block; }
+  /* „Einpassen“ (erst nach dem Zoomen) – rechts über dem Fuß; + und − nur am Rechner */
+  .zoomknoepfe {
+    position: absolute; right: calc(10px + var(--sr)); bottom: calc(12px + 44px + 10px + var(--su));
+    display: flex; align-items: center; gap: 8px;
+  }
+  .zoomknoepfe .pille--rund { display: none; }
+
+  /* Karten unten: Legende und Steckbrief (am Handy über dem Fuß) */
+  .karte {
+    position: absolute; z-index: 3; left: calc(10px + var(--sl)); right: calc(10px + var(--sr)); bottom: calc(10px + var(--su));
+    max-height: 48%; overflow-y: auto; padding: 4px 4px 14px 16px;
+    background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-lift);
+  }
+  .karte__kopf { display: flex; align-items: flex-start; gap: 10px; }
+  .karte__kopf h2 { margin: 11px 0 0; font-size: 17px; font-weight: 600; }
+  .karte__zu {
+    flex: none; margin-left: auto; width: 44px; height: 44px; border: 0; background: transparent;
+    font-size: 26px; line-height: 1; color: var(--text-muted); cursor: pointer;
+  }
+  .steckbrief__symbol { flex: none; margin-top: 9px; }
+  #steckbrief-typ { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+  #steckbrief-angaben { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 8px 12px 0 0; font-size: 15px; line-height: 1.35; }
+  #steckbrief-angaben dt { color: var(--text-muted); }
+  #steckbrief-angaben dd { margin: 0; }
+  #steckbrief-angaben .ganz { grid-column: 1 / -1; color: var(--text-muted); font-size: 14px; }
+  .legende { list-style: none; margin: 4px 0 0; padding: 0 10px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+  .legende li { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14.5px; }
+  .legende svg { flex: none; }
+  .legende span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Am schmalen Handy: zwei Spalten mit kleineren Symbolen */
+  @media (max-width: 400px) {
+    .blatt.lage-hochkant .legende { gap: 2px 8px; padding-right: 4px; }
+    .blatt.lage-hochkant .legende li { font-size: 14px; gap: 6px; }
+    .blatt.lage-hochkant .legende svg { width: 34px; height: 24px; }
+  }
+
+  /* Leerer Garten */
+  .leer-karte {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, calc(100% - 48px));
+    padding: 18px 18px 16px; text-align: center; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-lift);
+  }
+  .leer-karte h2 { margin: 0 0 6px; font-size: 17px; }
+  .leer-karte p { margin: 0 0 14px; font-size: 14px; line-height: 1.4; color: var(--text-muted); }
+
+  /* kurze Meldung */
+  .toast {
+    position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: calc(12px + 44px + 64px + var(--su));
+    width: max-content; max-width: calc(100% - 40px); padding: 10px 16px; border-radius: 999px; text-align: center;
+    background: rgba(28, 31, 35, 0.88); color: #fff; font-size: 14px; pointer-events: none;
+  }
+
+  /* --- Handy quer: Bedienung an den Seiten, der Plan nutzt die ganze Höhe -- */
+  .blatt.lage-quer .blatt__kopf { right: auto; width: 176px; flex-direction: column; align-items: flex-start; }
+  .blatt.lage-quer .blatt__titel { flex: none; width: 100%; }
+  .blatt.lage-quer .blatt__titel h1 { font-size: 24px; }
+  .blatt.lage-quer .blatt__titel p { white-space: normal; }
+  .blatt.lage-quer .hinweis-karte { flex-direction: column; align-items: flex-start; padding: 8px 6px 2px 12px; }
+  .blatt.lage-quer .blatt__fuss { right: auto; }
+  .blatt.lage-quer .fuss__rechts { position: fixed; right: calc(10px + var(--sr)); bottom: calc(12px + var(--su)); }
+  .blatt.lage-quer .rand-info { left: auto; right: calc(12px + var(--sr)); top: calc(10px + var(--so)); bottom: auto; }
+  .blatt.lage-quer .karte--legende { left: auto; top: calc(8px + var(--so)); right: calc(8px + var(--sr)); bottom: calc(8px + var(--su)); width: 236px; max-height: none; }
+  .blatt.lage-quer .legende { grid-template-columns: 1fr; }
+  .blatt.lage-quer .karte--steckbrief { right: auto; width: 300px; max-height: calc(100% - 20px); }
+
+  /* --- Rechner (breit): Bedienung oben rechts, Legende als Spalte ------ */
+  .blatt.lage-breit .blatt__kopf { right: auto; max-width: calc(100% - 420px); }
+  .blatt.lage-breit .blatt__titel h1 { font-size: 34px; }
+  .blatt.lage-breit .blatt__titel p { font-size: 19px; }
+  .blatt.lage-breit.sauber .blatt__titel h1 { font-size: 20px; }
+  .blatt.lage-breit.sauber .blatt__titel p { font-size: 13px; }
+  .blatt.lage-breit .blatt__fuss { left: auto; right: calc(16px + var(--sr)); bottom: auto; top: calc(10px + var(--so)); }
+  .blatt.lage-breit .zoomknoepfe { right: 16px; bottom: 16px; }
+  .blatt.lage-breit .zoomknoepfe .pille--rund { display: inline-flex; }
+  .blatt.lage-breit .rand-info { left: 18px; bottom: 16px; }
+  .blatt.lage-breit .karte--legende { left: auto; right: 16px; top: 72px; bottom: auto; width: 272px; max-height: calc(100% - 156px); }
+  .blatt.lage-breit .legende { grid-template-columns: 1fr; gap: 0 12px; }
+  .blatt.lage-breit .legende li { min-height: 31px; }
+  .blatt.lage-breit .karte--steckbrief { right: auto; left: 16px; bottom: 92px; width: 330px; }
+  .blatt.lage-breit .toast { bottom: 84px; }
+</style>
+</head>
+<body>
+
+<!-- 1. Start mit „Meine Gärten“ (Nachbau; nur die Liste ist bedienbar) -->
+<main id="start" class="bildschirm start">
+  <div class="search" role="search">
+    <div class="search__box">
+      <svg class="search__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
+      <input class="search__input" type="text" placeholder="Adresse eingeben, um zu starten …" aria-label="Adresse suchen" readonly />
+    </div>
+    <p class="search__hint">Gib deine Adresse ein, um zu starten.</p>
+    <div class="gaerten">
+      <div class="gaerten__kopf">Meine Gärten</div>
+      <ul id="gaerten-liste" class="gaerten__liste"></ul>
+      <div class="gaerten__fuss"><button class="btn btn--ghost" type="button" data-ohne-funktion>Garten aus Datei laden</button></div>
+    </div>
+    <p class="vorschau-vermerk">Vorschau der Planansicht · alle Gärten erfunden · nichts wird gespeichert</p>
+  </div>
+</main>
+
+<!-- 2. Editor (vereinfachter Nachbau) -->
+<section id="editor" class="bildschirm editor" hidden aria-label="Editor (Nachbau)">
+  <svg id="ed-karte" class="ed-karte" aria-hidden="true"></svg>
+  <section class="bilanz" aria-label="Flächenbilanz">
+    <button class="bilanz__kopf" type="button" data-ohne-funktion>
+      <span class="bilanz__titel"><span id="ed-name" class="bilanz__name"></span><span id="ed-flaeche" class="bilanz__unterzeile"></span></span>
+      <svg class="bilanz__pfeil" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+  </section>
+  <div class="toolbar">
+    <div class="toolbar__verlauf">
+      <button class="rundknopf" type="button" aria-label="Rückgängig" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg></button>
+      <button class="rundknopf" type="button" aria-label="Wiederholen" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></svg></button>
+    </div>
+    <div id="ed-chips" class="toolbar__chips"></div>
+    <div class="toolbar__actions">
+      <button id="ed-auto" class="btn btn--primary" type="button" data-ohne-funktion hidden>Automatisch erfassen</button>
+      <button id="ed-plan" class="btn btn--ghost" type="button">Plan ansehen</button>
+      <button id="ed-schliessen" class="btn btn--ghost" type="button">Schließen</button>
+    </div>
+    <p class="toolbar__hint">Wähle oben ein Objekt zum Zeichnen – oder tippe ein vorhandenes an, um es zu bearbeiten.</p>
+  </div>
+</section>
+
+<!-- 3. Das Blatt: die Planansicht -->
+<section id="blatt" class="blatt" hidden aria-label="Planansicht">
+  <div id="blatt-flaeche" class="blatt__flaeche">
+    <svg id="plan" role="img" aria-label="Bestandsplan"></svg>
+  </div>
+
+  <header class="blatt__kopf">
+    <button id="blatt-zurueck" class="pille pille--zurueck" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 5 8 12 15 19"></polyline></svg>Zurück
+    </button>
+    <div class="blatt__titel">
+      <h1 id="blatt-name"></h1>
+      <p id="blatt-unterzeile"></p>
+    </div>
+    <div id="blatt-hinweis" class="hinweis-karte" hidden>
+      <span id="blatt-hinweis-text"></span>
+      <button id="blatt-hinweis-knopf" type="button">Prüfen</button>
+    </div>
+  </header>
+
+  <div id="rand-info" class="rand-info" aria-hidden="true"><svg id="rand-svg" width="150" height="46"></svg></div>
+
+  <div class="zoomknoepfe">
+    <button id="blatt-einpassen" class="pille" type="button" hidden>Einpassen</button>
+    <button id="zoom-raus" class="pille pille--rund" type="button" aria-label="Verkleinern" title="Verkleinern">−</button>
+    <button id="zoom-rein" class="pille pille--rund" type="button" aria-label="Vergrößern" title="Vergrößern">+</button>
+  </div>
+
+  <div class="blatt__fuss">
+    <div class="umschalter" role="group" aria-label="Darstellung">
+      <button type="button" data-stil="skizze" aria-pressed="true">Skizze</button>
+      <button type="button" data-stil="sauber" aria-pressed="false">Sauber</button>
+    </div>
+    <div class="fuss__rechts">
+      <button id="blatt-legende-knopf" class="pille" type="button" aria-expanded="false" aria-controls="blatt-legende">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="5" height="5" rx="1"></rect><line x1="12" y1="7.5" x2="20" y2="7.5"></line><circle cx="6.5" cy="16.5" r="2.5"></circle><line x1="12" y1="16.5" x2="20" y2="16.5"></line></svg>Legende
+      </button>
+    </div>
+  </div>
+
+  <section id="blatt-legende" class="karte karte--legende" hidden aria-label="Legende">
+    <div class="karte__kopf"><h2>Legende</h2><button id="legende-zu" class="karte__zu" type="button" aria-label="Legende schließen">×</button></div>
+    <ul id="legende-liste" class="legende"></ul>
+  </section>
+
+  <section id="steckbrief" class="karte karte--steckbrief" hidden aria-label="Steckbrief">
+    <div class="karte__kopf">
+      <svg id="steckbrief-symbol" class="steckbrief__symbol" aria-hidden="true"></svg>
+      <div><h2 id="steckbrief-titel"></h2><p id="steckbrief-typ"></p></div>
+      <button id="steckbrief-zu" class="karte__zu" type="button" aria-label="Steckbrief schließen">×</button>
+    </div>
+    <dl id="steckbrief-angaben"></dl>
+  </section>
+
+  <div id="blatt-leer" class="leer-karte" hidden>
+    <h2>Noch nichts eingezeichnet</h2>
+    <p>Im Editor holt „Automatisch erfassen“ die Gebäude aus dem Kataster – oder du zeichnest selbst.</p>
+    <button id="leer-knopf" class="btn btn--primary" type="button">Weiter planen</button>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</section>
+
+<script>/*ROUGH*/</script>
+<script>
+"use strict";
+// Die erfundenen Beispielgärten (Speicherformat 5) und was die App sonst
+// selbst rechnet (offener Rest, Bilanz) – erzeugt von werkzeuge/beispielgaerten.mjs
+const VORSCHAU_DATEN = /*DATEN*/null;
+</script>
+<script>
+/*ZEICHNEN*/
+/*BLATT*/
+</script>
+</body>
+</html>

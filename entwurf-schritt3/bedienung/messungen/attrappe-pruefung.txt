@@ -1,0 +1,183 @@
+Prüfung der Vorschau attrappe.html – 2026-12-24T09:07:23.596Z
+132 von 132 Prüfungen bestanden.
+
+OK     [iPhone SE] Start: Liste „Meine Gärten“ mit „Plan ansehen“ an jedem Garten
+OK     [iPhone SE] Plan ansehen (Liste) öffnet das Blatt
+OK     [iPhone SE] Adresse trägt #plan-… (Zurück-Taste schließt das Blatt)
+OK     [iPhone SE] Grundstück frei von Bedienelementen (eingepasst)
+OK     [iPhone SE] Unterzeile ganz zu sehen  -> Bestandsplan · 836 m² · 17 % noch offen
+OK     [iPhone SE] Tipp auf das Haus: Steckbrief mit Herkunft Kataster und amtlicher Art  -> Fläche110 m²Herkunftaus dem Kataster (Stand Okt. 2024)amtlichWohnhaus
+OK     [iPhone SE] Tipp auf den Nachbarbaum: Steckbrief „Nachbarbaum“, Höhenmodell, ragt herein  -> Kroneø 7,2 mHöheetwa 12 mHerkunftaus dem Höhenmodell (Stand Juni 2024)Steht beim Nachbarn – die Krone ragt herein.
+OK     [iPhone SE] Tipp auf die Hecke: Länge, Höhe und Breite  -> Länge21 mHöheetwa 2 mBreite0,9 mHerkunftaus dem Höhenmodell (Stand Juni 2024)
+OK     [iPhone SE] Tipp auf leeres Papier schließt den Steckbrief
+OK     [iPhone SE] Tipp auf den offenen Rest: Steckbrief „Noch offen“  -> Fläche141 m²Hier ist noch nichts eingezeichnet.
+OK     [iPhone SE] Umschalter: Sauber
+OK     [iPhone SE] Tipp auf das Gartenhaus: Herkunft Höhenmodell, Höhe  -> Fläche18 m²Höheetwa 2,5 mHerkunftaus dem Höhenmodell (Stand Juni 2024)
+OK     [iPhone SE] Legende: nur, was im Garten vorkommt (15 Typen + Nachbarhaus, Noch offen, Grundstück)  -> 18 Einträge
+OK     [iPhone SE] Legende: kein Name abgeschnitten
+OK     [iPhone SE] Zwei Finger auseinander: vergrößert (etwa 3-fach)  -> 8.9 -> 28.4 px/m
+OK     [iPhone SE] Nach dem Zoomen erscheint das Etikett, das vorher keinen Platz hatte (Gartenteich)  -> vorher 0, danach 1 (Etiketten im Bild: 4 -> 3)
+OK     [iPhone SE] „Einpassen“ erscheint nach dem Zoomen
+OK     [iPhone SE] Ein Finger verschiebt (60 | 80 px)  -> Δ 60 | 80 px
+OK     [iPhone SE] Weit wegschieben: Bildmitte bleibt über dem Grundstück
+OK     [iPhone SE] Zusammenziehen bis unter „eingepasst“: federt auf eingepasst zurück
+OK     [iPhone SE] Hineinzoomen ist begrenzt (höchstens 80 px je m bzw. 6-fach)  -> 80.0 px/m
+OK     [iPhone SE] „Einpassen“ zeigt wieder alles
+OK     [iPhone SE] „Zurück“ führt zur Liste
+OK     [iPhone SE] Editor: „Plan ansehen“ neben „Schließen“, kein „Automatisch erfassen“
+OK     [iPhone SE] „Plan ansehen“ und „Schließen“ in einer Zeile
+OK     [iPhone SE] Plan ansehen (Editor) öffnet das Blatt
+OK     [iPhone SE] Zurück-Taste des Browsers schließt das Blatt, der Editor ist wieder da
+OK     [iPhone SE] „Schließen“ im Editor führt zur Liste
+OK     [iPhone SE] g-beispiel: Grundstück frei von Bedienelementen
+OK     [iPhone SE] g-beispiel: Unterzeile ganz zu sehen  -> Bestandsplan · 836 m² · 17 % noch offen
+OK     [iPhone SE] g-leer: Grundstück frei von Bedienelementen
+OK     [iPhone SE] g-leer: Unterzeile ganz zu sehen  -> Bestandsplan · 540 m² · noch leer
+OK     [iPhone SE] Leerer Garten: Hinweis „Noch nichts eingezeichnet“ mit „Weiter planen“
+OK     [iPhone SE] … „Weiter planen“ öffnet den Editor (dort „Automatisch erfassen“, kein „Plan ansehen“)
+OK     [iPhone SE] g-gebaeude: Grundstück frei von Bedienelementen
+OK     [iPhone SE] g-gebaeude: Unterzeile ganz zu sehen  -> Bestandsplan · 650 m² · 78 % noch offen
+OK     [iPhone SE] Nur Gebäude: Unterzeile nennt „78 % noch offen“
+OK     [iPhone SE] g-gross: Grundstück frei von Bedienelementen
+OK     [iPhone SE] g-gross: Unterzeile ganz zu sehen  -> Bestandsplan · 8.094 m²
+OK     [iPhone SE] Baumname nicht auf einem Gebäude: Hoflinde eingepasst ohne, gezoomt mit Namen  -> eingepasst 0, gezoomt 1
+OK     [iPhone SE] g-schmal: Grundstück frei von Bedienelementen
+OK     [iPhone SE] g-schmal: Unterzeile ganz zu sehen  -> Bestandsplan · 204 m² · 6 % noch offen
+OK     [iPhone SE] g-vorschlaege: Grundstück frei von Bedienelementen
+OK     [iPhone SE] g-vorschlaege: Unterzeile ganz zu sehen  -> Bestandsplan · 720 m² · 37 % noch offen
+OK     [iPhone SE] Offene Vorschläge: Hinweis, nicht im Plan gezeichnet  -> 4 Vorschläge noch nicht geprüft – nicht im Plan. · gezeichnet: 5
+OK     [iPhone SE] Handy gedreht: Lage „quer“, neu eingepasst, nichts verdeckt
+OK     [iPhone SE] Zurückgedreht: wieder hochkant und eingepasst
+OK     [iPhone SE] Knöpfe auf dem Blatt mindestens 38 px (Umschalter 38, sonst 44)  -> Zurück 97×44; Skizze 75×38; Sauber 79×38; Legende 114×44
+OK     [iPhone SE] Jeder Knopf hat einen Namen
+OK     [iPhone SE] Keine Seitenfehler oder Warnungen
+OK     [iPhone SE] Keine Anfragen an fremde Server
+OK     [iPhone 13] Start: Liste „Meine Gärten“ mit „Plan ansehen“ an jedem Garten
+OK     [iPhone 13] Plan ansehen (Liste) öffnet das Blatt
+OK     [iPhone 13] Adresse trägt #plan-… (Zurück-Taste schließt das Blatt)
+OK     [iPhone 13] Grundstück frei von Bedienelementen (eingepasst)
+OK     [iPhone 13] Unterzeile ganz zu sehen  -> Bestandsplan · 836 m² · 17 % noch offen
+OK     [iPhone 13] Tipp auf das Haus: Steckbrief mit Herkunft Kataster und amtlicher Art  -> Fläche110 m²Herkunftaus dem Kataster (Stand Okt. 2024)amtlichWohnhaus
+OK     [iPhone 13] Tipp auf den Nachbarbaum: Steckbrief „Nachbarbaum“, Höhenmodell, ragt herein  -> Kroneø 7,2 mHöheetwa 12 mHerkunftaus dem Höhenmodell (Stand Juni 2024)Steht beim Nachbarn – die Krone ragt herein.
+OK     [iPhone 13] Tipp auf die Hecke: Länge, Höhe und Breite  -> Länge21 mHöheetwa 2 mBreite0,9 mHerkunftaus dem Höhenmodell (Stand Juni 2024)
+OK     [iPhone 13] Tipp auf leeres Papier schließt den Steckbrief
+OK     [iPhone 13] Tipp auf den offenen Rest: Steckbrief „Noch offen“  -> Fläche141 m²Hier ist noch nichts eingezeichnet.
+OK     [iPhone 13] Umschalter: Sauber
+OK     [iPhone 13] Legende: nur, was im Garten vorkommt (15 Typen + Nachbarhaus, Noch offen, Grundstück)  -> 18 Einträge
+OK     [iPhone 13] Legende: kein Name abgeschnitten
+OK     [iPhone 13] Zwei Finger auseinander: vergrößert (etwa 3-fach)  -> 11.4 -> 36.5 px/m
+OK     [iPhone 13] Nach dem Zoomen erscheint das Etikett, das vorher keinen Platz hatte (Gartenteich)  -> vorher 0, danach 1 (Etiketten im Bild: 5 -> 3)
+OK     [iPhone 13] „Einpassen“ erscheint nach dem Zoomen
+OK     [iPhone 13] Ein Finger verschiebt (60 | 80 px)  -> Δ 60 | 80 px
+OK     [iPhone 13] Weit wegschieben: Bildmitte bleibt über dem Grundstück
+OK     [iPhone 13] Zusammenziehen bis unter „eingepasst“: federt auf eingepasst zurück
+OK     [iPhone 13] Hineinzoomen ist begrenzt (höchstens 80 px je m bzw. 6-fach)  -> 80.0 px/m
+OK     [iPhone 13] „Einpassen“ zeigt wieder alles
+OK     [iPhone 13] „Zurück“ führt zur Liste
+OK     [iPhone 13] Editor: „Plan ansehen“ neben „Schließen“, kein „Automatisch erfassen“
+OK     [iPhone 13] „Plan ansehen“ und „Schließen“ in einer Zeile
+OK     [iPhone 13] Plan ansehen (Editor) öffnet das Blatt
+OK     [iPhone 13] Zurück-Taste des Browsers schließt das Blatt, der Editor ist wieder da
+OK     [iPhone 13] „Schließen“ im Editor führt zur Liste
+OK     [iPhone 13] g-beispiel: Grundstück frei von Bedienelementen
+OK     [iPhone 13] g-beispiel: Unterzeile ganz zu sehen  -> Bestandsplan · 836 m² · 17 % noch offen
+OK     [iPhone 13] g-leer: Grundstück frei von Bedienelementen
+OK     [iPhone 13] g-leer: Unterzeile ganz zu sehen  -> Bestandsplan · 540 m² · noch leer
+OK     [iPhone 13] Leerer Garten: Hinweis „Noch nichts eingezeichnet“ mit „Weiter planen“
+OK     [iPhone 13] … „Weiter planen“ öffnet den Editor (dort „Automatisch erfassen“, kein „Plan ansehen“)
+OK     [iPhone 13] g-gebaeude: Grundstück frei von Bedienelementen
+OK     [iPhone 13] g-gebaeude: Unterzeile ganz zu sehen  -> Bestandsplan · 650 m² · 78 % noch offen
+OK     [iPhone 13] Nur Gebäude: Unterzeile nennt „78 % noch offen“
+OK     [iPhone 13] g-gross: Grundstück frei von Bedienelementen
+OK     [iPhone 13] g-gross: Unterzeile ganz zu sehen  -> Bestandsplan · 8.094 m²
+OK     [iPhone 13] Baumname nicht auf einem Gebäude: Hoflinde eingepasst ohne, gezoomt mit Namen  -> eingepasst 0, gezoomt 1
+OK     [iPhone 13] g-schmal: Grundstück frei von Bedienelementen
+OK     [iPhone 13] g-schmal: Unterzeile ganz zu sehen  -> Bestandsplan · 204 m² · 6 % noch offen
+OK     [iPhone 13] g-vorschlaege: Grundstück frei von Bedienelementen
+OK     [iPhone 13] g-vorschlaege: Unterzeile ganz zu sehen  -> Bestandsplan · 720 m² · 37 % noch offen
+OK     [iPhone 13] Offene Vorschläge: Hinweis, nicht im Plan gezeichnet  -> 4 Vorschläge noch nicht geprüft – nicht im Plan. · gezeichnet: 5
+OK     [iPhone 13] Handy gedreht: Lage „quer“, neu eingepasst, nichts verdeckt
+OK     [iPhone 13] Zurückgedreht: wieder hochkant und eingepasst
+OK     [iPhone 13] Knöpfe auf dem Blatt mindestens 38 px (Umschalter 38, sonst 44)  -> Zurück 97×44; Skizze 75×38; Sauber 79×38; Legende 114×44
+OK     [iPhone 13] Jeder Knopf hat einen Namen
+OK     [iPhone 13] Keine Seitenfehler oder Warnungen
+OK     [iPhone 13] Keine Anfragen an fremde Server
+OK     [iPhone SE quer] g-beispiel: Grundstück frei von Bedienelementen
+OK     [iPhone SE quer] g-leer: Grundstück frei von Bedienelementen
+OK     [iPhone SE quer] g-gebaeude: Grundstück frei von Bedienelementen
+OK     [iPhone SE quer] g-gross: Grundstück frei von Bedienelementen
+OK     [iPhone SE quer] g-schmal: Grundstück frei von Bedienelementen
+OK     [iPhone SE quer] g-vorschlaege: Grundstück frei von Bedienelementen
+OK     [iPhone SE quer] Legende quer: Spalte rechts
+OK     [iPhone SE quer] Steckbrief quer (Apfelbaum, selbst eingezeichnet)
+OK     [iPhone SE quer] Keine Seitenfehler oder Warnungen
+OK     [iPhone SE quer] Keine Anfragen an fremde Server
+OK     [iPhone 13 quer] g-beispiel: Grundstück frei von Bedienelementen
+OK     [iPhone 13 quer] g-leer: Grundstück frei von Bedienelementen
+OK     [iPhone 13 quer] g-gebaeude: Grundstück frei von Bedienelementen
+OK     [iPhone 13 quer] g-gross: Grundstück frei von Bedienelementen
+OK     [iPhone 13 quer] g-schmal: Grundstück frei von Bedienelementen
+OK     [iPhone 13 quer] g-vorschlaege: Grundstück frei von Bedienelementen
+OK     [iPhone 13 quer] Legende quer: Spalte rechts
+OK     [iPhone 13 quer] Steckbrief quer (Apfelbaum, selbst eingezeichnet)
+OK     [iPhone 13 quer] Keine Seitenfehler oder Warnungen
+OK     [iPhone 13 quer] Keine Anfragen an fremde Server
+OK     [Desktop] Blatt am Rechner: Legende als Spalte offen, Plan daneben
+OK     [Desktop] Legende am Rechner ohne Rollen ganz zu sehen
+OK     [Desktop] Mausrad vergrößert, der Punkt unter der Maus bleibt stehen  -> 15.9 -> 22.7 px/m, Versatz 0.00 m
+OK     [Desktop] „−“ verkleinert bis eingepasst
+OK     [Desktop] Ziehen mit der Maus verschiebt
+OK     [Desktop] Steckbrief am Rechner (Gemüsebeet, 32 m², selbst eingezeichnet)
+OK     [Desktop] Esc schließt zuerst den Steckbrief
+OK     [Desktop] Esc schließt dann das Blatt (zurück zum Editor)
+OK     [Desktop] Keine Seitenfehler oder Warnungen
+OK     [Desktop] Keine Anfragen an fremde Server
+OK     [iPhone SE] Hinweis „Mit zwei Fingern vergrößern“ beim ersten Öffnen, danach nicht mehr
+
+Messwerte:
+  iPhone SE: Maßstab eingepasst (px je m), Beispielgarten: 8.9
+  iPhone SE: Etiketten eingepasst, Beispielgarten: 4
+  iPhone SE: Etiketten nach 3-fach Zoom, Beispielgarten: 3
+  iPhone SE: Maßstab eingepasst (px je m), g-beispiel: 8.9
+  iPhone SE: Maßstab eingepasst (px je m), g-leer: 11.3
+  iPhone SE: Maßstab eingepasst (px je m), g-gebaeude: 10.6
+  iPhone SE: Maßstab eingepasst (px je m), g-gross: 2
+  iPhone SE: großes Grundstück, Etiketten eingepasst → 6-fach (um den Hof): 1 → 3 (Maßstab 12.2 px/m)
+  iPhone SE: Maßstab eingepasst (px je m), g-schmal: 9.9
+  iPhone SE: Maßstab eingepasst (px je m), g-vorschlaege: 9.2
+  Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×1, g-beispiel, skizze: 49
+  Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×1, g-beispiel, sauber: 33
+  Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×1, g-gross, skizze: 54
+  Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×1, g-gross, sauber: 33
+  Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×4, g-beispiel, skizze: 165
+  Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×4, g-beispiel, sauber: 83
+  Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×4, g-gross, skizze: 183
+  Zeichnen bis zum Bild (Median ms), iPhone SE, CPU ×4, g-gross, sauber: 60
+  iPhone 13: Maßstab eingepasst (px je m), Beispielgarten: 11.4
+  iPhone 13: Etiketten eingepasst, Beispielgarten: 5
+  iPhone 13: Etiketten nach 3-fach Zoom, Beispielgarten: 3
+  iPhone 13: Maßstab eingepasst (px je m), g-beispiel: 11.4
+  iPhone 13: Maßstab eingepasst (px je m), g-leer: 14.5
+  iPhone 13: Maßstab eingepasst (px je m), g-gebaeude: 13.6
+  iPhone 13: Maßstab eingepasst (px je m), g-gross: 2.6
+  iPhone 13: großes Grundstück, Etiketten eingepasst → 6-fach (um den Hof): 2 → 3 (Maßstab 15.6 px/m)
+  iPhone 13: Maßstab eingepasst (px je m), g-schmal: 12.8
+  iPhone 13: Maßstab eingepasst (px je m), g-vorschlaege: 12.4
+  iPhone SE quer: Maßstab eingepasst (px je m), g-beispiel: 6.5
+  iPhone SE quer: Maßstab eingepasst (px je m), g-leer: 8.3
+  iPhone SE quer: Maßstab eingepasst (px je m), g-gebaeude: 7.6
+  iPhone SE quer: Maßstab eingepasst (px je m), g-gross: 1.4
+  iPhone SE quer: Maßstab eingepasst (px je m), g-schmal: 7.3
+  iPhone SE quer: Maßstab eingepasst (px je m), g-vorschlaege: 7
+  iPhone 13 quer: Maßstab eingepasst (px je m), g-beispiel: 7.1
+  iPhone 13 quer: Maßstab eingepasst (px je m), g-leer: 9
+  iPhone 13 quer: Maßstab eingepasst (px je m), g-gebaeude: 8.4
+  iPhone 13 quer: Maßstab eingepasst (px je m), g-gross: 2.9
+  iPhone 13 quer: Maßstab eingepasst (px je m), g-schmal: 7.9
+  iPhone 13 quer: Maßstab eingepasst (px je m), g-vorschlaege: 9
+  Zeichnen bis zum Bild (Median ms), Desktop, CPU ×1, g-gross, skizze: 304
+  Zeichnen bis zum Bild (Median ms), Desktop, CPU ×1, g-gross, sauber: 34
+  Zeichnen bis zum Bild (Median ms), Desktop, CPU ×4, g-gross, skizze: 328
+  Zeichnen bis zum Bild (Median ms), Desktop, CPU ×4, g-gross, sauber: 81
+
+Bildschirmfotos (bilder/): se-01-meine-gaerten.png, se-03-blatt-skizze.png, se-05-steckbrief-haus.png, se-04-blatt-sauber.png, se-06-steckbrief-sauber.png, se-07-legende-sauber.png, se-08-gezoomt.png, se-02-editor.png, se-09-leer.png, se-10-nur-gebaeude.png, se-11-gross.png, se-12-gross-gezoomt.png, se-13-schmal.png, se-14-vorschlaege.png, i13-03-blatt-skizze.png, i13-02-steckbrief-nachbarbaum.png, i13-07-legende-sauber.png, i13-02-editor.png, i13-01-blatt-skizze.png, se-15-quer.png, se-16-quer-legende.png, i13-15-quer.png, i13-16-quer-legende.png, i13-17-quer-steckbrief.png, desktop-00-meine-gaerten.png, desktop-03-editor.png, desktop-01-blatt.png, desktop-02-sauber-steckbrief.png, desktop-04-gross.png, se-17-zoomhinweis.png

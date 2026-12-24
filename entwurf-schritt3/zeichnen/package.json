@@ -1,0 +1,13 @@
+{
+  "name": "entwurf-planblatt",
+  "private": true,
+  "description": "Entwurf Schritt 3 – Planblatt (Zeichnen). Nicht Teil der App.",
+  "type": "module",
+  "scripts": {
+    "test": "node planblatt.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/caveat": "5.3.1",
+    "roughjs": "4.6.6"
+  }
+}
