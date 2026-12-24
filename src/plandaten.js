@@ -39,9 +39,9 @@
 // =========================================================================
 
 import polygonClipping from "polygon-clipping";
-import proj4 from "proj4";
-// Messen wie im Editor (in UTM-Metern, wie das Kataster).
-import { linienLaenge, nachLngLat, objektFlaeche, teilstuecke } from "./messen.js";
+// Messen wie im Editor (in UTM-Metern, wie das Kataster) – auch die
+// Umrechnung eines Punkts nach UTM (nachUtm) ist dieselbe wie dort.
+import { linienLaenge, nachLngLat, nachUtm, objektFlaeche, teilstuecke } from "./messen.js";
 // Rest-Rasen, noch offener Rest und Flächenbilanz wie im Editor.
 import {
   abweichendeAmtlicheFlaeche,
@@ -138,34 +138,6 @@ function tiefGefroren(wert) {
   }
   return wert;
 }
-
-// -------------------------------------------------------------------------
-// VORLÄUFIG (bis zum Einbau, Stufe E2) ------------------------------------
-// Punkt [Länge, Breite] -> [Ostwert, Nordwert] in Metern (UTM32,
-// EPSG:25832): eine genaue Kopie von nachUtm aus messen.js. Dort ist die
-// Funktion noch nicht nach außen sichtbar, und messen.js wird jetzt nicht
-// geändert (tests/vorschlaege.test.mjs prüft genau, welche Funktionen
-// messen.js anbietet). Beim Einbau bekommt messen.js „export function
-// nachUtm“; dieser Block fällt dann weg, und oben steht
-//   import { nachUtm } from "./messen.js";
-// (tests/plandaten.test.mjs prüft bis dahin, dass die Kopie Zeichen für
-// Zeichen dieselbe Rechnung ist.)
-proj4.defs(
-  "EPSG:25832",
-  "+proj=utm +zone=32 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs",
-);
-const umrechner = proj4("EPSG:4326", "EPSG:25832");
-
-function nachUtm(p) {
-  const [e, n] = umrechner.forward([p[0], p[1]]);
-  if (Number.isFinite(e) && Number.isFinite(n)) return [e, n];
-  // Sehr weit weg von NRW (so etwas kann nur aus einer von Hand bearbeiteten
-  // Datei kommen) liefert UTM32 keine brauchbaren Zahlen mehr. Dann genügt
-  // die einfache Umrechnung „Grad mal fester Faktor“ – Hauptsache, es kommt
-  // immer eine Zahl heraus und nichts stürzt ab.
-  return [p[0] * 111320 * Math.cos((p[1] * Math.PI) / 180), p[1] * 111320];
-}
-// Ende VORLÄUFIG ----------------------------------------------------------
 
 // =========================================================================
 // 1. Typen: Name und Rang – aus typen.js, sonst aus STANDARD.ersatzTypen

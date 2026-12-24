@@ -27,8 +27,10 @@ proj4.defs(
 // Ziehen wird sehr oft gemessen).
 const umrechner = proj4("EPSG:4326", "EPSG:25832");
 
-// Punkt [lng,lat] -> [ostwert, nordwert] in Metern (UTM32).
-function nachUtm(p) {
+// Punkt [lng,lat] -> [ostwert, nordwert] in Metern (UTM32). Auch die
+// Planansicht rechnet damit (plandaten.js) – so liegt jeder Punkt auf dem
+// Blatt genau dort, wo das Messen ihn sieht.
+export function nachUtm(p) {
   const [e, n] = umrechner.forward([p[0], p[1]]);
   if (Number.isFinite(e) && Number.isFinite(n)) return [e, n];
   // Sehr weit weg von NRW (so etwas kann nur aus einer von Hand bearbeiteten

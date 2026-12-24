@@ -114,7 +114,7 @@ const bis = (von, n) => Array.from({ length: n - von + 1 }, (_, i) => von + i);
   const a = M.nachLngLat(utm(0, 0)), b = M.nachLngLat(utm(10, 0)), c = M.nachLngLat(utm(0, 8));
   pruefe("… hin und zurück: 10 m nach Osten und 8 m nach Norden sind wieder auf den Millimeter 10 m und 8 m", etwa(M.abstandMeter(a, b), 10, 0.001) && etwa(M.abstandMeter(a, c), 8, 0.001), `${M.abstandMeter(a, b).toFixed(4)} m, ${M.abstandMeter(a, c).toFixed(4)} m`);
   const vorher = ["abstandMeter", "kreisRing", "linienLaenge", "linienMitte", "meterJeGrad", "objektFlaeche", "polygonFlaeche", "radiusPunkt", "ringFlaeche", "ringMitte", "teilstuecke"];
-  pruefe("… dazugekommen, sonst nichts: messen.js bietet dieselben Funktionen wie bisher und nachLngLat", gleich(Object.keys(M).sort(), [...vorher, "nachLngLat"].sort()), Object.keys(M).sort().join(", "));
+  pruefe("… dazugekommen, sonst nichts: messen.js bietet dieselben Funktionen wie bisher, nachLngLat und nachUtm (für die Planansicht, Schritt 3)", gleich(Object.keys(M).sort(), [...vorher, "nachLngLat", "nachUtm"].sort()), Object.keys(M).sort().join(", "));
 }
 
 // -------------------------------------------------------------------------

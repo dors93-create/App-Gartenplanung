@@ -319,13 +319,19 @@ abschnitt("P10 Norden oben");
   pruefe("gedrehtes L-Haus: Fläche 108 m² und Umfang 48 m wie gezeichnet (± 0,01)", etwa(haus.flaeche, 108, 0.01) && etwa(formQm(haus.form), 108, 0.01) && etwa(umfang(haus.form[0][0]), sollUmfang, 0.01) && etwa(sollUmfang, 48, 1e-9), `${z(haus.flaeche)} m², ${z(umfang(haus.form[0][0]))} m`);
   const ecke = pd.blattPunkt(p, g.objekte[0].coords[0]); // die erste Ecke des L-Hauses
   pruefe("… blattPunkt rechnet einen Punkt genau so um wie planAusGarten (die Ecke des Hauses liegt auf dem Nanometer gleich)", haus.form[0][0].some((q) => Math.hypot(q[0] - ecke[0], q[1] - ecke[1]) < 1e-9));
-  // Die Umrechnung ist bis zum Einbau eine Kopie von nachUtm aus messen.js
-  // (VORLÄUFIG): Zeichen für Zeichen dieselbe Rechnung?
-  const ohneKommentare = (t) => t.replace(/\/\/[^\n]*/g, "").replace(/\s+/g, "");
-  const funktion = (datei) => (readFileSync(new URL(datei, import.meta.url), "utf8").match(/function nachUtm\(p\) \{[\s\S]*?\n\}/) || [""])[0];
-  const kopie = funktion("../src/plandaten.js"), original = funktion("../src/messen.js");
-  const markiert = /VORLÄUFIG[\s\S]*function nachUtm[\s\S]*Ende VORLÄUFIG/.test(readFileSync(new URL("../src/plandaten.js", import.meta.url), "utf8"));
-  pruefe("nachUtm in plandaten.js: als VORLÄUFIG markiert und dieselbe Rechnung wie in messen.js (bis E2)", kopie !== "" && original !== "" && ohneKommentare(kopie) === ohneKommentare(original) && markiert);
+  // Die Umrechnung nach UTM kommt seit dem Einbau (Stufe E2) aus messen.js:
+  // plandaten.js importiert nachUtm und hat keine eigene Kopie mehr (bis
+  // dahin stand dort eine als VORLÄUFIG markierte Kopie).
+  const plandatenText = readFileSync(new URL("../src/plandaten.js", import.meta.url), "utf8");
+  const importiert = /^import \{[^}]*\bnachUtm\b[^}]*\} from "\.\/messen\.js";/m.test(plandatenText);
+  const eigeneKopie = /function nachUtm\s*\(|VORLÄUFIG|from "proj4"|proj4\(/.test(plandatenText);
+  pruefe("nachUtm kommt aus messen.js (seit E2): plandaten.js importiert es und hat keine eigene Kopie (auch kein eigenes proj4) mehr", typeof messen.nachUtm === "function" && importiert && !eigeneKopie, `importiert: ${importiert}, eigene Kopie: ${eigeneKopie}`);
+  // … und rechnet damit: Die Ecke des Hauses liegt auf dem Blatt genau dort,
+  // wo messen.js sie im Messnetz sieht (gedreht um den Nordwinkel um die Mitte).
+  const [ost, nord] = messen.nachUtm(g.objekte[0].coords[0]);
+  const dx = ost - p.ursprung[0], dy = nord - p.ursprung[1], w = (p.nordWinkel * Math.PI) / 180;
+  const soll = [dx * Math.cos(w) - dy * Math.sin(w), dx * Math.sin(w) + dy * Math.cos(w)];
+  pruefe("… und rechnet damit: blattPunkt = messen.nachUtm, um die Mitte gedreht (auf den Nanometer)", Math.hypot(ecke[0] - soll[0], ecke[1] - soll[1]) < 1e-9, `${z(ecke[0], 6)} / ${z(ecke[1], 6)} gegen ${z(soll[0], 6)} / ${z(soll[1], 6)}`);
 }
 
 // =========================================================================
