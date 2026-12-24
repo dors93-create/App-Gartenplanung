@@ -170,3 +170,16 @@ Die ursprünglichen Funde:
   werkstatt-hol/auspacken.py auspacken – eigener Garten nur nach eigener-garten/ (chmod 700).
   Nach C11/C12 die Seite wieder entfernen. Achtung: Schritt 2 muss danach auf den neuen
   Live-Stand gesetzt werden (kein schneller Vorlauf mehr).
+
+## Stand 24.12., abends
+- Schritt 2: Prüfung fertig (29 Funde, 2 widerlegt), Behebung 2ff8ef5 auf
+  claude/wip-schritt2; npm test 1198 grün; voller Browser-Lauf im Nachbau
+  läuft vor dem Veröffentlichen. Bewusst geändert (der Nutzerin sagen): ein
+  kleiner eigener Baum unter einer Nachbarkrone lässt den Nachbarbaum-
+  Vorschlag stehen (nur ein Baum über dem Stamm macht ihn überflüssig).
+- Hol-Seite für Luftbilder: live seit 967ae44 (public/luftbild-holen.html,
+  Texte in Du-Form). Nach der Abstimmung (C11) wieder entfernen.
+- Schritt 3: D1–D7 fertig und geprüft (cf2a3b9 auf claude/wip-schritt3);
+  Vorschau als privates Artefakt „Grünriss – Planansicht zum Testen“
+  (2d41df42-…). Frage F4 (Vorschau auf der Live-Adresse für die
+  Zurück-Wischgeste) gestellt.
