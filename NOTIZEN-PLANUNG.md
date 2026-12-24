@@ -189,3 +189,23 @@ Die ursprünglichen Funde:
   Noch offen aus der Prüfung: Kataster COUNT=500 (bei der Probe am echten
   Dienst nachholen), Hecken-Etikett am Rand, Teillücken im Höhenbild,
   iPhone SE quer.
+
+## Rückmeldung der Nutzerin (24.12., abends)
+- Schritt 2 live getestet: „klappt sehr gut und ist nutzerfreundlich“; sie hat
+  ihren Garten vollständig eingegeben.
+- Hol-Seite: öffentliche Orte erfolgreich geholt (23/23 Anfragen 200, CORS ja,
+  Bildpunkte am iPhone gleich, Farb-/Infrarotbild decken sich bitgenau).
+  Flugdaten: Coesfeld 07.04.2026, Roxel 27.02.2026 (Winter: „kaum-gruen“,
+  feste Schwelle, befestigt 0 – Abstimmung C11!). Rechenzeit am iPhone:
+  193 ms (199 k Bildpunkte) bzw. 356 ms (384 k), Zauberstab 7–13 ms.
+  Bereinigte Daten (Lagebezeichnungen geleert): werkstatt-hol/eingang-1/
+  oeffentlich-bereinigt/ (nur Scratchpad; für tests/daten/luftbild/ in ist4).
+- Häkchen „Auch meinen Garten holen“ ging nicht: vermutlich Seite in Safari,
+  Gärten in der Ansicht der Claude-App. Behebung läuft (Hinweis „auf demselben
+  Weg öffnen“ + „Garten aus Datei wählen“) – Workflow wf_235e119a-288.
+- Vorschau Planansicht: „beim Zoomen und Bewegen extrem verruckelt“, Antippen
+  mit leichtem Verzug. Ursache vermutlich SVG-Filter (feTurbulence/
+  feDisplacementMap, mix-blend-mode) + Nachzeichnen im Zug. Behebung läuft
+  (gleicher Workflow). Danach muss die Änderung in den Einbau (ist3e).
+- F4: ja – Vorschau darf vorübergehend auf die Live-Adresse (nach der
+  Behebung des Ruckelns).
