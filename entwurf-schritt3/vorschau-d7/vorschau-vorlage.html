@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<title>Grünriss – Planansicht zum Testen</title>
+<meta name="claude:search" content="Testseite für die Planansicht eines Gartenplaners: Erfundene Gärten erscheinen als Bestandsplan auf Papier, wahlweise als Buntstift-Skizze oder sauber und flächig, mit Legende, Maßstab und Nordpfeil. Man öffnet einen Plan, vergrößert ihn mit zwei Fingern, verschiebt ihn und tippt Häuser, Beete und Bäume an, um ihren Steckbrief zu sehen. Eine kurze Prüfliste sagt, worauf man am Handy achten soll – ähnlich einer klickbaren Vorschau oder einem Lageplan." />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<!--
+  =========================================================================
+  Grünriss – Vorschau der Planansicht fürs iPhone (Schritt 3, Stufe D7)
+  -------------------------------------------------------------------------
+  EINE Datei ohne fremde Server: Die echten Bausteine der Planansicht,
+  rough.js (MIT) und die Schriften Caveat und Geist (OFL 1.1) stecken darin;
+  die vollen Lizenztexte stehen am Ende der Seite. Alle Gärten sind
+  erfunden. Gespeichert wird nichts.
+
+  NICHT VON HAND ÄNDERN – erzeugt mit
+    node entwurf-schritt3/vorschau-d7/vorschau-erzeugen.mjs
+  aus vorschau-vorlage.html (diese Seite) und vorschau-seite.js (ihr
+  Skript), gebündelt mit den Bausteinen aus src/.
+  =========================================================================
+-->
+<style>
+/*VORSCHAU_CSS*/
+</style>
+<style>
+  /* =======================================================================
+     Nur für diese Seite: die Liste wie „Meine Gärten“, darüber die
+     Prüfliste, darunter Messwerte, Bilder und Lizenzen. Die Seite rollt;
+     das Blatt (der <dialog>) gestaltet planansicht.css.
+     ======================================================================= */
+  :root {
+    color-scheme: light; /* wie die App: immer hell */
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  .seite {
+    width: min(600px, 100%);
+    margin: 0 auto;
+    /* Ränder neben Notch und Home-Leiste (viewport-fit=cover) */
+    padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(32px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .seite__titel {
+    margin: 4px 4px 2px;
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .seite__vermerk {
+    margin: 0 4px 12px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+  .seite a {
+    color: var(--accent-strong);
+  }
+  .karte {
+    margin: 12px 0;
+    padding: 14px 16px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+  }
+  .karte h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .karte p {
+    margin: 6px 0;
+    font-size: 14.5px;
+    line-height: 1.45;
+  }
+  /* Die Prüfliste „So testest du“ */
+  .pruefliste ol {
+    margin: 8px 0;
+    padding-left: 24px;
+    font-size: 14.5px;
+    line-height: 1.45;
+  }
+  .pruefliste li + li {
+    margin-top: 5px;
+  }
+  .pruefliste b {
+    font-weight: 600;
+  }
+  .pruefliste .leise {
+    color: var(--text-muted);
+    font-size: 13.5px;
+  }
+  /* Meldung unter der Prüfliste (wie der Hinweis unter der Suchleiste) */
+  .seite__meldung {
+    margin: 10px 0;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    box-shadow: var(--shadow-soft);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .seite__meldung.is-error {
+    color: #b91c1c;
+  }
+  /* Die ganze Liste ist zu sehen (die Seite rollt, nicht die Liste) */
+  .seite .gaerten__liste {
+    max-height: none;
+  }
+  /* Wie es der Bauplan für die App vorsieht (W14): Knopftexte brechen nie
+     mitten im Wort um, eine Aktion rückt lieber in eine zweite Reihe */
+  .seite .garten__aktionen {
+    flex-wrap: wrap;
+  }
+  .garten__aktion--plan {
+    color: var(--text);
+    font-weight: 500;
+  }
+  /* Gemessen auf diesem Gerät */
+  .messwerte ul {
+    margin: 6px 0;
+    padding-left: 18px;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .messwerte .leise {
+    color: var(--text-muted);
+    font-size: 13.5px;
+  }
+  /* Aufklappbare Karten (Bilder, Lizenzen): rechts ein Pfeil, der beim
+     Aufklappen nach unten zeigt */
+  details.karte > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  details.karte > summary::-webkit-details-marker {
+    display: none;
+  }
+  details.karte > summary::after {
+    content: "›";
+    margin-left: auto;
+    font-size: 22px;
+    line-height: 1;
+    color: var(--text-muted);
+    transition: transform 0.15s ease;
+  }
+  details.karte[open] > summary::after {
+    transform: rotate(90deg);
+  }
+  details.karte[open] > summary {
+    margin-bottom: 6px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    details.karte > summary::after {
+      transition: none;
+    }
+  }
+  .bilder__reihe {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    gap: 14px;
+    margin-top: 10px;
+  }
+  .bilder__reihe figure {
+    margin: 0;
+  }
+  .bilder__reihe img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-soft);
+  }
+  .bilder__reihe figcaption {
+    margin-top: 6px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+  }
+  .lizenzen h3 {
+    margin: 18px 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .lizenzen pre {
+    margin: 0;
+    padding: 10px 12px;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    font: 13px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .seite__stand {
+    margin: 18px 4px 0;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<body>
+  <main class="seite">
+    <h1 class="seite__titel">Planansicht zum Testen</h1>
+    <p class="seite__vermerk">Grünriss · alle Gärten erfunden · nichts wird gespeichert · <a href="#lizenzen">Lizenzen</a></p>
+
+    <section class="karte pruefliste" aria-labelledby="pruefliste-titel">
+      <h2 id="pruefliste-titel">So testest du</h2>
+      <p>Am iPhone, hochkant und quer: unten bei „Probeweg 5“ auf <b>Plan ansehen</b> tippen.</p>
+      <ol>
+        <li><b>Öffnen:</b> Der Plan ist nach höchstens etwa 2 Sekunden da – auch bei den Testgärten.</li>
+        <li><b>Vergrößern</b> mit zwei Fingern: Das Bild folgt flüssig und ist nach dem Loslassen in etwa einer halben Sekunde scharf.</li>
+        <li><b>Antippen:</b> Die Schrift ist gut lesbar. Ein Tipp auf Haus, Beet oder Baum zeigt sofort den Steckbrief.</li>
+        <li><b>Schließen</b> mit „‹ Zurück“: Danach ist diese Seite nicht vergrößert.</li>
+        <li><b>Verschieben:</b> Vergrößert mit einem Finger ziehen – kein leerer Rand, das Bild folgt flüssig.</li>
+        <li><b>Nichts sonst zoomt:</b> Zwei Finger oder Doppeltipp auf Kopf, Leiste unten, Knöpfen und Karten vergrößern die Seite nicht.</li>
+        <li><b>Farben:</b> In „Sauber“ und in der „Legende“ sind alle Arten zu unterscheiden (<a href="#farben">Bilder unten</a>).</li>
+        <li><b>Ganz zu lesen:</b> Bei „Probeweg 13“ stehen Name und Zeile darunter vollständig da.</li>
+      </ol>
+      <p class="leise">Was auffällt, einfach mit der Nummer zurückschreiben, etwa „5: ruckelt“. Die Zurück-Wischgeste geht in dieser Vorschau nicht – bitte „‹ Zurück“ nehmen.</p>
+    </section>
+
+    <p id="seite-meldung" class="seite__meldung" role="status" hidden></p>
+
+    <div class="gaerten">
+      <div class="gaerten__kopf">Meine Gärten (erfunden)</div>
+      <ul id="liste" class="gaerten__liste"></ul>
+    </div>
+
+    <section id="messwerte" class="karte messwerte" aria-labelledby="messwerte-titel" hidden>
+      <h2 id="messwerte-titel">Gemessen auf diesem Gerät</h2>
+      <p id="messwerte-geraet" class="leise"></p>
+      <ul id="messwerte-liste"></ul>
+      <p class="leise">Wenn du magst, schick ein Bildschirmfoto davon mit. Die Zahlen bleiben auf diesem Gerät – gespeichert oder gesendet wird nichts.</p>
+    </section>
+
+    <details id="farben" class="karte bilder">
+      <summary>Bilder zu Punkt 7: die Legende mit Farbsehschwäche</summary>
+      <p>Garten „Probeweg 5“ in „Sauber“ mit offener Legende, so groß wie auf einem iPhone 13. Die Farbsehschwäche ist am Rechner nachgestellt. Lassen sich die Arten auch hier auseinanderhalten – an der Farbe oder am Muster?</p>
+<!--VORSCHAU_BILDER-->
+    </details>
+
+    <details id="lizenzen" class="karte lizenzen">
+      <summary>Lizenzen der eingebauten Bausteine</summary>
+      <p>In dieser Datei stecken die Zeichen-Bibliothek rough.js mit ihren vier Bausteinen, die Schriften Caveat und Geist und weitere freie Pakete. Ihre Lizenzen verlangen, dass ihr Text mitgegeben wird – hier vollständig.</p>
+<!--VORSCHAU_LIZENZEN-->
+    </details>
+
+    <p class="seite__stand"><!--VORSCHAU_STAND--></p>
+  </main>
+
+  <!-- Planansicht (Schritt 3): genau so leer, wie der Dialog in index.html
+       stehen soll (Bauplan 4.7). Den Inhalt baut planansicht.js. -->
+  <dialog id="plan" class="planblatt" hidden aria-label="Planansicht"></dialog>
+
+  <script>
+/*VORSCHAU_JS*/
+  </script>
+</body>
+</html>
