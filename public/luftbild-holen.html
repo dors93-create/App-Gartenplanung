@@ -164,7 +164,7 @@
 
   <section class="karte">
     <p>Damit Claude die neue Erkennung von Rasen und Wegen an echten Luftbildern prüfen kann: Diese Seite holt Luftbilder von zwei öffentlichen Orten – einem Wohnblock in Coesfeld und dem Ortskern von Münster-Roxel – beim Kartendienst des Landes NRW und packt sie in eine Datei.</p>
-    <p class="klein">Es wird nichts hochgeladen. Die Seite fragt nur beim Land NRW an. Die Datei verlässt Ihr iPhone erst, wenn Sie sie selbst im Chat anhängen.</p>
+    <p class="klein">Es wird nichts hochgeladen. Die Seite fragt nur beim Land NRW an. Die Datei verlässt dein iPhone erst, wenn du sie selbst im Chat anhängst.</p>
   </section>
 
   <noscript><p class="karte">Diese Seite braucht JavaScript.</p></noscript>
@@ -172,8 +172,8 @@
   <div id="bereit" hidden>
     <section class="karte" id="garten-bereich">
       <label class="haekchen"><input type="checkbox" id="mit-garten"> <span>Auch meinen Garten holen</span></label>
-      <p class="klein">Freiwillig – bitte vor „Bilder holen“ entscheiden. Dann gibt es eine zweite, getrennte Datei: mit den Luftbildern rund um Ihr Grundstück, seinem Umriss und den eingezeichneten Objekten (nur Typ und Form). Nicht darin: der Name des Gartens, die Adresse, die Flurstücksnummern und die Namen der Objekte.</p>
-      <p class="klein" id="garten-leer" hidden>In diesem Browserfenster ist kein Garten aus „Meine Gärten“ zu finden. Ihre Gärten sind dadurch nicht weg – sie liegen nur dort, wo Sie den Gartenplaner benutzen (Safari, ein privater Tab, eine Ansicht aus einer App heraus und ein Symbol auf dem Home-Bildschirm haben je einen eigenen Speicher). Wer den Garten mitschicken möchte und den Gartenplaner in Safari benutzt: diese Seite bitte direkt in Safari öffnen – nicht aus der Claude-App heraus und nicht in einem privaten Tab. Sonst werden nur die öffentlichen Orte geholt.</p>
+      <p class="klein">Freiwillig – bitte vor „Bilder holen“ entscheiden. Dann gibt es eine zweite, getrennte Datei: mit den Luftbildern rund um dein Grundstück, seinem Umriss und den eingezeichneten Objekten (nur Typ und Form). Nicht darin: der Name des Gartens, die Adresse, die Flurstücksnummern und die Namen der Objekte.</p>
+      <p class="klein" id="garten-leer" hidden>In diesem Browserfenster ist kein Garten aus „Meine Gärten“ zu finden. Deine Gärten sind dadurch nicht weg – sie liegen nur dort, wo du den Gartenplaner benutzt (Safari, ein privater Tab, eine Ansicht aus einer App heraus und ein Symbol auf dem Home-Bildschirm haben je einen eigenen Speicher). Wenn du den Garten mitschicken möchtest und den Gartenplaner in Safari benutzt: diese Seite bitte direkt in Safari öffnen – nicht aus der Claude-App heraus und nicht in einem privaten Tab. Sonst werden nur die öffentlichen Orte geholt.</p>
       <div id="garten-auswahl" hidden></div>
       <p class="hinweis" id="garten-hinweis" hidden></p>
       <p class="hinweis" id="garten-gesperrt" hidden></p>
@@ -233,8 +233,8 @@ window.HOL_SEITE_STAND = {
   "src/zauberstab.js": "73aa8c65ddcb35eb56dd614a61372a0a01811bc4efb45236c713ed8f2d6e7460"
  },
  "bausteineSha256": "3a8dad18816c1bab2cb796fe08502b98aec9ecbd629e95adcb88945904cd3983",
- "seitenlogikSha256": "8831aaa95b6a12d0667a026da64763ac9c3705b0843e88546335f127cf61ae19",
- "erzeugt": "2026-12-24T18:57:37.271Z",
+ "seitenlogikSha256": "c7255b21f41e39ec67932e97def7aab9c255f93860cd64867856b79f5f3ad689",
+ "erzeugt": "2026-12-24T19:11:20.424Z",
  "esbuild": "0.21.5"
 };
 </script>
@@ -16569,7 +16569,7 @@ var Bausteine = (() => {
     const satz = $("garten-gesperrt");
     if (gartenOrt) {
       $("garten-hinweis").hidden = true;
-      satz.textContent = "Ihr Garten ist dabei – unten gibt es dafür eine zweite, eigene Datei.";
+      satz.textContent = "Dein Garten ist dabei – unten gibt es dafür eine zweite, eigene Datei.";
     } else if (!$("mit-garten").checked) {
       satz.textContent = "Garten nachträglich dazunehmen: die Seite neu laden (in der Adresszeile auf ↻ tippen), das Häkchen setzen und „Bilder holen“ tippen – dann wird alles noch einmal geholt.";
     } else {
@@ -16603,20 +16603,20 @@ var Bausteine = (() => {
         // Gar nichts kam an – meist ist das iPhone gerade nicht verbunden
         // (Flugmodus, kein Netz). Gesichert werden kann trotzdem: Die Datei
         // zeigt Claude dann, woran es lag.
-        text = "Es kam nichts an. Ist das iPhone mit dem Internet verbunden? Bitte die Verbindung prüfen – am besten ins WLAN gehen – und dann „Nochmal versuchen“ tippen. Die Datei enthielte jetzt nur die Fehlermeldungen: Sichern Sie sie erst, wenn es auch dann nicht klappt – Claude sieht darin, woran es lag.";
+        text = "Es kam nichts an. Ist das iPhone mit dem Internet verbunden? Bitte die Verbindung prüfen – am besten ins WLAN gehen – und dann „Nochmal versuchen“ tippen. Die Datei enthielte jetzt nur die Fehlermeldungen: Sichere sie erst, wenn es auch dann nicht klappt – Claude sieht darin, woran es lag.";
       } else {
         text = `Fertig – ${fehlend.length === 1 ? "ein Teil fehlt" : fehlend.length + " Teile fehlen"} (in der Liste unten mit ✗). „Nochmal versuchen“ holt nur das Fehlende.`;
         if (fehlend.some((e) => e.art === "verbindung")) {
           text += " Bei manchen Teilen kam keine Antwort – vielleicht war die Verbindung zu langsam oder kurz weg. Am besten im WLAN „Nochmal versuchen“ tippen; dann wartet die Seite länger.";
         }
-        text += " Sie können die Datei auch so sichern – was ankam, ist darin.";
+        text += " Du kannst die Datei auch so sichern – was ankam, ist darin.";
       }
       $("nochmal").hidden = false;
       $("nochmal").disabled = false;
     }
     $("ergebnis-text").textContent = text;
     const gf = $("garten-fehlt");
-    gf.textContent = gartenFehltGrund ? "Ihr Garten ist nicht dabei: " + gartenFehltGrund : "";
+    gf.textContent = gartenFehltGrund ? "Dein Garten ist nicht dabei: " + gartenFehltGrund : "";
     gf.hidden = !gartenFehltGrund;
     // Neue Dateien (mit mehr Inhalt als nach der Runde davor): Was vorher
     // gesichert war, zählt nicht mehr.
@@ -16690,7 +16690,7 @@ var Bausteine = (() => {
       () => melde("Gesichert. " + naechsterSchritt(welche)),
       (fehler) => {
         if (fehler && fehler.name === "AbortError") {
-          melde("Abgebrochen – nichts passiert. Sie können noch einmal tippen.");
+          melde("Abgebrochen – nichts passiert. Du kannst noch einmal tippen.");
           return;
         }
         if (fehler && fehler.name === "InvalidStateError") {
@@ -16843,7 +16843,7 @@ var Bausteine = (() => {
           };
         } else {
           gartenFehltGrund = "Das Grundstück ist für diese Testseite zu groß.";
-          hinweis.textContent = "Ihr Grundstück ist für diese Testseite zu groß – es werden nur die öffentlichen Orte geholt.";
+          hinweis.textContent = "Dein Grundstück ist für diese Testseite zu groß – es werden nur die öffentlichen Orte geholt.";
           hinweis.hidden = false;
         }
       } else if (!wahl.garten && wahl.warum) {
