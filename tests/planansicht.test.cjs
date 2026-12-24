@@ -85,7 +85,8 @@
 //       unverändert, kein Eintrag des Blatts bleibt im Verlauf.
 //   B10 public/lizenzen.txt gleich der Ausgabe von
 //       werkzeuge/lizenzen-erzeugen.mjs (ohne Browser).
-// Luftbild und Höhenmodell sind dabei gesperrt, die Adresssuche ist
+// Vom Luftbild kommen dabei nur nachgestellte, einfarbige Kacheln, sonst
+// ist der Dienst gesperrt (auch das Höhenmodell); die Adresssuche ist
 // nachgestellt, und das Kataster kommt immer aus dem Nachbau
 // (tests/kataster-nachbau.cjs) – Teil B fragt nie das echte Kataster.
 //
@@ -1794,8 +1795,9 @@ async function teilTextbreiten(page) {
 // src/main.js, src/editor.js) statt der Testseite. Die Gärten sind dieselben
 // erfundenen wie in Teil A (tests/daten/plan-beispiele.mjs); sie liegen vorab
 // im Speicher des Browsers – wie in den Tests „zeichnen“ und „vorschlaege“.
-// Das Luftbild (und mit ihm das Höhenmodell) ist gesperrt, die Adresssuche
-// nachgestellt, und das Kataster antwortet immer aus dem Nachbau
+// Vom Luftbild kommen nur nachgestellte, einfarbige Kacheln (sonst ist der
+// Dienst gesperrt, auch das Höhenmodell), die Adresssuche ist nachgestellt,
+// und das Kataster antwortet immer aus dem Nachbau
 // (tests/kataster-nachbau.cjs): Dieser Test fragt nie das echte Kataster.
 // =========================================================================
 
@@ -1825,9 +1827,11 @@ const CDN = /googleapis|gstatic|jsdelivr|unpkg|cdnjs|bootstrapcdn|fontshare|type
 // Paket planansicht-….js mit seiner CSS
 const PLAN_DATEIEN = /planansicht|plandaten|planblatt|schriftmasse|roughjs|caveat/i;
 const PLAN_BUENDEL = /\/(?:src\/)?(?:assets\/)?planansicht[^/]*\.js(?:\?|$)/;
-// Meldungen der Konsole, die zum Testaufbau gehören: Das Luftbild ist
-// gesperrt, die Karte meldet deshalb jede Kachel als nicht ladbar; die
-// Grafik ohne Grafikkarte (SwiftShader) meldet gelegentlich, dass sie wartet.
+// Eine Kachel des nachgestellten Luftbilds: ein einziger Bildpunkt (PNG)
+const KACHEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4YWMDAAMQAUEiFmcFAAAAAElFTkSuQmCC', 'base64');
+// Meldungen der Konsole, die zum Testaufbau gehören: Was die Karte vom
+// Luftbild-Dienst sonst noch fragt, ist gesperrt; die Grafik ohne
+// Grafikkarte (SwiftShader) meldet gelegentlich, dass sie wartet.
 const appHarmlos = (text) => /Failed to load resource|net::ERR_/.test(text) || (/Failed to fetch/.test(text) && /maplibre/.test(text)) || /GL Driver Message|GPU stall/.test(text);
 
 // Eine frische Seite der App (eigener Browser-Kontext), die Gärten vorab im
@@ -1861,11 +1865,17 @@ async function neueAppSeite(browser, L, { gaerten = [], dpr = 2 } = {}) {
     if (CDN.test(u.host)) page.cdn.push(r.url());
     if (/^(https?|wss?):$/.test(u.protocol) && u.host !== SERVER && !APP_DIENSTE.includes(u.host)) page.fremd.push(r.url());
   });
-  // Kataster aus dem Nachbau (zählt jede Anfrage); Luftbild und
-  // Höhenmodell gesperrt; Adresssuche nachgestellt (keine Treffer)
+  // Kataster aus dem Nachbau (zählt jede Anfrage); vom Luftbild nur die
+  // Kacheln, nachgestellt als einfarbiges Bild (wie im Test „vorschlaege“ –
+  // sonst meldete die Karte jede Kachel als Fehler, und im Bau der App lässt
+  // sich das nicht mehr von einem echten Fehler unterscheiden); sonst ist
+  // der Dienst gesperrt, auch das Höhenmodell. Adresssuche nachgestellt
+  // (keine Treffer).
   page.nachbau = kataster.katasterNachbau();
   await page.nachbau.anbinden(page);
-  await page.route('**/www.wms.nrw.de/**', (r) => r.abort());
+  await page.route('**/www.wms.nrw.de/**', (r) => (new URL(r.request().url()).searchParams.get('REQUEST') === 'GetMap'
+    ? r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: KACHEL }).catch(() => {})
+    : r.abort().catch(() => {})));
   await page.route('**/nominatim.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'application/json', body: '[]' }));
   // Die Gärten vorab in den Speicher – nur beim ersten Laden, nicht noch
   // einmal beim Neuladen

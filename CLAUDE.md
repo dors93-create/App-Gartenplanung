@@ -1002,7 +1002,7 @@ npm test               # die Bausteine ohne Oberfläche (gaerten.js, bilanz.js,
                        # Zeitgrenze der Kataster-Abfrage; dazu die Nachbauten
                        # von Höhenmodell und Kataster, siehe unten), ohne
                        # Browser, Sekunden
-npm run test:browser   # alle Browser-Tests, knapp 40 Minuten
+npm run test:browser   # alle Browser-Tests, knapp 50 Minuten
 TEST_PORT=5301 npm run test:browser   # dasselbe mit einem anderen Port für
                                       # den Dev-Server (sonst 5199)
 KATASTER=nachbau npm run test:browser # das Kataster aus dem Nachbau – ohne
