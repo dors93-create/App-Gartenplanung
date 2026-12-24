@@ -1,0 +1,105 @@
+
+=== Lage 320 (320 × 568) ===
+Liste, erste Aktionen: Probeweg 5 836 m² · 23 Objekte · geändert am 20.12.2026 (284×71) · Weiter planen (61×67) · Plan ansehen (72×67) · Als Datei sichern (63×67) · Löschen (70×67) · Probeweg 7 540 m² · noch leer · geändert am 18.12.2026 (284×54)
+Kopf: Probeweg 5 | 836 m² · 17 % noch offen
+Maßstab 8.89 px/m (eingepasst 8.89); Grundstück 62,88 – 258,426; Etiketten 8, Schrift 15.5–16.0 px
+Knöpfe: Zurück 97×44 · Skizze 75×38 · Sauber 79×38 · Legende 114×44
+unter 44 px: Skizze 75×38 · Sauber 79×38
+überdeckt Grundstück: nichts
+abgeschnitten: nichts
+Tipp auf beispiel-8 bei 160,169: Steckbrief „Rasen“ (y 444, h 115): Rasen × Fläche 384 m² Herkunft selbst eingezeichnet
+Legende: offen true, 18 Einträge, Höhe 273 px, rollt true, Steckbrief zugleich offen: false
+  Legende Text: Legende × Haus Garage Überdachung Gartenhaus Gewächshaus Stellplatz Terrasse Weg Pool Beet Rasen Baum Nachbarbaum Hecke Zaun Nachbarhaus Noch offen Grundstück (amtlich)
+Sauber: Etiketten 10, Schrift 10.5–16.0 px
+Zoom 50→160 px: Maßstab 8.89 → 28.44 (×3.20), Etiketten 8 → 7, „Einpassen“ da: true, Seitenzoom 1
+Esc: Blatt offen false, Steckbrief offen false
+Zurück: Blatt offen false, Liste da true
+g-leer: Kopf „Probeweg 7 | 540 m² · noch leer“, Maßstab 11.26 px/m, Etiketten 5, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts  Leer-Karte: Noch nichts eingezeichnet Im Editor holt „Automatisch erfassen“ die Gebäude aus dem Kataster – oder du zeichnest selbst. Weiter planen
+g-gross: Kopf „Hofweg 2 | 8.094 m²“, Maßstab 2.03 px/m, Etiketten 7, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts 
+g-schmal: Kopf „Probeweg 11 | 204 m² · 6 % noch offen“, Maßstab 9.93 px/m, Etiketten 7, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts 
+g-vorschlaege: Kopf „Probeweg 13 | 720 m² · 37 % noch offen“, Maßstab 9.25 px/m, Etiketten 8, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts Hinweis: 4 Vorschläge noch nicht geprüft – nicht im Plan. Prüfen
+Seitenfehler/fremde Anfragen: keine
+
+=== Lage i13 (390 × 844) ===
+Liste, erste Aktionen: Probeweg 5 836 m² · 23 Objekte · geändert am 20.12.2026 (354×54) · Weiter planen (85×50) · Plan ansehen (83×50) · Als Datei sichern (96×50) · Löschen (70×50) · Probeweg 7 540 m² · noch leer · geändert am 18.12.2026 (354×54)
+Kopf: Probeweg 5 | 836 m² · 17 % noch offen
+Maßstab 14.45 px/m (eingepasst 14.45); Grundstück 36,121 – 354,670; Etiketten 11, Schrift 15.5–16.0 px
+Knöpfe: Zurück 97×44 · Skizze 75×38 · Sauber 79×38 · Legende 114×44
+unter 44 px: Skizze 75×38 · Sauber 79×38
+überdeckt Grundstück: nichts
+abgeschnitten: nichts
+Tipp auf beispiel-8 bei 195,252: Steckbrief „Rasen“ (y 720, h 115): Rasen × Fläche 384 m² Herkunft selbst eingezeichnet
+Legende: offen true, 18 Einträge, Höhe 370 px, rollt false, Steckbrief zugleich offen: false
+  Legende Text: Legende × Haus Garage Überdachung Gartenhaus Gewächshaus Stellplatz Terrasse Weg Pool Beet Rasen Baum Nachbarbaum Hecke Zaun Nachbarhaus Noch offen Grundstück (amtlich)
+Sauber: Etiketten 11, Schrift 10.5–16.0 px
+Zoom 50→160 px: Maßstab 14.45 → 46.25 (×3.20), Etiketten 11 → 7, „Einpassen“ da: true, Seitenzoom 1
+Esc: Blatt offen false, Steckbrief offen false
+Zurück: Blatt offen false, Liste da true
+g-leer: Kopf „Probeweg 7 | 540 m² · noch leer“, Maßstab 17.67 px/m, Etiketten 5, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts  Leer-Karte: Noch nichts eingezeichnet Im Editor holt „Automatisch erfassen“ die Gebäude aus dem Kataster – oder du zeichnest selbst. Weiter planen
+g-gross: Kopf „Hofweg 2 | 8.094 m²“, Maßstab 2.61 px/m, Etiketten 8, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts 
+g-schmal: Kopf „Probeweg 11 | 204 m² · 6 % noch offen“, Maßstab 18.05 px/m, Etiketten 9, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts 
+g-vorschlaege: Kopf „Probeweg 13 | 720 m² · 37 % noch offen“, Maßstab 13.25 px/m, Etiketten 9, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts Hinweis: 4 Vorschläge noch nicht geprüft – nicht im Plan. Prüfen
+Seitenfehler/fremde Anfragen: keine
+
+=== Lage i13quer (844 × 390) ===
+Liste, erste Aktionen: Probeweg 5 836 m² · 23 Objekte · geändert am 20.12.2026 (548×54) · Weiter planen (104×33) · Plan ansehen (102×33) · Als Datei sichern (119×33) · Löschen (70×33) · Probeweg 7 540 m² · noch leer · geändert am 18.12.2026 (548×54)
+Kopf: Probeweg 5 | Bestandsplan · 836 m² · 17 % noch offen
+Maßstab 8.37 px/m (eingepasst 8.37); Grundstück 338,36 – 522,354; Etiketten 8, Schrift 15.5–16.0 px
+Knöpfe: Zurück 97×44 · Skizze 75×38 · Sauber 79×38 · Legende 114×44
+unter 44 px: Skizze 75×38 · Sauber 79×38
+überdeckt Grundstück: nichts
+abgeschnitten: nichts
+Tipp auf beispiel-8 bei 430,112: Steckbrief „Rasen“ (y 266, h 115): Rasen × Fläche 384 m² Herkunft selbst eingezeichnet
+Legende: offen true, 18 Einträge, Höhe 374 px, rollt true, Steckbrief zugleich offen: true
+  Legende Text: Legende × Haus Garage Überdachung Gartenhaus Gewächshaus Stellplatz Terrasse Weg Pool Beet Rasen Baum Nachbarbaum Hecke Zaun Nachbarhaus Noch offen Grundstück (amtlich)
+Sauber: Etiketten 9, Schrift 10.5–16.0 px
+Zoom 50→160 px: Maßstab 8.37 → 26.78 (×3.20), Etiketten 8 → 9, „Einpassen“ da: true, Seitenzoom 1
+Esc: Blatt offen true, Steckbrief offen false
+Zurück: Blatt offen false, Liste da true
+g-leer: Kopf „Probeweg 7 | Bestandsplan · 540 m² · noch leer“, Maßstab 10.60 px/m, Etiketten 5, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts  Leer-Karte: Noch nichts eingezeichnet Im Editor holt „Automatisch erfassen“ die Gebäude aus dem Kataster – oder du zeichnest selbst. Weiter planen
+g-gross: Kopf „Hofweg 2 | Bestandsplan · 8.094 m²“, Maßstab 3.73 px/m, Etiketten 10, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts 
+g-schmal: Kopf „Probeweg 11 | Bestandsplan · 204 m² · 6 % noch offen“, Maßstab 9.35 px/m, Etiketten 7, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts 
+g-vorschlaege: Kopf „Probeweg 13 | Bestandsplan · 720 m² · 37 % noch offen“, Maßstab 10.60 px/m, Etiketten 9, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts Hinweis: 4 Vorschläge noch nicht geprüft – nicht im Plan. Prüfen
+Seitenfehler/fremde Anfragen: keine
+
+=== Lage sequer (568 × 320) ===
+Liste, erste Aktionen: Probeweg 5 836 m² · 23 Objekte · geändert am 20.12.2026 (532×54) · Weiter planen (104×33) · Plan ansehen (102×33) · Als Datei sichern (119×33) · Löschen (70×33) · Probeweg 7 540 m² · noch leer · geändert am 18.12.2026 (532×54)
+Kopf: Probeweg 5 | Bestandsplan · 836 m² · 17 % noch offen
+Maßstab 6.53 px/m (eingepasst 6.53); Grundstück 229,36 – 373,284; Etiketten 5, Schrift 15.5–16.0 px
+Knöpfe: Zurück 97×44 · Skizze 75×38 · Sauber 79×38 · Legende 114×44
+unter 44 px: Skizze 75×38 · Sauber 79×38
+überdeckt Grundstück: nichts
+abgeschnitten: nichts
+Tipp auf beispiel-8 bei 301,95: Steckbrief „Rasen“ (y 196, h 115): Rasen × Fläche 384 m² Herkunft selbst eingezeichnet
+Legende: offen true, 18 Einträge, Höhe 304 px, rollt true, Steckbrief zugleich offen: true
+  Legende Text: Legende × Haus Garage Überdachung Gartenhaus Gewächshaus Stellplatz Terrasse Weg Pool Beet Rasen Baum Nachbarbaum Hecke Zaun Nachbarhaus Noch offen Grundstück (amtlich)
+Sauber: Etiketten 6, Schrift 10.5–16.0 px
+Zoom 50→160 px: Maßstab 6.53 → 20.88 (×3.20), Etiketten 5 → 6, „Einpassen“ da: true, Seitenzoom 1
+Esc: Blatt offen true, Steckbrief offen false
+Zurück: Blatt offen false, Liste da true
+g-leer: Kopf „Probeweg 7 | Bestandsplan · 540 m² · noch leer“, Maßstab 7.06 px/m, Etiketten 5, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts  Leer-Karte: Noch nichts eingezeichnet Im Editor holt „Automatisch erfassen“ die Gebäude aus dem Kataster – oder du zeichnest selbst. Weiter planen
+g-gross: Kopf „Hofweg 2 | Bestandsplan · 8.094 m²“, Maßstab 1.32 px/m, Etiketten 8, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts 
+g-schmal: Kopf „Probeweg 11 | Bestandsplan · 204 m² · 6 % noch offen“, Maßstab 7.29 px/m, Etiketten 5, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts 
+g-vorschlaege: Kopf „Probeweg 13 | Bestandsplan · 720 m² · 37 % noch offen“, Maßstab 6.63 px/m, Etiketten 6, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts Hinweis: 4 Vorschläge noch nicht geprüft – nicht im Plan. Prüfen
+Seitenfehler/fremde Anfragen: keine
+
+=== Lage desktop (1280 × 800) ===
+Liste, erste Aktionen: Probeweg 5 836 m² · 23 Objekte · geändert am 20.12.2026 (548×54) · Weiter planen (104×33) · Plan ansehen (102×33) · Als Datei sichern (119×33) · Löschen (70×33) · Probeweg 7 540 m² · noch leer · geändert am 18.12.2026 (548×54)
+Kopf: Probeweg 5 | Bestandsplan · 836 m² · 17 % noch offen
+Maßstab 15.87 px/m (eingepasst 15.87); Grundstück 323,101 – 673,704; Etiketten 11, Schrift 15.5–16.0 px
+Knöpfe: Zurück 97×44 · − 44×44 · + 44×44 · Skizze 75×38 · Sauber 79×38 · Legende 114×44 · × 44×44
+unter 44 px: Skizze 75×38 · Sauber 79×38
+überdeckt Grundstück: nichts
+abgeschnitten: nichts
+Tipp auf beispiel-8 bei 498,245: Steckbrief „Rasen“ (y 594, h 115): Rasen × Fläche 384 m² Herkunft selbst eingezeichnet
+Legende: offen true, 18 Einträge, Höhe 624 px, rollt false, Steckbrief zugleich offen: true
+  Legende Text: Legende × Haus Garage Überdachung Gartenhaus Gewächshaus Stellplatz Terrasse Weg Pool Beet Rasen Baum Nachbarbaum Hecke Zaun Nachbarhaus Noch offen Grundstück (amtlich)
+Sauber: Etiketten 13, Schrift 10.5–16.0 px
+Mausrad: Maßstab 20.79, „Einpassen“ da: true
+Esc: Blatt offen true, Steckbrief offen false
+Zurück: Blatt offen false, Liste da true
+g-leer: Kopf „Probeweg 7 | Bestandsplan · 540 m² · noch leer“, Maßstab 20.10 px/m, Etiketten 5, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts  Leer-Karte: Noch nichts eingezeichnet Im Editor holt „Automatisch erfassen“ die Gebäude aus dem Kataster – oder du zeichnest selbst. Weiter planen
+g-gross: Kopf „Hofweg 2 | Bestandsplan · 8.094 m²“, Maßstab 7.48 px/m, Etiketten 14, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts 
+g-schmal: Kopf „Probeweg 11 | Bestandsplan · 204 m² · 6 % noch offen“, Maßstab 17.74 px/m, Etiketten 9, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: nichts 
+g-vorschlaege: Kopf „Probeweg 13 | Bestandsplan · 720 m² · 37 % noch offen“, Maßstab 20.10 px/m, Etiketten 9, Schrift 15.5–16.0 px; überdeckt: nichts; abgeschnitten: blatt-name: „Probeweg 13“ · blatt-unterzeile: „Bestandsplan · 720 m² · 37 % noch offen“ Hinweis: 4 Vorschläge noch nicht geprüft – nicht im Plan. Prüfen
+Seitenfehler/fremde Anfragen: keine

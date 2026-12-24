@@ -1,0 +1,5 @@
+Probe-Einbau (eigener Bau B), Chromium 159.0.8154.112 – 2026-12-24T10:37:32.360Z
+  Rechner 1280×800, CPU ×1: 11 Obj. 1. Mal 166 ms · 11 Obj. 2. Mal 109 ms · 300 Obj. 1. Mal 485 ms · 300 Obj. 2. Mal 363 ms; nachgeladen: planblatt-probe-BQFoMw0a.js, planblatt-probe-tBLxMPRF.css, caveat-latin-wght-normal-C1hSzPvX.woff2
+  Rechner 1280×800, CPU ×4: 11 Obj. 1. Mal 484 ms · 11 Obj. 2. Mal 288 ms · 300 Obj. 1. Mal 1866 ms · 300 Obj. 2. Mal 2803 ms; nachgeladen: planblatt-probe-BQFoMw0a.js, planblatt-probe-tBLxMPRF.css, caveat-latin-wght-normal-C1hSzPvX.woff2
+  iPhone 13, Pixeldichte 3, CPU ×1: 11 Obj. 1. Mal 166 ms · 11 Obj. 2. Mal 94 ms · 300 Obj. 1. Mal 440 ms · 300 Obj. 2. Mal 417 ms; nachgeladen: planblatt-probe-BQFoMw0a.js, planblatt-probe-tBLxMPRF.css, caveat-latin-wght-normal-C1hSzPvX.woff2
+  iPhone 13, Pixeldichte 3, CPU ×4: 11 Obj. 1. Mal 530 ms · 11 Obj. 2. Mal 311 ms · 300 Obj. 1. Mal 2052 ms · 300 Obj. 2. Mal 1705 ms; nachgeladen: planblatt-probe-BQFoMw0a.js, planblatt-probe-tBLxMPRF.css, caveat-latin-wght-normal-C1hSzPvX.woff2

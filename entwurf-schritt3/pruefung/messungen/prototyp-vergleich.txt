@@ -1,0 +1,10 @@
+Zeilen: 1418 (+ letzte ohne Zeilenumbruch: )
+gleich: 23, abweichend/fehlend: 0
+md5: bb92040b450b84b4484259b6855f54cf
+md5 ../zeichnen: bb92040b450b84b4484259b6855f54cf
+md5 ../bedienung: bb92040b450b84b4484259b6855f54cf
+md5 ../einbau: bb92040b450b84b4484259b6855f54cf
+md5 ../bauplan: bb92040b450b84b4484259b6855f54cf
+Fremde Server im Prototyp:
+124:https://cdn.jsdelivr.net
+5:https://fonts.googleapis.com

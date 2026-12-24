@@ -1,0 +1,21 @@
+Eigene Nachprüfung der Einheitstests – 2026-12-24T10:17:15Z, Node v22.24.0
+== zeichnen/planblatt.test.mjs ==
+OK     großer Garten (95 m × 95 m, 300 Objekte, Rest-Rasen): gültiges Blatt, unter 3 s ohne Browser  -> 237 ms, 1057 KB
+ERGEBNIS: 56 von 56 Prüfungen bestanden
+== einbau/kopie/tests/plandaten.test.mjs ==
+OK     Großer Garten (95 m × 95 m, 301 Objekte, Rest-Rasen mit 100 Löchern): Blatt in unter 1 s gerechnet  -> 36 ms
+ERGEBNIS: 25 von 25 Prüfungen bestanden
+== ist3/tests/vorschlaege.test.mjs ==
+ERGEBNIS: 228 von 228 Prüfungen bestanden
+== Zeile 114 in vorschlaege.test.mjs ==
+  const punkte = [[373381.625, 5757269.058], [451000, 5744500], [399500, 5757400], [300000, 5600000], [500000.123, 5800000.987], [451012.34, 5744487.66]];
+  const wieBestand = (p) => proj4("EPSG:25832", "EPSG:4326", [p[0], p[1]]); // so rechnet bestand.js
+  pruefe("nachLngLat (messen.js): genau dieselbe Umrechnung wie in bestand.js – an 6 Punkten in und um NRW bis auf die letzte Stelle gleich", punkte.every((p) => gleich(M.nachLngLat(p), wieBestand(p))), JSON.stringify(punkte.map((p) => M.nachLngLat(p))));
+  const a = M.nachLngLat(utm(0, 0)), b = M.nachLngLat(utm(10, 0)), c = M.nachLngLat(utm(0, 8));
+  pruefe("… hin und zurück: 10 m nach Osten und 8 m nach Norden sind wieder auf den Millimeter 10 m und 8 m", etwa(M.abstandMeter(a, b), 10, 0.001) && etwa(M.abstandMeter(a, c), 8, 0.001), `${M.abstandMeter(a, b).toFixed(4)} m, ${M.abstandMeter(a, c).toFixed(4)} m`);
+  const vorher = ["abstandMeter", "kreisRing", "linienLaenge", "linienMitte", "meterJeGrad", "objektFlaeche", "polygonFlaeche", "radiusPunkt", "ringFlaeche", "ringMitte", "teilstuecke"];
+  pruefe("… dazugekommen, sonst nichts: messen.js bietet dieselben Funktionen wie bisher und nachLngLat", gleich(Object.keys(M).sort(), [...vorher, "nachLngLat"].sort()), Object.keys(M).sort().join(", "));
+}
+
+// -------------------------------------------------------------------------
+// 2. ausErkennung: aus den Funden werden Kandidaten

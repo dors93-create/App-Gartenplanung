@@ -1,0 +1,5 @@
+Gartenname mit 69 Zeichen: „Kleingartenanlage „Am Mühlenbach“ e. V., Parzelle 117 – Hinterhof 🌻🇩🇪👨‍🌾“
+320: Kopf 48 → 48 px hoch (unten bei 58 px, Grundstück beginnt bei 88 px), Name 1 Zeile(n), text-overflow ellipsis, white-space nowrap, mit „…“ gekürzt
+i13: Kopf 48 → 48 px hoch (unten bei 58 px, Grundstück beginnt bei 121 px), Name 1 Zeile(n), text-overflow ellipsis, white-space nowrap, mit „…“ gekürzt
+i13quer: Kopf 114 → 114 px hoch (unten bei 124 px, Grundstück beginnt bei 36 px), Name 1 Zeile(n), text-overflow ellipsis, white-space nowrap, mit „…“ gekürzt  ← Kopf ragt ins Grundstück
+desktop: Kopf 57 → 57 px hoch (unten bei 67 px, Grundstück beginnt bei 101 px), Name 1 Zeile(n), text-overflow ellipsis, white-space nowrap, mit „…“ gekürzt
