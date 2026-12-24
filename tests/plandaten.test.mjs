@@ -272,13 +272,16 @@ abschnitt("P9 Nachbarbaum");
   const p = planVon("Probeweg 5 (Beispielgarten)");
   const nb = p.objekte.filter((o) => o.typ === "nachbarbaum");
   const reihe = p.objekte.map((o) => o.typ);
-  const sollRang = typen.istBekannterTyp("nachbarbaum") ? typen.rangVon({ typ: "nachbarbaum" }) : pd.STANDARD.ersatzTypen.nachbarbaum.rang;
-  pruefe(`Name „Nachbarbaum“, Rang 4,5 (${typen.istBekannterTyp("nachbarbaum") ? "aus typen.js" : "bis Schritt 2 aus STANDARD.ersatzTypen"})`, nb.length === 2 && nb.every((o) => o.typName === "Nachbarbaum" && o.rang === 4.5) && sollRang === 4.5, nb.map((o) => `${o.typName} ${o.rang}`).join(", "));
+  // Name und Rang kommen aus typen.js – dort steht der Nachbarbaum seit
+  // Schritt 2. Den Ersatz in STANDARD („ersatzTypen“, bis zum Einbau) gibt
+  // es seit Stufe E3 nicht mehr.
+  const ausTypen = typen.istBekannterTyp("nachbarbaum") ? { name: typen.typNameVon("nachbarbaum"), rang: typen.rangVon({ typ: "nachbarbaum" }), art: typen.TYPEN.nachbarbaum.art } : null;
+  pruefe("Name „Nachbarbaum“, Rang 4,5 – aus typen.js (seit E3 ohne Ersatz in STANDARD)", !!ausTypen && ausTypen.name === "Nachbarbaum" && ausTypen.rang === 4.5 && nb.length === 2 && nb.every((o) => o.typName === ausTypen.name && o.rang === ausTypen.rang) && !("ersatzTypen" in pd.STANDARD), nb.map((o) => `${o.typName} ${o.rang}`).join(", ") + (ausTypen ? ` · typen.js: ${ausTypen.name} ${ausTypen.rang}` : " · typen.js kennt ihn nicht"));
   pruefe("liegt unter den eigenen Bäumen, über Haus und Beeten", Math.max(...nb.map((o) => reihe.lastIndexOf(o.typ))) < reihe.indexOf("baum") && reihe.lastIndexOf("haus") < reihe.indexOf("nachbarbaum") && reihe.lastIndexOf("beet") < reihe.indexOf("nachbarbaum"), reihe.join(" "));
   pruefe("Stapelfolge sonst wie auf der Karte: Rasen unten, Beete, Beläge, Pool, Gebäude, Bäume, Linien oben", reihe.indexOf("rasen") === 0 && reihe.lastIndexOf("rasen") < reihe.indexOf("beet") && reihe.lastIndexOf("beet") < reihe.indexOf("terrasse") && reihe.lastIndexOf("weg") < reihe.indexOf("pool") && reihe.indexOf("pool") < reihe.indexOf("haus") && reihe.lastIndexOf("baum") < reihe.indexOf("hecke") && reihe.lastIndexOf("hecke") < reihe.length - 1 && reihe[reihe.length - 1] === "zaun", reihe.join(" "));
   const beete = p.objekte.filter((o) => o.typ === "beet");
   pruefe("bei gleichem Rang liegt das kleinere oben (Gemüsebeet 32 m², Staudenbeet 14 m², Kräuterbeet 6 m²)", beete.map((o) => o.name).join(",") === "Gemüsebeet,Staudenbeet,Kräuterbeet", beete.map((o) => `${o.name} ${z(o.flaeche, 1)}`).join(", "));
-  pruefe("ein Nachbarbaum ist ein Kreis (Art aus STANDARD.ersatzTypen bzw. typen.js)", nb.every((o) => o.art === "kreis") && pd.STANDARD.ersatzTypen.nachbarbaum.art === "kreis");
+  pruefe("ein Nachbarbaum ist ein Kreis (Art wie in typen.js)", nb.every((o) => o.art === "kreis") && !!ausTypen && ausTypen.art === "kreis");
 }
 
 // =========================================================================
@@ -597,10 +600,11 @@ abschnitt("P17 Rechenzeit");
 abschnitt("P18 STANDARD");
 // =========================================================================
 {
-  // Genau die Werte aus Abschnitt 4.8 des Bauplans.
+  // Genau die Werte aus Abschnitt 4.8 des Bauplans – ohne „ersatzTypen“:
+  // Den Ersatz für den Nachbarbaum braucht es seit dem Einbau nicht mehr
+  // (Stufe E3, typen.js kennt ihn).
   const SOLL = {
     umgebungM: 15, randM: 1, nordOben: true, heckeBreiteM: 0.8, zaunBreiteM: 0.15,
-    ersatzTypen: { nachbarbaum: { name: "Nachbarbaum", art: "kreis", rang: 4.5 } },
     linieTrefferPx: 10, linieGenauPx: 4, zugAbPx: { touch: 8, pen: 5, mouse: 3 },
     durchmesser: "Ø",
     schrift: {
@@ -654,7 +658,9 @@ abschnitt("Weitere Fälle");
   pruefe("jedes Objekt jedes Plans trägt die Felder aus Abschnitt 3.3 (Kennung, Typ, Art, Typname, Rang, Umriss, Fläche; je Art Form, Mitte und Radius oder Punkte und Länge)", jedes);
   const unbekannt = pd.planAusGarten({ ...B.fernerGarten(0), objekte: [...B.fernerGarten(0).objekte, { id: "x", typ: "teich", art: "flaeche", coords: B.fernerGarten(0).objekte[0].coords }] }).objekte.find((o) => o.id === "x");
   pruefe("ein unbekannter Typ heißt, wie er in der Datei steht, und liegt in der Mitte der Stapelfolge (wie im Editor)", unbekannt.typName === "teich" && unbekannt.rang === 2 && pd.etikettText(unbekannt) === "teich · 24 m²", `${unbekannt.typName}, Rang ${unbekannt.rang}, ${pd.etikettText(unbekannt)}`);
-  pruefe("ein Typ mit dem Namen einer eingebauten Eigenschaft („constructor“) bleibt ein unbekannter Typ", pd.typNameFuer("constructor") === "constructor" && pd.typNameFuer("toString") === "toString");
+  const mitEigenschaften = pd.planAusGarten({ ...B.fernerGarten(0), objekte: ["constructor", "toString"].map((typ, i) => ({ id: "e" + i, typ, art: "flaeche", coords: B.fernerGarten(0).objekte[0].coords })) });
+  const eigenschaften = mitEigenschaften.objekte;
+  pruefe("ein Typ mit dem Namen einer eingebauten Eigenschaft („constructor“, „toString“) bleibt ein unbekannter Typ: heißt so und liegt in der Mitte", eigenschaften.length === 2 && eigenschaften.every((o) => o.typName === o.typ && o.rang === 2) && pd.legendeVon(mitEigenschaften).some((e) => e.typ === "constructor" && e.text === "constructor"), eigenschaften.map((o) => `${o.typName} ${o.rang}`).join(", "));
   const ohneObjekte = pd.planAusGarten({ ...B.leererGarten(), objekte: undefined });
   pruefe("ein Garten ganz ohne Liste der Objekte: leer, kein Absturz", ohneObjekte.leer === true && ohneObjekte.objekte.length === 0 && ohneObjekte.offenQm === 540);
   pruefe("planAusGarten ohne Garten oder ohne Flurstücke: { fehler: \"kein-umriss\" }", gleich(pd.planAusGarten(null), { fehler: "kein-umriss" }) && gleich(pd.planAusGarten({ flurstuecke: [] }), { fehler: "kein-umriss" }));

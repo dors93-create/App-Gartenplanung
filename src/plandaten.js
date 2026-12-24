@@ -52,7 +52,7 @@ import {
   mitEinemRestRasen,
 } from "./bilanz.js";
 // Name, Stapelfolge und Gruppe eines Typs wie im Editor.
-import { gruppeVon, istBekannterTyp, rangVon, typNameVon } from "./typen.js";
+import { gruppeVon, rangVon, typNameVon } from "./typen.js";
 // Die Grundstücksfläche wie in „Meine Gärten“ und in der Flächenbilanz.
 import { flaecheVon } from "./gaerten.js";
 // Zahlen und Namen auf Etiketten wie im Editor.
@@ -75,10 +75,6 @@ export const STANDARD = tiefGefroren({
   nordOben: true, // geografisch Nord oben (Drehung um die Abweichung zu Gitter-Nord)
   heckeBreiteM: 0.8, // Hecke ohne Angabe „breite“
   zaunBreiteM: 0.15, // so breit wird ein Zaun gezeichnet
-  // Nur bis typen.js (Schritt 2) den Typ kennt – Stand Schritt 2:
-  ersatzTypen: {
-    nachbarbaum: { name: "Nachbarbaum", art: "kreis", rang: 4.5 },
-  },
   // --- Antippen (wie im Editor) -------------------------------------------
   linieTrefferPx: 10, // LINIEN_TREFFER_PX
   linieGenauPx: 4, // LINIE_GENAU_PX
@@ -140,30 +136,17 @@ function tiefGefroren(wert) {
 }
 
 // =========================================================================
-// 1. Typen: Name und Rang – aus typen.js, sonst aus STANDARD.ersatzTypen
+// 1. Typen: Name, Rang und Gruppe – aus typen.js, wie im Editor
 // -------------------------------------------------------------------------
-// Den Nachbarbaum bringt Schritt 2 nach typen.js. Bis dahin kennt ihn nur
-// STANDARD.ersatzTypen – sonst hieße er auf dem Blatt „nachbarbaum“ und
-// läge in der Stapelfolge in der Mitte (unter den Beeten). Ein ganz
-// unbekannter Typ (aus einer fremden Datei) heißt, wie er in der Datei
-// steht, und liegt in der Mitte – wie im Editor.
+// Auf dem Blatt gelten dieselben Namen und dieselbe Stapelfolge wie auf der
+// Karte (typNameVon, rangVon, gruppeVon aus typen.js) – seit Schritt 2 auch
+// für den Nachbarbaum (Rang 4,5: über den Gebäuden, unter den eigenen
+// Bäumen). Ein ganz unbekannter Typ (aus einer fremden Datei) heißt, wie er
+// in der Datei steht, und liegt in der Mitte – wie im Editor.
 // =========================================================================
+// Hat ein Objekt diesen Schlüssel selbst (nicht nur geerbt wie etwa
+// „constructor“)? Für die Tabellen der Texte unten (etwa QUELLE_TEXT).
 const hat = (objekt, schluessel) => Object.prototype.hasOwnProperty.call(objekt, schluessel);
-const ersatzTyp = (typ) => (hat(STANDARD.ersatzTypen, typ) ? STANDARD.ersatzTypen[typ] : null);
-
-// Der Name eines Typs, z. B. „Terrasse“ oder „Nachbarbaum“.
-export function typNameFuer(typ) {
-  if (istBekannterTyp(typ)) return typNameVon(typ);
-  const ersatz = ersatzTyp(typ);
-  return ersatz ? ersatz.name : typNameVon(typ);
-}
-
-// Der Rang eines Objekts in der Stapelfolge (Rasen 0 … Linien 6).
-function rangFuer(o) {
-  if (istBekannterTyp(o.typ)) return rangVon(o);
-  const ersatz = ersatzTyp(o.typ);
-  return ersatz ? ersatz.rang : rangVon(o);
-}
 
 // =========================================================================
 // 2. Kleine Helfer für Punkte und Formen (in Metern)
@@ -285,8 +268,8 @@ function planObjekt(o, nr, ausGrad) {
     id: o.id !== undefined && o.id !== null ? String(o.id) : "objekt-" + (nr + 1),
     typ: o.typ,
     art: o.art,
-    typName: typNameFuer(o.typ),
-    rang: rangFuer(o),
+    typName: typNameVon(o.typ),
+    rang: rangVon(o),
     gruppe: o.art === "flaeche" ? gruppeVon(o) : null,
   };
   if (typeof o.name === "string" && o.name) p.name = o.name;
@@ -484,14 +467,6 @@ export function planAusGarten(garten, optionen = {}) {
     });
   });
 
-  // Bäume: Die Flächenbilanz von Schritt 2 zählt die Nachbarbäume für sich
-  // („nachbarbaeume“). Bis Schritt 2 eingebaut ist, zählt sie alle Kreise
-  // als Bäume – dann werden die Nachbarbäume hier herausgerechnet.
-  const nachbarbaeume = Number.isFinite(bilanz.nachbarbaeume)
-    ? bilanz.nachbarbaeume
-    : objekteGarten.filter((o) => o.art === "kreis" && o.typ === "nachbarbaum").length;
-  const baeume = Number.isFinite(bilanz.nachbarbaeume) ? bilanz.baeume : bilanz.baeume - nachbarbaeume;
-
   const vorschlaege = garten.vorschlaege;
   return {
     name: typeof garten.name === "string" ? garten.name : "",
@@ -507,8 +482,10 @@ export function planAusGarten(garten, optionen = {}) {
     grundstueck,
     flurstuecke: flurstuecke.map((f) => ({ id: f.id, ring: f.ring25832.map(zuBlatt) })),
     objekte,
-    baeume,
-    nachbarbaeume,
+    // Bäume wie in der Flächenbilanz: eigene und Nachbarbäume getrennt
+    // gezählt (zaehleBaeume in bilanz.js)
+    baeume: bilanz.baeume,
+    nachbarbaeume: bilanz.nachbarbaeume,
     linien: bilanz.linien,
     ausserhalb: alle.length - drin.length,
     fehlerhaft,
@@ -691,10 +668,10 @@ export function legendeVon(plan) {
   for (const o of plan.objekte) if (!vorkommend.has(o.typ)) vorkommend.set(o.typ, o.art);
   const eintraege = [];
   for (const typ of STANDARD.legendeFolge) {
-    if (vorkommend.has(typ)) eintraege.push({ typ, art: vorkommend.get(typ), text: typNameFuer(typ) });
+    if (vorkommend.has(typ)) eintraege.push({ typ, art: vorkommend.get(typ), text: typNameVon(typ) });
   }
   for (const [typ, art] of vorkommend) {
-    if (!STANDARD.legendeFolge.includes(typ)) eintraege.push({ typ, art, text: typNameFuer(typ) });
+    if (!STANDARD.legendeFolge.includes(typ)) eintraege.push({ typ, art, text: typNameVon(typ) });
   }
   if (plan.nachbarhaeuser && plan.nachbarhaeuser.length) eintraege.push({ typ: "nachbarhaus", art: "flaeche", text: "Nachbarhaus" });
   if (plan.offenQm > 0) eintraege.push({ typ: "offen", art: "flaeche", text: "noch offen" });

@@ -49,6 +49,7 @@ const quelle = (pfad) => new URL(pfad, import.meta.url).href;
 const pb = await import(quelle("../src/planblatt.js"));
 const pd = await import(quelle("../src/plandaten.js"));
 const bs = await import(quelle("../src/beschriftung.js"));
+const typen = await import(quelle("../src/typen.js"));
 const sm = await import(quelle("../src/schriftmasse.js"));
 const { bereinigeGarten } = await import(quelle("../src/gaerten.js"));
 const B = await import(quelle("./daten/plan-beispiele.mjs"));
@@ -715,7 +716,7 @@ abschnitt("Z9 Legende, Nordpfeil, Maßstab");
 // =========================================================================
 {
   const eintraege = [
-    ...pd.STANDARD.legendeFolge.map((typ) => ({ typ, art: typ === "baum" || typ === "nachbarbaum" ? "kreis" : typ === "hecke" || typ === "zaun" ? "linie" : "flaeche", text: pd.typNameFuer(typ) })),
+    ...pd.STANDARD.legendeFolge.map((typ) => ({ typ, art: typ === "baum" || typ === "nachbarbaum" ? "kreis" : typ === "hecke" || typ === "zaun" ? "linie" : "flaeche", text: typen.typNameVon(typ) })),
     { typ: "offen", art: "flaeche", text: "noch offen" }, { typ: "grundstueck", art: "flaeche", text: "Grundstück (amtlich)" },
     { typ: "nachbarhaus", art: "flaeche", text: "Nachbarhaus" },
     { typ: "teich", art: "flaeche", text: "teich" }, { typ: "obstkreis", art: "kreis", text: "obstkreis" }, { typ: "mauer", art: "linie", text: "mauer" },
