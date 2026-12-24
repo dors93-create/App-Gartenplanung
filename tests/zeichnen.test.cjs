@@ -2451,14 +2451,23 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const c1 = { ...(await anIhremPlatz()), pille: ((await page.pille()) || {}).text };
     pruefe('C1 … gleich danach das Beet angetippt: Es ist ausgewählt, und die Knöpfe stehen wieder direkt über der (wieder hohen) Leiste – nicht ein Stück darüber, mitten über der Karte', !!c1.pille && c1.ok && c1.verschoben === '', JSON.stringify(c1));
     // Dort, wo die Knöpfe sonst jetzt schwebten (so weit über ihrem Platz, wie
-    // sie eben festgehalten waren), liegt das Beet: Ein Tipp dorthin gilt dem
-    // Beet – „Wiederholen“ holt die Terrasse nicht zurück.
+    // sie eben festgehalten waren), gilt ein Tipp der Karte – „Wiederholen“
+    // holt die Terrasse nicht zurück. Liegt die Stelle auf dem Beet (es reicht
+    // von 1 m bis 12 m nach Norden, bis an den Ostzaun), bleibt es ausgewählt.
+    // Seit „Plan ansehen“ (Fahrplan-Schritt 3) hat die Leiste in Ruhe am
+    // iPhone 13 eine Knopfreihe mehr: Nach „Rückgängig“ wird sie weniger
+    // niedriger, die Knöpfe bleiben weniger weit über ihrem Platz stehen – die
+    // Stelle liegt dann unter dem Grundstück. Dort gilt der Tipp der leeren
+    // Karte: Die Auswahl des Beets endet (auch das zeigt, dass er bei der
+    // Karte ankam).
     const [sx, sy] = [(c1.knopf.l + c1.knopf.r) / 2, (c1.knopf.o + c1.knopf.u) / 2 + versatz(gehalten.verschoben)];
     const ortInMetern = page.inMetern(sx, sy).map((v) => Math.round(v * 10) / 10);
+    const aufBeet = ortInMetern[1] >= 1;
     await page.touchscreen.tap(sx, sy); await page.waitForTimeout(500);
-    const c2 = { objekte: (await objekte()).length, verlauf: await page.verlauf(), pille: ((await page.pille()) || {}).text, ortInMetern };
-    pruefe('C2 … ein Tipp dorthin, wo die Knöpfe sonst jetzt schwebten (aufs Beet), gilt dem Beet – „Wiederholen“ holt die Terrasse nicht zurück', c2.objekte === 1 && c2.verlauf === 'aus/an' && !!c2.pille, JSON.stringify(c2));
-    await fertig(page); await page.waitForTimeout(300);
+    const c2 = { objekte: (await objekte()).length, verlauf: await page.verlauf(), pille: ((await page.pille()) || {}).text, ortInMetern, aufBeet };
+    pruefe('C2 … ein Tipp dorthin, wo die Knöpfe sonst jetzt schwebten, gilt der Karte – „Wiederholen“ holt die Terrasse nicht zurück (auf dem Beet bleibt es ausgewählt, unter dem Grundstück endet die Auswahl)', c2.objekte === 1 && c2.verlauf === 'aus/an' && (aufBeet ? !!c2.pille : !c2.pille), JSON.stringify(c2));
+    if (c2.pille) await fertig(page);
+    await page.waitForTimeout(300);
 
     // Ebenso, wenn gleich nach „Rückgängig“ ein Typ gewählt wird. (Der Typ
     // steht schon in der Mitte der Reihe – sonst müsste sie erst blättern.)

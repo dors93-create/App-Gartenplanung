@@ -154,6 +154,26 @@ const GRIFF_RAND_PX = 14;
 const ETIKETT_RAND_UNTEN_PX = 28;
 const ETIKETT_RAND_RECHTS_PX = 52;
 
+// „Plan ansehen“ (Fahrplan-Schritt 3): Dauert das Laden der Planansicht
+// länger als so viele Millisekunden (beim ersten Mal, über ein langsames
+// Netz), steht „Plan wird geladen …“ da – vorher nicht, damit bei schnellem
+// Laden nichts aufblitzt. (Derselbe Wert wie STANDARD.ladeHinweisAbMs in
+// plandaten.js – der Baustein selbst ist ja noch nicht geladen.)
+const PLAN_LADE_HINWEIS_AB_MS = 300;
+
+// Die Meldungen zu „Plan ansehen“ (wörtlich wie im Bauplan von Schritt 3).
+const PLAN_TEXTE = {
+  laden: "Plan wird geladen …",
+  // Die Planansicht lässt sich nicht laden – etwa ohne Netz beim ersten Mal
+  // oder in einem Fenster, das seit dem letzten Update offen ist (die alte
+  // Datei gibt es dann nicht mehr).
+  nichtLadbar: "Der Plan lässt sich gerade nicht öffnen – bitte die Seite neu laden.",
+  // Ein alter Plan, dessen Flurstücke noch keinen Umriss haben: Den holt
+  // „Weiter planen“ aus dem Kataster.
+  keinUmriss: "Für diesen Garten fehlt noch der Umriss des Grundstücks – einmal „Weiter planen“, dann geht es.",
+  zeichnen: "Der Plan lässt sich gerade nicht zeichnen.",
+};
+
 // -------------------------------------------------------------------------
 // 2. Karte aufbauen
 // -------------------------------------------------------------------------
@@ -214,10 +234,12 @@ const luftbildZeile = initLuftbildZeile(map, {
 // Objekt-Editor (Schritt 3a) einrichten. Wird er geschlossen, kann sich die
 // Liste „Meine Gärten“ geändert haben (neuer Garten, neues Änderungsdatum).
 // Für „Automatisch erfassen“ und „Automatisch ergänzen“ bekommt er die
-// Adresse des Höhenmodells.
+// Adresse des Höhenmodells. „Plan ansehen“ in seiner Leiste öffnet das Blatt
+// mit dem Bestandsplan (siehe zeigePlanFuer).
 const editor = initEditor(map, {
   luftbild: luftbildZeile,
   hoehenDienst: NDOM_WMS_URL,
+  beimPlanAnsehen: (garten) => zeigePlanFuer(garten, "editor"),
   beimSchliessen: () => {
     eingepasst = null; // (siehe passeKarteEin)
     // Das Bedienfeld erscheint wieder. Seine Knöpfe zählen einen Moment lang
@@ -731,7 +753,9 @@ function beschreibeGarten(garten) {
 }
 
 // Baut die Liste der Gärten: je Garten ein großer Knopf zum Weiterplanen und
-// darunter klein „Weiter planen“, „Als Datei sichern“ und „Löschen“.
+// darunter klein „Weiter planen“, „Plan ansehen“, „Als Datei sichern“ und
+// „Löschen“. (Passen sie am Handy nicht in eine Reihe, rücken die letzten
+// in eine zweite – kein Knopftext bricht mitten im Wort um, siehe style.css.)
 function zeigeGaertenListe(gaerten) {
   gaertenListe.innerHTML = "";
   gaerten.forEach((garten) => {
@@ -758,6 +782,13 @@ function zeigeGaertenListe(gaerten) {
     weiter.className = "garten__aktion garten__aktion--weiter";
     weiter.textContent = "Weiter planen";
     weiter.addEventListener("click", () => oeffneGarten(garten.id));
+    // „Plan ansehen“ (Fahrplan-Schritt 3): der Garten als Bestandsplan auf
+    // Papier – ohne Karte und Luftbild (siehe zeigePlanAusListe).
+    const plan = document.createElement("button");
+    plan.type = "button";
+    plan.className = "garten__aktion garten__aktion--plan";
+    plan.textContent = "Plan ansehen";
+    plan.addEventListener("click", () => zeigePlanAusListe(garten.id));
     const sichern = document.createElement("button");
     sichern.type = "button";
     sichern.className = "garten__aktion garten__aktion--sichern";
@@ -768,11 +799,105 @@ function zeigeGaertenListe(gaerten) {
     loeschen.className = "garten__aktion garten__aktion--loeschen";
     loeschen.textContent = "Löschen";
     loeschen.addEventListener("click", () => loescheNachRueckfrage(garten));
-    aktionen.append(weiter, sichern, loeschen);
+    aktionen.append(weiter, plan, sichern, loeschen);
 
     zeile.append(oeffnen, aktionen);
     gaertenListe.append(zeile);
   });
+}
+
+// -------------------------------------------------------------------------
+// „Plan ansehen“ (Fahrplan-Schritt 3): der Garten als Bestandsplan
+// -------------------------------------------------------------------------
+// Das Blatt mit dem Plan kommt aus src/planansicht.js. Dieser Baustein –
+// samt rough.js (die Buntstift-Striche), der Handschrift Caveat und den
+// Bausteinen, die den Plan rechnen und zeichnen (plandaten.js,
+// planblatt.js) – wird erst beim ersten „Plan ansehen“ geladen („import()“).
+// So wird der Start der App nicht langsamer; danach ist er da.
+const PLAN_LADEN = () => import("./planansicht.js");
+
+// Wird das Blatt gerade geöffnet? Dann zählt ein weiterer Tipp auf „Plan
+// ansehen“ nicht (etwa der zweite eines Doppeltipps, solange der Baustein
+// noch lädt).
+let planWirdGeoeffnet = false;
+
+// „Plan ansehen“ in der Liste „Meine Gärten“: den Garten frisch aus dem
+// Speicher lesen und das Blatt öffnen. Geht das nicht, sagt es der Hinweis
+// unter der Suchleiste.
+async function zeigePlanAusListe(id) {
+  const garten = ladeGarten(id);
+  if (!garten) {
+    aktualisiereGaertenAnzeige(); // der Eintrag ist inzwischen weg
+    return;
+  }
+  const meldung = await zeigePlanFuer(garten, "liste");
+  if (meldung) showHint(meldung, true);
+}
+
+// Öffnet das Blatt für einen Garten. „quelle“ sagt, woher der Wunsch kommt:
+//   "liste"   aus „Meine Gärten“ – der Garten so, wie er gespeichert ist;
+//   "editor"  aus dem Editor – der Plan so, wie er gerade im Editor ist.
+// Dauert das Laden länger als PLAN_LADE_HINWEIS_AB_MS, steht „Plan wird
+// geladen …“ da: in der Liste als Hinweis unter der Suchleiste, im Editor in
+// seiner Leiste. Danach steht dort wieder, was vorher dastand.
+// Rückgabe: null, wenn das Blatt offen ist – sonst die Meldung, warum nicht
+// (PLAN_TEXTE). Wer gefragt hat, zeigt sie: die Liste unter der Suchleiste,
+// der Editor in seiner Leiste.
+async function zeigePlanFuer(garten, quelle) {
+  if (!garten || planWirdGeoeffnet) return null;
+  planWirdGeoeffnet = true;
+  const ausDemEditor = quelle === "editor";
+  // Der Hinweis unter der Suchleiste, wie er vorher war (für die Liste).
+  const vorher = { text: hint.textContent, fehler: hint.classList.contains("is-error"), versteckt: hint.hidden };
+  const ladeUhr = setTimeout(() => {
+    if (ausDemEditor) editor.zeigeHinweis(PLAN_TEXTE.laden);
+    else showHint(PLAN_TEXTE.laden);
+  }, PLAN_LADE_HINWEIS_AB_MS);
+  try {
+    let baustein;
+    try {
+      baustein = await PLAN_LADEN();
+    } catch (fehler) {
+      console.warn("Planansicht: Baustein nicht geladen", fehler);
+      return PLAN_TEXTE.nichtLadbar;
+    }
+    // Was die beiden Knöpfe des Blatts danach tun – das Blatt schließt sich
+    // dabei von selbst:
+    //   „Weiter planen“ (im leeren Garten): aus der Liste den Garten im
+    //     Editor öffnen; aus dem Editor genügt das Schließen.
+    //   „Prüfen“ (beim Hinweis auf offene Vorschläge): die Prüfung beginnen
+    //     wie „Vorschläge prüfen (n)“ – aus der Liste erst den Garten öffnen.
+    const knoepfe = ausDemEditor
+      ? {
+          beimWeiterPlanen: () => {},
+          beimPruefen: () => editor.pruefeVorschlaege(),
+        }
+      : {
+          beimWeiterPlanen: () => oeffneGarten(garten.id),
+          beimPruefen: async () => {
+            if (await oeffneGarten(garten.id)) editor.pruefeVorschlaege();
+          },
+        };
+    const ergebnis = await baustein.oeffnePlan(garten, { quelle: ausDemEditor ? "editor" : "liste", ...knoepfe });
+    if (ergebnis && ergebnis.fehler === "kein-umriss") return PLAN_TEXTE.keinUmriss;
+    if (ergebnis && ergebnis.fehler) return PLAN_TEXTE.zeichnen;
+    return null;
+  } catch (fehler) {
+    // Ein Fehler im Baustein selbst: lieber eine Meldung als gar nichts.
+    console.warn("Planansicht: Öffnen gescheitert", fehler);
+    return PLAN_TEXTE.zeichnen;
+  } finally {
+    clearTimeout(ladeUhr);
+    // „Plan wird geladen …“ wieder weg (falls es dasteht).
+    if (ausDemEditor) {
+      editor.hinweisWeg(PLAN_TEXTE.laden);
+    } else if (hint.textContent === PLAN_TEXTE.laden) {
+      hint.textContent = vorher.text;
+      hint.classList.toggle("is-error", vorher.fehler);
+      hint.hidden = vorher.versteckt;
+    }
+    planWirdGeoeffnet = false;
+  }
 }
 
 // Liste und Knopf passend ein- bzw. ausblenden. Die Liste erscheint nur,
@@ -925,6 +1050,8 @@ function sperreBedienung(gesperrt) {
 // dauern. In dieser Zeit ist die Bedienung gesperrt, und an Karte und Speicher
 // ändert sich nichts. Erst danach – und nur, wenn das Öffnen dann noch
 // erwünscht ist und es den Garten noch gibt – wird er angezeigt.
+// Rückgabe: true, wenn der Garten danach im Editor offen ist (das braucht
+// „Prüfen“ auf dem Blatt „Plan ansehen“, siehe zeigePlanFuer).
 async function oeffneGarten(id) {
   if (gartenWirdGeoeffnet) return;
   const gespeichert = ladeGarten(id);
@@ -998,6 +1125,7 @@ async function oeffneGarten(id) {
       grundstueck.uebernimm(parcels);
       editor.starten(parcels, garten);
       passeKarteEin(parcels);
+      return true;
     } catch (fehler) {
       // Das darf eigentlich nicht vorkommen (die Daten wurden beim Lesen
       // geprüft). Falls doch: nichts Halbes stehen lassen – Editor zu, Karte

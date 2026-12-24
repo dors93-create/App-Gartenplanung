@@ -285,6 +285,14 @@
              Prüf-Karte (Beschriftung aus src/vorschlaege.js) -->
         <button id="ed-pruefen" class="btn btn--primary" type="button" hidden></button>
         <button id="ed-close" class="btn btn--ghost" type="button">Schließen</button>
+        <!-- „Plan ansehen“ (Fahrplan-Schritt 3): öffnet das Blatt mit dem
+             Bestandsplan des Gartens (siehe unten, <dialog id="plan">). Nur
+             in Ruhe zu sehen – es wird nichts gezeichnet oder bearbeitet,
+             es läuft weder eine Prüfung noch eine Suche – und nur, wenn der
+             Plan nicht leer ist (src/editor.js). Bewusst HINTER
+             „Schließen“: Nach „Fertig“ rückt so „Automatisch ergänzen“ an
+             dessen Stelle (der Test „zeichnen“, Q2, prüft genau das). -->
+        <button id="ed-plan" class="btn btn--ghost" type="button" hidden>Plan ansehen</button>
       </div>
       <!-- Warnung, falls der Plan nicht gespeichert werden konnte -->
       <p id="ed-warnung" class="toolbar__warnung" hidden>
@@ -302,6 +310,16 @@
       <p id="rueckfrage-text" class="rueckfrage__text"></p>
       <div id="rueckfrage-knoepfe" class="rueckfrage__knoepfe"></div>
     </dialog>
+
+    <!-- Planansicht „Plan ansehen“ (Fahrplan-Schritt 3): ein Blatt über der
+         ganzen App, nur zum Ansehen – der Garten als Bestandsplan auf Papier.
+         Hier steht es leer: Den Inhalt baut src/planansicht.js beim ersten
+         Öffnen (dieser Baustein wird auch erst dann geladen, siehe
+         zeigePlanFuer in src/main.js). Ein <dialog> wie die Rückfrage: Mit
+         showModal() liegt es über allem, und solange es offen ist, wirken
+         die Tasten des Editors nicht. „hidden“ hält es unsichtbar, bis seine
+         Gestaltung geladen ist. -->
+    <dialog id="plan" class="planblatt" hidden aria-label="Planansicht"></dialog>
 
     <!-- Einstiegspunkt: Vite lädt von hier unseren JavaScript-Code. -->
     <script type="module" src="/src/main.js"></script>

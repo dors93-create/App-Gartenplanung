@@ -56,6 +56,12 @@
 //   Gerechnet wird beides in bilanz.js, angezeigt wird die Bilanz von
 //   bilanzkarte.js.
 //
+//   Plan ansehen (Fahrplan-Schritt 3): In Ruhe öffnet „Plan ansehen“ (hinter
+//   „Schließen“) das Blatt mit dem Bestandsplan – über main.js, gezeichnet
+//   von planansicht.js. Es zeigt den Plan so, wie er gerade im Editor ist.
+//   Solange das Blatt offen ist, wirken die Tasten des Editors nicht;
+//   danach ist der Editor unverändert.
+//
 // Die Griffe sind native, ziehbare MapLibre-Marker – das funktioniert
 // zuverlässig auf Touch (Handy) und Maus.
 //
@@ -403,11 +409,16 @@ const fQm = (w) => Math.round(w).toLocaleString("de-DE") + " m²";
 
 // -------------------------------------------------------------------------
 // Hauptfunktion: richtet den Editor ein.
-// Rückgabe: { starten, leeren, schliessen, aktuellerGarten, platzFuerLeiste }.
+// Rückgabe: { starten, leeren, schliessen, aktuellerGarten, platzFuerLeiste,
+// pruefeVorschlaege, zeigeHinweis, hinweisWeg } (siehe ganz unten).
 // „optionen.beimSchliessen“ wird aufgerufen, wenn der Editor geschlossen wird.
 // „optionen.luftbild“ ist die Luftbild-Zeile der Flächenbilanz (siehe
 // luftbildzeile.js): Der Editor zeigt sie beim Öffnen und nimmt sie beim
 // Schließen zurück.
+// „optionen.beimPlanAnsehen(garten)“ öffnet das Blatt mit dem Bestandsplan
+// (Fahrplan-Schritt 3, siehe zeigePlanFuer in main.js) und gibt eine
+// Meldung zurück, wenn das nicht geht (sonst null). Ohne diese Angabe gibt
+// es den Knopf „Plan ansehen“ nicht.
 // -------------------------------------------------------------------------
 export function initEditor(map, optionen = {}) {
   // HTML-Elemente
@@ -434,6 +445,7 @@ export function initEditor(map, optionen = {}) {
   const btnAuto = document.getElementById("ed-auto"); // „Automatisch erfassen“
   const btnErgaenzen = document.getElementById("ed-ergaenzen"); // „Automatisch ergänzen“
   const btnPruefen = document.getElementById("ed-pruefen"); // „Vorschläge prüfen (n)“
+  const btnPlan = document.getElementById("ed-plan"); // „Plan ansehen“ (Fahrplan-Schritt 3)
   const pruefKarteEl = document.getElementById("ed-pruefkarte");
   // Die Reihe der Knöpfe unten in der Leiste (während der Prüfung leer und
   // ausgeblendet – sonst bliebe ihr Abstand als leerer Streifen stehen)
@@ -1354,11 +1366,18 @@ export function initEditor(map, optionen = {}) {
   // Wichtig ist das Abfangen von Strg + Z auch aus einem zweiten Grund: Sonst
   // nähme der Browser die letzte Eingabe im (jetzt ausgeblendeten) Adressfeld
   // zurück – und löste damit unbemerkt eine Adresssuche aus.
+  // Solange ein Fenster über der App liegt – eine Rückfrage oder das Blatt
+  // „Plan ansehen“ (beides ein <dialog>) –, wirken die Tasten hier gar nicht:
+  // Strg + Z, Entf und Rücktaste ändern dann nichts am Plan, und Esc gehört
+  // dem Fenster (das Blatt schließt damit zuerst seine Karten, dann sich
+  // selbst). Auch eine Taste, die eben im Fenster gedrückt wurde und es
+  // dabei geschlossen hat, zählt hier nicht mehr.
   document.addEventListener("keydown", (e) => {
     if (!aktiv || e.altKey) return;
     const ziel = e.target;
     if (ziel && ziel.closest && ziel.closest("input, textarea, [contenteditable]")) return;
-    if (document.querySelector("dialog[open]")) return; // eine Rückfrage ist offen
+    if (document.querySelector("dialog[open]")) return; // eine Rückfrage oder das Blatt ist offen
+    if (ziel && ziel.closest && ziel.closest("dialog")) return; // (… und war es eben noch)
     const taste = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey) {
       if (taste === "z" && !e.shiftKey) {
@@ -1717,6 +1736,13 @@ export function initEditor(map, optionen = {}) {
       { knoepfe: [btnAuto], hinweise: [HINWEIS_NEUTRAL, ...LAENGSTE_TEXTE.leiste] },
       { knoepfe: [btnErgaenzen], hinweise: [HINWEIS_NEUTRAL, ...LAENGSTE_TEXTE.leiste] },
     ];
+    // Im Plan mit Objekten steht in Ruhe auch „Plan ansehen“ da (Fahrplan-
+    // Schritt 3) – neben „Automatisch ergänzen“, nie neben „Automatisch
+    // erfassen“ (siehe aktualisiere). Bricht die Reihe der Knöpfe damit in
+    // eine Zeile mehr um, zählt das hier mit.
+    if (optionen.beimPlanAnsehen) {
+      zustaende.push({ knoepfe: [btnErgaenzen, btnPlan], hinweise: [HINWEIS_NEUTRAL, ...LAENGSTE_TEXTE.leiste] });
+    }
     // Die Prüfung der Vorschläge – nur, wenn in diesem Garten schon gesucht
     // wurde (sonst bekäme jedes Grundstück weniger Platz, ohne dass dort je
     // etwas zu prüfen ist): die Leiste ohne Werkzeug mit den Hinweisen zu
@@ -1725,9 +1751,13 @@ export function initEditor(map, optionen = {}) {
     // welche offen sind, die Prüf-Karte mit ihren längsten Texten (siehe
     // missMitLaengstenTexten in vorschlagkarte.js). Sie steht an Stelle der
     // übrigen Leiste: ohne Typen, Hinweis und „Schließen“.
+    // (Im Plan mit Objekten auch hier mit „Plan ansehen“, siehe oben.)
     if (vorschlaege) {
       zustaende.push({ knoepfe: [btnAuto, btnPruefen], hinweise: LAENGSTE_TEXTE.leiste });
       zustaende.push({ knoepfe: [btnErgaenzen, btnPruefen], hinweise: LAENGSTE_TEXTE.leiste });
+      if (optionen.beimPlanAnsehen) {
+        zustaende.push({ knoepfe: [btnErgaenzen, btnPruefen, btnPlan], hinweise: LAENGSTE_TEXTE.leiste });
+      }
     }
     if (offeneZahl() > 0 || pruefung) zustaende.push({ pruefkarte: true });
     // Was in allen Zuständen außer der Prüf-Karte zu sehen ist (die Reihe
@@ -1747,6 +1777,7 @@ export function initEditor(map, optionen = {}) {
       btnAuto,
       btnErgaenzen,
       btnPruefen,
+      btnPlan, // (steht nur in Ruhe da – in den übrigen Zuständen ausgeblendet)
       chipBox,
       btnClose,
       hint,
@@ -2944,6 +2975,20 @@ export function initEditor(map, optionen = {}) {
     // „Vorschläge prüfen (n)“, solange welche offen sind – ohne Werkzeug.
     btnPruefen.hidden = !(modus === "neutral" && offeneZahl() > 0);
     btnPruefen.textContent = KNOEPFE.pruefen(offeneZahl());
+    // „Plan ansehen“ (Fahrplan-Schritt 3) nur in Ruhe: ohne Werkzeug, nicht
+    // während der Prüfung der Vorschläge (auch nicht während „Ändern“) und
+    // nicht, solange eine Suche läuft – sie brächte sonst hinter dem Blatt
+    // die Prüf-Karte. Und nur, wenn der Plan nicht leer ist: So steht der
+    // Knopf nie zugleich mit „Automatisch erfassen“ da. (Ohne
+    // optionen.beimPlanAnsehen gibt es ihn gar nicht.)
+    btnPlan.hidden = !(
+      modus === "neutral" &&
+      objekte.length > 0 &&
+      !pruefung &&
+      !aenderung &&
+      !suche &&
+      !!optionen.beimPlanAnsehen
+    );
 
     btnFormFrei.classList.toggle("is-active", formModus === "frei");
     btnFormRechteck.classList.toggle("is-active", formModus === "rechteck");
@@ -4264,6 +4309,26 @@ export function initEditor(map, optionen = {}) {
 
   btnClose.addEventListener("click", () => beenden());
 
+  // „Plan ansehen“ (Fahrplan-Schritt 3): das Blatt mit dem Bestandsplan.
+  // Erst einen eben getippten Namen übernehmen (wie beim Schließen), dann
+  // den Plan so weitergeben, wie er gerade im Editor ist – auch wenn das
+  // Speichern zuletzt nicht geklappt hat (siehe speicherFehler): Dann ist der
+  // Plan im Editor neuer als der im Speicher. main.js lädt die Planansicht
+  // und öffnet das Blatt (siehe zeigePlanFuer); dauert das Laden, sagt es das
+  // hier in der Leiste („Plan wird geladen …“, siehe zeigeHinweis). Geht es
+  // nicht, kommt eine Meldung zurück – sie steht dann einmal in der Leiste,
+  // wenn der Editor noch offen ist (und noch denselben Garten zeigt).
+  btnPlan.addEventListener("click", async () => {
+    nameUebernehmen();
+    if (!aktiv || !garten || !optionen.beimPlanAnsehen) return;
+    const fuerGarten = garten;
+    const meldung = await optionen.beimPlanAnsehen({ ...garten, objekte });
+    if (meldung && aktiv && garten === fuerGarten) {
+      einmalHinweis = meldung;
+      aktualisiere();
+    }
+  });
+
   // Kurz nach dem Öffnen zählen auch Klicks auf die Werkzeugleiste noch nicht
   // (siehe START_SPERRE_MS). Ebenso der zweite Klick eines Doppelklicks, wenn
   // er etwas anderes träfe als der erste (siehe DOPPELKLICK_MS): Nach
@@ -4497,6 +4562,27 @@ export function initEditor(map, optionen = {}) {
     // auf null.
     aktuellerGarten() {
       return garten;
+    },
+
+    // „Prüfen“ auf dem Blatt „Plan ansehen“ (Fahrplan-Schritt 3, siehe
+    // zeigePlanFuer in main.js): die Prüfung der offenen Vorschläge beginnen
+    // – genau wie „Vorschläge prüfen (n)“. Nur, wenn dieser Knopf jetzt da
+    // wäre (der Editor ist offen, ohne Werkzeug, und es sind Vorschläge
+    // offen); sonst geschieht nichts.
+    pruefeVorschlaege() {
+      if (!aktiv || modus !== "neutral" || offeneZahl() === 0) return;
+      pruefungBeginnen();
+    },
+
+    // Eine kurze Meldung von außen in der Leiste: „Plan wird geladen …“,
+    // solange main.js die Planansicht lädt (siehe zeigePlanFuer). Sie steht
+    // bis zur nächsten Aktion da. hinweisWeg(text): Steht sie noch da, kommt
+    // der gewohnte Hinweis zurück. Beides nur, solange der Editor offen ist.
+    zeigeHinweis(text) {
+      if (aktiv) hint.textContent = text;
+    },
+    hinweisWeg(text) {
+      if (aktiv && hint.textContent === text) aktualisiere();
     },
 
     leeren() {

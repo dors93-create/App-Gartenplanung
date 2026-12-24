@@ -1302,7 +1302,9 @@ function abweichungen(V, offen, erwartet, genau) {
       return { leiste: r(leiste), knoepfe: r(leiste.querySelector('.toolbar__verlauf')), bilanz: r(document.getElementById('bilanz')), ueberlauf: leiste.scrollWidth > leiste.clientWidth + 1, hinweisGanz: hint.scrollHeight <= hint.clientHeight + 1 && hint.scrollWidth <= hint.clientWidth + 1, hinweis: hint.textContent, sichtbar: [...leiste.querySelectorAll('.toolbar__actions > button')].filter((b) => !b.hidden && b.getClientRects().length).map((b) => b.textContent.trim()) };
     });
     const l0 = await misseLeiste();
-    pruefe('SH1 iPhone SE, Höhenmodell nicht erreichbar: „1 Gebäude aus dem Kataster übernommen. Das Höhenmodell ist gerade nicht erreichbar – …“ steht ganz da, mit „Automatisch ergänzen“ und „Schließen“; nichts ragt heraus – und Leiste und runde Knöpfe verdecken den Südrand des Grundstücks nicht', l0.hinweis === V.LEISTE.hoehenNichtErreichbar(1) && l0.hinweisGanz && !l0.ueberlauf && J(l0.sichtbar) === J([V.KNOEPFE.ergaenzen, 'Schließen']) && !ueberlappt(sued, l0.leiste) && !ueberlappt(sued, l0.knoepfe), J({ l0, sued }));
+    // (Hinter „Schließen“ steht seit Fahrplan-Schritt 3 in Ruhe auch „Plan
+    // ansehen“ – der Plan hat ja jetzt ein Gebäude.)
+    pruefe('SH1 iPhone SE, Höhenmodell nicht erreichbar: „1 Gebäude aus dem Kataster übernommen. Das Höhenmodell ist gerade nicht erreichbar – …“ steht ganz da, mit „Automatisch ergänzen“, „Schließen“ und „Plan ansehen“; nichts ragt heraus – und Leiste und runde Knöpfe verdecken den Südrand des Grundstücks nicht', l0.hinweis === V.LEISTE.hoehenNichtErreichbar(1) && l0.hinweisGanz && !l0.ueberlauf && J(l0.sichtbar) === J([V.KNOEPFE.ergaenzen, 'Schließen', 'Plan ansehen']) && !ueberlappt(sued, l0.leiste) && !ueberlappt(sued, l0.knoepfe), J({ l0, sued }));
     // Jetzt antwortet es: „Automatisch ergänzen“ mit dem Finger
     dienst.modus = 'fein';
     await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(700);
@@ -1316,7 +1318,7 @@ function abweichungen(V, offen, erwartet, genau) {
     pruefe('SH3 „Alle 3 übernehmen“ mit dem Finger: die beiden Bäume und die Hecke im Plan (mit Herkunft aus dem Höhenmodell) – weiter in Runde 2: „Weitere, etwas unsicherer · Vorschlag 4 von 6“', g2.objekte.filter((o) => o.herkunft && o.herkunft.quelle === 'hoehenmodell').map((o) => o.typ).sort().join() === 'baum,baum,hecke' && !!k2 && k2.status === 'Weitere, etwas unsicherer · Vorschlag 4 von 6', J({ typen: g2.objekte.map((o) => o.typ), k2 }));
     await antworte(page, SPAETER);
     const l4 = await misseLeiste();
-    pruefe('SH4 „Später“: Die Leiste zeigt „Automatisch ergänzen“, „Vorschläge prüfen (3)“ und „Schließen“, der Hinweis „3 Vorschläge sind noch offen – …“ steht ganz da; nichts ragt heraus, die runden Knöpfe stehen frei über der Leiste', J(l4.sichtbar) === J([V.KNOEPFE.ergaenzen, V.KNOEPFE.pruefen(3), 'Schließen']) && l4.hinweis === V.LEISTE.offen(3) && l4.hinweisGanz && !l4.ueberlauf && l4.knoepfe.u <= l4.leiste.o && !ueberlappt(l4.knoepfe, l4.bilanz), J(l4));
+    pruefe('SH4 „Später“: Die Leiste zeigt „Automatisch ergänzen“, „Vorschläge prüfen (3)“, „Schließen“ und „Plan ansehen“, der Hinweis „3 Vorschläge sind noch offen – …“ steht ganz da; nichts ragt heraus, die runden Knöpfe stehen frei über der Leiste', J(l4.sichtbar) === J([V.KNOEPFE.ergaenzen, V.KNOEPFE.pruefen(3), 'Schließen', 'Plan ansehen']) && l4.hinweis === V.LEISTE.offen(3) && l4.hinweisGanz && !l4.ueberlauf && l4.knoepfe.u <= l4.leiste.o && !ueberlappt(l4.knoepfe, l4.bilanz), J(l4));
     await page.screenshot({ path: 'v14-iphone-se.png' });
   });
 

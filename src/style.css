@@ -276,7 +276,8 @@ body {
 }
 
 /* Ein Garten: oben der große Knopf zum Weiterplanen, darunter klein die
-   Aktionen „Weiter planen“, „Als Datei sichern“ und „Löschen“. */
+   Aktionen „Weiter planen“, „Plan ansehen“, „Als Datei sichern“ und
+   „Löschen“. */
 .garten + .garten {
   border-top: 1px solid var(--border);
 }
@@ -314,6 +315,10 @@ body {
 
 .garten__aktionen {
   display: flex;
+  /* Passen die Aktionen nicht in eine Reihe (am Handy), rücken die
+     letzten in eine zweite – statt dass ein Knopftext mitten im Wort
+     umbricht. */
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px;
   padding: 0 4px 6px;
@@ -336,6 +341,12 @@ body {
 .garten__aktion--weiter {
   margin-right: auto; /* links, die übrigen Aktionen rechts */
   color: var(--accent-strong);
+  font-weight: 500;
+}
+/* „Plan ansehen“ (Fahrplan-Schritt 3): etwas kräftiger als „Als Datei
+   sichern“ – so wie in der Vorschau der Planansicht */
+.garten__aktion--plan {
+  color: var(--text);
   font-weight: 500;
 }
 .garten__aktion--loeschen {
