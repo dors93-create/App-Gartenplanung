@@ -240,6 +240,9 @@ function baueListe() {
 //   pauseMs    die längste Pause zwischen zwei Bildern, solange ein Finger
 //              (oder die Maus) auf dem Blatt liegt – Ruckeln beim Zoomen
 //              und Ziehen (Punkte 2 und 5)
+//   tippMs     die längste Zeit vom Abheben des Fingers nach einem Tipp bis
+//              zu dem Bild, in dem der Steckbrief gemalt ist (Punkt 3 – nach
+//              der Rückmeldung D7: „beim Antippen ein leichter Verzug“)
 // „Gemalt“ heißt hier: zwei Bilder später (requestAnimationFrame) – das
 // erste Bild rechnet und malt, das zweite beginnt erst danach.
 // Die Zahlen stehen nur auf der Seite; nichts wird gespeichert oder
@@ -256,7 +259,7 @@ const zweiBilder = () => new Promise((weiter) => requestAnimationFrame(() => req
 const gezeichnet = () => Number(dialog.dataset.gezeichnet || 0);
 
 function starteMessung(eintrag) {
-  messung = { key: eintrag.key, titel: eintrag.titel, oeffnenMs: null, scharfMs: null, rechnenMs: null, pauseMs: null, gesten: 0 };
+  messung = { key: eintrag.key, titel: eintrag.titel, oeffnenMs: null, scharfMs: null, rechnenMs: null, pauseMs: null, tippMs: null, gesten: 0 };
   zeiger.clear();
 }
 
@@ -294,8 +297,25 @@ function zeigerWeg(ev) {
   // Ereignis, gleich nach diesem Mitlesen). Hat sie das getan, zählt die
   // Zeit bis zu dem Bild, in dem der neue Plan gemalt ist.
   const m = messung, vorher = gezeichnet(), um = performance.now();
+  // War es ein Tipp, der einen Steckbrief geöffnet hat? (Vorher: welches
+  // Objekt gewählt war – die Planansicht wertet den Tipp erst gleich danach
+  // aus.)
+  let wahlVorher = null;
+  try {
+    const z = planZustand();
+    wahlVorher = z ? z.wahl : null;
+  } catch {
+    // nur eine Messung – egal
+  }
   zweiBilder().then(() => {
-    if (m !== messung || gezeichnet() <= vorher) return;
+    if (m !== messung) return;
+    try {
+      const z = planZustand();
+      if (z && z.steckbrief && z.wahl !== wahlVorher) m.tippMs = Math.max(m.tippMs || 0, performance.now() - um);
+    } catch {
+      // nur eine Messung – egal
+    }
+    if (gezeichnet() <= vorher) return;
     m.scharfMs = Math.max(m.scharfMs || 0, performance.now() - um);
     // … und wie lange davon das Rechnen der (letzten) Zeichnung dauerte
     try {
@@ -346,6 +366,7 @@ function zeigeMesswerte() {
     if (m.oeffnenMs !== null) teile.push("geöffnet in " + sekunden(m.oeffnenMs));
     if (m.scharfMs !== null) teile.push("nach dem Loslassen scharf in höchstens " + sekunden(m.scharfMs) + (m.rechnenMs !== null ? ` (davon Rechnen ${sekunden(m.rechnenMs)})` : ""));
     if (m.pauseMs !== null) teile.push("längste Pause während einer Geste " + sekunden(m.pauseMs));
+    if (m.tippMs !== null) teile.push("Steckbrief nach dem Antippen in höchstens " + sekunden(m.tippMs));
     const li = document.createElement("li");
     const b = document.createElement("b");
     b.textContent = m.titel + ": ";

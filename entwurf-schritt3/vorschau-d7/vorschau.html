@@ -1254,8 +1254,7 @@ dialog.planansicht button {
 }
 .plan-papier {
   position: absolute;
-  left: 0;
-  top: 0;
+  inset: 0;
   pointer-events: none;
 }
 .plan-papier svg {
@@ -1273,6 +1272,18 @@ dialog.planansicht button {
   position: absolute;
   left: 0;
   top: 0;
+}
+.plan-korn {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+dialog.planansicht.koernung-kachel.stil-skizze .plan-korn {
+  display: block;
+  background-image: var(--plan-korn), var(--plan-wolken);
+  background-size: var(--plan-korn-px) var(--plan-korn-px), var(--plan-wolken-px) var(--plan-wolken-px);
+  background-repeat: repeat;
 }
 .plan-auswahl {
   position: absolute;
@@ -1997,6 +2008,7 @@ dialog.planansicht.lage-breit .plan-steckbrief {
 
     <section class="karte pruefliste" aria-labelledby="pruefliste-titel">
       <h2 id="pruefliste-titel">So testest du</h2>
+      <p><b>Neu in dieser Fassung:</b> Zoomen, Verschieben und Antippen sollen jetzt flüssig sein (dein Hinweis „verruckelt“). Bitte besonders die Punkte 2, 3 und 5 noch einmal prüfen.</p>
       <p>Am iPhone, hochkant und quer: unten bei „Probeweg 5“ auf <b>Plan ansehen</b> tippen.</p>
       <ol>
         <li><b>Öffnen:</b> Der Plan ist nach höchstens etwa 2 Sekunden da – auch bei den Testgärten.</li>
@@ -2705,7 +2717,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
    limitations under the License.</pre>
     </details>
 
-    <p class="seite__stand">Stand 24.12.2026 · Bausteine aus e8708f6 · Prüfsumme 4a029606c9</p>
+    <p class="seite__stand">Stand 24.12.2026 · Bausteine aus cf2a3b9 (mit Änderungen) · Prüfsumme 24e21205d5</p>
   </main>
 
   <!-- Planansicht (Schritt 3): genau so leer, wie der Dialog in index.html
@@ -13905,16 +13917,32 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     etikettRandPx: 26,
     // Platz um das Grundstück für die Seitenlängen
     // So weit über den Bildrand hinaus wird gezeichnet – das SVG ist in jede
-    // Richtung so viel größer (gemessen: 60 px reichen beim Ziehen knapp
-    // nicht, 200 px kosten 4-fach gebremst +20 % je Zeichnung).
-    kulissePx: 120,
-    // Beim Ziehen höchstens so oft neu zeichnen, sobald die halbe Kulisse
-    // aufgebraucht ist (die Etiketten wandern dabei nur mit).
+    // Richtung so viel größer. Seit der Rückmeldung D7 („beim Bewegen extrem
+    // verruckelt“) 240 statt 120 px: Ein üblicher Zug mit einem Finger (bis
+    // gut 150 px) kommt so ganz ohne Neuzeichnen aus – jedes Neuzeichnen
+    // ersetzt das ganze Bild und kostet am iPhone spürbar Zeit. Billig, weil
+    // die Kulisse außerhalb des Grundstücks fast nur Papier ist (gemessen:
+    // Rechnen und Malen kaum langsamer als mit 120 px).
+    kulissePx: 240,
+    // Nur bei sehr vielen Objekten im Bild (über 400, etwa der riesige
+    // Garten gezoomt – „dicht“ in planblatt.js) bleibt die Kulisse schmal:
+    // Dort wüchse das SVG mit 240 px über 1,5 MB (gemessen 1,86 MB).
+    kulisseDichtPx: 120,
+    // Beim Ziehen höchstens so oft neu zeichnen – und nur, wenn die Kulisse
+    // aufgebraucht zu werden droht (planansicht.js, nachzeichnenImZug; die
+    // Etiketten wandern dabei nur mit).
     nachzeichnenImZugMs: 120,
     vereinfachtUnterPxJeM: 3,
     // darunter keine Streupunkte, Blüten, Halme, Splitt-Körner
-    koernung: "filter",
-    // "filter" (Prototyp) | "leicht" (nur Papier) | "aus" – Rückfall nach D7
+    // Körnung des Papiers und des Buntstifts (nur Skizze; planblatt.js,
+    // filterWahl). "kachel": keine SVG-Filter, kein Mischmodus – die Körnung
+    // legt die Planansicht als kleine Rasterkachel (CSS-Hintergrund) über den
+    // Plan. So seit der Rückmeldung D7: Mit den Filtern des Prototyps
+    // („filter“) ruckelte das Blatt am iPhone beim Zoomen und Verschieben
+    // stark (Safari rechnet SVG-Filter Bildpunkt für Bildpunkt, bei jedem
+    // Neuzeichnen). Zum Vergleich bleiben "filter" (Papier- und Stift-Filter),
+    // "leicht" (nur Papier-Filter) und "aus" (keine Filter, nur Mischmodus).
+    koernung: "kachel",
     // --- Bedienung -----------------------------------------------------------
     stilBeimStart: "skizze",
     einpassenHoechstensPxJeM: 60,
@@ -15987,7 +16015,8 @@ polygon-clipping/dist/polygon-clipping.umd.js:
       },
       // Aussparung: deckt ab, was darunter liegt – so wie eine Fläche auf der
       // Karte die darunter verdeckt. Im Skizzenstil weiß: Die Farbebene wird
-      // mit dem Papier multipliziert, Weiß wird so zu Papier.
+      // mit dem Papier multipliziert (vorab, siehe aufsPapier, oder im
+      // Mischmodus), Weiß wird so zu Papier.
       aussparung(ringeOderPfad) {
         const d2 = typeof ringeOderPfad === "string" ? ringeOderPfad : pfadAus(ringeOderPfad);
         return d2 ? `<path d="${d2}" fill="${skizze ? "#fff" : papier}" fill-rule="evenodd"/>` : "";
@@ -16423,10 +16452,37 @@ polygon-clipping/dist/polygon-clipping.umd.js:
   function stiftFilter(id, [x2, y2, b2, h3]) {
     return `<filter id="${id}" x="${f1(x2)}" y="${f1(y2)}" width="${f1(b2)}" height="${f1(h3)}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="korn"/><feColorMatrix in="korn" type="matrix" result="maske" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.4 0 0 0 -0.85"/><feComposite in="SourceGraphic" in2="maske" operator="in" result="gekoernt"/><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="9" result="welle"/><feDisplacementMap in="gekoernt" in2="welle" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>`;
   }
+  var KOERNUNGEN = Object.freeze(["kachel", "filter", "leicht", "aus"]);
   function filterWahl(stil, koernung) {
-    const k2 = ["filter", "leicht", "aus"].includes(koernung) ? koernung : STANDARD.koernung;
+    const k2 = KOERNUNGEN.includes(koernung) ? koernung : STANDARD.koernung;
     const skizze = stil === "skizze";
-    return { papier: skizze && k2 !== "aus", stift: skizze && k2 === "filter", koernung: k2 };
+    return {
+      papier: skizze && (k2 === "filter" || k2 === "leicht"),
+      // Papier-Filter
+      stift: skizze && k2 === "filter",
+      // Buntstift-Filter
+      mischen: skizze && k2 !== "kachel",
+      // Mischmodus „multiply“
+      vorab: skizze && k2 === "kachel",
+      // Farben vorab mit dem Papier multipliziert
+      koernung: k2
+    };
+  }
+  var MAL_PAPIER = /* @__PURE__ */ new Map();
+  function malPapier(farbe) {
+    if (MAL_PAPIER.has(farbe)) return MAL_PAPIER.get(farbe);
+    const kanaele = (hex) => {
+      const h3 = hex.slice(1);
+      const lang = h3.length === 3 ? h3.replace(/./g, (z2) => z2 + z2) : h3;
+      return [0, 2, 4].map((i2) => parseInt(lang.slice(i2, i2 + 2), 16));
+    };
+    const p2 = kanaele(STANDARD.papier.skizze), f3 = kanaele(farbe);
+    const ergebnis = "#" + f3.map((wert, i2) => Math.round(wert * p2[i2] / 255).toString(16).padStart(2, "0")).join("");
+    MAL_PAPIER.set(farbe, ergebnis);
+    return ergebnis;
+  }
+  function aufsPapier(svgText) {
+    return svgText.replace(/\b(fill|stroke|stop-color)="(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})"/g, (_2, eigenschaft, farbe) => `${eigenschaft}="${malPapier(farbe)}"`);
   }
   function setzeEtiketten(liste, sch, rahmen, belegt, linien, hindernisse, faktor, vorpruefung) {
     const gesetzt = [], weggelassen = [];
@@ -16720,18 +16776,19 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     const sch = { ...SCHRIFT[stil], stil };
     const breite = Math.max(1, Math.round(Number(optionen.breite) || 390));
     const hoehe = Math.max(1, Math.round(Number(optionen.hoehe) || 600));
-    const K2 = STANDARD.kulissePx;
     const ansicht = optionen.ansicht && Number.isFinite(optionen.ansicht.s) && optionen.ansicht.s > 0 ? { s: optionen.ansicht.s, ox: Number(optionen.ansicht.ox) || 0, oy: Number(optionen.ansicht.oy) || 0 } : eingepassteAnsicht(plan, { breite, hoehe });
     const { s: s2, ox, oy } = ansicht;
     const praefix = sichereVorsilbe(optionen.idPraefix, "pb") + "-" + stil;
     const filter = filterWahl(stil, optionen.koernung);
     const vereinfacht = s2 < STANDARD.vereinfachtUnterPxJeM;
     const dicht = plan.objekte.length > DICHT_AB_OBJEKTEN && hoechstensImBild(plan, s2, breite, hoehe) > DICHT_AB_OBJEKTEN;
+    const K2 = dicht ? STANDARD.kulisseDichtPx : STANDARD.kulissePx;
     const vorpruefung = optionen.vorpruefung !== false;
     const rahmenS = optionen.etikettRahmen ? { x1: optionen.etikettRahmen.x1, y1: optionen.etikettRahmen.y1, x2: optionen.etikettRahmen.x2, y2: optionen.etikettRahmen.y2 } : { x1: 0, y1: 0, x2: breite, y2: hoehe };
     const bildL = { x1: -K2 - ox, y1: -K2 - oy, x2: breite + K2 - ox, y2: hoehe + K2 - oy };
     const rahmenL = verschobenerKasten(rahmenS, -ox, -oy);
-    const speicher = speicherFuer(plan, `${praefix}|${s2}|${dicht ? "dicht" : "locker"}`, () => macheStift(stil, praefix));
+    const speicher = speicherFuer(plan, `${praefix}|${s2}|${dicht ? "dicht" : "locker"}|${filter.koernung}`, () => macheStift(stil, praefix));
+    const aufs = filter.vorab ? aufsPapier : (text2) => text2;
     const stift = speicher.stift;
     const muster = gemeinsameMuster(praefix, stift.skizze);
     const zKopf = { stift, muster: muster.ids, praefix, s: s2, einfach: vereinfacht, dicht };
@@ -16741,7 +16798,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     for (const haus of plan.nachbarhaeuser || []) {
       if (!imBild(haus.umriss)) continue;
       const g2 = geometrieVon(haus, s2);
-      farbe += `<g class="pb-nachbarhaus" data-id="${esc(haus.id)}">${symbolNachbarhaus(g2.ringe, zKopf)}</g>`;
+      farbe += aufs(`<g class="pb-nachbarhaus" data-id="${esc(haus.id)}">${symbolNachbarhaus(g2.ringe, zKopf)}</g>`);
       gezeichnet2.push({ ...g2, id: haus.id, nachbarhaus: true });
     }
     let offenG = null;
@@ -16749,7 +16806,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
       if (!speicher.offen) {
         const o2 = offenEintrag(plan);
         const g2 = geometrieVon({ ...o2, id: "offen" }, s2);
-        speicher.offen = { g: g2, svg: `<g data-id="offen" data-typ="offen">${symbolOffen(g2.ringe, zKopf)}</g>` };
+        speicher.offen = { g: g2, svg: aufs(`<g data-id="offen" data-typ="offen">${symbolOffen(g2.ringe, zKopf)}</g>`) };
       }
       if (ueberlappt(speicher.offen.g.kasten, bildL)) {
         offenG = speicher.offen.g;
@@ -16771,7 +16828,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
         } catch (fehler) {
           inhalt = "";
         }
-        fertig = { g: g2, svg: `<g data-id="${esc(o2.id)}" data-typ="${esc(o2.typ)}">${inhalt}</g>` };
+        fertig = { g: g2, svg: aufs(`<g data-id="${esc(o2.id)}" data-typ="${esc(o2.typ)}">${inhalt}</g>`) };
         speicher.objekte.set(o2.id, fertig);
       }
       farbe += fertig.svg;
@@ -16789,7 +16846,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
         }
       }
       if (grundPx.length) svg2 += stift.form(grundPx.flat(1), { strich: FARBE.graphit, staerke: 1.6, strichDeckkraft: 0.85, rau: 0.7, seed: 5 });
-      speicher.grund = { grundPx, seitenRinge, svg: `<g class="pb-grundstueck">${svg2}</g>` };
+      speicher.grund = { grundPx, seitenRinge, svg: aufs(`<g class="pb-grundstueck">${svg2}</g>`) };
     }
     farbe += speicher.grund.svg;
     const behalten = optionen.etikettenBehalten && optionen.etikettenBehalten.etikettenEbene;
@@ -16804,9 +16861,9 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     const W2 = breite + 2 * K2, H2 = hoehe + 2 * K2;
     const bereichL = [bildL.x1 - 1, bildL.y1 - 1, W2 + 2, H2 + 2];
     const papier = stift.papier;
-    const defs2 = (filter.papier ? papierFilter(`${praefix}-papier`, bereichL) : "") + (filter.stift ? stiftFilter(`${praefix}-stift`, bereichL) : "") + muster.defs + stift.musterDefs();
+    const defs2 = (filter.papier ? papierFilter(`${praefix}-papier`, bereichL) : "") + (filter.stift ? stiftFilter(`${praefix}-stift`, bereichL) : "") + aufs(muster.defs + stift.musterDefs());
     const titel = esc(vorleseText(plan));
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-K2} ${-K2} ${W2} ${H2}" width="${W2}" height="${H2}" class="planblatt planblatt--${stil}" data-version="${PLANBLATT_VERSION}" data-kulisse="${K2}" role="img" aria-label="${titel}" style="position:absolute;left:${-K2}px;top:${-K2}px;transform-origin:${K2}px ${K2}px"><title>${titel}</title><defs>${defs2}</defs><g class="pb-plan" transform="translate(${f2(ox)} ${f2(oy)})"><rect class="pb-papier" x="${f1(bereichL[0])}" y="${f1(bereichL[1])}" width="${bereichL[2]}" height="${bereichL[3]}" fill="${papier}"/>` + (filter.papier ? `<rect class="pb-koernung" x="${f1(bereichL[0])}" y="${f1(bereichL[1])}" width="${bereichL[2]}" height="${bereichL[3]}" filter="url(#${praefix}-papier)"/>` : "") + `<g class="pb-farbe" stroke-linecap="round" stroke-linejoin="round"${filter.stift ? ` filter="url(#${praefix}-stift)"` : ""}${stift.skizze ? ` style="mix-blend-mode:multiply"` : ""}>` + farbe + `</g></g><g class="pb-schrift" transform="translate(${f2(ox)} ${f2(oy)})" font-family='${sch.familie}' fill="${sch.farbe}" stroke="${papier}" stroke-width="${sch.halo}" stroke-linejoin="round" paint-order="stroke" stroke-opacity="0.9">${ebene.svg}</g><g class="pb-auswahl"/></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-K2} ${-K2} ${W2} ${H2}" width="${W2}" height="${H2}" class="planblatt planblatt--${stil}" data-version="${PLANBLATT_VERSION}" data-kulisse="${K2}" role="img" aria-label="${titel}" style="position:absolute;left:${-K2}px;top:${-K2}px;transform-origin:${K2}px ${K2}px"><title>${titel}</title><defs>${defs2}</defs><g class="pb-plan" transform="translate(${f2(ox)} ${f2(oy)})"><rect class="pb-papier" x="${f1(bereichL[0])}" y="${f1(bereichL[1])}" width="${bereichL[2]}" height="${bereichL[3]}" fill="${papier}"/>` + (filter.papier ? `<rect class="pb-koernung" x="${f1(bereichL[0])}" y="${f1(bereichL[1])}" width="${bereichL[2]}" height="${bereichL[3]}" filter="url(#${praefix}-papier)"/>` : "") + `<g class="pb-farbe" stroke-linecap="round" stroke-linejoin="round"${filter.stift ? ` filter="url(#${praefix}-stift)"` : ""}${filter.mischen ? ` style="mix-blend-mode:multiply"` : ""}>` + farbe + `</g></g><g class="pb-schrift" transform="translate(${f2(ox)} ${f2(oy)})" font-family='${sch.familie}' fill="${sch.farbe}" stroke="${papier}" stroke-width="${sch.halo}" stroke-linejoin="round" paint-order="stroke" stroke-opacity="0.9">${ebene.svg}</g><g class="pb-auswahl"/></svg>`;
     return {
       svg,
       stil,
@@ -16960,7 +17017,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     }
     const filter = filterWahl(st2, STANDARD.koernung);
     const defs2 = (filter.stift ? stiftFilter(`${praefix}-stift`, [0, 0, B2, H2]) : "") + muster.defs + stift.musterDefs();
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B2} ${H2}" width="${B2}" height="${H2}" class="pb-legende-symbol" data-typ="${esc(typ)}" aria-hidden="true"><defs>${defs2}</defs><g stroke-linecap="round" stroke-linejoin="round"${filter.stift ? ` filter="url(#${praefix}-stift)"` : ""}${stift.skizze ? ` style="mix-blend-mode:multiply"` : ""}>${inhalt}</g></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B2} ${H2}" width="${B2}" height="${H2}" class="pb-legende-symbol" data-typ="${esc(typ)}" aria-hidden="true"><defs>${defs2}</defs><g stroke-linecap="round" stroke-linejoin="round"${filter.stift ? ` filter="url(#${praefix}-stift)"` : ""}${filter.mischen ? ` style="mix-blend-mode:multiply"` : ""}>${inhalt}</g></svg>`;
   }
   function massstabsLaenge(s2, maxPx) {
     const stufen = [[1, 5], [2, 4], [5, 5], [10, 5], [20, 4], [50, 5], [100, 5], [200, 4], [500, 5], [1e3, 5]];
@@ -17000,7 +17057,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     }
     const filter = filterWahl(st2, STANDARD.koernung);
     const schrift = text(nx, 12, "N", [st2 === "skizze" ? 16 : 11, 600], { anker: "middle" }) + text(x0, y0 + hb + 13, "0", zahl, { anker: "middle" }) + text(x0 + laenge, y0 + hb + 13, ende, zahl, { anker: "middle" });
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${breite} ${hoehe}" width="${breite}" height="${hoehe}" class="pb-randinfo" role="img" aria-label="Norden oben, Maßstab ${meter} m"><defs>${filter.stift ? stiftFilter(`${praefix}-stift`, [0, 0, breite, hoehe]) : ""}</defs><g stroke-linecap="round" stroke-linejoin="round"${filter.stift ? ` filter="url(#${praefix}-stift)"` : ""}${stift.skizze ? ` style="mix-blend-mode:multiply"` : ""}>${farbe}</g><g font-family='${sch.familie}' fill="${sch.farbe}">${schrift}</g></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${breite} ${hoehe}" width="${breite}" height="${hoehe}" class="pb-randinfo" role="img" aria-label="Norden oben, Maßstab ${meter} m"><defs>${filter.stift ? stiftFilter(`${praefix}-stift`, [0, 0, breite, hoehe]) : ""}</defs><g stroke-linecap="round" stroke-linejoin="round"${filter.stift ? ` filter="url(#${praefix}-stift)"` : ""}${filter.mischen ? ` style="mix-blend-mode:multiply"` : ""}>${filter.vorab ? aufsPapier(farbe) : farbe}</g><g font-family='${sch.familie}' fill="${sch.farbe}">${schrift}</g></svg>`;
     return { svg, meter, breite, hoehe };
   }
   function papierSvg(stil, breite, hoehe, { idPraefix = "pp", koernung } = {}) {
@@ -17023,6 +17080,11 @@ polygon-clipping/dist/polygon-clipping.umd.js:
   var ETIKETT_TREFFER_PX = 6;
   var ZWEI_FINGER_RUHIG = 0.03;
   var ID = { plan: "pa", papier: "pp", rand: "pr", legende: "pl", steckbrief: "ps" };
+  var KORN = { px: 96 };
+  var WOLKEN = { px: 640, rechenPx: 80 };
+  var NACHZEICHNEN_VORLAUF_MS = 150;
+  var TEMPO_FENSTER_MS = 100;
+  var KULISSE_RESERVE = 0.25;
   var Z3 = {
     dialog: null,
     // der <dialog id="plan">
@@ -17066,6 +17128,9 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     // beim Ziehen nachgezeichnet, Etiketten nur mitgewandert
     letzteZeichnungUm: 0,
     zeichnungen: 0,
+    // Steht ein Neuzeichnen aus, das bis nach dem nächsten Bild warten darf?
+    // (Der Plan ist dann nur per CSS verschoben – siehe spaeterZeichnen.)
+    spaeter: false,
     vorherFokus: null,
     // der Knopf, der das Blatt geöffnet hat
     nachSchliessen: null,
@@ -17099,6 +17164,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
   var warte = (ms) => new Promise((weiter) => setTimeout(weiter, ms));
   var naechstesBild = () => new Promise((weiter) => requestAnimationFrame(() => weiter()));
   var istHandy = () => Z3.lage !== "breit";
+  var kulisse = () => Z3.letzte ? Z3.letzte.kulisse : STANDARD.kulissePx;
   var passt = (abfrage) => typeof matchMedia === "function" && matchMedia(abfrage).matches;
   function h2(tag, attribute = {}, ...kinder) {
     const e2 = document.createElement(tag);
@@ -17126,7 +17192,8 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     el.auswahl.setAttribute("aria-hidden", "true");
     el.plan = h2("div", { class: "plan-plan" });
     el.bild = h2("div", { class: "plan-bild" }, el.plan, el.auswahl);
-    el.flaeche = h2("div", { class: "plan-flaeche" }, el.papier, el.bild);
+    el.korn = h2("div", { class: "plan-korn", "aria-hidden": "true" });
+    el.flaeche = h2("div", { class: "plan-flaeche" }, el.papier, el.bild, el.korn);
     el.zurueck = h2(
       "button",
       { class: "plan-pille plan-zurueck", type: "button", "aria-label": "Zurück" },
@@ -17185,6 +17252,14 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     dialog2.append(el.flaeche, el.kopf, el.randinfo, el.zoom, el.fuss, el.legende, el.steckbrief, el.leer, el.meldung, el.ansage);
     Z3.dialog = dialog2;
     Z3.el = el;
+    const mitKachel = STANDARD.koernung === "kachel" && !!koernKacheln();
+    dialog2.classList.toggle("koernung-kachel", mitKachel);
+    if (mitKachel) {
+      dialog2.style.setProperty("--plan-korn", `url("${kacheln.korn}")`);
+      dialog2.style.setProperty("--plan-wolken", `url("${kacheln.wolken}")`);
+      dialog2.style.setProperty("--plan-korn-px", KORN.px + "px");
+      dialog2.style.setProperty("--plan-wolken-px", WOLKEN.px + "px");
+    }
     el.zurueck.addEventListener("click", () => zurueck());
     el.umschalter.addEventListener("click", (ev) => {
       const knopf = ev.target.closest("button[data-stil]");
@@ -17238,6 +17313,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     Z3.selbstVerschoben = false;
     Z3.ausweichen = null;
     Z3.css = { k: 1, tx: 0, ty: 0 };
+    spaeterAbbrechen();
     Z3.letzte = null;
     Z3.etikettenVeraltet = false;
     Z3.zeichnungen = 0;
@@ -17315,6 +17391,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     geste = null;
     zeiger.clear();
     clearTimeout(Z3.radUhr);
+    spaeterAbbrechen();
     versteckeMeldung();
     Z3.wahl = null;
     Z3.legendeOffen = false;
@@ -17632,9 +17709,10 @@ polygon-clipping/dist/polygon-clipping.umd.js:
       idPraefix: ID.plan,
       etikettenBehalten: etikettenBehalten && Z3.letzte ? Z3.letzte : void 0
     });
+    spaeterAbbrechen();
     Z3.el.plan.innerHTML = ergebnis.svg;
-    setzeCss(1, 0, 0);
     Z3.letzte = ergebnis;
+    setzeCss(1, 0, 0);
     Z3.etikettenVeraltet = etikettenBehalten;
     Z3.letzteZeichnungUm = beginn;
     Z3.zeichnungen++;
@@ -17655,7 +17733,8 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     }
   }
   function zeichnePapier() {
-    Z3.el.papier.innerHTML = papierSvg(Z3.stil, Z3.breite, Z3.hoehe, { idPraefix: ID.papier });
+    if (Z3.dialog.classList.contains("koernung-kachel")) Z3.el.papier.replaceChildren();
+    else Z3.el.papier.innerHTML = papierSvg(Z3.stil, Z3.breite, Z3.hoehe, { idPraefix: ID.papier });
   }
   function zeichneRandInfo() {
     Z3.el.randinfo.innerHTML = randInfo(Z3.stil, Z3.ansicht.s, { maxPx: MASSSTAB_MAX_PX[Z3.lage], idPraefix: ID.rand }).svg;
@@ -17666,13 +17745,22 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     Z3.el.auswahl.innerHTML = Z3.wahl ? auswahlUmriss(Z3.wahl, Z3.ansicht) : "";
   }
   var symbolTyp = (o2) => o2.offen ? "offen" : o2.nachbarhaus ? "nachbarhaus" : o2.typ;
+  var steckbriefSymbole = /* @__PURE__ */ new Map();
   function zeigeSteckbriefSymbol() {
     const o2 = Z3.wahl;
-    Z3.el.sbSymbol.innerHTML = o2 ? legendenSymbol({ typ: symbolTyp(o2), art: o2.art || "flaeche" }, Z3.stil, [40, 28], ID.steckbrief) : "";
+    if (!o2) {
+      Z3.el.sbSymbol.innerHTML = "";
+      return;
+    }
+    const eintrag = { typ: symbolTyp(o2), art: o2.art || "flaeche" };
+    const schluessel = `${Z3.stil}|${eintrag.typ}|${eintrag.art}`;
+    if (!steckbriefSymbole.has(schluessel)) steckbriefSymbole.set(schluessel, legendenSymbol(eintrag, Z3.stil, [40, 28], ID.steckbrief));
+    Z3.el.sbSymbol.innerHTML = steckbriefSymbole.get(schluessel);
   }
   function zeigeSteckbrief(treffer) {
     const sb = steckbriefVon(treffer, Z3.plan);
     if (!sb) return;
+    verschiebungNachholen();
     const { el } = Z3;
     Z3.wahl = treffer;
     el.sbTitel.textContent = sb.titel;
@@ -17692,7 +17780,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     el.steckbrief.hidden = false;
     el.steckbrief.scrollTop = 0;
     markiereAuswahl();
-    rueckeNebenKarte(treffer);
+    rueckeNebenKarte(treffer, { spaeter: true });
   }
   function schliesseSteckbrief() {
     const warOffen = !Z3.el.steckbrief.hidden;
@@ -17727,7 +17815,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     const { s: s2, ox, oy } = Z3.ansicht;
     return { x1: ox + u2.x1 * s2, x2: ox + u2.x2 * s2, y1: oy - u2.y2 * s2, y2: oy - u2.y1 * s2 };
   }
-  function rueckeNebenKarte(o2) {
+  function rueckeNebenKarte(o2, { spaeter = false } = {}) {
     if (!o2 || !Z3.ansicht || Z3.el.steckbrief.hidden) return;
     const box = bildschirmKasten(o2);
     if (!box) return;
@@ -17746,12 +17834,40 @@ polygon-clipping/dist/polygon-clipping.umd.js:
       if (box.y2 - box.y1 > unten - oben) return;
       dy = unten - box.y2;
     }
-    Z3.ansicht = { ...Z3.ansicht, ox: Z3.ansicht.ox + dx, oy: Z3.ansicht.oy + dy };
     const bisher = Z3.ausweichen || { dx: 0, dy: 0 };
     Z3.ausweichen = { dx: bisher.dx + dx, dy: bisher.dy + dy };
+    const K2 = kulisse(), css = Z3.css;
+    if (spaeter && css.k === 1 && Math.abs(css.tx + dx) <= K2 && Math.abs(css.ty + dy) <= K2) {
+      setzeCss(1, css.tx + dx, css.ty + dy);
+      spaeterZeichnen();
+      return;
+    }
+    Z3.ansicht = { ...Z3.ansicht, ox: Z3.ansicht.ox + dx, oy: Z3.ansicht.oy + dy };
     zeichneSicher();
   }
+  var spaeterNr = 0;
+  function spaeterZeichnen() {
+    const nr = ++spaeterNr;
+    Z3.spaeter = true;
+    requestAnimationFrame(() => setTimeout(() => {
+      if (nr === spaeterNr) verschiebungNachholen();
+    }, 0));
+  }
+  function spaeterAbbrechen() {
+    if (!Z3.spaeter) return;
+    Z3.spaeter = false;
+    spaeterNr++;
+  }
+  function verschiebungNachholen({ zeichnen = true } = {}) {
+    if (!Z3.spaeter) return;
+    spaeterAbbrechen();
+    if (!Z3.ansicht) return;
+    Z3.ansicht = { s: Z3.ansicht.s, ox: Z3.ansicht.ox + Z3.css.tx, oy: Z3.ansicht.oy + Z3.css.ty };
+    if (zeichnen) zeichneSicher();
+    else setzeCss(1, 0, 0);
+  }
   function ohneAusweichen() {
+    verschiebungNachholen({ zeichnen: false });
     const a2 = Z3.ausweichen;
     Z3.ausweichen = null;
     if (!a2 || !Z3.ansicht) return false;
@@ -17827,6 +17943,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
   function zoomUm(faktor, mx, my) {
     if (!Z3.ansicht || geste) return;
     mausradFertig();
+    verschiebungNachholen({ zeichnen: false });
     if (mx === void 0) [mx, my] = freieMitte();
     const k2 = grenzeK(faktor);
     setzeCss(k2, mx - k2 * mx, my - k2 * my);
@@ -17859,6 +17976,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     }
     if (zeiger.size >= 2) return;
     mausradFertig();
+    verschiebungNachholen();
     try {
       Z3.el.flaeche.setPointerCapture(ev.pointerId);
     } catch {
@@ -17876,15 +17994,19 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     if (!zeiger.has(ev.pointerId) || !geste) return;
     const p2 = punktVon(ev);
     zeiger.set(ev.pointerId, p2);
+    geste.zeit = ev.timeStamp;
     if (geste.art === "zwei" && zeiger.size >= 2) {
       if (!geste.bild) geste.bild = requestAnimationFrame(zweiFingerSchritt);
     } else if (zeiger.size === 1 && geste.art !== "zwei") {
       const dx = p2.x - geste.x0, dy = p2.y - geste.y0;
       const ab = STANDARD.zugAbPx[geste.typ] || STANDARD.zugAbPx.touch;
-      if (geste.art === "tipp" && Math.hypot(dx, dy) >= ab) geste.art = "ziehen";
+      if (geste.art === "tipp" && Math.hypot(dx, dy) >= ab) {
+        geste.art = "ziehen";
+        Z3.el.flaeche.classList.add("plan-zieht");
+      }
       if (geste.art === "ziehen") {
         setzeCss(geste.k0, geste.tx0 + dx, geste.ty0 + dy);
-        Z3.el.flaeche.classList.add("plan-zieht");
+        merkeSpur(p2.x, p2.y, ev.timeStamp);
         nachzeichnenImZug(p2);
       }
     }
@@ -17903,14 +18025,39 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     const k2 = geste.zoomt ? grenzeK(geste.k0 * d2 / geste.d0) : geste.k0;
     const qx = (geste.m0[0] - geste.tx0) / geste.k0, qy = (geste.m0[1] - geste.ty0) / geste.k0;
     setzeCss(k2, m2[0] - k2 * qx, m2[1] - k2 * qy);
-    Z3.el.flaeche.classList.add("plan-zieht");
-    if (!geste.zoomt) nachzeichnenImZug({ x: m2[0], y: m2[1] });
+    if (!geste.klasse) {
+      Z3.el.flaeche.classList.add("plan-zieht");
+      geste.klasse = true;
+    }
+    if (!geste.zoomt) {
+      merkeSpur(m2[0], m2[1], geste.zeit);
+      nachzeichnenImZug({ x: m2[0], y: m2[1] });
+    }
+  }
+  function merkeSpur(x2, y2, zeit) {
+    const t2 = Number.isFinite(zeit) && zeit > 0 ? zeit : performance.now();
+    const spur = geste.spur || (geste.spur = []);
+    if (spur.length && t2 < spur[spur.length - 1].t) spur.length = 0;
+    spur.push({ t: t2, x: x2, y: y2 });
+    while (spur.length > 2 && t2 - spur[0].t > TEMPO_FENSTER_MS) spur.shift();
+  }
+  function fingerTempo() {
+    const spur = geste && geste.spur;
+    if (!spur || spur.length < 2) return [0, 0];
+    const a2 = spur[0], b2 = spur[spur.length - 1], dt = b2.t - a2.t;
+    return dt > 0 ? [(b2.x - a2.x) / dt, (b2.y - a2.y) / dt] : [0, 0];
   }
   function nachzeichnenImZug(p2) {
     if (Z3.css.k !== 1) return;
     if (performance.now() - Z3.letzteZeichnungUm < STANDARD.nachzeichnenImZugMs) return;
-    const halb = STANDARD.kulissePx / 2;
-    if (Math.abs(Z3.css.tx) < halb && Math.abs(Z3.css.ty) < halb) return;
+    const K2 = kulisse(), vorlauf = NACHZEICHNEN_VORLAUF_MS;
+    const [vx, vy] = fingerTempo();
+    const knapp = (t2, v2) => {
+      const uebrig = K2 - Math.abs(t2);
+      if (uebrig < K2 * KULISSE_RESERVE) return true;
+      return t2 * v2 > 0 && uebrig < Math.abs(v2) * vorlauf;
+    };
+    if (!knapp(Z3.css.tx, vx) && !knapp(Z3.css.ty, vy)) return;
     const vorher = Z3.ansicht;
     Z3.ansicht = { s: vorher.s, ox: vorher.ox + Z3.css.tx, oy: vorher.oy + Z3.css.ty };
     if (!zeichneSicher({ etikettenBehalten: true })) {
@@ -17953,6 +18100,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     ev.preventDefault();
     if (!Z3.ansicht || geste) return;
     versteckeZoomHinweis();
+    verschiebungNachholen();
     let dy = ev.deltaY;
     if (ev.deltaMode === 1) dy *= 33;
     else if (ev.deltaMode === 2) dy *= 300;
@@ -18100,7 +18248,144 @@ polygon-clipping/dist/polygon-clipping.umd.js:
       etikettenNeu: !Z3.etikettenVeraltet,
       zeichnungen: Z3.zeichnungen,
       letzteMs: z2 ? z2.ms : null,
+      kulisse: kulisse(),
+      // so weit über den Rand hinaus ist gemalt (px)
+      spaeter: Z3.spaeter,
+      // steht ein Neuzeichnen nach dem Antippen noch aus?
       eintrag: Z3.eintrag
+    };
+  }
+  var kacheln = null;
+  var STIFT_KOERNUNG = 0.45;
+  function koernKacheln() {
+    if (kacheln !== null) return kacheln;
+    kacheln = false;
+    try {
+      const dichte = klemme2(Math.round(window.devicePixelRatio || 1), 1, 2);
+      const flecken = turbulenz(11, 0.55, 3, KORN.px), stiftKorn = turbulenz(4, 0.9, 2, KORN.px);
+      const wolkenRauschen = turbulenz(3, 6e-3, 2, WOLKEN.px);
+      const dunkel = [173, 162, 140], hell = [245, 239, 224];
+      const korn = kachelBild(KORN.px * dichte, (x2, y2, farbe) => {
+        const px = (x2 + 0.5) / dichte, py = (y2 + 0.5) / dichte;
+        const ad = klemme2(1.6 * flecken(px, py) - 0.78, 0, 1);
+        const ah = (1 - klemme2(3.4 * stiftKorn(px, py) - 0.85, 0, 1)) * STIFT_KOERNUNG;
+        mische(dunkel, ad, hell, ah, farbe);
+      });
+      const schritt = WOLKEN.px / WOLKEN.rechenPx;
+      const wolken = kachelBild(WOLKEN.rechenPx, (x2, y2, farbe) => {
+        const a2 = klemme2(0.5 * wolkenRauschen((x2 + 0.5) * schritt, (y2 + 0.5) * schritt) - 0.2, 0, 1);
+        farbe[0] = 196;
+        farbe[1] = 179;
+        farbe[2] = 149;
+        farbe[3] = a2;
+      });
+      kacheln = { korn, wolken };
+    } catch {
+      kacheln = false;
+    }
+    return kacheln;
+  }
+  function kachelBild(groesse, vorschrift) {
+    const leinwand = document.createElement("canvas");
+    leinwand.width = leinwand.height = groesse;
+    const g2 = leinwand.getContext("2d");
+    const bild = g2.createImageData(groesse, groesse);
+    const d2 = bild.data, farbe = [0, 0, 0, 0];
+    for (let y2 = 0; y2 < groesse; y2++) {
+      for (let x2 = 0; x2 < groesse; x2++) {
+        vorschrift(x2, y2, farbe);
+        const i2 = (y2 * groesse + x2) * 4;
+        d2[i2] = farbe[0];
+        d2[i2 + 1] = farbe[1];
+        d2[i2 + 2] = farbe[2];
+        d2[i2 + 3] = Math.round(farbe[3] * 255);
+      }
+    }
+    g2.putImageData(bild, 0, 0);
+    return leinwand.toDataURL("image/png");
+  }
+  function mische(oben, ao, unten, au, farbe) {
+    const a2 = ao + au * (1 - ao);
+    for (let k2 = 0; k2 < 3; k2++) farbe[k2] = a2 > 0 ? Math.round((oben[k2] * ao + unten[k2] * au * (1 - ao)) / a2) : 0;
+    farbe[3] = a2;
+  }
+  function turbulenz(startwert, frequenz, oktaven, kachel) {
+    const B2 = 256, BM = 255, N2 = 4096;
+    const M3 = 2147483647, A6 = 16807, Q2 = 127773, R3 = 2836;
+    let s2 = startwert <= 0 ? -(startwert % (M3 - 1)) + 1 : Math.min(startwert, M3 - 1);
+    const zufall3 = () => {
+      let r2 = A6 * (s2 % Q2) - R3 * Math.floor(s2 / Q2);
+      if (r2 <= 0) r2 += M3;
+      s2 = r2;
+      return r2;
+    };
+    const wahl = new Int32Array(B2 + B2 + 2);
+    const steigung = [0, 1, 2, 3].map(() => new Float64Array((B2 + B2 + 2) * 2));
+    let i2;
+    for (let k2 = 0; k2 < 4; k2++) {
+      for (i2 = 0; i2 < B2; i2++) {
+        wahl[i2] = i2;
+        for (let j2 = 0; j2 < 2; j2++) steigung[k2][i2 * 2 + j2] = (zufall3() % (B2 + B2) - B2) / B2;
+        const laenge = Math.hypot(steigung[k2][i2 * 2], steigung[k2][i2 * 2 + 1]) || 1;
+        steigung[k2][i2 * 2] /= laenge;
+        steigung[k2][i2 * 2 + 1] /= laenge;
+      }
+    }
+    while (--i2) {
+      const k2 = wahl[i2], j2 = zufall3() % B2;
+      wahl[i2] = wahl[j2];
+      wahl[j2] = k2;
+    }
+    for (i2 = 0; i2 < B2 + 2; i2++) {
+      wahl[B2 + i2] = wahl[i2];
+      for (let k2 = 0; k2 < 4; k2++) {
+        steigung[k2][(B2 + i2) * 2] = steigung[k2][i2 * 2];
+        steigung[k2][(B2 + i2) * 2 + 1] = steigung[k2][i2 * 2 + 1];
+      }
+    }
+    const g2 = steigung[0];
+    const kurve = (t2) => t2 * t2 * (3 - 2 * t2);
+    const rauschen = (vx, vy, naht) => {
+      let t2 = vx + N2;
+      let bx0 = Math.floor(t2), bx1 = bx0 + 1;
+      const rx0 = t2 - Math.floor(t2), rx1 = rx0 - 1;
+      t2 = vy + N2;
+      let by0 = Math.floor(t2), by1 = by0 + 1;
+      const ry0 = t2 - Math.floor(t2), ry1 = ry0 - 1;
+      if (bx0 >= naht.wrapX) bx0 -= naht.breite;
+      if (bx1 >= naht.wrapX) bx1 -= naht.breite;
+      if (by0 >= naht.wrapY) by0 -= naht.hoehe;
+      if (by1 >= naht.wrapY) by1 -= naht.hoehe;
+      bx0 &= BM;
+      bx1 &= BM;
+      by0 &= BM;
+      by1 &= BM;
+      const ii = wahl[bx0], jj = wahl[bx1];
+      const b00 = wahl[ii + by0], b10 = wahl[jj + by0], b01 = wahl[ii + by1], b11 = wahl[jj + by1];
+      const sx = kurve(rx0), sy = kurve(ry0);
+      let u2 = rx0 * g2[b00 * 2] + ry0 * g2[b00 * 2 + 1];
+      let v2 = rx1 * g2[b10 * 2] + ry0 * g2[b10 * 2 + 1];
+      const a2 = u2 + sx * (v2 - u2);
+      u2 = rx0 * g2[b01 * 2] + ry1 * g2[b01 * 2 + 1];
+      v2 = rx1 * g2[b11 * 2] + ry1 * g2[b11 * 2 + 1];
+      const b2 = u2 + sx * (v2 - u2);
+      return a2 + sy * (b2 - a2);
+    };
+    const tief = Math.floor(kachel * frequenz) / kachel, hoch = Math.ceil(kachel * frequenz) / kachel;
+    const f3 = tief > 0 && frequenz / tief < hoch / frequenz ? tief : hoch;
+    const naehte = [];
+    for (let o2 = 0, breite = Math.round(kachel * f3); o2 < oktaven; o2++, breite *= 2) {
+      naehte.push({ breite, hoehe: breite, wrapX: N2 + breite, wrapY: N2 + breite });
+    }
+    return (x2, y2) => {
+      let summe = 0, vx = x2 * f3, vy = y2 * f3, teiler = 1;
+      for (let o2 = 0; o2 < oktaven; o2++) {
+        summe += rauschen(vx, vy, naehte[o2]) / teiler;
+        vx *= 2;
+        vy *= 2;
+        teiler *= 2;
+      }
+      return klemme2((summe + 1) / 2, 0, 1);
     };
   }
 
@@ -18597,7 +18882,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
   var zweiBilder = () => new Promise((weiter) => requestAnimationFrame(() => requestAnimationFrame(() => weiter())));
   var gezeichnet = () => Number(dialog.dataset.gezeichnet || 0);
   function starteMessung(eintrag) {
-    messung = { key: eintrag.key, titel: eintrag.titel, oeffnenMs: null, scharfMs: null, rechnenMs: null, pauseMs: null, gesten: 0 };
+    messung = { key: eintrag.key, titel: eintrag.titel, oeffnenMs: null, scharfMs: null, rechnenMs: null, pauseMs: null, tippMs: null, gesten: 0 };
     zeiger2.clear();
   }
   function starteBildUhr() {
@@ -18626,8 +18911,20 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     if (!zeiger2.delete(ev.pointerId) || zeiger2.size > 0 || !messung) return;
     stoppeBildUhr();
     const m2 = messung, vorher = gezeichnet(), um = performance.now();
+    let wahlVorher = null;
+    try {
+      const z2 = planZustand();
+      wahlVorher = z2 ? z2.wahl : null;
+    } catch {
+    }
     zweiBilder().then(() => {
-      if (m2 !== messung || gezeichnet() <= vorher) return;
+      if (m2 !== messung) return;
+      try {
+        const z2 = planZustand();
+        if (z2 && z2.steckbrief && z2.wahl !== wahlVorher) m2.tippMs = Math.max(m2.tippMs || 0, performance.now() - um);
+      } catch {
+      }
+      if (gezeichnet() <= vorher) return;
       m2.scharfMs = Math.max(m2.scharfMs || 0, performance.now() - um);
       try {
         const z2 = planZustand();
@@ -18669,6 +18966,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
       if (m2.oeffnenMs !== null) teile.push("geöffnet in " + sekunden(m2.oeffnenMs));
       if (m2.scharfMs !== null) teile.push("nach dem Loslassen scharf in höchstens " + sekunden(m2.scharfMs) + (m2.rechnenMs !== null ? ` (davon Rechnen ${sekunden(m2.rechnenMs)})` : ""));
       if (m2.pauseMs !== null) teile.push("längste Pause während einer Geste " + sekunden(m2.pauseMs));
+      if (m2.tippMs !== null) teile.push("Steckbrief nach dem Antippen in höchstens " + sekunden(m2.tippMs));
       const li = document.createElement("li");
       const b2 = document.createElement("b");
       b2.textContent = m2.titel + ": ";

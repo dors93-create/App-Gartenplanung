@@ -86,11 +86,10 @@ dialog.planansicht button {
 .plan-flaeche.plan-zieht {
   cursor: grabbing;
 }
-/* die feste Papier-Ebene hinter dem Plan */
+/* die feste Papier-Ebene hinter dem Plan (über die ganze Planfläche) */
 .plan-papier {
   position: absolute;
-  left: 0;
-  top: 0;
+  inset: 0;
   pointer-events: none;
 }
 .plan-papier svg {
@@ -110,6 +109,25 @@ dialog.planansicht button {
   position: absolute;
   left: 0;
   top: 0;
+}
+/* Die Körnung des Papiers als Rasterkachel (nur Skizze mit
+   STANDARD.koernung „kachel“; die zwei Bilder erzeugt planansicht.js einmal
+   je Seite und gibt sie als --plan-korn und --plan-wolken). Statt der
+   SVG-Filter des Prototyps (Rückmeldung D7: Mit den Filtern ruckelte das
+   Blatt am iPhone beim Zoomen und Verschieben). Eine feste Ebene über der
+   ganzen Planfläche, über dem Plan und unter den Bedienelementen: Sie
+   bewegt sich nie und wird nur einmal gemalt. */
+.plan-korn {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+dialog.planansicht.koernung-kachel.stil-skizze .plan-korn {
+  display: block;
+  background-image: var(--plan-korn), var(--plan-wolken);
+  background-size: var(--plan-korn-px) var(--plan-korn-px), var(--plan-wolken-px) var(--plan-wolken-px);
+  background-repeat: repeat;
 }
 /* Die Markierung des angetippten Objekts – ein eigenes kleines SVG über dem
    Plan (so muss das große Plan-Bild beim Antippen nicht neu gemalt werden) */
