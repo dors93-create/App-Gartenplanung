@@ -603,9 +603,10 @@ abschnitt("P17 Rechenzeit");
 abschnitt("P18 STANDARD");
 // =========================================================================
 {
-  // Genau die Werte aus Abschnitt 4.8 des Bauplans – ohne „ersatzTypen“:
-  // Den Ersatz für den Nachbarbaum braucht es seit dem Einbau nicht mehr
-  // (Stufe E3, typen.js kennt ihn).
+  // Genau die Werte aus Abschnitt 4.8 des Bauplans (mit den Änderungen nach
+  // der Rückmeldung D7: Ruckeln am iPhone) – ohne „ersatzTypen“: Den Ersatz
+  // für den Nachbarbaum braucht es seit dem Einbau nicht mehr (Stufe E3,
+  // typen.js kennt ihn).
   const SOLL = {
     umgebungM: 15, randM: 1, nordOben: true, heckeBreiteM: 0.8, zaunBreiteM: 0.15,
     linieTrefferPx: 10, linieGenauPx: 4, zugAbPx: { touch: 8, pen: 5, mouse: 3 },
@@ -617,7 +618,10 @@ abschnitt("P18 STANDARD");
     schriftWartenMs: 2000,
     legendeFolge: ["haus", "garage", "carport", "ueberdachung", "gartenhaus", "gewaechshaus", "stellplatz", "terrasse", "weg", "pool", "beet", "rasen", "baum", "nachbarbaum", "hecke", "zaun"],
     papier: { skizze: "#f5efe0", sauber: "#fbfaf7" }, offenSauber: "#e3e6ea", auswahlFarbe: "#16a34a",
-    etikettRandPx: 26, kulissePx: 120, nachzeichnenImZugMs: 120, vereinfachtUnterPxJeM: 3, koernung: "filter",
+    // Nach der Rückmeldung D7 (Ruckeln am iPhone): Kulisse 240 statt 120 px
+    // (bei sehr vielen Objekten im Bild weiter 120 px), Körnung „kachel“
+    // statt „filter“ (keine SVG-Filter, kein Mischmodus)
+    etikettRandPx: 26, kulissePx: 240, kulisseDichtPx: 120, nachzeichnenImZugMs: 120, vereinfachtUnterPxJeM: 3, koernung: "kachel",
     stilBeimStart: "skizze", einpassenHoechstensPxJeM: 60, zoomFaktor: 6, zoomBisPxJeM: 80, gesteSpielraum: [0.85, 1.15],
     tastenZoom: 1.5, mausradZoom: 1.2,
     lageBreit: "(min-width: 900px) and (min-height: 560px)", lageQuer: "(orientation: landscape)",

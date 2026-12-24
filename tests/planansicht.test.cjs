@@ -50,6 +50,12 @@
 //       tests/planblatt.test.mjs, Z12).
 //   A16 Etiketten mit Emoji: Auch nach den Maßen des Browsers (getBBox)
 //       überdecken sich keine Etiketten, und alle bleiben im freien Bereich.
+//   A17–A19 (Teil 13, nach der Rückmeldung D7 aus der Vorschau am iPhone:
+//       „beim Zoomen und Bewegen extrem verruckelt“, „beim Antippen ein
+//       leichter Verzug“): keine SVG-Filter und kein Mischmodus, die
+//       Körnung als Rasterkachel; Zoomen und Ziehen je Bild nur der
+//       CSS-Transform, ein üblicher Zug ohne Neuzeichnen; der Steckbrief
+//       erscheint vor dem Neuzeichnen.
 //
 // Teil 12 prüft die Funde der Prüfung D (je Fund eine Prüfung, die ohne die
 // Behebung scheitert): Tipp auf ein Etikett, Zwei-Finger-Zug und abhebender
@@ -1570,16 +1576,180 @@ async function teilZweiFinger(page) {
     const z = await zustand(page);
     const schieben = fall.startsWith('zwei Finger schieben');
     const cx = schieben ? 70 : 80, rechts = schieben ? cx + 50 : cx + 53;
-    const dx = Math.min(220, L.w - rechts - 20);
+    // so weit, wie die Finger im Fenster bleiben (am iPhone 13 weiter als
+    // die Kulisse reicht – dann muss schon in der Geste nachgezeichnet werden)
+    const dx = Math.min(260, L.w - rechts - 10);
     const m = schieben
       ? await zweiFingerZiehen(page, cx, y, 100, dx, 1000)
       : await page.evaluate(FINGER_HEBT_AB, { cx, cy: y, d0: 100, d1: 106, dx, dauerMs: Math.round(dx) });
     await warte(450);
     const n = await zustand(page);
     notiere(`${L.name}, ${fall} (${dx} px mit 1000 px/s, 3,2-fach gezoomt): ${m.bilder} Bilder, breitester Streifen ohne Plan ${m.frei} px, ${m.imZug} Zeichnungen schon im Zug${m.pause !== undefined ? `, längste Pause ${m.pause} ms` : ''}`);
-    pruefe(`A4b ${L.name}: ${fall} – ${dx} px mit 1000 px/s, 3,2-fach gezoomt: in keinem Bild ein Streifen ohne Plan (${m.frei} px), schon in der Geste nachgezeichnet (${m.imZug}-mal)`, Math.abs(z.ansicht.s / z.fit.s - 3.2) <= 0.2 && m.frei === 0 && m.imZug >= 1 && m.bilder > 5);
+    // Nachzeichnen in der Geste ist nötig, wenn der Zug weiter reicht als
+    // die gemalte Kulisse (seit D7 nur dann – vorher schon nach 60 px)
+    const noetig = dx > z.kulisse;
+    pruefe(`A4b ${L.name}: ${fall} – ${dx} px mit 1000 px/s, 3,2-fach gezoomt: in keinem Bild ein Streifen ohne Plan (${m.frei} px)${noetig ? `, schon in der Geste nachgezeichnet (${m.imZug}-mal; die Kulisse reicht nur ${z.kulisse} px)` : ` (Kulisse ${z.kulisse} px, ${m.imZug}-mal nachgezeichnet)`}`, Math.abs(z.ansicht.s / z.fit.s - 3.2) <= 0.2 && m.frei === 0 && (!noetig || m.imZug >= 1) && m.bilder > 5);
     pruefe(`A4b ${L.name}: … danach ist das Bild scharf (Vorschau übernommen, Etiketten neu gesetzt)`, n.css.k === 1 && n.css.tx === 0 && n.css.ty === 0 && n.etikettenNeu, JSON.stringify({ css: n.css, etikettenNeu: n.etikettenNeu }));
   }
+}
+
+// =========================================================================
+// Teil 13 – Rückmeldung D7 aus der Vorschau am iPhone: „insbesondere beim
+// Zoomen und Bewegen extrem verruckelt. Beim Antippen hat er auch einen
+// leichten Verzug“ (entwurf-schritt3/d7-ruckeln.md). Je Ursache eine
+// Prüfung, die ohne die Behebung scheitert:
+//   A17  keine SVG-Filter und kein Mischmodus im Blatt (Safari rechnet sie
+//        bei jedem Neuzeichnen Bildpunkt für Bildpunkt); die Körnung des
+//        Papiers ist eine Rasterkachel auf einer festen Ebene über dem Plan
+//        (sie wird nie neu gemalt)
+//   A18  Zoomen und Ziehen: je Bild nur der CSS-Transform – kein Layout,
+//        kein Neuzeichnen; ein üblicher Zug kommt ohne Neuzeichnen aus
+//   A19  Antippen: der Steckbrief steht da, bevor neu gezeichnet wird
+// =========================================================================
+// CDP-Zähler des Browsers: wie oft er Layout und Stil berechnet hat
+async function zaehler(page) {
+  const { metrics } = await page.cdp.send('Performance.getMetrics');
+  const wert = (n) => (metrics.find((m) => m.name === n) || {}).value || 0;
+  return { layout: wert('LayoutCount'), stil: wert('RecalcStyleCount') };
+}
+async function teilFluessig(page) {
+  const L = page.L;
+  await page.cdp.send('Performance.enable');
+  await oeffne(page, 'beispiel');
+  // --- A17: Filter, Mischmodus, Körnung ---
+  const filterFrei = () => page.evaluate(() => {
+    const blatt = document.getElementById('plan');
+    const alle = [...blatt.querySelectorAll('*')];
+    return {
+      filterElemente: blatt.querySelectorAll('filter, feTurbulence, feDisplacementMap').length,
+      filterAttribute: alle.filter((e) => e.hasAttribute('filter')).length,
+      cssFilter: alle.filter((e) => { const c = getComputedStyle(e); return c.filter !== 'none' || c.mixBlendMode !== 'normal'; }).map((e) => e.getAttribute('class') || e.tagName),
+      mischInline: blatt.innerHTML.includes('mix-blend-mode'),
+    };
+  });
+  await tippeAuf(page, '.plan-legendeknopf'); // die Legende mit ihren Symbolen auf
+  await warte(250);
+  const ohne = await filterFrei();
+  await tippeAuf(page, '.plan-legende .plan-karte__zu');
+  await tippeObjekt(page, 'beispiel', HAUS); // Steckbrief mit Symbol
+  const ohneSb = await filterFrei();
+  await esc(page);
+  pruefe(`A17 ${L.name}: kein SVG-Filter und kein Mischmodus im Blatt – Plan, Legende, Steckbrief-Symbol, Nordpfeil und Maßstab (Safari rechnet sie Bildpunkt für Bildpunkt)`, [ohne, ohneSb].every((x) => x.filterElemente === 0 && x.filterAttribute === 0 && x.cssFilter.length === 0 && !x.mischInline), JSON.stringify({ ohne, ohneSb }));
+  const korn = () => page.evaluate(() => {
+    const k = document.querySelector('.plan-korn'), fl = document.querySelector('.plan-flaeche'), bild = document.querySelector('.plan-bild'), z = window.planSeite.zustand();
+    if (!k || !fl || !bild) return { fehlt: true }; // (ohne die Ebene: die Prüfung scheitert, der Teil läuft weiter)
+    const c = getComputedStyle(k), rk = k.getBoundingClientRect(), rf = fl.getBoundingClientRect();
+    return {
+      sichtbar: c.display !== 'none',
+      bilder: (c.backgroundImage.match(/url\("?data:image\/png/g) || []).length,
+      // deckt die ganze Planfläche, liegt über dem Plan (später im selben
+      // Bereich) und fängt keine Finger
+      deckt: Math.abs(rk.left - rf.left) < 0.6 && Math.abs(rk.top - rf.top) < 0.6 && Math.abs(rk.width - rf.width) < 0.6 && Math.abs(rk.height - rf.height) < 0.6,
+      ueberDemPlan: k.parentElement === fl && !!(bild.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING) && c.pointerEvents === 'none',
+      lage: c.backgroundPosition, transform: c.transform, stil: z.stil,
+    };
+  });
+  const k1 = await korn();
+  const z0 = await zustand(page), g0 = z0.grundstueckPx;
+  await zweiFinger(page, (g0.x1 + g0.x2) / 2, (g0.y1 + g0.y2) / 2, 50, 160);
+  await ziehe(page, 120, 500, 140, 60, 600);
+  const k2 = await korn();
+  await setzeStil(page, 'sauber');
+  const k3 = await korn();
+  await setzeStil(page, 'skizze');
+  pruefe(`A17 ${L.name}: Körnung des Papiers als Rasterkachel – in der Skizze eine feste Ebene über der ganzen Planfläche und über dem Plan (zwei Bilder, fängt keine Finger), die sich beim Zoomen und Ziehen nicht bewegt (nie neu gemalt), in „Sauber“ keine`, k1.sichtbar && k1.bilder === 2 && k1.deckt && k1.ueberDemPlan && k2.sichtbar && k2.deckt && k2.lage === k1.lage && k2.transform === k1.transform && k1.transform === 'none' && !k3.sichtbar, JSON.stringify({ k1, k2, k3 }));
+
+  // --- A18: Zoomen – je Bild nur der Transform ---
+  await oeffne(page, 'beispiel');
+  const z1 = await zustand(page), g1 = z1.grundstueckPx, cx = (g1.x1 + g1.x2) / 2, cy = (g1.y1 + g1.y2) / 2;
+  const punkte = (d) => [{ x: cx - d / 2, y: cy, id: 0 }, { x: cx + d / 2, y: cy, id: 1 }];
+  await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: punkte(60) });
+  await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: punkte(64) });
+  await warte(80);
+  const vor = await zaehler(page), zv = await zustand(page);
+  for (let i = 1; i <= 20; i++) {
+    await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: punkte(64 + i * 5) });
+    await warte(16);
+  }
+  await warte(80);
+  const nach = await zaehler(page), zn = await zustand(page);
+  await fingerHoch(page);
+  pruefe(`A18 ${L.name}: Zwei-Finger-Zoom – je Bild nur der CSS-Transform: kein Layout (${nach.layout - vor.layout}), kein Neuzeichnen (${zn.zeichnungen - zv.zeichnungen}), höchstens eine Stil-Berechnung je Bewegung (${nach.stil - vor.stil} bei 20)`, nach.layout === vor.layout && zn.zeichnungen === zv.zeichnungen && nach.stil - vor.stil <= 22 && zn.css.k > 1.5, JSON.stringify({ vor, nach, k: zn.css.k }));
+
+  // --- A18: ein üblicher Zug (150 px) nach dem Zoomen – ohne Neuzeichnen ---
+  await oeffne(page, 'beispiel');
+  const z2 = await zustand(page), g2 = z2.grundstueckPx;
+  await zweiFinger(page, (g2.x1 + g2.x2) / 2, (g2.y1 + g2.y2) / 2, 50, 160);
+  const z3 = await zustand(page);
+  await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 100, y: 480, id: 1 }] });
+  await page.evaluate(MESSUNG_START);
+  const vorZug = await zaehler(page);
+  const t0 = Date.now();
+  for (;;) {
+    const a = Math.min(1, (Date.now() - t0) / 300); // 150 px in 0,3 s (500 px/s)
+    await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 100 + 150 * a, y: 480, id: 1 }] });
+    if (a >= 1) break;
+    await warte(16);
+  }
+  const m = await page.evaluate(MESSUNG_ENDE);
+  const nachZug = await zaehler(page);
+  await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await warte(450);
+  const z4 = await zustand(page);
+  notiere(`${L.name}, üblicher Zug 150 px mit 500 px/s (3,2-fach gezoomt, Kulisse ${z3.kulisse} px): ${m.bilder} Bilder, längste Pause ${m.pause} ms, ${m.imZug} Zeichnungen im Zug, Layout ${nachZug.layout - vorZug.layout}-mal`);
+  pruefe(`A18 ${L.name}: ein üblicher Zug (150 px mit 500 px/s) nach dem Zoomen kommt ohne Neuzeichnen aus (Kulisse ${z3.kulisse} px): ${m.imZug}-mal nachgezeichnet, kein Layout, kein Streifen ohne Plan (${m.frei} px); danach Etiketten neu gesetzt`, Math.abs(z3.ansicht.s / z3.fit.s - 3.2) <= 0.2 && z3.kulisse >= 200 && m.imZug === 0 && nachZug.layout === vorZug.layout && m.frei === 0 && m.bilder > 5 && z4.etikettenNeu && z4.zeichnungen > z3.zeichnungen, JSON.stringify({ imZug: m.imZug, layout: nachZug.layout - vorZug.layout, frei: m.frei, etikettenNeu: z4.etikettenNeu }));
+}
+
+// A19: Antippen eines Objekts, das unter der Karte des Steckbriefs läge
+// (iPhone SE: das Haus) – der Steckbrief steht da, bevor neu gezeichnet
+// wird: erst rückt der Plan nur per CSS, neu gezeichnet wird nach dem
+// nächsten Bild. Vorher kostete das Neuzeichnen samt Malen die Zeit
+// zwischen Tipp und Steckbrief.
+async function teilTippVorZeichnen(page) {
+  const L = page.L;
+  await oeffne(page, 'beispiel');
+  // Im Augenblick, in dem der Steckbrief erscheint (MutationObserver – er
+  // meldet sich gleich nach dem Tipp, noch vor dem nächsten Bild): wurde da
+  // schon neu gezeichnet?
+  await page.evaluate(() => {
+    const sb = document.querySelector('.plan-steckbrief');
+    window.__beimSteckbrief = null;
+    new MutationObserver(() => {
+      if (!sb.hidden && !window.__beimSteckbrief) {
+        const z = window.planSeite.zustand();
+        window.__beimSteckbrief = { zeichnungen: z.zeichnungen, css: z.css, spaeter: z.spaeter };
+      }
+    }).observe(sb, { attributes: true, attributeFilter: ['hidden'] });
+  });
+  const z0 = await zustand(page);
+  await tippeObjekt(page, 'beispiel', HAUS);
+  await warte(300);
+  const beim = await page.evaluate(() => window.__beimSteckbrief);
+  const z1 = await zustand(page);
+  const gerueckt = !!z1.ausweichen;
+  pruefe(`A19 ${L.name}: Haus angetippt – der Plan rückt neben die Karte (${gerueckt ? 'ja' : 'nein'}); als der Steckbrief erschien, war noch nicht neu gezeichnet (der Plan nur per CSS verschoben), gleich danach schon – und alles steht, wo es soll`, gerueckt && beim && beim.zeichnungen === z0.zeichnungen && beim.spaeter === true && beim.css.k === 1 && (beim.css.tx !== 0 || beim.css.ty !== 0) && z1.zeichnungen === z0.zeichnungen + 1 && !z1.spaeter && z1.css.k === 1 && z1.css.tx === 0 && z1.css.ty === 0 && z1.steckbrief && z1.wahl === HAUS && Math.abs(z1.ansicht.oy - (z0.ansicht.oy + z1.ausweichen.dy)) < 0.01 && !(await objektUnterKarte(page, 'beispiel', HAUS)).unter, JSON.stringify({ beim, nachher: { zeichnungen: z1.zeichnungen, css: z1.css, ausweichen: z1.ausweichen, spaeter: z1.spaeter } }));
+  // Steckbrief zu: der Plan rückt zurück (wie vorher)
+  await tippeAuf(page, '.plan-steckbrief .plan-karte__zu');
+  await warte(300);
+  const z2 = await zustand(page);
+  pruefe(`A19 ${L.name}: nach „×“ steht der Plan wieder wie vorher (eingepasst)`, eingepasst(z2) && !z2.steckbrief && !z2.ausweichen, JSON.stringify({ ansicht: z2.ansicht, fit: z2.fit }));
+  // Gleich nach dem Tipp (noch vor dem Neuzeichnen) ein zweiter Tipp oder ein
+  // Finger: Das Neuzeichnen wird erst nachgeholt – nichts verrutscht
+  await tippeObjekt(page, 'beispiel', HAUS);
+  await warte(300);
+  await esc(page);
+  const p = await punktVon(page, 'beispiel', HAUS);
+  await page.evaluate(([x, y]) => {
+    const fl = document.querySelector('.plan-flaeche');
+    const ev = (typ) => fl.dispatchEvent(new PointerEvent(typ, { pointerId: 301, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: typ === 'pointerup' ? 0 : 1 }));
+    ev('pointerdown');
+    ev('pointerup'); // Steckbrief auf – Neuzeichnen steht aus
+    ev('pointerdown'); // gleich wieder ein Finger: erst nachholen
+    ev('pointerup');
+  }, [p.x, p.y]);
+  await warte(300);
+  const z3 = await zustand(page);
+  pruefe(`A19 ${L.name}: zwei Tipps gleich hintereinander – das ausstehende Neuzeichnen wird nachgeholt, der Plan steht neben der Karte, nichts verrutscht`, z3.steckbrief && !z3.spaeter && z3.css.tx === 0 && z3.css.ty === 0 && !!z3.ausweichen && !(await objektUnterKarte(page, 'beispiel', HAUS)).unter, JSON.stringify({ css: z3.css, ausweichen: z3.ausweichen, spaeter: z3.spaeter }));
 }
 
 // A3/A8: Mit offenem Steckbrief das Handy drehen – das gewählte Objekt liegt
@@ -2997,6 +3167,9 @@ async function pruefeLizenzen() {
   await teil('12o', 'Ohne showModal (Safari vor 15.4) – iPhone 13', ['A7', 'A11'], lage('i13'), {}, teilOhneShowModal);
   await teil('12p', 'Steckbrief für Vorlese-Programme – iPhone 13', ['A9'], lage('i13'), {}, teilVorlesen);
   await teil('12q', 'Textbreiten im Browser – Rechner', ['A16'], lage('rechner'), {}, teilTextbreiten);
+  // Teil 13: Rückmeldung D7 (Ruckeln am iPhone)
+  await teil(13, 'Flüssig am iPhone: Filter, Körnung, Zoomen, Ziehen – iPhone 13, Pixeldichte 3', ['A17', 'A18'], lage('i13'), { dpr: 3 }, teilFluessig);
+  await teil('13b', 'Antippen: Steckbrief vor dem Neuzeichnen – iPhone SE', ['A19'], lage('se'), {}, teilTippVorZeichnen);
 
   // =======================================================================
   // Teil B – in der App (Bauplan 6.3, Teil B)

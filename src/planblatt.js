@@ -12,8 +12,12 @@
 //
 // Zwei Stile:
 //   „skizze“  wie mit Buntstift auf Papier gezeichnet (rough.js für die
-//             wackeligen Striche und Schraffuren, SVG-Filter für Papier und
-//             Stiftkörnung, Handschrift Caveat)
+//             wackeligen Striche und Schraffuren, Handschrift Caveat). Die
+//             Körnung des Papiers legt die Planansicht als kleine
+//             Rasterkachel darüber (STANDARD.koernung „kachel“, seit der
+//             Rückmeldung D7: schnell am iPhone); die SVG-Filter des
+//             Prototyps für Papier und Stiftkörnung gibt es weiter als
+//             „filter“ (siehe filterWahl).
 //   „sauber“  dieselben Symbole und Farben, glatt und flächig (Schrift Geist)
 //
 // Nur das Rechnen – ohne Karte und Oberfläche: Aus den Plan-Daten und einer
@@ -28,11 +32,12 @@
 //   Ein Punkt [x, y] des Plans (Blattmeter: x nach Osten, y nach Norden)
 //   steht auf dem Bildschirm bei  x_px = ox + x·s,  y_px = oy − y·s.
 // Gezeichnet wird nur, was im Bild liegt – und ein Streifen von
-// STANDARD.kulissePx (120 px) rundherum, die „Kulisse“. Sie wird wirklich
-// gemalt: Das SVG ist in jede Richtung 120 px größer als die Planfläche
-// und liegt um 120 px nach links oben versetzt. Zieht die Nutzerin den Plan
-// mit dem Finger, verschiebt die Planansicht das fertige Bild – und am Rand
-// kommt gemalter Plan herein statt leerem Papier.
+// STANDARD.kulissePx (240 px; bei sehr vielen Objekten im Bild
+// STANDARD.kulisseDichtPx, 120 px) rundherum, die „Kulisse“. Sie wird
+// wirklich gemalt: Das SVG ist in jede Richtung so viel größer als die
+// Planfläche und liegt um so viel nach links oben versetzt. Zieht die
+// Nutzerin den Plan mit dem Finger, verschiebt die Planansicht das fertige
+// Bild – und am Rand kommt gemalter Plan herein statt leerem Papier.
 //
 // Ruhiges Bild: Jedes Objekt hat seinen eigenen, festen Zufall (aus seiner
 // Kennung). Die Objekte stehen in einer Gruppe, die als Ganzes um (ox, oy)
@@ -803,7 +808,8 @@ function macheStift(stil, praefix) {
 
     // Aussparung: deckt ab, was darunter liegt – so wie eine Fläche auf der
     // Karte die darunter verdeckt. Im Skizzenstil weiß: Die Farbebene wird
-    // mit dem Papier multipliziert, Weiß wird so zu Papier.
+    // mit dem Papier multipliziert (vorab, siehe aufsPapier, oder im
+    // Mischmodus), Weiß wird so zu Papier.
     aussparung(ringeOderPfad) {
       const d = typeof ringeOderPfad === "string" ? ringeOderPfad : pfadAus(ringeOderPfad);
       return d ? `<path d="${d}" fill="${skizze ? "#fff" : papier}" fill-rule="evenodd"/>` : "";
@@ -1367,13 +1373,61 @@ function stiftFilter(id, [x, y, b, h]) {
     `<feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="9" result="welle"/>` +
     `<feDisplacementMap in="gekoernt" in2="welle" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>`;
 }
-// Welche Filter gelten? STANDARD.koernung: „filter“ = Papier und Stift wie im
-// Prototyp, „leicht“ = nur die Papier-Körnung, „aus“ = keine Filter (der
-// Rückfall, falls das iPhone zu langsam ist).
+// Welche Filter gelten? STANDARD.koernung (nur im Skizzenstil – „Sauber“ hat
+// nie Filter):
+//   „kachel“ (Vorgabe seit der Rückmeldung D7) – keine SVG-Filter und kein
+//            Mischmodus. Am iPhone ruckelte die Planansicht beim Zoomen und
+//            Verschieben stark: Safari rechnet SVG-Filter (feTurbulence,
+//            feDisplacementMap) Bildpunkt für Bildpunkt auf dem Prozessor –
+//            bei jedem Neuzeichnen über das ganze Blatt, mit Pixeldichte 3.
+//            Statt des Mischmodus „multiply“ werden die Farben vorab mit dem
+//            Papier multipliziert (aufsPapier – auf dem einfarbigen Papier
+//            ergibt das genau dasselbe Bild). Die Körnung des Papiers legt
+//            die Planansicht als kleine Rasterkachel (CSS-Hintergrund) über
+//            den Plan – das SVG selbst hat dann einfarbiges Papier.
+//   „filter“ Papier- und Buntstift-Filter wie im Prototyp, Mischmodus
+//   „leicht“ nur die Papier-Körnung als Filter, Mischmodus
+//   „aus“    keine Filter, aber Mischmodus
+// (Die drei letzten bleiben zum Vergleich und für Bilder, die nicht bewegt
+// werden.)
+export const KOERNUNGEN = Object.freeze(["kachel", "filter", "leicht", "aus"]);
 function filterWahl(stil, koernung) {
-  const k = ["filter", "leicht", "aus"].includes(koernung) ? koernung : STANDARD.koernung;
+  const k = KOERNUNGEN.includes(koernung) ? koernung : STANDARD.koernung;
   const skizze = stil === "skizze";
-  return { papier: skizze && k !== "aus", stift: skizze && k === "filter", koernung: k };
+  return {
+    papier: skizze && (k === "filter" || k === "leicht"), // Papier-Filter
+    stift: skizze && k === "filter", // Buntstift-Filter
+    mischen: skizze && k !== "kachel", // Mischmodus „multiply“
+    vorab: skizze && k === "kachel", // Farben vorab mit dem Papier multipliziert
+    koernung: k,
+  };
+}
+
+// Farben „aufs Papier“ (nur Skizze mit STANDARD.koernung „kachel“): Jede
+// Farbe der Zeichnung wird mit der Papierfarbe multipliziert, Kanal für
+// Kanal – Weiß wird so zu Papier, jede andere Farbe etwas wärmer und dunkler.
+// Genau das tat vorher der Mischmodus „multiply“ der Farbebene, nur eben bei
+// jedem Malen für jeden Bildpunkt. Warum es dasselbe Bild ergibt: Im
+// Mischmodus wird die Farbebene erst für sich gemalt (Farben und Deckkraft
+// wie immer) und dann mit dem Papier darunter multipliziert. Normales Malen
+// mischt die Farben aber nur nach ihrer Deckkraft – ob man vorher oder
+// nachher mit derselben Papierfarbe malnimmt, ist darum gleich.
+// Ersetzt werden alle Farben in fill="…", stroke="…" und stop-color="…".
+const MAL_PAPIER = new Map(); // Farbe -> Farbe mal Papier (einmal gerechnet)
+function malPapier(farbe) {
+  if (MAL_PAPIER.has(farbe)) return MAL_PAPIER.get(farbe);
+  const kanaele = (hex) => {
+    const h = hex.slice(1);
+    const lang = h.length === 3 ? h.replace(/./g, (z) => z + z) : h;
+    return [0, 2, 4].map((i) => parseInt(lang.slice(i, i + 2), 16));
+  };
+  const p = kanaele(STANDARD.papier.skizze), f = kanaele(farbe);
+  const ergebnis = "#" + f.map((wert, i) => Math.round((wert * p[i]) / 255).toString(16).padStart(2, "0")).join("");
+  MAL_PAPIER.set(farbe, ergebnis);
+  return ergebnis;
+}
+export function aufsPapier(svgText) {
+  return svgText.replace(/\b(fill|stroke|stop-color)="(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})"/g, (_, eigenschaft, farbe) => `${eigenschaft}="${malPapier(farbe)}"`);
 }
 
 // =========================================================================
@@ -1751,15 +1805,18 @@ export function eingepassteAnsicht(plan, { breite, hoehe, frei = {} } = {}) {
 //               verschoben, nicht neu gesetzt – für das Nachzeichnen während
 //               des Ziehens (gleicher Maßstab, gleicher Stil; sonst werden
 //               sie neu gesetzt)
-//   koernung    "filter" | "leicht" | "aus" (Vorgabe STANDARD.koernung)
+//   koernung    "kachel" | "filter" | "leicht" | "aus" (Vorgabe
+//               STANDARD.koernung, siehe filterWahl)
 //   vorpruefung false: ohne Vorprüfung der Etiketten-Plätze (nur für die
 //               Prüfung Z13, die zeigt, dass sie nichts ändert)
 // Rückgabe: {
-//   svg          das SVG als Text (in jede Richtung STANDARD.kulissePx
+//   svg          das SVG als Text (in jede Richtung um die Kulisse
 //                größer als die Planfläche, um so viel nach links oben
 //                versetzt – das steht schon im SVG: position, left, top
 //                und transform-origin)
-//   stil, ansicht, breite, hoehe, kulisse, vereinfacht, dicht (siehe
+//   kulisse      so viele Bildpunkte über den Rand hinaus ist gemalt
+//                (STANDARD.kulissePx, „dicht“: STANDARD.kulisseDichtPx)
+//   stil, ansicht, breite, hoehe, vereinfacht, dicht (siehe
 //                hoechstensImBild)
 //   objekte      die Kennungen der gezeichneten Objekte (unten zuerst)
 //   etiketten    { gesetzt: [{ id, text, box, ecken, innen, fuehrung,
@@ -1857,7 +1914,6 @@ export function zeichnePlan(plan, optionen = {}) {
   const sch = { ...SCHRIFT[stil], stil };
   const breite = Math.max(1, Math.round(Number(optionen.breite) || 390));
   const hoehe = Math.max(1, Math.round(Number(optionen.hoehe) || 600));
-  const K = STANDARD.kulissePx;
   const ansicht = optionen.ansicht && Number.isFinite(optionen.ansicht.s) && optionen.ansicht.s > 0
     ? { s: optionen.ansicht.s, ox: Number(optionen.ansicht.ox) || 0, oy: Number(optionen.ansicht.oy) || 0 }
     : eingepassteAnsicht(plan, { breite, hoehe });
@@ -1866,6 +1922,11 @@ export function zeichnePlan(plan, optionen = {}) {
   const filter = filterWahl(stil, optionen.koernung);
   const vereinfacht = s < STANDARD.vereinfachtUnterPxJeM;
   const dicht = plan.objekte.length > DICHT_AB_OBJEKTEN && hoechstensImBild(plan, s, breite, hoehe) > DICHT_AB_OBJEKTEN;
+  // Die Kulisse (so weit über den Bildrand hinaus wird gezeichnet): breit
+  // (STANDARD.kulissePx) – nur bei sehr vielen Objekten im Bild schmal
+  // (STANDARD.kulisseDichtPx), sonst wüchse das SVG über 1,5 MB. Die
+  // Planansicht liest sie aus dem Ergebnis („kulisse“).
+  const K = dicht ? STANDARD.kulisseDichtPx : STANDARD.kulissePx;
   const vorpruefung = optionen.vorpruefung !== false;
   const rahmenS = optionen.etikettRahmen
     ? { x1: optionen.etikettRahmen.x1, y1: optionen.etikettRahmen.y1, x2: optionen.etikettRahmen.x2, y2: optionen.etikettRahmen.y2 }
@@ -1875,7 +1936,12 @@ export function zeichnePlan(plan, optionen = {}) {
   const bildL = { x1: -K - ox, y1: -K - oy, x2: breite + K - ox, y2: hoehe + K - oy };
   const rahmenL = verschobenerKasten(rahmenS, -ox, -oy);
 
-  const speicher = speicherFuer(plan, `${praefix}|${s}|${dicht ? "dicht" : "locker"}`, () => macheStift(stil, praefix));
+  // (Die Körnung gehört zum Schlüssel: Bei „kachel“ stehen in den
+  // gespeicherten Gruppen die Farben schon „aufs Papier“ gerechnet.)
+  const speicher = speicherFuer(plan, `${praefix}|${s}|${dicht ? "dicht" : "locker"}|${filter.koernung}`, () => macheStift(stil, praefix));
+  // Farben aufs Papier (nur Skizze mit „kachel“, siehe aufsPapier) – sonst
+  // bleibt der Text, wie er ist
+  const aufs = filter.vorab ? aufsPapier : (text) => text;
   const stift = speicher.stift;
   const muster = gemeinsameMuster(praefix, stift.skizze);
   const zKopf = { stift, muster: muster.ids, praefix, s, einfach: vereinfacht, dicht };
@@ -1891,7 +1957,7 @@ export function zeichnePlan(plan, optionen = {}) {
   for (const haus of plan.nachbarhaeuser || []) {
     if (!imBild(haus.umriss)) continue;
     const g = geometrieVon(haus, s);
-    farbe += `<g class="pb-nachbarhaus" data-id="${esc(haus.id)}">${symbolNachbarhaus(g.ringe, zKopf)}</g>`;
+    farbe += aufs(`<g class="pb-nachbarhaus" data-id="${esc(haus.id)}">${symbolNachbarhaus(g.ringe, zKopf)}</g>`);
     gezeichnet.push({ ...g, id: haus.id, nachbarhaus: true });
   }
   // Der noch offene Rest
@@ -1900,7 +1966,7 @@ export function zeichnePlan(plan, optionen = {}) {
     if (!speicher.offen) {
       const o = offenEintrag(plan);
       const g = geometrieVon({ ...o, id: "offen" }, s);
-      speicher.offen = { g, svg: `<g data-id="offen" data-typ="offen">${symbolOffen(g.ringe, zKopf)}</g>` };
+      speicher.offen = { g, svg: aufs(`<g data-id="offen" data-typ="offen">${symbolOffen(g.ringe, zKopf)}</g>`) };
     }
     if (ueberlappt(speicher.offen.g.kasten, bildL)) {
       offenG = speicher.offen.g;
@@ -1923,7 +1989,7 @@ export function zeichnePlan(plan, optionen = {}) {
       } catch (fehler) {
         inhalt = "";
       }
-      fertig = { g, svg: `<g data-id="${esc(o.id)}" data-typ="${esc(o.typ)}">${inhalt}</g>` };
+      fertig = { g, svg: aufs(`<g data-id="${esc(o.id)}" data-typ="${esc(o.typ)}">${inhalt}</g>`) };
       speicher.objekte.set(o.id, fertig);
     }
     farbe += fertig.svg;
@@ -1945,7 +2011,7 @@ export function zeichnePlan(plan, optionen = {}) {
       }
     }
     if (grundPx.length) svg += stift.form(grundPx.flat(1), { strich: FARBE.graphit, staerke: 1.6, strichDeckkraft: 0.85, rau: 0.7, seed: 5 });
-    speicher.grund = { grundPx, seitenRinge, svg: `<g class="pb-grundstueck">${svg}</g>` };
+    speicher.grund = { grundPx, seitenRinge, svg: aufs(`<g class="pb-grundstueck">${svg}</g>`) };
   }
   farbe += speicher.grund.svg;
 
@@ -1968,10 +2034,12 @@ export function zeichnePlan(plan, optionen = {}) {
   // gerundeter Zahlen kein Spalt am Rand.
   const bereichL = [bildL.x1 - 1, bildL.y1 - 1, W + 2, H + 2];
   const papier = stift.papier;
+  // (Die Muster liegen in der Farbebene – ihre Farben gehören darum auch
+  // aufs Papier.)
   const defs =
     (filter.papier ? papierFilter(`${praefix}-papier`, bereichL) : "") +
     (filter.stift ? stiftFilter(`${praefix}-stift`, bereichL) : "") +
-    muster.defs + stift.musterDefs();
+    aufs(muster.defs + stift.musterDefs());
   const titel = esc(vorleseText(plan));
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-K} ${-K} ${W} ${H}" width="${W}" height="${H}" ` +
@@ -1982,7 +2050,7 @@ export function zeichnePlan(plan, optionen = {}) {
     `<g class="pb-plan" transform="translate(${f2(ox)} ${f2(oy)})">` +
     `<rect class="pb-papier" x="${f1(bereichL[0])}" y="${f1(bereichL[1])}" width="${bereichL[2]}" height="${bereichL[3]}" fill="${papier}"/>` +
     (filter.papier ? `<rect class="pb-koernung" x="${f1(bereichL[0])}" y="${f1(bereichL[1])}" width="${bereichL[2]}" height="${bereichL[3]}" filter="url(#${praefix}-papier)"/>` : "") +
-    `<g class="pb-farbe" stroke-linecap="round" stroke-linejoin="round"${filter.stift ? ` filter="url(#${praefix}-stift)"` : ""}${stift.skizze ? ` style="mix-blend-mode:multiply"` : ""}>` +
+    `<g class="pb-farbe" stroke-linecap="round" stroke-linejoin="round"${filter.stift ? ` filter="url(#${praefix}-stift)"` : ""}${filter.mischen ? ` style="mix-blend-mode:multiply"` : ""}>` +
     farbe +
     `</g></g>` +
     `<g class="pb-schrift" transform="translate(${f2(ox)} ${f2(oy)})" font-family='${sch.familie}' fill="${sch.farbe}" stroke="${papier}" stroke-width="${sch.halo}" stroke-linejoin="round" paint-order="stroke" stroke-opacity="0.9">${ebene.svg}</g>` +
@@ -2163,11 +2231,14 @@ export function legendenSymbol(eintrag, stil, groesse = [44, 30], idPraefix = "p
     else if (art === "linie") inhalt = f({ o, pkte: [[rand + 2, H / 2], [B - rand - 2, H / 2]], halbeBreite: typ === "hecke" ? 4.5 : 1 }, z, t);
     else inhalt = f(flaeche, z, t);
   }
+  // Filter und Mischmodus wie im Plan (filterWahl). Die Farben bleiben, wie
+  // sie sind: Das Symbol steht auf einer weißen Karte (Legende, Steckbrief),
+  // und mal Weiß ändert der Mischmodus nichts.
   const filter = filterWahl(st, STANDARD.koernung);
   const defs = (filter.stift ? stiftFilter(`${praefix}-stift`, [0, 0, B, H]) : "") + muster.defs + stift.musterDefs();
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" class="pb-legende-symbol" data-typ="${esc(typ)}" aria-hidden="true">` +
     `<defs>${defs}</defs>` +
-    `<g stroke-linecap="round" stroke-linejoin="round"${filter.stift ? ` filter="url(#${praefix}-stift)"` : ""}${stift.skizze ? ` style="mix-blend-mode:multiply"` : ""}>${inhalt}</g></svg>`;
+    `<g stroke-linecap="round" stroke-linejoin="round"${filter.stift ? ` filter="url(#${praefix}-stift)"` : ""}${filter.mischen ? ` style="mix-blend-mode:multiply"` : ""}>${inhalt}</g></svg>`;
 }
 
 // Runde Länge für die Maßstabsleiste: 1, 2, 5, 10, 20, 50 … m – die größte,
@@ -2214,7 +2285,9 @@ export function randInfo(stil, s, { maxPx = 110, idPraefix = "pr" } = {}) {
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${breite} ${hoehe}" width="${breite}" height="${hoehe}" class="pb-randinfo" role="img" aria-label="Norden oben, Maßstab ${meter} m">` +
     `<defs>${filter.stift ? stiftFilter(`${praefix}-stift`, [0, 0, breite, hoehe]) : ""}</defs>` +
-    `<g stroke-linecap="round" stroke-linejoin="round"${filter.stift ? ` filter="url(#${praefix}-stift)"` : ""}${stift.skizze ? ` style="mix-blend-mode:multiply"` : ""}>${farbe}</g>` +
+    // (Nordpfeil und Maßstab stehen auf dem Papier: Mit „kachel“ sind ihre
+    // Farben darum aufs Papier gerechnet – wie vorher mit dem Mischmodus.)
+    `<g stroke-linecap="round" stroke-linejoin="round"${filter.stift ? ` filter="url(#${praefix}-stift)"` : ""}${filter.mischen ? ` style="mix-blend-mode:multiply"` : ""}>${filter.vorab ? aufsPapier(farbe) : farbe}</g>` +
     `<g font-family='${sch.familie}' fill="${sch.farbe}">${schrift}</g></svg>`;
   return { svg, meter, breite, hoehe };
 }
@@ -2222,7 +2295,9 @@ export function randInfo(stil, s, { maxPx = 110, idPraefix = "pr" } = {}) {
 // Die feste Papier-Ebene hinter dem Plan (Bauplan 4.6): Papierfarbe und
 // Körnung über die ganze Planfläche. Erscheint beim schnellen Ziehen doch
 // einmal ein Streifen ohne Zeichnung, zeigt er Papier statt einer glatten
-// Fläche mit harter Kante.
+// Fläche mit harter Kante. Mit STANDARD.koernung „kachel“ nur die
+// Papierfarbe – die Körnung legt dann die Planansicht als Rasterkachel
+// darüber (CSS-Hintergrund).
 export function papierSvg(stil, breite, hoehe, { idPraefix = "pp", koernung } = {}) {
   const st = stil === "sauber" ? "sauber" : "skizze";
   const praefix = sichereVorsilbe(idPraefix, "pp") + "-" + st;

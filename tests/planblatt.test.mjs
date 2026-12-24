@@ -317,8 +317,24 @@ abschnitt("Z2 nur der Ausschnitt – mit gemalter Kulisse");
   const deckt = (x, y, w, h) => x + vx <= -K + 0.11 && y + vy <= -K + 0.11 && x + vx + w >= l.breite + K - 0.11 && y + vy + h >= l.hoehe + K - 0.11;
   const rechteck = (klasse) => { const m = r.svg.match(new RegExp(`<rect class="${klasse}" x="([-\\d.]+)" y="([-\\d.]+)" width="([\\d.]+)" height="([\\d.]+)"`)); return m ? m.slice(1).map(Number) : null; };
   const filterBereich = (id) => { const m = r.svg.match(new RegExp(`<filter id="${id}" x="([-\\d.]+)" y="([-\\d.]+)" width="([\\d.]+)" height="([\\d.]+)"`)); return m ? m.slice(1).map(Number) : null; };
-  const papier = rechteck("pb-papier"), koernung = rechteck("pb-koernung"), fp = filterBereich("pb-skizze-papier"), fs = filterBereich("pb-skizze-stift");
-  pruefe("Papier, Körnung und beide Filterbereiche (Papier, Buntstift) decken das ganze SVG samt Kulisse", [papier, koernung, fp, fs].every((b) => b && deckt(...b)), JSON.stringify({ papier, koernung, fp, fs, vx, vy }));
+  const papier = rechteck("pb-papier");
+  pruefe("das Papier deckt das ganze SVG samt Kulisse (Körnung „kachel“: ohne Filter – die Körnung legt die Planansicht darüber)", papier && deckt(...papier) && !r.svg.includes("<filter") && !r.svg.includes("pb-koernung"), JSON.stringify({ papier, vx, vy }));
+  {
+    // mit den Filtern des Prototyps („filter“): auch Körnung und beide
+    // Filterbereiche (Papier, Buntstift) decken das ganze SVG
+    const rf = zeichne(plan, "skizze", l, { ansicht, koernung: "filter" });
+    const rechteckF = (klasse) => { const m = rf.svg.match(new RegExp(`<rect class="${klasse}" x="([-\\d.]+)" y="([-\\d.]+)" width="([\\d.]+)" height="([\\d.]+)"`)); return m ? m.slice(1).map(Number) : null; };
+    const filterF = (id) => { const m = rf.svg.match(new RegExp(`<filter id="${id}" x="([-\\d.]+)" y="([-\\d.]+)" width="([\\d.]+)" height="([\\d.]+)"`)); return m ? m.slice(1).map(Number) : null; };
+    const teile = { papier: rechteckF("pb-papier"), koernung: rechteckF("pb-koernung"), fp: filterF("pb-skizze-papier"), fs: filterF("pb-skizze-stift") };
+    pruefe("mit „filter“: Papier, Körnung und beide Filterbereiche (Papier, Buntstift) decken das ganze SVG samt Kulisse", Object.values(teile).every((b) => b && deckt(...b)), JSON.stringify(teile));
+  }
+  // Kulisse: breit – nur bei sehr vielen Objekten im Bild schmal (sonst
+  // wüchse das SVG des riesigen Gartens gezoomt über 1,5 MB)
+  {
+    const riesig = pd.planAusGarten(RIESIG), l13 = LAGEN["iPhone 13"], fitR = pb.eingepassteAnsicht(riesig, l13);
+    const dicht = zeichne(riesig, "sauber", l13, { ansicht: ansichtUm(l13, fitR.s * 3, [100, 100]) });
+    pruefe(`Kulisse ${K} px (STANDARD.kulissePx); bei sehr vielen Objekten im Bild ${pd.STANDARD.kulisseDichtPx} px – riesiger Garten 3-fach gezoomt: ${dicht.kulisse} px, das SVG passt dazu`, r.kulisse === K && K === 240 && dicht.dicht === true && dicht.kulisse === pd.STANDARD.kulisseDichtPx && dicht.svg.includes(`viewBox="-${dicht.kulisse} -${dicht.kulisse} `) && dicht.svg.includes(`data-kulisse="${dicht.kulisse}"`));
+  }
   pruefe("die Objekte stehen in EINER Gruppe, die um (ox, oy) verschoben ist; die Etiketten ebenso", Math.abs(vx - ansicht.ox) < 0.006 && Math.abs(vy - ansicht.oy) < 0.006 && schriftEbene(r.svg) && schriftEbene(r.svg).versatz === versatz[1] + " " + versatz[2]);
   // Ganz woanders hingeschaut: kein Objekt, nur Papier
   const leer = zeichne(plan, "sauber", l, { ansicht: { s: 30, ox: 5000, oy: 5000 } });
@@ -689,7 +705,10 @@ abschnitt("Z8 der noch offene Rest");
   const plan = neuerPlan("Lindenweg 7");
   const skizze = zeichne(plan, "skizze", LAGEN["Ansicht 1000 × 700"]), sauber = zeichne(neuerPlan("Lindenweg 7"), "sauber", LAGEN["Ansicht 1000 × 700"]);
   const gs = gruppeText(skizze.svg, "offen"), gc = gruppeText(sauber.svg, "offen");
-  pruefe("Skizze: Schraffur (Buntstift-Striche in der Farbe des offenen Rests), ohne Rand", gs && (gs.match(new RegExp(`stroke="${pb.OFFEN.hell}"`, "g")) || []).length >= 1 && !/fill="#/.test(gs.replace(/fill="none"/g, "")) && !gs.includes(`stroke="#3e3b37"`));
+  // (Mit der Körnung „kachel“ stehen die Farben der Skizze vorab mit dem
+  // Papier multipliziert im SVG – aufsPapier)
+  const aufPapier = (attr) => (pd.STANDARD.koernung === "kachel" ? pb.aufsPapier(attr) : attr);
+  pruefe("Skizze: Schraffur (Buntstift-Striche in der Farbe des offenen Rests), ohne Rand", gs && gs.split(aufPapier(`stroke="${pb.OFFEN.hell}"`)).length >= 2 && !/fill="#/.test(gs.replace(/fill="none"/g, "")) && !gs.includes(aufPapier(`stroke="#3e3b37"`)) && !gs.includes(`stroke="#3e3b37"`));
   pruefe(`Sauber: Füllung ${pd.STANDARD.offenSauber} (wie „Noch offen“ in der Flächenbilanz), ohne Rand`, gc && gc.includes(`fill="${pd.STANDARD.offenSauber}"`) && pd.STANDARD.offenSauber === "#e3e6ea" && !gc.includes(`stroke="#3e3b37"`));
   const etikett = (r) => r.etiketten.gesetzt.find((e) => e.id === "offen");
   pruefe(`Etikett mit plan.offenQm: „noch offen · ${bs.fQm(plan.offenQm)}“ (beide Stile)`, [skizze, sauber].every((r) => etikett(r) && etikett(r).text === "noch offen · " + bs.fQm(plan.offenQm)), etikett(skizze) && etikett(skizze).text);
@@ -1060,10 +1079,38 @@ abschnitt("Weitere Fälle");
   pruefe("… in Bildpunkten der Planfläche (der Kreis um den Baum liegt um seine Mitte)", Math.abs(mx + baum.radius * ansicht.s + 2 - (ansicht.ox + baum.mitte[0] * ansicht.s)) < 0.11 && Math.abs(my - (ansicht.oy - baum.mitte[1] * ansicht.s)) < 0.11);
   const k = (stil, koernung) => zeichne(neuerPlan("Lindenweg 7"), stil, l, { koernung }).svg;
   const filterSind = (svg) => [svg.includes("-papier\"") && svg.includes('filter="url(#pb-skizze-papier)"'), svg.includes('filter="url(#pb-skizze-stift)"')];
-  pruefe("Körnung: „filter“ = Papier und Buntstift (wie im Prototyp), „leicht“ = nur Papier, „aus“ = keine Filter; „Sauber“ nie", gleich(filterSind(k("skizze", "filter")), [true, true]) && gleich(filterSind(k("skizze", "leicht")), [true, false]) && gleich(filterSind(k("skizze", "aus")), [false, false]) && !k("sauber", "filter").includes("<filter") && zeichne(neuerPlan("Lindenweg 7"), "skizze", l).koernung === pd.STANDARD.koernung);
-  pruefe("Skizze: Farbe mit dem Papier multipliziert, Handschrift Caveat; Sauber: Schrift Geist, ohne Filter", k("skizze").includes("mix-blend-mode:multiply") && k("skizze").includes("Caveat Variable") && k("sauber").includes("Geist Variable") && !k("sauber").includes("mix-blend-mode"));
+  pruefe("Körnung: „kachel“ (Vorgabe seit D7) = keine Filter, „filter“ = Papier und Buntstift (wie im Prototyp), „leicht“ = nur Papier, „aus“ = keine Filter; „Sauber“ nie", pd.STANDARD.koernung === "kachel" && gleich(filterSind(k("skizze", "kachel")), [false, false]) && !k("skizze", "kachel").includes("<filter") && gleich(filterSind(k("skizze", "filter")), [true, true]) && gleich(filterSind(k("skizze", "leicht")), [true, false]) && gleich(filterSind(k("skizze", "aus")), [false, false]) && !k("sauber", "filter").includes("<filter") && zeichne(neuerPlan("Lindenweg 7"), "skizze", l).koernung === pd.STANDARD.koernung);
+  pruefe("Mischmodus „multiply“ nur bei „filter“, „leicht“ und „aus“ – nie bei „kachel“ und nie in „Sauber“; Handschrift Caveat bzw. Schrift Geist", k("skizze", "aus").includes("mix-blend-mode:multiply") && k("skizze", "filter").includes("mix-blend-mode:multiply") && !k("skizze", "kachel").includes("mix-blend-mode") && !k("skizze").includes("mix-blend-mode") && k("skizze").includes("Caveat Variable") && k("sauber").includes("Geist Variable") && !k("sauber").includes("mix-blend-mode") && !k("sauber", "kachel").includes("mix-blend-mode"));
+  {
+    // „kachel“ sieht auf dem Papier genauso aus wie der Mischmodus: dieselbe
+    // Farbebene und dieselben Muster, nur jede Farbe vorab mit dem Papier
+    // multipliziert (Weiß wird Papier) – der Rest des Bildes bleibt gleich
+    const farbebene = (svg) => { const m = svg.match(/<g class="pb-farbe"[^>]*>(.*)<\/g><\/g><g class="pb-schrift"/s); return m ? m[1] : null; };
+    const defs = (svg) => { const m = svg.match(/<defs>(.*?)<\/defs>/s); return m ? m[1] : null; };
+    const ohneFarbe = (svg) => svg.replace(/<defs>.*?<\/defs>/s, "").replace(/<g class="pb-farbe".*<\/g><\/g><g class="pb-schrift"/s, "");
+    const fehler = [];
+    for (const name of ["Probeweg 5 (Beispielgarten)", "Lindenweg 7", "Hofweg 2 (zwei Flurstücke, Rest-Rasen)"]) {
+      const a = zeichne(neuerPlan(name), "skizze", l, { koernung: "aus" }).svg, b = zeichne(neuerPlan(name), "skizze", l, { koernung: "kachel" }).svg;
+      if (pb.aufsPapier(farbebene(a)) !== farbebene(b)) fehler.push(`${name}: Farbebene`);
+      if (pb.aufsPapier(defs(a)) !== defs(b)) fehler.push(`${name}: Muster`);
+      if (ohneFarbe(a) !== ohneFarbe(b)) fehler.push(`${name}: Rest des Bildes`);
+      if (/fill="#fff"|stop-color="#fff"/i.test(farbebene(b) + defs(b))) fehler.push(`${name}: Weiß übrig`);
+      if (!farbebene(b).includes(`fill="${pd.STANDARD.papier.skizze}"`)) fehler.push(`${name}: keine Aussparung in Papierfarbe`);
+    }
+    pruefe("„kachel“ = Mischmodus vorab gerechnet: Farbebene und Muster genau die von „aus“ mit Farben mal Papier (Weiß wird Papierfarbe), alles andere gleich – Beispielgarten, Lindenweg, Hofweg", fehler.length === 0, fehler.join(" | "));
+    pruefe("aufsPapier: Farbe mal Papierfarbe, Kanal für Kanal (#ffffff → Papier, #000000 bleibt, #808080 → halbe Papierfarbe); andere Angaben bleiben", pb.aufsPapier('fill="#ffffff" stroke="#000" stop-color="#808080" fill="none" stroke-width="2"') === `fill="${pd.STANDARD.papier.skizze}" stroke="#000000" stop-color="#7b7870" fill="none" stroke-width="2"`, pb.aufsPapier('fill="#ffffff" stroke="#000" stop-color="#808080" fill="none" stroke-width="2"'));
+  }
+  {
+    // Legende, Steckbrief-Symbol, Nordpfeil und Maßstab: mit „kachel“ ohne
+    // Filter und ohne Mischmodus (die Symbole stehen auf weißen Karten –
+    // ihre Farben bleiben; Nordpfeil und Maßstab stehen auf dem Papier –
+    // ihre Farben stehen aufs Papier gerechnet)
+    const symbole = pd.STANDARD.legendeFolge.map((typ) => pb.legendenSymbol({ typ, art: typ === "baum" || typ === "nachbarbaum" ? "kreis" : typ === "hecke" || typ === "zaun" ? "linie" : "flaeche" }, "skizze"));
+    const ri = pb.randInfo("skizze", 9.9, { maxPx: 110 }).svg;
+    pruefe("Legende, Steckbrief-Symbol, Nordpfeil und Maßstab („kachel“): kein Filter, kein Mischmodus; Nordpfeil und Maßstab in Graphit aufs Papier gerechnet", [...symbole, ri].every((x) => !x.includes("<filter") && !x.includes("filter=") && !x.includes("mix-blend-mode")) && ri.includes(pb.aufsPapier('fill="#3e3b37"')) && !ri.includes('fill="#3e3b37"') && symbole.some((x) => x.includes('#6b7280')));
+  }
   const papiere = pb.STILE.map((stil) => pb.papierSvg(stil, 390, 844));
-  pruefe("feste Papier-Ebene: gültig, Papierfarbe aus STANDARD, Körnung nur in der Skizze", papiere.every((p) => wohlgeformt(p) === "") && papiere[0].includes(pd.STANDARD.papier.skizze) && papiere[0].includes("<feTurbulence") && papiere[1].includes(pd.STANDARD.papier.sauber) && !papiere[1].includes("<filter") && !pb.papierSvg("skizze", 390, 844, { koernung: "aus" }).includes("<filter"));
+  pruefe("feste Papier-Ebene: gültig, Papierfarbe aus STANDARD; Körnung als Filter nur mit „filter“ oder „leicht“ (mit „kachel“ legt die Planansicht sie als Rasterkachel darüber)", papiere.every((p) => wohlgeformt(p) === "") && papiere[0].includes(pd.STANDARD.papier.skizze) && !papiere[0].includes("<filter") && pb.papierSvg("skizze", 390, 844, { koernung: "filter" }).includes("<feTurbulence") && pb.papierSvg("skizze", 390, 844, { koernung: "leicht" }).includes("<feTurbulence") && papiere[1].includes(pd.STANDARD.papier.sauber) && !papiere[1].includes("<filter") && !pb.papierSvg("skizze", 390, 844, { koernung: "aus" }).includes("<filter"));
   const leer = zeichne(neuerPlan("Probeweg 7 (leer)"), "skizze", l);
   pruefe("leerer Garten: Grundstück und „noch offen“, kein Objekt", leer.objekte.length === 0 && leer.svg.includes('data-id="offen"') && leer.svg.includes('class="pb-grundstueck"') && leer.etiketten.gesetzt.some((e) => e.id === "offen"));
   const fremd = pd.planAusGarten({ ...GAERTEN["Lindenweg 7"], objekte: [...GAERTEN["Lindenweg 7"].objekte, { ...GAERTEN["Lindenweg 7"].objekte.find((o) => o.id === "terrasse"), id: "x", typ: "teich" }] });

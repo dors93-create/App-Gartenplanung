@@ -58,11 +58,18 @@
 // Zoomen und Verschieben: Während einer Geste wird nur das fertige Bild per
 // CSS verschoben und vergrößert (flüssig); danach wird neu gezeichnet –
 // Striche und Schrift sind dann wieder scharf, und Etiketten, die vorher
-// keinen Platz hatten, erscheinen. Beim Ziehen mit einem Finger (gleicher
-// Maßstab) wird schon während der Geste nachgezeichnet, sobald die halbe
-// „Kulisse“ aufgebraucht ist: Das Plan-Bild ist in jede Richtung
-// STANDARD.kulissePx (120 px) größer als der Bildschirm, und am Rand kommt
-// so immer gemalter Plan herein statt leeres Papier.
+// keinen Platz hatten, erscheinen. Das Plan-Bild ist in jede Richtung
+// STANDARD.kulissePx (240 px) größer als der Bildschirm, die „Kulisse“: Beim
+// Ziehen mit einem Finger (gleicher Maßstab) kommt am Rand gemalter Plan
+// herein statt leeres Papier. Nachgezeichnet wird schon während der Geste,
+// aber nur, wenn die Kulisse aufgebraucht zu werden droht – ein üblicher Zug
+// kommt ohne Neuzeichnen aus (siehe nachzeichnenImZug).
+//
+// Am iPhone muss alles, was sich bewegt, billig zu malen sein (Rückmeldung
+// D7: „beim Zoomen und Bewegen extrem verruckelt“). Darum gibt es im Plan
+// keine SVG-Filter und keinen Mischmodus mehr (STANDARD.koernung „kachel“);
+// die Körnung des Papiers ist eine kleine Rasterkachel (Abschnitt 14).
+// Beim Antippen erscheint der Steckbrief, bevor neu gezeichnet wird.
 //
 // Verlauf und Esc (in Chromium nachgemessen, Bauplan 1.3): Beim Öffnen legt
 // das Blatt einen Eintrag im Verlauf an (ohne neue Adresse). Die
@@ -180,6 +187,33 @@ const SCHUTZ_HOECHSTENS_MS = 3000;
 // Steckbrief-Symbol.
 const ID = { plan: "pa", papier: "pp", rand: "pr", legende: "pl", steckbrief: "ps" };
 
+// Körnung des Papiers als Rasterkachel (STANDARD.koernung „kachel“, siehe
+// Abschnitt 14): zwei kleine Bilder mit Rauschen, das sich nahtlos
+// wiederholt – wie die zwei Rauschen des Papier-Filters im Prototyp.
+//   korn    feine Flecken (wie im Prototyp: baseFrequency 0,55, 3
+//           Oktaven), dazu helle Pünktchen in Papierfarbe, wo der Buntstift
+//           das Papier nicht ganz getroffen hat (wie der Stift-Filter, nur
+//           zarter – die Kachel liegt auch über der Schrift). Die Kachel ist
+//           px CSS-Pixel groß, gerechnet in doppelter Pixeldichte.
+//   wolken  große, weiche Flecken (wie im Prototyp: baseFrequency 0,006, 2
+//           Oktaven): grob gerechnet (rechenPx Bildpunkte) und vom Browser
+//           weich auf px CSS-Pixel vergrößert
+const KORN = { px: 96 };
+const WOLKEN = { px: 640, rechenPx: 80 };
+
+// Ziehen: Nachgezeichnet wird erst, wenn die Kulisse aufgebraucht zu werden
+// droht (siehe nachzeichnenImZug) – wenn der Finger bei seinem Tempo in
+// NACHZEICHNEN_VORLAUF_MS den Rand des gemalten Bildes erreichen könnte. So
+// lange darf ein Nachzeichnen höchstens dauern, bis es zu sehen ist (am
+// iPhone geschätzt: Rechnen, Einlesen und Malen gut 100 ms). Das Tempo des
+// Fingers kommt aus seiner Bewegung der letzten TEMPO_FENSTER_MS.
+const NACHZEICHNEN_VORLAUF_MS = 150;
+const TEMPO_FENSTER_MS = 100;
+// Ganz gleich, wie langsam der Finger ist: Ist von der Kulisse nur noch so
+// viel übrig (Anteil), wird nachgezeichnet – setzt er danach zu einem
+// schnellen Zug an, ist das neue Bild schon da.
+const KULISSE_RESERVE = 0.25;
+
 // =========================================================================
 // 2. Zustand des Blatts
 // -------------------------------------------------------------------------
@@ -213,6 +247,9 @@ const Z = {
   etikettenVeraltet: false, // beim Ziehen nachgezeichnet, Etiketten nur mitgewandert
   letzteZeichnungUm: 0,
   zeichnungen: 0,
+  // Steht ein Neuzeichnen aus, das bis nach dem nächsten Bild warten darf?
+  // (Der Plan ist dann nur per CSS verschoben – siehe spaeterZeichnen.)
+  spaeter: false,
   vorherFokus: null, // der Knopf, der das Blatt geöffnet hat
   // Der Klick, der das Blatt geöffnet hat: { x, y, bis } – wo er war und bis
   // wann ein zweiter Tipp dort nicht zählt (siehe DOPPELTIPP_MS). Oder null.
@@ -325,6 +362,11 @@ function schuetzeNachSchliessen(tipp) {
   for (const art of TIPP_EREIGNISSE) document.addEventListener(art, fang, { capture: true, passive: false });
   schutzWeg = weg;
 }
+
+// So viele Bildpunkte über den Rand hinaus ist der Plan gemalt (aus der
+// letzten Zeichnung – bei sehr vielen Objekten im Bild ist die Kulisse
+// schmaler, siehe STANDARD.kulisseDichtPx)
+const kulisse = () => (Z.letzte ? Z.letzte.kulisse : STANDARD.kulissePx);
 const passt = (abfrage) => typeof matchMedia === "function" && matchMedia(abfrage).matches;
 
 // HTML-Element bauen: h("button", { class: "plan-pille", type: "button" }, "Text", kind, …)
@@ -370,7 +412,13 @@ function baueBlatt() {
   el.auswahl.setAttribute("aria-hidden", "true");
   el.plan = h("div", { class: "plan-plan" }); // hier steht das SVG aus zeichnePlan
   el.bild = h("div", { class: "plan-bild" }, el.plan, el.auswahl);
-  el.flaeche = h("div", { class: "plan-flaeche" }, el.papier, el.bild);
+  // Die Körnung des Papiers als Rasterkachel (nur Skizze mit STANDARD.koernung
+  // „kachel“, Abschnitt 14): eine feste Ebene über der ganzen Planfläche,
+  // über dem Plan und unter den Bedienelementen. Sie bewegt sich nie und
+  // wird darum nie neu gemalt – weder beim Zoomen und Ziehen noch beim
+  // Neuzeichnen des Plans darunter.
+  el.korn = h("div", { class: "plan-korn", "aria-hidden": "true" });
+  el.flaeche = h("div", { class: "plan-flaeche" }, el.papier, el.bild, el.korn);
 
   // --- Kopf: Zurück, Name und Unterzeile, darunter ggf. der Hinweis -------
   el.zurueck = h("button", { class: "plan-pille plan-zurueck", type: "button", "aria-label": "Zurück" },
@@ -433,6 +481,17 @@ function baueBlatt() {
   dialog.append(el.flaeche, el.kopf, el.randinfo, el.zoom, el.fuss, el.legende, el.steckbrief, el.leer, el.meldung, el.ansage);
   Z.dialog = dialog;
   Z.el = el;
+  // Körnung als Rasterkachel: die zwei Bilder einmal erzeugen und dem Blatt
+  // als CSS-Variablen geben (planansicht.css legt sie in der Skizze auf die
+  // Ebene „plan-korn“)
+  const mitKachel = STANDARD.koernung === "kachel" && !!koernKacheln();
+  dialog.classList.toggle("koernung-kachel", mitKachel);
+  if (mitKachel) {
+    dialog.style.setProperty("--plan-korn", `url("${kacheln.korn}")`);
+    dialog.style.setProperty("--plan-wolken", `url("${kacheln.wolken}")`);
+    dialog.style.setProperty("--plan-korn-px", KORN.px + "px");
+    dialog.style.setProperty("--plan-wolken-px", WOLKEN.px + "px");
+  }
 
   // --- Was die Knöpfe tun ----------------------------------------------------
   // Der zweite Tipp eines Doppeltipps auf „Plan ansehen“ trifft keinen Knopf
@@ -547,6 +606,7 @@ export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, b
   Z.selbstVerschoben = false;
   Z.ausweichen = null;
   Z.css = { k: 1, tx: 0, ty: 0 };
+  spaeterAbbrechen();
   Z.letzte = null;
   Z.etikettenVeraltet = false;
   Z.zeichnungen = 0;
@@ -659,6 +719,7 @@ function beimSchliessen() {
   geste = null;
   zeiger.clear();
   clearTimeout(Z.radUhr);
+  spaeterAbbrechen();
   versteckeMeldung();
   Z.wahl = null;
   Z.ersterTipp = null;
@@ -1115,9 +1176,10 @@ function zeichne({ etikettenBehalten = false } = {}) {
   });
   // Altes Bild weg, neues Bild hin und die Vorschau-Verschiebung zurück –
   // alles im selben Augenblick, damit nichts springt.
+  spaeterAbbrechen(); // (ein aufgeschobenes Neuzeichnen ist damit erledigt)
   Z.el.plan.innerHTML = ergebnis.svg;
-  setzeCss(1, 0, 0);
   Z.letzte = ergebnis;
+  setzeCss(1, 0, 0);
   Z.etikettenVeraltet = etikettenBehalten;
   Z.letzteZeichnungUm = beginn;
   Z.zeichnungen++;
@@ -1143,9 +1205,13 @@ function zeichneSicher(optionen) {
 
 // Die feste Papier-Ebene hinter dem Plan (Farbe und Körnung über die ganze
 // Planfläche): Erscheint beim schnellen Ziehen doch einmal ein Streifen ohne
-// Zeichnung, zeigt er Papier statt einer glatten Fläche.
+// Zeichnung, zeigt er Papier statt einer glatten Fläche. Mit der Körnung als
+// Rasterkachel braucht sie kein Bild: Papierfarbe hat das Blatt selbst, die
+// Körnung liegt als eigene Ebene über allem (auch über einem solchen
+// Streifen).
 function zeichnePapier() {
-  Z.el.papier.innerHTML = papierSvg(Z.stil, Z.breite, Z.hoehe, { idPraefix: ID.papier });
+  if (Z.dialog.classList.contains("koernung-kachel")) Z.el.papier.replaceChildren();
+  else Z.el.papier.innerHTML = papierSvg(Z.stil, Z.breite, Z.hoehe, { idPraefix: ID.papier });
 }
 
 // Nordpfeil und Maßstab (der Maßstab passt sich dem Zoom an)
@@ -1169,14 +1235,25 @@ function markiereAuswahl() {
 // Was ist das für ein Symbol? (noch offen und Nachbarhaus haben eigene)
 const symbolTyp = (o) => (o.offen ? "offen" : o.nachbarhaus ? "nachbarhaus" : o.typ);
 
+// Das Symbol im Steckbrief ist je Stil, Typ und Art immer dasselbe: einmal
+// gezeichnet, danach aus dem Zwischenspeicher (spart beim Antippen Zeit).
+const steckbriefSymbole = new Map();
 function zeigeSteckbriefSymbol() {
   const o = Z.wahl;
-  Z.el.sbSymbol.innerHTML = o ? legendenSymbol({ typ: symbolTyp(o), art: o.art || "flaeche" }, Z.stil, [40, 28], ID.steckbrief) : "";
+  if (!o) {
+    Z.el.sbSymbol.innerHTML = "";
+    return;
+  }
+  const eintrag = { typ: symbolTyp(o), art: o.art || "flaeche" };
+  const schluessel = `${Z.stil}|${eintrag.typ}|${eintrag.art}`;
+  if (!steckbriefSymbole.has(schluessel)) steckbriefSymbole.set(schluessel, legendenSymbol(eintrag, Z.stil, [40, 28], ID.steckbrief));
+  Z.el.sbSymbol.innerHTML = steckbriefSymbole.get(schluessel);
 }
 
 function zeigeSteckbrief(treffer) {
   const sb = steckbriefVon(treffer, Z.plan);
   if (!sb) return;
+  verschiebungNachholen(); // (ein Tipp gleich nach dem vorigen)
   const { el } = Z;
   Z.wahl = treffer;
   el.sbTitel.textContent = sb.titel;
@@ -1200,7 +1277,10 @@ function zeigeSteckbrief(treffer) {
   el.steckbrief.hidden = false;
   el.steckbrief.scrollTop = 0;
   markiereAuswahl();
-  rueckeNebenKarte(treffer);
+  // Liegt das Objekt unter der Karte, rückt der Plan – erst nur per CSS,
+  // neu gezeichnet wird nach dem nächsten Bild (so ist der Steckbrief
+  // sofort da, Rückmeldung D7)
+  rueckeNebenKarte(treffer, { spaeter: true });
 }
 
 function schliesseSteckbrief() {
@@ -1254,7 +1334,12 @@ function bildschirmKasten(o) {
 // eingepasst), und geht der Steckbrief zu, rückt der Plan zurück.
 // (Am Handy quer steht die Karte unten über die ganze freie Breite – dort
 // geht es nur nach oben, nicht zur Seite.)
-function rueckeNebenKarte(o) {
+// spaeter: true (beim Antippen) – der Plan wird erst nur per CSS
+// verschoben, neu gezeichnet wird nach dem nächsten Bild (spaeterZeichnen);
+// so gehört das Neuzeichnen nicht zur Zeit zwischen Tipp und Steckbrief.
+// Nur, solange die Verschiebung in der gemalten Kulisse bleibt – sonst
+// erschiene kurz ein Streifen ohne Plan.
+function rueckeNebenKarte(o, { spaeter = false } = {}) {
   if (!o || !Z.ansicht || Z.el.steckbrief.hidden) return;
   const box = bildschirmKasten(o);
   if (!box) return;
@@ -1275,15 +1360,53 @@ function rueckeNebenKarte(o) {
     if (box.y2 - box.y1 > unten - oben) return;
     dy = unten - box.y2;
   }
-  Z.ansicht = { ...Z.ansicht, ox: Z.ansicht.ox + dx, oy: Z.ansicht.oy + dy };
   const bisher = Z.ausweichen || { dx: 0, dy: 0 };
   Z.ausweichen = { dx: bisher.dx + dx, dy: bisher.dy + dy };
+  const K = kulisse(), css = Z.css;
+  if (spaeter && css.k === 1 && Math.abs(css.tx + dx) <= K && Math.abs(css.ty + dy) <= K) {
+    setzeCss(1, css.tx + dx, css.ty + dy);
+    spaeterZeichnen();
+    return;
+  }
+  Z.ansicht = { ...Z.ansicht, ox: Z.ansicht.ox + dx, oy: Z.ansicht.oy + dy };
   zeichneSicher();
+}
+
+// Ein Neuzeichnen, das bis nach dem nächsten Bild warten darf (beim
+// Antippen, siehe rueckeNebenKarte): Bis dahin steht die Verschiebung nur in
+// Z.css, noch nicht in Z.ansicht – wie während einer Geste. Wer vorher etwas
+// mit der Ansicht vorhat (ein Finger auf dem Plan, Zoomen, der Steckbrief
+// geht zu …), holt es zuerst nach (verschiebungNachholen).
+let spaeterNr = 0;
+function spaeterZeichnen() {
+  const nr = ++spaeterNr;
+  Z.spaeter = true;
+  // requestAnimationFrame: vor dem nächsten Bild; setTimeout darin: gleich
+  // nachdem es gemalt ist
+  requestAnimationFrame(() => setTimeout(() => {
+    if (nr === spaeterNr) verschiebungNachholen();
+  }, 0));
+}
+function spaeterAbbrechen() {
+  if (!Z.spaeter) return;
+  Z.spaeter = false;
+  spaeterNr++;
+}
+// Die aufgeschobene Verschiebung in die Ansicht übernehmen und neu zeichnen
+// (zeichnen: false, wenn der Aufrufer ohnehin gleich neu zeichnet).
+function verschiebungNachholen({ zeichnen = true } = {}) {
+  if (!Z.spaeter) return;
+  spaeterAbbrechen();
+  if (!Z.ansicht) return;
+  Z.ansicht = { s: Z.ansicht.s, ox: Z.ansicht.ox + Z.css.tx, oy: Z.ansicht.oy + Z.css.ty };
+  if (zeichnen) zeichneSicher();
+  else setzeCss(1, 0, 0);
 }
 
 // Die Ansicht ohne das Ausweichen (wie vor dem Rücken) – noch ohne neu zu
 // zeichnen. Rückgabe: true, wenn der Plan gerückt war.
 function ohneAusweichen() {
+  verschiebungNachholen({ zeichnen: false }); // (die Aufrufer zeichnen gleich neu)
   const a = Z.ausweichen;
   Z.ausweichen = null;
   if (!a || !Z.ansicht) return false;
@@ -1395,6 +1518,7 @@ function mausradFertig() {
 function zoomUm(faktor, mx, my) {
   if (!Z.ansicht || geste) return;
   mausradFertig();
+  verschiebungNachholen({ zeichnen: false }); // (uebernehmeCss zeichnet gleich neu)
   if (mx === undefined) [mx, my] = freieMitte();
   const k = grenzeK(faktor);
   setzeCss(k, mx - k * mx, my - k * my);
@@ -1444,6 +1568,9 @@ function beimZeigerRunter(ev) {
   }
   if (zeiger.size >= 2) return; // ein dritter Finger zählt nicht
   mausradFertig();
+  // (steht vom Antippen noch ein Neuzeichnen aus – nur im ersten Bild danach –,
+  // kommt es jetzt, damit die Geste von der richtigen Ansicht ausgeht)
+  verschiebungNachholen();
   try {
     Z.el.flaeche.setPointerCapture(ev.pointerId);
   } catch {
@@ -1463,6 +1590,9 @@ function beimZeigerBewegen(ev) {
   if (!zeiger.has(ev.pointerId) || !geste) return;
   const p = punktVon(ev);
   zeiger.set(ev.pointerId, p);
+  // wann der Finger dort war (nicht, wann das Ereignis ankommt – ist die
+  // Seite beschäftigt, kommen mehrere auf einmal)
+  geste.zeit = ev.timeStamp;
   if (geste.art === "zwei" && zeiger.size >= 2) {
     // Zwei Finger: Der Browser meldet jeden Finger einzeln – einmal ist der
     // eine schon weiter, der andere noch nicht. Darum wird erst im nächsten
@@ -1471,10 +1601,15 @@ function beimZeigerBewegen(ev) {
   } else if (zeiger.size === 1 && geste.art !== "zwei") {
     const dx = p.x - geste.x0, dy = p.y - geste.y0;
     const ab = STANDARD.zugAbPx[geste.typ] || STANDARD.zugAbPx.touch;
-    if (geste.art === "tipp" && Math.hypot(dx, dy) >= ab) geste.art = "ziehen";
+    if (geste.art === "tipp" && Math.hypot(dx, dy) >= ab) {
+      geste.art = "ziehen";
+      Z.el.flaeche.classList.add("plan-zieht"); // (einmal je Geste, nicht bei jeder Bewegung)
+    }
     if (geste.art === "ziehen") {
+      // Je Bewegung nur das: das fertige Bild per CSS verschieben – und
+      // prüfen, ob die Kulisse bald aufgebraucht ist
       setzeCss(geste.k0, geste.tx0 + dx, geste.ty0 + dy);
-      Z.el.flaeche.classList.add("plan-zieht");
+      merkeSpur(p.x, p.y, ev.timeStamp);
       nachzeichnenImZug(p);
     }
   }
@@ -1498,20 +1633,69 @@ function zweiFingerSchritt() {
   }
   const k = geste.zoomt ? grenzeK((geste.k0 * d) / geste.d0) : geste.k0;
   const qx = (geste.m0[0] - geste.tx0) / geste.k0, qy = (geste.m0[1] - geste.ty0) / geste.k0;
+  // Je Bild nur das: das fertige Bild per CSS verschieben und vergrößern
+  // (kein Neuzeichnen, kein Lesen von Maßen). Nur solange die Finger
+  // gemeinsam schieben, kann wie beim Ziehen nachgezeichnet werden.
   setzeCss(k, m[0] - k * qx, m[1] - k * qy);
-  Z.el.flaeche.classList.add("plan-zieht");
-  if (!geste.zoomt) nachzeichnenImZug({ x: m[0], y: m[1] });
+  if (!geste.klasse) {
+    Z.el.flaeche.classList.add("plan-zieht");
+    geste.klasse = true;
+  }
+  if (!geste.zoomt) {
+    merkeSpur(m[0], m[1], geste.zeit);
+    nachzeichnenImZug({ x: m[0], y: m[1] });
+  }
 }
 
-// Beim Ziehen im gleichen Maßstab: Sobald die halbe Kulisse aufgebraucht ist
-// (und seit der letzten Zeichnung STANDARD.nachzeichnenImZugMs vergangen
-// sind), schon jetzt nachzeichnen. Die Objekte bleiben Strich für Strich
+// Das Tempo des Fingers (bei zwei Fingern ihrer Mitte): aus seinen Lagen
+// der letzten TEMPO_FENSTER_MS, in Bildpunkten je Millisekunde. „zeit“ ist
+// die Zeit des Ereignisses (ev.timeStamp – dieselbe Uhr wie
+// performance.now()): Kommen die Ereignisse gebündelt an, weil die Seite
+// gerade beschäftigt war, gibt sie trotzdem das wahre Tempo.
+function merkeSpur(x, y, zeit) {
+  const t = Number.isFinite(zeit) && zeit > 0 ? zeit : performance.now();
+  const spur = geste.spur || (geste.spur = []);
+  if (spur.length && t < spur[spur.length - 1].t) spur.length = 0; // (fremde Uhr – neu anfangen)
+  spur.push({ t, x, y });
+  while (spur.length > 2 && t - spur[0].t > TEMPO_FENSTER_MS) spur.shift();
+}
+function fingerTempo() {
+  const spur = geste && geste.spur;
+  if (!spur || spur.length < 2) return [0, 0];
+  const a = spur[0], b = spur[spur.length - 1], dt = b.t - a.t;
+  return dt > 0 ? [(b.x - a.x) / dt, (b.y - a.y) / dt] : [0, 0];
+}
+
+// Beim Ziehen im gleichen Maßstab wird nachgezeichnet, wenn die Kulisse
+// aufgebraucht zu werden droht – sonst nicht: Jedes Nachzeichnen ersetzt
+// das ganze Bild, und das Malen kostet am iPhone spürbar Zeit (Rückmeldung
+// D7: „beim Bewegen extrem verruckelt“). Die Kulisse droht aufgebraucht zu
+// werden,
+//   - wenn der Finger bei seinem Tempo in NACHZEICHNEN_VORLAUF_MS (150 ms)
+//     den Rand des gemalten Bildes erreichen könnte – so lange darf das
+//     Nachzeichnen dauern, bis es zu sehen ist –, oder
+//   - wenn von ihr nur noch ein Viertel übrig ist (KULISSE_RESERVE) – dann
+//     auch bei langsamem Finger, sonst reichte sie für einen schnellen Ansatz
+//     danach nicht mehr.
+// Ein üblicher Zug (bis gut eine halbe Bildschirmbreite) kommt so ohne
+// Nachzeichnen aus. Zwischen zwei Zeichnungen liegen mindestens
+// STANDARD.nachzeichnenImZugMs. Die Objekte bleiben Strich für Strich
 // gleich, neue kommen am Rand dazu; die Etiketten wandern nur mit.
+// (Auf einem sehr langsamen Gerät kann bei einem schnellen, langen Zug am
+// Rand kurz Papier ohne Zeichnung erscheinen – das ist weniger störend als
+// ein Ruckeln, und nach dem Loslassen ist alles da.)
 function nachzeichnenImZug(p) {
   if (Z.css.k !== 1) return; // nur reines Verschieben (nach zwei Fingern nicht)
   if (performance.now() - Z.letzteZeichnungUm < STANDARD.nachzeichnenImZugMs) return;
-  const halb = STANDARD.kulissePx / 2;
-  if (Math.abs(Z.css.tx) < halb && Math.abs(Z.css.ty) < halb) return;
+  const K = kulisse(), vorlauf = NACHZEICHNEN_VORLAUF_MS;
+  const [vx, vy] = fingerTempo();
+  // t: so weit ist das Bild verschoben; v: so schnell (in diese Richtung)
+  const knapp = (t, v) => {
+    const uebrig = K - Math.abs(t); // so viel gemalte Kulisse ist noch übrig
+    if (uebrig < K * KULISSE_RESERVE) return true;
+    return t * v > 0 && uebrig < Math.abs(v) * vorlauf; // der Finger läuft auf den Rand zu
+  };
+  if (!knapp(Z.css.tx, vx) && !knapp(Z.css.ty, vy)) return;
   const vorher = Z.ansicht;
   Z.ansicht = { s: vorher.s, ox: vorher.ox + Z.css.tx, oy: vorher.oy + Z.css.ty };
   if (!zeichneSicher({ etikettenBehalten: true })) {
@@ -1566,6 +1750,7 @@ function beimMausrad(ev) {
   ev.preventDefault(); // weder die Seite rollen noch den Browser zoomen
   if (!Z.ansicht || geste) return;
   versteckeZoomHinweis();
+  verschiebungNachholen();
   let dy = ev.deltaY;
   if (ev.deltaMode === 1) dy *= 33; // Zeilen
   else if (ev.deltaMode === 2) dy *= 300; // Seiten
@@ -1756,6 +1941,202 @@ export function planZustand() {
     etikettenNeu: !Z.etikettenVeraltet,
     zeichnungen: Z.zeichnungen,
     letzteMs: z ? z.ms : null,
+    kulisse: kulisse(), // so weit über den Rand hinaus ist gemalt (px)
+    spaeter: Z.spaeter, // steht ein Neuzeichnen nach dem Antippen noch aus?
     eintrag: Z.eintrag,
+  };
+}
+
+// =========================================================================
+// 14. Die Körnung des Papiers als Rasterkachel (STANDARD.koernung „kachel“)
+// -------------------------------------------------------------------------
+// Statt der SVG-Filter des Prototyps (feTurbulence – Safari rechnet sie am
+// iPhone bei jedem Neuzeichnen Bildpunkt für Bildpunkt über das ganze
+// Blatt, Rückmeldung D7) zwei kleine Bilder, einmal je Seite erzeugt und als
+// PNG (data:-Adresse) gemerkt. Das Blatt legt sie als CSS-Hintergrund auf
+// eine feste Ebene über dem Plan („plan-korn“). Sie bewegt sich nie und wird
+// nur einmal gemalt: Zoomen, Ziehen und Neuzeichnen ändern nur den Plan
+// darunter. (Auch die Ebene mit dem Plan zu belegen, kostete bei jedem
+// Neuzeichnen das Malen von über 10 Millionen Bildpunkten – gemessen in
+// Chromium etwa doppelt so viel Malzeit wie der Plan selbst.) Beim Ziehen
+// gleitet die Zeichnung unter der feinen Körnung hindurch; beim Zoomen
+// bleibt die Körnung fein, statt sich mitzuvergrößern und beim Loslassen
+// zurückzuspringen wie vorher.
+//
+// Damit das Papier aussieht wie vorher, ist es dasselbe Rauschen: Die
+// Funktion turbulenz rechnet feTurbulence nach (das Verfahren steht in der
+// SVG-Spezifikation), mit denselben Werten wie die Filter des Prototyps –
+// nur nahtlos wiederholbar („stitchTiles“). Auch die Farben sind die der
+// Filter (dort im linearen Farbraum angegeben, hier umgerechnet).
+//   korn    oben: die feinen Flecken des Papier-Filters (Rauschen 0,55,
+//           3 Oktaven, Startwert 11; Deckkraft 1,6 × Rauschen − 0,78);
+//           darunter helle Pünktchen in Papierfarbe, wo der Buntstift das
+//           Papier nicht ganz getroffen hat (wie der Stift-Filter: Rauschen
+//           0,9, 2 Oktaven, Startwert 4 – zarter, weil die Kachel auch über
+//           der Schrift liegt). In doppelter Pixeldichte gerechnet.
+//   wolken  die großen, weichen Flecken (Rauschen 0,006, 2 Oktaven,
+//           Startwert 3; Deckkraft 0,5 × Rauschen − 0,2) – grob gerechnet,
+//           der Browser vergrößert sie weich.
+// Kann der Browser keine Bilder zeichnen (kein canvas), bleibt das Papier
+// glatt – sonst ändert sich nichts.
+// =========================================================================
+let kacheln = null; // { korn, wolken } (data:-Adressen) – oder false
+
+// So stark sind die hellen Pünktchen des Buntstifts (1 = wie der
+// Stift-Filter des Prototyps)
+const STIFT_KOERNUNG = 0.45;
+
+function koernKacheln() {
+  if (kacheln !== null) return kacheln;
+  kacheln = false;
+  try {
+    // (höchstens doppelte Pixeldichte: Am iPhone vergrößert der Browser die
+    // Kachel dann noch um die Hälfte – das Rauschen ist ohnehin weich, und
+    // das Erzeugen dauert nur halb so lange)
+    const dichte = klemme(Math.round(window.devicePixelRatio || 1), 1, 2);
+    const flecken = turbulenz(11, 0.55, 3, KORN.px), stiftKorn = turbulenz(4, 0.9, 2, KORN.px);
+    const wolkenRauschen = turbulenz(3, 0.006, 2, WOLKEN.px);
+    const dunkel = [173, 162, 140], hell = [245, 239, 224]; // Farben der Filter
+    const korn = kachelBild(KORN.px * dichte, (x, y, farbe) => {
+      // Punkt in CSS-Pixeln (die Mitte des Bildpunkts)
+      const px = (x + 0.5) / dichte, py = (y + 0.5) / dichte;
+      const ad = klemme(1.6 * flecken(px, py) - 0.78, 0, 1);
+      const ah = (1 - klemme(3.4 * stiftKorn(px, py) - 0.85, 0, 1)) * STIFT_KOERNUNG;
+      mische(dunkel, ad, hell, ah, farbe);
+    });
+    const schritt = WOLKEN.px / WOLKEN.rechenPx; // CSS-Pixel je Bildpunkt
+    const wolken = kachelBild(WOLKEN.rechenPx, (x, y, farbe) => {
+      const a = klemme(0.5 * wolkenRauschen((x + 0.5) * schritt, (y + 0.5) * schritt) - 0.2, 0, 1);
+      farbe[0] = 196;
+      farbe[1] = 179;
+      farbe[2] = 149;
+      farbe[3] = a;
+    });
+    kacheln = { korn, wolken };
+  } catch {
+    kacheln = false; // ohne Körnung geht es auch
+  }
+  return kacheln;
+}
+
+// Ein quadratisches Bild als PNG (data:-Adresse). Die Vorschrift schreibt
+// je Bildpunkt (x, y) Farbe (0…255) und Deckkraft (0…1) in „farbe“.
+function kachelBild(groesse, vorschrift) {
+  const leinwand = document.createElement("canvas");
+  leinwand.width = leinwand.height = groesse;
+  const g = leinwand.getContext("2d");
+  const bild = g.createImageData(groesse, groesse);
+  const d = bild.data, farbe = [0, 0, 0, 0];
+  for (let y = 0; y < groesse; y++) {
+    for (let x = 0; x < groesse; x++) {
+      vorschrift(x, y, farbe);
+      const i = (y * groesse + x) * 4;
+      d[i] = farbe[0];
+      d[i + 1] = farbe[1];
+      d[i + 2] = farbe[2];
+      d[i + 3] = Math.round(farbe[3] * 255);
+    }
+  }
+  g.putImageData(bild, 0, 0);
+  return leinwand.toDataURL("image/png");
+}
+
+// Zwei Farben mit Deckkraft übereinander (oben mit Deckkraft ao über unten
+// mit au) – das Ergebnis kommt in „farbe“
+function mische(oben, ao, unten, au, farbe) {
+  const a = ao + au * (1 - ao);
+  for (let k = 0; k < 3; k++) farbe[k] = a > 0 ? Math.round((oben[k] * ao + unten[k] * au * (1 - ao)) / a) : 0;
+  farbe[3] = a;
+}
+
+// feTurbulence („fractalNoise“, roter Kanal) nachgerechnet – nach dem
+// Verfahren, das die SVG-Spezifikation beschreibt (Perlin-Rauschen mit
+// festem Zufall aus dem Startwert, „frequenz“ wie baseFrequency, „oktaven“
+// wie numOctaves). Rückgabe: eine Funktion (x, y) -> Wert 0…1 an der Stelle
+// (x, y) in CSS-Pixeln. Das Rauschen wiederholt sich nahtlos nach „kachel“
+// CSS-Pixeln (dafür wird die Frequenz ein wenig angepasst, wie bei
+// stitchTiles="stitch").
+function turbulenz(startwert, frequenz, oktaven, kachel) {
+  const B = 256, BM = 255, N = 4096;
+  const M = 2147483647, A = 16807, Q = 127773, R = 2836;
+  let s = startwert <= 0 ? -(startwert % (M - 1)) + 1 : Math.min(startwert, M - 1);
+  const zufall = () => {
+    let r = A * (s % Q) - R * Math.floor(s / Q);
+    if (r <= 0) r += M;
+    s = r;
+    return r;
+  };
+  // Gitter und Steigungen für die vier Farbkanäle (gebraucht wird nur der
+  // rote – die anderen werden trotzdem gerechnet, damit der Zufall in
+  // derselben Reihenfolge läuft wie im Browser)
+  const wahl = new Int32Array(B + B + 2);
+  const steigung = [0, 1, 2, 3].map(() => new Float64Array((B + B + 2) * 2));
+  let i;
+  for (let k = 0; k < 4; k++) {
+    for (i = 0; i < B; i++) {
+      wahl[i] = i;
+      for (let j = 0; j < 2; j++) steigung[k][i * 2 + j] = ((zufall() % (B + B)) - B) / B;
+      const laenge = Math.hypot(steigung[k][i * 2], steigung[k][i * 2 + 1]) || 1;
+      steigung[k][i * 2] /= laenge;
+      steigung[k][i * 2 + 1] /= laenge;
+    }
+  }
+  while (--i) {
+    const k = wahl[i], j = zufall() % B;
+    wahl[i] = wahl[j];
+    wahl[j] = k;
+  }
+  for (i = 0; i < B + 2; i++) {
+    wahl[B + i] = wahl[i];
+    for (let k = 0; k < 4; k++) {
+      steigung[k][(B + i) * 2] = steigung[k][i * 2];
+      steigung[k][(B + i) * 2 + 1] = steigung[k][i * 2 + 1];
+    }
+  }
+  const g = steigung[0]; // roter Kanal
+  const kurve = (t) => t * t * (3 - 2 * t);
+  const rauschen = (vx, vy, naht) => {
+    let t = vx + N;
+    let bx0 = Math.floor(t), bx1 = bx0 + 1;
+    const rx0 = t - Math.floor(t), rx1 = rx0 - 1;
+    t = vy + N;
+    let by0 = Math.floor(t), by1 = by0 + 1;
+    const ry0 = t - Math.floor(t), ry1 = ry0 - 1;
+    if (bx0 >= naht.wrapX) bx0 -= naht.breite;
+    if (bx1 >= naht.wrapX) bx1 -= naht.breite;
+    if (by0 >= naht.wrapY) by0 -= naht.hoehe;
+    if (by1 >= naht.wrapY) by1 -= naht.hoehe;
+    bx0 &= BM;
+    bx1 &= BM;
+    by0 &= BM;
+    by1 &= BM;
+    const ii = wahl[bx0], jj = wahl[bx1];
+    const b00 = wahl[ii + by0], b10 = wahl[jj + by0], b01 = wahl[ii + by1], b11 = wahl[jj + by1];
+    const sx = kurve(rx0), sy = kurve(ry0);
+    let u = rx0 * g[b00 * 2] + ry0 * g[b00 * 2 + 1];
+    let v = rx1 * g[b10 * 2] + ry0 * g[b10 * 2 + 1];
+    const a = u + sx * (v - u);
+    u = rx0 * g[b01 * 2] + ry1 * g[b01 * 2 + 1];
+    v = rx1 * g[b11 * 2] + ry1 * g[b11 * 2 + 1];
+    const b = u + sx * (v - u);
+    return a + sy * (b - a);
+  };
+  // die Frequenz so, dass eine ganze Zahl Gitterzellen auf die Kachel passt;
+  // je Oktave die Naht (dort beginnt das Gitter von vorn)
+  const tief = Math.floor(kachel * frequenz) / kachel, hoch = Math.ceil(kachel * frequenz) / kachel;
+  const f = tief > 0 && frequenz / tief < hoch / frequenz ? tief : hoch;
+  const naehte = [];
+  for (let o = 0, breite = Math.round(kachel * f); o < oktaven; o++, breite *= 2) {
+    naehte.push({ breite, hoehe: breite, wrapX: N + breite, wrapY: N + breite });
+  }
+  return (x, y) => {
+    let summe = 0, vx = x * f, vy = y * f, teiler = 1;
+    for (let o = 0; o < oktaven; o++) {
+      summe += rauschen(vx, vy, naehte[o]) / teiler;
+      vx *= 2;
+      vy *= 2;
+      teiler *= 2;
+    }
+    return klemme((summe + 1) / 2, 0, 1);
   };
 }

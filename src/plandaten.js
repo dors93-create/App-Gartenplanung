@@ -95,14 +95,31 @@ export const STANDARD = tiefGefroren({
   auswahlFarbe: "#16a34a", // Akzentfarbe der App (Bedienung, keine Datenfarbe)
   etikettRandPx: 26, // Platz um das Grundstück für die Seitenlängen
   // So weit über den Bildrand hinaus wird gezeichnet – das SVG ist in jede
-  // Richtung so viel größer (gemessen: 60 px reichen beim Ziehen knapp
-  // nicht, 200 px kosten 4-fach gebremst +20 % je Zeichnung).
-  kulissePx: 120,
-  // Beim Ziehen höchstens so oft neu zeichnen, sobald die halbe Kulisse
-  // aufgebraucht ist (die Etiketten wandern dabei nur mit).
+  // Richtung so viel größer. Seit der Rückmeldung D7 („beim Bewegen extrem
+  // verruckelt“) 240 statt 120 px: Ein üblicher Zug mit einem Finger (bis
+  // gut 150 px) kommt so ganz ohne Neuzeichnen aus – jedes Neuzeichnen
+  // ersetzt das ganze Bild und kostet am iPhone spürbar Zeit. Billig, weil
+  // die Kulisse außerhalb des Grundstücks fast nur Papier ist (gemessen:
+  // Rechnen und Malen kaum langsamer als mit 120 px).
+  kulissePx: 240,
+  // Nur bei sehr vielen Objekten im Bild (über 400, etwa der riesige
+  // Garten gezoomt – „dicht“ in planblatt.js) bleibt die Kulisse schmal:
+  // Dort wüchse das SVG mit 240 px über 1,5 MB (gemessen 1,86 MB).
+  kulisseDichtPx: 120,
+  // Beim Ziehen höchstens so oft neu zeichnen – und nur, wenn die Kulisse
+  // aufgebraucht zu werden droht (planansicht.js, nachzeichnenImZug; die
+  // Etiketten wandern dabei nur mit).
   nachzeichnenImZugMs: 120,
   vereinfachtUnterPxJeM: 3, // darunter keine Streupunkte, Blüten, Halme, Splitt-Körner
-  koernung: "filter", // "filter" (Prototyp) | "leicht" (nur Papier) | "aus" – Rückfall nach D7
+  // Körnung des Papiers und des Buntstifts (nur Skizze; planblatt.js,
+  // filterWahl). "kachel": keine SVG-Filter, kein Mischmodus – die Körnung
+  // legt die Planansicht als kleine Rasterkachel (CSS-Hintergrund) über den
+  // Plan. So seit der Rückmeldung D7: Mit den Filtern des Prototyps
+  // („filter“) ruckelte das Blatt am iPhone beim Zoomen und Verschieben
+  // stark (Safari rechnet SVG-Filter Bildpunkt für Bildpunkt, bei jedem
+  // Neuzeichnen). Zum Vergleich bleiben "filter" (Papier- und Stift-Filter),
+  // "leicht" (nur Papier-Filter) und "aus" (keine Filter, nur Mischmodus).
+  koernung: "kachel",
   // --- Bedienung -----------------------------------------------------------
   stilBeimStart: "skizze",
   einpassenHoechstensPxJeM: 60, // ein winziges Grundstück nicht riesig zeigen
