@@ -160,3 +160,13 @@ Die ursprünglichen Funde:
   Prüfung Schritt 2 (wf_bcdd21d6-2f3; Prüf-Karte aus dem Zwischenspeicher, drei Prüfer neu) und
   Schritt 3 (wf_b57aee64-7ff; D1–D6 fertig – claude/wip-schritt3 = dc188d0 –, Prüfung, Behebung, D7 neu).
   Frage zur Hol-Seite weiter offen (die Nutzerin schrieb nur „Weiter geht's“).
+- 16:55 UTC: Die Nutzerin hat der Hol-Seite zugestimmt („Klar“ auf die Frage, ob die Testseite
+  vorübergehend auf der Live-Adresse liegen darf). Bau läuft: Ablauf hol-seite-luftbilder
+  (ablaeufe/hol-seite-luftbilder.js, Lauf wf_1d6ca79d-0f0), Arbeitskopie ${S}/hol (Zweig
+  arbeit-hol-seite, Basis Live 8616852), Zwischenstände auf claude/wip-hol-seite. Seite:
+  public/luftbild-holen.html (Coesfelder Block A, Münster-Roxel über einer Kilometerlinie,
+  freiwillig der eigene Garten in einer GETRENNTEN Datei ohne Namen/Adresse/Kennzeichen).
+  Danach: auf den Live-Zweig, Link und Anleitung an die Nutzerin; die Datei der Nutzerin mit
+  werkstatt-hol/auspacken.py auspacken – eigener Garten nur nach eigener-garten/ (chmod 700).
+  Nach C11/C12 die Seite wieder entfernen. Achtung: Schritt 2 muss danach auf den neuen
+  Live-Stand gesetzt werden (kein schneller Vorlauf mehr).
