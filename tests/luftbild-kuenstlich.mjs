@@ -146,6 +146,12 @@
 //                engen Einfahrten – 2,5 m breit neben einer Garage, zwei
 //                nebeneinander auf 4,6 m, eines im Schatten eines hohen Hauses
 //                (AUTOS_ENG) → die Einfahrten gehen durch
+//   stellplatzKlein (Endprüfung) 34 × 28 m: dunkelblaue Autos auf 2,5 × 5 m
+//                und zu zweit auf 5 × 5 m, ringsum Rasen (KLEINE_PLAETZE) →
+//                je ein Stellplatz; ein niedriges Häuschen mit dunklem Dach
+//                auf einer Platte (DUNKLES_HAEUSCHEN) → keine Terrasse
+//   amWeg        (Endprüfung) 32 × 28 m: kleines Gartenhaus und Spielhaus an
+//                einem 1 m breiten Weg und 0,3 m daneben (AM_WEG) → nur Wege
 // Die Beete in schmalweg und loch sind bepflanzt und stehen darum auch im
 // Höhenmodell (0,3 bis 0,6 m, Bauplan 3.2).
 //
@@ -419,6 +425,21 @@ export const AUTOS_ENG = Object.freeze({
   zweiWest: rechteck(17.4, 14.75, 19.2, 19.25), zweiOst: rechteck(19.5, 14.75, 21.3, 19.25), // 4,6 m breit, 0,3 m Luft
   schatten: rechteck(32.7, 14.75, 34.5, 19.25), // 4 m breit, neben einem 6 m hohen Haus
 });
+// (C12, Endprüfung) Die kleinen Stellplätze des Falls „stellplatzKlein“ und
+// das Häuschen mit dunklem Dach auf seiner Platte (Grundflächen) …
+export const KLEINE_PLAETZE = Object.freeze({
+  einAuto: rechteck(6, 23, 8.5, 28), // 2,5 × 5 m, darauf ein dunkelblaues Auto
+  zweiAutos: rechteck(18, 23, 23, 28), // 5 × 5 m, zwei dunkelblaue Autos
+});
+export const DUNKLES_HAEUSCHEN = rechteck(28, 9, 30, 11);
+// … und was im Fall „amWeg“ neben einem 1 m breiten Gartenweg steht: [Name,
+// Stoff, Kante (x) des Wegs + Abstand, Mitte y, Breite (x), Länge (y), Höhe]
+export const AM_WEG = Object.freeze([
+  ["gartenhaus am Weg", "flachdach", 7, 8, 2.3, 2.8, 2.1],
+  ["spielhaus am Weg", "holz", 7, 18, 1.9, 2, 1.8],
+  ["gartenhaus 0,3 m daneben", "flachdach", 21.3, 8, 2.3, 2.8, 2.1],
+  ["spielhaus 0,3 m daneben", "holz", 21.3, 18, 1.9, 2, 1.8],
+]);
 // Ein aufgespannter Sonnenschirm im Höhenmodell: ein flacher Kegel von
 // 2,6 m (Mitte) auf 2,0 m (Rand).
 const schirmProfil = (cx, cy, r) => (x, y) => { const d = Math.hypot(x - cx, y - cy); return d <= r ? 2.6 - 0.6 * (d / r) : 0; };
@@ -716,6 +737,37 @@ const DEFS = {
     ],
     nurHoehen: [K.auto(7.4, 17, 90), K.auto(18.3, 17, 90), K.auto(20.4, 17, 90), K.auto(33.6, 17, 90)],
   }),
+  // (C12, Endprüfung) Zwei Stellplätze, kaum größer als die dunkelblauen
+  // Autos darauf (im Luftbild wie im Höhenmodell), ringsum Rasen; dazu ein
+  // niedriges Häuschen mit dunklem Dach auf einer Platte mitten im Rasen.
+  stellplatzKlein: () => ({
+    bezug: [415100, 5763100],
+    grundstueck: [rechteck(0, 0, 34, 28)],
+    flug: { datum: "2025-06-18" },
+    boden: [
+      boden("strasse", "asphalt", null, { ring: rechteck(-20, 28, 54, 38) }),
+      boden("einAuto", "pflaster", "stellplatz", { ring: KLEINE_PLAETZE.einAuto }),
+      boden("zweiAutos", "pflaster", "stellplatz", { ring: KLEINE_PLAETZE.zweiAutos }),
+      boden("platte", "pflaster", null, { ring: rechteck(27.7, 8.7, 30.3, 11.3) }),
+    ],
+    objekte: [
+      ...[7.25, 19.25, 21.75].map((cx) => quader({ name: "auto", stoff: "auto", cx, cy: 25.5, laenge: 1.8, breite: 4.5, hoehe: 1.5 })),
+      quader({ name: "haeuschen", stoff: "auto", cx: 29, cy: 10, laenge: 2, breite: 2, hoehe: 1.8 }),
+    ],
+  }),
+  // (C12, Endprüfung) Zwei 1 m breite Gartenwege im Rasen, daneben je ein
+  // kleines Gartenhaus und ein Spielhaus: direkt am Weg und 0,3 m daneben.
+  amWeg: () => ({
+    bezug: [416100, 5764100],
+    grundstueck: [rechteck(0, 0, 32, 28)],
+    flug: { datum: "2025-06-18" },
+    boden: [
+      boden("strasse", "asphalt", null, { ring: rechteck(-20, 29, 52, 38) }),
+      boden("weg1", "pflaster", "weg", { ring: rechteck(6, 3, 7, 28) }),
+      boden("weg2", "pflaster", "weg", { ring: rechteck(20, 3, 21, 28) }),
+    ],
+    objekte: AM_WEG.map(([name, stoff, x, cy, laenge, breite, hoehe]) => quader({ name, stoff, cx: x + laenge / 2, cy, laenge, breite, hoehe })),
+  }),
   zweiPflaster: () => ({
     bezug: [409100, 5759100],
     grundstueck: [rechteck(0, 0, 20, 20)],
@@ -919,6 +971,8 @@ export const FAELLE = Object.freeze({
   hof: "36 × 40 m (C12, nach der Prüfung): Hof mit je einem Gegenstand für jede Grenze der Auto-Regel, Gehölz (im Winter kahl), Autos am Beet und am Pool, Sonnenschirm und Transporter nur im Höhenmodell",
   aufRasen: "36 × 24 m Rasen (C12, nach der Abnahme): rotes, weißes und graues Auto, Anhänger, Spielhaus und Gartenhaus frei auf dem Rasen",
   einfahrtEng: "38 × 28 m (C12, nach der Abnahme): Autos nur im Höhenmodell auf engen Einfahrten (2,5 m breit; zwei nebeneinander; im Schatten eines hohen Hauses)",
+  stellplatzKlein: "34 × 28 m Rasen (C12, Endprüfung): dunkelblaue Autos auf Stellplätzen von 2,5 × 5 m und 5 × 5 m, dazu ein niedriges Häuschen mit dunklem Dach auf einer Platte",
+  amWeg: "32 × 28 m Rasen (C12, Endprüfung): kleines Gartenhaus und Spielhaus direkt an einem 1 m breiten Weg und 0,3 m daneben",
 });
 
 // -------------------------------------------------------------------------

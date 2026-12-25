@@ -1196,7 +1196,7 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
   const x0 = lauf[0].mit, e0 = x0.e;
   const amSchuppen = imRechteck(e0, 9, 24.5, 13, 28), anHecke = imRechteck(e0, 18.5, 15.5, 20.5, 28.5);
   const schuppenKerne = (x0.erg.autos || []).filter(amSchuppen), heckenKerne = (x0.erg.autos || []).filter(anHecke);
-  const ohneHoehe = rechne("einfahrt", {}, { einstellungen: { auto: { hoeheMax: 10, hoeheMedianMax: 10, hochAnteilMax: 1 } } });
+  const ohneHoehe = rechne("einfahrt", {}, { einstellungen: { auto: { hoeheMax: 10, hoeheMedianMax: 10, hochAnteilMax: 1, umfeldPflasterMin: 0.2 } } });
   const ohneForm = rechne("einfahrt", {}, { einstellungen: { auto: { breiteMin: 0, laengeMax: 100, fuellMin: 0, gruenMax: 1 } } });
   pruefe("C12 … der Schuppen gilt nicht als Auto (zu hoch – über hoeheMax ist er kein Kern, sein Rand eine Flanke: Grund „hoehe“); Gegenprobe ohne die Höhengrenzen: Der Schuppen würde ganz Pflaster", schuppenKerne.length > 0 && schuppenKerne.every((a) => !a.auto && a.grund === "hoehe") && befestigtAuf(ohneHoehe, ziele(ohneHoehe.e).schuppen) >= 0.9,
     `${schuppenKerne.map((a) => `${rund(a.kern, 1)} m² ${a.grund}`).join(", ")}; ohne Höhengrenzen: Schuppen ${p(befestigtAuf(ohneHoehe, ziele(ohneHoehe.e).schuppen))}`);
@@ -1465,6 +1465,8 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
 {
   const WINTER = { flug: { datum: "2026-03-05" } };
   const OHNE = { einstellungen: { auto: null } };
+  // Die Auto-Regel ganz ohne den Umfeld-Test (für Gegenproben)
+  const OHNE_UMFELD = { umfeldBefestigtMin: 0, umfeldPflasterMin: 0, umfeldWissenMin: 0 };
   const p = (z) => `${Math.round(100 * z)} %`;
   const auf = (x, ring) => L.anteilMaske(L.maskeAusRingen(x.erg.masken.raster, [ring.map((q) => x.e.szene.zuUtm(q))]), x.erg.masken.befestigt);
   const kerneIn = (x, ring) => { const u = ring.map((q) => x.e.szene.zuUtm(q)); return x.erg.autos.filter((a) => imRing(a.mitte, u)); };
@@ -1480,7 +1482,7 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
   let umfeldGruende = 0, groessterRing = 0;
   for (const ab of laeufe) {
     const mit = rechne("aufRasen", ab), vorher = rechne("aufRasen", ab, OHNE);
-    const gegen = rechne("aufRasen", ab, { einstellungen: { auto: { umfeldBefestigtMin: 0, umfeldWissenMin: 0 } } });
+    const gegen = rechne("aufRasen", ab, { einstellungen: { auto: OHNE_UMFELD } });
     if (mit.erg.befestigt.length > vorher.erg.befestigt.length) gefunden.push(kurz(ab));
     if (mit.erg.befestigt.length) schonVorher.add(kurz(ab));
     for (const a of mit.erg.autos) {
@@ -1496,25 +1498,56 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
     alsAuto.length === 0 && mehr.length === 0 && gefunden.length === 0, [...alsAuto, ...mehr, ...gefunden].join("; "));
   const schraeg = [false, true].flatMap((winter) => [17, 30, -23, 72].map((drehung) => ({ drehung, ...(winter ? WINTER : {}) })));
   pruefe("C12 … schräg zum Raster (17°, 30°, −23°, 72°; Sommer und Winter) gibt es dort gar keinen befestigten Fund", schraeg.every((ab) => rechne("aufRasen", ab).erg.befestigt.length === 0), schraeg.map((ab) => `${kurz(ab)}: ${rechne("aufRasen", ab).erg.befestigt.length}`).join(", "));
-  pruefe("C12 … es liegt am Umfeld (Grund „umfeld“: im Ring 0,6 bis 1,2 m um sie höchstens ein Zehntel befestigt, verlangt ist ein Fünftel); Gegenprobe ohne diesen Test: Jeder der sechs Gegenstände wird in mindestens einer Lage Pflaster (mindestens 90 %, vorher höchstens 50 %)",
+  pruefe("C12 … es liegt am Umfeld (Grund „umfeld“: im Ring 0,6 bis 1,2 m um sie höchstens ein Zehntel befestigt, verlangt ist mindestens ein Fünftel, bei Pflasterfarbe gut ein Drittel); Gegenprobe ohne diesen Test: Jeder der sechs Gegenstände wird in mindestens einer Lage Pflaster (mindestens 90 %, vorher höchstens 50 %)",
     umfeldGruende >= 40 && groessterRing <= 0.1 && F.STANDARD.auto.umfeldBefestigtMin === 0.2 && ohneUmfeld.size === dinge.length, `${umfeldGruende} Erhebungen, größter Ringwert ${rund(groessterRing)}; Gegenprobe: ${[...ohneUmfeld].join(", ")}`);
   if (schonVorher.size) hinweisOffen(`Steht ein Auto oder Anhänger im Luftbild frei auf dem Rasen und genau in einer Richtung des Rasters (0° oder 45°), kommt es oft als kleine „Terrasse“ – auch ganz ohne die Auto-Regel (seine Farbe ist die von Befestigtem): ${[...schonVorher].join(", ")}`);
 
   // … und die Autos auf engen Einfahrten bleiben Autos
   const eng = laeufe.filter((ab) => ab.drehung).map((ab) => ({ ab, mit: rechne("einfahrtEng", ab), vorher: rechne("einfahrtEng", ab, OHNE) }));
-  const ohneTest = eng.map((l) => rechne("einfahrtEng", l.ab, { einstellungen: { auto: { umfeldBefestigtMin: 0, umfeldWissenMin: 0 } } }));
+  const ohneTest = eng.map((l) => rechne("einfahrtEng", l.ab, { einstellungen: { auto: OHNE_UMFELD } }));
   const jeLauf = (n) => eng.map((l) => auf(l.mit, L.AUTOS_ENG[n]));
   const ringe = eng.flatMap((l) => l.mit.erg.autos.filter((a) => a.auto).map((a) => a.umfeldBefestigt));
-  pruefe("C12 … Autos auf engen Einfahrten bleiben Autos: Auf 2,5 m Breite neben einer Garage, zu zweit nebeneinander auf 4,6 m und im Schatten eines 6 m hohen Hauses nimmt der neue Test keines heraus (dasselbe wie ohne ihn); ihr Umfeld ist mindestens zu einem Drittel befestigt, verlangt ist ein Fünftel (8 Läufe, schräg zum Raster)",
-    eng.every((l, i) => text(l.mit.erg) === text(ohneTest[i].erg) && l.mit.erg.autos.every((a) => a.grund !== "umfeld")) && Math.min(...ringe) >= 0.33 && ringe.length >= 2 * eng.length, `kleinster Ringwert ${rund(Math.min(...ringe))}, ${ringe.length} Autos`);
+  pruefe("C12 … Autos auf engen Einfahrten bleiben Autos: Auf 2,5 m Breite neben einer Garage, zu zweit nebeneinander auf 4,6 m und im Schatten eines 6 m hohen Hauses nimmt der neue Test keines heraus (dasselbe wie ohne ihn); ihr Umfeld ist mindestens zu 45 % befestigt, verlangt sind 35 % (8 Läufe, schräg zum Raster)",
+    eng.every((l, i) => text(l.mit.erg) === text(ohneTest[i].erg) && l.mit.erg.autos.every((a) => a.grund !== "umfeld")) && Math.min(...ringe) >= 0.45 && ringe.length >= 2 * eng.length, `kleinster Ringwert ${rund(Math.min(...ringe))}, ${ringe.length} Autos`);
   // (Das Auto auf der schmalsten Einfahrt hängt bei 17° mit dem Rand des
   // Garagendachs zusammen und bleibt dort ein Loch – Grund „form“, schon
   // vor der Abnahme so.)
   pruefe("C12 … und sie werden Pflaster (mindestens 90 %): die zwei nebeneinander und das im Schatten in allen 8 Läufen, das auf der schmalsten Einfahrt in mindestens 6 (vorher keines der drei freien über 60 %)",
     ["zweiWest", "zweiOst", "schatten"].every((n) => jeLauf(n).every((z) => z >= 0.9)) && jeLauf("schmal").filter((z) => z >= 0.9).length >= 6 && eng.every((l) => ["schmal", "zweiWest", "zweiOst"].every((n) => auf(l.vorher, L.AUTOS_ENG[n]) <= 0.6)),
     Object.keys(L.AUTOS_ENG).map((n) => `${n} ${jeLauf(n).map(p).join(", ")}`).join("; "));
+  // Die Endprüfung – ein Stellplatz, kaum größer als das dunkle Auto darauf
+  // (ringsum Rasen, der Ring sieht fast kein Pflaster): Sein Rand genügt …
+  const klein = laeufe.filter((ab) => ab.drehung).map((ab) => ({
+    ab,
+    mit: rechne("stellplatzKlein", ab),
+    vorher: rechne("stellplatzKlein", ab, OHNE),
+    ohneRand: rechne("stellplatzKlein", ab, { einstellungen: { auto: { randEindeutigMin: 1.01 } } }),
+    ohneLaenge: rechne("stellplatzKlein", ab, { einstellungen: { auto: { randEindeutigAbM: 0 } } }),
+  }));
+  const plaetze = Object.entries(L.KLEINE_PLAETZE);
+  const mitteVon = (r) => [0, 1].map((i) => r.slice(1).reduce((su, q) => su + q[i], 0) / (r.length - 1)); // (Mittel der Ecken)
+  const kleinWerte = (n) => plaetze.map(([name, ring]) => `${name} ${klein.map((l) => p(auf(l[n], ring))).join(", ")}`).join("; ");
+  pruefe(`C12 nach der Endprüfung: ein dunkelblaues Auto auf 2,5 × 5 m und zwei auf 5 × 5 m zwischen Rasen (Sommer und Winter, schräg zum Raster, ${klein.length} Läufe) – der ganze Stellplatz wird Pflaster (mindestens 90 %), in einem Stück; ohne die Auto-Regel nie`,
+    klein.every((l) => plaetze.every(([, ring]) => auf(l.mit, ring) >= 0.9 && auf(l.vorher, ring) < 0.9 && l.mit.erg.befestigt.filter((f) => imRing(mitteVon(f.ring), ring.map((q) => l.mit.e.szene.zuUtm(q)))).length === 1)), `${kleinWerte("mit")}; ohne Regel: ${kleinWerte("vorher")}`);
+  pruefe("C12 … Gegenprobe: zählte der eindeutige Rand nicht (randEindeutigMin über 1), bliebe der kleine Stellplatz in jedem Lauf unter 90 %", klein.every((l) => auf(l.ohneRand, L.KLEINE_PLAETZE.einAuto) < 0.9), kleinWerte("ohneRand"));
+  // … aber nur, wenn der Gegenstand so lang ist wie ein Auto
+  pruefe("C12 … ein niedriges Häuschen mit dunklem Dach (2 × 2 m, 1,8 m hoch) auf einer Platte mitten im Rasen wird keine „Terrasse“ (kein Auto, höchstens 2 Prozentpunkte mehr als ohne die Regel); Gegenprobe ohne die Länge (randEindeutigAbM 0): in den meisten Läufen doch (mindestens 80 %)",
+    klein.every((l) => kerneIn(l.mit, L.DUNKLES_HAEUSCHEN).every((a) => !a.auto) && auf(l.mit, L.DUNKLES_HAEUSCHEN) <= auf(l.vorher, L.DUNKLES_HAEUSCHEN) + 0.02) && klein.filter((l) => auf(l.ohneLaenge, L.DUNKLES_HAEUSCHEN) >= 0.8).length > klein.length / 2,
+    `mit ${klein.map((l) => p(auf(l.mit, L.DUNKLES_HAEUSCHEN))).join(", ")}; Gegenprobe ${klein.map((l) => p(auf(l.ohneLaenge, L.DUNKLES_HAEUSCHEN))).join(", ")}`);
+
+  // Kleines Gartenhaus und Spielhaus an einem 1 m breiten Weg: Der Ring
+  // sieht zu 20 bis 35 % Pflaster – für etwas, das selbst wie Pflaster
+  // aussieht, genügt das nicht (umfeldPflasterMin)
+  const amWeg = laeufe.map((ab) => ({ ab, mit: rechne("amWeg", ab), vorher: rechne("amWeg", ab, OHNE), gegen: rechne("amWeg", ab, { einstellungen: { auto: { umfeldPflasterMin: 0.2 } } }) }));
+  const haeuser = L.AM_WEG.map(([name, , x, cy, l, b]) => [name, [[x, cy - b / 2], [x + l, cy - b / 2], [x + l, cy + b / 2], [x, cy + b / 2], [x, cy - b / 2]]]);
+  const mehrAls = (n, um) => amWeg.flatMap((l) => haeuser.filter(([, ring]) => auf(l[n], ring) > auf(l.vorher, ring) + um).map(([name]) => `${name} ${kurz(l.ab)}`));
+  const amWegGegen = mehrAls("gegen", 0.4);
+  pruefe(`C12 nach der Endprüfung: ein kleines Gartenhaus (2,1 m hoch) und ein Spielhaus (1,8 m) direkt an einem 1 m breiten Weg und 0,3 m daneben – die Regel macht sie nicht zur „Terrasse“ (höchstens 2 Prozentpunkte mehr Pflaster als ohne sie; ${amWeg.length} Läufe, Sommer und Winter, je 6 Lagen)`,
+    mehrAls("mit", 0.02).length === 0, mehrAls("mit", 0.02).join("; "));
+  pruefe("C12 … Gegenprobe mit einem Fünftel auch für sie (umfeldPflasterMin 0,2): Jedes der vier wird in mindestens zwei Läufen Pflaster", haeuser.every(([name]) => amWegGegen.filter((t) => t.startsWith(name)).length >= 2), `${amWegGegen.length} von ${4 * amWeg.length}`);
+
   // Weiß man vom Ring fast nichts (umfeldWissenMin), ist es kein Auto
-  const blind = rechne("einfahrtEng", eng[0].ab, { einstellungen: { auto: { umfeldWissenMin: 1.01 } } });
+  const blind = rechne("einfahrtEng", eng[0].ab, { einstellungen: { auto: { umfeldWissenMin: 1.01, randEindeutigMin: 1.01 } } });
   pruefe("C12 … hat vom Umfeld zu wenig eine Klasse (umfeldWissenMin – hier zur Probe über alles gesetzt), gilt nichts als Auto: im Zweifel bleibt es wie ohne die Regel", blind.erg.autos.every((a) => !a.auto) && blind.erg.autos.some((a) => a.grund === "umfeld"), blind.erg.autos.map((a) => a.grund).join(", "));
 
   // A1 – Strauch und Heckenstück im Winter auf Boden, der von oben fast wie

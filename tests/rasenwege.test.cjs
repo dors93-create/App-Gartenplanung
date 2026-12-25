@@ -70,6 +70,14 @@
 //       von Teil B überflüssig; „Rückgängig“ bringt sie wieder.
 //   NA  Neuladen mitten in „Ändern“ in Teil B.
 //
+// Und die Funde der Endprüfung (Teile 25 bis 28):
+//   UZ  „Rückgängig“ gleich nach dem Eintreffen von Teil A, während Teil B
+//       wartet: Editor, Blatt und Speicher zählen dasselbe; „Wiederholen“
+//       bringt Teil A wieder; „Vorschläge prüfen (12)“.
+//   EP  Am kleinsten Handy (320 × 568): Hat der Nachbarbaum die Karte
+//       verschoben, steht das Grundstück zu Beginn von Teil B wieder wie
+//       nach dem Öffnen – außer man hat die Karte selbst verschoben.
+//
 // Alles ohne Netz: Luftbild (tests/luftbild-nachbau.cjs), Höhenmodell
 // (tests/hoehen-nachbau.cjs) und Kataster (das Haus der Szene aus
 // katasterGml im Höhen-Nachbau) sind nachgestellt; Adresssuche gesperrt.
@@ -534,7 +542,7 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     // dann die Antworten auf Teil B
     await page.tippe('#ed-vor'); await page.waitForTimeout(500);
     const v1 = { karte: await page.karte(), hinweis: await page.hinweis(), garten: await page.garten() };
-    pruefe('RU7 „Wiederholen“: Die Antwort auf das Häuschen gilt wieder – Teil A durch; Teil B kommt erst mit dem nächsten „Wiederholen“ (die Prüfung endet: „Alle Vorschläge geprüft: 3 übernommen, 3 verworfen.“)', v1.karte === null && v1.hinweis === V.LEISTE.allesGeprueft(3, 3) && !('flaechenvorschlaege' in v1.garten), J({ karte: v1.karte, hinweis: v1.hinweis }));
+    pruefe('RU7 „Wiederholen“: Die Antwort auf das Häuschen gilt wieder – Teil A durch; Teil B kommt erst mit dem nächsten „Wiederholen“ (die Prüfung endet, und die Leiste sagt das: „Die Vorschläge für Rasen und Wege sind zurückgenommen – „Wiederholen“ bringt sie wieder.“ – nicht „Alle Vorschläge geprüft: …“)', v1.karte === null && v1.hinweis === FV.LEISTE.zurueckgenommen && !('flaechenvorschlaege' in v1.garten), J({ karte: v1.karte, hinweis: v1.hinweis }));
     await page.tippe('#ed-vor'); await page.waitForTimeout(500);
     const v2 = { pruefen: await page.zeile('ed-pruefen'), garten: await page.garten() };
     await page.tippe('#ed-vor'); await page.waitForTimeout(500);
@@ -1315,6 +1323,94 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     pruefe('HB3 „Alle 7 übernehmen“: In der Flächenbilanz zählt „Grün“ Rasen und Hecken zusammen, wo beide liegen nur einmal (auf 2 m² nachgezählt); die Zeilen ergeben 1.200 m² und 100 %', Math.abs(angezeigt - gruen) <= 2 && doppelt > 20 && werte.reduce((s, z) => s + z.qm, 0) === BREITE * TIEFE && werte.reduce((s, z) => s + z.prozent, 0) === 100, J({ angezeigt, gruen: Math.round(gruen * 10) / 10, doppelt: Math.round(doppelt * 10) / 10, werte }));
     await page.screenshot({ path: 'rw24-breite-hecken.png' });
   });
+
+  // =======================================================================
+  // Teil 25: „Rückgängig“ gleich nach dem Eintreffen von Teil A, während
+  // Teil B schon wartet (Desktop) – Fund der Endprüfung
+  await teil(25, '„Rückgängig“ nimmt das Eintreffen von Teil A zurück, während Teil B wartet: Editor und Speicher zählen dasselbe (Desktop)', {}, async (page) => {
+    await einrichten(page);
+    await oeffneGarten(page, [suchGarten()], 'Suchgarten');
+    await page.tippe('#ed-auto');
+    await page.warteAufKarte(/Vorschlag 1/);
+    await page.warteAufWorker(); await page.waitForTimeout(500);
+    const stand = async () => { const g = await page.garten(); return { karte: await page.karte(), hinweis: await page.hinweis(), pruefen: await page.zeile('ed-pruefen'), bilanz: await page.zeile('bilanz-vorschlaege'), a: ((g.vorschlaege || {}).offen || []).length, b: ((g.flaechenvorschlaege || {}).offen || []).length, verlauf: await page.verlauf() }; };
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(600);
+    const s1 = await stand();
+    pruefe('UZ1 „Rückgängig“ gleich nach dem Eintreffen von Teil A: Die 12 Vorschläge für Rasen und Wege, die im gespeicherten Garten stehen, nennt auch der Editor („Rasen und Wege: 12 Vorschläge sind noch offen – …“, „Vorschläge prüfen (12)“, Flächenbilanz) – vorher tauchten sie erst nach dem nächsten Öffnen auf', s1.karte === null && s1.a === 0 && s1.b === 12 && s1.hinweis === FV.LEISTE.offen(12) && s1.pruefen === V.KNOEPFE.pruefen(12) && s1.bilanz === V.bilanzZeile(12) && /an$/.test(s1.verlauf), J(s1));
+    await page.tippe('#ed-plan'); await page.waitForSelector('#plan:not([hidden])'); await page.waitForTimeout(600);
+    const blatt = await page.text('#plan');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(600);
+    pruefe('UZ2 … und das Blatt „Plan ansehen“ auch: „12 Vorschläge noch nicht geprüft – …“', /12 Vorschläge noch nicht geprüft/.test(blatt), blatt.slice(0, 200));
+    await page.tippe('#ed-vor'); await page.waitForTimeout(600);
+    const s2 = await stand();
+    pruefe('UZ3 „Wiederholen“ bringt Teil A wieder (nichts verloren): „Vorschläge prüfen (18)“ – 6 und 12, im Garten genauso', s2.a === 6 && s2.b === 12 && s2.pruefen === V.KNOEPFE.pruefen(18) && s2.bilanz === V.bilanzZeile(18), J(s2));
+    await page.tippe(PRUEFEN); await page.waitForTimeout(700);
+    const s3 = await stand();
+    await teilAAntworten(page);
+    const s4 = await stand();
+    pruefe('UZ4 „Vorschläge prüfen (18)“: erst Teil A (Vorschlag 1, „Baum, etwa 8 m hoch“), danach Teil B (Vorschlag 1 „Rasen, rund 386 m²“, 12 offen)', !!s3.karte && s3.karte.titel === HN.ERWARTET.fein[0].titel && !!s4.karte && s4.karte.titel === ES[0].titel && s4.a === 0 && s4.b === 12, J({ s3: s3.karte, s4: s4.karte, b: s4.b }));
+  });
+
+  // Teil 26: … und dann gleich „Vorschläge prüfen (12)“ (Desktop)
+  await teil(26, '… „Vorschläge prüfen (12)“ beginnt gleich mit Rasen und Wegen (Desktop)', {}, async (page) => {
+    await einrichten(page);
+    await oeffneGarten(page, [suchGarten()], 'Suchgarten');
+    await page.tippe('#ed-auto');
+    await page.warteAufKarte(/Vorschlag 1/);
+    await page.warteAufWorker(); await page.waitForTimeout(500);
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(600);
+    await page.tippe(PRUEFEN); await page.waitForTimeout(700);
+    const k = await page.karte();
+    await antworte(page, ALLE); await antworte(page, SPAETER);
+    const g = await page.garten();
+    pruefe('UZ5 „Vorschläge prüfen (12)“: Vorschlag 1 „Rasen, rund 386 m²“; „Alle 7 übernehmen“, „Später“ – 7 Rasen im Plan, 5 offen, „Vorschläge prüfen (5)“', !!k && k.titel === ES[0].titel && k.nummer === 'Vorschlag 1' && g.objekte.filter((o) => o.typ === 'rasen').length === 7 && offenB(g) === 5 && (await page.zeile('ed-pruefen')) === V.KNOEPFE.pruefen(5), J({ k, offen: offenB(g) }));
+  });
+
+  // =======================================================================
+  // Teil 27: Hat die Prüfung von Teil A die Karte verschoben, steht das
+  // Grundstück zu Beginn von Teil B wieder ganz im freien Bild (kleinstes
+  // Handy hochkant, 320 × 568) – außer man hat sie selbst verschoben
+  for (const [nr, selbst] of [[27, false], [28, true]]) {
+    await teil(nr, selbst ? 'Die Karte selbst verschoben: Teil B lässt sie stehen (320 × 568)' : 'Nach dem Nachbarbaum steht das Grundstück zu Beginn von Teil B wieder ganz im Bild (320 × 568)', { ...devices['iPhone SE'], viewport: { width: 320, height: 568 } }, async (page) => {
+      await einrichten(page);
+      await oeffneGarten(page, [suchGarten()], 'Suchgarten');
+      await page.tippe('#ed-auto');
+      await page.warteAufKarte(/Vorschlag 1/);
+      await page.warteAufWorker(); await page.waitForTimeout(500);
+      // Wo liegt das Grundstück auf dem Bildschirm? An den beiden Etiketten
+      // seiner langen Seiten (Nord- und Südgrenze), dazu Flächenbilanz und
+      // Schilder.
+      const lage = () => page.evaluate(() => {
+        const r = (e) => { const b = e.getBoundingClientRect(); return { o: Math.round(b.top), u: Math.round(b.bottom), l: Math.round(b.left), r: Math.round(b.right) }; };
+        const seiten = [...document.querySelectorAll('.maplibregl-marker')].filter((e) => e.textContent.trim() === '40 m').map(r).sort((a, b) => a.o - b.o);
+        return { nord: seiten[0], sued: seiten[seiten.length - 1], bilanz: r(document.getElementById('bilanz')), leiste: r(document.getElementById('ed-toolbar')), schilder: [...document.querySelectorAll('.vorschlag-nr')].filter((e) => e.getClientRects().length).map((e) => ({ text: e.textContent, ...r(e) })) };
+      });
+      const l0 = await lage();
+      await antworte(page, ALLE);
+      await antworte(page, GIBT_ES_NICHT); // der Grenzbaum – dann der Nachbarbaum
+      await page.waitForTimeout(500);
+      const l1 = await lage();
+      const verschoben = l1.nord.o - l0.nord.o;
+      if (selbst) {
+        // Ein Zug mit der Maus über die Karte, 30 Bildpunkte nach rechts
+        const m = { x: 160, y: Math.round((l1.bilanz.u + l1.leiste.o) / 2) };
+        await page.mouse.move(m.x, m.y); await page.mouse.down(); await page.mouse.move(m.x + 15, m.y, { steps: 4 }); await page.mouse.move(m.x + 30, m.y, { steps: 4 }); await page.waitForTimeout(200); await page.mouse.up();
+        await page.waitForTimeout(600);
+      }
+      const l2 = await lage();
+      await antworte(page, GIBT_ES_NICHT); await antworte(page, GIBT_ES_NICHT);
+      await page.waitForTimeout(800);
+      const k = await page.karte();
+      const l3 = await lage();
+      const info = J({ verschoben, l0: l0.nord, l1: l1.nord, l2: l2.nord, l3: l3.nord, bilanz: l3.bilanz, schilder: l3.schilder });
+      await page.screenshot({ path: `rw${nr}-teil-b-beginnt.png` });
+      if (selbst) {
+        pruefe('EP2 Hat man die Karte während Teil A selbst verschoben (30 Bildpunkte nach rechts), passt Teil B sie nicht neu ein: Sie bleibt, wo sie war', !!k && k.titel === ES[0].titel && l2.nord.l - l1.nord.l > 15 && Math.abs(l3.nord.l - l0.nord.l) > 15, info);
+        return;
+      }
+      pruefe('EP1 Der Nachbarbaum jenseits der Südgrenze rückt die Karte nach oben; beginnt danach Teil B, steht das Grundstück wieder genau wie nach dem Öffnen (auf 2 Bildpunkte), kein Schild liegt unter Flächenbilanz oder Leiste – vorher lag der Norden samt Schild 3 unter der Flächenbilanz', !!k && k.titel === ES[0].titel && verschoben < -10 && Math.abs(l3.nord.o - l0.nord.o) <= 2 && Math.abs(l3.nord.l - l0.nord.l) <= 2 && l3.schilder.length === 7 && l3.schilder.every((s) => !ueberlappt(s, l3.bilanz) && !ueberlappt(s, l3.leiste)), info);
+    });
+  }
 
   const bad = ergebnisse.filter((e) => !e.ok);
   console.log(`\nERGEBNIS: ${ergebnisse.length - bad.length} von ${ergebnisse.length} Prüfungen bestanden` + (bad.length ? ' – FEHLER: ' + bad.map((b) => b.name).join(' ; ') : ''));

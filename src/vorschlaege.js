@@ -64,6 +64,7 @@
 // =========================================================================
 
 import polygonClipping from "polygon-clipping";
+import { fMeter } from "./beschriftung.js";
 import { MERKMALE, SEITEN, STANDARD } from "./erkennung.js";
 import { GROBE_STUFEN, MAX_SEITE_ZELLEN, RAND_M, ZELLE_M } from "./hoehen.js";
 import { leseDatum } from "./luftbild.js";
@@ -798,8 +799,9 @@ const zahl = (v) => String(aufSchritt(v, 0.1)).replace(".", ",");
 // Höhe im Titel: unter 3 m auf 0,1 m gerundet, darüber auf 0,5 m.
 const hoeheGerundet = (h) => (h < 3 ? aufSchritt(h, 0.1) : aufSchritt(h, 0.5));
 
-// Maße in der Begründung (Krone, Länge, Breite, Seiten): auf 0,5 m – aber
-// nie „0 m“.
+// Maße in der Begründung (Krone, Länge, Seiten): auf 0,5 m – aber nie
+// „0 m“. (Die Breite einer Hecke steht dagegen auf Zehntel genau, siehe
+// begruendung.)
 const mass = (m) => Math.max(0.5, aufSchritt(m, 0.5));
 
 // Der Stand kurz: „Juni 2024“, „Okt. 2024“. datum: „2024-06-29“ (auch
@@ -901,7 +903,10 @@ export function begruendung(v) {
   }
   if (o.art === "linie") {
     const lang = `Rund ${zahl(mass(linienLaenge(o.coords)))} m lang`;
-    const breit = Number.isFinite(o.breite) && o.breite > 0 ? ` und ${zahl(mass(o.breite))} m breit` : "";
+    // Die Breite genau wie in der Leiste beim Bearbeiten (breiteText in
+    // editor.js): Sonst stünde hier „1,5 m breit“ und nach „Ändern“ für
+    // dieselbe Hecke „1,3 m breit“ (Fund der Endprüfung von Schritt 4).
+    const breit = Number.isFinite(o.breite) && o.breite > 0 ? ` und ${fMeter(o.breite)} breit` : "";
     const wo = m.includes("innen")
       ? "an der Grenze auf deiner Seite"
       : m.includes("aussen")

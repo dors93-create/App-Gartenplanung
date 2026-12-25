@@ -1078,6 +1078,11 @@ function abweichungen(V, offen, erwartet, genau) {
     const k2 = await page.karte();
     pruefe('SU8 „Stimmt“: Der Baum ist im Plan – mit Höhe und Herkunft aus dem Höhenmodell (Stand 2024-06-29); weiter mit Vorschlag 2 („Hecke, etwa 1,4 m hoch“): „Übernommen · Vorschlag 1 von 6“', !!baum && baum.hoehe === 8 && J(baum.herkunft) === J({ quelle: 'hoehenmodell', stand: '2024-06-29' }) && !!k2 && k2.nummer === 'Vorschlag 2' && k2.titel === N.ERWARTET.fein[1].titel && k2.status === 'Übernommen · Vorschlag 1 von 6', J({ baum, k2 }));
     await antworte(page, AENDERN);
+    // Die Prüf-Karte und danach die Leiste nennen dieselbe Breite (vorher
+    // „1,5 m breit“ und „1,3 m breit“ für dieselbe Hecke).
+    const breit = (t) => (/([0-9,]+ m) breit/.exec(t) || [])[1];
+    const leiste2 = await page.hinweis();
+    pruefe('SU8a Die Hecke ist in der Prüf-Karte so breit wie nach „Ändern“ in der Leiste („1,3 m breit“)', !!k2 && breit(k2.begruendung) === '1,3 m' && breit(leiste2) === '1,3 m', J({ karte: k2 && k2.begruendung, leiste2 }));
     const pille = (await page.griffe()).find((gr) => gr.verschieben);
     await page.ziehe([pille.x, pille.y], [pille.x - 0.4 * page.pxJeMeter, pille.y]);
     await page.tippe('#ed-confirm'); await page.waitForTimeout(600);

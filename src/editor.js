@@ -574,6 +574,9 @@ const HINWEISE_NACH_SUCHE = (() => {
 // der Klick auf den Knopf (ein zweiter Tipp eines Doppeltipps zählt auf dem
 // Blatt dann nicht). Ohne diese Angabe gibt es den Knopf „Plan ansehen“
 // nicht.
+// „optionen.passeWiederEin()“ passt das Grundstück wieder so ins Bild ein
+// wie beim Öffnen – außer man hat die Karte seitdem selbst bewegt (siehe
+// eingepasst in main.js).
 // -------------------------------------------------------------------------
 export function initEditor(map, optionen = {}) {
   // HTML-Elemente
@@ -735,6 +738,10 @@ export function initEditor(map, optionen = {}) {
   // Seite inzwischen neu, sind seine Vorschläge danach offen – nicht weg.
   // Aufbau siehe teilBAngekommen – oder null.
   let teilBBereit = null;
+  // Hat die Prüfung die Karte verschoben, um einen Vorschlag ins freie Bild
+  // zu rücken (siehe zeigeImFreien)? Mit dem Öffnen des Editors beginnt das
+  // neu.
+  let karteGerueckt = false;
   // Der zuletzt eingetragene Teil B: { b, vorher } – b: das Ergebnis, wie es
   // bereitlag (siehe teilBAngekommen), vorher: die Vorschläge für Rasen und
   // Wege davor (als Text). Nimmt „Rückgängig“ erst sein Eintreffen und dann
@@ -1219,7 +1226,8 @@ export function initEditor(map, optionen = {}) {
   //      Lädt die Seite neu – am iPhone tut Safari das oft –, sind seine
   //      Vorschläge offen statt still weg (Fund der Abnahme von Schritt 4).
   //      Im Editor ändert das nichts: Prüf-Karte, Zähler und Verlauf kennen
-  //      ihn erst, wenn er wirklich eingetragen wird.
+  //      ihn erst, wenn er wirklich eingetragen wird. (Ausnahme: Es läuft
+  //      gar keine Prüfung mehr, auf die er wartet – siehe wartenderTeilB.)
   //   3. Die Flächenbilanz oben wird neu gerechnet und angezeigt. Offene
   //      Vorschläge zählen darin nicht mit (eine Zeile sagt das – sie zählt
   //      die offenen beider Teile).
@@ -1315,7 +1323,31 @@ export function initEditor(map, optionen = {}) {
 
   // Wie viele Vorschläge sind noch offen – in beiden Teilen zusammen?
   // (So zählen Leiste, „Vorschläge prüfen (n)“ und die Flächenbilanz.)
-  const offeneZahl = () => offenVon("A").length + offenVon("B").length;
+  // Dazu kommt ein Teil B, der wartet, obwohl gar keine Prüfung mehr läuft
+  // (siehe wartenderTeilB).
+  const offeneZahl = () => offenVon("A").length + offenVon("B").length + wartendeZahl();
+
+  // Liegt Teil B (Rasen und Wege) bereit und wartet auf eine Prüfung von
+  // Teil A, die gar nicht mehr läuft? Das ist so, wenn „Rückgängig“ das
+  // Eintreffen von Teil A zurückgenommen hat: Im gespeicherten Garten stehen
+  // seine Vorschläge schon (siehe fuehreNach) – dann muss auch der Editor
+  // sie nennen, sonst tauchten sie erst nach „Schließen“ und Öffnen auf
+  // (Fund der Endprüfung von Schritt 4). Eingetragen wird er trotzdem erst
+  // mit „Vorschläge prüfen“ (oder „Schließen“): Ein neuer Schritt nähme
+  // „Wiederholen“ sonst die Vorschläge von Teil A. Rückgabe: seine
+  // Vorschläge, so wie sie gespeichert sind – oder null.
+  function wartenderTeilB() {
+    const b = teilBBereit;
+    if (!b || !b.erg || b.wartetAuf !== "pruefung" || pruefung || aenderung) return null;
+    const { neu } = teilBStand(b);
+    return neu && neu.offen.length > 0 ? neu : null;
+  }
+  // Wie viele das mehr sind, als der Editor schon zählt (sie ersetzen die
+  // offenen einer früheren Suche).
+  function wartendeZahl() {
+    const w = wartenderTeilB();
+    return w ? w.offen.length - offenVon("B").length : 0;
+  }
 
   // Was die Leiste sagt, solange Vorschläge offen sind: „9 Vorschläge sind
   // noch offen – …“ – sind es nur welche für Rasen und Wege, mit deren
@@ -1323,7 +1355,7 @@ export function initEditor(map, optionen = {}) {
   // flaechenvorschlaege.js). Ist nichts offen: null.
   function offenText() {
     const a = offenVon("A").length;
-    const b = offenVon("B").length;
+    const b = offenVon("B").length + wartendeZahl();
     if (a + b === 0) return null;
     return a > 0 ? V.LEISTE.offen(a + b) : FV.LEISTE.offen(b);
   }
@@ -4198,6 +4230,7 @@ export function initEditor(map, optionen = {}) {
     });
     if (weg) {
       if (weg[0] || weg[1]) {
+        karteGerueckt = true;
         map.panBy(weg, { duration: 300 });
         map.once("moveend", schildNachfuehren);
       }
@@ -4210,6 +4243,7 @@ export function initEditor(map, optionen = {}) {
     const karte = map.getContainer().getBoundingClientRect();
     const rahmen = new maplibregl.LngLatBounds();
     [[r.l, r.o], [r.r, r.o], [r.r, r.u], [r.l, r.u]].forEach((p) => rahmen.extend(map.unproject(p)));
+    karteGerueckt = true;
     map.fitBounds(rahmen, {
       padding: { left: f.l, top: f.o + schild, right: karte.width - f.r, bottom: karte.height - f.u },
       bearing: map.getBearing(),
@@ -4301,6 +4335,17 @@ export function initEditor(map, optionen = {}) {
     zeichneObjekte();
     aktualisiereMasse();
     aktualisiere();
+    // Beginnt Teil B und hat die Prüfung von Teil A die Karte verschoben
+    // (ein Nachbarbaum jenseits der Grenze, siehe zeigeImFreien), steht das
+    // Grundstück jetzt wieder so da wie nach dem Öffnen: Rasen und Wege
+    // liegen überall auf ihm – sonst läge am kleinsten Handy sein Norden
+    // samt den Schildern dort unter der Flächenbilanz (Fund der Endprüfung
+    // von Schritt 4). Hat die Nutzerin die Karte selbst verschoben, bleibt
+    // sie stehen (das weiß main.js, siehe passeWiederEin).
+    if (neuerTeil && teil === "B" && karteGerueckt) {
+      karteGerueckt = false;
+      if (optionen.passeWiederEin) optionen.passeWiederEin();
+    }
     zeichneVorschlaege();
     zeigeImFreien(v);
     // Der Fokus (Tastatur, Vorlese-Programme) gehört in die Prüf-Karte – es
@@ -4314,8 +4359,13 @@ export function initEditor(map, optionen = {}) {
   // „Vorschläge prüfen (n)“: mit dem ersten Vorschlag der Ladung beginnen –
   // erst Teil A (Bäume, Hecken, Gartenhäuser, Gebäude); ist dort nichts
   // offen, Teil B (Rasen und Wege). (Nach „Später“ sind oft beide offen –
-  // dann wieder A vor B, Bauplan C8.)
+  // dann wieder A vor B, Bauplan C8.) Wartet Teil B nur noch darauf (siehe
+  // wartenderTeilB), kommt er jetzt in den Plan.
   function pruefungBeginnen() {
+    if (wartenderTeilB()) {
+      nameUebernehmen();
+      teilBEintragen();
+    }
     const teil = offenVon("A").length ? "A" : offenVon("B").length ? "B" : null;
     if (!teil) return;
     const offen = offenVon(teil);
@@ -4363,6 +4413,9 @@ export function initEditor(map, optionen = {}) {
     einmalHinweis = hinweisB ? hinweiseZusammen(basis || (suche ? suche.text : offenText()), hinweisB) : basis;
     hinweisNachPruefung = null;
     hinweisB = null;
+    // Wartet Teil B jetzt auf nichts mehr (siehe wartenderTeilB), zählt ihn
+    // auch die Flächenbilanz.
+    if (wartenderTeilB()) fuehreNach(false);
     aktualisiere();
     // Lag der Fokus in der Prüf-Karte (jetzt verborgen), kommt er auf den
     // Knopf, mit dem es weitergeht: „Vorschläge prüfen (n)“ – oder, ist
@@ -4602,6 +4655,14 @@ export function initEditor(map, optionen = {}) {
         const f = folgen[teil];
         if (!f.beantwortetWieder.length) continue;
         weiterNachAntwort(teil, (vorher[teil] && vorher[teil].offen) || [], f.beantwortetWieder[0].rang, "wiederholen");
+        // War das die letzte Antwort auf Teil A und kam danach Teil B, bringt
+        // ihn erst das nächste „Wiederholen“. Das sagt die Leiste – statt
+        // „Alle Vorschläge geprüft: …“, als wäre alles fertig.
+        const teilBKommtNoch = !!teilBZuletzt && teilBZuletzt.vorher === JSON.stringify(flaechenvorschlaege);
+        if (teil === "A" && !pruefung && teilBKommtNoch && verlauf.kannVor()) {
+          einmalHinweis = FV.LEISTE.zurueckgenommen;
+          aktualisiere();
+        }
         return true;
       }
     }
@@ -6245,7 +6306,7 @@ export function initEditor(map, optionen = {}) {
     nameUebernehmen();
     if (!aktiv || !garten || !optionen.beimPlanAnsehen) return;
     const fuerGarten = garten;
-    const meldung = await optionen.beimPlanAnsehen({ ...garten, objekte, flaechenvorschlaege }, ereignis);
+    const meldung = await optionen.beimPlanAnsehen({ ...garten, objekte, flaechenvorschlaege: wartenderTeilB() || flaechenvorschlaege }, ereignis);
     if (meldung && aktiv && garten === fuerGarten) {
       einmalHinweis = meldung;
       aktualisiere();
@@ -6461,6 +6522,7 @@ export function initEditor(map, optionen = {}) {
       zeichneVorschlaege();
       aktualisiereMasse();
       zeichneFortschritt();
+      karteGerueckt = false; // (main.js passt das Grundstück gleich ein)
 
       if (suchleiste) suchleiste.hidden = true;
       if (gpPanel) gpPanel.hidden = true;
@@ -6557,7 +6619,7 @@ export function initEditor(map, optionen = {}) {
     // einen anderen Garten geöffnet) – dann geht das Blatt nicht mehr auf.
     planFuerBlatt(id) {
       if (!aktiv || !garten || garten.id !== id || !planInRuhe()) return null;
-      return { ...garten, objekte, flaechenvorschlaege };
+      return { ...garten, objekte, flaechenvorschlaege: wartenderTeilB() || flaechenvorschlaege };
     },
 
     // Eine kurze Meldung von außen in der Leiste: „Plan wird geladen …“,

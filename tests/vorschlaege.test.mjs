@@ -36,6 +36,7 @@
 // Aufruf: npm test (oder node tests/vorschlaege.test.mjs)
 // =========================================================================
 import fs from "node:fs";
+import { fMeter } from "../src/beschriftung.js";
 import { isDeepStrictEqual as gleich } from "node:util";
 import proj4 from "proj4";
 
@@ -691,8 +692,8 @@ function t(text) {
   const h = (laenge, breite, merkmale) => t(V.begruendung(vHecke(laenge, breite, merkmale)));
   pruefe("Begründung Hecke, grenze: „Rund 6,5 m lang und 1,5 m breit, an der Grenze. Auch Sichtschutz oder Mauer möglich.“", h(6.5, 1.5, ["grenze"]) === "Rund 6,5 m lang und 1,5 m breit, an der Grenze. Auch Sichtschutz oder Mauer möglich.");
   pruefe("… innen: „… an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer möglich.“", h(6.5, 1.5, ["innen"]) === "Rund 6,5 m lang und 1,5 m breit, an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer möglich.");
-  pruefe("… aussen (8,1 m lang, 1,3 m breit, gerundet): „Rund 8 m lang und 1,5 m breit, an der Grenze beim Nachbarn. …“", h(8.1, 1.3, ["aussen"]) === "Rund 8 m lang und 1,5 m breit, an der Grenze beim Nachbarn. Auch Sichtschutz oder Mauer möglich.");
-  pruefe("… nie „0 m breit“ (eine 0,2 m schmale Hecke: „0,5 m“); ohne Breite ohne Angabe", h(6, 0.2, ["grenze"]).startsWith("Rund 6 m lang und 0,5 m breit,") && V.begruendung({ ...vHecke(6, 1), objekt: { ...vHecke(6, 1).objekt, breite: undefined } }).startsWith("Rund 6 m lang, an der Grenze."));
+  pruefe("… aussen (8,1 m lang – gerundet –, 1,3 m breit – auf Zehntel genau): „Rund 8 m lang und 1,3 m breit, an der Grenze beim Nachbarn. …“", h(8.1, 1.3, ["aussen"]) === "Rund 8 m lang und 1,3 m breit, an der Grenze beim Nachbarn. Auch Sichtschutz oder Mauer möglich.");
+  pruefe("… die Breite so genau wie beim Bearbeiten in der Leiste (0,8 m, 1,26 m → „1,3 m“, 3 m – fMeter, beschriftung.js); ohne Breite ohne Angabe", [0.8, 1.26, 3].every((m) => h(6, m, ["grenze"]).startsWith(`Rund 6 m lang und ${fMeter(m)} breit,`)) && fMeter(1.26) === "1,3 m" && V.begruendung({ ...vHecke(6, 1), objekt: { ...vHecke(6, 1).objekt, breite: undefined } }).startsWith("Rund 6 m lang, an der Grenze."));
   const g = (lang, breit, merkmale) => t(V.begruendung(vHaus(lang, breit, merkmale)));
   pruefe("Begründung Gartenhaus (5,6 × 2,9 m, gerundet): „Etwa 5,5 × 3 m, nicht im Kataster. Auch Carport oder Wintergarten möglich.“", g(5.6, 2.9, []) === "Etwa 5,5 × 3 m, nicht im Kataster. Auch Carport oder Wintergarten möglich.");
   pruefe("… die längere Seite zuerst (2,9 × 5,6 m gezeichnet: auch „5,5 × 3“)", g(2.9, 5.6, []).startsWith("Etwa 5,5 × 3 m,"));
@@ -991,7 +992,7 @@ function imRing([x, y], r) {
   const hecke = offen.find((v) => v.objekt.typ === "hecke");
   // (Die Hecke ist seit dem Weiterverfolgen ganz dabei: rund 10 m statt 8 m;
   // sie endet an der Krone des Grenzbaums – siehe tests/erkennung.test.mjs.)
-  pruefe("… die Hecke: „Hecke, etwa 1,8 m hoch“ und „Rund 10 m lang und 1,5 m breit, an der Grenze beim Nachbarn. …“", V.titel(hecke, "fein") === "Hecke, etwa 1,8 m hoch" && V.begruendung(hecke) === "Rund 10 m lang und 1,5 m breit, an der Grenze beim Nachbarn. Auch Sichtschutz oder Mauer möglich." && V.standAngabe(hecke) === "Stand Juni 2024", `${V.titel(hecke)} | ${V.begruendung(hecke)}`);
+  pruefe("… die Hecke: „Hecke, etwa 1,8 m hoch“ und „Rund 10 m lang und 1,3 m breit, an der Grenze beim Nachbarn. …“", V.titel(hecke, "fein") === "Hecke, etwa 1,8 m hoch" && V.begruendung(hecke) === "Rund 10 m lang und 1,3 m breit, an der Grenze beim Nachbarn. Auch Sichtschutz oder Mauer möglich." && V.standAngabe(hecke) === "Stand Juni 2024", `${V.titel(hecke)} | ${V.begruendung(hecke)}`);
   const grenzbaum = offen.find((v) => v.merkmale.includes("nachbar") && v.merkmale.includes("an-grenze"));
   pruefe("… der Grenzbaum: „… steht auf der Grenze – vielleicht ein Nachbarbaum.“ (nachbar geht allen anderen Merkmalen vor – auch am-haus)", grenzbaum && grenzbaum.merkmale.includes("am-haus") && V.begruendung(grenzbaum).endsWith("steht auf der Grenze – vielleicht ein Nachbarbaum."), grenzbaum && V.begruendung(grenzbaum));
   const nachbarV = offen.filter((v) => gleich(v.merkmale, ["nachbar"]));

@@ -439,15 +439,41 @@ export const STANDARD = Object.freeze({
   //                  frei auf dem Rasen (künstlich, Sommer und Winter) 0 bis
   //                  0,09; alle 9 echten in Coesfeld, die als Auto gelten,
   //                  0,41 bis 1, die 4 in Roxel (tiefer Schatten) 0,37 bis
-  //                  0,90; 1.904 künstliche Autos in 2,5 bis 6 m breiten
-  //                  Einfahrten zwischen Haus oder Garage und Beet oder
-  //                  Rasen (auch zwei nebeneinander, auch im Hausschatten)
-  //                  0,40 bis 1. Näher am Gegenstand (0,3 bis 0,9 m) trennt
-  //                  es schlechter: auf dem Rasen bis 0,33.
-  //                  Grenze: Mit der langen Seite höchstens rund 0,6 m
-  //                  neben Pflaster reicht der Ring weit genug darauf – so
-  //                  dicht gilt ein Auto auf dem Rasen weiter als eines auf
-  //                  Pflaster (ab 0,8 m nicht mehr).
+  //                  0,90; 1.904 künstliche Autos, nur im Höhenmodell, in
+  //                  2,5 bis 6 m breiten Einfahrten zwischen Haus oder
+  //                  Garage und Beet oder Rasen (auch zwei nebeneinander,
+  //                  auch im Hausschatten) 0,40 bis 1. Näher am Gegenstand
+  //                  (0,3 bis 0,9 m) trennt es schlechter: auf dem Rasen bis
+  //                  0,33. Ein Fünftel allein genügt aber nicht (Funde der
+  //                  Endprüfung): Gartenhaus und Spielhaus an einem 1 m
+  //                  breiten Weg haben 0,2 bis 0,35 und wurden „Terrasse“;
+  //                  ein dunkles Auto auf einem Stellplatz von 2,5 × 5 m
+  //                  zwischen Rasen hat 0 bis 0,2 und blieb ein Loch.
+  //   eigenPflasterMin, umfeldPflasterMin, randEindeutigMin, randEindeutigAbM
+  //                  Darum kommt es darauf an, wie der Gegenstand selbst
+  //                  aussieht („eigen“: so viel des Kerns ist nach der Farbe
+  //                  befestigt):
+  //                  - Ab eigenPflasterMin sieht er aus wie Pflaster (Holz,
+  //                    graues Dach, heller oder roter Lack – oder es ist
+  //                    Pflaster, weil das Auto weg ist). Dann täuscht sein
+  //                    Rand, und im Ring müssen mindestens umfeldPflasterMin
+  //                    befestigt sein. Echte Autos dieser Art: 0,41 bis 1.
+  //                  - Darunter (blauer oder schwarzer Lack) stammt das
+  //                    Pflaster am Rand nicht von ihm selbst. Ist der Rand
+  //                    zu mindestens randEindeutigMin befestigt und der Kern
+  //                    mindestens randEindeutigAbM lang, steht ein Auto auf
+  //                    Pflaster, und der Ring wird nicht gefragt. Gemessen
+  //                    auf kleinen Stellplätzen: Rand 0,70 bis 1, Kern 3,4
+  //                    bis 4,3 m lang; frei auf dem Rasen Rand höchstens
+  //                    0,58. Die Länge braucht es, weil ein niedriges
+  //                    Häuschen mit dunklem Dach auf einer Platte im Rasen
+  //                    denselben Rand hat – es ist aber höchstens 2,8 m lang
+  //                    (ohne die Länge wurde es in bis zu 6 von 6 Lagen eine
+  //                    „Terrasse“). Sonst gilt umfeldBefestigtMin.
+  //                  Grenze: Ein dunkles Auto auf dem Rasen, mit der langen
+  //                  Seite höchstens rund 0,6 m neben einem Weg oder Platz,
+  //                  kann weiter als Pflaster gelten; ein helles nur noch
+  //                  selten.
   //                  Unklares (Schatten, weitere Erhebungen) zählt nicht mit.
   //                  Ist fast alles unklar (weniger als umfeldWissenMin mit
   //                  Klasse), gilt die Erhebung vorsichtig nicht als Auto –
@@ -478,7 +504,7 @@ export const STANDARD = Object.freeze({
   // Klasse ebenso; was ab 1,5 m daneben steht, gilt als Höheres (vorsichtig –
   // nachgestellt an Coesfeld: 5 Autos, F04 0,77 → 0,83, kein Fehlgriff).
   // Bei „kaum Grün“ gilt sie nicht (dort ist nichts befestigt).
-  auto: Object.freeze({ hoeheMax: 2.2, hoeheMedianMax: 1.8, hochAnteilMax: 0.1, dachM: 1.5, oeffnenM: 0.3, oeffnenAnteilMin: 0.5, flaecheMin: 2, flaecheMax: 30, breiteMin: 1.2, laengeMax: 7, fuellMin: 0.55, gruenMax: 0.15, erdeMax: 0.1, randBefestigtMin: 0.5, randWissenMin: 0.2, umfeldVonM: 0.6, umfeldBisM: 1.2, umfeldBefestigtMin: 0.2, umfeldWissenMin: 0.05, gehoelzMax: 0.3, saumM: 1.0 }),
+  auto: Object.freeze({ hoeheMax: 2.2, hoeheMedianMax: 1.8, hochAnteilMax: 0.1, dachM: 1.5, oeffnenM: 0.3, oeffnenAnteilMin: 0.5, flaecheMin: 2, flaecheMax: 30, breiteMin: 1.2, laengeMax: 7, fuellMin: 0.55, gruenMax: 0.15, erdeMax: 0.1, randBefestigtMin: 0.5, randWissenMin: 0.2, umfeldVonM: 0.6, umfeldBisM: 1.2, umfeldBefestigtMin: 0.2, umfeldWissenMin: 0.05, eigenPflasterMin: 0.2, umfeldPflasterMin: 0.35, randEindeutigMin: 0.8, randEindeutigAbM: 3.2, gehoelzMax: 0.3, saumM: 1.0 }),
 });
 
 // Klassen je Bildpunkt (nur innen). RANDBAND: knapp unter der Schwelle
@@ -1217,7 +1243,7 @@ function gehoelzMaske(R, gehoelz) {
 
 // pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude,
 // minZahl, gehoelzM) → je Kern { kern, flaeche, median, breite, laenge,
-//   fuell, gruen, erde, unterGehoelz, randBefestigt, randHoch,
+//   fuell, eigen, gruen, erde, unterGehoelz, randBefestigt, randHoch,
 //   umfeldBefestigt, umfeldWissen, mitte, auto, grund } – oder null für einen
 //   Kern mit weniger als minZahl Bildpunkten (ungeprüft)
 // Sieht Kern n (seine Bildpunkte: punkte[start[n] … start[n + 1]]; region:
@@ -1242,9 +1268,13 @@ function gehoelzMaske(R, gehoelz) {
 //            darüber, worauf das Auto steht. Wissen muss der Rand aber genug:
 //            Mindestens randWissenMin seiner Nachbarn brauchen eine Klasse.
 //   umfeld   dasselbe in einem Ring umfeldVonM bis umfeldBisM um die
-//            Erhebung: mindestens umfeldBefestigtMin befestigt (nach dem
-//            Stand vor dem Umstellen; gezählt wie am Rand). Gerechnet wird
-//            das nur für Kerne, die alles andere bestehen (sonst sind
+//            Erhebung (nach dem Stand vor dem Umstellen; gezählt wie am
+//            Rand): mindestens umfeldPflasterMin befestigt, wenn der Kern
+//            selbst wie Pflaster aussieht (eigen ab eigenPflasterMin), sonst
+//            umfeldBefestigtMin – und ist dann schon der Rand eindeutig und
+//            der Kern so lang wie ein Auto (randEindeutigMin, -AbM),
+//            entfällt der Test. Gerechnet wird der Ring
+//            nur für Kerne, die alles andere bestehen (sonst sind
 //            umfeldBefestigt und umfeldWissen null).
 // Nach „erde“ steht noch
 //   gehoelz  höchstens gehoelzMax des Kerns unter bekanntem Gehölz (gehoelzM,
@@ -1293,13 +1323,14 @@ function pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude, mi
   for (let n = 0; n < g.zahl; n++) {
     if (start[n + 1] - start[n] < minZahl) { aus.push(null); continue; } // zu klein: ungeprüft
     const hoehen = [], mitten = [];
-    let gruen = 0, sx = 0, sy = 0, sonne = 0, erde = 0, gehoelz = 0;
+    let eigen = 0, gruen = 0, sx = 0, sy = 0, sonne = 0, erde = 0, gehoelz = 0;
     for (let t = start[n]; t < start[n + 1]; t++) {
       const k = punkte[t], x = k % W, y = (k - x) / W;
       hoehen.push(h[k]);
       mitten.push([x + 0.5, y + 0.5]);
       sx += x + 0.5; sy += y + 0.5;
       if (farbe[k] === RASEN) gruen++;
+      if (farbe[k] === BEFESTIGT) eigen++;
       if (gehoelzM && gehoelzM[k]) gehoelz++;
       // Erde nur am besonnten Teil (im Schatten ist nie etwas „Erde“)
       if (!R.schatten[k]) { sonne++; if (farbe[k] === ERDE) erde++; }
@@ -1309,7 +1340,7 @@ function pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude, mi
     const breite = (re.breite + 1) * bp, laenge = (re.laenge + 1) * bp;
     const fuell = zahl / ((re.breite + 1) * (re.laenge + 1));
     const anteilGruen = gruen / zahl, anteilErde = sonne ? erde / sonne : 0, randBefestigt = rWissen[n] ? rBef[n] / rWissen[n] : 0, randHoch = rAlle[n] ? rHoch[n] / rAlle[n] : 0;
-    const unterGehoelz = gehoelz / zahl;
+    const unterGehoelz = gehoelz / zahl, anteilEigen = eigen / zahl;
     let grund = null, U = null;
     if (!(med <= A.hoeheMedianMax) || randHoch > A.hochAnteilMax) grund = "hoehe";
     else if (kern < A.flaecheMin || kern > A.flaecheMax) grund = "flaeche";
@@ -1320,9 +1351,11 @@ function pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude, mi
     else if (randBefestigt < A.randBefestigtMin || rWissen[n] < A.randWissenMin * rAlle[n]) grund = "rand";
     else {
       U = umfeld(n);
-      if (U.befestigt < A.umfeldBefestigtMin || U.wissen < A.umfeldWissenMin) grund = "umfeld";
+      const wiePflaster = anteilEigen >= A.eigenPflasterMin; // sieht der Gegenstand selbst aus wie Pflaster?
+      const randGenuegt = !wiePflaster && randBefestigt >= A.randEindeutigMin && laenge >= A.randEindeutigAbM;
+      if (!randGenuegt && (U.befestigt < (wiePflaster ? A.umfeldPflasterMin : A.umfeldBefestigtMin) || U.wissen < A.umfeldWissenMin)) grund = "umfeld";
     }
-    aus.push({ kern, flaeche: groesse[n] * m2, median: med, breite, laenge, fuell, gruen: anteilGruen, erde: anteilErde, unterGehoelz, randBefestigt, randHoch, umfeldBefestigt: U ? U.befestigt : null, umfeldWissen: U ? U.wissen : null, mitte: R.zuUtm([sx / zahl, sy / zahl]), auto: !grund, grund });
+    aus.push({ kern, flaeche: groesse[n] * m2, median: med, breite, laenge, fuell, eigen: anteilEigen, gruen: anteilGruen, erde: anteilErde, unterGehoelz, randBefestigt, randHoch, umfeldBefestigt: U ? U.befestigt : null, umfeldWissen: U ? U.wissen : null, mitte: R.zuUtm([sx / zahl, sy / zahl]), auto: !grund, grund });
   }
   return aus;
 }

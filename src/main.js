@@ -268,6 +268,11 @@ const editor = initEditor(map, {
   hoehenDienst: NDOM_WMS_URL,
   luftbildDienst: DOP_ANALYSE_URL,
   beimPlanAnsehen: (garten, klick) => zeigePlanFuer(garten, "editor", klick),
+  // Hat die Prüfung der Vorschläge die Karte verschoben: das Grundstück
+  // wieder einpassen – nicht, wenn man sie selbst bewegt hat.
+  passeWiederEin: () => {
+    if (eingepasst) passeKarteEin(eingepasst);
+  },
   beimSchliessen: () => {
     eingepasst = null; // (siehe passeKarteEin)
     // Das Bedienfeld erscheint wieder. Seine Knöpfe zählen einen Moment lang
