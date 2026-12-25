@@ -439,11 +439,15 @@ export const STANDARD = Object.freeze({
   //                  frei auf dem Rasen (künstlich, Sommer und Winter) 0 bis
   //                  0,09; alle 9 echten in Coesfeld, die als Auto gelten,
   //                  0,41 bis 1, die 4 in Roxel (tiefer Schatten) 0,37 bis
-  //                  0,90; 1.253 künstliche Autos in 2,5 bis 6 m breiten
+  //                  0,90; 1.904 künstliche Autos in 2,5 bis 6 m breiten
   //                  Einfahrten zwischen Haus oder Garage und Beet oder
   //                  Rasen (auch zwei nebeneinander, auch im Hausschatten)
-  //                  0,41 bis 1. Näher am Gegenstand (0,3 bis 0,9 m) trennt
+  //                  0,40 bis 1. Näher am Gegenstand (0,3 bis 0,9 m) trennt
   //                  es schlechter: auf dem Rasen bis 0,33.
+  //                  Grenze: Mit der langen Seite höchstens rund 0,6 m
+  //                  neben Pflaster reicht der Ring weit genug darauf – so
+  //                  dicht gilt ein Auto auf dem Rasen weiter als eines auf
+  //                  Pflaster (ab 0,8 m nicht mehr).
   //                  Unklares (Schatten, weitere Erhebungen) zählt nicht mit.
   //                  Ist fast alles unklar (weniger als umfeldWissenMin mit
   //                  Klasse), gilt die Erhebung vorsichtig nicht als Auto –
@@ -2184,9 +2188,10 @@ function sicherheitPool(fuellt, medGruen, mitIR) {
 //   gehoelz      { linien: [{ punkte, breite }], kreise: [{ mitte, radius }] }
 //                in UTM: Hecken, Zäune und Bäume, die schon bekannt sind (die
 //                Funde der Höhen-Suche und der Plan; aus gehoelzFuerAutos in
-//                flaechenvorschlaege.js). Eine Erhebung, die überwiegend
-//                darunter liegt, gilt nie als abgestelltes Auto (Abschnitt
-//                5b). Standard: keine – sonst ändert die Option nichts.
+//                flaechenvorschlaege.js). Eine Erhebung, die zu mehr als
+//                auto.gehoelzMax darunter liegt, gilt nie als abgestelltes
+//                Auto (Abschnitt 5b). Standard: keine – sonst ändert die
+//                Option nichts.
 // →
 //   { rasen: [Fund], befestigt: [Fund], pools: [Fund],
 //     schwelle: { wert, trennschaerfe, gruenAnteil, quelle, fest, otsu,
