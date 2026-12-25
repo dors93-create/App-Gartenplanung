@@ -61,7 +61,8 @@ steht unten unter „Geplant“.
   wenig verrutscht); ein kleiner Fingerzug an diesen Griffen (ab etwa 8
   Bildpunkten) setzt dagegen keinen weiteren Baum. Zaun und Hecke als Linie:
   Punkte antippen, „Linie fertig“ (Speicherform `art: "linie"`, offene
-  Punktfolge).
+  Punktfolge) – der Zaun ein dünner Strich, die Hecke so breit, wie sie ist
+  (siehe „Hecken in echter Breite“).
 - Beim Zeichnen zoomt ein Doppeltipp die Karte nicht – auch nicht der, mit
   dem eine Form fertig wird. Ein Tipp (fast) auf den zuletzt gesetzten Punkt
   oder Baum zählt nicht – bei Bäumen auch der zweite Tipp eines Doppeltipps
@@ -167,7 +168,8 @@ steht unten unter „Geplant“.
   der Karte daneben: die Auswahl bleibt; ein Griff, auf dem ein Finger ruht,
   rückt nicht weg, und das Objekt folgt beim Ziehen danach genau dem
   Finger),
-  bei Bäumen den Radius ändern, eine Fläche am Pfeil über
+  bei Bäumen den Radius ändern, eine Hecke breiter oder schmaler ziehen
+  (siehe „Hecken in echter Breite“), eine Fläche am Pfeil über
   ihr drehen (ist darüber kein Platz, steht der Pfeil darunter; ändern Leiste
   oder Flächenbilanz ihre Höhe, rückt er mit). Nach „Ecke löschen“ bleibt der
   Knopf ausgegraut an seinem Platz, bis die nächste Ecke angetippt ist: Ein
@@ -186,9 +188,46 @@ steht unten unter „Geplant“.
   waagerecht daneben – höchstens bis an den Bildrand (am kleinsten Handy
   ragt ein sehr langes dann noch mit seinem Ende unter den Knopf). Gezogen
   wandert das Objekt trotzdem genau so weit wie der Finger. Eine
-  Linie trifft auch ein Tipp knapp daneben – liegt
+  Linie trifft auch ein Tipp knapp daneben (bei einer Hecke: neben ihrem
+  Band) – liegt
   dort ein Beet oder Baum, gilt dieser, außer der Tipp trifft die Linie fast
   genau. Rote Knöpfe für Abbrechen/Löschen.
+- Hecken in echter Breite (Rückmeldung der Nutzerin: Hecken über einen Meter
+  dick, „nur als ein Strich gemalt“): Eine Hecke ist auf der Karte ein Band
+  im Maßstab – bei jeder Zoomstufe so breit, wie sie wirklich ist, mit runden
+  Enden und Ecken, nie schmaler als 5 Bildpunkte. Das gilt schon beim
+  Zeichnen, auch für Vorschläge und für die ausgewählte Hecke: Sie scheint
+  durch, damit man im Luftbild sieht, ob die Breite passt, und der grüne Rand
+  läuft um ihr Band. Ohne gespeicherte Breite gelten 0,8 m (`HECKE_BREITE_M`
+  in `typen.js` – ein Wert für Editor, Planansicht und Flächenbilanz); das bloße Öffnen
+  eines Gartens speichert nichts.
+  - Breite einstellen: Neben der ausgewählten Hecke steht ein runder Griff
+    mit Doppelpfeil. Von ihr weg gezogen wird sie breiter, zu ihr hin
+    schmaler – nach beiden Seiten, in Schritten von 0,1 m, von 0,3 bis 6 m
+    (eine breiter erkannte bleibt, wie sie ist, bis man zieht). Hineingezoomt
+    folgt ihr Rand dem Finger; von weitem ändert sie sich langsamer als er
+    (höchstens 0,05 m je Bildpunkt), damit sich jeder Schritt treffen lässt
+    (`zieheHeckenBreite` in `formen.js`). Die Leiste sagt, wie breit sie ist
+    („1,2 m breit – zum Ändern am Doppelpfeil ziehen. …“), beim Ziehen auch
+    die Pille. Ein Zug ist ein Schritt für „Rückgängig“; die nächste
+    gezeichnete Hecke wird so breit wie die zuletzt eingestellte (wie bei
+    Bäumen). Der Griff weicht Ecken, kleinen Punkten, Pille, Leiste, runden
+    Knöpfen und Flächenbilanz aus: an der Hecke entlang, auf ihre andere
+    Seite oder, bei einer kurzen, über ihr Ende hinaus (`breitenLage`). Noch
+    offen: Am kleinsten Handy quer verdecken Leiste und Flächenbilanz fast
+    die ganze Karte – dort ist er oft nicht zu erreichen.
+  - Jeder Tipp auf das Band trifft die Hecke – nur ein Baum oder Beet, das
+    (fast) ganz darin liegt, geht dort vor (sonst käme man nicht mehr
+    heran): eines, das nirgends 14 Bildpunkte weit neben das Band ragt
+    (`kaumNebenBand`). Hineingezoomt ragt es weiter heraus; dann trifft man
+    es an seinem Rand, und die Mitte gehört wieder der Hecke. Ihr Etikett steht neben dem Band, nicht darauf, und
+    weicht anderen Etiketten und anderen Hecken aus
+    (`heckenEtikettenAusrichten`). Eine schmalere Linie liegt über einer
+    breiteren: Ein Zaun, an dem eine Hecke wächst, bleibt zu sehen und
+    antippbar.
+  - Wird aus der Hecke ein Zaun, zählt ihre Breite nicht mehr, auch nicht in
+    der Planansicht (gespeichert bleibt sie – stellt man ihn zurück, ist die
+    Hecke wieder so breit).
 - Typ und Name: Beim Bearbeiten steht in der Leiste eine Zeile, in der sich
   der Typ umstellen lässt (innerhalb derselben Art: aus der Terrasse wird ein
   Weg, aus der Hecke ein Zaun, aus dem Baum ein Nachbarbaum) und das Objekt
@@ -235,10 +274,17 @@ steht unten unter „Geplant“.
   Grundstücksfläche bzw. 100 ergeben; darunter die Zahl der Bäume – eigene
   und Nachbarbäume getrennt („1 Baum · 6 beim Nachbarn“, ganz ohne eigene
   „6 Nachbarbäume“; wer nur eigene hat, sieht „3 Bäume“ wie bisher) – und
-  die Länge von Hecke und Zaun (Linien haben keine Fläche). Wo sich Flächen
-  überlappen, zählt die obere; was über die Grundstücksgrenze ragt, zählt
-  nicht. Am Handy ist die Karte zugeklappt (ein Tipp auf den Kopf klappt sie
-  auf); im Querformat steht sie schmal in der linken Ecke, damit das
+  die Länge von Hecke und Zaun. Eine Hecke zählt außerdem mit ihrer Fläche
+  als Grün: mit dem Band, das der Editor zeichnet – Länge mal Breite, mit
+  runden Enden, ohne gespeicherte Breite 0,8 m (`heckenBand` in `bilanz.js`);
+  zieht man sie breiter, folgt die Bilanz. Ein Zaun hat keine Fläche. Wo sich
+  Flächen überlappen, zählt die obere – eine Hecke also vor Terrasse, Pool
+  und Beet, über einem Gebäude aber das Gebäude; was über die
+  Grundstücksgrenze ragt, zählt nicht (von einer Hecke auf der Grenze nur
+  der Teil innen, von einer beim Nachbarn nichts). Der Rest-Rasen und die
+  Etiketten ändern sich durch eine Hecke nicht; „noch offen“ in der
+  Planansicht ist dieselbe Zahl wie hier. Am Handy ist die Karte
+  zugeklappt (ein Tipp auf den Kopf klappt sie auf); im Querformat steht sie schmal in der linken Ecke, damit das
   Grundstück daneben Platz hat. Wird das Handy gedreht, passt die Karte das
   Grundstück neu ein – außer man hat die Karte inzwischen selbst verschoben
   (das gilt für Gärten aus der Liste wie nach „Garten erfassen“). Beim
@@ -544,7 +590,8 @@ Sommerbild – steht direkt darüber.)
   Statuszeile („Übernommen · Vorschlag 2 von 9“ – „von 9“ bleibt, auch wenn
   der Vorschlag mit der höchsten Nummer schon beantwortet ist). Während der
   Prüfung stehen auf der Karte die Vorschläge der Ladung gestrichelt und
-  nummeriert (ein Nachbarbaum in seinen Farben; nach „Später“ sind sie dort
+  nummeriert (ein Nachbarbaum in seinen Farben, eine Hecke so breit, wie sie
+  erkannt wurde; nach „Später“ sind sie dort
   nicht mehr zu sehen), der gezeigte kräftiger und mit „Vorschlag 3“
   darüber – darunter, wenn oben kein Platz ist; ragte das Schild seitlich
   aus dem Bild (eine Hecke an der Ostgrenze), rückt es herein. Ein Tipp auf
@@ -663,7 +710,8 @@ Sommerbild – steht direkt darüber.)
   keine Suche etwas vorgeschlagen (so auch bei allen Gärten bis Version 4).
   Objekte aus dem Höhenmodell
   tragen ihre Höhe (`hoehe` in m), eine Hecke auch ihre Breite (`breite` in
-  m), dazu die Herkunft (`herkunft: { quelle: "hoehenmodell", stand }`, im
+  m – ebenso jede Hecke, deren Breite man im Editor einstellt), dazu die
+  Herkunft (`herkunft: { quelle: "hoehenmodell", stand }`, im
   Rückfall mit `genau: "grob"`). Die Datei von „Als Datei sichern“ hat
   dieselbe Form. Wird ein Garten auf andere Flurstücke umgestellt, fallen
   die offenen Vorschläge weg (sie gehörten zum alten Grundstück); die
@@ -716,7 +764,8 @@ Sommerbild – steht direkt darüber.)
   fein gestrichelt, die Seitenlängen außen – dieselben Zahlen wie auf der
   Karte), die Gebäude nach Art (der Carport mit Kreuz, die Überdachung
   gestrichelt mit Schraffur, das Gartenhaus mit Dach), Beläge, Pool, Beete,
-  Rasen, Bäume und Nachbarbäume (heller, gestrichelt), Hecke und Zaun und
+  Rasen, Bäume und Nachbarbäume (heller, gestrichelt), Hecken (so breit wie
+  im Editor), Zäune und
   der noch offene Rest (leise grau). Häuser der Nachbarn kommen nicht aufs
   Blatt. Typen mit ähnlicher Farbe unterscheiden sich im Muster – geprüft
   auch für Farbsehschwäche (`PLAN_TYPEN` in `planblatt.js`, nur gemeinsam
@@ -1116,15 +1165,16 @@ src/editor.js         Schritt 3a: Objekte zeichnen/setzen, bearbeiten (Griffe,
                       Prüfung der Vorschläge beider Teile und die Suche
                       („Automatisch erfassen“ / „Automatisch ergänzen“,
                       auch nach Rasen und Wegen); der Zauberstab
-src/typen.js          Objekt-Typen (Name, Art, Farben, Stapelfolge, bei Linien
+src/typen.js          Objekt-Typen (Name, Art, Farben, Stapelfolge, beim Zaun
                       die Strichbreite, ob ein Typ in der Reihe zum
-                      Zeichnen steht und ob sein Rand gestrichelt ist) und
+                      Zeichnen steht und ob sein Rand gestrichelt ist),
                       zu welcher Gruppe der Flächenbilanz jeder Typ zählt
+                      und wie breit eine Hecke ist
 src/formen.js         Formen verändern: drehen, Rechteck aus zwei Ecken,
                       Rechteck-Ecke ziehen, über Kreuz angetippte Ecken
-                      ordnen; ob ein Tipp nah an der ersten Ecke eine
-                      Fläche schließt oder eine Ecke setzt – nur das
-                      Rechnen (ohne Karte/Oberfläche)
+                      ordnen, eine Hecke breiter ziehen; ob ein Tipp nah an
+                      der ersten Ecke eine Fläche schließt oder eine Ecke
+                      setzt – nur das Rechnen (ohne Karte/Oberfläche)
 src/verlauf.js        Rückgängig/Wiederholen: merkt sich frühere Stände des
                       Plans (ohne Karte/Oberfläche)
 src/bilanz.js         Rest-Rasen und Flächenbilanz: nur das Rechnen (ohne
@@ -1522,8 +1572,9 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   danach, spart der Rest-Rasen die Gebäude aus, und die Leiste rät nicht,
   „Rasen“ zu wählen (ihre Texte stehen in `vorschlaege.js`). Der
   Rasen folgt
-  beim Zeichnen, Ziehen und Löschen; Gärten von früher werden umgestellt, ohne
-  dass das bloße Öffnen etwas speichert; die Zahlen der Bilanz gehen genau auf
+  beim Zeichnen, Ziehen und Löschen; eine Hecke zählt als Grün, auch nach
+  einem Zug an ihrem Breiten-Griff (Teil 12); Gärten von früher
+  werden umgestellt, ohne dass das bloße Öffnen etwas speichert; die Zahlen der Bilanz gehen genau auf
   und passen zu den Etiketten auf der Karte (der Editor misst wie das
   Kataster); über Kreuz angetippte Ecken; ein Garten mit Objekten weit
   weg von NRW öffnet sich trotzdem; die Karte am Handy hochkant und quer und
@@ -1623,7 +1674,18 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Hinweis; ihre Höhe nach dem Bauplan von Fahrplan-Schritt 3 – wo sie eine
   Reihe höher wird, sagt es „HINWEIS (Bauplan 6.4)“, und am kleinsten
   Handy quer, wo sie den Süden verdeckt, „HINWEIS (offen)“ mit ihrer Höhe
-  mit und ohne den Knopf); am
+  mit und ohne den Knopf); Hecken in echter Breite (Teile 71 bis 79, ihre
+  Breite aus dem Bildschirmfoto gemessen, am Desktop bei drei Zoomstufen, am
+  iPhone SE und 13 bei zwei: auch ohne Angabe und in Gärten von früher, der
+  Zaun bleibt dünn; ein Tipp auf den Rand des Bands und knapp daneben; der
+  Griff für die Breite mit Maus und Finger, auch auf gedrehter und gekippter
+  Karte und an jedem Rand des Grundstücks; ein Schritt für „Rückgängig“, die
+  nächste Hecke gleich breit, Hecke ↔ Zaun; ein Zaun, ein Baum (auch einer,
+  der etwas breiter ist als die Hecke) oder ein Beet im Band bleibt
+  antippbar – ein Gartenhaus, das nur ein Stück darunter liegt, nimmt ihr
+  den Tipp nicht weg; die Etiketten neben dem Band – auch
+  nicht auf dem einer anderen Hecke –, die Leiste nicht
+  höher); am
   Handy Größen, Lage und Eingabe, die höhere Leiste beim
   Bearbeiten, die aufgeklappte Flächenbilanz – und das Drehen des Handys.
 - `planansicht` prüft das Blatt „Plan ansehen“ ohne Netz – Teil A an der
@@ -1729,7 +1791,11 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   eine Antwort des Katasters ohne Liste von Gebäuden gelten wie „nicht
   erreichbar“; „7 Vorschläge offen“ in „Meine Gärten“; ein offener
   Nachbarbaum bleibt offen; „von 6“ bleibt; der Fokus folgt der
-  Prüf-Karte (Tastatur); „Später“ trifft am Handy auch knapp daneben.
+  Prüf-Karte (Tastatur); „Später“ trifft am Handy auch knapp daneben. Und
+  die Hecken in echter Breite (Teil 30): ein Vorschlag so breit wie erkannt,
+  mit gestricheltem Rand, auch am Rand des Bands antippbar; nach „Stimmt“
+  genauso breit im Plan; mit „Ändern“ am Griff eingestellt – ein Schritt für
+  „Rückgängig“.
 - `rasenwege` prüft Rasen und Wege in der Suche und Prüfung – ohne Netz,
   mit den Nachbauten von Luftbild, Höhenmodell und Kataster, am Grundstück
   von `zeichnen` (Desktop und iPhone SE): der ganze Ablauf A → B (Teil B

@@ -4,13 +4,14 @@
 // Geprüft: die Flächenbilanz (Gruppen, Überlappungen nach Stapelfolge,
 // Beschneiden auf das Grundstück, mehrere Flurstücke, Zahlen, die genau
 // aufgehen, Bäume – eigene und Nachbarbäume getrennt, samt der Zeile „1 Baum · 6 beim
-// Nachbarn“ –, Zaun und Hecke, unbekannte Typen, dazu eine Gegenprobe durch Auszählen
+// Nachbarn“ –, Zaun und Hecke, die Fläche der Hecken als Grün, unbekannte Typen, dazu eine Gegenprobe durch Auszählen
 // von Rasterpunkten), der Rest-Rasen (freie Fläche, Nachführen, nichts mehr
 // frei, gescheiterte Verschneidung), das Umstellen älterer Gärten und die
 // amtliche Fläche.
 // Aufruf: npm test
 // =========================================================================
 import { isDeepStrictEqual as gleich } from "node:util";
+import proj4 from "proj4";
 
 // Der Baustein meldet eine gescheiterte Verschneidung mit console.warn. Hier
 // ist das Scheitern Absicht – die Meldungen würden die Ausgabe nur unlesbar
@@ -55,8 +56,16 @@ pruefe("Gruppen in fester Reihenfolge: Bebaut – Befestigt – Wasser – Grün
 const zuordnung = { haus: "bebaut", gartenhaus: "bebaut", gewaechshaus: "bebaut", carport: "bebaut", terrasse: "befestigt", weg: "befestigt", stellplatz: "befestigt", pool: "wasser", rasen: "gruen", beet: "gruen" };
 pruefe("jeder Flächen-Typ gehört zur vereinbarten Gruppe", Object.entries(zuordnung).every(([typ, gruppe]) => t.gruppeVon({ typ }) === gruppe), Object.keys(zuordnung).filter((typ) => t.gruppeVon({ typ }) !== zuordnung[typ]).join(", "));
 pruefe("jeder Flächen- und Kreis-Typ nennt eine Gruppe, die es gibt", Object.values(t.TYPEN).filter((typ) => typ.art !== "linie").every((typ) => t.GRUPPEN.some((g) => g.id === typ.gruppe)));
-pruefe("Zaun und Hecke sind Linien ohne Gruppe, mit eigener Strichstärke (Hecke breiter)", ["zaun", "hecke"].every((typ) => t.TYPEN[typ].art === "linie" && t.TYPEN[typ].gruppe === null) && t.TYPEN.hecke.breite > t.TYPEN.zaun.breite);
-pruefe("… kommt ein Zaun doch als Fläche vor (von Hand bearbeitete Datei), zählt er als „Befestigt“", t.gruppeVon({ typ: "zaun" }) === "befestigt" && t.gruppeVon({ typ: "hecke" }) === "befestigt");
+// (Seit der Antwort der Nutzerin vom 25.12.2026 zählt eine Hecke als Grün.)
+pruefe("Zaun und Hecke sind Linien – der Zaun ohne Gruppe, die Hecke zählt als „Grün“; der Zaun hat eine feste Strichstärke (3 Bildpunkte), die Hecke keine – sie ist so breit, wie sie ist", ["zaun", "hecke"].every((typ) => t.TYPEN[typ].art === "linie") && t.TYPEN.zaun.gruppe === null && t.TYPEN.hecke.gruppe === "gruen" && t.TYPEN.zaun.breite === 3 && !("breite" in t.TYPEN.hecke));
+{
+  // Die Breite einer Hecke in Metern (Rückmeldung der Nutzerin, 25.12.2026).
+  const hecke = (mehr = {}) => ({ id: "h", typ: "hecke", art: "linie", coords: [[8, 51], [8.001, 51]], ...mehr });
+  pruefe("Breite einer Hecke: die gespeicherte (1,5 m) – ohne Angabe 0,8 m (HECKE_BREITE_M)", t.HECKE_BREITE_M === 0.8 && t.heckenBreite(hecke({ breite: 1.5 })) === 1.5 && t.heckenBreite(hecke()) === 0.8, `${t.heckenBreite(hecke({ breite: 1.5 }))} / ${t.heckenBreite(hecke())}`);
+  pruefe("… eine unbrauchbare Angabe (0, negativ, kein Zahlenwert) gilt wie keine: 0,8 m", [0, -1, NaN, Infinity, "2", null].every((breite) => t.heckenBreite(hecke({ breite })) === 0.8));
+  pruefe("… alles andere hat keine Breite – auch ein Zaun nicht, der früher eine Hecke war und ihre Angabe noch trägt", t.heckenBreite(hecke({ typ: "zaun", breite: 1.5 })) === 0 && t.heckenBreite(hecke({ art: "flaeche", breite: 1.5 })) === 0 && t.heckenBreite({ typ: "baum", art: "kreis", radius: 3 }) === 0 && !t.istHecke(hecke({ typ: "zaun" })) && t.istHecke(hecke()) && !t.istHecke(null));
+}
+pruefe("… kommt ein Zaun doch als Fläche vor (von Hand bearbeitete Datei), zählt er als „Befestigt“ – eine Hecke als „Grün“", t.gruppeVon({ typ: "zaun" }) === "befestigt" && t.gruppeVon({ typ: "hecke" }) === "gruen");
 pruefe("unbekannter Typ (auch ein Name wie „toString“): Gruppe „Befestigt“, Rang in der Mitte", t.gruppeVon({ typ: "sandkasten" }) === "befestigt" && t.gruppeVon({ typ: "toString" }) === "befestigt" && t.rangVon({ typ: "sandkasten" }) === 2 && t.rangVon({ typ: "toString" }) === 2);
 pruefe("Stapelfolge wie bisher: Rasen < Beet < Terrasse < Pool < Haus < Baum", ["rasen", "beet", "terrasse", "pool", "haus", "baum"].map((typ) => t.rangVon({ typ })).join() === "0,1,2,3,4,5");
 // Der Nachbarbaum (B7): ein Kreis wie der Baum – heller, gestrichelt, nicht
@@ -346,7 +355,7 @@ pruefe("… nicht bei gleicher Zahl (2.149 gegen 2.149,4 bzw. 2.148,6) und nicht
 // Was die Bausteine nach außen anbieten
 // -------------------------------------------------------------------------
 // -------------------------------------------------------------------------
-// Zaun und Hecke: keine Fläche, nur ihre Länge
+// Zaun und Hecke: ihre Länge (die Fläche der Hecke: im Abschnitt danach)
 // -------------------------------------------------------------------------
 const linie = (typ, punkte, mehr = {}) => ({ id: "o" + ++nr, typ, art: "linie", coords: punkte.map(([x, y]) => punkt(x, y)), ...mehr });
 const zaunA = linie("zaun", [[0, 0], [30, 0]]); // 30 m
@@ -362,11 +371,188 @@ pruefe("… ohne Linien eine leere Liste", gleich(b.linienLaengen([baum(5, 5), f
 laengen = b.linienLaengen([linie("constructor", [[0, 0], [7, 0]]), zaunA, linie("toString", [[0, 0], [0, 3]])]);
 pruefe("… auch unbekannte Typen namens „constructor“ oder „toString“ stehen mit ihrem Kürzel da (nicht als Programmcode)", laengen.map((l) => l.typ + ":" + l.name).join() === "zaun:Zaun,constructor:constructor,toString:toString" && laengen.every((l) => typeof l.name === "string") && etwa(laengen[1].meter, 7, 0.1), JSON.stringify(laengen));
 const ohneLinien = b.berechneBilanz(GRUNDSTUECK, [flaeche("haus", rechteck(0, 0, 10, 10))], 1000);
-const mitLinien = b.berechneBilanz(GRUNDSTUECK, [flaeche("haus", rechteck(0, 0, 10, 10)), zaunA, hecke], 1000);
-pruefe("Linien ändern die Flächenbilanz nicht – sie stehen nur mit ihrer Länge dabei", gleich(ohneLinien.teile, mitLinien.teile) && gleich(ohneLinien.linien, []) && mitLinien.linien.length === 2 && etwa(mitLinien.linien[1].meter, 30, 0.1), kurz(mitLinien));
-const rest = b.mitAktuellemRestRasen([flaeche("haus", rechteck(0, 0, 10, 10)), zaunA, restRasen(GRUNDSTUECK)], GRUNDSTUECK);
-pruefe("… und den Rest-Rasen auch nicht (eine Linie ist keine Fläche)", etwa(b.formFlaeche(rest.find(b.istRestRasen).multi), 900));
+// (Bis zur Antwort der Nutzerin vom 25.12.2026 galt das für jede Linie; jetzt
+// nur noch für den Zaun – eine Hecke zählt mit ihrem Band als Grün.)
+const mitLinien = b.berechneBilanz(GRUNDSTUECK, [flaeche("haus", rechteck(0, 0, 10, 10)), zaunA, { ...hecke, typ: "zaun", breite: 2 }, mauer], 1000);
+pruefe("Zäune (auch einer, der früher eine 2 m breite Hecke war) und unbekannte Linien ändern die Flächenbilanz nicht – sie stehen nur mit ihrer Länge dabei", gleich(ohneLinien.teile, mitLinien.teile) && gleich(ohneLinien.linien, []) && mitLinien.linien.length === 2 && etwa(mitLinien.linien[0].meter, 50, 0.1), kurz(mitLinien));
+const rest = b.mitAktuellemRestRasen([flaeche("haus", rechteck(0, 0, 10, 10)), zaunA, hecke, restRasen(GRUNDSTUECK)], GRUNDSTUECK);
+pruefe("… und der Rest-Rasen bleibt, wie er ist – auch unter einer Hecke (wie unter einer Baumkrone)", etwa(b.formFlaeche(rest.find(b.istRestRasen).multi), 900));
 pruefe("… auch wenn sich die Bilanz nicht berechnen lässt, stehen die Längen da", b.berechneBilanz(null, [zaunA], 0).linien.length === 1 && b.berechneBilanz(GRUNDSTUECK, [zaunA], 1000, KAPUTT).linien.length === 1);
+
+// -------------------------------------------------------------------------
+// Die Fläche der Hecken: ihr Band zählt als Grün (Antwort der Nutzerin,
+// 25.12.2026)
+// -------------------------------------------------------------------------
+// Hier ist alles in UTM-Metern gebaut (mit proj4 selbst, ohne die Bausteine
+// der App): ein Grundstück von 50 m × 20 m = 1.000 m². Jeder Fall wird auf
+// zwei Wegen geprüft: mit einer von Hand gerechneten Zahl – und durch
+// Auszählen (alle 10 cm ein Punkt: Welches Objekt zählt dort? In einer Hecke
+// liegt, was höchstens die halbe Breite von ihrer Linie entfernt ist).
+const nachGrad = proj4("+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs", "EPSG:4326");
+const utm = ([x, y]) => nachGrad.forward([450300 + x, 5743900 + y]);
+const G_ECKEN = [[0, 0], [50, 0], [50, 20], [0, 20]];
+const zu = (ecken) => [...ecken, ecken[0]];
+const G_HECKE = [[zu(G_ECKEN).map(utm)]];
+const kasten = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const f = (typ, ecken) => ({ typ, ecken }); // eine Fläche
+const h = (punkte, breite) => ({ typ: "hecke", punkte, breite }); // eine Hecke
+// … daraus die Objekte, wie der Editor sie speichert:
+const alsObjekte = (liste) => liste.map(({ typ, ecken, punkte, breite }) => (ecken ? flaeche(typ, zu(ecken).map(utm)) : { id: "o" + ++nr, typ, art: "linie", coords: punkte.map(utm), ...(breite === undefined ? {} : { breite }) }));
+const abstand = (p, a, z) => { const dx = z[0] - a[0], dy = z[1] - a[1], l = dx * dx + dy * dy, u = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0; return Math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy); };
+// Die Regel der Festlegung, von Hand hingeschrieben: Gebäude, dann Hecke,
+// dann Pool, dann Befestigtes, dann Beet und Rasen.
+const REIHENFOLGE = [["bebaut", ["haus", "garage"]], ["gruen", ["hecke"]], ["wasser", ["pool"]], ["befestigt", ["terrasse", "weg"]], ["gruen", ["beet", "rasen"]]];
+const zaehle = (liste, schritt = 0.1) => {
+  const qm = { bebaut: 0, befestigt: 0, wasser: 0, gruen: 0, offen: 0 };
+  for (let x = schritt / 2; x < 50; x += schritt) for (let y = schritt / 2; y < 20; y += schritt) {
+    const p = [x, y];
+    const da = new Set(liste.filter((o) => (o.ecken ? imRing(p, zu(o.ecken)) : o.punkte.slice(1).some((q, i) => abstand(p, o.punkte[i], q) <= (o.breite === undefined ? 0.8 : o.breite) / 2))).map((o) => o.typ));
+    const treffer = REIHENFOLGE.find(([, typen]) => typen.some((typ) => da.has(typ)));
+    qm[treffer ? treffer[0] : "offen"] += schritt * schritt;
+  }
+  return qm;
+};
+// Die Bilanz mit allen Nachkommastellen (der Anteil an den 1.000 m²).
+const messe = (liste, verschneide) => { const bi = b.berechneBilanz(G_HECKE, alsObjekte(liste), 1000, ...(verschneide ? [verschneide] : [])); return { ...Object.fromEntries(t.GRUPPEN.map((g) => [g.id, teil(bi, g.id).anteil * 1000])), summeQm: summe(bi.teile.map((x) => x.qm)), summeProzent: summe(bi.teile.map((x) => x.prozent)) }; };
+const PI = Math.PI;
+// Ein Fall: was von Hand gerechnet herauskommt (je Gruppe in m²; der Rest ist
+// offen), auf 0,05 m² genau – und dieselben Zahlen ausgezählt (auf 0,5 m²).
+function fall(name, liste, soll) {
+  const ist = messe(liste), gezaehlt = zaehle(liste);
+  const alles = { bebaut: 0, befestigt: 0, wasser: 0, gruen: 0, ...soll };
+  alles.offen = 1000 - summe(Object.values(alles));
+  const gruppen = Object.keys(alles);
+  pruefe(name, gruppen.every((g) => etwa(ist[g], alles[g], 0.05)) && gruppen.every((g) => etwa(ist[g], gezaehlt[g], 0.5)) && ist.summeQm === 1000 && ist.summeProzent === 100,
+    gruppen.filter((g) => ist[g] || alles[g]).map((g) => `${g} ${ist[g].toFixed(2)} (gerechnet ${alles[g].toFixed(2)}, gezählt ${gezaehlt[g].toFixed(1)})`).join(" | "));
+}
+fall("Hecke im Garten, 20 m lang und 1,2 m breit: Länge mal Breite und zwei halbe Kreise = 25,1 m² Grün", [h([[10, 10], [30, 10]], 1.2)], { gruen: 24 + PI * 0.36 });
+fall("… schräg, und 3 m breit", [h([[10, 5], [22, 14]], 3)], { gruen: 15 * 3 + PI * 2.25 });
+fall("… ohne gespeicherte Breite: 0,8 m", [h([[10, 10], [30, 10]])], { gruen: 16 + PI * 0.16 });
+fall("Eine kleine Hecke zählt auch: 3 m lang, 0,8 m breit = 2,9 m² Grün", [h([[10, 10], [13, 10]])], { gruen: 2.4 + PI * 0.16 });
+fall("Hecke auf der Grenze (2 m breit): Nur die Hälfte innen zählt", [h([[10, 0], [30, 0]], 2)], { gruen: 20 + PI / 2 });
+fall("… von Grundstücksecke zu Grundstücksecke", [h([[0, 0], [50, 0]], 2)], { gruen: 50 });
+fall("… auf der Grenze rundherum (geschlossen, 1 m breit): innen ein halber Meter ringsum", [h(zu(G_ECKEN), 1)], { gruen: 1000 - 49 * 19 });
+fall("Hecke genau an der Grenze entlang, innen (1 m breit, ihr Rand liegt auf der Grenze)", [h([[0.5, 0.5], [49.5, 0.5]], 1)], { gruen: 49 + PI * 0.25 });
+fall("Hecke beim Nachbarn, 2 m breit: Ragt sie einen halben Meter herein, zählt der halbe Meter", [h([[-5, -0.5], [55, -0.5]], 2)], { gruen: 25 });
+fall("… steht sie ganz beim Nachbarn, zählt sie nicht (direkt an der Grenze, daneben, weit weg)", [h([[-5, -1], [55, -1]], 2), h([[10, 24], [30, 24]], 3), h([[4000, 24], [4030, 24]], 3)], {});
+pruefe("… auch nicht als „Grün 0 m²“ (Rand genau auf der Grenze): Die Bilanz nennt nur „Noch offen“; ebenso eine Terrasse, die genau unter der Hecke verschwindet", gleich(b.berechneBilanz(G_HECKE, alsObjekte([h([[-5, -1], [55, -1]], 2), h([[51.5, -5], [51.5, 25]], 3)]), 1000).teile.map((x) => x.id), ["offen"]) && gleich(b.berechneBilanz(G_HECKE, alsObjekte([h([[5, 10], [45, 10]], 2), f("terrasse", kasten(5, 9, 40, 2))]), 1000).teile.map((x) => x.id), ["gruen", "offen"]));
+fall("Hecke um die Ecke (rechter Winkel, 1 m breit): außen rund, innen nicht doppelt gezählt", [h([[10, 5], [20, 5], [20, 15]], 1)], { gruen: 20 - 0.25 + (PI * 0.25) / 4 + PI * 0.25 });
+fall("… rechts herum gezeichnet dasselbe", [h([[20, 15], [20, 5], [10, 5]], 1)], { gruen: 20 - 0.25 + (PI * 0.25) / 4 + PI * 0.25 });
+fall("… mit Zwischenpunkten auf der geraden Strecke und einem doppelten Punkt: nichts fehlt, nichts zählt doppelt", [h([[10, 10], [13, 10], [13, 10], [21, 10], [21.3, 10], [30, 10]], 1.2)], { gruen: 24 + PI * 0.36 });
+fall("… auch, wenn der erste und der letzte Punkt doppelt sind (nach Norden gezeichnet): beide Enden rund", [h([[10, 4], [10, 4], [10, 14], [10, 14]], 3)], { gruen: 30 + PI * 2.25 });
+fall("Hecke rundherum (geschlossen, 10 m × 8 m, 1 m breit): ein Ring – das Beet darin bleibt offen", [h(zu(kasten(20, 6, 10, 8)), 1)], { gruen: 11 * 9 - (4 - PI) * 0.25 - 9 * 7 });
+fall("… läuft sie auf demselben Weg zurück, zählt sie einmal", [h([[10, 10], [30, 10], [15, 10]], 1.2)], { gruen: 24 + PI * 0.36 });
+fall("Zwei Hecken, die sich kreuzen (je 10 m, 1 m breit): Die Kreuzung zählt einmal", [h([[15, 10], [25, 10]], 1), h([[20, 5], [20, 15]], 1)], { gruen: 19 + PI * 0.5 });
+fall("Hecke quer über die Terrasse: Dort zählt die Hecke, nicht die Terrasse", [h([[15, 10], [35, 10]], 1), f("terrasse", kasten(20, 5, 10, 10))], { befestigt: 90, gruen: 20 + PI * 0.25 });
+fall("… und über den Pool ebenso", [f("pool", kasten(20, 5, 10, 10)), h([[15, 10], [35, 10]], 1)], { wasser: 90, gruen: 20 + PI * 0.25 });
+fall("Hecke über dem Haus: Dort zählt das Haus", [f("haus", kasten(20, 5, 10, 10)), h([[15, 10], [35, 10]], 1)], { bebaut: 100, gruen: 10 + PI * 0.25 });
+// (Die beiden runden Enden liegen neben dem Haus – sie zählen ganz.)
+fall("Hecke an der Hauswand (ihre Mitte läuft auf der Wand, 2 m breit): Neben dem Haus zählt nur die Hälfte im Garten", [h([[20, 5], [30, 5]], 2), f("haus", kasten(20, 5, 10, 10))], { bebaut: 100, gruen: 10 + PI });
+fall("… steht sie dicht davor (Rand an Rand), zählt sie ganz", [h([[21, 4], [29, 4]], 2), f("haus", kasten(20, 5, 10, 10))], { bebaut: 100, gruen: 16 + PI });
+fall("Hecke halb über einem Beet: Grün zählt einmal", [f("beet", kasten(20, 5, 10, 10)), h([[25, 10], [35, 10]], 1)], { gruen: 100 + 5 + PI * 0.125 });
+fall("Haus, Hecke, Pool, Terrasse und Beet am selben Fleck: Haus vor Hecke vor Pool vor Terrasse vor Beet", [f("beet", kasten(5, 2, 40, 16)), f("terrasse", kasten(10, 4, 30, 12)), f("pool", kasten(15, 6, 20, 8)), h([[2, 10], [48, 10]], 2), f("haus", kasten(20, 8, 4, 4))], { bebaut: 16, wasser: 160 - 16 - 2 * 16, befestigt: 360 - 160 - 2 * 10, gruen: 640 - 360 + 2 * 26 + 2 * 6 + PI });
+{
+  // Zwei Flurstücke (je 10 m × 10 m), die nicht aneinander liegen: Eine Hecke,
+  // die nur auf dem zweiten steht, zählt genauso.
+  const zwei = [kasten(0, 0, 10, 10), kasten(40, 0, 10, 10)].map((ecken) => [zu(ecken).map(utm)]);
+  const bi = b.berechneBilanz(zwei, alsObjekte([h([[42, 5], [48, 5]], 2)]), 200);
+  pruefe("Grundstück aus zwei getrennten Flurstücken, die Hecke (6 m × 2 m) nur auf dem zweiten: 15 m² Grün, 185 m² noch offen", etwa(teil(bi, "gruen").anteil * 200, 12 + PI, 0.05) && teil(bi, "gruen").qm === 15 && teil(bi, "offen").qm === 185, kurz(bi));
+}
+{
+  // Der Rest-Rasen: Unter der Hecke geht er weiter; beides ist Grün.
+  const haus = f("haus", kasten(20, 5, 10, 10)), quer = h([[2, 3], [48, 3]], 1.5);
+  const ohne = b.mitAktuellemRestRasen([...alsObjekte([haus]), restRasen(G_HECKE)], G_HECKE);
+  const mit = b.mitAktuellemRestRasen([...alsObjekte([haus, quer]), restRasen(G_HECKE)], G_HECKE);
+  const [bOhne, bMit] = [ohne, mit].map((liste) => b.berechneBilanz(G_HECKE, liste, 1000));
+  pruefe("Hecke auf dem Rest-Rasen: Er behält seine Form, und die Bilanz ist dieselbe wie ohne sie (Bebaut 100, Grün 900)", gleich(ohne.find(b.istRestRasen).multi, mit.find(b.istRestRasen).multi) && gleich(bOhne.teile.map((x) => [x.id, x.qm, x.prozent]), [["bebaut", 100, 10], ["gruen", 900, 90]]) && gleich(bMit.teile.map((x) => [x.id, x.qm, x.prozent]), bOhne.teile.map((x) => [x.id, x.qm, x.prozent])) && teil(bMit, "offen").anteil === 0, kurz(bMit));
+  pruefe("… ihre Länge steht wie bisher in der Zeile darunter (Hecke 46 m)", bMit.linien.length === 1 && bMit.linien[0].typ === "hecke" && etwa(bMit.linien[0].meter, 46, 0.001), JSON.stringify(bMit.linien));
+  // Wird aus ihr ein Zaun, zählt ihre Breite nicht mehr.
+  const alsZaun = messe([haus, { ...quer, typ: "zaun" }]);
+  pruefe("Aus der Hecke wurde ein Zaun (er trägt ihre Breite noch): keine Fläche mehr", etwa(alsZaun.gruen, 0, 1e-9) && etwa(alsZaun.offen, 900, 0.01) && messe([haus, quer]).gruen > 69, `Grün ${alsZaun.gruen}`);
+  const objekte = alsObjekte([haus, quer]), vorher = kopie(objekte);
+  b.berechneBilanz(G_HECKE, objekte, 1000);
+  pruefe("Das Messen verändert kein Objekt (eine Hecke ohne Breite bekommt keine)", gleich(objekte, vorher));
+}
+{
+  // Breiter und schmaler, wie am Griff im Editor: Grün geht jedes Mal mit.
+  const gruen = [0.3, 0.8, 0.9, 2, 6].map((breite) => messe([h([[10, 10], [30, 10]], breite)]).gruen);
+  pruefe("Von 0,3 m bis 6 m Breite: Grün wächst mit (je 20 m mal Breite und das runde Ende)", gruen.every((qm, i) => { const br = [0.3, 0.8, 0.9, 2, 6][i]; return etwa(qm, 20 * br + (PI * br * br) / 4, 0.2); }), gruen.map((x) => x.toFixed(1)).join(" / "));
+  // Das Etikett sagt weiter nur die Länge: objektFlaeche bleibt 0.
+  const m = await import(new URL("../src/messen.js", import.meta.url).href);
+  pruefe("Das Messen für die Etiketten bleibt, wie es ist: Eine Hecke hat dort keine Fläche", m.objektFlaeche(alsObjekte([h([[10, 10], [30, 10]], 2)])[0]) === 0);
+}
+{
+  // 60 Hecken mit je 10 Punkten kreuz und quer (feste Zufallsfolge), dazu
+  // Haus, Terrasse, Pool und Beet: richtig – und schnell.
+  const viele = [f("haus", kasten(5, 5, 9, 8)), f("terrasse", kasten(14, 5, 6, 8)), f("pool", kasten(30, 8, 8, 4)), f("beet", kasten(40, 3, 6, 6))];
+  for (let i = 0; i < 60; i++) {
+    let [x, y, r] = [zwischen(-2, 52), zwischen(-2, 22), zwischen(0, 6.28)];
+    const punkte = [[x, y]];
+    for (let k = 1; k < 10; k++) { r += zwischen(-0.8, 0.8); x += 0.5 * Math.cos(r); y += 0.5 * Math.sin(r); punkte.push([x, y]); }
+    viele.push(h(punkte, zwischen(0.3, 1.2)));
+  }
+  const ist = messe(viele), gezaehlt = zaehle(viele);
+  pruefe("60 Hecken mit je 10 Punkten kreuz und quer: jede Gruppe wie ausgezählt (auf 1 m²), zusammen 1.000 m² und 100 %", Object.keys(gezaehlt).every((g) => etwa(ist[g], gezaehlt[g], 1)) && ist.summeQm === 1000 && ist.summeProzent === 100, Object.keys(gezaehlt).map((g) => `${g} ${ist[g].toFixed(1)} (gezählt ${gezaehlt[g].toFixed(1)})`).join(" | "));
+  const objekte = alsObjekte(viele), zeiten = [];
+  for (let i = 0; i < 5; i++) { const t0 = performance.now(); b.berechneBilanz(G_HECKE, objekte, 1000); zeiten.push(performance.now() - t0); }
+  zeiten.sort((a, z) => a - z);
+  pruefe("… und schnell genug, um nach jedem Loslassen mitzurechnen: höchstens 800 ms (der schnellste von 5 Läufen)", zeiten[0] < 800, `${zeiten[0].toFixed(0)} ms, Mitte ${zeiten[2].toFixed(0)} ms`);
+}
+{
+  // Zufällige Gärten, Punkt für Punkt ausgezählt (wie oben für die Flächen).
+  let schlimmste = 0;
+  for (let lauf = 0; lauf < 12; lauf++) {
+    const liste = [];
+    for (let i = 0; i < 5; i++) liste.push(f(["haus", "garage", "terrasse", "pool", "beet"][Math.floor(zufall() * 5)], kasten(Math.round(zwischen(-3, 44)), Math.round(zwischen(-3, 16)), Math.round(zwischen(2, 12)), Math.round(zwischen(2, 9)))));
+    for (let i = 0; i < 5; i++) liste.push(h(Array.from({ length: 2 + Math.floor(zufall() * 5) }, () => [zwischen(-4, 54), zwischen(-4, 24)]), i ? zwischen(0.3, 3) : undefined));
+    const ist = messe(liste), gezaehlt = zaehle(liste, 0.2);
+    for (const g of Object.keys(gezaehlt)) schlimmste = Math.max(schlimmste, Math.abs(ist[g] - gezaehlt[g]));
+  }
+  pruefe("Gegenprobe: 12 zufällige Gärten mit je 5 Hecken und 5 Flächen ausgezählt – jede Gruppe stimmt auf 5 m² (0,5 %)", schlimmste < 5, `größte Abweichung ${schlimmste.toFixed(1)} m²`);
+}
+{
+  // Scheitert die Verschneidung an den Hecken, geht die Bilanz nicht verloren.
+  const liste = [f("haus", kasten(20, 5, 10, 10)), h([[2, 3], [48, 3]], 1.5)];
+  const { default: echt } = await import("polygon-clipping");
+  let anfragen = 0;
+  const einmalKaputt = { difference: (...a) => { if (++anfragen === 2) throw new Error("kaputt"); return echt.difference(...a); } };
+  const zweiter = messe(liste, einmalKaputt);
+  pruefe("Scheitert die Verschneidung einmal an einer Hecke, klappt der zweite Versuch – mit derselben Fläche (auf 0,1 m²)", etwa(zweiter.gruen, 46 * 1.5 + PI * 0.5625, 0.15) && etwa(zweiter.bebaut, 100, 0.01) && anfragen === 4, `Grün ${zweiter.gruen.toFixed(2)} m², ${anfragen} Verschneidungen`);
+  // Und ein (erfundener) Garten, an dem die echte Verschneidung beim ersten
+  // Versuch wirklich scheitert: zwei Gebäude und zwei Hecken, 1 m und 2 m
+  // breit. Beim Ausprobieren zufälliger Gärten gefunden und verkleinert.
+  const echterRing = [[8.28, 51.84], [8.280530496415649, 51.84014611905092], [8.28035358234198, 51.84039258075139], [8.279823085926331, 51.840246461700474], [8.28, 51.84]];
+  const echte = [
+    { id: "e1", typ: "carport", art: "flaeche", coords: [[8.280033865514849, 51.84010772473407], [8.280179752029152, 51.840147907473074], [8.280144369214419, 51.84019719981317], [8.279998482700115, 51.84015701707416], [8.280033865514849, 51.84010772473407]] },
+    { id: "e2", typ: "haus", art: "flaeche", coords: [[8.280011745110507, 51.84016067005044], [8.280117844393637, 51.84018989386062], [8.280070667307324, 51.84025561698074], [8.279964568024194, 51.84022639317056], [8.280011745110507, 51.84016067005044]] },
+    { id: "e3", typ: "hecke", art: "linie", breite: 1, coords: [[8.28009912094512, 51.840198480042176], [8.28004815519927, 51.840135570713606]] },
+    { id: "e4", typ: "hecke", art: "linie", breite: 2, coords: [[8.280061026528303, 51.840201875144565], [8.280064371299328, 51.84017828892281], [8.28007989779581, 51.84015665332378], [8.280282899194551, 51.84022550200641]] },
+  ];
+  const stillesWarnen = console.warn;
+  let warnungen = 0;
+  console.warn = () => warnungen++;
+  const schwierig = b.berechneBilanz([[echterRing]], echte, 1200);
+  console.warn = stillesWarnen;
+  // Ausgezählt (in Metern um die Südecke, alle 5 cm ein Punkt).
+  const vonGrad = proj4("EPSG:4326", "+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs");
+  const [e0, n0] = vonGrad.forward(echterRing[0]);
+  const inMeter = (q) => { const [e, n] = vonGrad.forward([q[0], q[1]]); return [e - e0, n - n0]; };
+  const inM = echte.map((o) => ({ ...o, coords: o.coords.map(inMeter) })), ringM = echterRing.map(inMeter);
+  let gruenGezaehlt = 0;
+  for (let x = -20; x < 45; x += 0.05) for (let y = -20; y < 45; y += 0.05) {
+    const p = [x, y];
+    if (inM.slice(2).some((o) => o.coords.slice(1).some((q, i) => abstand(p, o.coords[i], q) <= o.breite / 2)) && imRing(p, ringM) && !inM.slice(0, 2).some((o) => imRing(p, o.coords))) gruenGezaehlt += 0.0025;
+  }
+  pruefe("… auch in einem Garten, an dem die echte Verschneidung im ersten Versuch scheitert, zählen die Hecken (wie ausgezählt, auf 0,3 m²)", warnungen >= 1 && gruenGezaehlt > 2 && etwa(teil(schwierig, "gruen").anteil * 1200, gruenGezaehlt, 0.3), `${warnungen} Versuch(e) gescheitert, Grün ${(teil(schwierig, "gruen").anteil * 1200).toFixed(2)} m², gezählt ${gruenGezaehlt.toFixed(2)} m²`);
+  // (Mit Hecke bekommt die Verschneidung hier mehr als Grundstück und Haus.)
+  const nieMitHecke = { difference: (...a) => { if (a.length > 2) throw new Error("kaputt"); return echt.difference(...a); } };
+  const ohne = messe(liste, nieMitHecke);
+  pruefe("… scheitert sie immer an den Hecken, stehen alle anderen Zahlen trotzdem da (wie ohne Hecken)", etwa(ohne.bebaut, 100, 0.01) && ohne.gruen === 0 && etwa(ohne.offen, 900, 0.01) && ohne.summeQm === 1000, `Bebaut ${ohne.bebaut.toFixed(1)}, offen ${ohne.offen.toFixed(1)}`);
+  const nichts = b.berechneBilanz(G_HECKE, alsObjekte(liste), 1000, KAPUTT);
+  pruefe("… scheitert sie ganz, fehlt die Aufteilung (kein Absturz), die Länge der Hecke bleibt", nichts.teile.length === 0 && nichts.gesamt === 1000 && nichts.linien.length === 1);
+  const punktHecke = messe([h([[10, 10], [10, 10]], 1), liste[0]]);
+  pruefe("… eine Hecke aus zweimal demselben Punkt stört nichts", etwa(punktHecke.bebaut, 100, 0.01) && punktHecke.summeQm === 1000);
+}
 
 const erwartet = ["abweichendeAmtlicheFlaeche", "amtlicheFlaecheVon", "baeumeText", "berechneBilanz", "formFlaeche", "freieFlaeche", "istRestRasen", "linienLaengen", "mitAktuellemRestRasen", "mitEinemRestRasen", "verteileGanzzahlig", "zaehleBaeume"];
 pruefe("alle Funktionen, die Editor und Oberfläche brauchen, sind vorhanden", erwartet.every((name) => typeof b[name] === "function") && typeof t.rangVon === "function" && typeof t.gruppeVon === "function" && typeof t.TYPEN === "object", erwartet.filter((name) => typeof b[name] !== "function").join(", "));

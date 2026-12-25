@@ -208,7 +208,7 @@ const lage = (kurz) => LAGEN.find((l) => l.kurz === kurz);
 const SECHS = ['beispiel', 'leer', 'gebaeude', 'hof', 'schmal', 'vorschlaege'];
 const LEGENDE_BEISPIEL = ['Haus', 'Garage', 'Überdachung', 'Gartenhaus', 'Gewächshaus', 'Stellplatz', 'Terrasse', 'Weg', 'Pool', 'Beet', 'Rasen', 'Baum', 'Nachbarbaum', 'Hecke', 'Zaun', 'noch offen', 'Grundstück (amtlich)'];
 const SOLL = {
-  beispiel: { name: 'Probeweg 5', unter: 'Bestandsplan · 836 m² · 17 % noch offen', legende: LEGENDE_BEISPIEL, fuss: ['Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026'], vorlesen: 'Bestandsplan Probeweg 5: 23 Objekte, 836 m²' },
+  beispiel: { name: 'Probeweg 5', unter: 'Bestandsplan · 836 m² · 16 % noch offen', legende: LEGENDE_BEISPIEL, fuss: ['Grundstück 836 m² (amtlich 838 m²) · geändert am 20.12.2026'], vorlesen: 'Bestandsplan Probeweg 5: 23 Objekte, 836 m²' },
   leer: { name: 'Probeweg 7', unter: 'Bestandsplan · 540 m² · noch leer', legende: ['noch offen', 'Grundstück (amtlich)'], fuss: ['Grundstück 540 m² · geändert am 18.12.2026'], vorlesen: 'Bestandsplan Probeweg 7: noch leer, 540 m²' },
   gebaeude: { name: 'Probeweg 9', unter: 'Bestandsplan · 650 m² · 78 % noch offen', legende: ['Haus', 'Carport', 'Gartenhaus', 'noch offen', 'Grundstück (amtlich)'], fuss: ['Grundstück 650 m² · geändert am 22.12.2026'], vorlesen: 'Bestandsplan Probeweg 9: 3 Objekte, 650 m²' },
   hof: { name: 'Hofweg 2', unter: 'Bestandsplan · 8.094 m²', legende: ['Haus', 'Garage', 'Gewächshaus', 'Stellplatz', 'Terrasse', 'Weg', 'Pool', 'Beet', 'Rasen', 'Baum', 'Nachbarbaum', 'Hecke', 'Zaun', 'Grundstück (amtlich)'], fuss: ['Grundstück 8.094 m² (amtlich 8.108 m²) · geändert am 15.12.2026'], vorlesen: 'Bestandsplan Hofweg 2: 37 Objekte, 8.094 m²' },
@@ -926,7 +926,7 @@ const STECKBRIEFE = [
   ['beispiel', BAUM_HOEHE, 'baum', 'Baum aus dem Höhenmodell', { titel: 'Baum', typ: '', zeilen: [['Krone', 'Ø 5,2 m'], ['Höhe', 'etwa 9,5 m'], ['Herkunft', 'aus dem Höhenmodell (Stand 29.06.2024)']] }],
   ['beispiel', NACHBARBAUM, 'nachbarbaum', 'Nachbarbaum', { titel: 'Nachbarbaum', typ: '', zeilen: [['Krone', 'Ø 7,2 m'], ['Höhe', 'etwa 12 m'], ['', 'Der Stamm steht beim Nachbarn, die Krone ragt herein.'], ['Herkunft', 'aus dem Höhenmodell (Stand 29.06.2024)']] }],
   ['beispiel', HECKE, 'hecke', 'Hecke', { titel: 'Hecke', typ: '', zeilen: [['Länge', '21 m'], ['Höhe', 'etwa 1,8 m'], ['Breite', '0,9 m'], ['Herkunft', 'aus dem Höhenmodell (Stand 29.06.2024)']] }],
-  ['beispiel', 'offen', 'offen', 'noch offener Rest', { titel: 'Noch offen', typ: '', zeilen: [['Fläche', '141 m²'], ['', 'Hier ist noch nichts eingezeichnet.']] }],
+  ['beispiel', 'offen', 'offen', 'noch offener Rest', { titel: 'Noch offen', typ: '', zeilen: [['Fläche', '134 m²'], ['', 'Hier ist noch nichts eingezeichnet.']] }],
   ['hof', 'gross-rest', 'rasen', 'Rest-Rasen', { titel: 'Rasen', typ: '', zeilen: [['Fläche', '6.735 m²'], ['', 'Füllt den freien Rest des Grundstücks und passt sich selbst an.']] }],
 ];
 const auswahlMarke = (page) => page.evaluate(() => {

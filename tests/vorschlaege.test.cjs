@@ -106,6 +106,11 @@
 //   FK  Der Fokus folgt der Prüf-Karte (Tastatur): beim Öffnen in die Karte,
 //       bei „Ändern“ auf „Fertig“, nach „Später“ auf „Vorschläge prüfen“.
 //   ST  „Später“ trifft am Handy auch ein Tipp knapp darüber oder darunter.
+//   HB  Hecken in echter Breite (Rückmeldung der Nutzerin vom 25.12.2026):
+//       Ein Hecken-Vorschlag ist so breit zu sehen, wie er erkannt wurde, mit
+//       gestricheltem Rand; ein Tipp auf den Rand des Bands zeigt ihn. Nach
+//       „Stimmt“ ist er genauso breit im Plan, mit „Ändern“ lässt sich die
+//       Breite am Griff einstellen – ein Schritt für „Rückgängig“.
 //
 // Der Test braucht kein Netz: Luftbild, Kataster, Höhenmodell und
 // Adresssuche sind blockiert bzw. nachgestellt. Das erfundene Grundstück
@@ -1791,6 +1796,83 @@ function abweichungen(V, offen, erwartet, genau) {
     pruefe('ST2 … und der Tipp dorthin beendet die Prüfung wie „Später“', (await page.karte()) === null && (await page.hinweis()) === V.LEISTE.offen(6), await page.hinweis());
     const m = await misseHandy(page);
     pruefe('ST3 … dabei ragt nichts aus der Prüf-Karte heraus (der Rand reicht seitlich nicht über den Knopf)', !m.ueberlauf, J({ ueberlauf: m.ueberlauf }));
+  });
+
+  // =======================================================================
+  // Teil 30: Hecken in echter Breite (Rückmeldung der Nutzerin vom
+  // 25.12.2026) – Desktop
+  // -----------------------------------------------------------------------
+  // Ein Hecken-Vorschlag ist auf der Karte so breit zu sehen, wie er erkannt
+  // wurde: ein durchscheinendes Band mit gestricheltem Rand. Nach „Stimmt“
+  // ist die Hecke genauso breit im Plan; mit „Ändern“ lässt sich die Breite
+  // am Griff neben ihr einstellen – auch das ist mit allem Ziehen ein
+  // Schritt für „Rückgängig“.
+  // =======================================================================
+  await teil(30, 'Ein Hecken-Vorschlag ist so breit zu sehen, wie er erkannt wurde – auch nach „Stimmt“ und mit „Ändern“ (Desktop)', {}, async (page) => {
+    const hecke = (id, rang, punkte, breite) => vor(id, rang, 0.8, ['innen'], { typ: 'hecke', art: 'linie', coords: punkte.map(lngLat), hoehe: 2.2, breite, herkunft: H });
+    await oeffneGarten(page, [vorschlagGarten([hecke('v-mittel', 1, [[20, 14], [36, 14]], 1.5), hecke('v-breit', 2, [[6, 6], [30, 6]], 2.5), baumV('v-baum', 3, 32, 23, 2.5)])]);
+    // Wie breit ist ein Band auf der Karte zu sehen (Bildpunkte)? Gemessen an
+    // einem Bildschirmfoto quer über die waagerechte Hecke bei y – an 40
+    // Stellen nebeneinander: Wo gerade ein Strich des Rands liegt, ist es
+    // breiter, in den Lücken ist es das Band allein. Rückgabe: { schmal,
+    // breit, anteil } – anteil: an wie vielen der Stellen ein Strich liegt.
+    const band = async (x, y, meterBreit) => {
+      const [px, py] = page.px(x, y); const m = page.pxJeMeter;
+      const foto = (await page.screenshot()).toString('base64');
+      return page.evaluate(async ({ b64, px, py, weit }) => {
+        const bild = new Image(); bild.src = 'data:image/png;base64,' + b64; await bild.decode();
+        const f = document.createElement('canvas'); f.width = bild.width; f.height = bild.height;
+        const s = f.getContext('2d'); s.drawImage(bild, 0, 0);
+        const hell = (u, v) => { const [r, g, b] = s.getImageData(Math.round(u), Math.round(v), 1, 1).data; return 0.299 * r + 0.587 * g + 0.114 * b; };
+        const breiten = [];
+        for (let i = 0; i < 40; i++) {
+          const boden = hell(px + i, py - weit); const kern = hell(px + i, py); let summe = 0;
+          for (let d = -weit; d <= weit; d++) summe += Math.min(1, Math.max(0, (boden - hell(px + i, py + d)) / (boden - kern)));
+          breiten.push(summe);
+        }
+        const schmal = Math.min(...breiten); const breit = Math.max(...breiten);
+        return { schmal: Math.round(schmal * 10) / 10, breit: Math.round(breit * 10) / 10, anteil: breiten.filter((w) => w > (schmal + breit) / 2).length / breiten.length };
+      }, { b64: foto, px, py, weit: Math.round((meterBreit * m) / 2 + 5) });
+    };
+    const griff = () => page.evaluate(() => { const g = document.querySelector('.ed-breite'); if (!g || !g.getClientRects().length) return null; const r = g.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    const m = page.pxJeMeter;
+
+    await page.tippe(PRUEFEN); await page.waitForTimeout(700);
+    const b1 = await band(24, 14, 1.5); const b2 = await band(8, 6, 2.5);
+    pruefe('HB1 Beide Hecken-Vorschläge sind so breit zu sehen, wie sie erkannt wurden (1,5 m und 2,5 m, im Bildschirmfoto gemessen) – der gezeigte und der andere', etwa(b1.schmal, 1.5 * m, 1.2) && etwa(b2.schmal, 2.5 * m, 1.2), J({ m: m.toFixed(2), b1, soll1: (1.5 * m).toFixed(1), b2, soll2: (2.5 * m).toFixed(1) }));
+    pruefe('HB2 … mit gestricheltem Rand an beiden Längsseiten: Striche und Lücken wechseln sich ab (der gezeigte mit 3, der andere mit 2 Bildpunkten Strichstärke)', etwa(b1.breit - b1.schmal, 6, 1.6) && etwa(b2.breit - b2.schmal, 4, 1.6) && [b1, b2].every((b) => b.anteil > 0.3 && b.anteil < 0.85), J({ b1, b2 }));
+    const schild = (await page.schilder()).find((s) => s.gezeigt); const [, my] = page.px(28, 14);
+    pruefe('HB3 Das Schild „Vorschlag 1“ steht über dem Band, nicht darauf', schild.text === 'Vorschlag 1' && schild.u <= my - 0.75 * m, J({ schild, bandOben: Math.round(my - 0.75 * m) }));
+    // Ein Tipp ganz am Rand des Bands zeigt den Vorschlag in der Prüf-Karte.
+    const [ax, ay] = page.px(23, 6);
+    await page.mouse.click(ax, ay - (1.25 * m - 2)); await page.waitForTimeout(500);
+    pruefe('HB4 Ein Tipp auf den Rand des anderen Bands (gut 1 m neben seiner Mittellinie) zeigt ihn: „Vorschlag 2“', ((await page.karte()) || {}).nummer === 'Vorschlag 2', J(await page.karte()));
+
+    // ---- Stimmt: genauso breit im Plan ----
+    await antworte(page, STIMMT);
+    const g1 = await page.garten(); const o1 = g1.objekte.find((o) => o.typ === 'hecke');
+    const b3 = await band(8, 6, 2.5);
+    pruefe('HB5 „Stimmt“: Die Hecke ist mit ihrer Breite im Plan (2,5 m) und genauso breit zu sehen – jetzt ohne gestrichelten Rand', !!o1 && o1.breite === 2.5 && etwa(b3.schmal, 2.5 * m, 1.2) && b3.breit - b3.schmal < 1, J({ breite: o1 && o1.breite, b3 }));
+    const etikett = await page.evaluate(() => { const e = [...document.querySelectorAll('.masslabel--wert')].find((x) => x.textContent.startsWith('Hecke · ')); const r = e.getBoundingClientRect(); return { text: e.textContent, o: r.top, u: r.bottom }; });
+    const [, hy] = page.px(18, 6);
+    pruefe('HB6 … ihr Etikett („Hecke · 24 m“) steht neben dem Band, nicht darauf', etikett.text === 'Hecke · 24 m' && (etikett.u <= hy - 1.25 * m || etikett.o >= hy + 1.25 * m), J({ etikett, hy: Math.round(hy) }));
+
+    // ---- Ändern: am Griff breiter ----
+    const karte = await page.karte();
+    if (karte.nummer !== 'Vorschlag 1') { const s = (await page.schilder()).find((x) => x.text === '1'); await page.mouse.click(s.x, s.y); await page.waitForTimeout(500); }
+    await antworte(page, AENDERN);
+    const g0 = await griff(); const h0 = await page.hinweis(); const [, by] = page.px(28, 14);
+    await page.mouse.move(g0.x, g0.y); await page.mouse.down();
+    await page.mouse.move(g0.x, g0.y + Math.sign(g0.y - by) * 24, { steps: 12 }); await page.mouse.up(); await page.waitForTimeout(500);
+    const h1 = await page.hinweis();
+    pruefe('HB7 „Ändern“ (Vorschlag 1): Der Griff für die Breite ist da, die Leiste sagt „1,5 m breit – …“; 24 Bildpunkte von der Hecke weg gezogen wird sie rund 1 m breiter', !!g0 && h0.startsWith('1,5 m breit – zum Ändern am Doppelpfeil ziehen.') && /^2,[4-7] m breit – /.test(h1), J({ h0, h1 }));
+    await page.tippe('#ed-confirm'); await page.waitForTimeout(600);
+    const g2 = await page.garten(); const o2 = g2.objekte.filter((o) => o.typ === 'hecke').find((o) => o.coords[0][0] === lngLat([20, 14])[0]);
+    pruefe('HB8 … „Fertig“: übernommen mit der neuen Breite – die Antwort ist „geaendert“', !!o2 && o2.breite >= 2.4 && o2.breite <= 2.7 && g2.vorschlaege.erledigt.map((e) => e.antwort).join() === 'stimmt,geaendert' && o2.hoehe === 2.2, J({ breite: o2 && o2.breite, erledigt: g2.vorschlaege.erledigt.map((e) => e.antwort) }));
+    await zurueck(page);
+    const g3 = await page.garten(); const k3 = await page.karte();
+    pruefe('HB9 EIN „Rückgängig“ nimmt „Ändern“ samt dem Zug zurück: Vorschlag 1 ist wieder offen – mit der erkannten Breite (1,5 m)', g3.objekte.filter((o) => o.typ === 'hecke').length === 1 && (g3.vorschlaege.offen.find((v) => v.id === 'v-mittel') || { objekt: {} }).objekt.breite === 1.5 && !!k3 && k3.nummer === 'Vorschlag 1', J(k3));
+    await page.screenshot({ path: 'v30-hecken-breite.png' });
   });
 
   const bad = ergebnisse.filter((e) => !e.ok);

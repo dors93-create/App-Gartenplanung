@@ -1,5 +1,5 @@
 // =========================================================================
-// Grünriss – Formen verändern (drehen, Rechteck ziehen, entwirren)
+// Grünriss – Formen verändern (drehen, Rechteck ziehen, Heckenbreite, entwirren)
 // -------------------------------------------------------------------------
 // Nur das Rechnen – ohne Karte und Oberfläche. Deshalb lässt sich dieser
 // Baustein auch ohne Browser prüfen (tests/formen.test.mjs).
@@ -150,6 +150,41 @@ export function zieheRechteckEcke(ring, nr, punkt) {
   // Die feste Ecke bleibt aufs Haar, wo sie war.
   grad[(nr + 2) % 4] = [ring[(nr + 2) % 4][0], ring[(nr + 2) % 4][1]];
   return [...grad, [grad[0][0], grad[0][1]]];
+}
+
+// -------------------------------------------------------------------------
+// Die Breite einer Hecke
+// -------------------------------------------------------------------------
+// Neben einer ausgewählten Hecke steht ein Griff (siehe editor.js): Zieht man
+// ihn von der Hecke weg, wird sie nach beiden Seiten breiter, zu ihr hin
+// schmaler – in ganzen Schritten, zwischen diesen Grenzen (Meter):
+export const HECKE_BREITE_MIN_M = 0.3;
+export const HECKE_BREITE_MAX_M = 6;
+const HECKE_SCHRITTE_JE_M = 10; // in Schritten von 0,1 m
+// Der Rand der Hecke folgt dem Finger dabei Meter für Meter (die Breite
+// ändert sich also doppelt so schnell, weil beide Seiten mitgehen) – das gilt
+// aber nur, wenn man weit hineingezoomt hat. Sonst wäre es viel zu grob: Am
+// Handy ist ein Garten oft nur 8 Bildpunkte je Meter groß, ein Bildpunkt
+// machte die Hecke dann schon 25 cm breiter, und „1,2 m“ träfe man nie.
+// Deshalb ändert ein Bildpunkt die Breite höchstens um so viel (Meter) – ein
+// Schritt von 0,1 m braucht mindestens 2 Bildpunkte.
+const HECKE_BREITE_JE_PX_M = 0.05;
+
+// Die neue Breite einer Hecke, während am Griff gezogen wird.
+//   start   ihre Breite beim Anfassen (Meter)
+//   quer    wie weit der Griff seither von der Hecke weg gezogen ist (Meter;
+//           zu ihr hin: negativ)
+//   pxJeM   wie viele Bildpunkte dort ein Meter groß ist
+// Ohne nennenswerten Zug bleibt die Breite genau, wie sie war – auch eine,
+// die nicht auf einem ganzen Schritt liegt. Ebenso bleibt eine Hecke, die
+// schon breiter ist als HECKE_BREITE_MAX_M, wie sie ist, solange man sie nicht
+// schmaler zieht (und umgekehrt).
+export function zieheHeckenBreite(start, quer, pxJeM) {
+  const mehr = quer * Math.min(2, pxJeM * HECKE_BREITE_JE_PX_M);
+  if (!(Math.abs(mehr) >= 0.5 / HECKE_SCHRITTE_JE_M)) return start;
+  if (mehr > 0 ? start >= HECKE_BREITE_MAX_M : start <= HECKE_BREITE_MIN_M) return start;
+  const neu = Math.min(HECKE_BREITE_MAX_M, Math.max(HECKE_BREITE_MIN_M, start + mehr));
+  return Math.round(neu * HECKE_SCHRITTE_JE_M) / HECKE_SCHRITTE_JE_M;
 }
 
 // -------------------------------------------------------------------------

@@ -36,6 +36,21 @@
 //      genau verschieben; an der Grundstücksgrenze steht ihr Etikett innen
 //      und im Bild, bei einem „L“ nicht auf dem anderen Schenkel.
 //   K  Was ein Tipp wählt: eine Linie neben einem Beet oder durch einen Baum.
+//   EB Hecken in echter Breite (Teile 71 bis 79, Rückmeldung der Nutzerin
+//      vom 25.12.2026): Im Bildschirmfoto gemessen ist jede Hecke so breit,
+//      wie sie ist – ohne Angabe 0,8 m, nie unter 5 Bildpunkten, bei
+//      mehreren Zoomstufen, mit runden Enden; ein Zaun bleibt dünn, auch
+//      einer, der früher eine Hecke war, und liegt über dem Band. Ein Garten
+//      von früher wird beim Öffnen nicht neu gespeichert. Jeder Tipp auf das
+//      Band trifft sie, die Regeln daneben gelten ab seinem Rand; die
+//      Etiketten stehen neben dem Band und verdecken keine andere Zahl. Am
+//      Griff neben ihr wird sie breiter oder schmaler (Schritte von 0,1 m,
+//      0,3 bis 6 m), die Breite steht dabei auf der Pille und in der Leiste
+//      (sie wird davon nicht höher); ein Zug ist ein Schritt für
+//      „Rückgängig“, die nächste Hecke wird genauso breit – schon beim
+//      Zeichnen. Der Griff liegt frei: an jedem Rand des Grundstücks (iPhone
+//      SE und 13), bei sehr kurzen Hecken, auf gedrehter und gekippter Karte.
+//      Ein Baum oder Beet, das (fast) ganz im Band liegt, bleibt antippbar.
 //   Z  Was keine Fläche ergibt, wird nicht angelegt: ein Rechteck aus einer
 //      Linie, eine Fläche aus Ecken auf einer Linie, ein Punkt doppelt.
 //      Ecken, die schnell nacheinander und nah beieinander gesetzt werden,
@@ -1441,8 +1456,11 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     };
     const k1 = { knappInnen: await waehlt(10, 12, 2), innen: await waehlt(10, 12, 7), aussen: await waehlt(10, 12, -7) };
     pruefe('K1 Ein Zaun an der Kante der Terrasse: Ein Tipp fast genau auf ihn wählt ihn; 7 Bildpunkte daneben in der Terrasse die Terrasse, 7 Bildpunkte außerhalb den Zaun', /^Zaun · 10(,\d)? m$|^Zaun · 9,9 m$/.test(zaunText) && k1.knappInnen === zaunText && k1.innen === terrasseText && k1.aussen === zaunText, JSON.stringify(k1));
-    const k2 = { genau: await waehlt(23, 20, -2), daneben: await waehlt(23, 20, -9) };
-    pruefe('K2 Eine Hecke mitten durch einen Baum: Ein Tipp fast genau auf sie wählt sie; 9 Bildpunkte daneben (in der Krone) den Baum', heckeText.startsWith('Hecke · ') && k2.genau === heckeText && k2.daneben === 'Ø 6 m', JSON.stringify(k2));
+    // (Die Hecke ist 0,8 m breit gezeichnet – gemessen wird ab dem Rand ihres
+    // Bands, siehe Teil 72.)
+    const halb = 0.4 * page.pxJeMeter;
+    const k2 = { mitte: await waehlt(23, 20, -2), amRand: await waehlt(23, 20, -(halb - 1)), daneben: await waehlt(23, 20, -(halb + 8)) };
+    pruefe('K2 Eine Hecke mitten durch einen Baum: Ein Tipp auf ihr Band wählt sie, auch an seinem Rand; 8 Bildpunkte neben ihm (in der Krone) den Baum', heckeText.startsWith('Hecke · ') && k2.mitte === heckeText && k2.amRand === heckeText && k2.daneben === 'Ø 6 m', JSON.stringify(k2));
     await page.screenshot({ path: 'z11-formen-auswahl.png' });
 
     // ---- ein Zaun als „L“, dessen Mitte genau an der Ecke liegt ----
@@ -4589,6 +4607,526 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       }
     });
   }
+
+  // =======================================================================
+  // Teile 71–79: Hecken in echter Breite (Rückmeldung der Nutzerin vom
+  // 25.12.2026)
+  // -----------------------------------------------------------------------
+  // Eine Hecke ist so breit zu sehen, wie sie wirklich ist: ein Band im
+  // Maßstab der Karte, mit runden Enden, nie schmaler als 5 Bildpunkte. Ist
+  // sie ausgewählt, steht neben ihr ein Griff (runder Knopf mit Doppelpfeil),
+  // an dem man sie breiter oder schmaler zieht. Ohne gespeicherte Breite
+  // gelten 0,8 m; ein Zaun bleibt ein dünner Strich.
+  // =======================================================================
+  const HECKE_OHNE_ANGABE = 0.8; // Meter – wie HECKE_BREITE_M in src/typen.js
+  const hinweisHecke = (breite) => `${breite} breit – zum Ändern am Doppelpfeil ziehen. An den kleinen Punkten neue Ecken herausziehen, dann „Fertig“.`;
+  const linie = (id, typ, punkte, mehr = {}) => ({ id, typ, art: 'linie', coords: punkte.map(lngLat), ...mehr });
+  // Wie breit ist ein Strich oder Band auf der Karte zu sehen (Bildpunkte)?
+  // Gemessen aus einem Bildschirmfoto, quer über das Band: An jeder Stelle
+  // zählt, wie dunkel sie ist – zwischen dem Hintergrund (0) und dem Band
+  // selbst (1). Die Summe ist die Breite, auf Bruchteile eines Bildpunkts
+  // genau (am Rand zeichnet der Browser halb durchsichtige Bildpunkte). Die
+  // Etiketten sind auf dem Foto ausgeblendet: Von weitem sind sie größer als
+  // die Hecken und lägen sonst davor.
+  //   stellen: [{ ort: [x, y] (Meter, auf der Mittellinie), quer: [dx, dy]
+  //              (Meter: die Richtung quer zur Hecke), weit (Bildpunkte: so
+  //              weit wird nach beiden Seiten gemessen), kern (Bildpunkte
+  //              neben der Mitte: dort ist die Farbe des Bands ganz zu sehen;
+  //              sonst 0) }]
+  // Rückgabe je Stelle: { breite, farbe [Rot, Grün, Blau] des Bands }
+  const breitenAufDerKarte = async (page, stellen) => {
+    const masse = stellen.map(({ ort, quer, weit, kern = 0 }) => {
+      const [x, y] = page.px(...ort); const [qx, qy] = page.px(ort[0] + quer[0], ort[1] + quer[1]);
+      const l = Math.hypot(qx - x, qy - y);
+      return { x, y, nx: (qx - x) / l, ny: (qy - y) / l, weit, kern };
+    });
+    const foto = (await page.screenshot({ style: '.masslabel { visibility: hidden !important; }' })).toString('base64');
+    return page.evaluate(async ({ b64, masse }) => {
+      const bild = new Image(); bild.src = 'data:image/png;base64,' + b64; await bild.decode();
+      const f = document.createElement('canvas'); f.width = bild.width; f.height = bild.height;
+      const s = f.getContext('2d', { willReadFrequently: true }); s.drawImage(bild, 0, 0);
+      const je = bild.width / window.innerWidth; // Bildpunkte des Fotos je Bildpunkt der Seite
+      const farbe = (x, y) => [...s.getImageData(Math.floor(x * je), Math.floor(y * je), 1, 1).data].slice(0, 3);
+      const hell = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
+      return masse.map(({ x, y, nx, ny, weit, kern }) => {
+        const bei = (d) => farbe(x + nx * d, y + ny * d);
+        const band = bei(kern); const boden = (hell(bei(weit)) + hell(bei(-weit))) / 2;
+        const schritt = 0.125; let breite = 0;
+        for (let d = -weit; d <= weit; d += schritt) breite += Math.min(1, Math.max(0, (boden - hell(bei(d))) / (boden - hell(band)))) * schritt;
+        return { breite: Math.round(breite * 100) / 100, farbe: band };
+      });
+    }, { b64: foto, masse });
+  };
+  // Die Farben [Rot, Grün, Blau] an einigen Stellen [x, y] (Bildpunkte der
+  // Seite) – aus einem Bildschirmfoto.
+  const farbenBei = async (page, stellen) => {
+    const foto = (await page.screenshot()).toString('base64');
+    return page.evaluate(async ({ b64, stellen }) => {
+      const bild = new Image(); bild.src = 'data:image/png;base64,' + b64; await bild.decode();
+      const f = document.createElement('canvas'); f.width = bild.width; f.height = bild.height;
+      const s = f.getContext('2d'); s.drawImage(bild, 0, 0); const je = bild.width / window.innerWidth;
+      return stellen.map(([x, y]) => [...s.getImageData(Math.floor(x * je), Math.floor(y * je), 1, 1).data].slice(0, 3));
+    }, { b64: foto, stellen });
+  };
+  // Der Griff für die Breite: seine Mitte, sein Rahmen, der Winkel seines
+  // Pfeils (Grad auf dem Bildschirm, 0 bis 180) – oder null. Dazu, wie weit er
+  // von den Ecken, den kleinen Punkten und der Pille entfernt ist (von Mitte
+  // zu Mitte, bei der Pille bis zu ihrem Rand).
+  const breitenGriff = (page) => page.evaluate(() => {
+    const zuSehen = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length);
+    const g = zuSehen('.ed-breite')[0]; if (!g) return null;
+    const r = g.getBoundingClientRect(); const x = r.left + r.width / 2; const y = r.top + r.height / 2;
+    const mitten = (sel) => zuSehen(sel).map((e) => { const q = e.getBoundingClientRect(); return Math.hypot(q.left + q.width / 2 - x, q.top + q.height / 2 - y); });
+    const pille = zuSehen('.ed-griff--etikett')[0].getBoundingClientRect();
+    const matrix = new DOMMatrix(getComputedStyle(g).transform);
+    const winkel = ((Math.atan2(matrix.b, matrix.a) * 180) / Math.PI + 360) % 180;
+    const oben = document.elementFromPoint(x, y);
+    return {
+      x, y, b: g.offsetWidth, h: g.offsetHeight, winkel, frei: oben === g,
+      rahmen: { l: x - g.offsetWidth / 2, o: y - g.offsetHeight / 2, r: x + g.offsetWidth / 2, u: y + g.offsetHeight / 2 },
+      ecke: Math.min(...mitten('.ed-griff:not(.ed-griff--etikett)')), punkt: Math.min(...mitten('.ed-zwischen')),
+      pille: Math.hypot(Math.max(pille.left - x, 0, x - pille.right), Math.max(pille.top - y, 0, y - pille.bottom)),
+    };
+  });
+  // Am Griff für die Breite ziehen – mit der Maus bzw. am Handy mit dem Finger
+  // (in kleinen Schritten, wie ein echter Zug) – um (dx, dy) Bildpunkte.
+  // „mitten“ wird aufgerufen, solange der Finger noch aufliegt.
+  const zieheBreite = async (page, dx, dy, mitten = null) => {
+    const g = await breitenGriff(page);
+    const schritte = Math.max(6, Math.round(Math.hypot(dx, dy) / 2));
+    let ergebnis = null;
+    if (page.viewportSize().width > 1000) {
+      await page.mouse.move(g.x, g.y); await page.mouse.down();
+      await page.mouse.move(g.x + dx, g.y + dy, { steps: schritte }); await page.waitForTimeout(250);
+      if (mitten) ergebnis = await mitten();
+      await page.mouse.up();
+    } else {
+      const cdp = await page.context().newCDPSession(page);
+      const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      await finger('touchStart', g.x, g.y);
+      for (let i = 1; i <= schritte; i++) { await finger('touchMove', g.x + (dx * i) / schritte, g.y + (dy * i) / schritte); await page.waitForTimeout(16); }
+      await page.waitForTimeout(250);
+      if (mitten) ergebnis = await mitten();
+      await finger('touchEnd'); await cdp.detach();
+    }
+    await page.waitForTimeout(500);
+    return ergebnis;
+  };
+  const objektMit = async (page, id) => (await page.garten()).objekte.find((o) => o.id === id);
+  const aufZehntel = (m) => Math.abs(m * 10 - Math.round(m * 10)) < 1e-6; // ein ganzer Schritt von 0,1 m?
+  const alsMeter = (m) => m.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' m';
+  // Liegt das Etikett (Rahmen { l, o, r, u }) neben dem Band einer
+  // waagerechten Hecke (Mittellinie bei y, halbe Breite „halb“, Bildpunkte)?
+  const nebenBand = (r, y, halb) => r.u <= y - halb || r.o >= y + halb;
+
+  // Welche Hecken-Etiketten liegen auf einem Band – dem eigenen oder dem einer
+  // anderen Hecke? hecken: [[von, bis, Breite], …] in Metern (gerade, längs
+  // oder quer zum Grundstück). (1 Bildpunkt Spielraum: Es steht 0,6° schräg.)
+  const aufBaendern = (page, etiketten, hecken) => etiketten.filter((e) => e.text.startsWith('Hecke · ')).flatMap((e) => hecken.filter(([von, bis, breite]) => {
+    const [x1, y1] = page.px(...von); const [x2, y2] = page.px(...bis); const h = Math.max(2.5, (breite * page.pxJeMeter) / 2) - 1; const r = e.rahmen;
+    return r.l < Math.max(x1, x2) + h && r.r > Math.min(x1, x2) - h && r.o < Math.max(y1, y2) + h && r.u > Math.min(y1, y2) - h;
+  }).map(([von]) => `${e.text} auf der Hecke ab ${von.join('|')}`));
+
+  // Teil 71 (Desktop): ein Garten von früher und Hecken jeder Breite – so
+  // breit gezeichnet, wie sie sind, bei drei Zoomstufen. Im Band der einen
+  // 2,5 m breiten Hecke läuft ein Zaun, der vor ihr angelegt wurde.
+  await teil(71, 'Hecken in echter Breite: gemessen bei drei Zoomstufen, runde Enden, Zaun dünn (Desktop)', {}, async (page) => {
+    const g = garten([
+      linie('zaun-darin', 'zaun', [[3, 14.2], [19, 14.2]]),
+      linie('ohne', 'hecke', [[3, 24], [19, 24]]),
+      linie('mittel', 'hecke', [[3, 20], [19, 20]], { breite: 1.5 }),
+      linie('breit', 'hecke', [[3, 15], [19, 15]], { breite: 2.5 }),
+      linie('breit-frei', 'hecke', [[25, 8], [38, 8]], { breite: 2.5 }),
+      { id: 'baum-darin', typ: 'baum', art: 'kreis', center: lngLat([36, 8]), radius: 1 },
+      linie('zaun', 'zaun', [[24, 24], [37, 24]]),
+      linie('ex-hecke', 'zaun', [[24, 20], [37, 20]], { breite: 2.5 }),
+    ], { version: 5 });
+    await oeffneGarten(page, [g]);
+    const roh = () => page.evaluate(() => localStorage.getItem('gruenriss:garten:g-probe'));
+    const vorher = JSON.stringify(g);
+    // Quer über jede Linie gemessen.
+    const gemessen = async () => {
+      const m = page.pxJeMeter; const weit = (breite) => Math.max(2.5, (breite * m) / 2) + 5;
+      const [ohne, mittel, breit, frei, zaun, ex] = await breitenAufDerKarte(page, [
+        { ort: [5, 24], quer: [0, 1], weit: weit(0.8) }, { ort: [5, 20], quer: [0, 1], weit: weit(1.5) }, { ort: [5, 15], quer: [0, 1], weit: weit(2.5), kern: 0.4 * m },
+        { ort: [27, 8], quer: [0, 1], weit: weit(2.5) }, { ort: [26, 24], quer: [0, 1], weit: 8 }, { ort: [26, 20], quer: [0, 1], weit: 8 },
+      ]);
+      return { m, ohne: ohne.breite, mittel: mittel.breite, breit: breit.breite, frei: frei.breite, zaun: zaun.breite, ex: ex.breite };
+    };
+    // Weicht eine gemessene Breite höchstens 0,8 Bildpunkte von der ab, die
+    // sie im Maßstab der Karte haben muss (nie unter 5)?
+    const soll = (b, meterBreit) => Math.max(5, meterBreit * b.m);
+    const stimmt = (b) => [[b.ohne, HECKE_OHNE_ANGABE], [b.mittel, 1.5], [b.breit, 2.5], [b.frei, 2.5]].every(([ist, meterBreit]) => etwa(ist, soll(b, meterBreit), 0.8));
+    const duenn = (b) => etwa(b.zaun, 3, 0.8) && etwa(b.ex, 3, 0.8);
+    const text = (b) => `${b.m.toFixed(2)} px/m: ohne Angabe ${b.ohne} (soll ${soll(b, 0.8).toFixed(1)}), 1,5 m ${b.mittel} (${soll(b, 1.5).toFixed(1)}), 2,5 m ${b.breit} und ${b.frei} (${soll(b, 2.5).toFixed(1)}), Zaun ${b.zaun}, früher Hecke ${b.ex}`;
+    const b1 = await gemessen();
+    pruefe('EB1 Jede Hecke ist im Maßstab der Karte so breit zu sehen, wie sie ist (im Bildschirmfoto gemessen): 1,5 m und 2,5 m, ohne gespeicherte Breite 0,8 m – ein Zaun bleibt ein dünner Strich (3 Bildpunkte), auch einer, der früher eine 2,5 m breite Hecke war', stimmt(b1) && duenn(b1) && b1.m > 12, text(b1));
+    const [px, py] = page.px(3, 15); const halb = 1.25 * page.pxJeMeter;
+    const [ende, ecke] = await farbenBei(page, [[px - 0.8 * halb, py - 2], [px - 0.85 * halb, py - 0.85 * halb]]);
+    const dunkel = ([r, gr, bl]) => r + gr + bl < 420;
+    pruefe('EB2 Ihre Enden sind rund: Das Band reicht über den ersten Punkt hinaus, die „Ecke“ dort ist frei', dunkel(ende) && !dunkel(ecke), `am Ende ${ende.join('/')}, in der Ecke ${ecke.join('/')}`);
+    pruefe('EB3 Die Hecke von früher (ohne Breite) ist 0,8 m breit gezeichnet, ohne dass der Garten beim bloßen Öffnen neu gespeichert wurde: Er ist Zeichen für Zeichen gleich, sie hat auch jetzt keine Breite', etwa(b1.ohne, 0.8 * b1.m, 0.8) && (await roh()) === vorher && !('breite' in (await objektMit(page, 'ohne'))));
+
+    // Die Etiketten stehen neben den Bändern, nicht darauf.
+    const etiketten = async () => {
+      const e = (await page.werteRahmen()).filter((x) => x.text === 'Hecke · 16 m'); const m = page.pxJeMeter;
+      return [[24, 0.8], [20, 1.5], [15, 2.5]].map(([y, breite]) => {
+        const [mx, my] = page.px(11, y); const h = Math.max(2.5, (breite * m) / 2);
+        const r = e.map((x) => x.rahmen).sort((a, b) => Math.abs((a.o + a.u) / 2 - my) - Math.abs((b.o + b.u) / 2 - my))[0];
+        return r ? { neben: nebenBand(r, my, h), abstand: Math.round(Math.min(Math.abs(r.u - (my - h)), Math.abs(r.o - (my + h)))), versatz: Math.round((r.l + r.r) / 2 - mx) } : null;
+      });
+    };
+    const alleDaneben = (liste) => liste.every((x) => !!x && x.neben && x.abstand >= 3 && x.abstand <= 10 && Math.abs(x.versatz) <= 6);
+    const e1 = await etiketten();
+    pruefe('EB4 Das Etikett jeder Hecke („Hecke · 16 m“) steht dicht neben der Mitte ihres Bands, nicht darauf', alleDaneben(e1), JSON.stringify(e1));
+    await page.screenshot({ path: 'z71-hecken-breite.png' });
+
+    // Der Zaun, der im Band der breiten Hecke läuft, bleibt zu sehen und
+    // antippbar, obwohl sie nach ihm angelegt wurde.
+    const waehlt = async (x, y) => { await page.tippeMeter(x, y); await page.waitForTimeout(350); const p = await page.pille(); await page.keyboard.press('Escape'); await page.waitForTimeout(250); return p ? p.text : '(nichts)'; };
+    const [farbeZaun] = await farbenBei(page, [page.px(5, 14.2)]);
+    const w = { zaun: await waehlt(5, 14.2), hecke: await waehlt(5, 16.1), farbeZaun };
+    pruefe('EB5 Ein Zaun, der im Band der breiten Hecke läuft und vor ihr angelegt wurde, liegt über ihr: Er ist braun zu sehen, ein Tipp auf ihn wählt ihn, einer daneben auf das Band die Hecke', w.zaun === 'Zaun · 16 m' && w.hecke === 'Hecke · 16 m' && farbeZaun[0] > farbeZaun[1] + 10, JSON.stringify(w));
+
+    // Ein Baum, der schmaler ist als die Hecke, in der er steht. (Einer, der
+    // etwas breiter ist: Teil 78.)
+    const w2 = { baum: await waehlt(36, 8), daneben: await waehlt(33.5, 8.9) };
+    pruefe('EB5 … ein Baum, der schmaler ist als die Hecke, in der er steht (Ø 2 m in 2,5 m), bleibt antippbar; daneben gilt ein Tipp auf das Band der Hecke', w2.baum === 'Ø 2 m' && w2.daneben === 'Hecke · 13 m', JSON.stringify(w2));
+
+    // Hineinzoomen (Doppelklick auf eine freie Stelle) …
+    const [zx, zy] = page.px(9, 22);
+    await page.mouse.dblclick(zx, zy); await page.waitForTimeout(1300); await page.messeGrundstueck();
+    const b2 = await gemessen();
+    pruefe('EB6 Eine Stufe hineingezoomt: doppelt so breit – wieder genau im Maßstab (der Zaun bleibt dünn)', b2.m > 1.8 * b1.m && etwa(b2.ohne, 0.8 * b2.m, 0.8) && etwa(b2.mittel, 1.5 * b2.m, 0.8) && etwa(b2.breit, 2.5 * b2.m, 0.8) && duenn(b2), text(b2));
+    const e2 = await etiketten();
+    pruefe('EB6 … die Etiketten stehen auch jetzt dicht neben den Bändern', alleDaneben(e2), JSON.stringify(e2));
+    // … und so weit hinaus, dass 0,8 m schmaler als 4 Bildpunkte wären.
+    for (let i = 0; i < 6 && page.pxJeMeter > 4.6; i++) { await page.click('.maplibregl-ctrl-zoom-out'); await page.waitForTimeout(900); await page.messeGrundstueck(); }
+    const b3 = await gemessen();
+    await page.click('#ed-close'); await page.waitForTimeout(500);
+    pruefe('EB7 Weit herausgezoomt: Die schmale Hecke (0,8 m) bleibt gut 5 Bildpunkte breit – im Maßstab wären es unter 4 –, die breite (2,5 m) ist im Maßstab; danach den Editor geschlossen: Der Garten im Speicher ist noch der von früher', b3.m < 4.7 && etwa(b3.ohne, 5, 0.8) && etwa(b3.frei, 2.5 * b3.m, 0.8) && (await roh()) === vorher, text(b3));
+  });
+
+  // Teil 72 (Desktop): antippen, am Griff ziehen, Rückgängig, die nächste
+  // Hecke, Hecke ↔ Zaun. Südlich an die 2,5 m breite Hecke grenzt ein Beet.
+  await teil(72, 'Heckenbreite einstellen: Griff, Rückgängig, nächste Hecke, Hecke ↔ Zaun (Desktop)', {}, async (page) => {
+    await oeffneGarten(page, [garten([
+      { id: 'beet', typ: 'beet', art: 'flaeche', coords: rechteckRing(5, 12, 25, 18.75) },
+      linie('hecke', 'hecke', [[5, 20], [25, 20]], { breite: 2.5 }),
+      linie('alt', 'hecke', [[5, 4], [25, 4]]),
+    ], { version: 5 })]);
+    const m = page.pxJeMeter; const halb = 1.25 * m;
+    // Auf eine Stelle „versatz“ Bildpunkte neben der Mittellinie tippen (nach
+    // Süden positiv) – was ist dann ausgewählt?
+    const waehlt = async (versatz) => { const [px, py] = page.px(8, 20); await page.mouse.click(px, py + versatz); await page.waitForTimeout(300); const p = await page.pille(); await page.keyboard.press('Escape'); await page.waitForTimeout(200); return p ? p.text : '(nichts)'; };
+    const t = { mitte: await waehlt(0), randSued: await waehlt(halb - 1.5), randNord: await waehlt(-(halb - 1.5)), fastGenau: await waehlt(halb + 2.5), imBeet: await waehlt(halb + 7), knappDaneben: await waehlt(-(halb + 8)), weitWeg: await waehlt(-(halb + 16)) };
+    pruefe('EB10 Ein Tipp irgendwo auf das Band trifft die Hecke, auch ganz am Rand (früher nur nah an der Mitte)', t.mitte === 'Hecke · 20 m' && t.randSued === 'Hecke · 20 m' && t.randNord === 'Hecke · 20 m', JSON.stringify({ halb: halb.toFixed(1), ...t }));
+    pruefe('EB11 … die Regeln daneben gelten ab dem Rand des Bands: 2,5 Bildpunkte neben ihm gewinnt die Hecke auch gegen das Beet, 7 daneben das Beet; auf freier Fläche trifft noch ein Tipp 8 Bildpunkte neben dem Rand, einer 16 daneben nicht mehr', t.fastGenau === 'Hecke · 20 m' && /^13\d m²$/.test(t.imBeet) && t.knappDaneben === 'Hecke · 20 m' && t.weitWeg === '(nichts)', JSON.stringify(t));
+
+    // ---- auswählen ----
+    await page.tippeMeter(8, 20); await page.waitForTimeout(500);
+    const pille = await page.pille(); const g0 = await breitenGriff(page); const [, my] = page.px(15, 20);
+    const h0 = await page.hinweis();
+    pruefe('EB12 Ausgewählt: Neben der Hecke steht ein Griff für die Breite (rund, 30 Bildpunkte, der Doppelpfeil quer zur Hecke) – frei, nicht auf Ecken, kleinen Punkten oder der Pille', !!g0 && g0.b === 30 && g0.h === 30 && g0.frei && Math.abs(g0.winkel - 90) < 3 && g0.ecke >= 30 && g0.punkt >= 30 && g0.pille >= 15 && nebenBand(g0.rahmen, my, halb) && (await page.wasVerdeckt(g0.rahmen)).length === 0, JSON.stringify(g0));
+    pruefe('EB13 … die Leiste sagt, wie breit sie ist: „2,5 m breit – zum Ändern am Doppelpfeil ziehen. …“; die Pille nennt wie immer die Länge und steht neben dem Band', h0 === hinweisHecke('2,5 m') && pille.text === 'Hecke · 20 m' && nebenBand(pille, my, halb), `„${h0}“ · ${pille.text}`);
+    const [auswahl] = await breitenAufDerKarte(page, [{ ort: [7, 20], quer: [0, 1], weit: halb + 9 }]);
+    pruefe('EB14 … und der grüne Rand der Auswahl läuft um das Band herum, so breit sie ist (2,5 m und an jeder Seite 4 Bildpunkte)', etwa(auswahl.breite, 2.5 * m + 8, 3.5), `${auswahl.breite} (soll rund ${(2.5 * m + 8).toFixed(1)})`);
+
+    // ---- breiter ziehen ----
+    // (Zu welcher Seite geht es von der Hecke weg? Der Griff steht nördlich
+    // oder südlich von ihr.)
+    const weg = Math.sign(g0.y - my);
+    const vorZug = await page.verlauf();
+    const mitten = await zieheBreite(page, 0, weg * 24, async () => ({ pille: (await page.pille()).text, hinweis: await page.hinweis() }));
+    const breiter = (await objektMit(page, 'hecke')).breite;
+    pruefe('EB15 Am Griff 24 Bildpunkte von der Hecke weg gezogen: Sie wird gut 1 m breiter, auf 0,1 m genau (je 2 Bildpunkte ein Schritt)', aufZehntel(breiter) && breiter >= 3.4 && breiter <= 3.7, `2,5 m -> ${breiter} m`);
+    pruefe('EB15 … währenddessen ist die Breite zu lesen: auf der Pille („3,5 m breit“) und in der Leiste – danach nennt die Pille wieder die Länge', !!mitten && mitten.pille === `${alsMeter(breiter)} breit` && mitten.hinweis === hinweisHecke(alsMeter(breiter)) && (await page.pille()).text === 'Hecke · 20 m' && (await page.hinweis()) === hinweisHecke(alsMeter(breiter)), JSON.stringify(mitten));
+    await fertig(page);
+    const [neu] = await breitenAufDerKarte(page, [{ ort: [7, 20], quer: [0, 1], weit: (breiter * m) / 2 + 5 }]);
+    pruefe('EB16 … und nach beiden Seiten gewachsen: Im Bildschirmfoto ist das Band jetzt so breit (die Mittellinie blieb, wo sie war)', etwa(neu.breite, breiter * m, 1.2) && JSON.stringify((await objektMit(page, 'hecke')).coords) === JSON.stringify([[5, 20], [25, 20]].map(lngLat)), `${neu.breite} (soll ${(breiter * m).toFixed(1)})`);
+
+    // ---- ein Schritt für „Rückgängig“ ----
+    const nachZug = await page.verlauf();
+    await zurueck(page);
+    const r1 = { breite: (await objektMit(page, 'hecke')).breite, verlauf: await page.verlauf() };
+    await vor(page);
+    const r2 = (await objektMit(page, 'hecke')).breite;
+    pruefe('EB17 Der ganze Zug ist EIN Schritt: Ein „Rückgängig“ – wieder 2,5 m, nichts mehr zurückzunehmen; „Wiederholen“ bringt die neue Breite zurück', vorZug === 'aus/aus' && nachZug === 'an/aus' && r1.breite === 2.5 && r1.verlauf === 'aus/an' && r2 === breiter, JSON.stringify({ vorZug, nachZug, r1, r2 }));
+
+    // ---- die nächste Hecke ----
+    const zeichneHecke = async (a, b) => {
+      await page.tippe('.chip[data-typ="hecke"]'); await page.waitForTimeout(150);
+      await page.tippeMeter(...a); await page.waitForTimeout(400); await page.tippeMeter(...b); await page.waitForTimeout(400);
+      const [beimZeichnen] = await breitenAufDerKarte(page, [{ ort: [a[0], a[1] - 2], quer: [1, 0], weit: 40, kern: 6 }]);
+      await page.tippe('#ed-finish'); await page.waitForTimeout(400);
+      const o = (await page.garten()).objekte.slice(-1)[0];
+      await fertig(page);
+      return { beimZeichnen: beimZeichnen.breite, breite: o.breite, typ: o.typ, id: o.id };
+    };
+    const n1 = await zeichneHecke([30, 27], [30, 16]);
+    pruefe('EB18 Die nächste gezeichnete Hecke wird so breit wie die zuletzt eingestellte – schon beim Zeichnen ist sie so breit zu sehen (durchscheinend)', n1.typ === 'hecke' && n1.breite === breiter && etwa(n1.beimZeichnen, breiter * m, 3), JSON.stringify(n1));
+    // „Rückgängig“ nimmt sie zurück (öffnet die Zeichnung wieder; Esc
+    // verwirft sie), das nächste die Breite – dann gilt wieder die alte.
+    await zurueck(page); await page.keyboard.press('Escape'); await page.waitForTimeout(250); await zurueck(page);
+    const alteBreite = (await objektMit(page, 'hecke')).breite;
+    const n2 = await zeichneHecke([30, 27], [30, 16]);
+    pruefe('EB19 Wird die Breite mit „Rückgängig“ zurückgenommen, wird auch die nächste Hecke wieder so breit wie vorher (2,5 m)', alteBreite === 2.5 && n2.breite === 2.5, JSON.stringify({ alteBreite, n2 }));
+
+    // ---- die Grenzen ----
+    await page.tippeMeter(8, 20); await page.waitForTimeout(400);
+    let g1 = await breitenGriff(page);
+    await zieheBreite(page, 0, Math.sign(g1.y - my) * -150);
+    const kleinste = (await objektMit(page, 'hecke')).breite;
+    g1 = await breitenGriff(page);
+    await zieheBreite(page, 0, Math.sign(g1.y - my) * 190);
+    const groesste = (await objektMit(page, 'hecke')).breite;
+    pruefe('EB20 Weit zur Hecke hin gezogen bleibt sie 0,3 m breit, weit von ihr weg höchstens 6 m', kleinste === 0.3 && groesste === 6, `${kleinste} / ${groesste}`);
+    // Gleich nach dem Zug (ohne „Rückgängig“ dazwischen) die nächste Hecke.
+    await fertig(page);
+    const n3 = await zeichneHecke([34, 27], [34, 16]);
+    pruefe('EB20 … die gleich nach dem Zug gezeichnete Hecke wird genauso breit (6 m) – ohne dass dazwischen „Rückgängig“ gedrückt wurde', n3.breite === 6, JSON.stringify(n3));
+    await zurueck(page); await page.keyboard.press('Escape'); await page.waitForTimeout(250); // (die neue Hecke wieder weg)
+    await zurueck(page); await zurueck(page); // wieder 2,5 m
+    await page.tippeMeter(8, 20); await page.waitForTimeout(400);
+
+    // ---- Hecke ↔ Zaun ----
+    const zurAuswahl = { breite: (await objektMit(page, 'hecke')).breite, griff: !!(await breitenGriff(page)) };
+    await page.selectOption('#ed-typ', 'zaun'); await page.waitForTimeout(400);
+    const alsZaun = { griff: !!(await breitenGriff(page)), hinweis: await page.hinweis(), pille: (await page.pille()).text };
+    await fertig(page);
+    const [zaunStrich] = await breitenAufDerKarte(page, [{ ort: [7, 20], quer: [0, 1], weit: 8 }]);
+    pruefe('EB21 Aus der Hecke ein Zaun: ein dünner Strich (3 Bildpunkte), kein Griff für die Breite mehr, der Hinweis ist der für Linien', zurAuswahl.breite === 2.5 && zurAuswahl.griff && !alsZaun.griff && alsZaun.hinweis === HINWEIS_LINIE_GRIFFE && alsZaun.pille === 'Zaun · 20 m' && etwa(zaunStrich.breite, 3, 0.8), JSON.stringify({ zurAuswahl, alsZaun, strich: zaunStrich.breite }));
+    await page.tippeMeter(8, 20); await page.waitForTimeout(400);
+    await page.selectOption('#ed-typ', 'hecke'); await page.waitForTimeout(400);
+    const wiederHecke = { griff: !!(await breitenGriff(page)), hinweis: await page.hinweis() };
+    pruefe('EB22 … und zurück zur Hecke: Der Griff ist wieder da, sie ist wieder 2,5 m breit', wiederHecke.griff && wiederHecke.hinweis === hinweisHecke('2,5 m'), JSON.stringify(wiederHecke));
+    await fertig(page);
+
+    // ---- eine Hecke von früher (ohne Breite) ----
+    await page.tippeMeter(8, 4); await page.waitForTimeout(400);
+    const [, ay] = page.px(15, 4); const g2 = await breitenGriff(page); const hAlt = await page.hinweis(); const verlaufAlt = await page.verlauf();
+    // hinaus – und mit demselben Zug wieder zurück
+    await page.mouse.move(g2.x, g2.y); await page.mouse.down();
+    await page.mouse.move(g2.x, g2.y + Math.sign(g2.y - ay) * 20, { steps: 10 }); await page.waitForTimeout(150);
+    const unterwegs = (await page.pille()).text;
+    await page.mouse.move(g2.x, g2.y + Math.sign(g2.y - ay) * 4, { steps: 10 }); await page.waitForTimeout(150);
+    await page.mouse.up(); await page.waitForTimeout(400);
+    const unveraendert = await objektMit(page, 'alt');
+    pruefe('EB23 Eine Hecke ohne gespeicherte Breite: „0,8 m breit“; hinaus- und mit demselben Zug wieder zurückgezogen ist nichts geändert – keine Breite gespeichert, kein Schritt für „Rückgängig“', hAlt === hinweisHecke('0,8 m') && unterwegs !== '0,8 m breit' && / breit$/.test(unterwegs) && !('breite' in unveraendert) && (await page.verlauf()) === verlaufAlt, JSON.stringify({ hAlt, unterwegs, unveraendert: unveraendert.breite, verlaufAlt, danach: await page.verlauf() }));
+    await page.screenshot({ path: 'z72-breite-einstellen.png' });
+  });
+
+  // Teil 73 (Desktop): Bearbeiten mit Breite – verschieben, neue Ecke, Ecke
+  // löschen, die Längen der Abschnitte; dann auf gedrehter und gekippter
+  // Karte am Griff ziehen.
+  await teil(73, 'Breite Hecke bearbeiten: verschieben, Ecken, Längen – gedrehte und gekippte Karte (Desktop)', {}, async (page) => {
+    await oeffneGarten(page, [garten([linie('hecke', 'hecke', [[8, 8], [8, 20], [24, 20]], { breite: 2.5 })], { version: 5 })]);
+    const m = page.pxJeMeter; const halb = 1.25 * m;
+    await page.tippeMeter(8, 11); await page.waitForTimeout(500);
+    // Die Längen der beiden Abschnitte stehen neben dem Band.
+    const laengen = await page.evaluate(() => [...document.querySelectorAll('.masslabel')].filter((e) => !e.className.includes('--') && e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, l: r.left, o: r.top, r: r.right, u: r.bottom }; }));
+    const [ex, ey] = page.px(8, 20); const [lx] = page.px(24, 20); const [, uy] = page.px(8, 8);
+    const aufBand = (r) => (r.l < ex + halb && r.r > ex - halb && r.u > ey - halb && r.o < uy + halb) || (r.u > ey - halb && r.o < ey + halb && r.r > ex - halb && r.l < lx + halb);
+    const zwoelf = laengen.find((x) => x.text === '12 m'); const sechzehn = laengen.find((x) => x.text === '16 m');
+    pruefe('EB30 Eine 2,5 m breite Hecke über Eck, ausgewählt: Die Längen ihrer Abschnitte („12 m“, „16 m“) und die Pille stehen neben dem Band, nicht darauf', !!zwoelf && !!sechzehn && !aufBand(zwoelf) && !aufBand(sechzehn) && !aufBand(await page.pille()), JSON.stringify({ zwoelf, sechzehn, pille: await page.pille() }));
+    const g0 = await breitenGriff(page);
+    pruefe('EB30 … der Griff steht frei neben ihr, sein Pfeil quer zu dem Abschnitt, neben dem er steht', !!g0 && g0.frei && !aufBand(g0.rahmen) && g0.ecke >= 30 && g0.punkt >= 30 && (Math.abs(g0.winkel - 90) < 3 || g0.winkel < 3 || g0.winkel > 177), JSON.stringify(g0));
+
+    // ---- an der Pille verschieben ----
+    const p = await page.pille(); const vorher = (await objektMit(page, 'hecke')).coords.map(meter);
+    await page.ziehe([p.x, p.y], [p.x + 50, p.y + 30]);
+    const verschoben = await objektMit(page, 'hecke'); const nachher = verschoben.coords.map(meter);
+    const d = [nachher[0][0] - vorher[0][0], nachher[0][1] - vorher[0][1]];
+    pruefe('EB31 An der Pille verschoben: Die breite Hecke wandert genau so weit wie die Maus (kein Sprung) und bleibt 2,5 m breit; der Griff für die Breite kommt mit', etwa(d[0], 50 / m, 0.12) && etwa(d[1], -30 / m, 0.12) && verschoben.breite === 2.5 && !!(await breitenGriff(page)), `${d.map((x) => x.toFixed(2)).join(' / ')} m (soll ${(50 / m).toFixed(2)} / ${(-30 / m).toFixed(2)})`);
+    // ---- neue Ecke, Ecke löschen ----
+    const zw = (await page.zwischen())[1];
+    await page.ziehe([zw.x, zw.y], [zw.x, zw.y + 40]);
+    const mitEcke = await objektMit(page, 'hecke'); const griffDa = !!(await breitenGriff(page));
+    const ecken = await page.ecken();
+    await page.mouse.click(ecken[2].x, ecken[2].y); await page.waitForTimeout(250);
+    await page.click('#ed-ecke-weg'); await page.waitForTimeout(350);
+    const ohneEcke = await objektMit(page, 'hecke');
+    pruefe('EB32 Eine neue Ecke herausgezogen und wieder gelöscht: Die Breite bleibt (2,5 m), der Griff ist jedes Mal da', mitEcke.coords.length === 4 && mitEcke.breite === 2.5 && griffDa && ohneEcke.coords.length === 3 && ohneEcke.breite === 2.5 && !!(await breitenGriff(page)), JSON.stringify({ mitEcke: mitEcke.coords.length, ohneEcke: ohneEcke.coords.length, griffDa }));
+
+    // ---- die Karte drehen und kippen (rechte Maustaste) ----
+    const [fx, fy] = page.px(34, 6);
+    await page.mouse.move(fx, fy); await page.mouse.down({ button: 'right' });
+    await page.mouse.move(fx + 10, fy, { steps: 2 }); await page.mouse.move(fx + 38, fy, { steps: 8 });
+    await page.mouse.up({ button: 'right' }); await page.waitForTimeout(900);
+    await page.mouse.move(fx, fy); await page.mouse.down({ button: 'right' });
+    await page.mouse.move(fx, fy - 10, { steps: 2 }); await page.mouse.move(fx, fy - 70, { steps: 8 });
+    await page.mouse.up({ button: 'right' }); await page.waitForTimeout(1000);
+    const g1 = await breitenGriff(page); const e1 = await page.ecken();
+    // Zu welchem Abschnitt gehört der Griff? Zu dem, der ihm am nächsten ist
+    // – quer zu ihm zeigt sein Pfeil.
+    const abst = (a, b) => { const dx = b.x - a.x; const dy = b.y - a.y; const t0 = Math.min(1, Math.max(0, ((g1.x - a.x) * dx + (g1.y - a.y) * dy) / (dx * dx + dy * dy))); return { weit: Math.hypot(g1.x - a.x - t0 * dx, g1.y - a.y - t0 * dy), fuss: [a.x + t0 * dx, a.y + t0 * dy], richtung: ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 180 }; };
+    const naechster = [abst(e1[0], e1[1]), abst(e1[1], e1[2])].sort((a, b) => a.weit - b.weit)[0];
+    const schief = Math.abs((((g1.winkel - naechster.richtung) % 180) + 180) % 180 - 90);
+    pruefe('EB33 Karte gedreht und gekippt: Der Griff steht frei neben der Hecke, sein Doppelpfeil quer zu ihr', g1.frei && (await page.wasVerdeckt(g1.rahmen)).length === 0 && schief < 4 && naechster.richtung > 5 && naechster.richtung < 175 && naechster.weit > 30, JSON.stringify({ g1, naechster, schief }));
+    // von der Hecke weg: breiter – zu ihr hin: schmaler
+    const l = Math.hypot(g1.x - naechster.fuss[0], g1.y - naechster.fuss[1]);
+    const n = [(g1.x - naechster.fuss[0]) / l, (g1.y - naechster.fuss[1]) / l];
+    await zieheBreite(page, n[0] * 20, n[1] * 20);
+    const breiter = (await objektMit(page, 'hecke')).breite;
+    await zurueck(page);
+    const zurueckgenommen = (await objektMit(page, 'hecke')).breite;
+    await zieheBreite(page, -n[0] * 20, -n[1] * 20);
+    const schmaler = (await objektMit(page, 'hecke')).breite;
+    pruefe('EB34 … dort von der Hecke weg gezogen wird sie breiter (20 Bildpunkte: knapp 1 m), zu ihr hin schmaler', breiter >= 3.1 && breiter <= 3.6 && zurueckgenommen === 2.5 && schmaler >= 1.4 && schmaler <= 1.9 && aufZehntel(breiter) && aufZehntel(schmaler), `${breiter} / ${zurueckgenommen} / ${schmaler}`);
+    await page.screenshot({ path: 'z73-gedreht-gekippt.png' });
+  });
+
+  // Teile 74 und 75 (iPhone SE und iPhone 13, hochkant): dieselben Breiten im
+  // Bildschirmfoto, der Griff mit dem Finger, die Höhe der Leiste – und eine
+  // Hecke an jedem Rand des Grundstücks: Der Griff bleibt erreichbar.
+  for (const [nr, geraet] of [[74, 'iPhone SE'], [75, 'iPhone 13']]) {
+    await teil(nr, `Hecken in echter Breite am Handy (${geraet})`, { ...devices[geraet] }, async (page) => {
+      await oeffneGarten(page, [garten([
+        linie('nord', 'hecke', [[2, 29], [38, 29]], { breite: 1.5 }),
+        linie('ost', 'hecke', [[38.5, 3], [38.5, 25]]),
+        linie('sued', 'hecke', [[14, 1], [34, 1]], { breite: 2.5 }),
+        linie('west', 'hecke', [[1, 12], [1, 14]], { breite: 1 }), // sehr kurz
+        linie('zaun', 'zaun', [[8, 9], [34, 9]]),
+      ], { version: 5 })]);
+      const messe = async () => {
+        const m = page.pxJeMeter; const weit = (b) => Math.max(2.5, (b * m) / 2) + 3.5;
+        const [sued, ohne, zaun] = await breitenAufDerKarte(page, [{ ort: [32, 1], quer: [0, 1], weit: weit(2.5) }, { ort: [38.5, 22], quer: [1, 0], weit: weit(0.8) }, { ort: [10, 9], quer: [0, 1], weit: 6 }]);
+        return { m: Number(m.toFixed(2)), sued: sued.breite, ohne: ohne.breite, zaun: zaun.breite };
+      };
+      const passt = (b) => etwa(b.sued, 2.5 * b.m, 0.7) && etwa(b.ohne, Math.max(5, 0.8 * b.m), 0.7) && etwa(b.zaun, 3, 0.7);
+      const b1 = await messe();
+      pruefe(`EB40 ${geraet}: Die Hecken sind so breit zu sehen, wie sie sind (2,5 m und, ohne Angabe, 0,8 m – mindestens 5 Bildpunkte), der Zaun bleibt dünn`, passt(b1), JSON.stringify(b1));
+
+      // Alle Etiketten sind ganz zu lesen: neben den Bändern, im Bild, keins
+      // auf einem anderen.
+      const e = await page.werteRahmen();
+      const amRand = e.filter((x) => x.rahmen.l < 0 || x.rahmen.r > page.viewportSize().width).map((x) => x.text);
+      const aufBand = aufBaendern(page, e, [[[2, 29], [38, 29], 1.5], [[38.5, 3], [38.5, 25], 0.8], [[14, 1], [34, 1], 2.5], [[1, 12], [1, 14], 1]]);
+      pruefe(`EB40 ${geraet}: … und die Etiketten aller Hecken sind ganz zu lesen – im Bild, keins verdeckt ein anderes, keins liegt auf einem Band (weder dem eigenen noch dem einer anderen Hecke)`, e.length === 5 && ueberdeckungen(e).length === 0 && amRand.length === 0 && aufBand.length === 0, JSON.stringify({ texte: texte(e), ueberdeckt: ueberdeckungen(e), amRand, aufBand }));
+      await page.screenshot({ path: `z${nr}-hecken.png` });
+
+      // Der Griff jeder Hecke: ganz im Bild, nicht unter Leiste, runden
+      // Knöpfen oder Flächenbilanz, nicht auf Ecken, Punkten oder der Pille.
+      const lagen = {};
+      for (const [id, x, y] of [['nord', 8, 29], ['ost', 38.5, 8], ['sued', 20, 1], ['west', 1, 13]]) {
+        await page.tippeMeter(x, y); await page.waitForTimeout(500);
+        const g = await breitenGriff(page);
+        lagen[id] = g ? { frei: g.frei && (await page.wasVerdeckt(g.rahmen)).length === 0, ecke: Math.round(g.ecke), punkt: Math.round(g.punkt), pille: Math.round(g.pille), pilleText: (await page.pille()).text } : null;
+        if (id === 'ost') await page.screenshot({ path: `z${nr}-griff-ost.png` });
+        await fertig(page);
+      }
+      pruefe(`EB41 ${geraet}: Eine Hecke an jedem Rand des Grundstücks (auch eine nur 2 m lange) – ihr Griff für die Breite steht jedes Mal ganz frei im Bild und liegt nicht auf Ecken, kleinen Punkten oder der Pille`, Object.values(lagen).every((g) => !!g && g.frei && g.ecke >= 30 && g.punkt >= 30 && g.pille >= 15), JSON.stringify(lagen));
+
+      // Die Leiste ist mit dem Hinweis für die Hecke nicht höher als mit dem
+      // für den Zaun – auch, wenn die Breite zweistellig wäre.
+      await page.tippeMeter(10, 9); await page.waitForTimeout(500);
+      const leisteZaun = await page.rahmen('#ed-toolbar'); const hinweisZaun = await page.hinweis();
+      await fertig(page);
+      await page.tippeMeter(38.5, 8); await page.waitForTimeout(500);
+      const leisteHecke = await page.rahmen('#ed-toolbar'); const h0 = await page.hinweis();
+      const lang = await page.evaluate((text) => { const h = document.getElementById('ed-hint'); const vorher = h.textContent; h.textContent = text; const r = document.getElementById('ed-toolbar').getBoundingClientRect(); h.textContent = vorher; return Math.round(r.height); }, hinweisHecke('12,8 m'));
+      pruefe(`EB42 ${geraet}: Die Leiste sagt, wie breit die Hecke ist („0,8 m breit – …“) – und ist damit nicht höher als bei einem Zaun`, h0 === hinweisHecke('0,8 m') && hinweisZaun === HINWEIS_LINIE_GRIFFE && leisteHecke.h <= leisteZaun.h && lang <= leisteZaun.h, `Hecke ${leisteHecke.h}, mit „12,8 m“ ${lang}, Zaun ${leisteZaun.h} Bildpunkte`);
+
+      // Mit dem Finger am Griff ziehen (die Osthecke: nach Westen). Sie wird
+      // je Bildpunkt höchstens 0,05 m breiter – gezählt ab da, wo der Zug
+      // beginnt: am iPhone nach 8 Bildpunkten; Chrome meldet der Seite einen
+      // Finger erst, wenn er gut 15 weit ist.
+      const [ox] = page.px(38.5, 14); const g0 = await breitenGriff(page);
+      const mitten = await zieheBreite(page, Math.sign(g0.x - ox) * 40, 0, async () => ({ pille: await page.pille(), hinweis: await page.hinweis(), leiste: await page.rahmen('#ed-toolbar') }));
+      const breite = (await objektMit(page, 'ost')).breite;
+      pruefe(`EB43 ${geraet}: Mit dem Finger am Griff von der Hecke weg gezogen (40 Bildpunkte): Sie wird rund 2 m breit, auf 0,1 m genau; so lange steht die Breite auf der Pille und in der Leiste, deren Höhe sich nicht ändert`, aufZehntel(breite) && breite >= 1.8 && breite <= 2.4 && mitten.pille.text === `${alsMeter(breite)} breit` && mitten.hinweis === hinweisHecke(alsMeter(breite)) && mitten.leiste.h === leisteHecke.h && mitten.pille.l >= 0 && mitten.pille.r <= page.viewportSize().width, JSON.stringify({ breite, mitten: { pille: mitten.pille.text, hinweis: mitten.hinweis, h: mitten.leiste.h } }));
+      const g1 = await breitenGriff(page);
+      pruefe(`EB43 ${geraet}: … danach steht der Griff wieder neben dem Band, die Hecke bleibt ausgewählt`, !!g1 && g1.frei && (await page.wasVerdeckt(g1.rahmen)).length === 0 && (await page.pille()).text === 'Hecke · 22 m', JSON.stringify(g1));
+      await zurueck(page);
+      pruefe(`EB44 ${geraet}: „Rückgängig“ nimmt den Zug in einem Schritt zurück (wieder ohne Angabe: 0,8 m)`, !('breite' in (await objektMit(page, 'ost'))) && (await page.hinweis()) === HINWEIS_ZURUECK && (await page.verlauf()) === 'aus/an', await page.verlauf());
+      await fertig(page);
+
+      // Hineinzoomen (Doppeltipp auf eine freie Stelle): wieder im Maßstab.
+      // (Mit eigenen Zeitstempeln, siehe page.doppeltipp: Ist der Rechner sehr
+      // beschäftigt, wären es sonst zwei einzelne Tipps.)
+      await page.doppeltipp(...page.px(27, 5)); await page.waitForTimeout(1500); await page.messeGrundstueck();
+      const m2 = page.pxJeMeter; const weit2 = (b) => (b * m2) / 2 + 4.5;
+      const [sued2, zaun2] = await breitenAufDerKarte(page, [{ ort: [32, 1], quer: [0, 1], weit: weit2(2.5) }, { ort: [28, 9], quer: [0, 1], weit: 6 }]);
+      pruefe(`EB45 ${geraet}: Eine Stufe hineingezoomt – das Band ist doppelt so breit, wieder im Maßstab; der Zaun nicht`, m2 > 1.8 * b1.m && etwa(sued2.breite, 2.5 * m2, 0.7) && etwa(zaun2.breite, 3, 0.7), JSON.stringify({ m2: Number(m2.toFixed(2)), sued: sued2.breite, zaun: zaun2.breite }));
+      await page.screenshot({ path: `z${nr}-hecken-hineingezoomt.png` });
+    });
+  }
+
+  // Teil 76 (iPhone 13): Ein Etikett darf durch die breiten Hecken nicht
+  // unlesbar werden – es rückt an der Hecke entlang, statt die Zahl eines
+  // Beets daneben zu verdecken; in der Flächenbilanz zählen ihre Bänder als
+  // Grün.
+  await teil(76, 'Etiketten neben breiten Hecken verdecken keine andere Zahl (iPhone 13)', { ...devices['iPhone 13'] }, async (page) => {
+    await oeffneGarten(page, [garten([
+      { id: 'haus', typ: 'haus', art: 'flaeche', coords: rechteckRing(22, 14, 34, 24) },
+      { id: 'terrasse', typ: 'terrasse', art: 'flaeche', coords: rechteckRing(24, 9, 32, 14) },
+      { id: 'beet', typ: 'beet', art: 'flaeche', coords: rechteckRing(6, 3.2, 13, 7) },
+      linie('ost', 'hecke', [[39, 3], [39, 21]], { breite: 1.5 }),
+      linie('sued', 'hecke', [[2, 1], [19, 1]]),
+      linie('west', 'hecke', [[1.6, 9], [1.6, 28], [15, 28]], { breite: 2.5 }),
+    ], { version: 5 })]);
+    const e = await page.werteRahmen();
+    pruefe('EB50 iPhone 13: Alle Etiketten sind ganz zu lesen – keines verdeckt ein anderes, das Haus behält seinen Typ, alle stehen ganz im Bild', e.length === 6 && ueberdeckungen(e).length === 0 && e.some((x) => x.text === 'Haus · 120 m²') && e.every((x) => x.rahmen.l >= 0 && x.rahmen.r <= page.viewportSize().width), JSON.stringify({ texte: texte(e), ueberdeckt: ueberdeckungen(e) }));
+    await page.screenshot({ path: 'z76-etiketten.png' });
+    // (Auf dem Band der Westhecke, gut 1 m neben ihrer Mittellinie: grün.)
+    const [aufBand] = await farbenBei(page, [page.px(2.7, 12)]);
+    await page.tippe('#bilanz-kopf'); await page.waitForTimeout(400);
+    const b = await page.bilanz();
+    // Von Hand gerechnet (Länge mal Breite und die beiden halben Kreise):
+    // Osthecke 18 · 1,5 + 1,77 = 28,8 m², Südhecke 17 · 0,8 + 0,5 = 14,1 m²,
+    // Westhecke 32,4 · 2,5 + 4,9 – an ihrer Ecke 0,3 weniger = 85,6 m²; dazu
+    // das Beet 26,6 m². Zusammen 155 m². (Bis zur Antwort der Nutzerin vom
+    // 25.12.2026 zählte nur das Beet: 27 m².)
+    pruefe('EB51 … in der Flächenbilanz zählen die breiten Bänder als Grün (mit dem Beet zusammen 155 m²), darunter steht ihre Länge („Hecke 67,4 m“)', b.zusatz === 'Hecke 67,4 m' && etwa(b.qm.gruen, 155, 1) && aufBand[1] > aufBand[0] + 25 && aufBand[1] < 160, JSON.stringify({ ...b, aufBand }));
+  });
+
+  // Teil 77 (Desktop): zwei Hecken nebeneinander. Das Etikett der südlichen
+  // stünde am liebsten auf ihrer Nordseite – dort läuft aber die andere: Es
+  // sähe aus, als gehörte es zu ihr.
+  await teil(77, 'Das Etikett einer Hecke steht nicht auf der Hecke daneben (Desktop)', {}, async (page) => {
+    await oeffneGarten(page, [garten([
+      linie('suedlich', 'hecke', [[5, 8], [34, 8]]),
+      linie('noerdlich', 'hecke', [[5, 10], [30, 10]]),
+    ], { version: 5 })]);
+    const e = await page.werteRahmen(); const aufBand = aufBaendern(page, e, [[[5, 8], [34, 8], 0.8], [[5, 10], [30, 10], 0.8]]);
+    const suedlich = e.find((x) => x.text === 'Hecke · 29 m'); const [, y] = page.px(19.5, 8);
+    pruefe('EB52 Zwei Hecken 2 m nebeneinander: Das Etikett jeder steht neben ihrem Band und nicht auf dem der anderen – das der südlichen rückt auf ihre Südseite', e.length === 2 && aufBand.length === 0 && ueberdeckungen(e).length === 0 && !!suedlich && suedlich.rahmen.o >= y, JSON.stringify({ texte: texte(e), aufBand, suedlich, y }));
+  });
+
+  // Teil 78 (Desktop, iPhone SE und 13): Was im Band einer Hecke liegt, bleibt
+  // antippbar – auch ein Baum, der etwas breiter ist als sie (gefunden bei der
+  // Prüfung: Ø 2,6 bis 3,5 m in einer 2,5 m breiten Hecke war gar nicht mehr
+  // zu treffen), und ein Beet ganz unter ihr. Was nur ein Stück darunter
+  // liegt, nimmt ihr dagegen keinen Tipp weg.
+  for (const geraet of ['Desktop', 'iPhone SE', 'iPhone 13']) {
+    await teil(78, `Bäume und Beete im Band einer breiten Hecke antippen (${geraet})`, geraet === 'Desktop' ? {} : { ...devices[geraet] }, async (page) => {
+      const baum = (id, x, y, d) => ({ id, typ: 'baum', art: 'kreis', center: lngLat([x, y]), radius: d / 2 });
+      await oeffneGarten(page, [garten([
+        baum('b26', 8, 25, 2.6), baum('b30', 17, 25, 3), baum('b35', 26, 25, 3.5), baum('b80', 34, 16, 8),
+        { id: 'beet', typ: 'beet', art: 'flaeche', coords: rechteckRing(5, 15.6, 11, 16.4) },
+        { id: 'laube', typ: 'gartenhaus', art: 'flaeche', coords: rechteckRing(16, 12, 20, 15.75) },
+        linie('nord', 'hecke', [[3, 25], [37, 25]], { breite: 2.5 }),
+        linie('mitte', 'hecke', [[3, 16], [37, 16]], { breite: 2.5 }),
+      ], { version: 5 })]);
+      const waehlt = async (x, y) => { await page.tippeMeter(x, y); await page.waitForTimeout(400); const p = await page.pille(); await page.keyboard.press('Escape'); await page.waitForTimeout(350); return p ? p.text : '(nichts)'; };
+      const inDerMitte = { b26: await waehlt(8, 25), b30: await waehlt(17, 25), b35: await waehlt(26, 25), beet: await waehlt(8, 16) };
+      const amRand = { b30: await waehlt(17, 26.2), b35: await waehlt(26, 23.7) };
+      const hecke = 'Hecke · 34 m';
+      pruefe(`EB53 ${geraet}: Bäume, die etwas breiter sind als die 2,5 m breite Hecke, in der sie stehen (Ø 2,6, 3 und 3,5 m), lassen sich antippen – in der Mitte und am Rand der Krone; ebenso ein Beet, das ganz unter dem Band liegt`, inDerMitte.b26 === 'Ø 2,6 m' && inDerMitte.b30 === 'Ø 3 m' && inDerMitte.b35 === 'Ø 3,5 m' && amRand.b30 === 'Ø 3 m' && amRand.b35 === 'Ø 3,5 m' && inDerMitte.beet === '5 m²', JSON.stringify({ m: page.pxJeMeter.toFixed(1), inDerMitte, amRand }));
+      const band = { frei: await waehlt(12.5, 25), ueberLaube: await waehlt(18, 15.4), unterGrossemBaum: await waehlt(34, 16), laube: await waehlt(18, 13), grosserBaum: await waehlt(34, 19) };
+      pruefe(`EB53 ${geraet}: … sonst gilt jeder Tipp auf das Band der Hecke, auch dort, wo ein Gartenhaus oder ein großer Baum (Ø 8 m) nur zum Teil darunter liegt – die trifft man daneben`, band.frei === hecke && band.ueberLaube === hecke && band.unterGrossemBaum === hecke && /15 m²$/.test(band.laube) && band.grosserBaum === 'Ø 8 m', JSON.stringify(band));
+    });
+  }
+
+  // Teil 79 (iPhone 13): eine 4 m lange Hecke mitten an der Nordgrenze. Der
+  // nächste Platz neben ihr läge unter der Flächenbilanz – der Griff weicht
+  // aus.
+  await teil(79, 'Der Griff für die Breite weicht der Flächenbilanz aus (iPhone 13)', { ...devices['iPhone 13'] }, async (page) => {
+    await oeffneGarten(page, [garten([linie('nord', 'hecke', [[20, 29.3], [24, 29.3]], { breite: 1.5 })], { version: 5 })]);
+    await page.tippeMeter(20.6, 29.3); await page.waitForTimeout(500);
+    const g = await breitenGriff(page);
+    pruefe('EB54 iPhone 13: Bei einer kurzen Hecke mitten an der Nordgrenze steht der Griff frei – nicht unter der Flächenbilanz', !!g && g.frei && (await page.wasVerdeckt(g.rahmen)).length === 0, JSON.stringify(g));
+  });
 
   // =======================================================================
   // Teile 90–92: Das Grundstück bleibt so groß, und das Ausmessen ist kurz

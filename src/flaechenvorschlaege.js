@@ -85,7 +85,7 @@ import {
   polygonFlaeche,
   teilstuecke,
 } from "./messen.js";
-import { TYPEN, istBekannterTyp, rangVon, typNameVon, gruppeVon } from "./typen.js";
+import { TYPEN, heckenBreite, istBekannterTyp, rangVon, typNameVon, gruppeVon } from "./typen.js";
 import { leseDatum, istSommer } from "./luftbild.js";
 import * as V from "./vorschlaege.js";
 import { innenpunkt, streifenMasse, fuelleRinge, STANDARD as UMRISS_STANDARD } from "./umriss.js";
@@ -693,12 +693,12 @@ export function bekanntAusPlan(objekte) {
 //            Auto-Regel gerade dort ab. Bestätigt die Nutzerin eine kurze
 //            Hecke, steht sie im Plan und zählt dann doch.
 const HECKE_KEIN_AUTO_AB_M = 5.5; // wie heckeAutoLaenge in erkennung.js
-// Wie breit eine Linie des Plans gerechnet wird, die keine Breite trägt.
-// (Beim Zusammenführen mit den Hecken in echter Breite: Dort gibt es
-// heckenBreite und HECKE_BREITE_M in typen.js – für Hecken dann die nehmen;
-// für Zäune bleibt dieser Wert. Nur diese Funktion ist umzustellen.)
-const LINIE_BREITE_M = 0.8;
-const linienBreite = (o) => (o.typ === "hecke" && Number.isFinite(o.breite) && o.breite > 0 ? o.breite : LINIE_BREITE_M);
+// So breit zählt eine Linie dabei (Meter): eine Hecke so breit, wie sie
+// wirklich ist – auf der Karte und in der Flächenbilanz dieselbe Breite
+// (heckenBreite in typen.js). Ein Zaun hat keine Breite; an ihm wächst oft
+// etwas, darum gilt für ihn ein Streifen dieser Breite.
+const ZAUN_STREIFEN_M = 0.8;
+const linienBreite = (o) => heckenBreite(o) || ZAUN_STREIFEN_M;
 export function gehoelzFuerAutos(objekte, funde = []) {
   const aus = { linien: [], kreise: [] };
   const nimm = (o, istFund) => {

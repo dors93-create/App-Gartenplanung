@@ -858,9 +858,10 @@ body {
 }
 
 /* 10. Bearbeitungs-Griffe (ziehbare Punkte) -------------------------------- */
-/* Reihenfolge übereinander (von oben): Ecken, Radius und Dreh-Griff – dann
-   das Etikett zum Verschieben – dann die kleinen Zwischenpunkte. An einem
-   kleinen Objekt erwischt man so immer zuerst die Ecken. */
+/* Reihenfolge übereinander (von oben): Ecken, Radius, Dreh-Griff und der Griff
+   für die Heckenbreite – dann das Etikett zum Verschieben – dann die kleinen
+   Zwischenpunkte. An einem kleinen Objekt erwischt man so immer zuerst die
+   Ecken. */
 .ed-griff {
   z-index: 4;
   width: 18px;
@@ -931,12 +932,29 @@ body {
   cursor: grab;
 }
 
+/* Griff für die Breite einer Hecke, neben ihr: ein runder Knopf mit einem
+   Doppelpfeil – editor.js dreht ihn so, dass der Pfeil quer zur Hecke zeigt.
+   Der Rand ist dunkler, wie beim Griff für die Größe eines Baums. */
+.ed-breite {
+  z-index: 4;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-strong);
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5'/%3E%3C/svg%3E")
+    center / 18px no-repeat;
+  box-shadow: var(--shadow-lift);
+  cursor: grab;
+}
+
 /* Die kleinen Griffe sind für den Finger knapp: Ein unsichtbarer Rand um sie
    herum zählt beim Antippen mit. So trifft man den kleinen Punkt (12 px) auf
-   36 px, den Dreh-Griff (30 px) auf 46 px. (Gemessen wird der Rand ab der
-   Innenkante des Rahmens.) */
+   36 px, den Dreh-Griff und den für die Heckenbreite (30 px) auf 46 px.
+   (Gemessen wird der Rand ab der Innenkante des Rahmens.) */
 .ed-zwischen::before,
-.ed-dreh::before {
+.ed-dreh::before,
+.ed-breite::before {
   content: "";
   position: absolute;
   inset: -10px;
