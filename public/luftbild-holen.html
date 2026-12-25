@@ -10,9 +10,10 @@
   holen“ und „Datei sichern“ und hängt die Datei im Chat an. Die Seite holt
   Luftbilder (Farbe, Infrarot), Flugdatum, Höhen und Kataster ÖFFENTLICHER
   Orte (Coesfelder Probe-Block, Münster-Roxel) mit genau den Anfragen der
-  App – freiwillig auch den eigenen Garten aus „Meine Gärten“, in eine
-  getrennte Datei ohne Namen, Adresse und Kennzeichen. Sie lädt nichts
-  hoch und fragt nur bei www.wms.nrw.de und www.wfs.nrw.de an.
+  App – freiwillig auch den eigenen Garten (aus „Meine Gärten“ oder aus
+  der Datei von „Als Datei sichern“), in eine getrennte Datei ohne Namen,
+  Adresse und Kennzeichen. Sie speichert nichts, lädt nichts hoch und
+  fragt nur bei www.wms.nrw.de und www.wfs.nrw.de an.
 
   Vorübergehend: Nach der Abstimmung wird diese Datei wieder entfernt. Am
   Gartenplaner selbst ändert sie nichts (sie ist eine eigene Datei in
@@ -118,9 +119,30 @@
      an der Oberkante. */
   #status, #ergebnis { scroll-margin-top: 12px; }
 
+  /* Ein Knopf, der wie ein Verweis aussieht (Garten aus Datei wählen, wenn
+     schon Gärten da sind) */
+  button.verweis {
+    width: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 15px;
+    text-decoration: underline;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  button.verweis:disabled { opacity: 0.5; pointer-events: none; }
+
   /* Häkchen und Auswahl */
   .haekchen { display: flex; gap: 12px; align-items: center; font-weight: 650; min-height: 44px; margin-bottom: 6px; }
   .haekchen input, .wahl input { width: 26px; height: 26px; margin: 0; flex: none; accent-color: var(--accent); }
+  /* Gesperrt (noch kein Garten da, oder nach „Bilder holen“): die Schrift
+     grau. Ein Tipp darauf geht an die Zeile (nicht ans gesperrte Häkchen,
+     das ihn sonst still schluckte) – dann leuchtet der Kasten auf, der sagt,
+     warum. */
+  .haekchen.gesperrt span { color: var(--leise); }
+  .haekchen input:disabled { pointer-events: none; }
   .wahl { display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 4px 0; }
   .wahl span { overflow-wrap: anywhere; }
   .hinweis {
@@ -130,6 +152,23 @@
     font-size: 15px;
     margin: 0 0 12px;
   }
+  /* Der Kasten, wenn kein Garten zu finden ist: gut lesbar (größere,
+     dunkle Schrift) und mit zartem grünem Rand – er erklärt, warum das
+     Häkchen gesperrt ist und wie der Garten dazukommt. */
+  .hinweis.wichtig { font-size: 16px; padding: 12px 14px; box-shadow: inset 0 0 0 1.5px #bbf7d0; }
+  .hinweis.wichtig p { margin: 0 0 8px; }
+  .hinweis.wichtig p:last-child { margin-bottom: 0; }
+  @keyframes aufleuchten {
+    0%, 100% { box-shadow: inset 0 0 0 1.5px #bbf7d0; }
+    40% { box-shadow: inset 0 0 0 3px var(--accent); }
+  }
+  /* (Ebenso der Satz, warum das Häkchen nach „Bilder holen“ gesperrt ist.) */
+  .hinweis.aufmerksam { animation: aufleuchten 0.6s ease-in-out 2; }
+  @media (prefers-reduced-motion: reduce) {
+    .hinweis.aufmerksam { animation: none; box-shadow: inset 0 0 0 3px var(--accent); }
+  }
+  /* Der Satz zum Weg über die Datei, wenn schon Gärten da sind */
+  #datei-satz { margin: 4px 0 0; }
 
   /* Fortschritt */
   .zahl { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
@@ -171,11 +210,29 @@
 
   <div id="bereit" hidden>
     <section class="karte" id="garten-bereich">
-      <label class="haekchen"><input type="checkbox" id="mit-garten"> <span>Auch meinen Garten holen</span></label>
+      <label class="haekchen" id="haekchen-zeile"><input type="checkbox" id="mit-garten"> <span>Auch meinen Garten holen</span></label>
+      <!-- Nur, wenn hier (noch) kein Garten zu finden ist: warum, und die
+           zwei Wege, wie er dazukommt – gleich unter dem gesperrten
+           Häkchen, damit man es sofort sieht. Den Knopf zum zweiten Weg
+           (#datei-bereich) rückt die Seite dann direkt unter den Kasten
+           (siehe zeigeGartenWege). -->
+      <div class="hinweis wichtig" id="garten-leer" hidden>
+        <p><strong>In diesem Fenster ist kein Garten aus „Meine Gärten“ zu finden.</strong> Deine Gärten sind nicht weg: Safari und die Ansicht aus dem Claude-Chat haben je einen eigenen Speicher (ebenso ein privater Tab).</p>
+        <p><strong>Öffne diese Seite darum auf demselben Weg wie den Gartenplaner:</strong> Öffnest du ihn über den Link im Claude-Chat, dann auch diese Seite über ihren Link im Chat – ohne zu Safari zu wechseln. Benutzt du ihn in Safari, dann diese Seite in Safari.</p>
+        <p><strong>Oder nimm die Datei deines Gartens</strong> – das geht überall: Im Gartenplaner unter „Meine Gärten“ bei deinem Garten „Als Datei sichern“ tippen, dann hier die Datei wählen.</p>
+      </div>
       <p class="klein">Freiwillig – bitte vor „Bilder holen“ entscheiden. Dann gibt es eine zweite, getrennte Datei: mit den Luftbildern rund um dein Grundstück, seinem Umriss und den eingezeichneten Objekten (nur Typ und Form). Nicht darin: der Name des Gartens, die Adresse, die Flurstücksnummern und die Namen der Objekte.</p>
-      <p class="klein" id="garten-leer" hidden>In diesem Browserfenster ist kein Garten aus „Meine Gärten“ zu finden. Deine Gärten sind dadurch nicht weg – sie liegen nur dort, wo du den Gartenplaner benutzt (Safari, ein privater Tab, eine Ansicht aus einer App heraus und ein Symbol auf dem Home-Bildschirm haben je einen eigenen Speicher). Wenn du den Garten mitschicken möchtest und den Gartenplaner in Safari benutzt: diese Seite bitte direkt in Safari öffnen – nicht aus der Claude-App heraus und nicht in einem privaten Tab. Sonst werden nur die öffentlichen Orte geholt.</p>
       <div id="garten-auswahl" hidden></div>
       <p class="hinweis" id="garten-hinweis" hidden></p>
+      <!-- Der Weg, der überall geht: die Datei von „Als Datei sichern“. Sie
+           wird nur gelesen (nichts wird gespeichert). Sind Gärten da, steht
+           er hier unter der Auswahl – als schlichter Verweis. -->
+      <div id="datei-bereich">
+        <p class="klein" id="datei-satz" hidden>Ein anderer Garten? Im Gartenplaner unter „Meine Gärten“ bei deinem Garten „Als Datei sichern“ tippen, dann hier die Datei wählen.</p>
+        <button type="button" class="knopf zweit" id="datei-waehlen">Garten aus Datei wählen</button>
+        <input type="file" id="garten-datei" accept=".json,application/json" hidden>
+        <p class="hinweis" id="datei-meldung" aria-live="polite" hidden></p>
+      </div>
       <p class="hinweis" id="garten-gesperrt" hidden></p>
     </section>
 
@@ -204,9 +261,13 @@
     <ol class="danach">
       <li>„Datei sichern“ tippen und im Menü „In Dateien sichern“ wählen.</li>
       <li id="danach-garten" hidden>„Datei mit meinem Garten sichern“ tippen und ebenso „In Dateien sichern“ wählen – das ist eine zweite, eigene Datei.</li>
-      <li>Erst dann in die Claude-App wechseln: im Chat auf ＋ tippen, „Dateien“ wählen, <span id="danach-welche">die Datei</span> anhängen und senden.</li>
+      <!-- Zurück in den Chat auf beiden Wegen, so wie der Kasten
+           #garten-leer rät (Seite aus dem Chat heraus geöffnet: „Fertig“
+           schließt die Ansicht; in Safari: in die Claude-App wechseln).
+           Derselbe Satz steht in der Seitenlogik (ZURUECK_IN_DEN_CHAT). -->
+      <li>Erst dann zurück in den Chat: Hast du diese Seite über ihren Link im Claude-Chat geöffnet, oben links auf „Fertig“ (oder ✕) tippen – sonst in die Claude-App wechseln. Dann im Chat auf ＋ tippen, „Dateien“ wählen, <span id="danach-welche">die Datei</span> anhängen und senden.</li>
     </ol>
-    <p class="klein">Bitte erst sichern, dann wechseln: Diese Seite merkt sich nichts – lädt Safari sie neu, beginnt alles von vorn.</p>
+    <p class="klein">Bitte erst sichern, dann zurück in den Chat: Diese Seite merkt sich nichts – wird sie neu geladen oder geschlossen, beginnt alles von vorn.</p>
   </section>
 
   <section class="karte" id="fortschritt" hidden>
@@ -233,8 +294,8 @@ window.HOL_SEITE_STAND = {
   "src/zauberstab.js": "73aa8c65ddcb35eb56dd614a61372a0a01811bc4efb45236c713ed8f2d6e7460"
  },
  "bausteineSha256": "3a8dad18816c1bab2cb796fe08502b98aec9ecbd629e95adcb88945904cd3983",
- "seitenlogikSha256": "c7255b21f41e39ec67932e97def7aab9c255f93860cd64867856b79f5f3ad689",
- "erzeugt": "2026-12-24T19:11:20.424Z",
+ "seitenlogikSha256": "afd006871099b2d69e6423ba9b3e7c3ba2fdc13401d4981bebdb978283c74060",
+ "erzeugt": "2026-12-24T21:58:42.951Z",
  "esbuild": "0.21.5"
 };
 </script>
@@ -14555,12 +14616,15 @@ var Bausteine = (() => {
 //     keine fremden Schriften oder Skripte.
 //   - Der eigene Garten (freiwillig, Häkchen) wird aus „Meine Gärten“ nur
 //     GELESEN (localStorage, Schlüssel gruenriss:garten:…) – nie
-//     geschrieben. Er kommt in eine EIGENE Datei, nie in die Datei der
-//     öffentlichen Orte. Darin nur: Bilder, Flugdatum, Höhen, die Gebäude
-//     des Katasters im Rahmen (ausgewertet, ohne Kennungen), der Umriss des
-//     Grundstücks (UTM) und die eingezeichneten Objekte (Typ, Art, Form,
-//     rest, herkunft.quelle) – ohne Gartenname, Lagebezeichnung,
-//     Flurstückskennzeichen, Kennungen und Namen der Objekte.
+//     geschrieben. Oder er kommt aus einer Datei, die die Nutzerin selbst
+//     wählt (die von „Als Datei sichern“ im Gartenplaner): Auch sie wird
+//     nur gelesen und nirgends abgelegt. Er kommt in eine EIGENE Datei, nie
+//     in die Datei der öffentlichen Orte. Darin nur: Bilder, Flugdatum,
+//     Höhen, die Gebäude des Katasters im Rahmen (ausgewertet, ohne
+//     Kennungen), der Umriss des Grundstücks (UTM) und die eingezeichneten
+//     Objekte (Typ, Art, Form, rest, herkunft.quelle) – ohne Gartenname,
+//     Lagebezeichnung, Gemarkung, Flurstückskennzeichen, Kennungen, Namen
+//     der Objekte und Vorschläge (siehe gartenAus und objektFuerDatei).
 //
 // Die Bausteine der App stehen im Skript davor (window.Bausteine, mit
 // esbuild gebündelt aus src/ des Zweigs claude/wip-schritt4). Diese Datei
@@ -15951,13 +16015,23 @@ var Bausteine = (() => {
     if (Array.isArray(x)) return x.map(nurZahlen).filter((y) => y !== null);
     return typeof x === "number" && Number.isFinite(x) ? x : null;
   }
-  const kurzesWort = (t) => (typeof t === "string" && /^[a-z0-9-]{1,30}$/.test(t) ? t : "unbekannt");
+  // Die Typen und Arten der Objekte in der App (src/typen.js und
+  // src/gaerten.js, Stand Fahrplan-Schritt 2). Jedes andere Wort kommt als
+  // „unbekannt“ in die Datei – so kann über Typ oder Art nie ein Text aus dem
+  // Plan mitkommen, auch nicht aus einer von Hand geänderten Datei. (Vorher
+  // ließ die Seite jedes kurze Wort aus Kleinbuchstaben, Ziffern und „-“
+  // durch; ein Name hat zwar Großbuchstaben, Umlaute oder Leerzeichen –
+  // aber „mozartstrasse-3“ wäre durchgekommen.)
+  const BEKANNTE_TYPEN = ["haus", "gartenhaus", "gewaechshaus", "carport", "garage", "ueberdachung", "stellplatz", "terrasse", "weg", "pool", "beet", "rasen", "baum", "nachbarbaum", "hecke", "zaun"];
+  const BEKANNTE_ARTEN = ["flaeche", "kreis", "linie", "punkt"];
+  const ausListe = (wort, liste) => (liste.indexOf(wort) >= 0 ? wort : "unbekannt");
 
   // Ein Objekt des Plans für die Garten-Datei: Typ, Art, Form, rest,
-  // herkunft.quelle – sonst nichts (kein Name, keine Kennung, keine Höhe).
+  // herkunft.quelle – sonst nichts (kein Name, keine Kennung, keine Höhe,
+  // keine Breite, nichts sonst aus der Herkunft).
   function objektFuerDatei(x) {
     if (!x || typeof x !== "object") return null;
-    const aus = { typ: kurzesWort(x.typ), art: kurzesWort(x.art) };
+    const aus = { typ: ausListe(x.typ, BEKANNTE_TYPEN), art: ausListe(x.art, BEKANNTE_ARTEN) };
     if (x.art === "flaeche") {
       if (Array.isArray(x.multi)) aus.multi = nurZahlen(x.multi);
       else if (Array.isArray(x.coords)) aus.coords = nurZahlen(x.coords);
@@ -15982,7 +16056,7 @@ var Bausteine = (() => {
   // Alle Dateien und der Bericht für eine Gruppe von Orten.
   //   art      "oeffentlich" oder "garten"
   //   orte     die Orte dieser Datei
-  //   garten   (nur „garten“) { umriss, objekte, formatVersion }
+  //   garten   (nur „garten“) { umriss, objekte, formatVersion, woher }
   async function baueInhalt(art, orte, garten) {
     const schluessel = orte.map((o) => o.schluessel);
     if (art === "oeffentlich") schluessel.push(AUSKUNFT.schluessel);
@@ -16072,7 +16146,10 @@ var Bausteine = (() => {
       zeile(`Vollständig: nein – es fehlen ${b.fehlt.length} Teile:`);
       for (const f of b.fehlt.slice(0, 8)) zeile(`   ${f.ort}, ${f.was}: ${f.text}`);
     }
-    if (b.art === "mein-garten") zeile("Darin nur: Bilder, Flugdatum, Höhen, Gebäude im Rahmen, Umriss (UTM) und Objekte (Typ, Art, Form) – ohne Namen und Adresse.");
+    if (b.art === "mein-garten") {
+      zeile("Darin nur: Bilder, Flugdatum, Höhen, Gebäude im Rahmen, Umriss (UTM) und Objekte (Typ, Art, Form) – ohne Namen und Adresse.");
+      if (b.garten) zeile(`Der Garten kam ${b.garten.woher === "datei" ? "aus einer Datei („Als Datei sichern“)" : "aus „Meine Gärten“ in diesem Browser"}.`);
+    }
     for (const o of b.orte) {
       leer();
       fett(o.titel, 11);
@@ -16300,10 +16377,39 @@ var Bausteine = (() => {
   // -----------------------------------------------------------------------
   // 10. Der eigene Garten (nur lesen!)
   // -----------------------------------------------------------------------
+  // Ein Garten aus gelesenen Daten – aus „Meine Gärten“ oder aus der Datei
+  // von „Als Datei sichern“ (beide haben dieselbe Form, siehe src/gaerten.js,
+  // Versionen 2 bis 5). Die Seite nimmt daraus GENAU das, was sie braucht;
+  // alles andere bleibt ungelesen – die Kennung des Gartens, die Angaben zu
+  // den Flurstücken (Kennzeichen, Gemarkung und Flur, Lagebezeichnung,
+  // amtliche Fläche), die Vorschläge …
+  //   anzeige        der Name – NUR für die Auswahl auf dem Bildschirm; in
+  //                  keine Datei kommt er
+  //   geaendert      zum Sortieren der Auswahl (kommt in keine Datei)
+  //   formatVersion  die Nummer des Formats (eine ganze Zahl) – für den
+  //                  Bericht
+  //   ringe          die Umrisse der Flurstücke in UTM – nur Zahlen
+  //   objekte        die Objekte, so wie sie dastehen; in die Garten-Datei
+  //                  kommt davon nur, was objektFuerDatei durchlässt (Typ,
+  //                  Art, Form, rest, herkunft.quelle)
+  //   woher          "speicher" oder "datei"
+  // Rückgabe: null, wenn es keine Garten-Daten von Grünriss sind.
+  function gartenAus(daten, woher) {
+    if (!daten || typeof daten !== "object" || Array.isArray(daten) || daten.format !== "gruenriss-garten") return null;
+    const ringe = (Array.isArray(daten.flurstuecke) ? daten.flurstuecke : []).map((f) => f && f.ring25832).filter(istRing25832).map((r) => r.map((p) => [p[0], p[1]]));
+    return {
+      anzeige: typeof daten.name === "string" && daten.name.trim() ? daten.name.trim().slice(0, 80) : "Mein Garten",
+      geaendert: typeof daten.geaendert === "number" ? daten.geaendert : 0,
+      formatVersion: Number.isInteger(daten.version) && daten.version > 0 && daten.version < 1000 ? daten.version : null,
+      ringe,
+      objekte: Array.isArray(daten.objekte) ? daten.objekte : [],
+      woher,
+    };
+  }
+
   // Liest die Gärten aus „Meine Gärten“ (localStorage, Schlüssel
-  // gruenriss:garten:…, Aufbau siehe src/gaerten.js, Versionen 4 und 5).
-  // Nur getItem – die Seite schreibt nie in den Speicher. Der Name dient
-  // nur der Auswahl auf dem Bildschirm; in keine Datei kommt er.
+  // gruenriss:garten:…). Nur getItem – die Seite schreibt nie in den
+  // Speicher.
   function leseGaerten() {
     const liste = [];
     let schluessel = [];
@@ -16322,18 +16428,40 @@ var Bausteine = (() => {
       } catch (e) {
         continue;
       }
-      if (!daten || typeof daten !== "object" || daten.format !== "gruenriss-garten") continue;
-      const ringe = (Array.isArray(daten.flurstuecke) ? daten.flurstuecke : []).map((f) => f && f.ring25832).filter(istRing25832).map((r) => r.map((p) => [p[0], p[1]]));
-      liste.push({
-        anzeige: typeof daten.name === "string" && daten.name.trim() ? daten.name.trim().slice(0, 80) : "Mein Garten",
-        geaendert: typeof daten.geaendert === "number" ? daten.geaendert : 0,
-        formatVersion: typeof daten.version === "number" ? daten.version : null,
-        ringe,
-        objekte: Array.isArray(daten.objekte) ? daten.objekte : [],
-      });
+      const g = gartenAus(daten, "speicher");
+      if (g) liste.push(g);
     }
     liste.sort((a, b) => b.geaendert - a.geaendert);
     return liste;
+  }
+
+  // Der Garten aus einer Datei, die die Nutzerin gewählt hat (die von „Als
+  // Datei sichern“ im Gartenplaner). Rückgabe: { garten } – oder { fehler }
+  // mit einem Satz, den die Seite so zeigen kann. Die Datei wird nur
+  // gelesen: Die Seite legt sie nirgends ab, auch nicht im Speicher.
+  const DATEI_HOECHSTENS = 10000000; // 10 MB – eine Garten-Datei hat meist nur einige KB
+  const DATEI_NEHMEN = "Bitte die Datei nehmen, die „Als Datei sichern“ im Gartenplaner erzeugt (sie heißt „gruenriss-…“ und endet auf „.json“).";
+  async function leseGartenDatei(datei) {
+    if (datei.size > DATEI_HOECHSTENS) return { fehler: "Diese Datei ist zu groß für eine Garten-Datei. " + DATEI_NEHMEN };
+    let text;
+    try {
+      // (So liest auch der Gartenplaner seine Dateien – siehe main.js.)
+      text = await new Response(datei).text();
+    } catch (fehler) {
+      return { fehler: "Die Datei ließ sich nicht öffnen. Bitte noch einmal wählen." };
+    }
+    let daten;
+    try {
+      daten = JSON.parse(text);
+    } catch (fehler) {
+      return { fehler: "Diese Datei lässt sich nicht lesen – sie ist keine Garten-Datei von Grünriss. " + DATEI_NEHMEN };
+    }
+    const garten = gartenAus(daten, "datei");
+    if (!garten) return { fehler: "Das ist keine Garten-Datei von Grünriss. " + DATEI_NEHMEN };
+    if (!garten.ringe.length) {
+      return { fehler: "In dieser Garten-Datei fehlt der Umriss des Grundstücks. Bitte den Garten einmal im Gartenplaner öffnen (dabei holt er den Umriss vom Kataster), dann noch einmal „Als Datei sichern“ tippen und die neue Datei hier wählen." };
+    }
+    return { garten };
   }
 
   // -----------------------------------------------------------------------
@@ -16342,7 +16470,10 @@ var Bausteine = (() => {
   let orte = [];
   let gartenOrt = null;
   let gartenDaten = null;
-  let gaerten = [];
+  let gaerten = []; // aus „Meine Gärten“ – und höchstens einer aus einer Datei (vorn)
+  // Ab dem ersten „Bilder holen“ gilt die Wahl des Gartens (siehe
+  // sperreGartenWahl) – dann kommt auch aus einer Datei keiner mehr dazu.
+  let wahlGesperrt = false;
   let laeuft = false;
   let dateienOeffentlich = null, dateienGarten = null;
   // Warum trotz Häkchen kein Garten dabei ist ("" = er ist dabei, oder das
@@ -16563,13 +16694,23 @@ var Bausteine = (() => {
   // Garten als Ort angelegt). Danach sind Häkchen und Auswahl gesperrt – mit
   // einem Satz, warum und wie es anders ginge.
   function sperreGartenWahl() {
-    $("mit-garten").disabled = true;
+    wahlGesperrt = true;
+    setzeHaekchenFrei(false);
     for (const r of document.querySelectorAll("#garten-auswahl input")) r.disabled = true;
-    if (!gaerten.length) return; // nichts zu wählen (dazu steht schon ein Satz da)
+    $("datei-waehlen").disabled = true;
+    // Eine Meldung zu einer unbrauchbaren Datei gilt jetzt nicht mehr (die
+    // Wahl ist vorbei; der Satz unten sagt, wie es noch ginge).
+    $("datei-meldung").hidden = true;
     const satz = $("garten-gesperrt");
+    // Lag kein Garten im Speicher, ist nach dem Neuladen auch der aus der
+    // Datei wieder weg (die Seite merkt sich nichts): dann die Datei neu
+    // wählen.
+    const ausSpeicher = gaerten.some((g) => g.woher === "speicher");
     if (gartenOrt) {
       $("garten-hinweis").hidden = true;
       satz.textContent = "Dein Garten ist dabei – unten gibt es dafür eine zweite, eigene Datei.";
+    } else if (!ausSpeicher && !$("mit-garten").checked) {
+      satz.textContent = "Garten nachträglich dazunehmen: die Seite neu laden (in der Adresszeile auf ↻ tippen), „Garten aus Datei wählen“ tippen und dann „Bilder holen“ – dann wird alles noch einmal geholt.";
     } else if (!$("mit-garten").checked) {
       satz.textContent = "Garten nachträglich dazunehmen: die Seite neu laden (in der Adresszeile auf ↻ tippen), das Häkchen setzen und „Bilder holen“ tippen – dann wird alles noch einmal geholt.";
     } else {
@@ -16656,13 +16797,21 @@ var Bausteine = (() => {
   }
 
   // Was nach dem Sichern einer Datei als Nächstes kommt: Erst BEIDE Dateien
-  // sichern, dann in die Claude-App wechseln – diese Seite merkt sich
-  // nichts, und lädt Safari sie nach dem Wechsel neu, ist alles weg.
+  // sichern, dann zurück in den Chat – diese Seite merkt sich nichts: Wird
+  // sie neu geladen oder geschlossen, ist alles weg.
+  // Zurück in den Chat geht es auf zwei Wegen, je nachdem, wie die Seite
+  // geöffnet wurde (der Kasten #garten-leer rät: auf demselben Weg wie den
+  // Gartenplaner): Kam sie über ihren Link im Claude-Chat, liegt sie in
+  // einer Ansicht IN der Claude-App – dann schließt „Fertig“ (oben links;
+  // je nach Version ein ✕) diese Ansicht, und der Chat ist wieder da. In
+  // Safari geöffnet, geht es mit einem Wechsel in die Claude-App zurück.
+  // Derselbe Satz steht in „So geht es weiter“ (Schritt 3 in der Vorlage).
+  const ZURUECK_IN_DEN_CHAT = "Hast du diese Seite über ihren Link im Claude-Chat geöffnet, oben links auf „Fertig“ (oder ✕) tippen – sonst in die Claude-App wechseln.";
   function naechsterSchritt(welche) {
     gesichert[welche] = true;
     if (dateienGarten && !gesichert.garten) return "Jetzt noch „Datei mit meinem Garten sichern“ tippen.";
     if (dateienGarten && !gesichert.oeffentlich) return "Jetzt noch „Datei sichern“ tippen.";
-    return `Jetzt in die Claude-App wechseln, im Chat auf ＋ tippen und ${dateienGarten ? "beide Dateien" : "die Datei"} anhängen.`;
+    return `Jetzt zurück in den Chat: ${ZURUECK_IN_DEN_CHAT} Dann im Chat auf ＋ tippen und ${dateienGarten ? "beide Dateien" : "die Datei"} anhängen.`;
   }
 
   function kannTeilen(datei) {
@@ -16711,12 +16860,134 @@ var Bausteine = (() => {
   }
 
   // --- Der eigene Garten: Häkchen und Auswahl -----------------------------
-  // (Findet die Seite in diesem Browser keinen Garten, steht der Satz dazu
-  // fest in der Seite: #garten-leer. Er sagt bewusst nicht „auf diesem
-  // Gerät“ – Safari hebt „Meine Gärten“ je Fenster-Art getrennt auf: Eine
-  // Ansicht aus einer App heraus, etwa nach dem Link in der Claude-App, und
-  // ein privater Tab sehen die Gärten aus Safari nicht.)
+  // Findet die Seite hier keinen Garten, steht fest in der Seite, warum und
+  // was hilft: #garten-leer. Der Kasten sagt bewusst nicht „auf diesem
+  // Gerät“ – „Meine Gärten“ liegt je Art, die Seite zu öffnen, in einem
+  // eigenen Speicher: Safari, die Ansicht aus der Claude-App (nach einem
+  // Tipp auf einen Link im Chat) und ein privater Tab sehen einander nicht.
+  // Darum die zwei Wege: diese Seite auf DEMSELBEN Weg öffnen wie den
+  // Gartenplaner – oder die Datei von „Als Datei sichern“ wählen (das geht
+  // überall).
   const OHNE_UMRISS = "Bitte den Garten einmal im Gartenplaner öffnen (dabei holt er den Umriss vom Kataster) und diese Seite danach neu laden.";
+
+  // Der Name eines Gartens in der Auswahl auf dem Bildschirm (nur dort).
+  const gartenName = (g) => (g.woher === "datei" ? `${g.anzeige} (aus der Datei)` : g.anzeige);
+
+  // Häkchen frei oder gesperrt – gesperrt auch mit grauer Schrift.
+  function setzeHaekchenFrei(frei) {
+    $("mit-garten").disabled = !frei;
+    $("haekchen-zeile").classList.toggle("gesperrt", !frei);
+  }
+
+  // Wie der Weg über die Datei dasteht. Ohne Garten erklärt der Kasten
+  // #garten-leer (gleich unter dem gesperrten Häkchen) beide Wege, und der
+  // große Knopf „Garten aus Datei wählen“ steht direkt darunter – vor dem
+  // Satz „Freiwillig …“. Sind Gärten da, ist die Datei nur ein Nebenweg:
+  // unter der Auswahl der kurze Satz #datei-satz und ein schlichter Verweis.
+  function zeigeGartenWege() {
+    const leer = gaerten.length === 0;
+    $("garten-leer").hidden = !leer;
+    $("datei-satz").hidden = leer;
+    $("datei-waehlen").className = leer ? "knopf zweit" : "verweis";
+    if (leer) $("garten-leer").after($("datei-bereich"));
+    else $("garten-gesperrt").before($("datei-bereich"));
+  }
+
+  // Ein Tipp auf das gesperrte Häkchen soll nicht ins Leere gehen: Der
+  // Kasten, der sagt, warum es gesperrt ist und was hilft, leuchtet kurz auf
+  // – und rückt ins Bild, falls er nicht ganz zu sehen ist. bisId: was
+  // dabei auch noch ins Bild soll – beim leeren Speicher der Knopf „Garten
+  // aus Datei wählen“ gleich unter dem Kasten (der Kasten endet mit „…
+  // dann hier die Datei wählen“; „hier“ ist dieser Knopf).
+  function weiseHin(id, bisId) {
+    const el = $(id);
+    if (!el || el.hidden) return;
+    el.classList.remove("aufmerksam");
+    void el.offsetWidth; // so beginnt das Aufleuchten auch beim zweiten Tipp neu
+    el.classList.add("aufmerksam");
+    // Danach wieder ruhig (sonst leuchtete er wieder auf, sobald er einmal
+    // aus- und wieder eingeblendet wird). Ohne Bewegung (Einstellung
+    // „Bewegung reduzieren“) bleibt der kräftige Rand einfach stehen.
+    el.addEventListener("animationend", () => el.classList.remove("aufmerksam"), { once: true });
+    zeigeBereich(el, bisId ? $(bisId) : null);
+  }
+
+  // Holt den Bereich vom oberen Rand von „oben“ bis zum unteren Rand von
+  // „unten“ ins Bild (12 Bildpunkte Abstand zum Fensterrand) – nur, wenn er
+  // nicht schon ganz zu sehen ist. Passt er nicht ganz ins Fenster (ein
+  // kleines iPhone mit eingeblendeten Leisten), geht der Anfang vor: Oben
+  // im Kasten steht, warum das Häkchen gesperrt ist – er rutscht nie oben
+  // aus dem Bild. (Vorher holte die Seite nur den Kasten ins Bild; am
+  // iPhone 13 in Safari lag der Knopf darunter dann knapp unter dem
+  // Fensterrand.)
+  function zeigeBereich(oben, unten) {
+    const RAND = 12;
+    if (!unten || unten.hidden || unten.offsetParent === null) unten = oben;
+    const o = oben.getBoundingClientRect();
+    const u = unten.getBoundingClientRect();
+    const fenster = window.innerHeight;
+    if (o.top >= 0 && u.bottom <= fenster) return; // schon ganz zu sehen
+    let um; // so viele Bildpunkte nach unten (negativ: nach oben)
+    if (u.bottom > fenster) {
+      // Das Ende liegt unter dem Fensterrand: so weit nach unten, dass es
+      // ganz zu sehen ist – aber höchstens so weit, dass der Anfang noch
+      // RAND Bildpunkte unter der Oberkante steht.
+      um = Math.min(u.bottom + RAND - fenster, o.top - RAND);
+    } else {
+      um = o.top - RAND; // der Anfang liegt über der Oberkante
+    }
+    if (!um) return;
+    // Ein festes Ziel (statt „um so viel weiter“): Ein zweiter Tipp, während
+    // die Seite noch gleitet, schießt so nicht übers Ziel hinaus.
+    const ziel = Math.max(0, window.pageYOffset + um);
+    const ruhig = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try {
+      window.scrollTo({ top: ziel, behavior: ruhig ? "auto" : "smooth" });
+    } catch (e) {
+      window.scrollTo(0, ziel);
+    }
+  }
+
+  // Ein Garten aus einer Datei kommt in die Auswahl: vorn und gewählt, das
+  // Häkchen frei und gesetzt. Ein Garten aus einer früher gewählten Datei
+  // fällt dabei weg (es gibt höchstens einen aus einer Datei).
+  function nimmGartenAusDatei(g) {
+    gaerten = [g].concat(gaerten.filter((x) => x.woher !== "datei"));
+    baueGartenAuswahl();
+    zeigeGartenWege();
+    setzeHaekchenFrei(true);
+    $("mit-garten").checked = true;
+    zeigeGartenAuswahl();
+  }
+
+  async function dateiGewaehlt() {
+    const feld = $("garten-datei");
+    const datei = feld.files && feld.files[0];
+    feld.value = ""; // dieselbe Datei soll sich noch einmal wählen lassen
+    if (!datei) return;
+    const meldung = $("datei-meldung");
+    const zeige = (text) => {
+      meldung.textContent = text;
+      meldung.hidden = !text;
+    };
+    if (wahlGesperrt) {
+      zeige("Die Bilder werden schon geholt – jetzt kommt kein Garten mehr dazu.");
+      return;
+    }
+    const { garten, fehler } = await leseGartenDatei(datei);
+    // (Kaum möglich, aber sicher ist sicher: „Bilder holen“, während die
+    // Datei noch gelesen wurde.)
+    if (wahlGesperrt) {
+      zeige("Die Bilder werden schon geholt – jetzt kommt kein Garten mehr dazu.");
+      return;
+    }
+    if (!garten) {
+      zeige(fehler);
+      return;
+    }
+    zeige("");
+    nimmGartenAusDatei(garten);
+  }
 
   function zeigeGartenAuswahl() {
     const an = $("mit-garten").checked;
@@ -16725,14 +16996,10 @@ var Bausteine = (() => {
     auswahl.hidden = true;
     hinweis.hidden = true;
     if (!an) return;
-    if (!gaerten.length) {
-      hinweis.textContent = $("garten-leer").textContent;
-      hinweis.hidden = false;
-      return;
-    }
+    if (!gaerten.length) return; // (dann ist das Häkchen gesperrt, #garten-leer sagt, warum)
     if (gaerten.length === 1) {
       const g = gaerten[0];
-      hinweis.textContent = g.ringe.length ? `Es wird dieser Garten geholt: „${g.anzeige}“.` : `Für „${g.anzeige}“ fehlt der Umriss des Grundstücks. ${OHNE_UMRISS}`;
+      hinweis.textContent = g.ringe.length ? `Es wird dieser Garten geholt: „${g.anzeige}“${g.woher === "datei" ? " (aus der Datei)" : ""}.` : `Für „${g.anzeige}“ fehlt der Umriss des Grundstücks. ${OHNE_UMRISS}`;
       hinweis.hidden = false;
       return;
     }
@@ -16751,9 +17018,10 @@ var Bausteine = (() => {
     frage.className = "klein";
     frage.textContent = "Welcher Garten?";
     auswahl.append(frage);
-    // Vorausgewählt ist der zuletzt geänderte Garten MIT Umriss – einer ohne
-    // Umriss lässt sich nicht holen und ist gesperrt (vorher war stets der
-    // erste gewählt, auch wenn er gesperrt war: Dann kam still kein Garten).
+    // Vorausgewählt ist der erste Garten MIT Umriss – der aus einer Datei
+    // (er steht vorn), sonst der zuletzt geänderte. Einer ohne Umriss lässt
+    // sich nicht holen und ist gesperrt (vorher war stets der erste gewählt,
+    // auch wenn er gesperrt war: Dann kam still kein Garten).
     const erster = gaerten.findIndex((g) => g.ringe.length);
     gaerten.forEach((g, i) => {
       const label = document.createElement("label");
@@ -16765,7 +17033,7 @@ var Bausteine = (() => {
       if (i === erster) r.checked = true;
       if (!g.ringe.length) r.disabled = true;
       const t = document.createElement("span");
-      t.textContent = g.ringe.length ? g.anzeige : `${g.anzeige} (ohne Umriss – erst im Gartenplaner öffnen)`;
+      t.textContent = g.ringe.length ? gartenName(g) : `${gartenName(g)} (ohne Umriss – erst im Gartenplaner öffnen)`;
       label.append(r, t);
       auswahl.append(label);
     });
@@ -16820,11 +17088,37 @@ var Bausteine = (() => {
     orte = OEFFENTLICHE_ORTE.map((v) => neuerOrt(v, "oeffentlich"));
     gaerten = leseGaerten();
     baueGartenAuswahl();
-    if (!gaerten.length) {
-      $("garten-leer").hidden = false;
-      $("mit-garten").disabled = true;
-    }
+    // Ohne Garten bleibt das Häkchen gesperrt, bis eine Datei gewählt ist;
+    // der Kasten #garten-leer sagt, warum und was hilft.
+    zeigeGartenWege();
+    setzeHaekchenFrei(gaerten.length > 0);
+    // Immer aus beginnen: Ein Browser, der Formulare beim Neuladen
+    // wiederherstellt, ließe es sonst angehakt – ohne Auswahl und Hinweis
+    // (und ohne Garten, wenn er aus einer Datei kam: Die Seite merkt sich nichts).
+    $("mit-garten").checked = false;
     $("mit-garten").addEventListener("change", zeigeGartenAuswahl);
+    // Ein Tipp auf das gesperrte Häkchen (oder seine Zeile): Der Kasten, der
+    // erklärt, warum es gesperrt ist, leuchtet auf. Beim leeren Speicher
+    // kommt der Knopf „Garten aus Datei wählen“ mit ins Bild.
+    $("haekchen-zeile").addEventListener("click", () => {
+      if (!$("mit-garten").disabled) return;
+      if (wahlGesperrt) weiseHin("garten-gesperrt");
+      else weiseHin("garten-leer", "datei-waehlen");
+    });
+    // Der Weg über die Datei (wie „Garten aus Datei laden“ im Gartenplaner:
+    // ein Knopf, der das unsichtbare Dateifeld öffnet).
+    $("datei-waehlen").addEventListener("click", () => {
+      if (wahlGesperrt) return;
+      $("garten-datei").click();
+    });
+    $("garten-datei").addEventListener("change", () => {
+      dateiGewaehlt().catch((fehler) => {
+        const m = $("datei-meldung");
+        m.textContent = "Die Datei ließ sich nicht lesen (" + fehlerText(fehler) + "). Bitte noch einmal wählen.";
+        m.hidden = false;
+        console.error(fehler);
+      });
+    });
     $("holen").addEventListener("click", () => {
       if (laeuft) return;
       // Wach halten: im Tipp anfragen (Safari will dafür eine Geste).
@@ -16836,8 +17130,11 @@ var Bausteine = (() => {
         gartenOrt = gartenAlsOrt(wahl.garten);
         if (gartenOrt) {
           const g = wahl.garten;
+          // Genau das kommt aus dem Garten in die Garten-Datei – sonst nichts
+          // (kein Name, keine Lagebezeichnung, keine Kennzeichen …).
           gartenDaten = {
             formatVersion: g.formatVersion,
+            woher: g.woher, // "speicher" (Meine Gärten) oder "datei" (Als Datei sichern)
             umriss: g.ringe.map(nurZahlen),
             objekte: g.objekte.map(objektFuerDatei).filter(Boolean),
           };
