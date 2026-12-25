@@ -136,9 +136,9 @@ await teil("Teil 1 (Angebot)", async () => {
   // (Seit der Prüfung dazu: ortVon, LADUNG_MAX und OFFEN_MAX wie in Teil A –
   // die Prüfung aus Schritt 2 braucht sie –, gebaeudeAusPlan und
   // zauberstabHinweis; seit C12 bekanntAusPlan.)
-  const funktionen = [...wieTeilA, "ausFlaechen", "neuerZustand", "vorpruefeTipp", "maskeDarueber", "zauberstabObjekte", "tippText", "hinweisNachSuche", "standKurz", "ortVon", "gebaeudeAusPlan", "zauberstabHinweis", "bekanntAusPlan"];
+  const funktionen = [...wieTeilA, "ausFlaechen", "neuerZustand", "vorpruefeTipp", "maskeDarueber", "zauberstabObjekte", "tippText", "hinweisNachSuche", "standKurz", "ortVon", "gebaeudeAusPlan", "zauberstabHinweis", "bekanntAusPlan", "schonEingezeichnet"];
   const werte = [...werteWieTeilA, "STANDARD", "TEIL_NAME", "TYPEN_B", "FAMILIE", "MERKMALE_B", "LADUNG_MAX", "OFFEN_MAX"];
-  pruefe("… und dazu genau diese (Bauplan 2.5): ausFlaechen, neuerZustand, vorpruefeTipp, maskeDarueber, zauberstabObjekte, tippText, hinweisNachSuche, standKurz, gebaeudeAusPlan, zauberstabHinweis, bekanntAusPlan (C12) – und wie in Teil A ortVon, LADUNG_MAX, OFFEN_MAX", funktionen.every((n) => typeof FV[n] === "function") && gleich(Object.keys(FV).sort(), [...funktionen, ...werte].sort()), Object.keys(FV).sort().join(", "));
+  pruefe("… und dazu genau diese (Bauplan 2.5): ausFlaechen, neuerZustand, vorpruefeTipp, maskeDarueber, zauberstabObjekte, tippText, hinweisNachSuche, standKurz, gebaeudeAusPlan, zauberstabHinweis, bekanntAusPlan (C12), schonEingezeichnet (Abnahme) – und wie in Teil A ortVon, LADUNG_MAX, OFFEN_MAX", funktionen.every((n) => typeof FV[n] === "function") && gleich(Object.keys(FV).sort(), [...funktionen, ...werte].sort()), Object.keys(FV).sort().join(", "));
   const S = FV.STANDARD;
   pruefe("STANDARD – die Entscheidungen der Nutzerin: F1 alleUebernehmenRasen true, F2 befestigtVorschlagen true, F4 teilBSommerbild false", S.alleUebernehmenRasen === true && S.befestigtVorschlagen === true && S.teilBSommerbild === false);
   pruefe("… sicherAbRasen 0,6 (wie SICHER_AB in Teil A), höchstens 60 je Garten, Ladung 10 (wie Teil A), bedeckt ab 0,5, einzeln höchstens 0,55 (Festlegung F); eingefroren", S.sicherAbRasen === 0.6 && S.sicherAbRasen === V.SICHER_AB && S.offenMax === 60 && S.ladungMax === 10 && S.ladungMax === V.LADUNG_MAX && S.bedecktMax === 0.5 && S.einzelnHoechstens === 0.55 && Object.isFrozen(S));
@@ -433,6 +433,14 @@ await teil("Teil 5 (alsObjekt, zauberstabObjekte)", async () => {
   pruefe("… pruefeObjekte nimmt beide an", zg.verworfen === 0 && zg.objekte.length === 2);
   pruefe("… ohne gültiges Flugdatum ohne Stand (null, „2025-13-01“, „gestern“) – nie das Datum der Höhen", [null, undefined, "2025-13-01", "gestern"].every((d) => FV.zauberstabObjekte(form, "rasen", d).every((o) => gleich(o.herkunft, { quelle: "luftbild" }))));
   pruefe("… für jeden Flächen-Typ (auch Beet, Haus, Gartenhaus); für Baum, Hecke oder Zaun ein Fehler im Programm (der Zauberstab umfährt nur Flächen)", ["beet", "haus", "gartenhaus", "rasen", "pool"].every((t) => FV.zauberstabObjekte(form, t, STAND).length === 2) && ["baum", "hecke", "zaun", "quatsch"].every((t) => wirft(() => FV.zauberstabObjekte(form, t, STAND))));
+  // Schon eingezeichnet? (Fund F9 der Abnahme: Derselbe Tipp mit dem
+  // Zauberstab legte denselben Stellplatz ein zweites Mal an.)
+  const neuStueck = kandidat("stellplatz", 0, 0, 10, 10).objekt;
+  const da = (...plan) => FV.schonEingezeichnet(neuStueck, plan);
+  pruefe("schonEingezeichnet: dieselbe Fläche desselben Typs, eine größere oder mehrere zusammen (über 90 %) – ja", da(planFlaeche("stellplatz", 0, 0, 10, 10)) && da(planFlaeche("stellplatz", -5, -5, 30, 30)) && da(planFlaeche("stellplatz", 0, 0, 10, 9.2)) && da(planFlaeche("stellplatz", 0, 0, 5, 10), planFlaeche("stellplatz", 5, 0, 10, 10)));
+  pruefe("… nur zu 88 % bedeckt, daneben oder im leeren Plan – nein", !da(planFlaeche("stellplatz", 0, 0, 10, 8.8)) && !da(planFlaeche("stellplatz", 10, 0, 20, 10)) && !da() && !FV.schonEingezeichnet(neuStueck, null));
+  const neuRasen = kandidat("rasen", 0, 0, 10, 10).objekt;
+  pruefe("… nur derselbe Typ zählt: ein Stellplatz unter einem Haus, ein Rasen unter einem Beet oder im Rest-Rasen gehen weiter", !da(planFlaeche("haus", 0, 0, 10, 10)) && !da(planFlaeche("weg", 0, 0, 10, 10)) && !FV.schonEingezeichnet(neuRasen, [planFlaeche("beet", 0, 0, 10, 10)]) && !FV.schonEingezeichnet(neuRasen, [restRasen(-5, -5, 20, 20)]) && FV.schonEingezeichnet(neuRasen, [planFlaeche("rasen", 0, 0, 10, 10)]));
   pruefe("… ohne Form keine Objekte", FV.zauberstabObjekte(null, "rasen", STAND).length === 0 && FV.zauberstabObjekte({ ringe: [] }, "rasen", STAND).length === 0);
 });
 
@@ -572,7 +580,7 @@ await teil("Teil 7 (Texte)", async () => {
   // nur ein Pool, hieß es vorher „Rasen nur einzeln“.)
   pruefe("… mit der Zahl der Rasen-Vorschläge: nur ein Pool → „… mit dem Zauberstab oder selbst einzeichnen.“, ein Rasen → „… Rasen nur einzeln.“; ohne die Angabe zählt die Zahl aller Vorschläge", FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug(WINTER), zahl: 1, rasen: 0 }) === H.kaumGruen(true, true) && FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug(WINTER), zahl: 3, rasen: 1 }) === H.kaumGruen(true, false) && FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug(WINTER), zahl: 1 }) === H.kaumGruen(true, false));
   pruefe("… kaum Grün im April oder Oktober: „Im Luftbild …“ (kein Winterbild); im März „Im Winterbild …“", FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug("2026-04-20"), zahl: 2 }) === H.kaumGruen(false) && FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug("2026-10-05"), zahl: 2 }) === H.kaumGruen(false) && FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug(WINTER), zahl: 2 }) === H.kaumGruen(true) && FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug(WINTER) }) === H.kaumGruen(true, true));
-  pruefe("… ohne Infrarot: „Das Infrarotbild passt nicht genau zum Farbbild – Rasen nur einzeln prüfen.“ · fehlt es ganz: „Das Infrarotbild ist gerade nicht abrufbar – …“", t(H.ohneInfrarot(false)) === "Das Infrarotbild passt nicht genau zum Farbbild – Rasen nur einzeln prüfen." && t(H.ohneInfrarot(true)) === "Das Infrarotbild ist gerade nicht abrufbar – Rasen nur einzeln prüfen.");
+  pruefe("… ohne Infrarot: „Das Infrarotbild passt nicht genau zum Farbbild – darum kommen Rasenflächen nur einzeln.“ · fehlt es ganz: „Das Infrarotbild ist gerade nicht abrufbar – …“", t(H.ohneInfrarot(false)) === "Das Infrarotbild passt nicht genau zum Farbbild – darum kommen Rasenflächen nur einzeln." && t(H.ohneInfrarot(true)) === "Das Infrarotbild ist gerade nicht abrufbar – darum kommen Rasenflächen nur einzeln.");
   pruefe("… „Das Luftbild ist gerade nicht abrufbar – Rasen und Wege später über „Automatisch ergänzen“.“ · „Ohne Höhenmodell sucht Grünriss keinen Rasen und keine Wege – später „Automatisch ergänzen“.“", t(H.nichtErreichbar) === "Das Luftbild ist gerade nicht abrufbar – Rasen und Wege später über „Automatisch ergänzen“." && t(H.ohneHoehen) === "Ohne Höhenmodell sucht Grünriss keinen Rasen und keine Wege – später „Automatisch ergänzen“.");
   // (Prüfung: Vorher nannte der Hinweis den Ausschnitt samt Rand in m² –
   // die Nutzerin kennt aber nur ihr Grundstück.)
@@ -583,6 +591,7 @@ await teil("Teil 7 (Texte)", async () => {
   const geht = (seite, dx = 0) => { try { A.rahmenFuerBild([{ ring25832: [[400000 + dx, 5750000], [400000 + dx + seite, 5750000], [400000 + dx + seite, 5750000 + seite], [400000 + dx, 5750000 + seite], [400000 + dx, 5750000]] }]); return true; } catch (e) { if (e.grund === "zu-gross") return false; throw e; } };
   pruefe("… ehrlich: 64 m × 64 m (Ausschnitt samt Rand 94 m × 94 m = 8.836 m²) geht in jeder Lage, 65 m × 65 m (9.025 m²) nicht", [0, 0.01, 0.07, 0.14].every((dx) => geht(64, dx)) && !geht(65) && 94 * 94 <= 9000 && 95 * 95 > 9000);
   pruefe("Zauberstab: „Tippe in die Fläche – der Zauberstab fährt ihren Rand nach.“ · „Luftbild für den Zauberstab wird geladen …“", t(H.zStart) === "Tippe in die Fläche – der Zauberstab fährt ihren Rand nach." && t(H.zLaedt) === "Luftbild für den Zauberstab wird geladen …");
+  pruefe("… nach „Übernehmen“: „Übernommen. Tippe in die nächste Fläche – oder „Fertig“.“ · schon im Plan: „Diese Fläche ist schon eingezeichnet.“ (Abnahme, F9)", t(H.zWeiter) === "Übernommen. Tippe in die nächste Fläche – oder „Fertig“." && t(H.zSchonDa) === "Diese Fläche ist schon eingezeichnet." && [H.zWeiter, H.zSchonDa].every((x) => FV.LAENGSTE_TEXTE.zauberstab.includes(x)));
   // zauberstabHinweis: EIN Satz mit fester Vorrangregel (Prüfung: vorher je
   // Fall ein Text, zusammen bis zu fünf Zeilen).
   const ring = (b2, h2) => [[0, 0], [b2, 0], [b2, h2], [0, h2], [0, 0]];
@@ -630,7 +639,7 @@ await teil("Teil 7 (Texte)", async () => {
   // Jeder Satz des Zauberstabs: jeder Flächen-Typ, Flächen bis 9.000 m²,
   // bis 999 Teile, jede Lage der Stufe, mit und ohne Rand, „hoch“ bei Rasen
   // und Beet.
-  const zauberSaetze = [...[H.zStart, H.zLaedt, H.zAusserhalb, H.zGebaeude, H.zKeineDaten, H.zKeineFlaeche, H.zZuGross, H.zNichtErreichbar]];
+  const zauberSaetze = [...[H.zStart, H.zWeiter, H.zSchonDa, H.zLaedt, H.zAusserhalb, H.zGebaeude, H.zKeineDaten, H.zKeineFlaeche, H.zZuGross, H.zNichtErreichbar]];
   for (const typ of Object.keys(T.TYPEN).filter((x) => T.TYPEN[x].art === "flaeche")) {
     for (const a of [...flaechen, 8991]) for (const n of [1, 2, 999]) for (const [st, sts] of [[1, 3], [0, 3], [2, 3], [0, 1]]) for (const g of [true, false]) for (const hi of ["rasen", "beet"].includes(typ) ? [null, "hoch"] : [null]) zauberSaetze.push(FV.zauberstabHinweis({ typ, form: { ringe: Array.from({ length: n }, () => [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]), flaeche: a }, stufe: st, stufen: sts, grenzeGefunden: g, hinweis: hi }));
   }

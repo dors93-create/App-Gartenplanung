@@ -276,6 +276,16 @@ const PUNKT_PX = 7;
 // einer Form so lange ein Doppelklick die Karte nicht.
 const DOPPELKLICK_MS = 500;
 
+// Der Übergang von Bäumen und Hecken (Teil A) zu Rasen und Wegen (Teil B):
+// Auf der ersten Karte von Teil B liegt „Alle 7 übernehmen“ am Handy genau
+// dort, wo eben noch „Stimmt“ war. Wer im Takt „Stimmt“ tippt, übernähme mit
+// dem nächsten Tipp ungesehen sieben Rasenflächen. Darum zählt ein Tipp auf
+// „Alle n übernehmen“ in Teil B erst so lange (Millisekunden) nach dem
+// letzten Tipp in Teil A – aber nur an (fast) derselben Stelle
+// (DOPPELTIPP_PX); woanders und mit der Tastatur gleich (Fund F8 der
+// Abnahme).
+const ALLE_SPERRE_MS = 1000;
+
 // Nach einem Tipp auf „Rückgängig“ oder „Wiederholen“ bleiben die beiden
 // runden Knöpfe so lange (Millisekunden) an ihrer Stelle, auch wenn die
 // Werkzeugleiste darunter ihre Höhe ändert – jeder weitere Tipp in dieser
@@ -477,8 +487,15 @@ const HINWEISE_NACH_SUCHE = (() => {
   ];
   const paare = [];
   for (const a of vorne) for (const b of hinten) paare.push(hinweiseZusammen(a, b));
-  // Während Rasen und Wege noch gesucht werden (siehe vorschlaegeEintragen).
-  for (const a of [V.LEISTE.nichtsNeues, V.LEISTE.nichtsGefunden(99), V.LEISTE.nichtsGefunden(0)]) paare.push(hinweiseZusammen(a, FV.LEISTE.sucheRasen));
+  // Während Rasen und Wege noch gesucht werden (siehe vorschlaegeEintragen) …
+  paare.push(hinweiseZusammen(V.LEISTE.nichtsGefunden(99), FV.LEISTE.sucheRasen));
+  // … und wenn die Prüfung endet, solange eine Suche noch läuft (siehe
+  // pruefungBeenden).
+  for (const T of [V, FV]) {
+    for (const a of [T.LEISTE.allesGeprueft(T.OFFEN_MAX, T.OFFEN_MAX), T.LEISTE.alleUebernommen(T.LADUNG_MAX)]) {
+      for (const b of [V.LEISTE.erfasse, V.LEISTE.sucheNachKataster(99), V.LEISTE.sucheErgaenzen, FV.LEISTE.sucheRasen]) paare.push(hinweiseZusammen(a, b));
+    }
+  }
   const laengste = [...new Set(paare)].sort((x, y) => y.length - x.length).slice(0, 6);
   return [...new Set([...V.LAENGSTE_TEXTE.leiste, ...FV.LAENGSTE_TEXTE.leiste, ...laengste])];
 })();
@@ -588,6 +605,10 @@ export function initEditor(map, optionen = {}) {
   // und welchen Knopf er traf (null: die Karte; die Reihe der Typen selbst:
   // einen ihrer Rand-Pfeile). Oder null.
   let ersterKlick = null;
+  // Der letzte Klick auf einen Knopf der Leiste, während Teil A geprüft wurde:
+  // { bis, x, y } – so lange nimmt „Alle n übernehmen“ in Teil B an dieser
+  // Stelle keinen Tipp an (siehe ALLE_SPERRE_MS). Oder null.
+  let letzterKlickTeilA = null;
   let ziehtGerade = false; // wird gerade ein Griff gezogen?
   // Der Griff, auf dem gerade ein Finger (oder die gedrückte Maus) liegt –
   // vielleicht noch, ohne zu ziehen – oder null. Er rückt dann nicht zurecht
@@ -1273,6 +1294,9 @@ export function initEditor(map, optionen = {}) {
     fuehreNach(true); // speichern und Flächenbilanz nachführen
     letzterStand = planAlsText();
     einmalHinweis = meldung;
+    // (Was der Zauberstab zuletzt sagte – „Übernommen. …“, „Diese Fläche ist
+    // schon eingezeichnet.“ –, gilt für diesen Stand nicht mehr.)
+    if (zauber) zauberNeuAnsetzen();
     if (!nachVerlaufInDerPruefung(vorschlaegeVorher, wie)) nachPlanwechsel();
   }
 
@@ -3841,7 +3865,12 @@ export function initEditor(map, optionen = {}) {
     zeichneVorschlaege();
     zeichneObjekte();
     aktualisiereMasse();
-    const basis = hinweisNachPruefung || hinweis;
+    let basis = hinweisNachPruefung || hinweis;
+    // Läuft noch eine Suche (meist: Rasen und Wege im Luftbild), gehört das
+    // dazu – sonst klänge „Alle Vorschläge geprüft: …“, als wäre alles
+    // fertig, während „Automatisch ergänzen“ gesperrt ist und gleich die
+    // nächsten Vorschläge kommen (Fund F5 der Abnahme).
+    if (basis && suche) basis = hinweiseZusammen(basis, suche.text);
     einmalHinweis = hinweisB ? hinweiseZusammen(basis || (suche ? suche.text : offenText()), hinweisB) : basis;
     hinweisNachPruefung = null;
     hinweisB = null;
@@ -4428,6 +4457,9 @@ export function initEditor(map, optionen = {}) {
   //   meldung     ein Satz an Stelle der Vorschau (ein abgelehnter Tipp:
   //               „Tippe in dein Grundstück.“ …) – oder null
   //   uebernommen wie oft in diesem Gebrauch übernommen wurde
+  //   ebenUebernommen  wurde zuletzt übernommen (und seitdem weder der Typ
+  //               gewechselt noch etwas zurückgenommen)? Dann sagt die Leiste
+  //               „Übernommen. Tippe in die nächste Fläche – …“
 
   // Gibt es den Zauberstab für diesen Garten? Rückgabe: null (ja) – oder
   // der Grund (siehe zauberGrund). Geprüft wird vor jeder Anfrage, nur aus
@@ -4477,7 +4509,7 @@ export function initEditor(map, optionen = {}) {
       });
     }
     if (!zauberDaten && (zauberLaden || z.tipp)) return FV.LEISTE.zLaedt;
-    return FV.LEISTE.zStart;
+    return z.ebenUebernommen ? FV.LEISTE.zWeiter : FV.LEISTE.zStart;
   }
 
   // Beginnt oder endet der Zauberstab? Das folgt aus dem Modus – gerufen
@@ -4501,6 +4533,7 @@ export function initEditor(map, optionen = {}) {
       formen: new Map(),
       meldung: null,
       uebernommen: 0,
+      ebenUebernommen: false,
     };
     // Die Karte zeigt das aktuelle Luftbild (siehe oben).
     if (optionen.luftbild) {
@@ -4594,7 +4627,10 @@ export function initEditor(map, optionen = {}) {
   // Wechsel des Typs, nach „Rückgängig“).
   function zauberNeuAnsetzen() {
     zauberVorschauWeg();
-    if (zauber) zauber.meldung = null;
+    if (zauber) {
+      zauber.meldung = null;
+      zauber.ebenUebernommen = false;
+    }
   }
 
   // Ein Tipp auf die Karte, solange der Zauberstab gewählt ist: neu
@@ -4845,16 +4881,27 @@ export function initEditor(map, optionen = {}) {
   // „Übernehmen“: Die gezeigte Form wird ein Objekt des Plans – je Stück
   // eins, alle zusammen EIN Schritt für „Rückgängig“. Sie zählt wie von Hand
   // gezeichnet: Ein offener Vorschlag an derselben Stelle wird überflüssig
-  // (siehe speichere). Der Zauberstab bleibt gewählt.
+  // (siehe speichere). Der Zauberstab bleibt gewählt. Ein Stück, das schon
+  // (fast) ganz unter Flächen desselben Typs liegt, wird nicht noch einmal
+  // angelegt (schonEingezeichnet, je Stück für sich); bleibt keins übrig,
+  // ändert sich nichts, und die Leiste sagt „Diese Fläche ist schon
+  // eingezeichnet.“ (Fund F9 der Abnahme).
   btnUebernehmen.addEventListener("click", () => {
     if (!zauberVorschauOffen()) return;
     const z = zauber;
     if (!zauberFormBrauchbar(z.form)) return;
-    const neue = FV.zauberstabObjekte(z.form, z.typ, z.flug).map((o) => ({ id: neueId(), ...o }));
-    if (!neue.length) return;
+    const stuecke = FV.zauberstabObjekte(z.form, z.typ, z.flug);
+    if (!stuecke.length) return;
+    const neue = stuecke.filter((o) => !FV.schonEingezeichnet(o, objekte)).map((o) => ({ id: neueId(), ...o }));
     zauberVorschauWeg();
+    if (!neue.length) {
+      z.meldung = FV.LEISTE.zSchonDa;
+      aktualisiere();
+      return;
+    }
     z.meldung = null;
     z.uebernommen++;
+    z.ebenUebernommen = true;
     objekte.push(...neue);
     speichere();
     zeichneObjekte();
@@ -5445,8 +5492,13 @@ export function initEditor(map, optionen = {}) {
         // Teil B rechnet noch: Die Leiste sagt den Satz zu Teil A – und
         // dass jetzt Rasen und Wege gesucht werden. Kommt danach keine
         // Prüfung, steht er auch am Ende vorn (siehe teilBAngekommen).
+        // „Nichts Neues gefunden …“ und „… ist nichts zu finden – jetzt
+        // selbst einzeichnen.“ stimmen aber erst, wenn auch Teil B fertig ist
+        // (gleich kommen vielleicht zwölf Vorschläge): Solange sagt die
+        // Leiste nur, dass gesucht wird (Fund F7 der Abnahme).
         suche.hinweisA = hinweis;
-        suche.text = hinweiseZusammen(hinweis, FV.LEISTE.sucheRasen);
+        const erstAmEnde = hinweis === LEISTE.nichtsNeues || hinweis === LEISTE.nichtsGefunden(0);
+        suche.text = erstAmEnde ? FV.LEISTE.sucheRasen : hinweiseZusammen(hinweis, FV.LEISTE.sucheRasen);
         if (modus !== "neutral") einmalHinweis = suche.text;
         if (pruefungA) pruefungBeenden();
         else aktualisiere();
@@ -5669,6 +5721,18 @@ export function initEditor(map, optionen = {}) {
           return;
         }
       }
+      // „Alle n übernehmen“ in Teil B gleich nach einer Antwort auf Teil A,
+      // an derselben Stelle: Der Tipp galt noch der Karte davor (siehe
+      // ALLE_SPERRE_MS).
+      const teilJetzt = pruefung && pruefung.teil;
+      if (knopf && knopf.id === "pk-alle" && teilJetzt === "B" && letzterKlickTeilA && tippZeit(e) <= letzterKlickTeilA.bis) {
+        const weg = Math.hypot(e.clientX - letzterKlickTeilA.x, e.clientY - letzterKlickTeilA.y);
+        if (weg <= DOPPELTIPP_PX) {
+          abfangen();
+          return;
+        }
+      }
+      if (knopf && teilJetzt === "A") letzterKlickTeilA = { bis: tippZeit(e) + ALLE_SPERRE_MS, x: e.clientX, y: e.clientY };
       // Nur ein Klick auf einen Knopf (oder einen Rand-Pfeil) kann etwas
       // verändern – nur er zählt als erster Klick eines Doppelklicks.
       if (aufPfeil) merkeErstenKlick(e, chipBox);

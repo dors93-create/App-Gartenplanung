@@ -1068,6 +1068,21 @@ export function zauberstabObjekte(form, typ, flug, { nachLngLat = utmNachLngLat 
   return objekte;
 }
 
+// schonEingezeichnet(objekt, objekte) → true oder false
+// Liegt diese Fläche (aus zauberstabObjekte) schon zu mehr als 90 % unter
+// Flächen DESSELBEN Typs? Dann legt „Übernehmen“ sie nicht noch einmal an:
+// Zweimal in denselben Stellplatz getippt, lagen sonst zwei genau
+// deckungsgleiche Stellplätze übereinander, und auf der Karte sah man es
+// nicht (Fund F9 der Abnahme). Nur derselbe Typ zählt – anders als bei den
+// Vorschlägen (schonImPlan): Ein Rasen unter einem Beet ist erlaubt, ebenso
+// ein Weg über einer Terrasse. Der Rest-Rasen zählt nie (er macht der neuen
+// Fläche von selbst Platz).
+const SCHON_DA_AB = 0.9;
+export function schonEingezeichnet(objekt, objekte) {
+  const gleiche = liste(objekte).filter((o) => o && o.typ === objekt.typ);
+  return anteileBedeckt(objekt, planFlaechen(gleiche)).hoeher > SCHON_DA_AB;
+}
+
 // gebaeudeAusPlan(objekte) → [Ring in UTM]
 // Die Gebäude des Plans (alle Flächen der Gruppe „Bebaut“: Haus,
 // Gartenhaus, Gewächshaus, Carport, Garage, Überdachung) als Ringe in UTM –
@@ -1364,10 +1379,13 @@ export const LEISTE = Object.freeze({
   // Ohne Infrarot gerechnet. fehlt: Das Infrarotbild kam gar nicht (sonst
   // lag es nicht genau über dem Farbbild). ABWEICHUNG: Im Bauplan ein fester
   // Text („passt nicht genau“) – kam das Bild gar nicht, wäre er falsch.
+  // Der Satz steht nach „Später“ und auch, wenn schon alles geprüft ist –
+  // darum sagt er den Grund und fordert zu nichts auf (Fund F10 der Abnahme;
+  // vorher „… – Rasen nur einzeln prüfen.“).
   ohneInfrarot: (fehlt) =>
     fehlt
-      ? "Das Infrarotbild ist gerade nicht abrufbar – Rasen nur einzeln prüfen."
-      : "Das Infrarotbild passt nicht genau zum Farbbild – Rasen nur einzeln prüfen.",
+      ? "Das Infrarotbild ist gerade nicht abrufbar – darum kommen Rasenflächen nur einzeln."
+      : "Das Infrarotbild passt nicht genau zum Farbbild – darum kommen Rasenflächen nur einzeln.",
   // Das Farbbild kam nicht (Teil A läuft normal weiter).
   nichtErreichbar: "Das Luftbild ist gerade nicht abrufbar – Rasen und Wege später über „Automatisch ergänzen“.",
   // … und der Plan ist danach leer (kein Gebäude, nichts gefunden): Dann
@@ -1381,6 +1399,11 @@ export const LEISTE = Object.freeze({
   ohneHoehen: "Ohne Höhenmodell sucht Grünriss keinen Rasen und keine Wege – später „Automatisch ergänzen“.",
   // ---- Zauberstab (die Vorschau einer Form: zauberstabHinweis) ----
   zStart: "Tippe in die Fläche – der Zauberstab fährt ihren Rand nach.",
+  // Nach „Übernehmen“ (NEU, Fund F9 der Abnahme: vorher stand wieder zStart
+  // da – dass übernommen wurde, sagte die Leiste nicht) …
+  zWeiter: "Übernommen. Tippe in die nächste Fläche – oder „Fertig“.",
+  // … oder die Fläche ist schon im Plan (siehe schonEingezeichnet).
+  zSchonDa: "Diese Fläche ist schon eingezeichnet.",
   zLaedt: "Luftbild für den Zauberstab wird geladen …",
   zAusserhalb: "Tippe in dein Grundstück.",
   zGebaeude: "Hier steht ein Gebäude – für Gebäude einen Gebäude-Typ wählen.",
@@ -1604,6 +1627,8 @@ function baueLaengsteTexte() {
     // mehrere Meldungen zusammentreffen).
     zauberstab: einmal([
       LEISTE.zStart,
+      LEISTE.zWeiter,
+      LEISTE.zSchonDa,
       LEISTE.zLaedt,
       LEISTE.zAusserhalb,
       LEISTE.zGebaeude,
