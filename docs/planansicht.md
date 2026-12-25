@@ -98,10 +98,10 @@ markiert und rückt neben die Karte; ein Tipp daneben schließt sie.
 Am Handy ist höchstens eine Karte offen (Steckbrief oder Legende), und keine
 verdeckt „‹ Zurück“, „Skizze | Sauber“ oder „Legende“.
 
-Ein Doppeltipp auf ein Objekt (oder auf „ד einer Karte) zählt einmal: Der zweite
-Tipp (binnen 0,5 s, höchstens 12 Bildpunkte daneben) trifft nicht, was nach dem
-ersten dort liegt – rückt der Plan, öffnete er sonst den Steckbrief eines
-anderen Objekts. Ein Zug, der dort beginnt, verschiebt den Plan wie immer.
+Ein Doppeltipp auf ein Objekt (oder auf „×“ einer Karte) zählt einmal: Der
+zweite Tipp (binnen 0,5 s, höchstens 12 Bildpunkte daneben) trifft nicht, was
+nach dem ersten dort liegt – rückt der Plan, öffnete er sonst den Steckbrief
+eines anderen Objekts. Ein Zug, der dort beginnt, verschiebt den Plan wie immer.
 
 ## Zoomen, Verschieben, Drehen
 
