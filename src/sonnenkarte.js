@@ -19,8 +19,8 @@
 // steht. Was es ist, sagen erst das Kataster (Gebäude), der Plan (Gebäude,
 // Gewächshäuser, Hecken) und die Form:
 //
-//   Gebäude       dicht bis zum Boden, ohne Stufe – samt 1 m Rand für den
-//                 Dachüberstand
+//   Gebäude       dicht bis zum Boden, ohne Stufe – samt den Rändern des
+//                 Dachs, die über seinen Umriss hinausragen
 //   Gewächshaus   Glas: wirft keinen Schatten und bekommt eine Stufe
 //   Hecke         dicht, gleich wie hoch – aus dem Plan oder an der Form
 //                 erkannt: schmal und lang
@@ -31,7 +31,8 @@
 //
 // Die Sonne wird am Boden gebraucht – unter einem Baum also unter der Krone –,
 // auf einem hohen Beet, einem Strauch oder einer Hecke aber oben drauf: Dort
-// wächst etwas, und niemand fragt nach dem Schatten in der Hecke.
+// wächst etwas, und niemand fragt nach dem Schatten in der Hecke. Die Stellen,
+// für die gerechnet wird, heißen „Ziele“.
 //
 // Gerechnet wird in Metern im Messnetz des Katasters (UTM, EPSG:25832),
 // Punkte sind [Ost, Nord]. Diese Datei kennt weder Karte noch Oberfläche und
@@ -40,9 +41,11 @@
 // meinen den Bauplan von Schritt 5.
 // =========================================================================
 
-import { MAX_SEITE_ZELLEN, ZELLE_M, rahmenUm } from "./hoehen.js";
+import { MAX_SEITE_ZELLEN, ZELLE_M, rahmenUm, zelleBei } from "./hoehen.js";
 import { nachLngLat, nachUtm, teilstuecke } from "./messen.js";
 import { STANDARD as SONNE, bezugsjahr, staendeDesTages, stichtage, tauAm } from "./sonne.js";
+// Ein Fehler mit Grund („zu-gross“, „keine-hoehen“ …) – alle Gründe stehen dort.
+import { SonnenFehler } from "./sonnenlauf.js";
 import { gruppeVon } from "./typen.js";
 
 // -------------------------------------------------------------------------
@@ -67,11 +70,14 @@ export const STANDARD = {
   // Ab 3 m Höhe ist es ein Baum (wie in erkennung.js), ab 1 m ist es dicht.
   kroneAbM: 3,
   dichtAbM: 1,
-  // Dachüberstand: So weit um ein Gebäude gehört alles noch zu ihm. Was dort 3
-  // m und höher ist, ist Dach und bekommt keine Stufe (H) – sonst entstünde
-  // ein heller Rand um jedes Haus.
+  // Der Rand des Dachs: Es ragt über den Umriss im Kataster hinaus, und im
+  // Höhenmodell ist die Kante oft noch um eine Zelle verwischt. Was höchstens
+  // 1 m neben einem Gebäude steht und mindestens 3 m hoch ist – oder 60 % so
+  // hoch wie das Dach daneben, bei einer Garage also etwa 1,5 m –, gehört dazu
+  // und bekommt keine Stufe (H). Sonst entstünde ein heller Rand um jedes Haus.
   gebaeudeSaumM: 1,
   saumOhneStufeAbM: 3,
+  saumOhneStufeAnteil: 0.6,
   // Ein Gebäude, das im Höhenmodell nirgends höher ist, fehlt dort – meist
   // wurde es erst nach dem Flug gebaut. Dann gilt eine angenommene Höhe: das
   // Mittel zwischen Dachrinne und First eines Einfamilienhauses, sonst (Garage,
@@ -81,8 +87,9 @@ export const STANDARD = {
   // Ein Gewächshaus im Garten ist selten höher. Ragt im Höhenmodell über seinem
   // Umriss mehr auf, ist es ein Baum darüber.
   glasHoechstensM: 4,
-  // Hecken aus dem Plan: so breit, wenn im Plan keine Breite steht.
-  planHeckeBreiteM: 1,
+  // Hecken aus dem Plan: so breit, wenn im Plan keine Breite steht – so breit
+  // zeichnet sie auch die App (HECKE_BREITE_M in typen.js).
+  planHeckeBreiteM: 0.8,
   // Wo über der Linie einer Hecke viel mehr aufragt, als die Hecke hoch ist
   // (mehr als 1 m und mehr als anderthalbmal so viel) oder mehr als 6,5 m,
   // steht ein Baum über ihr – dieselben Werte wie in erkennung.js.
@@ -103,9 +110,11 @@ export const STANDARD = {
   stammAnteil: 0.25,
   hoechstwertFensterZellen: 13,
   // Der niedrige Rand einer Krone: Was 1 bis 3 m hoch ist und höchstens so weit
-  // neben einer Krone liegt, gehört zu ihr. (0: Es gilt als dichter Strauch –
-  // dann stünde um jeden Obstbaum eine Mauer.)
-  kronenRandM: 1,
+  // neben einer Krone liegt – die eine Zelle, in der das Höhenmodell die Kante
+  // verwischt –, gehört zu ihr. (0: Es gilt als dichter Strauch – dann stünde
+  // um jeden Obstbaum eine Mauer. Mehr als eine Zelle: Dann verschwindet auch
+  // mancher echte Strauch neben einem Baum.)
+  kronenRandM: 0.5,
 
   // So hoch über dem Boden (oder der Oberfläche) wird die Sonne gemessen (H).
   zielUeberM: 0.1,
@@ -128,41 +137,29 @@ export const STANDARD = {
   // Hecke zählt sonst die Sonne auf ihr mit.
   tippFensterZellen: 3,
   tippHoeheM: 0.5,
-  // „An fast allen Stellen“: zwischen dem 10- und dem 90-%-Wert; eine Spanne
-  // („7 bis 9 Stunden“) erst, wenn sie 2 Stunden umfasst.
+  // „An fast allen Stellen“ einer Fläche: zwischen dem 10- und dem 90-%-Wert.
   spanneQuantile: [0.1, 0.9],
-  spanneAbH: 2,
   // Eine Fläche hat eine Stufe, wenn mindestens 70 % von ihr darin liegen.
   stufeMehrheit: 0.7,
-  // Eine Tageszeit „hat Sonne“ ab einer Stunde (W).
-  abschnittAbH: 1,
-  // Unter 4 Stunden wird Rasen lückig, ab 6 gelingen Tomaten (Recherche
-  // „Nutzen“).
+  // Unter 4 Stunden wird Rasen lückig (Recherche „Nutzen“).
   rasenKnappH: 4,
+  // Diese drei braucht nur standorttexte.js: Eine Spanne („7 bis 9 Stunden“)
+  // steht erst da, wenn sie 2 Stunden umfasst; eine Tageszeit „hat Sonne“ ab
+  // einer Stunde (W); ab 6 Stunden gelingen Tomaten.
+  spanneAbH: 2,
+  abschnittAbH: 1,
   fruchtgemueseAbH: 6,
+
+  // --- Schatten zu einer Uhrzeit (Frage F5) ---
+  // Sonne hat eine Stelle, wenn so viel vom vollen Licht ankommt. Durch einen
+  // kahlen Baum ist es die Hälfte: Auch er wirft einen Schatten – ohne sähe es
+  // aus, als hätte Grünriss ihn vergessen. (0,25: Nur belaubte Bäume werfen
+  // einen.)
+  uhrzeitSonneAb: 0.75,
 };
 
 // -------------------------------------------------------------------------
-// 2. Fehler
-// -------------------------------------------------------------------------
-// Ein Fehler mit Grund, wie HoehenFehler in hoehen.js:
-//   kein-grundstueck   kein Umriss des Grundstücks
-//   zu-gross           über 500 m je Seite samt dem kleinsten Rand
-//   keine-hoehen       Für das Grundstück gibt es keine einzige Höhe (eine
-//                      Lücke im Höhenmodell).
-//   abgebrochen        Die Rechnung wird nicht mehr gebraucht (sonnenlauf.js).
-//   rechnen            Die Rechnung scheiterte (sonnenlauf.js).
-// Was die Nutzerin dazu liest, steht in standorttexte.js (fehlerText).
-export class SonnenFehler extends Error {
-  constructor(grund, text) {
-    super(text);
-    this.name = "SonnenFehler";
-    this.grund = grund;
-  }
-}
-
-// -------------------------------------------------------------------------
-// 3. Vor der Rechnung: Ausschnitt, Ort, Gebäude
+// 2. Vor der Rechnung: Ausschnitt, Ort, Stichtage
 // -------------------------------------------------------------------------
 // parcels sind überall die Flurstücke des Gartens mit „ring25832“
 // ([[ost, nord], …] in Metern, geschlossen).
@@ -214,12 +211,24 @@ export function ortVon(parcels) {
   return { mitteUtm, breite, laenge, nordAbweichung, drehung: nordAbweichung };
 }
 
+// Die Tage, an denen gerechnet wird – so, wie rechneTage in schatten.js sie
+// braucht: jeder mit seinen Sonnenständen und dem Licht, das an ihm durch eine
+// Baumkrone kommt.
+//   ort     aus ortVon
+//   ziele   wie viele Ziele das Raster hat. Ab 40.000 (1 ha) reicht ein Tag je
+//           Monat statt zwei: Sonst dauerte es am Handy zu lange (T5).
+//   jahr    ohne Angabe das laufende
+export function tageFuer(ort, { ziele, jahr = bezugsjahr() }) {
+  const tageJeMonat = ziele > SONNE.grossAbZiele ? SONNE.tageJeMonatGross : SONNE.tageJeMonat;
+  return stichtage({ jahr, tageJeMonat }).map((tag) => ({ ...tag, tau: tauAm(tag), staende: staendeDesTages(tag, ort) }));
+}
+
 // Ist die Antwort des Katasters vielleicht abgeschnitten? Dann fragt die App
 // noch einmal mit 15 m Rand – und gibt beide Antworten an bereiteRaster.
 export const brauchtNaheGebaeude = (gebaeude, s = STANDARD) => Array.isArray(gebaeude) && gebaeude.length >= s.katasterGrenze;
 
 // -------------------------------------------------------------------------
-// 4. Rechnen mit Zellen
+// 3. Rechnen mit Zellen
 // -------------------------------------------------------------------------
 // Ein „Gitter“ ist hier alles mit west, nord, zelle, spalten und zeilen: das
 // Höhengitter aus hoehen.js oder das fertige Raster. Die Zelle (x, y) hat die
@@ -271,12 +280,15 @@ function zellenNahe(linie, abstandM, { west, nord, zelle, spalten, zeilen }) {
   return [...zellen];
 }
 
-// Die Zellen eines Objekts aus dem Plan (Punkte in Länge und Breite)
-function zellenVon(o, gitter, s) {
-  if (o.art === "kreis") return zellenNahe([nachUtm(o.center)], o.radius, gitter);
-  // Schmaler als eine Zelle wird keine Hecke – sonst bekäme sie Lücken.
-  if (o.art === "linie") return zellenNahe(o.coords.map(nachUtm), Math.max(o.breite || s.planHeckeBreiteM, gitter.zelle) / 2, gitter);
-  return (o.multi || teilstuecke(o.coords)).flatMap((vieleck) => zellenIn(vieleck.map((ring) => ring.map(nachUtm)), gitter));
+// Die Zellen einer Fläche oder eines Baums aus dem Plan (Punkte in Länge und
+// Breite). Ein Beet kann so schmal sein, dass keine Zellmitte in ihm liegt:
+// Dann zählen die Zellen, durch die es läuft.
+function zellenVon(o, gitter) {
+  const halb = gitter.zelle * Math.SQRT1_2; // von jedem Punkt aus liegt eine Zellmitte so nah
+  if (o.art === "kreis") return zellenNahe([nachUtm(o.center)], Math.max(o.radius, halb), gitter);
+  const vielecke = (o.multi || teilstuecke(o.coords)).map((vieleck) => vieleck.map((ring) => ring.map(nachUtm)));
+  const zellen = vielecke.flatMap((ringe) => zellenIn(ringe, gitter));
+  return zellen.length ? zellen : vielecke.flat().flatMap((ring) => zellenNahe(ring, halb, gitter));
 }
 
 // Je Zelle der größte Wert im Quadrat, das „weit“ Zellen nach jeder Seite
@@ -304,8 +316,16 @@ function groessterUm(werte, weit, { spalten, zeilen }) {
 }
 
 // -------------------------------------------------------------------------
-// 5. Das Raster: Was steht wo, und wo wird die Sonne gebraucht?
+// 4. Das Raster: Was steht wo, und wo wird die Sonne gebraucht?
 // -------------------------------------------------------------------------
+// Was aus dem Plan zählt: Gebäude (auch das Gewächshaus) und Hecken. Zäune
+// zählen nicht – ob ein Zaun Schatten wirft, weiß der Plan nicht: Maschendraht
+// kaum, ein Sichtschutz viel. Dazu gibt es nur einen Hinweis.
+const istGebaeude = (o) => o.art === "flaeche" && gruppeVon(o) === "bebaut";
+const istHecke = (o) => o.art === "linie" && o.typ === "hecke";
+const istZaun = (o) => o.typ === "zaun";
+
+// Aus Höhen, Gebäuden und Plan wird das Raster, mit dem gerechnet wird:
 //   gitter     das Höhengitter aus ladeHoehen (hoehen.js)
 //   parcels    die Flurstücke des Gartens
 //   gebaeude   alle Gebäude im selben Ausschnitt, aus holeGebaeude (bestand.js)
@@ -348,14 +368,16 @@ export function bereiteRaster(gitter, parcels, gebaeude, { gebaeudeNah = null, p
 
   // Der Reihe nach: Häuser, Glas, Hecken aus dem Plan – was übrig bleibt und
   // hoch genug ist, sind Bäume (oder Hecken, die nicht im Plan stehen).
-  const { haus, saum, ohneHoehe } = haeuser(h, gitter, [...(gebaeude || []), ...(gebaeudeNah || [])], planObjekte, s);
+  const { haus, dach, ohneHoehe } = haeuser(h, gitter, [...(gebaeude || []), ...(gebaeudeNah || [])], planObjekte, s);
   const { hecke, unterBaum } = heckenImPlan(h, gitter, planObjekte, s);
-  const baum = baeume(h, gitter, saum, hecke, s);
+  const baum = baeume(h, gitter, dach, hecke, s);
   const { bekannt, hinweis } = woGebaeudeBekannt(gitter, parcels, gebaeude, gebaeudeNah, s);
 
-  // Kronen: Ihre Unterkante liegt bei einem Viertel der Baumhöhe. Wo die Hecke
-  // im Plan unter dem Baum durchläuft, füllt sie den Platz darunter: Die Krone
-  // reicht dort bis zum Boden.
+  // Kronen: Ihre Unterkante liegt bei einem Viertel der Baumhöhe (die Höhe des
+  // Hauses daneben zählt dafür nicht). Wo die Hecke im Plan unter dem Baum
+  // durchläuft, füllt sie den Platz darunter: Die Krone reicht dort bis zum
+  // Boden. Kennt Grünriss die Gebäude nicht, könnte jeder Baum ein Haus sein:
+  // Dann gibt es keine Kronen, und alles Hohe ist dicht.
   const krone = new Uint8Array(zahl), unten = new Float32Array(zahl);
   const baumHoehe = groessterUm(h.map((v, k) => (baum[k] ? v : 0)), (s.hoechstwertFensterZellen - 1) / 2, gitter);
   for (let k = 0; k < zahl; k++) {
@@ -364,15 +386,16 @@ export function bereiteRaster(gitter, parcels, gebaeude, { gebaeudeNah = null, p
     if (!unterBaum[k]) unten[k] = Math.min(h[k], s.stammAnteil * baumHoehe[k]);
   }
 
-  // Wo wird die Sonne gebraucht? Unter Bäumen am Boden, sonst auf dem, was dort
-  // steht. Ein Ziel ist jede Zelle des Grundstücks – außer Häusern und ihren
-  // Dachrändern.
+  // Wo wird die Sonne gebraucht? Unter Bäumen am Boden (auch dort, wo der Baum
+  // ein Haus sein könnte), sonst auf dem, was dort steht. Ein Ziel ist jede
+  // Zelle des Grundstücks – außer Häusern und den Rändern ihrer Dächer.
+  const dachrand = (k) => dach[k] > 0 && h[k] >= Math.min(s.saumOhneStufeAbM, s.saumOhneStufeAnteil * dach[k]);
   const zielZ = new Float32Array(zahl);
   const ziele = [], box = { x0: spalten, x1: -1, y0: zeilen, y1: -1 };
   let zielZmax = 0;
   for (let k = 0; k < zahl; k++) {
     zielZ[k] = (baum[k] ? 0 : h[k]) + s.zielUeberM;
-    if (!imGrundstueck[k] || haus[k] || (saum[k] && h[k] >= s.saumOhneStufeAbM)) continue;
+    if (!imGrundstueck[k] || haus[k] || dachrand(k)) continue;
     ziele.push(k);
     zielZmax = Math.max(zielZmax, zielZ[k]);
     const x = k % spalten, y = Math.floor(k / spalten);
@@ -390,7 +413,7 @@ export function bereiteRaster(gitter, parcels, gebaeude, { gebaeudeNah = null, p
       ...randHinweis(gitter, parcels, s),
       ...(ohneLaub(stand) ? ["fruehjahrsflug"] : []),
       ...ohneHoehe,
-      ...(planObjekte.some((o) => o.typ === "zaun") ? ["zaeune"] : []),
+      ...(planObjekte.some(istZaun) ? ["zaeune"] : []),
     ],
   };
 }
@@ -431,7 +454,8 @@ function ohneLaub(stand) {
 // Gebäudes, das dort fehlt, und 0 für Glas.
 // Rückgabe:
 //   haus        1 im Umriss eines Gebäudes
-//   saum        dasselbe, um den Dachüberstand erweitert
+//   dach        im Umriss und bis 1 m daneben: wie hoch das Gebäude dort ist,
+//               sonst 0
 //   ohneHoehe   die Hinweise zu den fehlenden Gebäuden
 function haeuser(h, gitter, kataster, planObjekte, s) {
   const zahl = h.length;
@@ -445,9 +469,7 @@ function haeuser(h, gitter, kataster, planObjekte, s) {
   // was das Kataster dazu kennt (Bauteile haben keinen Typ, sind aber auch
   // Gebäude; was unter der Erde liegt, wirft keinen Schatten). Liegt eins zum
   // größten Teil in einem Gewächshaus des Plans, ist es dieses Gewächshaus.
-  const imPlan = planObjekte
-    .filter((o) => o.art === "flaeche" && gruppeVon(o) === "bebaut")
-    .map((o) => ({ typ: o.typ, name: o.name, zellen: zellenVon(o, gitter, s) }));
+  const imPlan = planObjekte.filter(istGebaeude).map((o) => ({ typ: o.typ, name: o.name, zellen: zellenVon(o, gitter) }));
   imPlan.forEach(eintragen);
   const nurGlas = ({ zellen }) => 2 * zellen.filter((k) => glas[k]).length > zellen.length;
   const imKataster = kataster
@@ -475,29 +497,36 @@ function haeuser(h, gitter, kataster, planObjekte, s) {
   }
 
   const saumZellen = Math.round(s.gebaeudeSaumM / gitter.zelle);
-  const saum = groessterUm(haus, saumZellen, gitter);
+  const dach = groessterUm(h.map((v, k) => (haus[k] ? v : 0)), saumZellen, gitter);
   // Glas ist kein Hindernis – auch nicht sein Rand, der im Höhenmodell oft ein
   // Stück übersteht: Sonst stünde das Gewächshaus im eigenen Schatten.
   if (glas.includes(1)) {
     const umGlas = groessterUm(glas, saumZellen, gitter);
     for (let k = 0; k < zahl; k++) {
-      const rand = umGlas[k] && !saum[k] && h[k] >= s.dichtAbM;
+      const rand = umGlas[k] && !dach[k] && h[k] >= s.dichtAbM;
       if ((glas[k] || rand) && h[k] <= s.glasHoechstensM) h[k] = 0;
     }
   }
-  return { haus, saum, ohneHoehe };
+  return { haus, dach, ohneHoehe };
 }
 
 // --- Hecken aus dem Plan -------------------------------------------------------
+// Wie breit ist eine Hecke? So, wie es im Plan steht – sonst so, wie die App sie
+// zeichnet.
+// BEIM EINBAU: Auf dem Live-Zweig steht dieselbe Regel seit Dezember 2026 in
+// typen.js (heckenBreite, dazu istHecke und HECKE_BREITE_M). Dann fallen diese
+// Zeile und STANDARD.planHeckeBreiteM weg, und heckenBreite kommt von dort.
+const heckenBreite = (o, s) => (o.breite > 0 ? o.breite : s.planHeckeBreiteM);
+
 // Rückgabe:
 //   hecke       1, wo eine Hecke steht
 //   unterBaum   1, wo über ihrer Linie ein Baum steht: Dort sieht das
 //               Höhenmodell nur die Krone, nicht die Hecke darunter.
 function heckenImPlan(h, gitter, planObjekte, s) {
   const hecke = new Uint8Array(h.length), unterBaum = new Uint8Array(h.length);
-  for (const o of planObjekte) {
-    if (o.typ !== "hecke" || o.art !== "linie") continue;
-    const zellen = zellenVon(o, gitter, s);
+  for (const o of planObjekte.filter(istHecke)) {
+    // Schmaler als eine Zelle wird sie nicht – sonst bekäme sie Lücken.
+    const zellen = zellenNahe(o.coords.map(nachUtm), Math.max(heckenBreite(o, s), gitter.zelle) / 2, gitter);
     if (!zellen.length) continue;
     // Wie hoch ist sie? So, wie es im Plan steht – sonst der mittlere Wert
     // entlang ihrer Linie.
@@ -512,12 +541,13 @@ function heckenImPlan(h, gitter, planObjekte, s) {
 // Was ab 3 m hoch ist und weder Haus noch Hecke, ist ein Baum – samt seinem
 // niedrigen Rand. Hecken, die nicht im Plan stehen, trägt die Funktion in
 // „hecke“ ein. Rückgabe: 1, wo ein Baum steht.
-function baeume(h, gitter, saum, hecke, s) {
+function baeume(h, gitter, dach, hecke, s) {
   const baum = new Uint8Array(h.length);
-  for (let k = 0; k < h.length; k++) if (h[k] >= s.kroneAbM && !saum[k] && !hecke[k]) baum[k] = 1;
+  const frei = (k) => !dach[k] && !hecke[k];
+  for (let k = 0; k < h.length; k++) if (h[k] >= s.kroneAbM && frei(k)) baum[k] = 1;
   heckenAnDerForm(baum, hecke, gitter, s);
   const nah = groessterUm(baum, Math.round(s.kronenRandM / gitter.zelle), gitter);
-  for (let k = 0; k < h.length; k++) if (nah[k] && h[k] >= s.dichtAbM && !saum[k] && !hecke[k]) baum[k] = 1;
+  for (let k = 0; k < h.length; k++) if (nah[k] && h[k] >= s.dichtAbM && frei(k)) baum[k] = 1;
   return baum;
 }
 
@@ -566,4 +596,237 @@ function heckenAnDerForm(baum, hecke, { spalten, zeilen, zelle }, s) {
       hecke[k] = 1;
     }
   }
+}
+
+// -------------------------------------------------------------------------
+// 5. Nach der Rechnung: sonnig, halbschattig oder schattig?
+// -------------------------------------------------------------------------
+// In diesem Abschnitt sind überall:
+//   ergebnis   die Minuten direkter Sonne am Tag, je Ziel und Monat – aus
+//              starteRechnung (sonnenlauf.js), beschrieben bei rechneTage in
+//              schatten.js
+//   raster     das Raster, mit dem gerechnet wurde
+//   zeitraum   sein Name in sonne.js (zeitraeume): "gartenjahr", "fruehling",
+//              "sommer" oder "herbst". Jeder Monat darin zählt gleich viel (K).
+
+// Zellen ohne Stufe: Häuser und alles außerhalb des Grundstücks
+export const KEINE_STUFE = 255;
+
+// In welche Stufe gehören so viele Stunden? Ihre Nummer in STANDARD.stufen –
+// die letzte beginnt bei 0 Stunden, darum passt immer eine.
+const stufenNummer = (stunden, s) => s.stufen.findIndex(({ abH }) => stunden >= abH);
+const stufenName = (stunden, s) => s.stufen[stufenNummer(stunden, s)].name;
+
+// Was der Plan im Thema „Sonne“ zeigt. Rückgabe:
+//   stunden    je Ziel: Stunden direkte Sonne am Tag
+//   klassen    je Zelle die Nummer ihrer Stufe (0 = die sonnigste) oder
+//              KEINE_STUFE; sehr kleine Flecken sind geglättet
+//   flaechen   je Stufe ihre Fläche in m²: { sonnig, halbschattig, schattig }
+export function auswerten(ergebnis, raster, zeitraum, s = STANDARD) {
+  const stunden = stundenJeZiel(ergebnis, "minuten", SONNE.zeitraeume[zeitraum], raster.ziele.keys());
+  const klassen = klassenAus(raster, (i) => stufenNummer(stunden[i], s), s);
+  const zellen = s.stufen.map(() => 0);
+  for (const k of raster.ziele) zellen[klassen[k]]++;
+  const flaechen = Object.fromEntries(s.stufen.map(({ name }, i) => [name, zellen[i] * raster.zelle ** 2]));
+  return { stunden, klassen, flaechen };
+}
+
+// Schatten zu einer Uhrzeit (Frage F5). licht: aus lichtZurZeit (schatten.js).
+// Rückgabe: je Zelle 0 = Sonne, 1 = Schatten oder KEINE_STUFE – so geglättet
+// und in derselben Form wie „klassen“ oben.
+export const uhrzeitStufen = (licht, raster, s = STANDARD) =>
+  klassenAus(raster, (i) => (licht[i] >= 255 * s.uhrzeitSonneAb ? 0 : 1), s);
+
+// Je Zelle ihre Klasse: klasseVon(i) nennt die des Ziels Nummer i.
+function klassenAus(raster, klasseVon, s) {
+  const klassen = new Uint8Array(raster.h.length).fill(KEINE_STUFE);
+  raster.ziele.forEach((k, i) => {
+    klassen[k] = klasseVon(i);
+  });
+  glaetten(klassen, raster, s.glaettenMinZellen);
+  return klassen;
+}
+
+// Kleine Flecken gehen in ihrer Umgebung auf (Festlegung L): Ein
+// zusammenhängender Fleck mit weniger als „mindestens“ Zellen bekommt die
+// Klasse, die die meisten Zellen rund um ihn haben. Liegt rundherum gar kein
+// Ziel, bleibt er. Das geht so lange, bis kein kleiner Fleck mehr übrig ist:
+// Zwei kleine nebeneinander können zusammen immer noch zu klein sein.
+// (Zusammenhängend heißt: Seite an Seite, nicht nur über Eck.)
+function glaetten(klassen, { spalten, ziele }, mindestens) {
+  const nachbarn = (k) => [k - spalten, k + spalten, ...(k % spalten ? [k - 1] : []), ...((k + 1) % spalten ? [k + 1] : [])];
+  const gehoertDazu = (k) => klassen[k] !== undefined && klassen[k] !== KEINE_STUFE;
+  let geaendert = true;
+  while (geaendert) {
+    geaendert = false;
+    const gesehen = new Uint8Array(klassen.length), flecken = [];
+    for (const anfang of ziele) {
+      if (gesehen[anfang]) continue;
+      gesehen[anfang] = 1;
+      const fleck = [anfang];
+      for (const k of fleck) {
+        for (const q of nachbarn(k)) {
+          if (gesehen[q] || klassen[q] !== klassen[anfang]) continue;
+          gesehen[q] = 1;
+          fleck.push(q);
+        }
+      }
+      if (fleck.length < mindestens) flecken.push(fleck);
+    }
+    for (const fleck of flecken) {
+      const eigene = klassen[fleck[0]], zahl = new Map();
+      for (const k of fleck) {
+        for (const q of nachbarn(k)) if (gehoertDazu(q) && klassen[q] !== eigene) zahl.set(klassen[q], (zahl.get(klassen[q]) || 0) + 1);
+      }
+      if (!zahl.size) continue;
+      const [haeufigste] = [...zahl].reduce((a, b) => (b[1] > a[1] ? b : a));
+      for (const k of fleck) klassen[k] = haeufigste;
+      geaendert = true;
+    }
+  }
+}
+
+// -------------------------------------------------------------------------
+// 6. Eine angetippte Stelle, ein ganzes Beet
+// -------------------------------------------------------------------------
+// Beide Funktionen nennen dieselben Dinge (die Sätze dazu macht
+// standorttexte.js):
+//   andere        { zeitraum, stufe }, wenn die andere Lesart – im Gartenjahr
+//                 der Hochsommer, im Hochsommer das Gartenjahr (F2) – eine
+//                 andere Stufe ergibt; sonst null
+//   tageszeit     { morgens, mittags, nachmittags } in Stunden (W)
+//   letzteSonne   Minute des Tages, bis zu der im Juni und Juli die Sonne
+//                 scheint; 0, wenn sie nach 15 Uhr nicht mehr kommt
+//   band          je Monat { monat, stunden, stufe }
+
+// Eine angetippte Stelle. punkt: [Ost, Nord] in Metern (UTM).
+// Rückgabe: null – dort ist ein Haus oder gar kein Grundstück – oder
+//   { stunden, stufe, andere, tageszeit, letzteSonne, band, unterKrone }
+// Es zählt das Mittel der 3 × 3 Zellen um den Tipp, aus dem Ergebnis selbst,
+// nicht aus den geglätteten Stufen (L). Neben einer Hecke oder einem hohen
+// Beet gehören nur die Zellen dazu, die etwa gleich hoch liegen.
+export function stelle(ergebnis, raster, punkt, zeitraum, s = STANDARD) {
+  const { spalten, ziele, zielZ } = raster;
+  const hier = zelleBei(raster, ...punkt);
+  if (!hier) return null;
+  const mitte = hier.y * spalten + hier.x, nummer = ziele.indexOf(mitte);
+  if (nummer < 0) return null;
+
+  const weit = (s.tippFensterZellen - 1) / 2, nummern = [];
+  ziele.forEach((k, i) => {
+    const nah = Math.abs((k % spalten) - hier.x) <= weit && Math.abs(Math.floor(k / spalten) - hier.y) <= weit;
+    if (nah && Math.abs(zielZ[k] - zielZ[mitte]) <= s.tippHoeheM) nummern.push(i);
+  });
+  const stundenIm = (name) => mittel(stundenJeZiel(ergebnis, "minuten", SONNE.zeitraeume[name], nummern));
+  const stunden = stundenIm(zeitraum), stufe = stufenName(stunden, s);
+  return {
+    stunden,
+    stufe,
+    andere: andereLesart(zeitraum, stufe, (name) => stufenName(stundenIm(name), s)),
+    ...uebersJahr(ergebnis, nummern, zeitraum, s),
+    unterKrone: ergebnis.unterKrone[nummer] === 1,
+  };
+}
+
+// Ein Objekt des Gartens (garten.objekte): ein Beet, der Rasen, der Boden unter
+// einem Baum. Rückgabe: null – eine Linie, ein Gebäude, ganz außerhalb – oder
+//   { mittel, unten, oben, stufe, anteile, andere, tageszeit, letzteSonne,
+//     band, anteilUnterKrone, anteilUnterH }
+//   mittel             Stunden am Tag, im Mittel der ganzen Fläche
+//   unten, oben        zwischen diesen Stunden liegen fast alle Stellen
+//   anteile            welcher Teil der Fläche in welcher Stufe liegt:
+//                      { sonnig: 0.2, halbschattig: 0.5, schattig: 0.3 }
+//   stufe              die Stufe, in der mindestens 70 % liegen, oder null
+//   anteilUnterKrone   welcher Teil unter einer Baumkrone liegt
+//   anteilUnterH       welcher Teil unter 4 Stunden hat (rasenKnappH)
+export function objektSonne(ergebnis, raster, objekt, zeitraum, s = STANDARD) {
+  if (objekt.art === "linie") return null;
+  const zellen = new Set(zellenVon(objekt, raster)), nummern = [];
+  raster.ziele.forEach((k, i) => {
+    if (zellen.has(k)) nummern.push(i);
+  });
+  if (!nummern.length) return null;
+
+  const stundenIm = (name) => stundenJeZiel(ergebnis, "minuten", SONNE.zeitraeume[name], nummern);
+  const anteileVon = (werte) => s.stufen.map(({ name }) => [name, anteil(werte, (stunden) => stufenName(stunden, s) === name)]);
+  const mehrheit = (anteile) => (anteile.find(([, teil]) => teil >= s.stufeMehrheit) || [null])[0];
+  const stunden = stundenIm(zeitraum).sort();
+  const anteile = anteileVon(stunden), stufe = mehrheit(anteile);
+  const [unten, oben] = s.spanneQuantile.map((q) => stunden[Math.round(q * (stunden.length - 1))]);
+  return {
+    mittel: mittel(stunden),
+    unten,
+    oben,
+    stufe,
+    anteile: Object.fromEntries(anteile),
+    andere: andereLesart(zeitraum, stufe, (name) => mehrheit(anteileVon(stundenIm(name)))),
+    ...uebersJahr(ergebnis, nummern, zeitraum, s),
+    anteilUnterKrone: anteil(nummern, (i) => ergebnis.unterKrone[i] === 1),
+    anteilUnterH: anteil(stunden, (wert) => wert < s.rasenKnappH),
+  };
+}
+
+const mittel = (werte) => werte.reduce((summe, wert) => summe + wert, 0) / werte.length;
+const anteil = (werte, passt) => werte.filter(passt).length / werte.length;
+
+// Für jede dieser Nummern von Zielen: Stunden am Tag, im Mittel der Monate.
+// reihe: "minuten" (der ganze Tag), "morgens" oder "mittags" – im Ergebnis
+// stehen darin je Monat hintereinander die Minuten aller Ziele.
+function stundenJeZiel(ergebnis, reihe, monate, nummern) {
+  const minuten = ergebnis[reihe], zahl = ergebnis.unterKrone.length;
+  const anfaenge = monate.map((monat) => ergebnis.monate.indexOf(monat) * zahl);
+  return Float32Array.from(nummern, (i) => anfaenge.reduce((summe, anfang) => summe + minuten[anfang + i], 0) / (60 * monate.length));
+}
+
+// Welche Stufe hätte es in der anderen Lesart? stufeIm(zeitraum) nennt sie.
+function andereLesart(zeitraum, stufe, stufeIm) {
+  const anderer = SONNE.andereLesart[zeitraum];
+  const andere = anderer ? stufeIm(anderer) : null;
+  return andere && andere !== stufe ? { zeitraum: anderer, stufe: andere } : null;
+}
+
+// Tageszeit, letzte Sonne und Band – im Mittel über diese Ziele
+function uebersJahr(ergebnis, nummern, zeitraum, s) {
+  const stundenAm = (reihe, monate) => mittel(stundenJeZiel(ergebnis, reihe, monate, nummern));
+  const [ganzerTag, morgens, mittags] = ["minuten", "morgens", "mittags"].map((reihe) => stundenAm(reihe, SONNE.zeitraeume[zeitraum]));
+  // Hat die Mehrheit der Stellen im Sommer nach 15 Uhr noch Sonne?
+  const abends = nummern.map((i) => ergebnis.letzteSonne[i]).filter((minute) => minute > 0);
+  return {
+    tageszeit: { morgens, mittags, nachmittags: Math.max(0, ganzerTag - morgens - mittags) },
+    letzteSonne: 2 * abends.length >= nummern.length ? Math.round(mittel(abends)) : 0,
+    band: ergebnis.monate.map((monat) => {
+      const stunden = stundenAm("minuten", [monat]);
+      return { monat, stunden, stufe: stufenName(stunden, s) };
+    }),
+  };
+}
+
+// -------------------------------------------------------------------------
+// 7. Was schon gerechnet ist
+// -------------------------------------------------------------------------
+// Gespeichert wird von der Sonne nichts (T1). Solange die Seite offen ist,
+// merkt sie sich aber, was sie schon hat, damit „Sonne“ beim zweiten Mal
+// gleich da ist – zusammen mit einem dieser Schlüssel. Kommt derselbe Schlüssel
+// wieder heraus, gilt das Gemerkte noch.
+
+// Für das Heruntergeladene – Höhen, ihr Stand, Gebäude: Gleicher Ausschnitt,
+// gleiche Antwort. (rand: aus randFuer. Gemerkt wird nur, was wirklich ankam:
+// War das Kataster nicht erreichbar, soll es beim nächsten Mal wieder gefragt
+// werden.)
+export const datenSchluessel = (parcels, rand) => Object.values(rahmenUm(parcels, rand)).join(" ");
+
+// Für Raster und Ergebnis: alles, was in bereiteRaster hineingeht (dieselben
+// Angaben), und das Jahr. Ein neues Beet ändert daran nichts, ein neues
+// Gartenhaus oder eine breitere Hecke schon.
+export function ergebnisSchluessel(gitter, parcels, gebaeude, { gebaeudeNah = null, planObjekte = [], stand = null, jahr = bezugsjahr() } = {}) {
+  const { west, nord, spalten, zeilen, genau } = gitter;
+  return JSON.stringify([
+    [west, nord, spalten, zeilen, genau],
+    parcels.map((flurstueck) => flurstueck.ring25832),
+    [gebaeude, gebaeudeNah].map((liste) => liste && liste.length), // null: nicht erreichbar
+    stand,
+    jahr,
+    planObjekte.filter((o) => istGebaeude(o) || istHecke(o)),
+    planObjekte.some(istZaun),
+  ]);
 }
