@@ -212,6 +212,8 @@ const fs = require('fs');
 const path = require('path');
 // Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
 const { doppeltipp, doppelklick } = require('./tippen.cjs');
+// Mehrere Abschnitte nebeneinander (siehe browser.cjs)
+const { dran } = require('./abschnitt.cjs');
 // Bildschirmfotos landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -618,6 +620,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   // Ein Teil des Tests: frische Seite, Ablauf, am Ende die Fehler der Seite.
   async function teil(nr, name, optionen, ablauf) {
     if (NUR.length && !NUR.includes(nr)) return;
+    if (!dran(nr)) return;
     console.log(`\n--- Teil ${nr}: ${name} ---`);
     const page = await neueSeite(browser, optionen);
     try {

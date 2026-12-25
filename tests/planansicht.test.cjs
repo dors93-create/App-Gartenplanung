@@ -167,6 +167,8 @@ const path = require('path');
 const kataster = require('./kataster-nachbau.cjs');
 // Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
 const { doppeltipp, doppelklick } = require('./tippen.cjs');
+// Mehrere Abschnitte nebeneinander (siehe browser.cjs)
+const { dran } = require('./abschnitt.cjs');
 
 const WURZEL = path.join(__dirname, '..'); // der Projektordner
 
@@ -2658,6 +2660,7 @@ const punktImBlatt = (page, garten, id) => page.evaluate(async ([g, i]) => {
 function teilAppMacher(browser) {
   return async function teilApp(nr, name, deckt, L, optionen, ablauf) {
     if (NUR.length && !deckt.some((a) => NUR.includes(a)) && !NUR.includes('T' + String(nr).toUpperCase())) return;
+    if (!dran(nr)) return;
     console.log(`\n--- Teil ${nr}: ${name} (${deckt.join(', ')}) ---`);
     let page;
     try {
@@ -3695,6 +3698,7 @@ async function pruefeLizenzen() {
   // Prüfungen von A11 (Fehler der Seite, fremde Anfragen, Speicher).
   async function teil(nr, name, deckt, L, optionen, ablauf) {
     if (NUR.length && !deckt.some((a) => NUR.includes(a)) && !NUR.includes('T' + String(nr).toUpperCase())) return;
+    if (!dran(nr, /^1\./.test(nr) ? 'Teil 1' : nr)) return; // (Teil 1 bleibt zusammen, wegen A16 danach)
     console.log(`\n--- Teil ${nr}: ${name} (${deckt.join(', ')}) ---`);
     let page;
     try {
@@ -3724,7 +3728,7 @@ async function pruefeLizenzen() {
   for (const [i, L] of LAGEN.entries()) {
     await teil(`1.${i + 1}`, `Öffnen, Kopf, Knöpfe, Karten, Emoji – ${L.name} (${L.w} × ${L.h})`, ['A1', 'A2', 'A3', 'A6', 'A9', 'A13', 'A16'], L, {}, teilBlatt);
   }
-  if (!NUR.length || NUR.includes('A16')) {
+  if ((!NUR.length || NUR.includes('A16')) && dran('A16', 'Teil 1')) {
     pruefe(`A16 das Emoji-Etikett („${'\u{1F1E9}\u{1F1EA} \u{1F468}\u200D\u{1F469}\u200D\u{1F467} \u{1F44D}\u{1F3FD} Beet'} · 32 m²“) steht in jedem Stil mindestens einmal auf dem Blatt (sonst prüfte A16 nichts) – Skizze: ${emojiGesetzt.skizze.join(', ') || 'nirgends'}; Sauber: ${emojiGesetzt.sauber.join(', ') || 'nirgends'}`, emojiGesetzt.skizze.length > 0 && emojiGesetzt.sauber.length > 0);
   }
   // Teil 2: Steckbriefe
@@ -3852,7 +3856,7 @@ async function pruefeLizenzen() {
   // (B3, die Leiste, prüft der Test „zeichnen“: Teile 66 bis 70.)
   await teilApp('B10.1', 'Link „Lizenzen“ in der Quellenangabe der Karte – iPhone SE', ['B10'], SE, mit, teilBLizenzLink);
   await teilApp('B10.2', 'Link „Lizenzen“ in der Quellenangabe der Karte – Rechner', ['B10'], RECHNER, mit, teilBLizenzLink);
-  if (!NUR.length || NUR.includes('B10') || NUR.includes('TB10')) await pruefeLizenzen();
+  if ((!NUR.length || NUR.includes('B10') || NUR.includes('TB10')) && dran('B10')) await pruefeLizenzen();
 
   await browser.close();
   if (messwerte.length) console.log('\nMesswerte:\n  ' + messwerte.join('\n  '));
