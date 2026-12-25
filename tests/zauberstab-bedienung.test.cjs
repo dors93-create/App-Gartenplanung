@@ -756,14 +756,18 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await oeffneGarten(page);
     await zauberstabWaehlen(page, 'weg');
     const massstab = await page.massstab();
-    // Zwei Klicks gleich nacheinander: der erste auf die Mitte des Wegs, der
-    // zweite 9 Bildpunkte daneben (schon auf dem Rasen). Setzte der zweite
-    // noch einmal an, zeigte die Vorschau den Rasen (mit Typ Weg).
+    // Zwei Klicks gleich nacheinander auf die Mitte des Wegs – für den
+    // Browser ein Doppelklick, und der zoomt die Karte sonst.
     const [x, y] = page.px(...T.weg);
-    await doppelklick(page, [x, y], { abstand: 90, dann: [x, y - 9] });
-    await page.waitForFunction(() => !document.querySelector('.zauber-warte'), null, { timeout: 15000 }); await page.waitForTimeout(800);
+    const vorschauDa = async () => { await page.waitForFunction(() => !document.querySelector('.zauber-warte'), null, { timeout: 15000 }); await page.waitForTimeout(800); };
+    await doppelklick(page, [x, y], { abstand: 90 });
+    await vorschauDa();
     const nach = await page.massstab();
     pruefe('ZD1 Ein Doppelklick im Zauberstab zoomt die Karte nicht', etwa(nach, massstab, massstab * 0.02), `${massstab.toFixed(2)} -> ${nach.toFixed(2)} Bildpunkte je Meter`);
+    // Noch einmal, der zweite 9 Bildpunkte daneben (schon auf dem Rasen):
+    // Setzte er noch einmal an, zeigte die Vorschau den Rasen (mit Typ Weg).
+    await doppelklick(page, [x, y], { abstand: 90, dann: [x, y - 9] });
+    await vorschauDa();
     pruefe('ZD1 … und sein zweiter Klick (9 Bildpunkte daneben, auf dem Rasen) setzt nicht noch einmal an: die Vorschau des Wegs', gleicherSatz(await page.hinweis(), SOLL.weg.saetze[SOLL.weg.start]), await page.hinweis());
     // Ein langsamer zweiter Klick an derselben Stelle setzt dagegen neu an
     // (er beginnt wieder bei der ersten Stufe).
