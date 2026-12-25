@@ -256,3 +256,24 @@ Die ursprünglichen Funde:
   181 ms > 150, form 17–106 ms > 15 → Worker in C8).
 - Schritt 3 Endrunde (wf_2cc2a8cd-297): zusammenführen fertig (Kopf
   feb7390), Prüfen läuft (tests:gesamt, pruef:zusammenspiel).
+
+## Stand 25.12., 05:40 UTC – Nutzerin will Tempo („gerne parallel“, setzt ihr Limit zurück)
+
+- Frage 1 beantwortet: „Rasen in Stücken“ (a) → Bauplan F6 (5e3e66c).
+- Schritt 3 LIVE seit 05:21 UTC: feb7390 (Vorspulen von 8793c09), Deploy
+  51731106959 ok. Endrunde wf_2cc2a8cd-297 läuft weiter (pruef:leistung,
+  dann beheben) – 9 Funde des Zusammenspiels, alle niedrig; was kommt, als
+  Update vorspulen (Basis feb7390).
+- Schritt 4 Einbau läuft: w4w4oobms / wf_0c6623a0-ab5 (C7 → C8 || C9 →
+  Zusammenführen + C10 → 2 Prüfungen → Beheben), Arbeitskopie ist4e,
+  Zweige claude/wip-schritt4-einbau(-c8/-c9), Ports 5390–5399. Bausteine als
+  KOPIE aus 5e3e66c (keine Geschichte von wip-schritt4 → alte Vermerke
+  bleiben draußen). Probelauf vorab: nur package.json-Testzeile (Vereinigung)
+  und DomParserErsatz in tests/luftbild-echt.mjs (documentElement/localName,
+  parsererror) – sonst Node grün. NICHT veröffentlichen vor C12 (F5).
+- Schritt 5 Vorbereitung läuft: wbhigdafa / wf_72619d27-9cd (Recherche
+  Sonne/Boden/Nutzen/Einbau → Entwurf, Fragen, Bauplan, Proben → 2
+  Prüfungen → Überarbeiten), Arbeitskopie ist5, Zweig claude/wip-schritt5.
+  Keine Anfragen an NRW-Dienste (nur Doku); Proben später per Hol-Seite.
+- C12 wartet auf die Datei der Hol-Seite (eigener Garten) → nur nach
+  SP/eigener-garten/.
