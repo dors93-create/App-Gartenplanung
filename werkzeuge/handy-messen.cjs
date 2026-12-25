@@ -1260,8 +1260,13 @@ async function haupt() {
   const wunsch = leseWuensche(process.argv.slice(2));
   const geraete = GERAETE.filter((d) => (wunsch.geraete ? wunsch.geraete.includes(d.kurz) : !wunsch.grundlinie || d.rechner));
   if (wunsch.fotos) fs.mkdirSync(wunsch.fotos, { recursive: true });
+  // Der Stand der App: der letzte Commit, der sie geändert hat – und ob seither
+  // noch etwas geändert, aber nicht gesichert ist
   let stand = 'unbekannt';
-  try { stand = execFileSync('git', ['-C', PROJEKT, 'rev-parse', '--short', 'HEAD']).toString().trim(); } catch { /* ohne Git */ }
+  try {
+    const git = (...a) => execFileSync('git', ['-C', PROJEKT, ...a, '--', 'src', 'index.html']).toString().trim();
+    stand = git('log', '-1', '--format=%h') + (git('status', '--porcelain') ? ' mit noch nicht gesicherten Änderungen' : '');
+  } catch { /* ohne Git */ }
 
   // Die Arbeit in Stücken: je Gerät und Garten eines, dazu je Handy eines für
   // alles, was vor dem Editor kommt
