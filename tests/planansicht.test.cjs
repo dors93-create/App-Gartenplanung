@@ -101,7 +101,10 @@
 //       unverändert, kein Eintrag des Blatts bleibt im Verlauf.
 //   B10 public/lizenzen.txt gleich der Ausgabe von
 //       werkzeuge/lizenzen-erzeugen.mjs (ohne Browser) – auch in einer
-//       Arbeitskopie, deren node_modules nur eine Verknüpfung ist.
+//       Arbeitskopie, deren node_modules nur eine Verknüpfung ist. Der Link
+//       „Lizenzen“ in der Quellenangabe der Karte (iPhone SE, Rechner): neuer
+//       Tab, seine Adresse liefert genau diese Datei (Status 200), und die
+//       Quellenangabe verdeckt keinen Knopf der App.
 // Vom Luftbild kommen dabei nur nachgestellte, einfarbige Kacheln, sonst
 // ist der Dienst gesperrt (auch das Höhenmodell); die Adresssuche ist
 // nachgestellt, und das Kataster kommt immer aus dem Nachbau
@@ -3080,6 +3083,72 @@ async function teilBZurueck(page, beispiel) {
   await foto(page, `b9-${L.kurz}-nach-zurueck`);
 }
 
+// B10 – Der Link „Lizenzen“ in der Quellenangabe der Karte (das „ⓘ“ unten
+// rechts – kompakt, wie MapLibre sie zeigt; aufgeklappt, bis die Karte zum
+// ersten Mal verschoben wird): Er steht dort, öffnet in einem neuen Tab, und
+// seine Adresse – relativ zur Basis der App – liefert genau die Datei
+// public/lizenzen.txt (Status 200). Er verdeckt nichts: Die aufgeklappte
+// Quellenangabe bleibt eine Zeile, und kein Knopf der App liegt unter ihr –
+// weder auf dem Startbildschirm (mit „Meine Gärten“) noch im Editor. (Am
+// Handy liegt sie dort unter der Liste bzw. der Leiste, wie vorher die
+// Quellenangabe des Luftbilds; am Rechner steht sie frei neben der Leiste
+// und lässt sich antippen.) Angeklickt wird der Link nicht – er öffnete
+// einen neuen Tab.
+async function teilBLizenzLink(page) {
+  const L = page.L;
+  // (Die Angabe des Luftbilds kommt mit dem Kartenstil – kurz abwarten)
+  await page.waitForFunction(() => /Geobasis/.test((document.querySelector('.maplibregl-ctrl-attrib-inner') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+  const quellenangabe = () => page.evaluate(() => {
+    const kasten = document.querySelector('.maplibregl-ctrl-attrib');
+    if (!kasten) return null;
+    const innen = kasten.querySelector('.maplibregl-ctrl-attrib-inner');
+    const a = [...kasten.querySelectorAll('a')].find((e) => e.textContent.trim() === 'Lizenzen');
+    const r = kasten.getBoundingClientRect();
+    // Wie viele Zeilen? (Gezählt an den Zeilen ihres Texts – Rechtecke, deren
+    // Oberkanten mehr als 4 px auseinanderliegen, stehen in verschiedenen
+    // Zeilen; zugeklappt: 0)
+    let zeilen = 0;
+    if (innen) {
+      const bereich = document.createRange();
+      bereich.selectNodeContents(innen);
+      let letzte = -Infinity;
+      for (const oben of [...bereich.getClientRects()].filter((z) => z.width > 0).map((z) => z.top).sort((p, q) => p - q)) {
+        if (oben > letzte + 4) zeilen++;
+        letzte = oben;
+      }
+    }
+    // Welcher sichtbare Knopf (oder Link, Eingabefeld) der App liegt unter
+    // ihr? (In seiner Mitte liegt dann die Quellenangabe obenauf.)
+    const knoepfe = [...document.querySelectorAll('button, a, input, select, summary')].filter((e) => !e.closest('.maplibregl-control-container') && !e.closest('[hidden]') && e.getClientRects().length);
+    const darunter = knoepfe.filter((e) => {
+      const b = e.getBoundingClientRect();
+      if (b.width < 2 || b.height < 2) return false;
+      const oben = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return !!oben && !!oben.closest('.maplibregl-ctrl-attrib');
+    }).map((e) => e.id || String(e.className || e.tagName));
+    let link = null;
+    if (a) {
+      const b = a.getBoundingClientRect();
+      const oben = b.width ? document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) : null;
+      link = { href: a.href, roh: a.getAttribute('href'), ziel: a.getAttribute('target'), rel: a.getAttribute('rel') || '', frei: !!oben && (oben === a || a.contains(oben)) };
+    }
+    return { text: innen ? innen.textContent.replace(/\s+/g, ' ').trim() : '', aufgeklappt: kasten.classList.contains('maplibregl-compact-show'), hoch: Math.round(r.height), zeilen, darunter, link };
+  });
+  const start = await quellenangabe();
+  const link = start && start.link;
+  const antwort = link ? await page.evaluate(async (u) => { try { const r = await fetch(u); return { status: r.status, text: await r.text() }; } catch (e) { return { status: 0, text: String(e) }; } }, link.href) : null;
+  const datei = fs.readFileSync(path.join(WURZEL, 'public', 'lizenzen.txt'), 'utf8');
+  pruefe(`B10 ${L.name}: In der Quellenangabe der Karte steht der Link „Lizenzen“ („${start ? start.text : '–'}“) – er öffnet in einem neuen Tab, seine Adresse (${link ? link.roh : '–'}) gilt relativ zur Basis der App und liefert genau public/lizenzen.txt (Status ${antwort ? antwort.status : '–'})`,
+    !!link && start.text === 'Lizenzen | © Geobasis NRW (DOP)' && link.href === new URL('lizenzen.txt', ADRESSE).href && link.ziel === '_blank' && /\bnoopener\b/.test(link.rel) && !!antwort && antwort.status === 200 && antwort.text === datei,
+    JSON.stringify({ text: start && start.text, link, status: antwort && antwort.status, gleich: !!antwort && antwort.text === datei }));
+  await oeffneImEditor(page, 'Probeweg 5');
+  const editor = await quellenangabe();
+  await foto(page, `b10-${L.kurz}-quellenangabe-editor`);
+  pruefe(`B10 ${L.name}: Die Quellenangabe verdeckt nichts – aufgeklappt eine Zeile (${start ? start.zeilen : '–'}), kein Knopf der App unter ihr, auf dem Startbildschirm wie im Editor${L.finger ? '' : '; am Rechner steht der Link im Editor frei neben der Leiste und lässt sich antippen'}`,
+    !!start && !!editor && start.aufgeklappt && start.zeilen === 1 && editor.zeilen === 1 && start.darunter.length === 0 && editor.darunter.length === 0 && (L.finger || (!!editor.link && editor.link.frei)),
+    JSON.stringify({ start: start && { hoch: start.hoch, zeilen: start.zeilen, darunter: start.darunter }, editor: editor && { hoch: editor.hoch, zeilen: editor.zeilen, darunter: editor.darunter, frei: editor.link && editor.link.frei } }));
+}
+
 // B10 – Die Lizenzliste public/lizenzen.txt ist gleich der Ausgabe von
 // werkzeuge/lizenzen-erzeugen.mjs für den aktuellen Bau, nennt mindestens
 // die Pakete aus dem Bauplan und kommt auch so aus dem Server
@@ -3282,6 +3351,8 @@ async function pruefeLizenzen() {
   await teilApp('B9.1', 'Zurück-Geste aus dem Editor – iPhone 13', ['B9'], I13, mit, (page) => teilBZurueck(page, beispiel));
   await teilApp('B9.2', 'Zurück-Geste aus dem Editor – Rechner', ['B9'], RECHNER, mit, (page) => teilBZurueck(page, beispiel));
   // (B3, die Leiste, prüft der Test „zeichnen“: Teile 66 bis 70.)
+  await teilApp('B10.1', 'Link „Lizenzen“ in der Quellenangabe der Karte – iPhone SE', ['B10'], SE, mit, teilBLizenzLink);
+  await teilApp('B10.2', 'Link „Lizenzen“ in der Quellenangabe der Karte – Rechner', ['B10'], RECHNER, mit, teilBLizenzLink);
   if (!NUR.length || NUR.includes('B10') || NUR.includes('TB10')) await pruefeLizenzen();
 
   await browser.close();

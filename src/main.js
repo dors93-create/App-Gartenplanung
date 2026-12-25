@@ -127,6 +127,17 @@ const NRW_NAME = "Nordrhein-Westfalen";
 const OSM_QUELLE =
   'Adressdaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende';
 
+// Die Lizenzen der fremden Bausteine (Programm-Pakete und Schriften) stehen
+// vollständig in einer eigenen Datei neben der App: public/lizenzen.txt,
+// erzeugt mit werkzeuge/lizenzen-erzeugen.mjs. Die Quellenangabe der Karte
+// (das „ⓘ“ unten rechts) nennt sie mit einem Link. Die Adresse gilt relativ
+// zur Basis der App – lokal „/“, auf GitHub Pages „/App-Gartenplanung/“
+// (siehe vite.config.js) –, und sie öffnet in einem neuen Tab: So bleibt
+// der Plan in der App offen.
+const LIZENZEN_TEXT = "Lizenzen";
+const LIZENZEN_URL = import.meta.env.BASE_URL + "lizenzen.txt";
+const LIZENZEN_QUELLENANGABE = `<a href="${LIZENZEN_URL}" target="_blank" rel="noopener">${LIZENZEN_TEXT}</a>`;
+
 // Der Hinweis unter dem leeren Suchfeld.
 const START_HINWEIS = "Gib deine Adresse ein, um zu starten.";
 
@@ -210,9 +221,15 @@ const map = new maplibregl.Map({
   attributionControl: false, // wir fügen das Control unten bewusst kompakt hinzu
 });
 
-// Bedienelemente: Zoom-Buttons (unten rechts) und kompakte Quellenangabe.
+// Bedienelemente: Zoom-Buttons (unten rechts) und kompakte Quellenangabe –
+// mit dem Link „Lizenzen“ (siehe LIZENZEN_URL). Die Reihenfolge darin legt
+// MapLibre selbst fest (die kürzere Angabe zuerst): „Lizenzen | © Geobasis
+// NRW (DOP)“.
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
-map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+map.addControl(
+  new maplibregl.AttributionControl({ compact: true, customAttribution: LIZENZEN_QUELLENANGABE }),
+  "bottom-right",
+);
 
 // Ein einzelner Marker, den wir bei jeder Suche wiederverwenden.
 let marker = null;

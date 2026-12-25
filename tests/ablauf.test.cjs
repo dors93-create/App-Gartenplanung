@@ -78,7 +78,10 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   // ---- 5. Adresssuche ----
   await page.fill('#search-input', 'Hausnummer Test'); await page.waitForSelector('.results__item');
   pruefe('7 Quellenangabe unter den Treffern nennt OpenStreetMap', /OpenStreetMap-Mitwirkende/.test(await text('.results__quelle')) && (await page.getAttribute('.results__quelle a', 'href')) === 'https://www.openstreetmap.org/copyright', await text('.results__quelle'));
-  pruefe('7 Karten-Quellenangabe unverändert kurz', (await text('.maplibregl-ctrl-attrib')).replace(/\s+/g, ' ').trim() === '© Geobasis NRW (DOP)', (await text('.maplibregl-ctrl-attrib')).replace(/\s+/g, ' '));
+  // (Die Quellenangabe der Karte bleibt kurz: OpenStreetMap steht unter den
+  // Treffern, nicht dort – dort stehen nur das Luftbild und der Link
+  // „Lizenzen“ auf die Lizenzliste der App.)
+  pruefe('7 Karten-Quellenangabe kurz: der Link „Lizenzen“ und das Luftbild', (await text('.maplibregl-ctrl-attrib')).replace(/\s+/g, ' ').trim() === 'Lizenzen | © Geobasis NRW (DOP)', (await text('.maplibregl-ctrl-attrib')).replace(/\s+/g, ' '));
   const titel = await text('.results__title'); const zusatz = await text('.results__subtitle');
   pruefe('5b Hausadresse: Titel ist Straße + Hausnummer', titel === 'Mozartstraße 3', `Titel „${titel}“ | Zusatz „${zusatz}“`);
   pruefe('5b Zusatz wiederholt die Straße nicht', !/Mozartstraße/.test(zusatz));
