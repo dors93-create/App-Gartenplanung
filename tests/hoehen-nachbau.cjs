@@ -26,6 +26,10 @@
 //                                            // (Statt page geht auch ein
 //                                            // BrowserContext.)
 //   dienst.modus = 'nur-standard';           // jederzeit umstellbar
+//   dienst.auto = true;                      // ein Auto auf dem Stellplatz
+//                                            // – nur im Höhenmodell (siehe
+//                                            // AUTO; auch als Option:
+//                                            // hoehenNachbau({ auto: true }))
 //   dienst.anfragen                          // Zahl aller Anfragen
 //   dienst.zahl('karte-fein')                // je Art (siehe ARTEN)
 //   dienst.fehler                            // Fehler im Nachbau selbst
@@ -52,8 +56,14 @@
 //                 Datenbestand des Landes aus). hoehen.js liest das als
 //                 „fein, ohne Daten“, die Erkennung meldet „keine-hoehen“.
 //
-// Nur Node, kein Browser: Die Antworten baut baueAntwort(adresse, { modus })
-// – ohne Playwright aufrufbar (so prüft es der Selbsttest). Die Bausteine
+// Dazu, unabhängig von der Betriebsart, { auto: true }: Beim Flug fürs
+// Höhenmodell stand ein Auto auf dem Stellplatz des Luftbild-Nachbaus (ein
+// etwa 1,5 m hoher Kasten, siehe AUTO) – im Luftbild ist der Stellplatz
+// leer. So prüft der Browser-Test „zauberstab-bedienung“ den Zauberstab an
+// einem „Auto im Höhenmodell“ (Bauplan Schritt 4, C10).
+//
+// Nur Node, kein Browser: Die Antworten baut baueAntwort(adresse, { modus,
+// auto }) – ohne Playwright aufrufbar (so prüft es der Selbsttest). Die Bausteine
 // der App (src/hoehen.js) und der Tests (tests/kuenstlich.mjs,
 // tests/png-schreiben.mjs) sind ES-Module; sie werden beim ersten Gebrauch
 // nachgeladen (import()), darum sind die Funktionen hier „async“.
@@ -147,6 +157,17 @@ const SZENE = {
 // die der Test „zeichnen“ schon kennt (x 5 … 15, y 5 … 13). Für „Garage
 // laut Kataster“ bei „Automatisch ergänzen“ (katasterGml({ garage: true })).
 const GARAGE = { x0: 5, y0: 5, x1: 15, y1: 13 };
+// Nur mit { auto: true }, nur im Höhenmodell: ein Auto (ein flacher Kasten,
+// 4,5 m lang, 1,8 m breit, 1,5 m hoch – auto() aus tests/kuenstlich.mjs)
+// mitten auf dem Stellplatz des Luftbild-Nachbaus (x 0 … 5, y 2 … 12,
+// siehe BODEN in luftbild-nachbau.cjs), längs in Nord-Süd-Richtung
+// (winkel 90): x 1,6 … 3,4, y 3,75 … 8,25. Beim Flug fürs Höhenmodell
+// stand es dort, im Luftbild nicht mehr – so prüft der Browser-Test
+// „zauberstab-bedienung“, dass ein Auto im Höhenmodell den Zauberstab
+// nicht stört (Bauplan Schritt 4, 1.2/1 und C10). Es steht nicht in SZENE:
+// Der Luftbild-Nachbau zeichnet die Szene (auch ihre Schatten) – das Auto
+// gehört nicht ins Luftbild.
+const AUTO = { x: 2.5, y: 6, winkel: 90, hoehe: 1.5 };
 
 // Wie stark das Höhenmodell weichzeichnet (Gauß, sigma in Metern) – wie in
 // tests/kuenstlich.mjs (gelaende).
@@ -166,12 +187,12 @@ function bausteine() {
 }
 
 // Die Formen der Szene als Funktionen (x, y) → Höhe über dem Boden (m).
-// flach: keine einzige Form.
-function formenDerSzene(K, { flach = false } = {}) {
+// flach: keine einzige Form. auto: dazu das Auto auf dem Stellplatz (AUTO).
+function formenDerSzene(K, { flach = false, auto = false } = {}) {
   if (flach) return [];
   const s = SZENE;
   const h = s.haus, he = s.hecke, hc = s.haeuschen;
-  return [
+  const formen = [
     K.haus(h.x0, h.y0, h.breite, h.tiefe, h.traufe, h.first),
     K.kuppel(s.kuppelBaum.x, s.kuppelBaum.y, s.kuppelBaum.hoehe, s.kuppelBaum.radius, s.kuppelBaum.unten),
     K.kegel(s.kegelBaum.x, s.kegelBaum.y, s.kegelBaum.hoehe, s.kegelBaum.radius, s.kegelBaum.unten),
@@ -181,6 +202,11 @@ function formenDerSzene(K, { flach = false } = {}) {
     K.kuppel(s.grenzbaum.x, s.grenzbaum.y, s.grenzbaum.hoehe, s.grenzbaum.radius, s.grenzbaum.unten),
     K.kuppel(s.nachbarbaum.x, s.nachbarbaum.y, s.nachbarbaum.hoehe, s.nachbarbaum.radius, s.nachbarbaum.unten),
   ];
+  // (Gezählt wird je Stelle die höchste Form – die Reihenfolge ist also
+  // gleich; das Auto steht hinten, damit die Szene ohne es genau die von
+  // tests/luftbild-kuenstlich.mjs bleibt.)
+  if (auto) formen.push(K.auto(AUTO.x, AUTO.y, AUTO.winkel, AUTO.hoehe));
+  return formen;
 }
 
 // -------------------------------------------------------------------------
@@ -195,12 +221,13 @@ function formenDerSzene(K, { flach = false } = {}) {
 // von 3 Zellen rundherum – so hängt die Höhe einer Zelle nie davon ab, wie
 // groß der angefragte Ausschnitt ist: Jede Anfrage sieht dieselbe Szene.
 // rahmen: { west, sued, ost, nord } in Metern (UTM).
+// auto: mit dem Auto auf dem Stellplatz (siehe AUTO).
 // Rückgabe: { i0, j1, spalten, zeilen, werte } – i0 = Nummer der
 // westlichsten Zellspalte, j1 = Nummer der nördlichsten Zellzeile, werte =
 // Float32Array, Zeile für Zeile von Nord nach Süd (wie im Höhengitter).
-async function szeneHoehen(rahmen, { flach = false } = {}) {
+async function szeneHoehen(rahmen, { flach = false, auto = false } = {}) {
   const { K } = await bausteine();
-  const formen = formenDerSzene(K, { flach });
+  const formen = formenDerSzene(K, { flach, auto });
   const i0 = Math.floor(rahmen.west / ZELLE), i1 = Math.ceil(rahmen.ost / ZELLE) - 1;
   const j0 = Math.floor(rahmen.sued / ZELLE), j1 = Math.ceil(rahmen.nord / ZELLE) - 1;
   const spalten = i1 - i0 + 1, zeilen = j1 - j0 + 1;
@@ -308,9 +335,9 @@ function leseAusschnitt(q) {
 //   grob: das Standardbild – die Farben der 10 groben Klassen aus
 //         GROBE_STUFEN, unter 1 m durchsichtig; wie beim echten Dienst eine
 //         4-Bit-Palette mit Transparenz (tRNS) für die Nummer 0.
-async function bildFuer({ rahmen, breite, hoehe }, { grob = false, flach = false } = {}) {
+async function bildFuer({ rahmen, breite, hoehe }, { grob = false, flach = false, auto = false } = {}) {
   const { H, K, P } = await bausteine();
-  const szene = await szeneHoehen(rahmen, { flach });
+  const szene = await szeneHoehen(rahmen, { flach, auto });
   // Die Stufe jeder Zelle des Ausschnitts (einmal je Zelle gerechnet)
   const stufe = new Uint8Array(szene.werte.length);
   for (let k = 0; k < stufe.length; k++) stufe[k] = grob ? K.grobeStufe(szene.werte[k]) : K.feineStufe(szene.werte[k]);
@@ -379,7 +406,8 @@ function standGml(q) {
 
 // Die Antwort auf eine Anfrage – reines Rechnen, ohne Browser.
 // adresse: die vollständige Adresse der Anfrage; modus: eine der
-// BETRIEBSARTEN. Rückgabe:
+// BETRIEBSARTEN; auto: mit dem Auto auf dem Stellplatz (siehe AUTO).
+// Rückgabe:
 //   { art, abbrechen: true, warten }                  die Anfrage bricht ab
 //   { art, status, contentType, headers, body, warten } eine Antwort
 // art: siehe ARTEN; warten: so viele Millisekunden vor der Antwort (0 oder
@@ -388,7 +416,7 @@ function standGml(q) {
 // Farbstil (farbstil() aus hoehen.js)? Einen anderen kennt der Nachbau
 // nicht: Er antwortet dann mit einer Fehlermeldung (so fällt ein Fehler in
 // der Anfrage auf, statt still ein passendes Bild zu bekommen).
-async function baueAntwort(adresse, { modus = 'fein', verzoegerung = VERZOEGERUNG_MS } = {}) {
+async function baueAntwort(adresse, { modus = 'fein', verzoegerung = VERZOEGERUNG_MS, auto = false } = {}) {
   if (!BETRIEBSARTEN.includes(modus)) throw new Error(`hoehen-nachbau: unbekannte Betriebsart „${modus}“ (möglich: ${BETRIEBSARTEN.join(', ')}).`);
   const { H } = await bausteine();
   const q = parameter(adresse);
@@ -413,18 +441,20 @@ async function baueAntwort(adresse, { modus = 'fein', verzoegerung = VERZOEGERUN
     const stilGleich = q.SLD_BODY === H.farbstil();
     if (modus === 'nur-standard') return mit({ ...fehlerXml(art, null, 'msSLDApplySLD(): Invalid layer. Invalid layer name in SLD.'), stilGleich });
     if (!stilGleich) return mit({ ...fehlerXml(art, null, 'msSLDApplySLD(): Der Nachbau kennt nur den Farbstil von hoehen.js (farbstil()).'), stilGleich });
-    const body = modus === 'leer' ? await leeresBild(ausschnitt) : await bildFuer(ausschnitt, { flach: modus === 'flach' });
+    const body = modus === 'leer' ? await leeresBild(ausschnitt) : await bildFuer(ausschnitt, { flach: modus === 'flach', auto });
     return mit({ art, status: 200, contentType: 'image/png', headers: { ...KOPF }, body, stilGleich });
   }
-  const body = await bildFuer(ausschnitt, { grob: true, flach: modus === 'flach' });
+  const body = await bildFuer(ausschnitt, { grob: true, flach: modus === 'flach', auto });
   return mit({ art, status: 200, contentType: 'image/png', headers: { ...KOPF }, body });
 }
 
 // -------------------------------------------------------------------------
 // Der Nachbau als Dienst: zählen, im Browser einhängen, in Node als fetch
 // -------------------------------------------------------------------------
-// optionen: { modus } (Standard „fein“). Rückgabe: das Objekt „dienst“:
+// optionen: { modus, auto } (Standard „fein“, ohne Auto). Rückgabe: das
+// Objekt „dienst“:
 //   modus          die Betriebsart – jederzeit umstellbar
+//   auto           das Auto auf dem Stellplatz (siehe AUTO) – ebenso
 //   verzoegerung   Millisekunden für „langsam“ (Standard 3000)
 //   anfragen       Zahl aller Anfragen an den Höhen-Dienst
 //   liste          je Anfrage { art, modus, bbox, breite, hoehe, stilGleich,
@@ -440,6 +470,7 @@ async function baueAntwort(adresse, { modus = 'fein', verzoegerung = VERZOEGERUN
 function hoehenNachbau(optionen = {}) {
   const dienst = {
     modus: optionen.modus || 'fein',
+    auto: !!optionen.auto,
     verzoegerung: VERZOEGERUNG_MS,
     anfragen: 0,
     liste: [],
@@ -448,7 +479,7 @@ function hoehenNachbau(optionen = {}) {
   if (!BETRIEBSARTEN.includes(dienst.modus)) throw new Error(`hoehen-nachbau: unbekannte Betriebsart „${dienst.modus}“ (möglich: ${BETRIEBSARTEN.join(', ')}).`);
   dienst.zahl = (art) => dienst.liste.filter((a) => a.art === art).length;
   dienst.antwort = async (adresse) => {
-    const a = await baueAntwort(adresse, { modus: dienst.modus, verzoegerung: dienst.verzoegerung });
+    const a = await baueAntwort(adresse, { modus: dienst.modus, verzoegerung: dienst.verzoegerung, auto: dienst.auto });
     const q = parameter(adresse);
     dienst.anfragen++;
     dienst.liste.push({
@@ -536,10 +567,12 @@ function katasterGml({ garage = false } = {}) {
 // liegt auch sein Vorschlag (höchstens 0,5 m daneben, so prüft es der
 // Selbsttest). Achtung: Die Mitte des Grenzbaums liegt 0,6 m jenseits der
 // Nordgrenze, die des Nachbarbaums 4 m jenseits der Südgrenze.
-// teil: ein Name aus SZENE oder "garage".
+// teil: ein Name aus SZENE, "garage" oder "auto" (die Mitte des Autos, das
+// nur mit { auto: true } im Höhenmodell steht).
 // -------------------------------------------------------------------------
 function wo(teil) {
   if (teil === 'garage') return [(GARAGE.x0 + GARAGE.x1) / 2, (GARAGE.y0 + GARAGE.y1) / 2];
+  if (teil === 'auto') return [AUTO.x, AUTO.y];
   const t = SZENE[teil];
   if (!t) throw new Error(`hoehen-nachbau: Die Szene hat keinen Teil „${teil}“.`);
   if (teil === 'haus') return [t.x0 + t.breite / 2, t.y0 + t.tiefe / 2];
@@ -613,6 +646,15 @@ const ERWARTET = {
     { rang: 7, runde: 2, teil: 'haeuschen', quelle: 'hoehenmodell', typ: 'gartenhaus', merkmale: [], hoehe: 2.4, titel: 'Gartenhaus, etwa 2,4 m hoch', begruendung: 'Etwa 3 × 2,5 m, nicht im Kataster. Auch Carport oder Wintergarten möglich.', stand: JUNI },
   ],
 };
+// „Automatisch erfassen“ mit { auto: true } (das Auto steht nur im
+// Höhenmodell auf dem Stellplatz, siehe AUTO): genau dieselben Vorschläge
+// wie „fein“ – das Auto wird kein Vorschlag: Für einen Baum (ab 3 m) und
+// ein Gartenhaus (ab 1,8 m) ist es zu niedrig, und eine Hecke sieht die
+// Erkennung darin nicht (der Selbsttest rechnet es nach). Im Höhenbild ist
+// es gut 1,2 m hoch (weichgezeichnet). Gebraucht wird es für den Zauberstab
+// (Browser-Test „zauberstab-bedienung“): Was dort nur im Höhenmodell steht,
+// darf den Stellplatz nicht zerteilen (Bauplan Schritt 4, 1.2/1).
+ERWARTET.auto = ERWARTET.fein;
 
 // Szene und Erwartung sind fest: Kein Test soll sie aus Versehen für die
 // anderen verändern (eingefroren – ein Schreibversuch wirft einen Fehler).
@@ -620,10 +662,10 @@ const einfrieren = (x) => {
   if (x && typeof x === 'object') { Object.values(x).forEach(einfrieren); Object.freeze(x); }
   return x;
 };
-[SZENE, GARAGE, STAND, ERWARTET, GRUNDSTUECK_RING].forEach(einfrieren);
+[SZENE, GARAGE, AUTO, STAND, ERWARTET, GRUNDSTUECK_RING].forEach(einfrieren);
 
 module.exports = {
   DIENST, MUSTER, EBENE_HOEHEN, EBENE_INFO, OST0, NORD0, BREITE, TIEFE, GRUNDSTUECK_RING, ZELLE, STAND,
-  VERZOEGERUNG_MS, MAX_BILDPUNKTE, BETRIEBSARTEN, ARTEN, SZENE, GARAGE, WEICH_M, ERWARTET,
+  VERZOEGERUNG_MS, MAX_BILDPUNKTE, BETRIEBSARTEN, ARTEN, SZENE, GARAGE, AUTO, WEICH_M, ERWARTET,
   hoehenNachbau, baueAntwort, szeneHoehen, gebaeudeGml, katasterGml, wo,
 };
