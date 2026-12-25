@@ -49,6 +49,37 @@ function titelZerlegt(text) {
 }
 
 // -------------------------------------------------------------------------
+// Eine Zeile mit vielen Texten ausmessen – alle auf einmal: Von „zeile“
+// entsteht je Text aus „texte“ eine Kopie (setze(text) schreibt ihn vorher
+// in die Zeile), alle zusammen stehen kurz unsichtbar daneben, genauso breit
+// wie die Zeile selbst. So rechnet der Browser die Anordnung nur einmal aus
+// statt einmal je Text – bei Hunderten Texten merkt man das (beim Öffnen
+// eines Gartens und beim Drehen des Handys). „lies“: was an einer Kopie
+// gemessen wird (sonst ihre Höhe). Rückgabe: je Text ein Wert, in derselben
+// Reihenfolge. Die Zeile muss dafür zu sehen sein; danach steht der letzte
+// Text darin – der Aufrufer setzt den richtigen wieder ein.
+// -------------------------------------------------------------------------
+export function messeFassungen(zeile, texte, setze, lies = (kopie) => kopie.getBoundingClientRect().height) {
+  const breite = zeile.getBoundingClientRect().width;
+  const kopien = texte.map((text) => {
+    setze(text);
+    const kopie = zeile.cloneNode(true);
+    kopie.style.width = `${breite}px`;
+    return kopie;
+  });
+  const kiste = document.createElement("div");
+  // (Aus dem Fluss genommen und ohne Höhe: Sie verschiebt nichts.)
+  kiste.style.cssText = "position:absolute;height:0;overflow:hidden;visibility:hidden";
+  kiste.append(...kopien);
+  zeile.after(kiste);
+  try {
+    return kopien.map(lies);
+  } finally {
+    kiste.remove();
+  }
+}
+
+// -------------------------------------------------------------------------
 // Richtet die Karte ein. „aktionen“: was bei einem Knopf geschieht –
 // { stimmt, aendern, gibtEsNicht, alle, ueberspringen, spaeter } (je eine
 // Funktion ohne Angaben). Rückgabe: { zeige, fokus, verberge, zuSehen,
@@ -157,33 +188,11 @@ export function initVorschlagKarte(aktionen) {
       karte: karte.hidden,
     };
     // Aus „kandidaten“ den Text, mit dem „zeile“ am höchsten wird (bei
-    // gleicher Höhe der erste) – er bleibt dann stehen.
-    const hoechster = (kandidaten, setze, zeile) => {
-      let bester = kandidaten[0];
-      let hoehe = -1;
-      for (const k of kandidaten) {
-        setze(k);
-        const h = zeile.getBoundingClientRect().height;
-        if (h > hoehe) {
-          hoehe = h;
-          bester = k;
-        }
-      }
-      setze(bester);
-    };
-    // Ebenso, aber nach der Breite von „el“ (der Stand ist immer eine Zeile).
-    const hoechsterNachBreite = (kandidaten, setze, el) => {
-      let bester = kandidaten[0];
-      let breite = -1;
-      for (const k of kandidaten) {
-        setze(k);
-        const b = el.getBoundingClientRect().width;
-        if (b > breite) {
-          breite = b;
-          bester = k;
-        }
-      }
-      setze(bester);
+    // gleicher Höhe der erste) – er bleibt dann stehen. „lies“: etwas
+    // anderes als die Höhe vergleichen (siehe messeFassungen).
+    const hoechster = (kandidaten, setze, zeile, lies) => {
+      const werte = messeFassungen(zeile, kandidaten, setze, lies);
+      setze(kandidaten[werte.indexOf(Math.max(...werte))]);
     };
     try {
       karte.hidden = false;
@@ -201,7 +210,7 @@ export function initVorschlagKarte(aktionen) {
       // (mit dem längsten Titel), dann der Titel, mit dem die Zeile am
       // höchsten wird.
       setzeTitel(titelZerlegt(titel.reduce((a, b) => (b.length > a.length ? b : a))));
-      hoechsterNachBreite(stand, (t) => (elStand.textContent = t), elStand);
+      hoechster(stand, (t) => (elStand.textContent = t), titelZeile, (kopie) => kopie.lastElementChild.getBoundingClientRect().width);
       hoechster(titel, (t) => setzeTitel(titelZerlegt(t)), titelZeile);
       hoechster(begruendungen, setzeBegruendung, elBegruendung);
       // Die Statuszeile von Teil B: die normalen Formen, die in eine Zeile
@@ -209,10 +218,8 @@ export function initVorschlagKarte(aktionen) {
       // setzeStatus), also zählen die kurzen.
       let status = L.status;
       if (mitB) {
-        const passen = LB.status.filter((t) => {
-          elStatus.textContent = t;
-          return zeilenVon(elStatus) <= 1;
-        });
+        const zeilen = messeFassungen(elStatus, LB.status, (t) => (elStatus.textContent = t), zeilenVon);
+        const passen = LB.status.filter((t, i) => zeilen[i] <= 1);
         status = [...L.status, ...passen, ...(passen.length < LB.status.length ? LB.statusSchmal : [])];
       }
       hoechster(status, (t) => (elStatus.textContent = t), elStatus);

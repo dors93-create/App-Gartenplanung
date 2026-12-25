@@ -69,8 +69,8 @@
 //   ZH  Am iPhone SE (320 und 375 Bildpunkte breit): Die Zeile mit den drei
 //       Segmenten passt, „Kleiner“ und „Größer“ stehen dicht nebeneinander,
 //       alle Knöpfe des Zauberstabs in höchstens zwei Reihen, jeder Satz
-//       des Zauberstabs (FV.LAENGSTE_TEXTE.zauberstab) in höchstens drei
-//       (320) bzw. zwei (375) Zeilen; das Grundstück liegt auch mit der
+//       des Zauberstabs (FV.LAENGSTE_TEXTE.zauberstab) in höchstens zwei
+//       Zeilen; das Grundstück liegt auch mit der
 //       Vorschau frei; Tipp und „Übernehmen“ mit dem Finger. Dazu ein
 //       Fenster (520 × 700), in dem die Leiste des Zauberstabs die höchste
 //       ist: Sie ist beim Einpassen mitgemessen.
@@ -555,7 +555,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await zauberstabWaehlen(page, 'rasen');
     await tippeZauber(page, T.auto);
     const rasen = await page.zauber();
-    pruefe(`ZA2 Mit Typ Rasen auf das Auto getippt: dieselbe Form – mit dem Hinweis „hoch“ (nie eine Sperre): „${SOLL_AUTO.rasenAufAuto.saetze[0]}“`, gleicherSatz(rasen.hinweis, SOLL_AUTO.rasenAufAuto.saetze[0]) && rasen.hinweis.includes('laut Höhenmodell steht hier etwas über 0,5 m hoch') && rasen.uebernehmen === 'an', rasen.hinweis);
+    pruefe(`ZA2 Mit Typ Rasen auf das Auto getippt: dieselbe Form – mit dem Hinweis „hoch“ (nie eine Sperre): „${SOLL_AUTO.rasenAufAuto.saetze[0]}“`, gleicherSatz(rasen.hinweis, SOLL_AUTO.rasenAufAuto.saetze[0]) && rasen.hinweis.includes('hier steht etwas über 0,5 m hoch') && rasen.uebernehmen === 'an', rasen.hinweis);
   });
 
   // =======================================================================
@@ -566,7 +566,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await zauberstabWaehlen(page, 'rasen');
     await tippeZauber(page, T.krone);
     const krone = await page.zauber();
-    pruefe(`ZG1 Unter der Krone des Laubbaums (im Höhenmodell 8 m): EIN Satz mit dem Hinweis „hoch“ – „${SOLL.krone.saetze[SOLL.krone.start]}“`, SOLL.krone.geht && gleicherSatz(krone.hinweis, SOLL.krone.saetze[SOLL.krone.start]) && krone.hinweis.includes('laut Höhenmodell steht hier etwas über 0,5 m hoch: Form bitte prüfen.') && krone.uebernehmen === 'an', krone.hinweis);
+    pruefe(`ZG1 Unter der Krone des Laubbaums (im Höhenmodell 8 m): EIN Satz mit dem Hinweis „hoch“ – „${SOLL.krone.saetze[SOLL.krone.start]}“`, SOLL.krone.geht && gleicherSatz(krone.hinweis, SOLL.krone.saetze[SOLL.krone.start]) && krone.hinweis.includes('hier steht etwas über 0,5 m hoch: Form bitte prüfen.') && krone.uebernehmen === 'an', krone.hinweis);
     // außerhalb des Grundstücks (westlich davon – im Bild, nicht unter der Leiste)
     const [ax, ay] = page.px(...T.aussen);
     const bild = page.viewportSize();
@@ -836,9 +836,11 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
   // Bauplan C9: Die Zeile „Frei zeichnen / Rechteck / Zauberstab“ war bei
   // 320 Bildpunkten 7 Bildpunkte zu breit; „Kleiner“ und „Größer“ stehen
   // dicht nebeneinander, damit die Knöpfe in zwei Reihen passen; jeder Satz
-  // des Zauberstabs höchstens drei Zeilen bei 320, zwei bei 375 Bildpunkten
+  // des Zauberstabs höchstens zwei Zeilen (bei 320 Bildpunkten waren es bis
+  // zur Abnahme drei – die runden Knöpfe lagen dann 21 Bildpunkte im
+  // Grundstück, Fund P0)
   // – und die Leiste ist beim Einpassen des Grundstücks mitgemessen.
-  for (const [nr, geraet, zeilenMax] of [[15, devices['iPhone SE'], 3], [16, devices['iPhone SE (3rd gen)'], 2]]) {
+  for (const [nr, geraet, zeilenMax] of [[15, devices['iPhone SE'], 2], [16, devices['iPhone SE (3rd gen)'], 2]]) {
     const breite = geraet.viewport.width;
     await teil(nr, `Leiste am iPhone SE (${breite} Bildpunkte breit)`, { ...geraet }, {}, async (page) => {
       await oeffneGarten(page);
@@ -1185,7 +1187,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await tippeZauber(page, T.krone);
     const mit = await page.zauber();
     const soll = SOLL.krone.saetze[SOLL.krone.start];
-    pruefe(`ZN1 Zauberstab ohne Höhenmodell, dann holt „Automatisch ergänzen“ die Höhen: Derselbe Tipp unter die Krone kennt sie jetzt – „${soll}“ (vorher blieb er bis „Schließen“ ohne Höhen)`, ohne.uebernehmen === 'an' && !ohne.hinweis.includes('laut Höhenmodell') && gleicherSatz(mit.hinweis, soll) && mit.hinweis.includes('laut Höhenmodell'), JSON.stringify({ ohne: ohne.hinweis, mit: mit.hinweis }));
+    pruefe(`ZN1 Zauberstab ohne Höhenmodell, dann holt „Automatisch ergänzen“ die Höhen: Derselbe Tipp unter die Krone kennt sie jetzt – „${soll}“ (vorher blieb er bis „Schließen“ ohne Höhen)`, ohne.uebernehmen === 'an' && !ohne.hinweis.includes('steht etwas über 0,5 m hoch') && gleicherSatz(mit.hinweis, soll) && mit.hinweis.includes('steht etwas über 0,5 m hoch'), JSON.stringify({ ohne: ohne.hinweis, mit: mit.hinweis }));
   });
 
   await teil(26, '„Schließen“ mit einer Vorschau auf der Karte, während Rasen und Wege fertig warten (Desktop, Luftbild langsam)', {}, { luftbild: 'langsam' }, async (page) => {

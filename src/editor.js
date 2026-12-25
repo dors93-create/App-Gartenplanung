@@ -158,7 +158,7 @@ import { neuerZauberRechner, rechneImHintergrund } from "./hintergrund.js";
 // siehe pruefungMit) …
 import { handAenderungen, pruefungMit } from "./pruefung.js";
 // … und die Prüf-Karte, die an Stelle der Leiste steht.
-import { initVorschlagKarte } from "./vorschlagkarte.js";
+import { initVorschlagKarte, messeFassungen } from "./vorschlagkarte.js";
 // Formen verändern: drehen, Rechtecke aufziehen und ziehen, Ecken entwirren;
 // ob ein Tipp nah an der ersten Ecke eine Fläche schließt.
 import {
@@ -444,36 +444,46 @@ const TEILE = { A: { T: V, P: pruefungMit(V) }, B: { T: FV, P: pruefungMit(FV) }
 // Fehlt einer, bleibt der andere (beide fehlen: null). Sagen beide nur,
 // dass nichts Neues kam, genügt der erste: „Nichts Neues gefunden – alles
 // ist schon im Plan oder geprüft.“ gilt für alles.
+// Wären beide zusammen länger als der längste einzelne Hinweis von Teil A
+// (HINWEIS_HOECHSTENS), steht nur der zweite da – der neuere, zu Rasen und
+// Wegen: Zwei lange Sätze machten die Leiste am Handy um bis zu drei Zeilen
+// höher, und weil das Einpassen für jeden möglichen Hinweis Platz freihält
+// (platzFuerLeiste), wäre das Grundstück immer kleiner zu sehen – auch wenn
+// der Hinweis nie kommt (Fund P0 der Abnahme von Schritt 4: am iPhone 13 in
+// Safari 278 statt 304 Bildpunkte breit). Was offen ist, sagen auch
+// „Vorschläge prüfen (n)“ und die Flächenbilanz.
+const HINWEIS_HOECHSTENS = Math.max(...V.LAENGSTE_TEXTE.leiste.map((text) => text.length));
 function hinweiseZusammen(a, b) {
   if (a === V.LEISTE.nichtsNeues && b === FV.LEISTE.nichtsNeuesImLuftbild) return a;
-  return [a, b].filter(Boolean).join(" ") || null;
+  if (!a || !b) return a || b || null;
+  const beide = `${a} ${b}`;
+  return beide.length <= HINWEIS_HOECHSTENS ? beide : b;
 }
 
 // Die Hinweise, die die Leiste nach einer Suche (und während Rasen und Wege
 // gesucht werden) zeigen kann – für platzFuerLeiste im Editor: die von
 // Teil A (LAENGSTE_TEXTE in vorschlaege.js), die von Teil B
 // (flaechenvorschlaege.js) und die Paare aus einem Satz zu Teil A und einem
-// zu Teil B (siehe hinweiseZusammen). Solcher Paare gibt es über hundert;
-// gemessen werden die längsten sechs (nach Zeichen – in derselben Schrift
-// ist ein längerer Satz so gut wie nie niedriger), sonst dauerte das
-// Ausmessen bei jedem Drehen des Handys zu lange.
+// zu Teil B, so wie hinweiseZusammen sie bildet. Ob ein Paar zusammenpasst,
+// hängt auch von den Zahlen darin ab („1 Vorschlag …“ ist kürzer als „260
+// Vorschläge …“) – darum jeder Satz mit kurzen und mit langen Zahlen.
 const HINWEISE_NACH_SUCHE = (() => {
   const alleOffen = V.OFFEN_MAX + FV.OFFEN_MAX;
   // So kann der Satz zu Teil A (oder das Ende der Prüfung) lauten, hinter
   // dem einer zu Rasen und Wegen steht …
   const vorne = [
     V.LEISTE.nichtsNeues,
-    V.LEISTE.nichtsGefunden(99),
-    V.LEISTE.nichtsGefunden(0),
-    V.LEISTE.allesGeprueft(V.OFFEN_MAX, V.OFFEN_MAX),
-    V.LEISTE.alleUebernommen(V.LADUNG_MAX),
-    V.LEISTE.offen(alleOffen),
-    FV.LEISTE.offen(FV.OFFEN_MAX),
-    FV.LEISTE.allesGeprueft(FV.OFFEN_MAX, FV.OFFEN_MAX),
-    FV.LEISTE.alleUebernommen(FV.LADUNG_MAX),
+    ...[0, 1, 2, 99].map((n) => V.LEISTE.nichtsGefunden(n)),
+    ...[1, V.OFFEN_MAX].map((n) => V.LEISTE.allesGeprueft(n, n)),
+    ...[1, 2, V.LADUNG_MAX].map((n) => V.LEISTE.alleUebernommen(n)),
+    ...[1, 2, 10, alleOffen].map((n) => V.LEISTE.offen(n)),
+    ...[1, 2, FV.OFFEN_MAX].map((n) => FV.LEISTE.offen(n)),
+    ...[1, FV.OFFEN_MAX].map((n) => FV.LEISTE.allesGeprueft(n, n)),
+    ...[1, 2, FV.LADUNG_MAX].map((n) => FV.LEISTE.alleUebernommen(n)),
   ];
-  // … und so der zu Rasen und Wegen.
+  // … und so der zu Rasen und Wegen (der erste: Sie werden noch gesucht).
   const hinten = [
+    FV.LEISTE.sucheRasen,
     FV.LEISTE.nichtErreichbar,
     FV.LEISTE.nichtErreichbarLeer,
     FV.LEISTE.zuGross,
@@ -487,17 +497,14 @@ const HINWEISE_NACH_SUCHE = (() => {
   ];
   const paare = [];
   for (const a of vorne) for (const b of hinten) paare.push(hinweiseZusammen(a, b));
-  // Während Rasen und Wege noch gesucht werden (siehe vorschlaegeEintragen) …
-  paare.push(hinweiseZusammen(V.LEISTE.nichtsGefunden(99), FV.LEISTE.sucheRasen));
   // … und wenn die Prüfung endet, solange eine Suche noch läuft (siehe
-  // pruefungBeenden).
+  // pruefungBeenden; die nach Rasen und Wegen steht schon oben).
+  const suchen = [V.LEISTE.erfasse, V.LEISTE.sucheErgaenzen, ...[1, 99].map((n) => V.LEISTE.sucheNachKataster(n))];
   for (const T of [V, FV]) {
-    for (const a of [T.LEISTE.allesGeprueft(T.OFFEN_MAX, T.OFFEN_MAX), T.LEISTE.alleUebernommen(T.LADUNG_MAX)]) {
-      for (const b of [V.LEISTE.erfasse, V.LEISTE.sucheNachKataster(99), V.LEISTE.sucheErgaenzen, FV.LEISTE.sucheRasen]) paare.push(hinweiseZusammen(a, b));
-    }
+    const enden = [...[1, T.OFFEN_MAX].map((n) => T.LEISTE.allesGeprueft(n, n)), ...[1, 2, T.LADUNG_MAX].map((n) => T.LEISTE.alleUebernommen(n))];
+    for (const a of enden) for (const b of suchen) paare.push(hinweiseZusammen(a, b));
   }
-  const laengste = [...new Set(paare)].sort((x, y) => y.length - x.length).slice(0, 6);
-  return [...new Set([...V.LAENGSTE_TEXTE.leiste, ...FV.LAENGSTE_TEXTE.leiste, ...laengste])];
+  return [...new Set([...V.LAENGSTE_TEXTE.leiste, ...FV.LAENGSTE_TEXTE.leiste, ...paare])];
 })();
 
 
@@ -1334,8 +1341,8 @@ export function initEditor(map, optionen = {}) {
     // keiner mehr da – und an den Objekten hat sich nichts geändert. Das
     // sagt die Leiste mit einem eigenen Satz: Sonst verschwänden zwölf
     // Vorschläge ohne ein Wort (Fund der Abnahme von Schritt 4). Was sie
-    // sonst noch zu Rasen und Wegen sagen wollte (hinweisB, etwa „… Rasen
-    // nur einzeln prüfen“), gilt damit nicht mehr.
+    // sonst noch zu Rasen und Wegen sagen wollte (hinweisB, etwa „… darum
+    // kommen Rasenflächen nur einzeln“), gilt damit nicht mehr.
     const offenVorherB = vorschlaegeVorher.B ? vorschlaegeVorher.B.offen.length : 0;
     if (wie === "rueckgaengig" && offenVorherB > 0 && offenVon("B").length === 0 && JSON.stringify(vorher) === JSON.stringify(s.objekte)) {
       einmalHinweis = FV.LEISTE.zurueckgenommen;
@@ -2007,8 +2014,11 @@ export function initEditor(map, optionen = {}) {
   // unter der Leiste, oder man träfe beim Zeichnen den Südzaun nicht, weil
   // dort gerade die Leiste steht.
   // Gemessen wird jeder dieser Zustände mit genau den Knöpfen, die dabei zu
-  // sehen sind, und seinen längsten Hinweisen (siehe aktualisiere); der
-  // größte Wert gilt. Die Knöpfe und Hinweise werden dafür kurz eingeblendet
+  // sehen sind, und seinem höchsten Hinweis (siehe aktualisiere); der
+  // größte Wert gilt. Welcher Hinweis der höchste ist, zeigt eine einzige
+  // Messung für alle zusammen (messeFassungen in vorschlagkarte.js) – jeden
+  // einzeln in die Leiste zu setzen, hieß bei jedem Drehen des Handys
+  // mehrere hundert Mal neu ausmessen (Fund F11 der Abnahme von Schritt 4). Die Knöpfe und Hinweise werden dafür kurz eingeblendet
   // und gleich wieder so gestellt, wie sie waren. Der Browser zeichnet
   // dazwischen nicht – zu sehen ist davon nichts.
   // Rückgabe: { leiste, mitKnoepfen, knoepfeLinks } – der Platz für die
@@ -2027,7 +2037,7 @@ export function initEditor(map, optionen = {}) {
       .filter((t) => TYPEN[t].art === "flaeche" && TYPEN[t].inReihe !== false)
       .reduce((a, b) => (TYPEN[b].name.length > TYPEN[a].name.length ? b : a));
     // Die Zustände: welche Knöpfe zu sehen sind und welche Hinweise dabei
-    // vorkommen (jeder Hinweis wird einzeln gemessen).
+    // vorkommen (gemessen wird mit dem höchsten).
     const zustaende = [
       // Ein Objekt bearbeiten – ohne und mit „Ecke löschen“:
       {
@@ -2159,6 +2169,12 @@ export function initEditor(map, optionen = {}) {
     };
     try {
       if (verlaufKnoepfe) verlaufKnoepfe.style.transform = "";
+      // Wie hoch wäre der Absatz mit jedem dieser Hinweise? (Er ist in allen
+      // Zuständen gleich breit – so breit wie die Leiste.)
+      hint.hidden = false;
+      const saetze = [...new Set(zustaende.flatMap((z) => z.hinweise || []))];
+      const gemessen = messeFassungen(hint, saetze, (text) => (hint.textContent = text));
+      const hoehe = new Map(saetze.map((text, i) => [text, gemessen[i]]));
       zustaende.forEach(({ knoepfe = [], hinweise = [], fertig, pruefkarte, mitB }) => {
         alle.forEach((el) => (el.hidden = pruefkarte ? true : !(knoepfe.includes(el) || immer.includes(el))));
         btnFinish.textContent = fertig || "Fläche fertig";
@@ -2168,10 +2184,8 @@ export function initEditor(map, optionen = {}) {
           vorschlagKarte.missMitLaengstenTexten(miss, { mitB });
           return;
         }
-        hinweise.forEach((text) => {
-          hint.textContent = text;
-          miss();
-        });
+        hint.textContent = hinweise.reduce((a, b) => (hoehe.get(b) > hoehe.get(a) ? b : a));
+        miss();
       });
     } finally {
       alle.forEach((el, i) => (el.hidden = warVersteckt[i]));
@@ -5557,8 +5571,9 @@ export function initEditor(map, optionen = {}) {
       const pruefungA = !!pruefung && pruefung.teil === "A";
       if (bKommt) {
         // Teil B rechnet noch: Die Leiste sagt den Satz zu Teil A – und
-        // dass jetzt Rasen und Wege gesucht werden. Kommt danach keine
-        // Prüfung, steht er auch am Ende vorn (siehe teilBAngekommen).
+        // dass jetzt Rasen und Wege gesucht werden (nur das, wenn beide
+        // zusammen zu lang wären, siehe hinweiseZusammen). Kommt danach
+        // keine Prüfung, gehört er auch an das Ende (siehe teilBWeiter).
         // „Nichts Neues gefunden …“ und „… ist nichts zu finden – jetzt
         // selbst einzeichnen.“ stimmen aber erst, wenn auch Teil B fertig ist
         // (gleich kommen vielleicht zwölf Vorschläge): Solange sagt die

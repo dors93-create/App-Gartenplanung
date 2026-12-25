@@ -605,8 +605,8 @@ await teil("Teil 7 (Texte)", async () => {
   pruefe("… stufen darf auch die Liste aus zauberstab.js sein (erg.stufen): dieselben Knöpfe wie mit der Zahl", zh({ stufen: dreiStufen }) === zh() && zh({ stufe: 0, stufen: dreiStufen }) === zh({ stufe: 0 }) && zh({ stufe: 0, stufen: dreiStufen }).includes("„Größer“") && zh({ stufe: 2, stufen: dreiStufen }) === zh({ stufe: 2 }) && zh({ stufe: 0, stufen: dreiStufen.slice(0, 1) }) === "Rasen, rund 120 m² – „Übernehmen“.");
   pruefe("… ein Weg mit seiner Länge wie im Titel: „Weg, rund 17 m lang – …“ (vorher in m²)", t(FV.zauberstabHinweis({ typ: "weg", form: { ringe: [ring(17, 1)], flaeche: 17 }, stufe: 0, stufen: 2 })) === "Weg, rund 17 m lang – „Größer“ oder „Übernehmen“.");
   pruefe("… Vorrang 1: keine Form (leer oder unter 0,5 m²) – „Hier ließ sich keine Fläche umfahren – ein Stück daneben tippen.“ (nie „rund 0,5 m²“)", zh({ form: { ringe: [], flaeche: 0 } }) === "Hier ließ sich keine Fläche umfahren – ein Stück daneben tippen." && zh({ form: { ringe: [ring(0.5, 0.5)], flaeche: 0.25 } }) === H.zKeineFlaeche && FV.tippText("keine-flaeche") === H.zKeineFlaeche);
-  pruefe("… Vorrang 2: etwas Hohes am Tipp – „Rasen, rund 120 m² – laut Höhenmodell steht hier etwas über 0,5 m hoch: Form bitte prüfen.“ (auch wenn es geteilt ist und keinen Rand hat)", zh({ hinweis: "hoch" }) === "Rasen, rund 120 m² – laut Höhenmodell steht hier etwas über 0,5 m hoch: Form bitte prüfen." && zh({ hinweis: "hoch", grenzeGefunden: false, form: form(120.4, 3) }) === zh({ hinweis: "hoch" }) && Z.STANDARD.hinweisHoehe === 0.5);
-  pruefe("… Vorrang 3: kein klarer Rand – nur die Knöpfe, die gehen: „… – kein klarer Rand: „Kleiner“, „Größer“ oder selbst zeichnen.“ / „… „Größer“ oder selbst zeichnen.“ (Prüfung: vorher „Kleiner“, auch wenn der Start die kleinste Stufe war)", zh({ grenzeGefunden: false }) === "Rasen, rund 120 m² – kein klarer Rand: „Kleiner“, „Größer“ oder selbst zeichnen." && zh({ grenzeGefunden: false, stufe: 0 }) === "Rasen, rund 120 m² – kein klarer Rand: „Größer“ oder selbst zeichnen." && zh({ grenzeGefunden: false, stufe: 0, stufen: 1 }) === "Rasen, rund 120 m² – kein klarer Rand, bitte prüfen oder selbst zeichnen.");
+  pruefe("… Vorrang 2: etwas Hohes am Tipp – „Rasen, rund 120 m² – hier steht etwas über 0,5 m hoch: Form bitte prüfen.“ (auch wenn es geteilt ist und keinen Rand hat)", zh({ hinweis: "hoch" }) === "Rasen, rund 120 m² – hier steht etwas über 0,5 m hoch: Form bitte prüfen." && zh({ hinweis: "hoch", grenzeGefunden: false, form: form(120.4, 3) }) === zh({ hinweis: "hoch" }) && Z.STANDARD.hinweisHoehe === 0.5);
+  pruefe("… Vorrang 3: kein klarer Rand – nur die Knöpfe, die gehen: „… – Rand unklar: „Kleiner“, „Größer“ oder selbst zeichnen.“ / „… „Größer“ oder selbst zeichnen.“ (Prüfung: vorher „Kleiner“, auch wenn der Start die kleinste Stufe war)", zh({ grenzeGefunden: false }) === "Rasen, rund 120 m² – Rand unklar: „Kleiner“, „Größer“ oder selbst zeichnen." && zh({ grenzeGefunden: false, stufe: 0 }) === "Rasen, rund 120 m² – Rand unklar: „Größer“ oder selbst zeichnen." && zh({ grenzeGefunden: false, stufe: 0, stufen: 1 }) === "Rasen, rund 120 m² – Rand unklar, bitte prüfen oder selbst zeichnen.");
   pruefe("… Vorrang 4: geteilt – „Rasen, rund 120 m², in 3 Flächen geteilt, damit sie gut zu bearbeiten sind.“ (vorher „je höchstens 24 Ecken“)", zh({ form: form(120.4, 3) }) === "Rasen, rund 120 m², in 3 Flächen geteilt, damit sie gut zu bearbeiten sind.");
   pruefe("… „Tippe in dein Grundstück.“ · „Hier steht ein Gebäude – für Gebäude einen Gebäude-Typ wählen.“ · „Hier hat das Luftbild keine Daten – bitte selbst zeichnen.“", t(H.zAusserhalb) === "Tippe in dein Grundstück." && t(H.zGebaeude) === "Hier steht ein Gebäude – für Gebäude einen Gebäude-Typ wählen." && t(H.zKeineDaten) === "Hier hat das Luftbild keine Daten – bitte selbst zeichnen.");
   pruefe("… „Für so ein großes Grundstück gibt es keinen Zauberstab.“ · „Das Luftbild ist gerade nicht abrufbar – bitte später noch einmal.“", t(H.zZuGross) === "Für so ein großes Grundstück gibt es keinen Zauberstab." && t(H.zNichtErreichbar) === "Das Luftbild ist gerade nicht abrufbar – bitte später noch einmal." && Object.isFrozen(H));
@@ -874,6 +874,28 @@ await teil("Teil 10b (die Prüfung mit T = Teil B)", async () => {
   const imRing = (p, ring) => { let drin = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) drin = !drin; } return drin; };
   const lWeg = { typ: "weg", art: "flaeche", coords: [P(0, 0), P(9, 0), P(9, 8), P(8, 8), P(8, 1), P(0, 1), P(0, 0)], herkunft: { quelle: "luftbild" } };
   pruefe("… jede Nummer steht in ihrer Fläche (T.ortVon(v.objekt)) – auch beim L-förmigen Weg, dessen Mitte der Ecken daneben liegt", offen.every((v) => imRing(FV.ortVon(v.objekt), v.objekt.coords) && gleich(FV.ortVon(v.objekt), v.ort)) && imRing(FV.ortVon(lWeg), lWeg.coords) && !imRing(V.ortVon(lWeg), lWeg.coords));
+  // Fund F12 der Abnahme: ortVon merkt sich den Ort je Eckenliste – Zeichen
+  // für Zeichen derselbe wie neu gerechnet. Gezählt wird, wie oft die Suche
+  // nach dem Innenpunkt rechnet (Math.hypot und Math.sqrt braucht sie, das
+  // Vergleichen der Ecken nicht).
+  {
+    const rechnungen = (f) => {
+      const echt = { hypot: Math.hypot, sqrt: Math.sqrt, min: Math.min, max: Math.max };
+      let zahl = 0;
+      for (const name of Object.keys(echt)) Math[name] = (...w) => { zahl++; return echt[name](...w); };
+      try { return { wert: f(), zahl }; } finally { Object.assign(Math, echt); }
+    };
+    const frisch = kopie(lWeg);
+    const erst = rechnungen(() => FV.ortVon(frisch)), wieder = rechnungen(() => FV.ortVon(frisch)), kopiert = rechnungen(() => FV.ortVon(kopie(frisch)));
+    pruefe("F12 ortVon: derselbe Ort (Zeichen für Zeichen) beim zweiten Aufruf und bei kopierten Ecken; beim zweiten Aufruf wird der Innenpunkt nicht noch einmal gesucht", JSON.stringify(erst.wert) === JSON.stringify(wieder.wert) && JSON.stringify(erst.wert) === JSON.stringify(kopiert.wert) && erst.zahl > 0 && kopiert.zahl === erst.zahl && wieder.zahl === 0, `${erst.zahl}, ${wieder.zahl}, ${kopiert.zahl} Rechnungen`);
+    // Wer den Ort bekommt und verändert, verändert den gemerkten nicht; und
+    // eine Ecke, in derselben Liste versetzt, zählt.
+    FV.ortVon(frisch)[0] = 0;
+    const danach = FV.ortVon(frisch);
+    const versetzt = kopie(frisch).coords.map((p) => [p[0] + 0.001, p[1]]);
+    versetzt.forEach((p, i) => (frisch.coords[i] = p));
+    pruefe("F12 … jeder bekommt seinen eigenen Punkt; werden die Ecken in derselben Liste versetzt, wandert der Ort mit", JSON.stringify(danach) === JSON.stringify(erst.wert) && JSON.stringify(FV.ortVon(frisch)) === JSON.stringify(FV.ortVon(kopie(frisch))) && Math.abs(FV.ortVon(frisch)[0] - erst.wert[0] - 0.001) < 1e-6);
+  }
   // „Restfläche als Rasen“: Der Rest-Rasen ist keine Änderung von Hand im
   // Sinne von handAenderungen (pruefung.js lässt ihn aus) – der Einbau (C8)
   // ruft darum entfallenDurch eigens mit ihm auf.
@@ -907,6 +929,29 @@ await teil("Teil 10c (Gebäude des Plans, Stand je Ring)", async () => {
   const form = { ringe: [ringUtm(-10, 0, -2, 6), ringUtm(2, 0, 10, 6)], flaeche: 96, geteilt: true };
   const obj = FV.zauberstabObjekte(form, "terrasse", flug2);
   pruefe("zauberstabObjekte mit dem Flug: je Ring das Flugdatum der Kachel unter seinem Innenpunkt (westlich von Ost 451000 Winter, östlich Sommer) – die alte Form mit einem Datum geht weiter", obj.length === 2 && obj[0].herkunft.stand === WINTER && obj[1].herkunft.stand === STAND && FV.zauberstabObjekte(form, "terrasse", STAND).every((o) => o.herkunft.stand === STAND) && FV.zauberstabObjekte(form, "terrasse", null).every((o) => gleich(o.herkunft, { quelle: "luftbild" })), JSON.stringify(obj.map((o) => o.herkunft)));
+  // Fund F12 der Abnahme: „Übernehmen“ sucht den Innenpunkt eines Rings nur
+  // noch, wenn es auf die Kachel ankommt – am Flugdatum ändert das nichts.
+  // Gezählt wird, wie oft der Ring gelesen wird: Die Suche nach dem
+  // Innenpunkt liest jede Ecke viele Male, das Umrechnen nur ein paar Mal.
+  const [K0, K1] = ["450_5744", "451_5744"];
+  const lesen = (flug) => {
+    let zahl = 0;
+    const zaehlend = (ring) => ring.map((p) => new Proxy(p, { get: (z, name) => { zahl++; return Reflect.get(z, name); } }));
+    const staende = FV.zauberstabObjekte({ ...form, ringe: form.ringe.map(zaehlend) }, "terrasse", flug).map((o) => o.herkunft.stand || null);
+    return { zahl, staende };
+  };
+  const nurDatum = lesen(STAND); // (ein festes Datum: noch nie mit Innenpunkt)
+  const faelle = [
+    ["eine Kachel", { datum: STAND, kacheln: [{ kachel: K1, datum: STAND }] }, [STAND, STAND], true],
+    ["zwei gleiche", { datum: STAND, kacheln: [{ kachel: K0, datum: STAND }, { kachel: K1, datum: STAND }] }, [STAND, STAND], true],
+    ["ohne Angaben je Kachel", { datum: STAND }, [STAND, STAND], true],
+    ["zwei verschiedene", flug2, [WINTER, STAND], false],
+    ["eine ohne Datum", { datum: STAND, kacheln: [{ kachel: K0, datum: null }, { kachel: K1, datum: STAND }] }, [null, STAND], false],
+    ["eine mit unbrauchbarem Datum", { datum: STAND, kacheln: [{ kachel: K0, datum: "gestern" }, { kachel: K1, datum: STAND }] }, [null, STAND], false],
+    ["beide gleich, der Flug im Ganzen ohne Datum", { datum: null, kacheln: [{ kachel: K0, datum: WINTER }, { kachel: K1, datum: WINTER }] }, [WINTER, WINTER], false],
+  ].map(([name, flug, soll, ohneSuche]) => ({ name, soll, ohneSuche, ...lesen(flug) }));
+  pruefe("F12 zauberstabObjekte: der Stand je Fläche ist richtig bei einer Kachel, zwei gleichen, zwei verschiedenen, einer ohne (oder mit unbrauchbarem) Datum und ohne Angaben je Kachel", faelle.every((f) => gleich(f.staende, f.soll)), faelle.map((f) => `${f.name}: ${f.staende.join("/")}`).join(" · "));
+  pruefe("F12 … den Innenpunkt sucht es nur, wenn die Kacheln nicht alle dasselbe Flugdatum tragen", faelle.every((f) => (f.zahl === nurDatum.zahl) === f.ohneSuche), faelle.map((f) => `${f.name}: ${f.zahl - nurDatum.zahl} Lesungen mehr`).join(" · "));
 });
 
 await teil("Teil 10d (Runde 1 und gerechte Verteilung)", async () => {
