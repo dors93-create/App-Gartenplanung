@@ -209,3 +209,21 @@ Die ursprünglichen Funde:
   (gleicher Workflow). Danach muss die Änderung in den Einbau (ist3e).
 - F4: ja – Vorschau darf vorübergehend auf die Live-Adresse (nach der
   Behebung des Ruckelns).
+
+## Stand 25.12., 00:40 UTC
+- Planansicht flüssig: b0838e5 + 017196e (Code) und be8dc14 (Vorschau mit
+  Punkt 9 „Zurück wischen“) auf claude/wip-schritt3. Körnung „kachel“ statt
+  SVG-Filter, Kulisse 240 px (dicht 120), Nachzeichnen erst nach drei
+  Vierteln der Kulisse, Steckbrief vor dem Neuzeichnen. Offen (Geschmack):
+  Buntstift von Nahem glatter – Nutzerin fragen, falls es ihr auffällt.
+- LIVE seit 8793c09 (Deploy 51693752113 grün): public/planansicht-test.html
+  (vorübergehend, F4) und die Hol-Seite mit „Garten aus Datei wählen“
+  (68c8651 + 1bf2394). Artefakt „Grünriss – Planansicht zum Testen“
+  aktualisiert (gleiche Datei).
+- Einbau Schritt 3 (wf_50a4a59a-564, ist3e) läuft noch (Prüfung). Danach:
+  b0838e5 + 017196e per cherry-pick in ist3e (Konflikt planansicht.js:
+  beide Teile behalten; P18-Kommentar; vorschau-d7 weglassen), Tests,
+  planansicht-test.html wieder entfernen, live.
+- C11 läuft (wf_9102a2da-81c, ist4): Daten nach tests/daten/luftbild/,
+  Wahrheit von Hand (Coesfeld, Roxel), Abstimmung, Frage 2, Tests, Prüfung.
+  Frage 1 (Rasen in Stücken) danach mit echten Zahlen stellen.
