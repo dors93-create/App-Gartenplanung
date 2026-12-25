@@ -54,8 +54,9 @@
 //       „beim Zoomen und Bewegen extrem verruckelt“, „beim Antippen ein
 //       leichter Verzug“): keine SVG-Filter und kein Mischmodus, die
 //       Körnung als Rasterkachel; Zoomen und Ziehen je Bild nur der
-//       CSS-Transform, ein üblicher Zug ohne Neuzeichnen; der Steckbrief
-//       erscheint vor dem Neuzeichnen.
+//       CSS-Transform, ein üblicher Zug ohne Neuzeichnen (langsam wie zügig,
+//       auch ein schneller Wischer), ein langer Zug genau einmal; der
+//       Steckbrief erscheint vor dem Neuzeichnen.
 //
 // Teil 12 prüft die Funde der Prüfung D (je Fund eine Prüfung, die ohne die
 // Behebung scheitert): Tipp auf ein Etikett, Zwei-Finger-Zug und abhebender
@@ -1603,7 +1604,10 @@ async function teilZweiFinger(page) {
 //        Papiers ist eine Rasterkachel auf einer festen Ebene über dem Plan
 //        (sie wird nie neu gemalt)
 //   A18  Zoomen und Ziehen: je Bild nur der CSS-Transform – kein Layout,
-//        kein Neuzeichnen; ein üblicher Zug kommt ohne Neuzeichnen aus
+//        kein Neuzeichnen; ein üblicher Zug kommt ohne Neuzeichnen aus, mit
+//        500 wie mit 1000 px/s, ebenso schnelle Wischer (bis 150 px mit
+//        2500 px/s, alle 8 ms ein Ereignis); ein langer Zug (300 px)
+//        zeichnet genau einmal nach (Funde der Prüfung nach D7)
 //   A19  Antippen: der Steckbrief steht da, bevor neu gezeichnet wird
 // =========================================================================
 // CDP-Zähler des Browsers: wie oft er Layout und Stil berechnet hat
@@ -1676,28 +1680,83 @@ async function teilFluessig(page) {
   await fingerHoch(page);
   pruefe(`A18 ${L.name}: Zwei-Finger-Zoom – je Bild nur der CSS-Transform: kein Layout (${nach.layout - vor.layout}), kein Neuzeichnen (${zn.zeichnungen - zv.zeichnungen}), höchstens eine Stil-Berechnung je Bewegung (${nach.stil - vor.stil} bei 20)`, nach.layout === vor.layout && zn.zeichnungen === zv.zeichnungen && nach.stil - vor.stil <= 22 && zn.css.k > 1.5, JSON.stringify({ vor, nach, k: zn.css.k }));
 
-  // --- A18: ein üblicher Zug (150 px) nach dem Zoomen – ohne Neuzeichnen ---
+  // --- A18: ein üblicher Zug (150 px) nach dem Zoomen – ohne Neuzeichnen,
+  // langsam wie zügig (Prüfung der Behebung: mit 1000 px/s zeichnete er
+  // nach 90 px neu, weil die Regel das Tempo des Fingers vorausrechnete) ---
   await oeffne(page, 'beispiel');
   const z2 = await zustand(page), g2 = z2.grundstueckPx;
   await zweiFinger(page, (g2.x1 + g2.x2) / 2, (g2.y1 + g2.y2) / 2, 50, 160);
   const z3 = await zustand(page);
-  await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 100, y: 480, id: 1 }] });
-  await page.evaluate(MESSUNG_START);
-  const vorZug = await zaehler(page);
-  const t0 = Date.now();
-  for (;;) {
-    const a = Math.min(1, (Date.now() - t0) / 300); // 150 px in 0,3 s (500 px/s)
-    await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 100 + 150 * a, y: 480, id: 1 }] });
-    if (a >= 1) break;
-    await warte(16);
+  pruefe(`A18 ${L.name}: 3,2-fach gezoomt (× ${(z3.ansicht.s / z3.fit.s).toFixed(2)}), breite Kulisse (${z3.kulisse} px)`, Math.abs(z3.ansicht.s / z3.fit.s - 3.2) <= 0.2 && z3.kulisse >= 200);
+  let richtung = 1;
+  for (const v of [500, 1000]) {
+    // (hin und her, damit der Plan im Bild bleibt)
+    const x0 = richtung > 0 ? 100 : 250;
+    await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: 480, id: 1 }] });
+    await page.evaluate(MESSUNG_START);
+    const vorZug = await zaehler(page);
+    const t0 = Date.now();
+    for (;;) {
+      const a = Math.min(1, (v * (Date.now() - t0)) / 1000 / 150); // 150 px mit v px/s
+      await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + richtung * 150 * a, y: 480, id: 1 }] });
+      if (a >= 1) break;
+      await warte(16);
+    }
+    const m = await page.evaluate(MESSUNG_ENDE);
+    const nachZug = await zaehler(page);
+    const vorLos = await zustand(page);
+    await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await warte(450);
+    const z4 = await zustand(page);
+    notiere(`${L.name}, üblicher Zug 150 px mit ${v} px/s (3,2-fach gezoomt, Kulisse ${z3.kulisse} px): ${m.bilder} Bilder, längste Pause ${m.pause} ms, ${m.imZug} Zeichnungen im Zug, Layout ${nachZug.layout - vorZug.layout}-mal`);
+    pruefe(`A18 ${L.name}: ein üblicher Zug (150 px mit ${v} px/s) nach dem Zoomen kommt ohne Neuzeichnen aus: ${m.imZug}-mal nachgezeichnet, kein Layout, kein Streifen ohne Plan (${m.frei} px); danach Etiketten neu gesetzt`, m.imZug === 0 && nachZug.layout === vorZug.layout && m.frei === 0 && m.bilder > (v >= 1000 ? 3 : 5) && z4.etikettenNeu && z4.zeichnungen > vorLos.zeichnungen, JSON.stringify({ imZug: m.imZug, layout: nachZug.layout - vorZug.layout, frei: m.frei, bilder: m.bilder, etikettenNeu: z4.etikettenNeu }));
+    richtung = -richtung;
   }
-  const m = await page.evaluate(MESSUNG_ENDE);
-  const nachZug = await zaehler(page);
-  await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await warte(450);
-  const z4 = await zustand(page);
-  notiere(`${L.name}, üblicher Zug 150 px mit 500 px/s (3,2-fach gezoomt, Kulisse ${z3.kulisse} px): ${m.bilder} Bilder, längste Pause ${m.pause} ms, ${m.imZug} Zeichnungen im Zug, Layout ${nachZug.layout - vorZug.layout}-mal`);
-  pruefe(`A18 ${L.name}: ein üblicher Zug (150 px mit 500 px/s) nach dem Zoomen kommt ohne Neuzeichnen aus (Kulisse ${z3.kulisse} px): ${m.imZug}-mal nachgezeichnet, kein Layout, kein Streifen ohne Plan (${m.frei} px); danach Etiketten neu gesetzt`, Math.abs(z3.ansicht.s / z3.fit.s - 3.2) <= 0.2 && z3.kulisse >= 200 && m.imZug === 0 && nachZug.layout === vorZug.layout && m.frei === 0 && m.bilder > 5 && z4.etikettenNeu && z4.zeichnungen > z3.zeichnungen, JSON.stringify({ imZug: m.imZug, layout: nachZug.layout - vorZug.layout, frei: m.frei, etikettenNeu: z4.etikettenNeu }));
+
+  // --- A18: schnelle Wischer wie am iPhone mit 120 Hz (alle 8 ms ein
+  // Ereignis): 40, 80 und 150 px mit 1500 und 2500 px/s – kein einziges
+  // Mal nachgezeichnet (vorher zeichnete ein schneller Finger schon nach
+  // 15 px neu, mitten im Wischer) ---
+  const WISCHER = async ({ strecke, v, richtung }) => {
+    const fl = document.querySelector('.plan-flaeche');
+    const r = fl.getBoundingClientRect();
+    const x0 = r.left + (richtung > 0 ? 90 : 90 + strecke), y = r.top + 450;
+    const ev = (typ, x) => fl.dispatchEvent(new PointerEvent(typ, { pointerId: 41, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: typ === 'pointerup' ? 0 : 1 }));
+    const z0 = window.planSeite.zustand().zeichnungen;
+    ev('pointerdown', x0);
+    const t0 = performance.now();
+    let x = x0, schritte = 0;
+    for (;;) {
+      await new Promise((w) => setTimeout(w, 8));
+      const weg = Math.min(strecke, (v * (performance.now() - t0)) / 1000);
+      x = x0 + richtung * weg;
+      ev('pointermove', x);
+      schritte++;
+      if (weg >= strecke) break;
+    }
+    const imZug = window.planSeite.zustand().zeichnungen - z0;
+    ev('pointerup', x);
+    return { imZug, schritte };
+  };
+  const wischer = [];
+  for (const strecke of [40, 80, 150]) {
+    for (const v of [1500, 2500]) {
+      const w = await page.evaluate(WISCHER, { strecke, v, richtung });
+      wischer.push(`${strecke} px/${v} px/s: ${w.imZug} (${w.schritte} Ereignisse)`);
+      richtung = -richtung;
+      await warte(350);
+    }
+  }
+  notiere(`${L.name}, schnelle Wischer (alle 8 ms ein Ereignis), Zeichnungen im Wischer: ${wischer.join(' | ')}`);
+  pruefe(`A18 ${L.name}: schnelle Wischer (40, 80 und 150 px mit 1500 und 2500 px/s, alle 8 ms ein Ereignis wie am iPhone mit 120 Hz) – kein einziges Mal mitten im Wischer nachgezeichnet`, wischer.length === 6 && wischer.every((t) => /: 0 \(/.test(t)), wischer.join(' | '));
+
+  // --- A18: ein langer Zug (300 px mit 1000 px/s, weiter als die Kulisse)
+  // zeichnet genau einmal nach – wenn drei Viertel der Kulisse aufgebraucht
+  // sind (vorher zweimal) – und zeigt dabei keinen Streifen ohne Plan ---
+  const zLang = await zustand(page);
+  const mLang = await ziehe(page, 45, 480, 300, 0, 1000, { messen: true });
+  notiere(`${L.name}, langer Zug 300 px mit 1000 px/s (Kulisse ${zLang.kulisse} px): ${mLang.bilder} Bilder, längste Pause ${mLang.pause} ms (${mLang.beiPause}), ${mLang.imZug} Zeichnungen im Zug, breitester Streifen ohne Plan ${mLang.frei} px`);
+  pruefe(`A18 ${L.name}: ein langer Zug (300 px mit 1000 px/s, Kulisse ${zLang.kulisse} px) zeichnet genau einmal nach (${mLang.imZug}-mal) – in keinem Bild ein Streifen ohne Plan (${mLang.frei} px)`, zLang.kulisse >= 200 && mLang.imZug === 1 && mLang.frei === 0 && mLang.bilder > 5, JSON.stringify({ imZug: mLang.imZug, frei: mLang.frei, bilder: mLang.bilder, pause: mLang.pause }));
 }
 
 // A19: Antippen eines Objekts, das unter der Karte des Steckbriefs läge

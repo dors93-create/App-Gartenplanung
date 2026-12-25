@@ -97,17 +97,19 @@ export const STANDARD = tiefGefroren({
   // So weit über den Bildrand hinaus wird gezeichnet – das SVG ist in jede
   // Richtung so viel größer. Seit der Rückmeldung D7 („beim Bewegen extrem
   // verruckelt“) 240 statt 120 px: Ein üblicher Zug mit einem Finger (bis
-  // gut 150 px) kommt so ganz ohne Neuzeichnen aus – jedes Neuzeichnen
-  // ersetzt das ganze Bild und kostet am iPhone spürbar Zeit. Billig, weil
-  // die Kulisse außerhalb des Grundstücks fast nur Papier ist (gemessen:
-  // Rechnen und Malen kaum langsamer als mit 120 px).
+  // 180 px, auch ein schneller Wischer) kommt so ganz ohne Neuzeichnen aus –
+  // jedes Neuzeichnen ersetzt das ganze Bild und kostet am iPhone spürbar
+  // Zeit. Billig, weil die Kulisse außerhalb des Grundstücks fast nur Papier
+  // ist (gemessen: Rechnen und Malen kaum langsamer als mit 120 px).
   kulissePx: 240,
-  // Nur bei sehr vielen Objekten im Bild (über 400, etwa der riesige
-  // Garten gezoomt – „dicht“ in planblatt.js) bleibt die Kulisse schmal:
-  // Dort wüchse das SVG mit 240 px über 1,5 MB (gemessen 1,86 MB).
+  // Nur in großen, dicht belegten Gärten bleibt die Kulisse schmal: bei sehr
+  // vielen Objekten im Bild (über 400, etwa der riesige Garten gezoomt –
+  // „dicht“) und wenn die breite Kulisse viele Objekte zusätzlich ins Bild
+  // brächte (der große Garten gezoomt – kulisseFuer in planblatt.js). Dort
+  // wüchse das SVG mit 240 px über 1,5 MB (gemessen bis 1,86 MB).
   kulisseDichtPx: 120,
-  // Beim Ziehen höchstens so oft neu zeichnen – und nur, wenn die Kulisse
-  // aufgebraucht zu werden droht (planansicht.js, nachzeichnenImZug; die
+  // Beim Ziehen höchstens so oft neu zeichnen – und nur, wenn drei Viertel
+  // der Kulisse aufgebraucht sind (planansicht.js, nachzeichnenImZug; die
   // Etiketten wandern dabei nur mit).
   nachzeichnenImZugMs: 120,
   vereinfachtUnterPxJeM: 3, // darunter keine Streupunkte, Blüten, Halme, Splitt-Körner

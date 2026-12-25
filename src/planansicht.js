@@ -62,8 +62,9 @@
 // STANDARD.kulissePx (240 px) größer als der Bildschirm, die „Kulisse“: Beim
 // Ziehen mit einem Finger (gleicher Maßstab) kommt am Rand gemalter Plan
 // herein statt leeres Papier. Nachgezeichnet wird schon während der Geste,
-// aber nur, wenn die Kulisse aufgebraucht zu werden droht – ein üblicher Zug
-// kommt ohne Neuzeichnen aus (siehe nachzeichnenImZug).
+// aber erst, wenn drei Viertel der Kulisse aufgebraucht sind – ein üblicher
+// Zug kommt ohne Neuzeichnen aus, auch ein schneller Wischer (siehe
+// nachzeichnenImZug).
 //
 // Am iPhone muss alles, was sich bewegt, billig zu malen sein (Rückmeldung
 // D7: „beim Zoomen und Bewegen extrem verruckelt“). Darum gibt es im Plan
@@ -201,17 +202,10 @@ const ID = { plan: "pa", papier: "pp", rand: "pr", legende: "pl", steckbrief: "p
 const KORN = { px: 96 };
 const WOLKEN = { px: 640, rechenPx: 80 };
 
-// Ziehen: Nachgezeichnet wird erst, wenn die Kulisse aufgebraucht zu werden
-// droht (siehe nachzeichnenImZug) – wenn der Finger bei seinem Tempo in
-// NACHZEICHNEN_VORLAUF_MS den Rand des gemalten Bildes erreichen könnte. So
-// lange darf ein Nachzeichnen höchstens dauern, bis es zu sehen ist (am
-// iPhone geschätzt: Rechnen, Einlesen und Malen gut 100 ms). Das Tempo des
-// Fingers kommt aus seiner Bewegung der letzten TEMPO_FENSTER_MS.
-const NACHZEICHNEN_VORLAUF_MS = 150;
-const TEMPO_FENSTER_MS = 100;
-// Ganz gleich, wie langsam der Finger ist: Ist von der Kulisse nur noch so
-// viel übrig (Anteil), wird nachgezeichnet – setzt er danach zu einem
-// schnellen Zug an, ist das neue Bild schon da.
+// Ziehen: Nachgezeichnet wird erst, wenn von der Kulisse nur noch dieser
+// Anteil übrig ist (siehe nachzeichnenImZug) – bei 240 px Kulisse nach
+// 180 px Zug, ganz gleich, wie schnell der Finger ist. Der Rest ist die
+// Reserve für die Strecke, die der Finger bis zum nächsten Ereignis schafft.
 const KULISSE_RESERVE = 0.25;
 
 // =========================================================================
@@ -364,8 +358,8 @@ function schuetzeNachSchliessen(tipp) {
 }
 
 // So viele Bildpunkte über den Rand hinaus ist der Plan gemalt (aus der
-// letzten Zeichnung – bei sehr vielen Objekten im Bild ist die Kulisse
-// schmaler, siehe STANDARD.kulisseDichtPx)
+// letzten Zeichnung – in großen, dicht belegten Gärten ist die Kulisse
+// schmaler, siehe kulisseFuer in planblatt.js)
 const kulisse = () => (Z.letzte ? Z.letzte.kulisse : STANDARD.kulissePx);
 const passt = (abfrage) => typeof matchMedia === "function" && matchMedia(abfrage).matches;
 
@@ -1590,9 +1584,6 @@ function beimZeigerBewegen(ev) {
   if (!zeiger.has(ev.pointerId) || !geste) return;
   const p = punktVon(ev);
   zeiger.set(ev.pointerId, p);
-  // wann der Finger dort war (nicht, wann das Ereignis ankommt – ist die
-  // Seite beschäftigt, kommen mehrere auf einmal)
-  geste.zeit = ev.timeStamp;
   if (geste.art === "zwei" && zeiger.size >= 2) {
     // Zwei Finger: Der Browser meldet jeden Finger einzeln – einmal ist der
     // eine schon weiter, der andere noch nicht. Darum wird erst im nächsten
@@ -1607,9 +1598,8 @@ function beimZeigerBewegen(ev) {
     }
     if (geste.art === "ziehen") {
       // Je Bewegung nur das: das fertige Bild per CSS verschieben – und
-      // prüfen, ob die Kulisse bald aufgebraucht ist
+      // prüfen, ob die Kulisse fast aufgebraucht ist
       setzeCss(geste.k0, geste.tx0 + dx, geste.ty0 + dy);
-      merkeSpur(p.x, p.y, ev.timeStamp);
       nachzeichnenImZug(p);
     }
   }
@@ -1641,61 +1631,36 @@ function zweiFingerSchritt() {
     Z.el.flaeche.classList.add("plan-zieht");
     geste.klasse = true;
   }
-  if (!geste.zoomt) {
-    merkeSpur(m[0], m[1], geste.zeit);
-    nachzeichnenImZug({ x: m[0], y: m[1] });
-  }
+  if (!geste.zoomt) nachzeichnenImZug({ x: m[0], y: m[1] });
 }
 
-// Das Tempo des Fingers (bei zwei Fingern ihrer Mitte): aus seinen Lagen
-// der letzten TEMPO_FENSTER_MS, in Bildpunkten je Millisekunde. „zeit“ ist
-// die Zeit des Ereignisses (ev.timeStamp – dieselbe Uhr wie
-// performance.now()): Kommen die Ereignisse gebündelt an, weil die Seite
-// gerade beschäftigt war, gibt sie trotzdem das wahre Tempo.
-function merkeSpur(x, y, zeit) {
-  const t = Number.isFinite(zeit) && zeit > 0 ? zeit : performance.now();
-  const spur = geste.spur || (geste.spur = []);
-  if (spur.length && t < spur[spur.length - 1].t) spur.length = 0; // (fremde Uhr – neu anfangen)
-  spur.push({ t, x, y });
-  while (spur.length > 2 && t - spur[0].t > TEMPO_FENSTER_MS) spur.shift();
-}
-function fingerTempo() {
-  const spur = geste && geste.spur;
-  if (!spur || spur.length < 2) return [0, 0];
-  const a = spur[0], b = spur[spur.length - 1], dt = b.t - a.t;
-  return dt > 0 ? [(b.x - a.x) / dt, (b.y - a.y) / dt] : [0, 0];
-}
-
-// Beim Ziehen im gleichen Maßstab wird nachgezeichnet, wenn die Kulisse
-// aufgebraucht zu werden droht – sonst nicht: Jedes Nachzeichnen ersetzt
-// das ganze Bild, und das Malen kostet am iPhone spürbar Zeit (Rückmeldung
-// D7: „beim Bewegen extrem verruckelt“). Die Kulisse droht aufgebraucht zu
-// werden,
-//   - wenn der Finger bei seinem Tempo in NACHZEICHNEN_VORLAUF_MS (150 ms)
-//     den Rand des gemalten Bildes erreichen könnte – so lange darf das
-//     Nachzeichnen dauern, bis es zu sehen ist –, oder
-//   - wenn von ihr nur noch ein Viertel übrig ist (KULISSE_RESERVE) – dann
-//     auch bei langsamem Finger, sonst reichte sie für einen schnellen Ansatz
-//     danach nicht mehr.
-// Ein üblicher Zug (bis gut eine halbe Bildschirmbreite) kommt so ohne
-// Nachzeichnen aus. Zwischen zwei Zeichnungen liegen mindestens
+// Beim Ziehen im gleichen Maßstab wird erst nachgezeichnet, wenn von der
+// Kulisse nur noch ein Viertel übrig ist (KULISSE_RESERVE) – bei 240 px
+// Kulisse nach 180 px Zug, ganz gleich, wie schnell der Finger ist.
+// Warum so spät:
+//   - Jedes Nachzeichnen ersetzt das ganze Bild, und bis es gemalt ist,
+//     steht das Bild still: Der Zug läuft über die Ereignisse des Fingers,
+//     und die warten so lange (Rückmeldung D7: „beim Bewegen extrem
+//     verruckelt“).
+//   - Früher nachzuzeichnen brächte nichts: Solange das Bild still steht,
+//     läuft es auch nicht aus der Kulisse heraus, und das neue Bild ist um
+//     die Stelle gemalt, an der der Zug gerade ist – mit der ganzen Kulisse
+//     ringsum. (Bis zur Prüfung zeichnete ein schneller Finger darum schon
+//     nach 15 px neu: Ein kurzer, schneller Wischer ruckelte, ohne dass er
+//     die Kulisse je gebraucht hätte.)
+// So kommt jeder kürzere Zug ganz ohne Nachzeichnen aus, auch ein schneller
+// Wischer. Zwischen zwei Zeichnungen liegen mindestens
 // STANDARD.nachzeichnenImZugMs. Die Objekte bleiben Strich für Strich
 // gleich, neue kommen am Rand dazu; die Etiketten wandern nur mit.
-// (Auf einem sehr langsamen Gerät kann bei einem schnellen, langen Zug am
-// Rand kurz Papier ohne Zeichnung erscheinen – das ist weniger störend als
-// ein Ruckeln, und nach dem Loslassen ist alles da.)
+// (Bei einem sehr schnellen, langen Zug kann am Rand kurz Papier ohne
+// Zeichnung erscheinen – mit Körnung; das stört weniger als ein Ruck, und
+// nach dem Loslassen ist alles da.)
 function nachzeichnenImZug(p) {
   if (Z.css.k !== 1) return; // nur reines Verschieben (nach zwei Fingern nicht)
   if (performance.now() - Z.letzteZeichnungUm < STANDARD.nachzeichnenImZugMs) return;
-  const K = kulisse(), vorlauf = NACHZEICHNEN_VORLAUF_MS;
-  const [vx, vy] = fingerTempo();
-  // t: so weit ist das Bild verschoben; v: so schnell (in diese Richtung)
-  const knapp = (t, v) => {
-    const uebrig = K - Math.abs(t); // so viel gemalte Kulisse ist noch übrig
-    if (uebrig < K * KULISSE_RESERVE) return true;
-    return t * v > 0 && uebrig < Math.abs(v) * vorlauf; // der Finger läuft auf den Rand zu
-  };
-  if (!knapp(Z.css.tx, vx) && !knapp(Z.css.ty, vy)) return;
+  // so weit darf das Bild verschoben sein, bevor nachgezeichnet wird
+  const bis = kulisse() * (1 - KULISSE_RESERVE);
+  if (Math.abs(Z.css.tx) < bis && Math.abs(Z.css.ty) < bis) return;
   const vorher = Z.ansicht;
   Z.ansicht = { s: vorher.s, ox: vorher.ox + Z.css.tx, oy: vorher.oy + Z.css.ty };
   if (!zeichneSicher({ etikettenBehalten: true })) {
