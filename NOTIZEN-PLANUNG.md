@@ -300,3 +300,20 @@ Die ursprünglichen Funde:
   Einbau (claude/wip-schritt4-einbau) übernehmen, Aufruf von „bekannt“ im
   Worker verdrahten, alle Tests, VERÖFFENTLICHEN (F5 dann erfüllt) –
   Nutzerin: „mach weiter und sag Bescheid, wenn es live ist“.
+
+## Stand 25.12., 06:45 UTC – „Turbo“ (Nutzerin: noch mehr parallel)
+
+Laufen gleichzeitig (7):
+- wln7utn34 / wf_2cc2a8cd-297 – Schritt 3 Endrunde (beheben) → Update live.
+- w4w4oobms / wf_0c6623a0-ab5 – Schritt 4 Einbau (C8 || C9 …).
+- wbhigdafa / wf_72619d27-9cd – Schritt 5 vorbereiten (Prüfungen) → danach
+  sofort Bausteine S1–S6 („Jetzt: nur neue Dateien“) bauen lassen.
+- wjvtgvs98 / wf_44ab2c5c-a81 – C12 Beet-Regeln B1/B2 (ist4, wip-schritt4).
+- wgevg4ncb / wf_89ebb62f-45a – C12 Auto-Regel (ist4-auto, wip-schritt4-auto)
+  → danach mit B1/B2 zusammenführen, dann in den Einbau.
+- w0fv54l1p / wf_23b8353f-b56 – Lücke 4 Handy-Bedienung vorbereiten
+  (ist-l4, wip-luecke4, Ports 5401–5404).
+- w43p6hy77 / wf_edabea18-4a2 – Bewässerung vorbereiten (ist-bw,
+  wip-bewaesserung).
+Fragen an die Nutzerin danach GEBÜNDELT stellen (Schritt 5, Lücke 4,
+Bewässerung).
