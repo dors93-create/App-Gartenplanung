@@ -354,10 +354,9 @@ export const STANDARD = Object.freeze({
   //                  hoch oder höher (ohne Dachüberstände, dachM): Autos 0
   //                  bis 0,08; ein Kasten zwischen Sträuchern 0,14, Flanken
   //                  von Kronen und Hecken bis 0,43, der Ring um einen
-  //                  Container (künstlich, 2,4 m) 0,3. Ebenso höchstens so
-  //                  viel eines Lochs im Befestigten, das aufgefüllt wird
-  //                  (siehe hoehenLochMax – sonst steht dort ein Schuppen
-  //                  oder Container)
+  //                  Container (künstlich, 2,4 m) 0,3. (Für die Loch-Füllung
+  //                  im Befestigten galt diese Grenze kurz auch – nach der
+  //                  Prüfung nicht mehr, siehe dort.)
   //   dachM          so weit vor einem Gebäude des Katasters ist Hohes sein
   //                  Dachüberstand: Es zählt am Rand wie das Gebäude
   //   oeffnenM       die zweite Prüfung: Streifen bis gut 2 · oeffnenM
@@ -379,6 +378,17 @@ export const STANDARD = Object.freeze({
   //   gruenMax       höchstens so viel des Kerns grün im Luftbild (dieselbe
   //                  Regel wie beim Rasen, mit Abzug des Dunkelwerts): Autos
   //                  0 bis 0,05; Hecken und Sträucher 0,15 bis 1
+  //   erdeMax        (nach der Prüfung) höchstens so viel des besonnten
+  //                  Kerns sieht aus wie kahle Erde (Klasse ERDE – im
+  //                  Schatten ist nichts „Erde“): Im Winterbild sind
+  //                  sommergrüne Sträucher und Hecken kahl, nicht grün –
+  //                  zwischen den Zweigen scheint das Beet durch. Gemessen:
+  //                  alle 13 echten Erhebungen, die als Auto gelten
+  //                  (Coesfeld und Roxel), und die künstlichen Autos 0;
+  //                  kahle Sträucher und Heckenstücke im Beet an der
+  //                  Einfahrt (künstlich, März) 0,35 bis 0,61. Ein kahler
+  //                  Strauch über Kies sieht aus wie Pflaster – bekannte
+  //                  Grenze (dort war schon vor C12 alles befestigt)
   //   randBefestigtMin, randWissenMin  so viel des Rands der Erhebung (im
   //                  Grundstück, ohne Gebäude, nur Nachbarn mit einer
   //                  Klasse – Unklares wie Schatten sagt nichts) ist
@@ -388,7 +398,10 @@ export const STANDARD = Object.freeze({
   //   saumM          so weit über erhöhte Bildpunkte (ab bodenMaxHoehe), die
   //                  weder grün noch schon befestigt sind, reicht der Saum –
   //                  der weichgezeichnete Rand des Höhenmodells, bei einem
-  //                  Auto, das noch dasteht, auch sein Lack
+  //                  Auto, das noch dasteht, auch sein Lack. Nach der
+  //                  Prüfung auch nicht über kahle Erde: Ein Beet neben dem
+  //                  Auto (im Sommer bepflanzt, im Höhenmodell 0,3 bis
+  //                  0,8 m) wurde sonst bis 1 m weit Stellplatz
   // Ohne passende Erhebung ändert die Regel nichts. Gemessen (Bauplan 8.11):
   // die Einfahrt F04 in Coesfeld 0,75 → 0,83 (5 → 4 Stücke), im Block 36 →
   // 37 von 56 befestigten Punkten, kein neuer Punkt auf Dach, Gehölz,
@@ -399,7 +412,7 @@ export const STANDARD = Object.freeze({
   // Klasse ebenso; was ab 1,5 m daneben steht, gilt als Höheres (vorsichtig –
   // nachgestellt an Coesfeld: 5 Autos, F04 0,77 → 0,83, kein Fehlgriff).
   // Bei „kaum Grün“ gilt sie nicht (dort ist nichts befestigt).
-  auto: Object.freeze({ hoeheMax: 2.2, hoeheMedianMax: 1.8, hochAnteilMax: 0.1, dachM: 1.5, oeffnenM: 0.3, oeffnenAnteilMin: 0.5, flaecheMin: 2, flaecheMax: 30, breiteMin: 1.2, laengeMax: 7, fuellMin: 0.55, gruenMax: 0.15, randBefestigtMin: 0.5, randWissenMin: 0.2, saumM: 1.0 }),
+  auto: Object.freeze({ hoeheMax: 2.2, hoeheMedianMax: 1.8, hochAnteilMax: 0.1, dachM: 1.5, oeffnenM: 0.3, oeffnenAnteilMin: 0.5, flaecheMin: 2, flaecheMax: 30, breiteMin: 1.2, laengeMax: 7, fuellMin: 0.55, gruenMax: 0.15, erdeMax: 0.1, randBefestigtMin: 0.5, randWissenMin: 0.2, saumM: 1.0 }),
 });
 
 // Klassen je Bildpunkt (nur innen). RANDBAND: knapp unter der Schwelle
@@ -1038,7 +1051,9 @@ function autosAlsBoden(R, roh, farbe, saum, kaumBei, E) {
       for (const p of rand) {
         const x = p % W;
         for (const q of [x > 0 ? p - 1 : -1, x + 1 < W ? p + 1 : -1, p - W, p + W]) {
-          if (q < 0 || q >= N || region[q] >= 0 || !erlaubt(q) || !(h[q] >= E.bodenMaxHoehe) || farbe[q] === RASEN || roh[q] === RASEN || roh[q] === BEFESTIGT) continue;
+          // (C12, nach der Prüfung: auch nicht über kahle Erde – ein Beet
+          // neben dem Auto bleibt Beet, siehe oben)
+          if (q < 0 || q >= N || region[q] >= 0 || !erlaubt(q) || !(h[q] >= E.bodenMaxHoehe) || farbe[q] === RASEN || farbe[q] === ERDE || roh[q] === RASEN || roh[q] === BEFESTIGT) continue;
           region[q] = region[p];
           neu.push(q);
         }
@@ -1078,9 +1093,10 @@ function autosAlsBoden(R, roh, farbe, saum, kaumBei, E) {
       pruefeAlle(geoeffnet, true, ersteGebiete);
     }
   }
-  // 4. Umstellen
+  // 4. Umstellen (nie Grünes, nichts Pool-artiges und – nach der Prüfung –
+  // nichts, was wie kahle Erde aussieht: Das ist ein Beet)
   for (let k = 0; k < N; k++) {
-    if (!autoBildpunkt[k] || farbe[k] === RASEN || farbe[k] === POOL) continue;
+    if (!autoBildpunkt[k] || farbe[k] === RASEN || farbe[k] === POOL || farbe[k] === ERDE) continue;
     if (roh[k] !== BEFESTIGT) umgestellt[k] = 1;
     roh[k] = BEFESTIGT;
   }
@@ -1134,26 +1150,29 @@ function pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude, mi
   for (let n = 0; n < g.zahl; n++) {
     if (start[n + 1] - start[n] < minZahl) { aus.push(null); continue; } // zu klein: ungeprüft
     const hoehen = [], mitten = [];
-    let gruen = 0, sx = 0, sy = 0;
+    let gruen = 0, sx = 0, sy = 0, sonne = 0, erde = 0;
     for (let t = start[n]; t < start[n + 1]; t++) {
       const k = punkte[t], x = k % W, y = (k - x) / W;
       hoehen.push(h[k]);
       mitten.push([x + 0.5, y + 0.5]);
       sx += x + 0.5; sy += y + 0.5;
       if (farbe[k] === RASEN) gruen++;
+      // Erde nur am besonnten Teil (im Schatten ist nie etwas „Erde“)
+      if (!R.schatten[k]) { sonne++; if (farbe[k] === ERDE) erde++; }
     }
     const zahl = start[n + 1] - start[n], kern = zahl * m2, med = median(hoehen);
     const re = kleinstesRechteck(mitten);
     const breite = (re.breite + 1) * bp, laenge = (re.laenge + 1) * bp;
     const fuell = zahl / ((re.breite + 1) * (re.laenge + 1));
-    const anteilGruen = gruen / zahl, randBefestigt = rWissen[n] ? rBef[n] / rWissen[n] : 0, randHoch = rAlle[n] ? rHoch[n] / rAlle[n] : 0;
+    const anteilGruen = gruen / zahl, anteilErde = sonne ? erde / sonne : 0, randBefestigt = rWissen[n] ? rBef[n] / rWissen[n] : 0, randHoch = rAlle[n] ? rHoch[n] / rAlle[n] : 0;
     let grund = null;
     if (!(med <= A.hoeheMedianMax) || randHoch > A.hochAnteilMax) grund = "hoehe";
     else if (kern < A.flaecheMin || kern > A.flaecheMax) grund = "flaeche";
     else if (breite < A.breiteMin || laenge > A.laengeMax || fuell < A.fuellMin) grund = "form";
     else if (anteilGruen > A.gruenMax) grund = "gruen";
+    else if (anteilErde > A.erdeMax) grund = "erde";
     else if (randBefestigt < A.randBefestigtMin || rWissen[n] < A.randWissenMin * rAlle[n]) grund = "rand";
-    aus.push({ kern, flaeche: groesse[n] * m2, median: med, breite, laenge, fuell, gruen: anteilGruen, randBefestigt, randHoch, mitte: R.zuUtm([sx / zahl, sy / zahl]), auto: !grund, grund });
+    aus.push({ kern, flaeche: groesse[n] * m2, median: med, breite, laenge, fuell, gruen: anteilGruen, erde: anteilErde, randBefestigt, randHoch, mitte: R.zuUtm([sx / zahl, sy / zahl]), auto: !grund, grund });
   }
   return aus;
 }
@@ -1824,17 +1843,15 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
     // ein Pool in der Terrasse: Er liegt im Plan oben (Rang 3 > 2) – die
     // Terrasse geht darunter durch (Entscheidung aus der Bauplan-Prüfung)
     if (s.anteil((k) => klasse[k] === POOL) >= 0.5) return true;
-    // nur wegen der Höhe unklar, im Luftbild aber Pflaster (Auto, Zelt) –
-    // und seit C12 höchstens so hoch wie ein Auto: im Median höchstens
-    // auto.hoeheMedianMax, und höchstens auto.hochAnteilMax des Lochs ab
-    // auto.hoeheMax. Ein Schuppen oder Container mit grauem Dach, ganz von
-    // Pflaster umgeben, sieht im Luftbild auch „wie Pflaster“ aus – im Fall
-    // „einfahrt“ wurde der Container (2,4 m) so ganz zu Terrasse (der Median
-    // allein reichte nicht: In der gedrehten Szene lag er mit dem schrägen
-    // Rand des Dachs unter 1,8 m).
-    const hoehe = s.median((k) => R.ueberBoden[k]);
-    const wieAuto = !E.auto || (hoehe <= E.auto.hoeheMedianMax && s.anteil((k) => R.ueberBoden[k] >= E.auto.hoeheMax) <= E.auto.hochAnteilMax);
-    return s.flaeche <= E.hoehenLochMax && s.anteil((k) => farbe[k] === BEFESTIGT) >= E.farbAnteilMin && hoehe >= E.hoehenLochHoehe && wieAuto;
+    // nur wegen der Höhe unklar, im Luftbild aber Pflaster (Auto, Zelt)
+    // C12, nach der Prüfung: ohne Grenze nach oben (die Höhe sperrt nie,
+    // Bauplan 1.2/1). Das Höhenmodell ist ein Sommerflug – darin stehen auch
+    // Sonnenschirme, Pavillons und Transporter, die im Luftbild längst weg
+    // sind; mit einer Grenze (Median höchstens 1,8 m) bekam die Terrasse
+    // dort Löcher und zerfiel in Stücke. Bekannte Grenze: Ein Schuppen oder
+    // Container mit grauem Dach, ganz von Pflaster umgeben, wird mitgefüllt
+    // (im Plan liegt ein Gartenhaus darüber – Rang 4 > 2; Bauplan 8.11).
+    return s.flaeche <= E.hoehenLochMax && s.anteil((k) => farbe[k] === BEFESTIGT) >= E.farbAnteilMin && s.median((k) => R.ueberBoden[k]) >= E.hoehenLochHoehe;
   });
   // --- Pools: kleine Löcher füllen --------------------------------------
   const poolM = new Uint8Array(N);

@@ -482,18 +482,19 @@ Fund = { typ: "rasen" | "terrasse" | "weg" | "stellplatz" | "pool",
    Einfahrt geht durch sie hindurch, auch durch ein Auto, das noch im
    Luftbild steht (Wahrheit F04). Kern = nur wegen der Höhe „unklar“, 1 m
    bis unter `hoeheMax` (2,2 m), kein Gebäude, nicht „kaum Grün“; dazu sein
-   Saum (bis 1 m über erhöhte Bildpunkte, die weder grün noch schon
-   befestigt sind). Ein Auto ist er, wenn sein Median höchstens 1,8 m ist,
+   Saum (bis 1 m über erhöhte Bildpunkte, die weder grün noch kahle Erde
+   noch schon befestigt sind). Ein Auto ist er, wenn sein Median höchstens 1,8 m ist,
    die Erhebung höchstens zu 10 % an Höheres grenzt (Dachüberstände bis
    1,5 m vor einem Gebäude zählen wie das Gebäude), der Kern 2 bis 30 m²
    groß, mindestens 1,2 m breit, höchstens 7 m lang und zu mindestens 55 %
    gefüllt ist, höchstens 15 % grün (wie beim Rasen, mit Abzug des
-   Dunkelwerts) und mindestens die Hälfte des Rands befestigt (nur Nachbarn
+   Dunkelwerts), höchstens 10 % wie kahle Erde (ein Strauch im Winterbild,
+   nach der Prüfung) und mindestens die Hälfte des Rands befestigt (nur Nachbarn
    mit einer Klasse – Schatten und anderes Unklares sagt nichts). Was nicht
    passt, wird einmal „geöffnet“ geprüft (0,3 m: schmale Anhängsel wie der
    Rand einer Garage fallen weg; der Rest muss mindestens die Hälfte des
    Kerns sein). Ein Auto wird befestigt, Kern und Saum – auch im Schatten,
-   nie Grünes oder Pool-artiges. Für Rasen gilt die Regel nicht. Ohne
+   nie Grünes, Pool-artiges oder kahle Erde (das Beet daneben). Für Rasen gilt die Regel nicht. Ohne
    passende Erhebung ändert sie nichts; im Rückfall auf grobe Höhenklassen
    sieht sie nur die Klasse 1 bis 1,5 m (vorsichtig).
 5. **Glätten:** Mehrheit in 3 × 3 je Klasse (gegen Salz und Pfeffer).
@@ -506,10 +507,11 @@ Fund = { typ: "rasen" | "terrasse" | "weg" | "stellplatz" | "pool",
    - Befestigt: füllen, wenn ≤ `lochFuellenBefestigt`, wenn das Loch ein
      Pool-Fund ist (der Pool liegt im Plan oben: Rang 3 > 2 – Entscheidung
      1.2/11) oder wenn es nur wegen der Höhe „unklar“ ist und bis 15 m² groß
-     (Auto, Zelt im nDOM – die Farbe ist Pflaster) – seit C12 nur, wenn es so
-     hoch ist wie ein Auto (Median höchstens 1,8 m, höchstens 10 % ab 2,2 m):
-     Ein Schuppen oder Container mit grauem Dach, ganz von Pflaster umgeben,
-     sieht im Luftbild auch wie Pflaster aus (8.11). Sonst teilen.
+     (Auto, Zelt, Sonnenschirm, Transporter im nDOM – die Farbe ist
+     Pflaster), gleich wie hoch. (C12 hatte hier kurz eine Höhengrenze; nach
+     der Prüfung zurückgenommen, 8.11: Ein Schuppen oder Container mit
+     grauem Dach, ganz von Pflaster umgeben, wird darum mitgefüllt.) Sonst
+     teilen.
    - Ebenso beim Rasen: ein Loch, das nur wegen der Höhe „unklar“ ist, bis
      15 m² und grün im Luftbild (Zelt, Trampolin im nDOM) – füllen.
 8. **Befestigtes zerlegen, dann Typ:** Eine Terrasse mit angesetztem Weg aus
@@ -558,12 +560,12 @@ Fund = { typ: "rasen" | "terrasse" | "weg" | "stellplatz" | "pool",
 | `rasenMin` / `befestigtMin` / `poolMin` | 4 / 2 / 4 m² | kleiner lohnt die Prüfung nicht (Planschbecken sind vorübergehend) |
 | `wegMinBreite` / `wegMaxBreite` | 0,6 / 1,8 m | schmaler ist eine Fuge oder Kante; breiter ist ein Platz |
 | `lochFuellenRasen` / `lochFuellenBefestigt` | 2 / 1 m² | Rauschen, Gully, Kübel |
-| `hoehenLochMax` im Befestigten (C12) | dazu so hoch wie ein Auto: Median ≤ `auto.hoeheMedianMax`, höchstens `auto.hochAnteilMax` ab `auto.hoeheMax` | sonst ist das Loch ein Schuppen oder Container mit grauem Dach (künstlich ganz zu Terrasse, 8.11) |
 | `auto.hoeheMax` / `auto.hoeheMedianMax` (C12) | 2,2 / 1,8 m | Kern bis unter 2,2 m; Autos im nDOM im Median 1,05–1,65 m, Container 1,95 m, Schuppen, Pavillons, Carport-Dächer 1,85–2,45 m (8.11) |
 | `auto.hochAnteilMax` / `auto.dachM` (C12) | 0,1 / 1,5 m | höchstens 10 % des Rands ab 2,2 m (Autos 0–0,08; Flanken von Kronen, Hecken, Containern 0,14–0,43); Hohes bis 1,5 m vor einem Gebäude des Katasters ist sein Dachüberstand |
 | `auto.flaecheMin` / `flaecheMax` (C12) | 2 / 30 m² | Kern eines Autos 2,0–5,1 m², zwei nebeneinander oder ein Pickup 12–14 m²; der Probegarten bis 30 m² |
 | `auto.breiteMin` / `laengeMax` / `fuellMin` (C12) | 1,2 m / 7 m / 0,55 | Autos 1,27–3,75 m breit, 1,95–6,04 m lang, zu 0,59–0,90 gefüllt; Streifen an Grenzen schmaler, länger oder zu 0,29–0,50 gefüllt |
 | `auto.gruenMax` (C12) | 0,15 | Autos 0–0,05 grün; Hecken und Sträucher 0,15–1 |
+| `auto.erdeMax` (C12, nach der Prüfung) | 0,1 | Anteil kahler Erde am besonnten Kern: alle 13 echten „Autos“ 0; kahle Sträucher und Heckenstücke über Beet-Erde (künstlich, März) 0,35–0,61 |
 | `auto.randBefestigtMin` / `randWissenMin` (C12) | 0,5 / 0,2 | Rand der Erhebung (nur Nachbarn mit einer Klasse) zu 0,57–1 befestigt; Schuppen am Rasen 0,35, Pavillon 0,30 |
 | `auto.oeffnenM` / `oeffnenAnteilMin` / `saumM` (C12) | 0,3 m / 0,5 / 1 m | zweite Prüfung ohne schmale Anhängsel (Pickup: 7,03 → 6,04 m lang); der Rest mindestens die Hälfte des Kerns; Saum = weicher Rand des nDOM bzw. Lack eines Autos |
 | Stellplatz / Terrasse | siehe Schritt 8 | |
@@ -980,6 +982,7 @@ Infrarot (ExG ≥ −0,05), Erde (−0,01) schon.
 | `teich` | Pool und dunkler Teich | | Teich nie |
 | `zweiPflaster` | helle Terrasse, daran Weg aus etwas dunklerem Pflaster (−15 % hell) | | Zauberstab-Stufen |
 | `einfahrt` (C12) | 20 × 30 m, Straße im Norden | Einfahrt (Pflaster) zur Garage, Vorplatz (Asphalt) vor dem Haus im Schatten des Hauses, Terrasse; Autos nur im nDOM: (a) vor dem Garagentor, (a2) zwei vor dem Haus; (b) dunkelblaues Auto, das noch dasteht; (c) Schuppen 2,4 m auf dem Rasen; (c2) Container 2,4 m mit grauem Dach auf der Terrasse; (d) Hecke 1,8 m an der Einfahrt | Autos im Höhenmodell (8.11) |
+| `hof` (C12, nach der Prüfung) | 36 × 40 m, Straße im Norden | ein großer gepflasterter Hof mit je einem Gegenstand für jede Grenze der Auto-Regel (Gartenhaus 2,15 m, Lager über 30 m², Holzstapel 1,35 m dick bzw. 10 m lang, Pfeiler an einer langen Wand, lichter Strauch), Strauch und Heckenstück im Beet (im Winterbild kahl), Autos nur im nDOM am Beet und am Pool, Sonnenschirm und Transporter nur im nDOM | Funde der Prüfung (8.11) |
 
 **Abwandlungen** (Schleifen in den Tests, gegen Überanpassung): 5 Saaten ·
 Helligkeit ±15 % · Grün ±20 % · Unschärfe 0,4–0,9 Bildpunkte · Szene gedreht
@@ -1016,7 +1019,8 @@ Helligkeit ±15 % · Grün ±20 % · Unschärfe 0,4–0,9 Bildpunkte · Szene ge
 | Pool | familie, testgarten, teich | IoU ≥ 0,85, Typ pool; in `familie` die Terrasse darum ohne Loch |
 | Kaum Grün | kahl | keine befestigten, Hinweis „kaum-gruen“ |
 | Höhe sperrt nie | autoZelt | Stellplatz eine Fläche (IoU ≥ 0,80); Rasen ohne Zelt-Loch |
-| Autos im Höhenmodell (C12) | einfahrt | (a) und (b) ≥ 95 % der Grundfläche befestigt, (a2) ≥ 75 %; (c) ≤ 15 %, (c2) ≤ 20 %, (d) ≤ 5 %; Schuppen und Hecke gelten nicht als Auto; alle bisherigen Fälle wie vorher; im groben Rückfall (a) ≥ 95 %, (a2) ≥ 70 %, (b) wie vorher |
+| Autos im Höhenmodell (C12) | einfahrt | (a) und (b) ≥ 95 % der Grundfläche befestigt, (a2) ≥ 75 %; (c) ≤ 15 %, (c2) wie vorher (bekannte Grenze), (d) ≤ 5 %; Schuppen und Hecke gelten nicht als Auto; alle bisherigen Fälle wie vorher; im groben Rückfall (a) ≥ 95 %, (a2) ≥ 70 %, (b) wie vorher |
+| … nach der Prüfung (C12) | hof, dazu sieben kleine Szenen | Gehölz im Winter und Sommer wie vorher (± 3 Punkte); Schirm und Transporter ≥ 95 % Pflaster; Auto am Beet und am Pool ≥ 95 %, Beet höchstens 5 Punkte mehr, Pool ≥ 97 % so groß wie vorher; je Grenze ein Gegenstand, der an ihr scheitert – samt Gegenprobe ohne sie |
 | Gebäude, Grundstück | alle | ≤ 0,5 % jedes Vorschlags in einem Gebäude (auch nach dem Vereinfachen) oder außerhalb |
 | Ecken | alle, besonders schmalweg | jeder Ring ≤ 24 Ecken, ohne Selbstüberschneidung, Regel G; Teile zusammen ≥ 97 % der Ausgangsform |
 | Obergrenze | viele | höchstens 60 (über `ordne`) |
@@ -1718,8 +1722,8 @@ Auto, das noch im Luftbild steht. Für Rasen gilt sie nicht.
   im Grundstück, nicht „kaum Grün“. Darüber ist nichts Teil eines Kerns
   (Dach, Krone, Schuppen) – so wächst ein Auto direkt am Haus nicht mit dem
   Dachrand zusammen.
-- **Saum:** erhöhte Bildpunkte (ab 0,3 m), die weder grün noch schon
-  befestigt sind, bis 1 m weit – der weiche Rand des Höhenmodells, bei einem
+- **Saum:** erhöhte Bildpunkte (ab 0,3 m), die weder grün noch kahle Erde
+  noch schon befestigt sind, bis 1 m weit – der weiche Rand des Höhenmodells, bei einem
   Auto, das noch dasteht, auch sein Lack. Befestigtes hält den Saum auf
   (sonst lief er über das Pflaster bis in den Rasen, siehe unten).
 - **Ein Auto ist der Kern,** wenn: sein Median höchstens 1,8 m ist und die
@@ -1728,7 +1732,8 @@ Auto, das noch im Luftbild steht. Für Rasen gilt sie nicht.
   Gebäude; der Kern 2 bis 30 m² groß ist, mindestens 1,2 m breit, höchstens
   7 m lang und zu mindestens 55 % gefüllt (kleinstes Rechteck); höchstens
   15 % des Kerns grün sind (dieselbe Regel wie beim Rasen, mit Abzug des
-  Dunkelwerts); mindestens die Hälfte des Rands der Erhebung befestigt ist –
+  Dunkelwerts) und höchstens 10 % seines besonnten Teils aussehen wie kahle
+  Erde (`erdeMax`, nach der Prüfung); mindestens die Hälfte des Rands der Erhebung befestigt ist –
   gezählt nur Nachbarn im Grundstück mit einer Klasse (Unklares wie Schatten
   sagt nichts darüber, worauf das Auto steht), und mindestens 20 % des Rands
   brauchen eine Klasse.
@@ -1739,7 +1744,8 @@ Auto, das noch im Luftbild steht. Für Rasen gilt sie nicht.
   ab, es zerlegt keine Streifen in Stücke von Autogröße).
 - **Umstellen:** Kern und Saum eines Autos werden befestigt – auch im
   Schatten (er wird sonst nie befestigt; hier steht fest, dass ein Auto dort
-  stand), nie Grünes und nichts Pool-artiges.
+  stand), nie Grünes, nichts Pool-artiges und keine kahle Erde (das Beet
+  daneben).
 - **Im Rückfall auf grobe Höhenklassen** („grob“: unter 1 m, 1 bis 1,5 m,
   1,5 bis 3 m …) sieht die Regel nur die Klasse 1 bis 1,5 m (Mitte
   1,25 m) – die nächste (Mitte 2,25 m) liegt über `hoeheMax`. Ein Auto ab
@@ -1747,19 +1753,14 @@ Auto, das noch im Luftbild steht. Für Rasen gilt sie nicht.
   ebenso; was ab 1,5 m daneben steht, gilt als Höheres. Unter 1 m kennt der
   Rückfall keine Höhe: Ein Auto, das noch dasteht und nicht wie Pflaster
   aussieht, bleibt darum wie vorher (vorsichtig, so gewollt).
-- **Auch geändert – Loch-Füllung im Befestigten (2.3, Schritt 7):** nur
-  noch, wenn das Loch so hoch ist wie ein Auto (Median höchstens 1,8 m,
-  höchstens 10 % ab 2,2 m). Grund: Ein Schuppen oder Container mit grauem
-  Dach, ganz von Pflaster umgeben, sieht im Luftbild auch wie Pflaster aus –
-  im künstlichen Fall `einfahrt` wurde ein Container (2,4 m) mitten auf der
-  Terrasse vorher immer ganz zu Terrasse. Der Median allein reichte nicht:
-  In der gedrehten Szene lag er mit dem schrägen Rand des Dachs unter
-  1,8 m.
+- **Nicht geändert – Loch-Füllung im Befestigten (2.3, Schritt 7):** C12
+  hatte ihr eine Höhengrenze gegeben (nur so hoch wie ein Auto), damit ein
+  Container mit grauem Dach nicht zu Terrasse wird. Nach der Prüfung
+  zurückgenommen (Fund 2, unten).
 
 **Wie gemessen:** wie in C11 (8.1) – jeder Garten über `analyseRaster` →
 `erkenneFlaechen` → `ausFlaechen` → `ordne`, „vorher“ = dieselbe Rechnung
-mit `einstellungen: { auto: null }` (genau der Stand vor C12, auch ohne die
-neue Grenze der Loch-Füllung). Alle Erhebungen mit befestigtem Rand in den
+mit `einstellungen: { auto: null }` (genau der Stand vor C12). Alle Erhebungen mit befestigtem Rand in den
 23 Gärten (Coesfeld: Garten und 22 Flurstücke; Roxel ohne „kaum Grün“
 nachgestellt) wurden als Bildausschnitt (Farbbild, Infrarot, Höhen) von Hand
 angesehen; daraus die Werte oben. Werkstatt (nicht im Git):
@@ -1782,8 +1783,10 @@ Präzision ohne die Punkte „unklar“):
 | | Rasen (Treffer, Präzision) | 86/135, 86/97 | gleich |
 | | als Auto gezählt, befestigt durch die Regel | – | 9 Erhebungen, 56 m²: von Hand 7 Autos (4 stehen noch da, 3 sind weg), 2 unklar (ein dunkler Durchgang zwischen zwei Häusern, ein runder dunkler Gegenstand auf einer Einfahrt) – auf einem Punkt der Wahrheit nur das Auto auf F04 |
 | roxel (Februar, kaum Grün) | Vorschläge | 0 | 0 – bei kaum Grün gilt die Regel nicht |
-| roxel ohne „kaum Grün“ (nachgestellt) | befestigt, Präzision | 17/90, 17/26 | gleich (4 Erhebungen als Auto, 29 m²) |
-| | Parkhof (151 m², tiefer Schatten) | in Vorschlägen 0 (Schatten wird nie befestigt; Zauberstab 0,87) | gleich |
+| | Parkhof (151 m², tiefer Schatten) | 0 von 19 Punkten in Vorschlägen (es gibt keine; Zauberstab 0,87) | gleich |
+| roxel ohne „kaum Grün“ (nachgestellt) | befestigt, Präzision | 17/90, 17/26 | gleich (4 Erhebungen als Auto, 29 m², siehe „Die vier in Roxel“) |
+| | Parkhof | 8 von 19 Punkten in befestigten Vorschlägen; 34 % seiner Fläche | 8 von 19; **43 %** – die Regel befestigt dort 11,7 m² im tiefen Schatten (dort parkten Autos: richtig) |
+| | alle befestigten Vorschläge | 32, zusammen 314 m² | 32, zusammen 346 m² |
 
 Abwandlungen (wie im Test, 8.9/5) – je F04 und im Block befestigt,
 Präzision auf Wohnflurstücken; auf Dach, Gehölz, Sonstigem und Beet in
@@ -1798,6 +1801,17 @@ Fahrzeuge:
 | 10 Stufen Dunst | 0,79 → 0,87 (3 → 2 Stücke) | 36 → 37 | 36/51 → 37/53 |
 | grobe Höhenklassen (nachgestellt) | 0,77 → 0,83 (5 → 4 Stücke) | 37 → 38 | 37/48 → 38/50 (5 Autos, alle Klasse 1 bis 1,5 m, 18 m²) |
 
+**Die vier in Roxel** (nur in der Nachstellung – in der App gilt dort „kaum
+Grün“ und die Regel nicht). Die Präzision ändert sich nicht, weil sie Punkte
+„unklar“ nicht zählt – das heißt nicht, dass alle vier Autos sind:
+
+| Kern (mit Saum) | im Schatten | was dort ist |
+|---|---|---|
+| 2,9 m² (3,4) – 1,95 × 1,5 m, Median 1,25 m, zu 100 % gefüllt | 11 % | kein Punkt der Wahrheit in der Nähe |
+| 2,6 m² (4,7) – 2,4 × 1,5 m, Median 1,35 m | 55 % | **Punkt 50 („unklar“):** dunkel, 0,6 m neben dem hellen Gartenweg – Bank, Mäuerchen oder Kübel; liegt jetzt in einem befestigten Vorschlag |
+| 5,1 m² (12,6) – 3 × 2,25 m, Median 1,25 m | 80 % | nah an einem Punkt „Dach“; im Schatten nicht zu entscheiden |
+| 2,3 m² (9,1), geöffnet – 2,1 × 1,6 m, Median 1,15 m | 23 % | ein Fleck neben Straßenpflaster; der Saum ist viermal so groß wie der Kern |
+
 **Künstlich** (`tests/luftbild-kuenstlich.mjs`, neuer Fall `einfahrt`, 3.3;
 neuer Stoff `auto`, dunkelblau – nach der Farbe nie befestigt), Anteil der
 Grundfläche unter befestigten Funden, vorher → nachher, in allen 15
@@ -1805,10 +1819,11 @@ Abwandlungen (Saaten, Helligkeit, Grün, Unschärfe, Drehung): (a) Auto nur im
 Höhenmodell vor dem Garagentor 42–66 % → **100 %**; (a2) zwei vor dem Haus
 im Schatten 8–17 % → **85–96 %**; (b) dunkelblaues Auto, das noch dasteht,
 1–19 % → **100 %**; (c) Schuppen 2,4 m auf dem Rasen 0–6 % → 0–3 %; (c2)
-Container 2,4 m auf der Terrasse **100 % → 5–16 %**; (d) Hecke 0 → 0 %.
+Container 2,4 m auf der Terrasse 100 → 100 % (nach der Prüfung, bekannte
+Grenze); (d) Hecke 0 → 0 %.
 Alle 24 Läufe der bisherigen Fälle (auch `autoZelt`) kommen genau wie vorher
 heraus. Im groben Rückfall: (a) 48 → 100 %, (a2) 11 → 76 %, (b) bleibt 3 %,
-Container 100 → 8 %; ein Auto, das 1,6 m hoch ins Höhenmodell eingeht,
+Container 100 → 100 %; ein Auto, das 1,6 m hoch ins Höhenmodell eingeht,
 bleibt wie vorher (48 %).
 
 **Rechenzeit:** Die Regel kostet in Node einige Millisekunden je Garten
@@ -1835,13 +1850,60 @@ gar nicht erst geprüft (Öffnen macht sie nicht größer).
   Darum sagt Unklares am Rand nichts.
 - **„Höheres binnen 1 m“** statt am Rand der Erhebung: traf auch das weiße
   Auto neben zwei Sträuchern (65 % seiner Bildpunkte) – verworfen.
-- **Höhengrenze nur im Median** (auch für die Loch-Füllung): Der Ring eines
+- **Höhengrenze nur im Median:** Der Ring eines
   Containers (2,4 m, bei 2,2 m abgeschnitten) sah aus wie ein Auto (Median
-  1,45 m, 3 × 3 m) – darum der Anteil an Höherem am Rand bzw. im Loch.
+  1,45 m, 3 × 3 m) – darum der Anteil an Höherem am Rand.
 - **Ein sehr dunkles künstliches Auto** (Helligkeit 27, mehr Infrarot als
   Rot): Durch das Rauschen galt die Hälfte als „grün nach Abzug des
   Dunkelwerts“; echte dunkle Autos messen 0 bis 5 % Grün – der Stoff ist
   darum dunkelblau mit weniger Infrarot als Rot (wie Lack).
+
+**Nach der Prüfung (sieben Funde, alle behoben oder benannt):**
+
+1. **Gehölz im Winterbild galt als Auto** (hoch): Sommergrüne Sträucher und
+   Hecken sind im März kahl, nicht grün – ein Strauch (r 1,5 m, 2,1 m hoch) im
+   Beet am Rand der Einfahrt wurde von 30 auf 100 % Pflaster, ein Heckenstück
+   (5 × 1,6 m) von 9 auf 91 %. Jetzt `erdeMax` (zwischen den Zweigen scheint
+   das Beet durch): beide wie vor C12 (30 bzw. 9 %). An den echten Orten
+   ändert das nichts – keine der 13 Erhebungen zeigt Erde.
+2. **Die Höhengrenze der Loch-Füllung riss Löcher** unter allem Hohen aus dem
+   Sommerflug: Sonnenschirm Ø 3 m 100 → 10–16 %, Pavillon 100 → 0 %,
+   Transporter 100 → 4 %; die Terrasse zerfiel in Stücke. Zurückgenommen –
+   die Höhe sperrt nie (1.2/1). Preis: ein Container oder Schuppen mit grauem
+   Dach, ganz von Pflaster umgeben, wird wie vor C12 mitgefüllt (im Plan liegt
+   ein Gartenhaus darüber, Rang 4 > 2). An den echten Orten 0 m²
+   Unterschied.
+3. **Der Saum lief bis 1 m ins Beet daneben:** ein Beet 5 → 27–31 %. Jetzt
+   nicht über kahle Erde, und Erde wird nie umgestellt: 8 %.
+4. **Grenzen ohne Prüfung:** 13 von 30 Mutanten überlebten. Jetzt steht im
+   Fall `hof` und in sieben kleinen Szenen (`flaechen.test.mjs`, 10b und 10c)
+   je Grenze ein Gegenstand, der genau an ihr scheitert – samt Gegenprobe
+   ohne sie. Ergebnis der Mutationsprobe unten.
+5. **Rundes und Unklares gilt als Auto:** benannt (Grenze 3, „Die vier in
+   Roxel“), nicht ausgeschlossen – ein Seitenverhältnis als Grenze träfe auch
+   echte Autos (Coesfeld: 1,95 × 1,5 m und 2,1 × 1,8 m, Verhältnis 1,3 und
+   1,17).
+6. **Parkhof und Roxel in 8.11** berichtigt (Tabelle oben): „0 → 0“ gilt nur
+   mit „kaum Grün“, und Schatten unter einem Auto wird befestigt.
+7. **Rechenzeit-Prüfung unter Last rot:** Die Grenze liegt jetzt beim
+   Doppelten des Sollwerts (Hinweis ab dem Sollwert), und die Kosten der Regel
+   werden im selben Lauf gegen „ohne“ gemessen (höchstens 25 % mehr; gemessen
+   testgarten etwa +9 %, einfahrt +2 %, hof etwa +20 %). Die Loch-Füllung
+   rechnet wieder die billigen Bedingungen zuerst.
+
+**Mutationsprobe** (Fund 4, zu Ende geführt): 37 Eingriffe in 5b, je einer an
+einer Schwelle oder Bedingung; dagegen liefen die Abschnitte der Auto-Regel in
+`flaechen.test.mjs`. 34 machen mindestens eine Prüfung rot – jede Schwelle in
+`STANDARD.auto` ist dabei. Zwei davon blieben zuerst grün, obwohl sich an den
+echten Orten etwas änderte, und bekamen je eine eigene Szene: die Rampe neben
+Höherem zählt nicht zum Kern (ein Auto, das im Schatten an einer Ecke die
+Rampe um etwas 4 m Hohes berührt), und der Saum geht nicht über Grünes (ein
+Steinhaufen in einem Staudenbeet auf dem Hof). Drei bleiben grün, ohne Lücke:
+- „nicht über Erde“ steht zweimal im Code, beim Saum und beim Umstellen (2
+  Eingriffe): Jedes für sich reicht; ohne beide wird eine Prüfung rot.
+- Bei „kaum Grün“ gibt es ringsum nichts Befestigtes; die Regel scheitert dort
+  auch ohne ihre eigene Abfrage am Rand (an allen echten Orten in 200 Läufen
+  dasselbe Ergebnis).
 
 **Grenzen (offen):**
 
@@ -1853,7 +1915,9 @@ gar nicht erst geprüft (Öffnen macht sie nicht größer).
 3. Zwei unklare Erhebungen in Coesfeld gelten als Auto (ein dunkler
    Durchgang zwischen zwei Häusern, 2 m²; ein runder dunkler Gegenstand auf
    einer Einfahrt, 12 m²) – befestigte Vorschläge sind immer einzeln zu
-   prüfen (F2).
+   prüfen (F2). Allgemein: Die Form-Prüfung trennt Rundes (Trampolin,
+   Aufstellpool, großer Kübel) nicht vom Auto – halb auf dem Pflaster wird es
+   mit befestigt (künstlich ein Trampolin Ø 3,66 m von 68 auf 98 %).
 4. Die Präzision zählt Fahrzeuge als „nicht befestigt“, obwohl die Wahrheit
    ein abgestelltes Auto zum Stellplatz zählt (F04) – darum 72 → 71 %.
 5. Die Sicherheit eines befestigten Funds sinkt, wenn ein Auto darin liegt
@@ -1862,22 +1926,34 @@ gar nicht erst geprüft (Öffnen macht sie nicht größer).
    Vorschlag (`flaechenvorschlaege.js` unverändert) – für C8 zu bedenken.
 7. Im groben Rückfall bleibt ein Auto, das noch dasteht und nicht wie
    Pflaster aussieht, wie vorher; ebenso jedes Auto ab 1,5 m.
+8. Ein Container oder Schuppen mit grauem Dach, ganz von Pflaster umgeben,
+   wird mitgefüllt (wie vor C12, Fund 2).
+9. Schmales, Hohes an der Pflasterkante (Holzstapel 1,35 m dick, ein Pfeiler
+   an einer Mauer) gilt als Auto, wenn es schräg im Raster der Bildpunkte
+   liegt: Dort ist es durch die Treppenstufen breiter (Fall `hof`, 17° und
+   45° gedreht – vermerkt als „HINWEIS (offen)“).
+10. Ein kahler Strauch über Kies sieht im Winterbild aus wie Pflaster (keine
+   Erde zu sehen) – dort war schon vor C12 alles befestigt.
+11. Der Rasen kann sich neben einem Auto um einzelne Bildpunkte ändern: Das
+   Glätten (3 × 3) sieht dort jetzt Pflaster statt „unklar“. An den 24 Orten
+   einmal, um 4 Bildpunkte – ein Rasen-Stück kam dadurch in einem Teil
+   (12,6 m²) statt in zweien (7,1 und 6,1 m²).
 
-**Prüfungen:** `tests/flaechen.test.mjs` 11 neue (Fall `einfahrt` in den
-Abwandlungen: (a), (a2), (b), (c), (c2), (d), Schuppen und Hecke „kein
+**Prüfungen:** `tests/flaechen.test.mjs` 11 mit dem Bau (Fall `einfahrt` in
+den Abwandlungen: (a), (a2), (b), (c), (c2), (d), Schuppen und Hecke „kein
 Auto“ samt Gegenprobe mit abgeschalteter Grenze, alle bisherigen Fälle wie
-vorher, der grobe Rückfall zweimal; dazu `einfahrt` in den Prüfungen der
-Umrisse und des Verschneidens). `tests/luftbild-echt.test.mjs` 4 neue (F04
-und Block gegen „vorher“, fein und grob nachgestellt), die Grenze für F04
-0,65 → **0,78**; der Test braucht jetzt rund 30 statt 15 s (der Block wird
-zum Vergleich ohne die Regel und grob noch einmal gerechnet). **Gegenprobe**
-am Stand vor C12 (5e3e66c, `flaechen.js` von dort): 8 der 11 neuen
-Prüfungen in `flaechen.test.mjs` scheitern – (a), (a2), (b), (c2), die
-beiden „kein Auto“ und beide zum groben Rückfall; bestehen bleiben die drei
-Schutzprüfungen (Schuppen und Hecke bleiben, sonst alles wie vorher). In
-`luftbild-echt.test.mjs` scheitern die drei Prüfungen zu F04 (die Grenze
-0,78 und der Vergleich fein und grob: 0,75 bzw. 0,77 bleiben); die beiden
-Vergleiche im Block bestehen dort trivial (nichts ändert sich).
+vorher, der grobe Rückfall zweimal; dazu `einfahrt` und `hof` in den
+Prüfungen der Umrisse und des Verschneidens) und 26 nach der Prüfung (die
+Kosten der Regel, 18 im Fall `hof` – im Sommer- und im Winterbild, je vier
+Abwandlungen –, sieben kleine Szenen).
+`tests/luftbild-echt.test.mjs` 4 neue (F04 und Block gegen „vorher“, fein und
+grob nachgestellt), die Grenze für F04 0,65 → **0,78**; der Test braucht jetzt
+rund 30 statt 15 s (der Block wird zum Vergleich ohne die Regel und grob noch
+einmal gerechnet). **Gegenprobe** am Stand vor C12 (5e3e66c): In
+`luftbild-echt.test.mjs` scheitern die drei Prüfungen zu F04 (die Grenze 0,78
+und der Vergleich fein und grob: 0,75 bzw. 0,77 bleiben). Am Stand des Baus
+(0f2aa00) scheitern in `flaechen.test.mjs` die Prüfungen zu Fund 1, 2 und 3
+und die beiden zum Container.
 
 **Schnittstelle:** unverändert. Neu nur mit `mitMasken`: `erg.autos` (je
 geprüfter Kern seine Maße und warum er kein Auto ist) und
