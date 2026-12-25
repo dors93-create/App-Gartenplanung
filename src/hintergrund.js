@@ -15,7 +15,8 @@
 //
 //   rechneImHintergrund(eingabe, { signal }) → Promise auf das Ergebnis
 //     eingabe  wie bei rechne in rasenwege.js (Luftbild, Höhen, Gebäude,
-//              Plan, Antworten)
+//              Plan, Antworten und was schon eingezeichnet ist) – beide Wege
+//              bekommen sie unverändert, der Worker als Kopie
 //     signal   ein AbortSignal: Bricht es ab („Schließen“, ein anderer
 //              Garten), wird der Worker beendet (terminate) bzw. hören die
 //              Häppchen auf – das Versprechen scheitert dann mit einem

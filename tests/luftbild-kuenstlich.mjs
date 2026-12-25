@@ -44,7 +44,10 @@
 //                Sommer (18.06.2025). Die Höhen sind dieselben wie im
 //                Höhen-Nachbau (Selbstprüfung). Abwandlung { garage: true }:
 //                die neue Garage des Nachbaus – im Luftbild und im Kataster,
-//                nicht im Höhenmodell.
+//                nicht im Höhenmodell. Abwandlung { streifen: true } (C12,
+//                Einbau): dazu ein L-förmiger Pflanzstreifen aus kahler
+//                Erde, östlich am Stellplatz und an der Südgrenze entlang
+//                (STREIFEN) – er sieht im Winterbild aus wie Pflaster.
 //                → die ganze Kette bis zu den Vorschlägen; Terrasse und Weg
 //                aus demselben Pflaster auseinanderhalten; Kies ist kein Weg
 //   familie      20 × 30 m: Haus mit Schatten, Pflaster-Terrasse mit Pool
@@ -138,6 +141,7 @@
 //               aus dem Flugdatum zu nehmen
 //   infrarot    { versatz: [dx, dy] (m), fehlt, andererFlug }
 //   garage      (nur testgarten) siehe oben
+//   streifen    (nur testgarten) siehe oben – für das Winterbild gedacht
 // =========================================================================
 import { createRequire } from "node:module";
 import polygonClipping from "polygon-clipping";
@@ -309,6 +313,8 @@ const DEFS = {
       boden("pool", "pool", "pool", { ring: rechteck(30, 24, 34, 28) }),
       boden("kies", "kies", "terrasse", { ring: rechteck(34, 2, 37, 6) }),
       boden("beet", "erde", null, { ring: rechteck(2, 27, 8, 29.5) }),
+      // (C12, Einbau) Der Pflanzstreifen – nur mit { streifen: true }.
+      ...(ab.streifen ? [boden("streifen", "beeterde", null, { ring: STREIFEN.ring }), boden("bodendecker", "rasen", null, { ring: rechteck(...STREIFEN.gruen) })] : []),
     ],
     // Genau die Formen von formenDerSzene im Höhen-Nachbau (gleiche Zahlen,
     // gleiche Reihenfolge der Argumente) – so sind die Höhen gleich.
@@ -638,6 +644,20 @@ export function beetGezeichnet(stelle, d = 0) {
 // eingezeichnet hat: der L-förmige Pflanzstreifen (örtliche Meter ab
 // Südwest). In UTM – auch in einer gedrehten Szene – mit szene(…).zuUtm.
 export const BEET_GEZEICHNET = Object.freeze([[0, 23.5], [18.5, 23.5], [18.5, 0], [20, 0], [20, 25], [0, 25], [0, 23.5]].map((p) => Object.freeze(p)));
+
+// (C12, Einbau) Der Pflanzstreifen des Test-Gartens mit { streifen: true }
+// (örtliche Meter ab Südwest; dieselben Zahlen wie STREIFEN im
+// Luftbild-Nachbau – der Selbsttest vergleicht beide):
+//   ring   der Streifen, so wie die Nutzerin ihn als Beet zeichnet: ein L,
+//          1,5 m breit – östlich am Stellplatz (x 5–6,5, y 0–12; er stößt an
+//          dessen Asphalt) und an der Südgrenze (y 0–1,5) bis x 20. Kahle
+//          Erde (beeterde).
+//   gruen  Bodendecker am Ostende (3 × 1,5 m), grün wie Rasen: Sie stoßen an
+//          den Rasen, wie im Probegarten (Bauplan 8.10).
+export const STREIFEN = Object.freeze({
+  ring: Object.freeze([[5, 0], [20, 0], [20, 1.5], [6.5, 1.5], [6.5, 12], [5, 12], [5, 0]].map((p) => Object.freeze(p))),
+  gruen: Object.freeze([17, 0, 20, 1.5]),
+});
 
 // Kurzbeschreibung der Fälle (für Testausgaben).
 export const FAELLE = Object.freeze({

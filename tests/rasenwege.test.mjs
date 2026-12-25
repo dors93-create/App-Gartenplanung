@@ -12,6 +12,11 @@
 //     Ergebnis; erkenneFlaechen und erkenneFlaechenSchritte rechnen
 //     dasselbe;
 //   - das Ergebnis sind einfache Daten (so kommt es aus dem Worker);
+//   - (C12) was schon eingezeichnet ist („bekannt“), kommt bis zu
+//     erkenneFlaechen – alle vier Listen, unverändert, im Worker wie in
+//     Häppchen: Ein gezeichnetes Beet aus kahler Erde wird im Winterbild
+//     kein „Weg“, der Stellplatz daneben wächst nicht hinein, und der Rasen
+//     endet an ihm; ohne „bekannt“ geschieht genau das (Gegenprobe);
 //   - rechneImHintergrund ohne Worker (hier in Node gibt es keinen): in
 //     Häppchen – dazwischen kommt anderes an die Reihe (setTimeout), das
 //     Ergebnis ist dasselbe; ein Abbruch vorher und mittendrin endet mit
@@ -39,6 +44,7 @@ const FV = await import(new URL("../src/flaechenvorschlaege.js", import.meta.url
 const M = await import(new URL("../src/messen.js", import.meta.url).href);
 const RW = await import(new URL("../src/rasenwege.js", import.meta.url).href);
 const HG = await import(new URL("../src/hintergrund.js", import.meta.url).href);
+const L = await import(new URL("./luftbild-kuenstlich.mjs", import.meta.url).href); // (nur die Maße: flaeche, anteilIn)
 
 let ok = 0, bad = 0;
 const pruefe = (name, bedingung, detail = "") => { bedingung ? ok++ : bad++; console.log((bedingung ? "OK    " : "FEHLER") + " " + name + (detail ? "  -> " + detail : "")); };
@@ -60,16 +66,19 @@ const PLAN = [{ id: "haus", typ: "haus", art: "flaeche", coords: HAUS.map(M.nach
 const kurz = (offen) => offen.map((v) => `${v.rang} ${FV.titel(v)}`);
 
 // Die Eingabe wie im Editor: Luftbild (über den Nachbau), Höhen (über den
-// Höhen-Nachbau), Grundstück, Gebäude, Plan und Antworten.
+// Höhen-Nachbau), Grundstück, Gebäude, Plan und Antworten – und (C12) was
+// schon eingezeichnet ist, aus demselben Plan (bekanntAusPlan). streifen:
+// mit dem Pflanzstreifen aus kahler Erde im Luftbild (siehe STREIFEN im
+// Luftbild-Nachbau).
 const GITTER = await H.ladeHoehen(PARCELS, { dienst: HN.DIENST, holen: HN.hoehenNachbau().holen });
-async function eingabe(modus = "sommer", mehr = {}) {
-  const bild = await A.ladeAnalysebild(PARCELS, { dienst: N.DIENST, holen: N.luftbildNachbau({ modus }).holen });
-  return { bild, gitter: RW.gitterKurz(GITTER), grundstueck: [N.GRUNDSTUECK_RING], gebaeude: [HAUS], objekte: PLAN, erledigt: [], ...mehr };
+async function eingabe(modus = "sommer", { streifen = false, objekte = PLAN } = {}) {
+  const bild = await A.ladeAnalysebild(PARCELS, { dienst: N.DIENST, holen: N.luftbildNachbau({ modus, streifen }).holen });
+  return { bild, gitter: RW.gitterKurz(GITTER), grundstueck: [N.GRUNDSTUECK_RING], gebaeude: [HAUS], objekte, erledigt: [], bekannt: FV.bekanntAusPlan(objekte) };
 }
 // Dieselbe Kette Baustein für Baustein (wie tests/luftbild-nachbau.test.mjs).
 function einzeln(e) {
   const raster = A.analyseRaster(e.bild, { gitter: GITTER, grundstueck: e.grundstueck, gebaeude: e.gebaeude });
-  const erg = F.erkenneFlaechen(raster, { jahreszeit: F.jahreszeitVon(e.bild.flug.datum), flug: e.bild.flug, grundstueck: e.grundstueck, gebaeude: e.gebaeude });
+  const erg = F.erkenneFlaechen(raster, { jahreszeit: F.jahreszeitVon(e.bild.flug.datum), flug: e.bild.flug, grundstueck: e.grundstueck, gebaeude: e.gebaeude, bekannt: e.bekannt });
   const kandidaten = FV.ausFlaechen(erg, { flug: e.bild.flug, mitInfrarot: raster.mitInfrarot });
   return { erg, raster, kandidaten, offen: FV.ordne(kandidaten, { objekte: e.objekte, erledigt: e.erledigt }) };
 }
@@ -135,6 +144,70 @@ await teil("Teil 2 (in Schritten)", async () => {
   pruefe("Ohne Luftbild: ein Fehler im Programm (sofort und deutlich)", wirft instanceof Error && /Ohne Luftbild/.test(wirft.message));
 });
 
+// Was schon eingezeichnet ist (C12): Die Nutzerin hat außer dem Haus schon
+// ein Beet und die Terrasse gezeichnet. Das Beet ist der Pflanzstreifen des
+// Luftbild-Nachbaus – kahle Erde an der Südgrenze und am Stellplatz entlang,
+// im Winterbild grau-braun wie Pflaster, am Ostende grün überwachsen.
+const BEET = N.STREIFEN.ring.map(utm);
+const TERRASSE = rechteck(...N.BODEN.terrasse.rechteck);
+const flaeche = (typ, ring) => ({ id: typ, typ, art: "flaeche", coords: ring.map(M.nachLngLat) });
+const PLAN_BEET = [...PLAN, flaeche("beet", BEET), flaeche("terrasse", TERRASSE)];
+// Wie viele m² dieser Vorschläge (oder Kandidaten) liegen in einem Bereich
+// (Ring in UTM)? Und zu welchem Anteil liegt einer darin?
+const umriss = (v) => v.objekt.coords.map(M.nachUtm);
+const anteilIn = (v, bereich) => L.anteilIn([umriss(v)], [bereich]);
+const m2In = (liste, bereich) => liste.reduce((s, v) => s + L.flaeche([umriss(v)]) * anteilIn(v, bereich), 0);
+const rasen = (liste) => liste.filter((v) => v.objekt.typ === "rasen");
+const befestigt = (liste) => liste.filter((v) => ["terrasse", "weg", "stellplatz"].includes(v.objekt.typ));
+const zahl = (x) => (Math.round(x * 10) / 10).toLocaleString("de-DE");
+let MIT_BEET = null;
+await teil("Teil 2b (was schon eingezeichnet ist)", async () => {
+  const e = await eingabe("winter", { streifen: true, objekte: PLAN_BEET });
+  const vorher = structuredClone(e.bekannt);
+  const r = RW.rechne(e);
+  MIT_BEET = { e, r };
+  // Gegenprobe: So kommt es heraus, wenn die Kette den Plan nicht kennt.
+  const ohne = RW.rechne({ ...e, bekannt: null });
+  const alsWeg = ohne.kandidaten.filter((k) => k.objekt.typ === "weg" && anteilIn(k, BEET) > 0.8);
+  pruefe("Gegenprobe: Kennt die Kette den Plan nicht (ohne „bekannt“), entsteht im Winterbild im gezeichneten Beet ein „Weg“, der Stellplatz daneben reicht über 10 m² hinein und der Rasen über 3 m² – nur den „Weg“ nimmt ordne danach heraus (er liegt fast ganz im Beet)",
+    alsWeg.length >= 1 && m2In(ohne.offen.filter((v) => v.objekt.typ === "stellplatz"), BEET) > 10 && m2In(rasen(ohne.offen), BEET) > 3 && !ohne.offen.some((v) => v.objekt.typ === "weg" && anteilIn(v, BEET) > 0.8),
+    `im Beet: ${alsWeg.map((k) => FV.titel(k)).join(", ")}; befestigt ${zahl(m2In(befestigt(ohne.offen), BEET))} m², Rasen ${zahl(m2In(rasen(ohne.offen), BEET))} m²`);
+  pruefe("Mit „bekannt“ (bekanntAusPlan, wie im Editor): kein „Weg“ und nichts Befestigtes im gezeichneten Beet (höchstens 0,5 m², schon bei den Kandidaten) – der Stellplatz endet an ihm", m2In(befestigt(r.kandidaten), BEET) <= 0.5 && !befestigt(r.kandidaten).some((k) => anteilIn(k, BEET) > 0.2) && kurz(r.offen).some((t) => /Stellplatz, rund 4[89] m²$/.test(t)), `befestigt im Beet ${zahl(m2In(befestigt(r.kandidaten), BEET))} m²; ${kurz(r.offen).join(" | ")}`);
+  pruefe("… der Rasen endet am Beet (höchstens 0,5 m² darin)", rasen(r.kandidaten).length >= 1 && m2In(rasen(r.kandidaten), BEET) <= 0.5, `${zahl(m2In(rasen(r.kandidaten), BEET))} m²`);
+  // Die gezeichnete Terrasse kommt nicht noch einmal – alles andere der
+  // Szene wie ohne Streifen (die Titel aus ERWARTET.winter).
+  const uebrig = N.ERWARTET.winter.filter((x) => ["pool", "weg", "kies"].includes(x.teil)).map((x) => x.titel);
+  pruefe("… die gezeichnete Terrasse kommt nicht noch einmal; Pool, Weg und die Terrasse aus Kies kommen wie ohne Beet", !r.offen.some((v) => anteilIn(v, TERRASSE) > 0.2) && uebrig.length === 3 && uebrig.every((titel) => r.offen.filter((v) => FV.titel(v) === titel).length === 1) && befestigt(r.offen).length === 3, uebrig.join(", "));
+  // Die Kette rechnet damit genau wie die Bausteine einzeln – am Stück und
+  // in Schritten – und ändert die Listen nicht.
+  const b = einzeln(e);
+  const g = F.erkenneFlaechenSchritte(b.raster, { jahreszeit: "winter", flug: e.bild.flug, grundstueck: e.grundstueck, gebaeude: e.gebaeude, bekannt: e.bekannt });
+  let x;
+  do x = g.next(); while (!x.done);
+  const ohneZeit = ({ zeitMs, ...rest }) => rest;
+  pruefe("… dasselbe wie die Bausteine einzeln (erkenneFlaechen mit „bekannt“), und erkenneFlaechenSchritte gibt auch damit dasselbe wie erkenneFlaechen; die vier Listen bleiben, wie sie waren", gleich(ohneId(r.offen), ohneId(b.offen)) && gleich(r.kandidaten, b.kandidaten) && gleich(ohneZeit(x.value), ohneZeit(b.erg)) && gleich(e.bekannt, vorher) && gleich(Object.keys(vorher).sort(), ["beete", "befestigt", "pool", "rasen"]));
+  // Jede der vier Listen kommt an – jede für sich, die anderen leer.
+  const nur = (name, ring) => RW.rechne({ ...e, bekannt: { rasen: [], befestigt: [], pool: [], beete: [], [name]: [ring] } }).kandidaten;
+  const pools = (liste) => liste.filter((v) => v.objekt.typ === "pool");
+  const grund = ohne.kandidaten;
+  const kies = rechteck(...N.BODEN.kies.rechteck), pool = rechteck(...N.BODEN.pool.rechteck);
+  const [nurRasen, nurBeete, nurBefestigt, nurPool] = [nur("rasen", BEET), nur("beete", BEET), nur("befestigt", kies), nur("pool", pool)];
+  pruefe("… jede der vier Listen wirkt für sich: „rasen“ nur auf den Rasen, „beete“ und „befestigt“ nur auf Befestigtes, „pool“ nur auf den Pool",
+    m2In(rasen(nurRasen), BEET) <= 0.5 && gleich(befestigt(nurRasen), befestigt(grund)) &&
+    m2In(befestigt(nurBeete), BEET) <= 0.5 && gleich(rasen(nurBeete), rasen(grund)) &&
+    m2In(befestigt(nurBefestigt), kies) <= 0.5 && m2In(befestigt(grund), kies) > 10 && gleich(rasen(nurBefestigt), rasen(grund)) &&
+    pools(grund).length === 1 && pools(nurPool).length === 0 && gleich(befestigt(nurPool), befestigt(grund)));
+  // Die Jahreszeit geht mit: Im Sommerbild nimmt ein gezeichnetes Beet dem
+  // Befestigten nichts (dort wäre es bepflanzt – was befestigt aussieht, ist
+  // eher ein echter Weg); der Rasen endet auch dann daran.
+  const s = await eingabe("sommer", { streifen: true, objekte: PLAN_BEET });
+  const sommer = RW.rechne(s), sommerOhne = RW.rechne({ ...s, bekannt: null });
+  pruefe("… im Sommerbild bleibt Befestigtes im gezeichneten Beet, wie es ohne „bekannt“ wäre (Beete zählen dort nur für den Rasen, der auch hier daran endet)", m2In(befestigt(sommer.kandidaten), BEET) > 10 && Math.abs(m2In(befestigt(sommer.kandidaten), BEET) - m2In(befestigt(sommerOhne.kandidaten), BEET)) < 1.5 && m2In(rasen(sommer.kandidaten), BEET) <= 0.5 && m2In(rasen(sommerOhne.kandidaten), BEET) > 3, `befestigt im Beet ${zahl(m2In(befestigt(sommer.kandidaten), BEET))} m² (ohne „bekannt“ ${zahl(m2In(befestigt(sommerOhne.kandidaten), BEET))} m²)`);
+  let wirft = null;
+  try { RW.rechne({ ...e, bekannt: [BEET] }); } catch (f) { wirft = f; }
+  pruefe("… falsch angegeben (eine Liste für alles statt je Familie): ein Fehler im Programm – sofort, statt still anders zu rechnen", wirft instanceof Error && /bekannt/.test(wirft.message), wirft && wirft.message);
+});
+
 await teil("Teil 3 (im Hintergrund – ohne Worker: Häppchen)", async () => {
   const { e, r } = SOMMER;
   pruefe("In Node gibt es keinen Web Worker (globalThis.Worker) – rechneImHintergrund rechnet hier in Häppchen", typeof globalThis.Worker !== "function");
@@ -146,6 +219,9 @@ await teil("Teil 3 (im Hintergrund – ohne Worker: Häppchen)", async () => {
   const erg = await HG.rechneImHintergrund(e);
   laeuft = false;
   pruefe("Häppchen: dasselbe Ergebnis wie rechne – und zwischen den Häppchen kam anderes an die Reihe (der Zähler lief mehrmals weiter)", gleich(ohneId(erg.offen), ohneId(r.offen)) && tick >= 4, `${tick} Mal dazwischen`);
+  // (C12) Ebenso mit dem, was schon eingezeichnet ist.
+  const beet = await HG.rechneImHintergrund(MIT_BEET.e);
+  pruefe("Häppchen mit gezeichnetem Beet und gezeichneter Terrasse (C12): dasselbe Ergebnis wie rechne – nichts Befestigtes und kein Rasen im Beet", gleich(ohneId(beet.offen), ohneId(MIT_BEET.r.offen)) && gleich(beet.kandidaten, MIT_BEET.r.kandidaten) && m2In(beet.offen, BEET) <= 0.5, `${zahl(m2In(beet.offen, BEET))} m² im Beet`);
   // Abbruch vorher
   const vorher = new AbortController();
   vorher.abort();
@@ -204,6 +280,15 @@ await teil("Teil 4 (mit einem nachgestellten Worker)", async () => {
     const w = protokoll[0];
     pruefe("Mit Worker: Er wird als Modul gestartet (rasenwege-worker.js), bekommt die Eingabe und liefert dasselbe Ergebnis; danach ist er beendet", !!w && /rasenwege-worker\.js$/.test(w.url) && w.optionen && w.optionen.type === "module" && gleich(ohneId(erg.offen), ohneId(r.offen)) && w.beendet);
     pruefe("… das Luftbild wird KOPIERT, nicht übergeben: Auf der Seite ist es danach noch da (die Ablage behält es für den Zauberstab)", e.bild.rgb.rgba.length === e.bild.rgb.breite * e.bild.rgb.hoehe * 4 && w.kopie.eingabe.bild.rgb.rgba !== e.bild.rgb.rgba && gleich(w.kopie.eingabe.bild.rgb.rgba.slice(0, 16), e.bild.rgb.rgba.slice(0, 16)));
+    // (C12) Was schon eingezeichnet ist, kommt beim Worker an – und er
+    // rechnet damit dasselbe wie die Häppchen.
+    const { e: eB, r: rB } = MIT_BEET;
+    const beetWorker = await HG.rechneImHintergrund(eB);
+    const beetHaeppchen = await HG.rechneImHintergrund(eB, { mitWorker: false });
+    const wB = protokoll.pop();
+    const da = wB.kopie.eingabe.bekannt;
+    pruefe("Mit Worker (C12): „bekannt“ kommt unverändert an – alle vier Listen (Rasen: Haus, Beet, Terrasse · Befestigtes: Haus · Pool: Haus · Beete: das Beet)", gleich(da, eB.bekannt) && da !== eB.bekannt && gleich([da.rasen.length, da.befestigt.length, da.pool.length, da.beete.length], [3, 1, 1, 1]), JSON.stringify(Object.fromEntries(Object.entries(da || {}).map(([k, v]) => [k, v.length]))));
+    pruefe("… Worker und Häppchen rechnen damit dasselbe wie rechne – nichts Befestigtes und kein Rasen im gezeichneten Beet", gleich(ohneId(beetWorker.offen), ohneId(rB.offen)) && gleich(ohneId(beetHaeppchen.offen), ohneId(rB.offen)) && gleich(beetWorker.kandidaten, beetHaeppchen.kandidaten) && m2In(beetWorker.offen, BEET) <= 0.5 && wB.beendet);
     // Abbruch: terminate
     NachgestellterWorker.art = "haengt";
     const ab = new AbortController();
