@@ -669,16 +669,17 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
   // =======================================================================
   // Teil 8: Laden – langsam, nicht erreichbar, ohne Höhenmodell
   // =======================================================================
-  await teil(8, 'Laden: langsam, nicht erreichbar, ohne Höhen (Desktop)', {}, { luftbild: 'langsam' }, async (page) => {
+  await teil(8, 'Laden: langsam, nicht erreichbar, ohne Höhen (Desktop)', {}, {}, async (page) => {
     await oeffneGarten(page);
-    await page.waitForTimeout(3500); // (die Luftbild-Zeile fragt ihr Flugdatum auch langsam)
+    page.luft.schranke.zu(); // (das Luftbild kommt erst, wenn derweil getippt ist)
     await zauberstabWaehlen(page, 'rasen', { warten: false });
     await page.waitForTimeout(300);
-    pruefe('ZL1 Das Luftbild kommt langsam (3 s): „Luftbild für den Zauberstab wird geladen …“', (await page.hinweis()) === L.zLaedt, await page.hinweis());
+    pruefe('ZL1 Das Luftbild kommt langsam: „Luftbild für den Zauberstab wird geladen …“', (await page.hinweis()) === L.zLaedt, await page.hinweis());
     await page.zeitenMessen();
     await page.tippeMeter(T.rasen); await page.waitForTimeout(400);
     const derweil = await page.zauber();
     pruefe('ZL1 … ein Tipp derweil: Die Wartemarke dreht sich an der Stelle, die Leiste sagt weiter „… wird geladen …“', derweil.warte && derweil.hinweis === L.zLaedt && derweil.uebernehmen === null, JSON.stringify(derweil));
+    page.luft.schranke.auf();
     await page.waitForFunction(() => !document.querySelector('.zauber-warte'), null, { timeout: 15000 }); await page.waitForTimeout(150);
     pruefe('ZL1 … sobald das Luftbild da ist, wird dieser Tipp gerechnet: die Vorschau', gleicherSatz(await page.hinweis(), SOLL.rasen.saetze[SOLL.rasen.start]), await page.hinweis());
   });

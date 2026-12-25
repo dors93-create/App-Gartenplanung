@@ -4,16 +4,23 @@
 // Ob die App zwei Tipps als Doppeltipp versteht, entscheidet sie nach der
 // Zeit zwischen ihnen (beim Setzen von Bäumen höchstens 0,3 s, bei Knöpfen
 // höchstens 0,5 s, …). Früher tippte der Test einfach zweimal: tippen, 0,1 s
-// warten, tippen. Den Zeitpunkt trug dabei der Browser ein – und zwar erst,
-// wenn der Tipp bei ihm ankam. War der Rechner ausgelastet oder zeichnete die
-// Karte gerade, lagen die beiden Tipps für die App dann manchmal 0,6 s
+// warten, tippen. War der Rechner ausgelastet oder zeichnete die Karte
+// gerade, lagen die beiden Tipps für die App dann manchmal 0,6 s
 // auseinander, und die Prüfung scheiterte, obwohl die App alles richtig
 // machte. Ein echter Finger kennt das nicht: Bei ihm zählt, wann er das Glas
-// berührt.
+// berührt. Darum zweierlei:
 //
-// Darum geben wir dem Browser die Zeitpunkte hier selbst vor (über sein
-// Prüf-Protokoll, CDP: „timestamp“, in Sekunden). Für die App liegen die
-// beiden Tipps so immer genau `abstand` Millisekunden auseinander.
+// 1. Die ZEITPUNKTE der beiden Tipps geben wir dem Browser selbst vor (über
+//    sein Prüf-Protokoll, CDP: „timestamp“, in Sekunden). Für die App liegen
+//    sie so immer genau `abstand` Millisekunden auseinander.
+// 2. Die UHR DER SEITE wartet auf den zweiten Tipp: Einige Sperren der App
+//    fragen nicht den Tipp, sondern die Uhr – etwa „nach dem Öffnen zoomt die
+//    Karte 0,4 s lang nicht“. Darum läuft die Uhr der Seite nach dem ersten
+//    Tipp nur bis zum Zeitpunkt des zweiten und bleibt dort stehen, bis die
+//    Seite ihn verarbeitet hat (danach geht sie wieder richtig). Ebenso die
+//    Wecker (setTimeout): Was erst nach dem zweiten Tipp an der Reihe wäre,
+//    kommt auch erst danach. So geht es auf dem langsamsten Rechner zu wie
+//    auf einem schnellen – eine zu kurze Sperre fällt trotzdem auf.
 //
 //   const { doppeltipp, doppelklick, zweimalTaste } = require('./tippen.cjs');
 //   await doppeltipp(page, [120, 300]);                   // Finger, 0,13 s
@@ -27,22 +34,8 @@
 //       dann        wohin der zweite geht, wenn nicht auf dieselbe Stelle
 //                   (ein Selektor wird erst nach dem ersten Tipp gesucht)
 //       dazwischen  was nach dem ersten geschehen soll, etwa warten, bis ein
-//                   Knopf verschwunden ist – das darf auch länger dauern: Für
-//                   die App bleibt es bei `abstand`
-//       ab          siehe „rechtzeitig“
-//
-// RECHTZEITIG: Einige Sperren der App laufen nach der echten Uhr – etwa „nach
-// dem Öffnen zoomt die Karte 0,4 s lang nicht“. Verarbeitet die Seite den
-// zweiten Tipp auf einem ausgelasteten Rechner erst danach, ist die Sperre
-// schon vorbei, und der Versuch sagt nichts über die App. Darum geben die
-// Helfer zurück, wie lange es wirklich gedauert hat: { ms }, vom ersten Tipp
-// (mit `ab`: ab dem Erscheinen dieses Elements), bis die Seite den zweiten
-// verarbeitet hat. `rechtzeitig` wiederholt einen solchen Versuch:
-//
-//   await rechtzeitig(500, async () => {
-//     …alles von vorn vorbereiten…
-//     return doppeltipp(page, schild);
-//   });
+//                   Knopf verschwunden oder der Editor da ist – das darf auch
+//                   länger dauern: Für die App bleibt es bei `abstand`
 
 const warte = (ms) => new Promise((weiter) => setTimeout(weiter, ms));
 
@@ -85,34 +78,48 @@ async function taste(cdp, name, zeit) {
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...was });
 }
 
-// Eine Stoppuhr in der Seite: Sie merkt sich den Zeitpunkt des ersten Tipps,
-// wann das Element `ab` erschienen ist, und wann die Seite zuletzt einen Tipp
-// verarbeitet hat.
-const uhrStellen = (page, ab) => page.evaluate((sel) => {
-  const uhr = { erster: null, erschienen: null, zuletzt: null };
-  const merke = (e) => { if (uhr.erster === null) uhr.erster = e.timeStamp; uhr.zuletzt = performance.now(); };
-  const arten = ['touchend', 'mouseup', 'keyup', 'click', 'dblclick'];
-  for (const art of arten) window.addEventListener(art, merke, true);
-  const element = sel && document.querySelector(sel);
-  const beobachter = new MutationObserver(() => { if (uhr.erschienen === null && !element.hidden) uhr.erschienen = performance.now(); });
-  if (element) beobachter.observe(element, { attributes: true, attributeFilter: ['hidden'] });
-  uhr.halt = () => { for (const art of arten) window.removeEventListener(art, merke, true); beobachter.disconnect(); };
-  window.tippUhr = uhr;
-}, ab);
-// Abgelesen wird sie nach dem nächsten Bild: Den „click“ eines Fingertipps
-// meldet der Browser der Seite einen Augenblick nach dem Ende der Berührung.
-const uhrAblesen = (page) => page.evaluate(() => new Promise((weiter) => {
-  requestAnimationFrame(() => {
-    const uhr = window.tippUhr; uhr.halt();
-    weiter(Math.round(uhr.zuletzt - (uhr.erschienen === null ? uhr.erster : uhr.erschienen)));
-  });
-}));
+// Die Uhr der Seite: Ab dem ersten Tipp läuft sie bis zum Zeitpunkt des
+// zweiten („halt“) und bleibt dort stehen, bis uhrWeiter sie freigibt.
+const uhrAnhalten = (page, abstand) => page.evaluate((abstand) => {
+  const echteUhr = performance.now.bind(performance), echterWecker = window.setTimeout;
+  let halt = Infinity, verarbeitet;
+  const zweiterKlick = new Promise((weiter) => { verarbeitet = weiter; });
+  const erster = (e) => { if (halt === Infinity) halt = e.timeStamp + abstand; };
+  const klick = (e) => { if (e.timeStamp >= halt - 1) verarbeitet(); };
+  const arten = ['touchstart', 'mousedown', 'keydown'];
+  for (const art of arten) window.addEventListener(art, erster, true);
+  window.addEventListener('click', klick, true);
 
-async function zweimal(page, einmal, wo, { abstand = 130, dann = null, dazwischen = null, ab = null } = {}) {
+  performance.now = () => Math.min(echteUhr(), halt);
+  window.setTimeout = (was, ms = 0, ...mit) => {
+    const faellig = performance.now() + ms;
+    if (faellig <= halt) return echterWecker(was, ms, ...mit);
+    // Erst nach dem zweiten Tipp fällig: immer wieder nachsehen, ob es so weit
+    // ist. (Mit setInterval, damit clearTimeout den Wecker abstellen kann.)
+    const nummer = setInterval(() => {
+      if (performance.now() >= faellig) { clearInterval(nummer); was(...mit); }
+    }, 5);
+    return nummer;
+  };
+
+  window.tippUhrWeiter = async () => {
+    // Den „click“ eines Fingertipps meldet der Browser der Seite erst einen
+    // Augenblick nach dem Ende der Berührung (und nicht nach jedem Tipp).
+    await Promise.race([zweiterKlick, new Promise((weiter) => echterWecker(weiter, 300))]);
+    await new Promise((weiter) => echterWecker(weiter, 0));
+    delete performance.now;
+    window.setTimeout = echterWecker;
+    for (const art of arten) window.removeEventListener(art, erster, true);
+    window.removeEventListener('click', klick, true);
+  };
+}, abstand);
+const uhrWeiter = (page) => page.evaluate(() => window.tippUhrWeiter());
+
+async function zweimal(page, einmal, wo, { abstand = 130, dann = null, dazwischen = null } = {}) {
   const erste = await stelle(page, wo);
   const cdp = await page.context().newCDPSession(page);
+  await uhrAnhalten(page, abstand);
   try {
-    await uhrStellen(page, ab);
     const beginn = Date.now();
     await einmal(cdp, erste, beginn / 1000, 1);
     if (dazwischen) await dazwischen();
@@ -122,8 +129,9 @@ async function zweimal(page, einmal, wo, { abstand = 130, dann = null, dazwische
     await warte(beginn + abstand - Date.now());
     const nah = Math.hypot(zweite[0] - erste[0], zweite[1] - erste[1]) <= BROWSER_DOPPELKLICK_PX;
     await einmal(cdp, zweite, (beginn + abstand) / 1000, nah ? 2 : 1);
-    return { ms: await uhrAblesen(page) };
   } finally {
+    // (Ist die Seite inzwischen eine andere, hat sie ohnehin eine neue Uhr.)
+    await uhrWeiter(page).catch(() => {});
     await cdp.detach().catch(() => {});
   }
 }
@@ -137,21 +145,4 @@ const doppelklick = (page, wo, wie) => zweimal(page, maus, wo, wie);
 /** Zweimal schnell dieselbe Taste drücken (sie gilt dem Element mit Fokus). */
 const zweimalTaste = (page, name, { abstand = 130 } = {}) => zweimal(page, (cdp, _, zeit) => taste(cdp, name, zeit), [0, 0], { abstand });
 
-/**
- * Wiederholt einen Versuch, bis die Seite den zweiten Tipp binnen `frist`
- * Millisekunden verarbeitet hat – höchstens fünfmal, dann ist die Prüfung rot
- * (siehe RECHTZEITIG oben). Wiederholt wird NUR, wenn der Rechner zu langsam
- * war – nie, weil das Ergebnis nicht gefällt. `versuch(nr)` bereitet alles von
- * vorn vor und gibt zurück, was der Helfer zurückgibt.
- */
-async function rechtzeitig(frist, versuch, hoechstens = 5) {
-  const dauern = [];
-  while (dauern.length < hoechstens) {
-    const { ms } = await versuch(dauern.length + 1);
-    if (ms < frist) return { ms };
-    dauern.push(ms);
-  }
-  throw new Error(`Der Rechner ist zu langsam: Den zweiten Tipp verarbeitete die Seite erst nach ${dauern.join(', ')} ms (nötig: unter ${frist})`);
-}
-
-module.exports = { doppeltipp, doppelklick, zweimalTaste, rechtzeitig };
+module.exports = { doppeltipp, doppelklick, zweimalTaste };

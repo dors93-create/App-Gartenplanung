@@ -71,6 +71,7 @@
 'use strict';
 const path = require('path');
 const { pathToFileURL } = require('url');
+const { neueSchranke } = require('./geduld.cjs');
 
 // -------------------------------------------------------------------------
 // Der Dienst und das Grundstück
@@ -456,6 +457,8 @@ async function baueAntwort(adresse, { modus = 'fein', verzoegerung = VERZOEGERUN
 //   modus          die Betriebsart – jederzeit umstellbar
 //   auto           das Auto auf dem Stellplatz (siehe AUTO) – ebenso
 //   verzoegerung   Millisekunden für „langsam“ (Standard 3000)
+//   schranke       hält im Browser alle Antworten zurück, bis der Test sie
+//                  freigibt: schranke.zu() … schranke.auf() (geduld.cjs)
 //   anfragen       Zahl aller Anfragen an den Höhen-Dienst
 //   liste          je Anfrage { art, modus, bbox, breite, hoehe, stilGleich,
 //                  abgebrochen }
@@ -472,6 +475,7 @@ function hoehenNachbau(optionen = {}) {
     modus: optionen.modus || 'fein',
     auto: !!optionen.auto,
     verzoegerung: VERZOEGERUNG_MS,
+    schranke: neueSchranke(),
     anfragen: 0,
     liste: [],
     fehler: [],
@@ -507,6 +511,7 @@ function hoehenNachbau(optionen = {}) {
         a = { abbrechen: true, warten: 0 };
       }
       if (a.warten) await new Promise((weiter) => setTimeout(weiter, a.warten));
+      await dienst.schranke.offen();
       try {
         if (a.abbrechen) await route.abort();
         else await route.fulfill({ status: a.status, contentType: a.contentType, headers: a.headers, body: a.body });

@@ -72,6 +72,7 @@
 const path = require('path');
 const { pathToFileURL } = require('url');
 const HN = require('./hoehen-nachbau.cjs');
+const { neueSchranke } = require('./geduld.cjs');
 
 // -------------------------------------------------------------------------
 // Der Dienst und das Grundstück
@@ -378,6 +379,8 @@ async function baueAntwort(adresse, { modus = 'sommer', garage = false, streifen
 // ohne Pflanzstreifen). Rückgabe: das Objekt „dienst“:
 //   modus, garage, streifen  jederzeit umstellbar
 //   verzoegerung   Millisekunden für „langsam“ (Standard 3000)
+//   schranke       hält im Browser alle Antworten zurück, bis der Test sie
+//                  freigibt: schranke.zu() … schranke.auf() (geduld.cjs)
 //   anfragen       Zahl aller Anfragen, die beim Nachbau ankamen (auch die
 //                  weitergereichten)
 //   liste          je Anfrage { art, modus, ebene, bbox, breite, hoehe,
@@ -398,6 +401,7 @@ function luftbildNachbau(optionen = {}) {
     garage: !!optionen.garage,
     streifen: !!optionen.streifen,
     verzoegerung: VERZOEGERUNG_MS,
+    schranke: neueSchranke(),
     anfragen: 0,
     liste: [],
     fehler: [],
@@ -439,6 +443,7 @@ function luftbildNachbau(optionen = {}) {
           return;
         }
         if (a.warten) await new Promise((weiter) => setTimeout(weiter, a.warten));
+        await dienst.schranke.offen();
         if (a.abbrechen) await route.abort();
         else await route.fulfill({ status: a.status, contentType: a.contentType, headers: a.headers, body: a.body });
       } catch (e) {

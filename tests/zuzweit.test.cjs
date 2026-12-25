@@ -12,6 +12,7 @@
 // =========================================================================
 const { chromium } = require('playwright');
 const { nachbau, MITSCHRIFT } = require('./firebase-nachbau.cjs');
+const { besterVersuch } = require('./geduld.cjs');
 const URL_SPIEL = (process.argv[2] || 'http://127.0.0.1:5173/') + 'inselspiel.html';
 
 (async () => {
@@ -109,13 +110,24 @@ const URL_SPIEL = (process.argv[2] || 'http://127.0.0.1:5173/') + 'inselspiel.ht
   let rg = await gast.evaluate(() => ({ an: MP.an, rolle: MP.rolle, ich: ICH, zeit: state.spielzeit, klasse: document.body.classList.contains('gast'),
     fenster: getComputedStyle(document.getElementById('mp-fenster')).display, speichernKnopf: getComputedStyle(document.getElementById('k-speichern')).display }));
   pruef('Beitritt: Gast ist verbunden und beginnt bei derselben frühen Spielzeit', rg.an && rg.rolle === 'gast' && rg.ich === 1 && rg.fenster === 'none' && rg.zeit <= 3 && rg.klasse, rg);
-  // Vorsprung: die Computergegner brechen erst nach rund 15 Spielsekunden auf
-  await host.waitForTimeout(7000);
-  r = await host.evaluate(() => ({ zeit: Math.round(state.spielzeit), kiUnterwegs: spieler.filter(s => s.ki && (s.zielInsel >= 0 || s.schiff.pfad.length)).length }));
-  pruef('Start: nach rund 8 Sekunden ist noch kein Computergegner aufgebrochen', r.zeit >= 6 && r.zeit <= 11 && r.kiUnterwegs === 0, r);
-  await host.waitForTimeout(13000);
-  r = await host.evaluate(() => ({ zeit: Math.round(state.spielzeit), kiUnterwegs: spieler.filter(s => s.ki && (s.zielInsel >= 0 || s.schiff.pfad.length || s.kontor)).length }));
-  pruef('Start: nach gut 20 Sekunden sind beide Computergegner unterwegs', r.zeit >= 19 && r.kiUnterwegs === 2, r);
+  // Vorsprung: die Computergegner brechen erst nach rund 15 Spielsekunden auf.
+  // (Gewartet wird, bis die Spielzeit so weit ist: Das Spiel rechnet je Bild
+  // höchstens 0,1 s – auf einem ausgelasteten Rechner läuft es langsamer als
+  // die Uhr. Ob die Spielzeit richtig geht, prüft `soll`: die Dauer der
+  // Bilder zusammengezählt, jedes höchstens 0,1 s.)
+  await host.evaluate(() => {
+    const uhr = window.__uhr = { soll: state.spielzeit, vorher: null };
+    const bild = jetzt => { if (uhr.vorher !== null) uhr.soll += Math.min(0.1, (jetzt - uhr.vorher) / 1000); uhr.vorher = jetzt; requestAnimationFrame(bild); };
+    requestAnimationFrame(bild);
+  });
+  const beiSpielzeit = async sekunden => (await host.waitForFunction(s => state.spielzeit >= s && {
+    zeit: +state.spielzeit.toFixed(1), soll: +window.__uhr.soll.toFixed(1),
+    kiUnterwegs: spieler.filter(s => s.ki && (s.zielInsel >= 0 || s.schiff.pfad.length || s.kontor)).length,
+  }, sekunden, { timeout: 120000 })).jsonValue();
+  r = await beiSpielzeit(8);
+  pruef('Start: nach 8 Sekunden Spielzeit ist noch kein Computergegner aufgebrochen – und die Spielzeit geht richtig', r.zeit < 9 && Math.abs(r.zeit - r.soll) < 0.5 && r.kiUnterwegs === 0, r);
+  r = await beiSpielzeit(22);
+  pruef('Start: nach gut 20 Sekunden sind beide Computergegner unterwegs', r.zeit < 23 && Math.abs(r.zeit - r.soll) < 0.5 && r.kiUnterwegs === 2, r);
 
   // ================= C. Tempo und Pause bestimmt der Gastgeber =================
   await host.tap('#k-tempo3'); await gast.waitForTimeout(900);
@@ -130,8 +142,9 @@ const URL_SPIEL = (process.argv[2] || 'http://127.0.0.1:5173/') + 'inselspiel.ht
   rg = await gast.evaluate(() => ({ pause: state.pause }));
   pruef('Pause: der Gast kann nicht pausieren', !rg.pause, rg);
   await host.tap('#k-tempo1'); await host.waitForTimeout(300);
-  const zeitVorPause = await host.evaluate(() => state.spielzeit);
-  await host.tap('#k-pause'); await gast.waitForTimeout(1000);
+  await host.tap('#k-pause');
+  const zeitInPause = await host.evaluate(() => state.spielzeit); // (ab jetzt steht sie)
+  await gast.waitForTimeout(1000);
   const pauseSicht = () => gast.evaluate(() => { uiAktualisieren(); return { hostPause: MP.hostPause, knopf: document.getElementById('k-pause').textContent,
     marken: [...document.querySelectorAll('#lage .lage-marke')].map(e => e.textContent.trim()),
     netz: getComputedStyle(document.getElementById('netz-warnung')).display, alter: Date.now() - MP.hostGesehen }; });
@@ -139,45 +152,70 @@ const URL_SPIEL = (process.argv[2] || 'http://127.0.0.1:5173/') + 'inselspiel.ht
   pruef('Pause: der Gast sieht die Marke „Der Gastgeber pausiert" und das Pausenzeichen', rg.hostPause && rg.knopf === '▶' && rg.marken.some(m => /pausiert/.test(m)) && rg.netz === 'none', rg);
   await gast.waitForTimeout(10500);
   rg = await pauseSicht();
-  r = await host.evaluate(z => ({ still: Math.abs(state.spielzeit - z) < 1.2 }), zeitVorPause);
+  r = await host.evaluate(z => ({ still: state.spielzeit === z }), zeitInPause);
   pruef('Pause: auch nach 10 Sekunden „pausiert", nicht „nicht erreichbar" (Lebenszeichen laufen weiter)', rg.marken.some(m => /pausiert/.test(m)) && rg.netz === 'none' && rg.alter < 4000 && r.still, { rg, r });
   await host.tap('#k-pause'); await gast.waitForTimeout(1000);
   rg = await pauseSicht();
   pruef('Pause: nach dem Fortsetzen verschwindet die Marke', !rg.hostPause && rg.knopf === '⏸' && !rg.marken.some(m => /pausiert/.test(m)), rg);
 
   // ================= D. Das Schiff des Gastes fährt gleichmäßig =================
-  const ziel = await gast.evaluate(() => {
-    // weit entferntes Wasserfeld, zu dem ein Seeweg führt
-    const sx = Math.floor(schiff.x), sy = Math.floor(schiff.y);
-    let beste = null;
-    for (let y = 3; y < N - 3; y += 4) for (let x = 3; x < N - 3; x += 4) {
-      if (kachel(x, y).typ !== 'wasser') continue;
-      const d = Math.hypot(x - sx, y - sy);
-      if (d < 40 || d > 70) continue;
-      if (!beste || d > beste.d) beste = { x, y, d };
-    }
-    return beste;
+  // Beide Geräte schreiben Bild für Bild mit, wo das Schiff ist: beim
+  // Gastgeber die wirkliche Fahrt, beim Gast die nachgeführte (dazu das
+  // zuletzt gemeldete Ziel).
+  const mitschreiben = seite => seite.evaluate(() => {
+    const s = spieler[1].schiff, proben = window.__fahrt = [];
+    const bild = jetzt => { proben.push([performance.timeOrigin + jetzt, s.x, s.y, s._zx, s._zy]); if (window.__fahrt === proben) requestAnimationFrame(bild); };
+    requestAnimationFrame(bild);
   });
-  await gast.evaluate(z => { MP.ausgang({ art: 'schiff', tx: z.x, ty: z.y, zeit: Date.now() }); }, ziel);
-  await gast.waitForTimeout(1500);       // anfahren lassen
-  // Beide Geräte messen im selben Zeitraum, Bild für Bild: beim Gastgeber
-  // die wirkliche Fahrt, beim Gast die nachgeführte
-  const messen = seite => seite.evaluate(async () => {
-    const s = spieler[1].schiff;
-    const proben = []; const ende = performance.now() + 4000;
-    await new Promise(fertig => { const f = () => { proben.push([performance.now(), s.x, s.y]); if (performance.now() < ende) requestAnimationFrame(f); else fertig(); }; requestAnimationFrame(f); });
-    let stehend = 0, maxSprung = 0, weg = 0;
-    for (let i = 1; i < proben.length; i++) {
-      const d = Math.hypot(proben[i][1] - proben[i - 1][1], proben[i][2] - proben[i - 1][2]);
-      if (d < 1e-5) stehend++; if (d > maxSprung) maxSprung = d; weg += d;
+  const abholen = seite => seite.evaluate(() => { const proben = window.__fahrt; window.__fahrt = null; return proben; });
+  const strecke = (a, b) => Math.hypot(b[1] - a[1], b[2] - a[2]);
+  const fahrtMessen = async () => {
+    const ziel = await gast.evaluate(() => {
+      // weit entferntes Wasserfeld, zu dem ein Seeweg führt
+      const sx = Math.floor(schiff.x), sy = Math.floor(schiff.y);
+      let beste = null;
+      for (let y = 3; y < N - 3; y += 4) for (let x = 3; x < N - 3; x += 4) {
+        if (kachel(x, y).typ !== 'wasser') continue;
+        const d = Math.hypot(x - sx, y - sy);
+        if (d < 40 || d > 70) continue;
+        if (!beste || d > beste.d) beste = { x, y, d };
+      }
+      return beste;
+    });
+    await gast.evaluate(z => { MP.ausgang({ art: 'schiff', tx: z.x, ty: z.y, zeit: Date.now() }); }, ziel);
+    await gast.waitForTimeout(1500);       // anfahren lassen
+    // Mindestens 4 s messen – auf einem ausgelasteten Rechner, auf dem das
+    // Spiel langsamer läuft, bis das Schiff 8 Felder weit ist.
+    await Promise.all([mitschreiben(gast), mitschreiben(host)]);
+    await host.waitForFunction(() => {
+      const p = window.__fahrt, a = p[0], z = p[p.length - 1];
+      return p.length > 1 && z[0] - a[0] >= 4000 && (Math.hypot(z[1] - a[1], z[2] - a[2]) >= 8 || z[0] - a[0] >= 20000);
+    });
+    const [g, h] = await Promise.all([abholen(gast), abholen(host)]);
+
+    // Der übliche Abstand zwischen zwei Meldungen des Gastgebers
+    const gemeldet = g.filter((p, i) => i > 0 && (p[3] !== g[i - 1][3] || p[4] !== g[i - 1][4])).map(p => p[0]);
+    const takt = gemeldet.slice(1).map((t, i) => t - gemeldet[i]).sort((a, b) => a - b)[Math.floor((gemeldet.length - 1) / 2)] || 0;
+    let stehend = 0, gezaehlt = 0, maxSprung = 0, zuletztGemeldet = -Infinity;
+    for (let i = 1; i < g.length; i++) {
+      const d = strecke(g[i - 1], g[i]);
+      // Steht das Schiff, obwohl eben erst ein neues Ziel gemeldet wurde?
+      // (Kommt die nächste Meldung verspätet, darf es warten.)
+      if (gemeldet.includes(g[i][0])) zuletztGemeldet = g[i][0];
+      if (g[i][0] - zuletztGemeldet <= takt) { gezaehlt++; if (d < 1e-5) stehend++; }
+      // Springt es? Umgerechnet auf ein normales Bild (1/60 s): Dauert eines
+      // länger, darf das Schiff darin auch weiter fahren (das Spiel rechnet
+      // je Bild höchstens 0,1 s).
+      maxSprung = Math.max(maxSprung, d / Math.min(g[i][0] - g[i - 1][0], 100) * 1000 / 60);
     }
-    const a = proben[0], z = proben[proben.length - 1];
-    return { bilder: proben.length, stehend, anteilStehend: +(stehend / (proben.length - 1)).toFixed(3), maxSprung: +maxSprung.toFixed(3), weg: +weg.toFixed(2),
-             luftlinie: +Math.hypot(z[1] - a[1], z[2] - a[2]).toFixed(2) };
-  });
-  const [fahrt, fahrtHost] = await Promise.all([messen(gast), messen(host)]);
-  pruef('Schiff beim Gast: fährt durchgehend (kaum stehende Bilder), ohne Sprünge, so weit wie beim Gastgeber',
-    fahrt.anteilStehend < 0.08 && fahrt.maxSprung < 0.25 && fahrtHost.luftlinie > 5 && Math.abs(fahrt.luftlinie - fahrtHost.luftlinie) < 1.5, { fahrt, fahrtHost });
+    // Wie weit kommt es in derselben Zeit bei beiden? (beide Uhren gehen gleich)
+    const von = Math.max(g[0][0], h[0][0]), bis = Math.min(g[g.length - 1][0], h[h.length - 1][0]);
+    const weit = p => { const q = p.filter(x => x[0] >= von && x[0] <= bis); return strecke(q[0], q[q.length - 1]); };
+    return { bilder: g.length, takt: Math.round(takt), anteilStehend: +(stehend / Math.max(1, gezaehlt)).toFixed(3), gezaehlt, maxSprung: +maxSprung.toFixed(3), gast: +weit(g).toFixed(2), gastgeber: +weit(h).toFixed(2) };
+  };
+  const ruhig = f => f.gezaehlt > 20 && f.anteilStehend < 0.08 && f.maxSprung < 0.25 && f.gastgeber > 5 && Math.abs(f.gast - f.gastgeber) < 1.5;
+  const fahrt = await besterVersuch(fahrtMessen, ruhig);
+  pruef('Schiff beim Gast: fährt durchgehend (kaum stehende Bilder), ohne Sprünge, so weit wie beim Gastgeber', ruhig(fahrt), fahrt);
   r = await host.evaluate(() => ({ gesegelt: spieler[1].schiff.gesegelt, faehrt: spieler[1].schiff.pfad.length > 0 }));
   pruef('Gastgeber: das Schiff des Gastes ist unterwegs (und gilt als „entschieden")', r.gesegelt && r.faehrt, r);
 

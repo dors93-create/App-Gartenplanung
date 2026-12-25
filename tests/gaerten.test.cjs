@@ -28,7 +28,7 @@ const fs = require('fs');
 const path = require('path');
 const kataster = require('./kataster-nachbau.cjs');
 // Zwei schnelle Tipps, Klicks oder Tastendrücke mit vorgegebenen Zeitpunkten
-const { doppeltipp, doppelklick, zweimalTaste, rechtzeitig } = require('./tippen.cjs');
+const { doppeltipp, doppelklick, zweimalTaste } = require('./tippen.cjs');
 // Bildschirmfotos und heruntergeladene Dateien landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -662,16 +662,11 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     const stelle = await findeObjektStelle(page, r);
     pruefe('W Aufbau: Wo eben der Listeneintrag stand, liegt im geöffneten Garten ein Objekt (dort landet der zweite Klick)', !!stelle, stelle ? stelle.join(', ') : 'keine Stelle gefunden');
     if (!stelle) throw new Error('Ohne passende Stelle lässt sich der Doppelklick nicht prüfen.');
+    await page.reload(); await page.waitForTimeout(1500);
+    r = await eintragVoll.boundingBox();
+    const imEintrag = stelle[0] > r.x && stelle[0] < r.x + r.width && stelle[1] > r.y && stelle[1] < r.y + r.height;
     // Doppelklick wie von Hand: zwei Klicks kurz nacheinander an derselben Stelle.
-    // (Sobald der Editor da ist, zoomt die Karte 0,4 s lang nicht – nach der
-    // echten Uhr: Darum muss der zweite rechtzeitig ankommen, siehe tippen.cjs.)
-    let imEintrag;
-    await rechtzeitig(400, async () => {
-      await page.reload(); await page.waitForTimeout(1500);
-      r = await eintragVoll.boundingBox();
-      imEintrag = stelle[0] > r.x && stelle[0] < r.x + r.width && stelle[1] > r.y && stelle[1] < r.y + r.height;
-      return doppelklick(page, stelle, { abstand: 150, ab: '#ed-toolbar' });
-    });
+    await doppelklick(page, stelle, { abstand: 150 });
     await page.warteAufEditor(); await page.waitForTimeout(800);
     const doppelt = await page.etiketten();
     pruefe('W Doppelklick auf den Listeneintrag öffnet den Garten – die Karte zoomt nicht (gleiches Bild wie nach einem einfachen Klick)', imEintrag && (await page.sichtbar('#ed-toolbar')) && gleicheLage(einfach, doppelt), `Etiketten ${einfach.length} / ${doppelt.length}, erstes ${einfach[0]} / ${doppelt[0]}`);
@@ -824,11 +819,9 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
   });
 
   // =======================================================================
-  // Teil 8: Handy. (In einfacher Auflösung: Ohne Grafikkarte zeichnet der
-  // Browser jedes Bild sonst so langsam, dass der zweite Tipp eines
-  // Doppeltipps auf einem beschäftigten Rechner zu spät ankommt.)
+  // Teil 8: Handy
   // =======================================================================
-  await teil(8, 'Handy', { ...devices['iPhone 13'], deviceScaleFactor: 1 }, async (p) => {
+  await teil(8, 'Handy', { ...devices['iPhone 13'] }, async (p) => {
     const bild = p.viewportSize();
     const gesichert = JSON.parse(fs.readFileSync(datei, 'utf8')); // A + B, 10 Objekte
     const LANG = 'Ein Garten mit einem wirklich sehr langen Namen, der nicht in eine Zeile passt';
@@ -877,14 +870,11 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
       stelle = await findeObjektStelle(p, r);
     }
     pruefe('N Handy, Aufbau: Wo eben ein Listeneintrag stand, liegt im geöffneten Garten ein Objekt', !!stelle, stelle ? `${stelle.join(', ')} (${nr + 1}. Eintrag)` : 'keine Stelle gefunden');
+    await p.reload(); await p.waitForTimeout(1500);
+    r = await p.locator('.garten__oeffnen').nth(nr).boundingBox();
     if (stelle) {
-      let imEintrag;
-      await rechtzeitig(400, async () => { // (wie oben beim Doppelklick, W)
-        await p.reload(); await p.waitForTimeout(1500);
-        r = await p.locator('.garten__oeffnen').nth(nr).boundingBox();
-        imEintrag = stelle[0] > r.x && stelle[0] < r.x + r.width && stelle[1] > r.y && stelle[1] < r.y + r.height;
-        return doppeltipp(p, stelle, { abstand: 120, ab: '#ed-toolbar' });
-      });
+      const imEintrag = stelle[0] > r.x && stelle[0] < r.x + r.width && stelle[1] > r.y && stelle[1] < r.y + r.height;
+      await doppeltipp(p, stelle, { abstand: 120 });
       await p.warteAufEditor(); await p.waitForTimeout(800);
       const doppelt = await p.etiketten();
       // (Bei einer Abweichung nennt die Meldung die erste verschobene Beschriftung.)
@@ -1000,14 +990,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
 
     // ---- Der zweite Klick eines Doppelklicks auf „Schließen“ träfe „Neu beginnen“ ----
     const objekteVorher = await page.objekte();
-    // (Die Sperre der Knöpfe, 0,4 s, läuft nach der echten Uhr – siehe tippen.cjs.)
-    await rechtzeitig(400, async (nr) => {
-      if (nr > 1) { // von vorn: den Garten neu öffnen
-        await page.reload(); await page.waitForTimeout(1200);
-        await page.click('.garten__oeffnen'); await page.warteAufEditor(); await page.waitForTimeout(600);
-      }
-      return doppelklick(page, '#ed-close', { abstand: 50, dann: '#gp-zurueck' }); // sofort hinterher
-    });
+    await doppelklick(page, '#ed-close', { abstand: 50, dann: '#gp-zurueck' }); // sofort hinterher
     await page.waitForTimeout(600);
     pruefe('Q Klick gleich nach „Schließen“ trifft „Neu beginnen“ nicht: Der Garten bleibt auf der Karte', (await page.text('#gp-aktion')) === 'Garten erfassen' && (await page.text('#gp-zurueck')) === 'Neu beginnen' && objekteVorher > 0 && (await page.objekte()) === objekteVorher, `Knopf „${await page.text('#gp-aktion')}“, Objekte ${await page.objekte()} von ${objekteVorher}`);
 

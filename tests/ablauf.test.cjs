@@ -17,6 +17,7 @@ const path = require('path');
 const kataster = require('./kataster-nachbau.cjs');
 // Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
 const { doppelklick } = require('./tippen.cjs');
+const { neueSchranke } = require('./geduld.cjs');
 // Bildschirmfotos und heruntergeladene Dateien landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -32,6 +33,9 @@ const ORT = (name, lat, lon) => ({
 const ergebnisse = [];
 const pruefe = (name, ok, detail = '') => { ergebnisse.push({ name, ok }); console.log((ok ? 'OK    ' : 'FEHLER') + ' ' + name + (detail ? '  -> ' + detail : '')); };
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+// Hält die Antwort auf die Suche nach der „Zweiten Straße“ zurück, bis der
+// Test nachgesehen hat, was derweil zu sehen ist (siehe geduld.cjs).
+const zweite = neueSchranke();
 
 (async () => {
   // Das Kataster: echt – oder der Nachbau (dann ist „nachbau“ nicht null).
@@ -63,7 +67,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
     nominatim.push({ q, viewbox: u.searchParams.get('viewbox'), bounded: u.searchParams.get('bounded') });
     if (echt) return r.continue();
     if (/Erste/.test(q)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify([ORT('Erste Straße', 51.8487816, 8.2891470)]) });
-    if (/Zweite/.test(q)) { await warte(900); return r.fulfill({ contentType: 'application/json', body: JSON.stringify([ORT('Zweite Straße', 51.8500, 8.2950)]) }); }
+    if (/Zweite/.test(q)) { await zweite.offen(); return r.fulfill({ contentType: 'application/json', body: JSON.stringify([ORT('Zweite Straße', 51.8500, 8.2950)]) }); }
     if (/Hausnummer/.test(q)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify([{ lat: '51.8490', lon: '8.2893', name: '', display_name: '3, Mozartstraße, Rheda, Rheda-Wiedenbrück, Kreis Gütersloh, Nordrhein-Westfalen, 33378, Deutschland', address: { house_number: '3', road: 'Mozartstraße', ...NRW } }]) });
     if (/Grenzgebiet/.test(q)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify([{ lat: '52.27', lon: '8.05', name: 'Lotter Straße', display_name: 'Lotter Straße, Osnabrück, Niedersachsen, 49078, Deutschland', address: { road: 'Lotter Straße', state: 'Niedersachsen', 'ISO3166-2-lvl4': 'DE-NI' } }]) });
     return r.fulfill({ contentType: 'application/json', body: JSON.stringify([ORT('Mozartstraße', 51.8487816, 8.2891470)]) });
@@ -94,10 +98,12 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // Enter darf keinen Treffer der vorherigen Suche übernehmen
   await page.fill('#search-input', 'Erste Straße'); await page.waitForSelector('.results__item');
+  zweite.zu(); // (die Antwort auf die neue Suche kommt erst, wenn der Test nachgesehen hat)
   await page.fill('#search-input', 'Zweite Straße'); await page.press('#search-input', 'Enter');
   await page.waitForTimeout(300);
   pruefe('5a Enter mit veralteter Liste: nichts übernommen, alte Liste weg', (await page.inputValue('#search-input')) === 'Zweite Straße' && !(await sichtbar('#gp-panel')) && (await anzahl('.results__item')) === 0, `Feld „${await page.inputValue('#search-input')}“`);
   pruefe('5 Spinner läuft, solange die neue Suche unterwegs ist', await sichtbar('#search-spinner'));
+  zweite.auf();
   await page.waitForSelector('.results__item');
   pruefe('5a Danach erscheint die Liste zur neuen Eingabe', (await text('.results__title')) === 'Zweite Straße');
   await page.press('#search-input', 'Enter'); await page.waitForTimeout(400);

@@ -1592,8 +1592,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippe('.chip[data-typ="terrasse"]'); await page.waitForTimeout(150);
     await page.tippe('#ed-form-rechteck');
     await page.tippeMeter(20, 3); await page.waitForTimeout(600);
-    const [rx, ry] = page.px(30, 10);
-    await doppelklick(page, [rx, ry]); await page.waitForTimeout(700);
+    await doppelklick(page, page.px(30, 10)); await page.waitForTimeout(700);
     const q6 = { terrassen: (await vom('terrasse')).length, ausgewaehlt: !!(await page.pille()), eckeGewaehlt: (await page.ecken()).some((e) => e.gewaehlt), eckeLoeschen: (await page.knopf('#ed-ecke-weg')).da, hinweis: await page.hinweis() };
     await fertig(page); await page.waitForTimeout(300);
     const massstab1 = await page.massstab();
@@ -1615,8 +1614,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(150);
     for (const [x, y] of [[32, 20], [38, 20], [35, 26]]) { await page.tippeMeter(x, y); await page.waitForTimeout(350); }
     await page.waitForTimeout(300);
-    const [ex, ey] = page.px(32, 20);
-    await doppelklick(page, [ex, ey]); await page.waitForTimeout(700);
+    await doppelklick(page, page.px(32, 20)); await page.waitForTimeout(700);
     beete = await vom('beet');
     const s2 = { beete: beete.length, ecken: beete.length ? beete[beete.length - 1].coords.length - 1 : 0, eckeGewaehlt: (await page.ecken()).some((e) => e.gewaehlt), eckeLoeschen: (await page.knopf('#ed-ecke-weg')).da };
     await fertig(page); await page.waitForTimeout(300);
