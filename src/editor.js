@@ -2968,6 +2968,24 @@ export function initEditor(map, optionen = {}) {
   }
   document.addEventListener("pointerup", griffLosgelassen, true);
   document.addEventListener("pointercancel", griffLosgelassen, true);
+  // Wann endet das Ziehen an einem Griff? Die Griffe sind Marker von MapLibre,
+  // und ein Marker wartet darauf, dass die KARTE „touchend“ (Finger abgehoben)
+  // oder „mouseup“ (Maustaste losgelassen) meldet. Zweimal kommt keins davon:
+  //   - Das Handy bricht die Berührung ab („touchcancel“) – beim
+  //     Kontrollzentrum, einem Anruf, einem Wisch vom Bildschirmrand, dem
+  //     Wechsel in eine andere App.
+  //   - Die Maustaste wird neben der Karte losgelassen: über der Leiste, der
+  //     Flächenbilanz oder außerhalb des Fensters.
+  // Der Griff bliebe dann „am Finger“: Der nächste Zug über die Karte (oder
+  // schon eine Bewegung der Maus) verschöbe das Objekt, gespeichert wäre
+  // nichts, und was auf das Loslassen wartet (siehe wennFrei), käme nie an
+  // die Reihe. Darum gilt beides als Loslassen – wir melden es im Namen der
+  // Karte; auf diese beiden Meldungen hören nur die Griffe. Das Objekt bleibt,
+  // wo es gerade ist: gespeichert, ein Schritt für „Rückgängig“.
+  map.on("touchcancel", () => map.fire("touchend"));
+  document.addEventListener("mouseup", (e) => {
+    if (!map.getCanvasContainer().contains(e.target)) map.fire("mouseup");
+  });
   // Begann ein Druck auf einem Griff? (Siehe „druckAufGriff“.)
   document.addEventListener(
     "pointerdown",

@@ -51,6 +51,15 @@
 //      Zeichnen. Der Griff liegt frei: an jedem Rand des Grundstücks (iPhone
 //      SE und 13), bei sehr kurzen Hecken, auf gedrehter und gekippter Karte.
 //      Ein Baum oder Beet, das (fast) ganz im Band liegt, bleibt antippbar.
+//   AB Das Ziehen an einem Griff endet immer (Teile 80 und 81): Bricht das
+//      Handy die Berührung ab (Kontrollzentrum, Anruf, App-Wechsel), gilt
+//      das wie Loslassen – an jeder Art Griff, mitten im Zug und schon,
+//      wenn der Finger erst aufliegt, auch mit zwei Fingern: Das Objekt
+//      bleibt, wo es ist, gespeichert, ein Schritt für „Rückgängig“; der
+//      nächste Zug bewegt nur die Karte. Ebenso am Rechner, wenn die
+//      Maustaste über der Leiste, der Flächenbilanz oder außerhalb des
+//      Fensters losgelassen wird. (Dass danach drankommt, was wartete, und
+//      der Abbruch während „Ändern“: Test „vorschlaege“, Teil 31.)
 //   Z  Was keine Fläche ergibt, wird nicht angelegt: ein Rechteck aus einer
 //      Linie, eine Fläche aus Ecken auf einer Linie, ein Punkt doppelt.
 //      Ecken, die schnell nacheinander und nah beieinander gesetzt werden,
@@ -5126,6 +5135,165 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippeMeter(20.6, 29.3); await page.waitForTimeout(500);
     const g = await breitenGriff(page);
     pruefe('EB54 iPhone 13: Bei einer kurzen Hecke mitten an der Nordgrenze steht der Griff frei – nicht unter der Flächenbilanz', !!g && g.frei && (await page.wasVerdeckt(g.rahmen)).length === 0, JSON.stringify(g));
+  });
+
+  // =======================================================================
+  // Teile 80 und 81: Das Ziehen an einem Griff endet immer
+  // -----------------------------------------------------------------------
+  // Die Griffe sind Marker von MapLibre; deren Ziehen endet nur, wenn die
+  // Karte „touchend“ oder „mouseup“ meldet. Bricht das Handy eine Berührung
+  // ab („touchcancel“) oder wird die Maustaste neben der Karte losgelassen,
+  // kam keins von beiden: Der Griff blieb „am Finger“, und der nächste Zug
+  // über die Karte (am Rechner schon die nächste Bewegung der Maus)
+  // verschob das Objekt.
+  // =======================================================================
+  const ZIEH_GARTEN = () => [garten([
+    { id: 'beet', typ: 'beet', art: 'flaeche', coords: rechteckRing(8, 10, 20, 18) },
+    { id: 'baum', typ: 'baum', art: 'kreis', center: lngLat([28, 20]), radius: 3 },
+    { id: 'hecke', typ: 'hecke', art: 'linie', breite: 1, coords: [[6, 5], [22, 5]].map(lngLat) },
+  ], { version: 6 })];
+  // Jede Art Griff: Name, wo das Objekt angetippt wird, der Griff, das Objekt.
+  const ALLE_GRIFFE = [
+    ['Ecke', [14, 14], '.ed-griff:not(.ed-griff--move):not(.ed-griff--radius)', 'beet'],
+    ['kleiner Punkt zwischen zwei Ecken', [14, 14], '.ed-zwischen', 'beet'],
+    ['Dreh-Griff', [14, 14], '.ed-dreh', 'beet'],
+    ['Etikett zum Verschieben', [14, 14], '.ed-griff--etikett', 'beet'],
+    ['Radius eines Baums', [28, 20], '.ed-griff--radius', 'baum'],
+    ['Breite einer Hecke', [9, 5], '.ed-breite', 'hecke'],
+  ];
+  // „Rückgängig“, wenn es etwas zurückzunehmen gibt (sonst ist der Knopf
+  // gesperrt – dann scheitert die Prüfung dazu, nicht der ganze Teil).
+  const zurueckFalls = async (page) => { if ((await page.knopf('#ed-zurueck')).an) await zurueck(page); };
+  // Die Mitte des ersten passenden Griffs (Bildpunkte).
+  const griffMitte = (page, sel) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+
+  await teil(80, 'Abgebrochene Berührung an jedem Griff (Handy)', { ...devices['iPhone 13'], deviceScaleFactor: 1 }, async (page) => {
+    await oeffneGarten(page, ZIEH_GARTEN());
+    const cdp = await page.context().newCDPSession(page);
+    const finger = (type, punkte = []) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte.map(([x, y], i) => ({ x, y, id: i + 1 })) });
+    const gespeichert = async (id) => JSON.stringify((await page.garten()).objekte.find((o) => o.id === id));
+    // Ein Finger zieht über eine leere Stelle der Karte (abwechselnd nach
+    // rechts und nach links – so bleibt das Grundstück im Bild). Rückgabe:
+    // wie weit die Karte mitging (Bildpunkte, waagerecht).
+    let richtung = 1;
+    const zieheKarte = async () => {
+      const [x, y] = page.px(richtung > 0 ? 3 : 24, 27); const vorher = (await page.seiten())[0].x;
+      await finger('touchStart', [[x, y]]);
+      for (let i = 1; i <= 8; i++) { await finger('touchMove', [[x + richtung * i * 5, y + 2]]); await page.waitForTimeout(20); }
+      await finger('touchEnd'); await page.waitForTimeout(900);
+      richtung = -richtung;
+      return Math.round(Math.abs((await page.seiten())[0].x - vorher));
+    };
+    const waehle = async (wo) => {
+      if ((await page.knopf('#ed-confirm')).da) await fertig(page);
+      await page.messeGrundstueck(); await page.tippeMeter(...wo); await page.waitForTimeout(500);
+    };
+
+    // ---- AB1: mitten im Zug abgebrochen ----
+    for (const [name, wo, sel, id] of ALLE_GRIFFE) {
+      await waehle(wo);
+      const vorher = await gespeichert(id); const [x, y] = await griffMitte(page, sel);
+      await finger('touchStart', [[x, y]]);
+      for (let i = 1; i <= 6; i++) { await finger('touchMove', [[x + i * 4, y - i * 5]]); await page.waitForTimeout(20); }
+      await finger('touchCancel'); await page.waitForTimeout(300);
+      const nach = await gespeichert(id);
+      const karte = await zieheKarte(); const nachZug = await gespeichert(id);
+      await zurueckFalls(page); const zurueckgenommen = await gespeichert(id); const verlauf = await page.verlauf();
+      pruefe(`AB1 ${name}, mitten im Zug abgebrochen: Es bleibt, wo es gerade ist, und ist gespeichert; der nächste Zug bewegt nur die Karte; ein „Rückgängig“ nimmt den Zug zurück`, nach !== vorher && nachZug === nach && karte > 25 && zurueckgenommen === vorher && verlauf === 'aus/an', JSON.stringify({ gespeichert: nach !== vorher, objektBewegt: nachZug !== nach, karte, wieVorher: zurueckgenommen === vorher, verlauf }));
+    }
+
+    // ---- AB2: abgebrochen, bevor der Zug begann (der Finger liegt nur auf) ----
+    await vor(page); await zurueck(page); // (der Verlauf: nichts mehr zurückzunehmen)
+    for (const [name, wo, sel, id] of ALLE_GRIFFE) {
+      await waehle(wo);
+      const vorher = await gespeichert(id); const [x, y] = await griffMitte(page, sel);
+      await finger('touchStart', [[x, y]]); await finger('touchMove', [[x + 2, y - 2]]); await page.waitForTimeout(120);
+      await finger('touchCancel'); await page.waitForTimeout(300);
+      const karte = await zieheKarte(); const nachZug = await gespeichert(id); const verlauf = await page.verlauf();
+      pruefe(`AB2 ${name}, abgebrochen, während der Finger nur aufliegt: Nichts ist geändert, der nächste Zug bewegt nur die Karte`, nachZug === vorher && karte > 25 && verlauf === 'aus/an', JSON.stringify({ objektBewegt: nachZug !== vorher, karte, verlauf }));
+      await zurueckFalls(page);
+    }
+
+    // ---- AB3: Danach lässt sich derselbe Griff ganz normal ziehen ----
+    await waehle([14, 14]);
+    const vorher3 = await gespeichert('beet'); const [x3, y3] = await griffMitte(page, '.ed-griff--etikett');
+    await finger('touchStart', [[x3, y3]]); await page.waitForTimeout(80); await finger('touchCancel'); await page.waitForTimeout(100);
+    await finger('touchStart', [[x3, y3]]);
+    for (let i = 1; i <= 6; i++) { await finger('touchMove', [[x3 + i * 4, y3]]); await page.waitForTimeout(20); }
+    await finger('touchEnd'); await page.waitForTimeout(400);
+    const weg3 = meter(JSON.parse(await gespeichert('beet')).coords[0])[0] - meter(JSON.parse(vorher3).coords[0])[0];
+    pruefe('AB3 Nach dem Abbruch lässt sich derselbe Griff gleich wieder ganz normal ziehen (24 Bildpunkte)', etwa(weg3 * page.pxJeMeter, 24, 2), `${(weg3 * page.pxJeMeter).toFixed(1)} Bildpunkte`);
+    await zurueck(page);
+
+    // ---- AB4: zwei Finger, beide abgebrochen ----
+    for (const [name, wo2] of [['auf der leeren Karte', () => page.px(34, 27)], ['auf einer zweiten Ecke', async () => { const e = await page.ecken(); return [e[2].x, e[2].y]; }]]) {
+      await waehle([14, 14]);
+      const vorher = await gespeichert('beet'); const [x, y] = await griffMitte(page, ALLE_GRIFFE[0][2]); const [x2, y2] = await wo2();
+      await finger('touchStart', [[x, y]]);
+      for (let i = 1; i <= 4; i++) { await finger('touchMove', [[x - i * 4, y + i * 3]]); await page.waitForTimeout(20); }
+      await finger('touchStart', [[x - 16, y + 12], [x2, y2]]);
+      for (let i = 1; i <= 4; i++) { await finger('touchMove', [[x - 16 - i * 2, y + 12], [x2, y2 + i * 2]]); await page.waitForTimeout(20); }
+      await finger('touchCancel'); await page.waitForTimeout(400);
+      const nach = await gespeichert('beet'); const karte = await zieheKarte(); const nachZug = await gespeichert('beet');
+      await zurueckFalls(page); const verlauf = await page.verlauf();
+      pruefe(`AB4 Ein Finger zieht eine Ecke, ein zweiter liegt ${name} – beide abgebrochen: gespeichert, der nächste Zug bewegt nur die Karte, ein Schritt für „Rückgängig“`, nach !== vorher && nachZug === nach && karte > 25 && (await gespeichert('beet')) === vorher && verlauf === 'aus/an', JSON.stringify({ gespeichert: nach !== vorher, objektBewegt: nachZug !== nach, karte, verlauf }));
+    }
+    // (Chrome meldet zu den nachgestellten zwei Fingern, dass es eine
+    // Bewegung nicht mehr aufhalten konnte – auch ohne Abbruch; mit der App
+    // hat das nichts zu tun.)
+    page.fehler = page.fehler.filter((f) => !/Ignored attempt to cancel a touchmove/.test(f));
+
+    // ---- AB5: Die runden Knöpfe kommen mit einem Abbruch zurecht ----
+    await waehle([14, 14]); await fertig(page); await page.messeGrundstueck();
+    await page.tippe('.chip[data-typ="baum"]'); await page.waitForTimeout(150);
+    for (const x of [24, 28, 32]) { await page.tippeMeter(x, 8); await page.waitForTimeout(400); }
+    await fertig(page);
+    const anzahl = async () => (await page.garten()).objekte.length; const a5 = await anzahl();
+    const [zx, zy] = await griffMitte(page, '#ed-zurueck');
+    await finger('touchStart', [[zx, zy]]); await page.waitForTimeout(80); await finger('touchCancel'); await page.waitForTimeout(300);
+    const b5 = await anzahl();
+    await page.tippeAuf(zx, zy); await page.waitForTimeout(1300); const c5 = await anzahl();
+    // Ein Zug über die Karte gleich neben den Knöpfen, abgebrochen – und
+    // sofort danach ein Tipp auf „Rückgängig“.
+    const r5 = await page.rahmen('#ed-zurueck'); const n5 = [r5.l - 12, r5.o + 6];
+    await finger('touchStart', [n5]);
+    for (let i = 1; i <= 3; i++) { await finger('touchMove', [[n5[0] - i * 6, n5[1] - i * 2]]); await page.waitForTimeout(16); }
+    await finger('touchCancel'); await page.waitForTimeout(60);
+    await page.tippeAuf((r5.l + r5.r) / 2, (r5.o + r5.u) / 2); await page.waitForTimeout(400); const d5 = await anzahl();
+    pruefe('AB5 Runde Knöpfe: Ein abgebrochener Finger auf „Rückgängig“ löst nichts aus, der Tipp danach zählt – auch gleich nach einem abgebrochenen Zug dicht neben den Knöpfen', a5 === 6 && b5 === 6 && c5 === 5 && d5 === 4, `${a5}, ${b5}, ${c5}, ${d5} Objekte`);
+  });
+
+  await teil(81, 'Maustaste neben der Karte losgelassen (Desktop)', {}, async (page) => {
+    await oeffneGarten(page, ZIEH_GARTEN());
+    const beet = async () => JSON.stringify((await page.garten()).objekte.find((o) => o.id === 'beet'));
+    const mitteVonRahmen = async (sel) => { const r = await page.rahmen(sel); return [Math.round((r.l + r.r) / 2), r.o + 10]; };
+    const ziele = [
+      ['über der Leiste', await mitteVonRahmen('#ed-toolbar')],
+      ['über der Flächenbilanz', await mitteVonRahmen('#bilanz')],
+      ['links außerhalb des Fensters', [-60, 300]],
+      ['unterhalb des Fensters', [500, 900]],
+    ];
+    for (const [name, [zx, zy]] of ziele) {
+      await page.tippeMeter(14, 14); await page.waitForTimeout(400);
+      const vorher = await beet(); const e = (await page.ecken())[2];
+      await page.mouse.move(e.x, e.y); await page.mouse.down();
+      await page.mouse.move(e.x + 20, e.y - 16, { steps: 4 }); await page.mouse.move(zx, zy, { steps: 8 });
+      await page.mouse.up(); await page.waitForTimeout(400);
+      const nach = await beet();
+      // Danach die Maus nur über die Karte bewegen, ohne eine Taste.
+      const [fx, fy] = page.px(30, 24); await page.mouse.move(fx, fy, { steps: 6 }); await page.waitForTimeout(200);
+      const jetzt = (await page.ecken())[2]; const folgt = Math.hypot(jetzt.x - fx, jetzt.y - fy) < 30;
+      await zurueckFalls(page); const verlauf = await page.verlauf(); const zurueckgenommen = await beet();
+      pruefe(`AB6 Eine Ecke gezogen und die Maustaste ${name} losgelassen: gespeichert, der Griff folgt der Maus danach nicht mehr, ein Schritt für „Rückgängig“`, nach !== vorher && !folgt && zurueckgenommen === vorher && verlauf === 'aus/an', JSON.stringify({ gespeichert: nach !== vorher, folgt, wieVorher: zurueckgenommen === vorher, verlauf }));
+      // Und: die Taste auf dem Griff gedrückt, die Maus in einem Satz dorthin
+      // – der Zug hat noch gar nicht begonnen.
+      const e2 = (await page.ecken())[2];
+      await page.mouse.move(e2.x, e2.y); await page.mouse.down(); await page.mouse.move(zx, zy); await page.mouse.up(); await page.waitForTimeout(200);
+      await page.mouse.move(fx, fy, { steps: 6 }); await page.waitForTimeout(200);
+      const jetzt2 = (await page.ecken())[2]; const folgt2 = Math.hypot(jetzt2.x - fx, jetzt2.y - fy) < 30;
+      pruefe(`AB7 … ebenso, wenn der Zug noch gar nicht begonnen hatte (${name}): Der Griff bleibt, wo er ist`, !folgt2 && (await beet()) === vorher, JSON.stringify({ folgt2 }));
+      await fertig(page);
+    }
   });
 
   // =======================================================================

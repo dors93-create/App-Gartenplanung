@@ -111,6 +111,11 @@
 //       gestricheltem Rand; ein Tipp auf den Rand des Bands zeigt ihn. Nach
 //       „Stimmt“ ist er genauso breit im Plan, mit „Ändern“ lässt sich die
 //       Breite am Griff einstellen – ein Schritt für „Rückgängig“.
+//   BA  Bricht das Handy die Berührung an einem Griff ab (Kontrollzentrum,
+//       Anruf, App-Wechsel), gilt das wie Loslassen: Was wartete – hier die
+//       Vorschläge der Suche –, kommt an die Reihe, und „Ändern“ geht weiter
+//       (der nächste Zug bewegt nur die Karte, „Fertig“ übernimmt; ein
+//       Schritt für „Rückgängig“). Jede Art Griff: Test „zeichnen“, Teil 80.
 //
 // Der Test braucht kein Netz: Luftbild, Kataster, Höhenmodell und
 // Adresssuche sind blockiert bzw. nachgestellt. Das erfundene Grundstück
@@ -1878,6 +1883,65 @@ function abweichungen(V, offen, erwartet, genau) {
     const g3 = await page.garten(); const k3 = await page.karte();
     pruefe('HB9 EIN „Rückgängig“ nimmt „Ändern“ samt dem Zug zurück: Vorschlag 1 ist wieder offen – mit der erkannten Breite (1,5 m)', g3.objekte.filter((o) => o.typ === 'hecke').length === 1 && (g3.vorschlaege.offen.find((v) => v.id === 'v-mittel') || { objekt: {} }).objekt.breite === 1.5 && !!k3 && k3.nummer === 'Vorschlag 1', J(k3));
     await page.screenshot({ path: 'v30-hecken-breite.png' });
+  });
+
+  // =======================================================================
+  // Teil 31: Das Handy bricht die Berührung an einem Griff ab (iPhone 13)
+  // -----------------------------------------------------------------------
+  // Der Griff blieb danach „am Finger“, und was auf das Loslassen wartete,
+  // kam nie: Die Suche stand in der Leiste, ihre Vorschläge blieben weg.
+  // =======================================================================
+  await teil(31, 'Abgebrochene Berührung: Was wartet, kommt an die Reihe; „Ändern“ geht weiter (iPhone 13)', { ...devices['iPhone 13'] }, async (page) => {
+    const cdp = await page.context().newCDPSession(page);
+    const finger = (type, punkte = []) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte.map(([x, y], i) => ({ x, y, id: i + 1 })) });
+    const { dienst } = await sucheEinrichten(page, { hoehen: 'langsam' });
+    dienst.verzoegerung = 1800;
+    const haus = { id: 'haus', typ: 'haus', art: 'flaeche', coords: ring(4, 17, 15, 26), herkunft: { quelle: 'kataster', stand: '2024-10-15', kennung: 'DENWTEST0000HAUS', art: 'Wohngebäude' } };
+    const beet = { id: 'beet', typ: 'beet', art: 'flaeche', coords: ring(2, 3, 9, 8) };
+    await oeffneGarten(page, [suchGarten({ objekte: [haus, beet] })], 'Suchgarten');
+    const beetVon = (g) => J(g.objekte.find((o) => o.id === 'beet').coords);
+
+    // ---- Die Antwort des Höhenmodells kommt mitten im Zug ----
+    await ergaenze(page); await page.waitForTimeout(300);
+    await page.tippeMeter(5.5, 5.5); await page.waitForTimeout(400);
+    const [ex, ey] = page.px(9, 8);
+    await finger('touchStart', [[ex, ey]]);
+    const t0 = Date.now();
+    while (Date.now() - t0 < 2600) { await finger('touchMove', [[ex + 10 + ((Date.now() - t0) / 2600) * 12, ey - 6]]); await page.waitForTimeout(80); }
+    const waehrend = (await page.garten('g-suche')).vorschlaege || null;
+    await finger('touchCancel'); await page.waitForTimeout(900);
+    const g1 = await page.garten('g-suche');
+    const p1 = { waehrend: waehrend && waehrend.offen.length, offen: g1.vorschlaege ? g1.vorschlaege.offen.length : 0, hinweis: await page.hinweis(), auswahl: (await page.griffe()).length };
+    pruefe('BA1 Die Vorschläge der Suche kamen, während eine Ecke gezogen wurde; dann bricht das Handy die Berührung ab: Sie kommen gleich an die Reihe (6 offen), die Suche ist zu Ende – das Beet bleibt ausgewählt', p1.waehrend === null && p1.offen === 6 && p1.hinweis === mitLuftbild(V.LEISTE.offen(6)) && p1.auswahl >= 4, J(p1));
+    await zurueck(page); const z1 = await page.garten('g-suche');
+    await zurueck(page); const z2 = await page.garten('g-suche');
+    pruefe('BA2 … als eigener Schritt: Das erste „Rückgängig“ nimmt die Vorschläge zurück, das zweite den abgebrochenen Zug', !z1.vorschlaege && beetVon(z1) === beetVon(g1) && beetVon(z2) === J(beet.coords), J({ vorschlaege: !!z1.vorschlaege, zugBleibt: beetVon(z1) === beetVon(g1), wieVorher: beetVon(z2) === J(beet.coords) }));
+
+    // ---- Abbruch, während „Ändern“ läuft ----
+    await page.goto(URL_APP); await page.waitForTimeout(800);
+    await page.evaluate((g) => localStorage.setItem('gruenriss:garten:' + g.id, JSON.stringify(g)), vorschlagGarten());
+    await page.reload(); await page.waitForTimeout(1200);
+    await page.tippe('.garten__oeffnen:has-text("Probegarten")'); await page.warteAufEditor(); await page.waitForTimeout(300);
+    await page.tippe(PRUEFEN); await page.waitForTimeout(600);
+    await antworte(page, UEBERSPRINGEN); // Vorschlag 2: ein Baum (Radius 3,5 m)
+    await antworte(page, AENDERN);
+    const rand = (await page.griffe()).find((g) => g.radius);
+    await finger('touchStart', [[rand.x, rand.y]]);
+    for (let i = 1; i <= 6; i++) { await finger('touchMove', [[rand.x + i * 3, rand.y]]); await page.waitForTimeout(20); }
+    await finger('touchCancel'); await page.waitForTimeout(400);
+    const baumVon = (g) => g.objekte.find((o) => o.typ === 'baum');
+    const g3 = await page.garten(); const nachAbbruch = { griffe: (await page.griffe()).length, karte: await page.karte(), radius: baumVon(g3) && baumVon(g3).radius };
+    // Der nächste Zug (über eine leere Stelle der Karte) bewegt nur die Karte.
+    const schildVorher = (await page.griffe()).find((g) => g.verschieben);
+    await finger('touchStart', [[120, 260]]);
+    for (let i = 1; i <= 8; i++) { await finger('touchMove', [[120 + i * 5, 260 + i * 2]]); await page.waitForTimeout(20); }
+    await finger('touchEnd'); await page.waitForTimeout(700);
+    const g4 = await page.garten(); const karteMit = (await page.griffe()).find((g) => g.verschieben).x - schildVorher.x;
+    pruefe('BA3 Abbruch am Rand-Griff, während „Ändern“ läuft: Der Baum behält die neue Größe (gespeichert), „Ändern“ läuft weiter – der nächste Zug bewegt nur die Karte', nachAbbruch.radius > 3.7 && nachAbbruch.griffe === 2 && nachAbbruch.karte === null && J(baumVon(g4)) === J(baumVon(g3)) && karteMit > 25, J({ ...nachAbbruch, danach: baumVon(g4), karteMit }));
+    await page.tippe('#ed-confirm'); await page.waitForTimeout(600);
+    const g5 = await page.garten(); const k5 = await page.karte();
+    await zurueck(page); const g6 = await page.garten(); const k6 = await page.karte();
+    pruefe('BA4 … „Fertig“ übernimmt ihn („Geändert übernommen · …“), EIN „Rückgängig“ nimmt „Ändern“ samt dem abgebrochenen Zug zurück', g5.vorschlaege.erledigt.map((e) => e.antwort).join() === 'geaendert' && !!k5 && k5.status === 'Geändert übernommen · Vorschlag 2 von 7' && !baumVon(g6) && g6.vorschlaege.offen.length === 7 && !!k6 && k6.nummer === 'Vorschlag 2', J({ k5: k5 && k5.status, k6: k6 && k6.nummer }));
   });
 
   const bad = ergebnisse.filter((e) => !e.ok);
