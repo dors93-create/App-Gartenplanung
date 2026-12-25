@@ -1,6 +1,7 @@
 # Bauplan Schritt 4 – Rasen und Wege aus dem Infrarot-Luftbild, Zauberstab
 
-Stand 24.12.2026 · neu gefasst nach dem Datenverlust · Grundlage:
+Stand 24.12.2026 · neu gefasst nach dem Datenverlust · **C11 (Abstimmung an
+echten Luftbildern) am 25.12.2026 – Ergebnis in Abschnitt 8** · Grundlage:
 `NOTIZEN-PLANUNG.md` (Abschnitt „Entscheidungen Schritt 4“), `CLAUDE.md` und der
 Code auf `claude/wip-schritt4` (2d71b6e: `vorschlaege.js`, `gaerten.js` mit
 Format 5, `hoehen.js`, `luftbild.js`, `luftbildzeile.js`, `editor.js`).
@@ -30,8 +31,11 @@ Format 5, `hoehen.js`, `luftbild.js`, `luftbildzeile.js`, `editor.js`).
   bekannter Wahrheit. **Später:** Einbau C7–C10 (nach Schritt 2, nicht
   gleichzeitig mit Schritt 3), Abstimmung an echten Bildern C11, Probegarten
   C12, Veröffentlichen C13.
-- **Alle Schwellen sind bis C11 Annahmen.** Sie stehen gesammelt in
-  `STANDARD` der jeweiligen Datei und werden an echten Bildern nachgestellt.
+- **Alle Schwellen stehen in `STANDARD`** der jeweiligen Datei. Sie waren
+  Annahmen aus künstlichen Bildern; in **C11 (25.12.2026)** wurden sie an
+  echten Luftbildern zweier öffentlicher Orte mit von Hand gezeichneter
+  Wahrheit geprüft und nachgestellt (Coesfeld im April, Münster-Roxel im
+  Februar) – Ergebnis, Änderungen und offene Punkte in **Abschnitt 8**.
 
 ---
 
@@ -72,7 +76,9 @@ Format 5, `hoehen.js`, `luftbild.js`, `luftbildzeile.js`, `editor.js`).
 13. **Winterbild oder unbekanntes Flugdatum:** Rasen nur einzeln; bei **kaum
     Grün** keine Wege und Plätze.
 14. Herkunft `{ quelle: "luftbild", stand: Flugdatum }`.
-15. Bilddaten nur auf Knopfdruck (≈ 0,3–0,4 MB je Garten).
+15. Bilddaten nur auf Knopfdruck (≈ 0,3–0,4 MB je Garten angenommen –
+    **gemessen in C11: 1,1 bis 2,1 MB** für Farb- und Infrarotbild als PNG,
+    2,8 bis 2,9 Bytes je Bildpunkt; Abschnitt 8).
 
 Gemessen (früher, öffentlicher Coesfelder Block): 19 Gärten, 39 Rasenflächen
 mit 2.154 m², 45 befestigte Flächen mit 1.413 m²; Rechenzeit 3–118 ms je
@@ -168,6 +174,27 @@ scheitert):
   Texte: April/Oktober nicht „Winterbild“, „laut Höhenmodell …“, „bis etwa
   65 × 65 m“, „… geteilt, damit sie gut zu bearbeiten sind“, Weg mit Länge,
   Statuszeile ohne „erst“ (eine Zeile am iPhone SE).
+
+### 1.5 Nach C11 – Abstimmung an echten Luftbildern (25.12.2026 – Einzelheiten in Abschnitt 8)
+
+Geändert (je mit Grund im Kommentar „C11“ und mit Prüfung in
+`tests/luftbild-echt.test.mjs`, die am Stand davor scheitert):
+
+- **`flaechen.js`:** neu `kaumGruenNurSonne` – bei „kaum Grün“ ist Rasen
+  nur, was in der Sonne auf flachem Boden grün ist (nicht im Schatten,
+  nicht unter Kronen, nicht im Saum oder auf der Rampe). `trennschaerfeMin`
+  0,75 → **0,72**.
+- **`zauberstab.js`:** neu `bodenWeitAb` (2 m), `bodenWeitM` (4 m),
+  `bodenQuantil` (0,1) – steht am Tipp eine Krone im Höhenmodell, gilt als
+  Boden das niedrige Quantil aus dem Umkreis. **Frage 2 entschieden: mit
+  Randzugabe** (`randzugabe: true` bleibt, für jede Breite).
+- **`flaechenvorschlaege.js`:** Begründung im April/Oktober „Nicht aus dem
+  Sommer – unter Bäumen kann Rasen fehlen, Rand bitte prüfen.“;
+  `LEISTE.kaumGruen(winter, keine)` – ohne jeden Vorschlag „… – Rasen und
+  Wege bitte selbst einzeichnen.“
+- Unverändert und weiter verbindlich: Winterbild, April und unbekanntes
+  Flugdatum → Rasen nur einzeln (1.2/13); bei „kaum Grün“ keine Wege und
+  Plätze; Befestigtes und Pool immer einzeln (F2).
 
 ---
 
@@ -458,8 +485,9 @@ Fund = { typ: "rasen" | "terrasse" | "weg" | "stellplatz" | "pool",
 | `kroneAb` | 2,0 m | Loch im Rasen unter einer Krone |
 | `schwelleMin` / `schwelleMax` | NDVI 0,05 / 0,40 · ExG 0,05 / 0,30 | gegen unsinnige Otsu-Schwellen |
 | `schwelleFest` | NDVI 0,15 · ExG 0,12 | Sommerbild ohne zwei klare Gruppen |
-| `trennschaerfeMin` | 0,45 | darunter keine zwei klaren Gruppen |
+| `trennschaerfeMin` | 0,45 (C2: 0,75; **C11: 0,72**) | darunter keine zwei klaren Gruppen; echte zwei Gruppen 0,736–0,842, eine 0,689 (8.3) |
 | `gruenAnteilMin` | 0,10 | Winter/unbekannt: weniger Grün → „kaum Grün“ (Entscheidung 1.2/13) |
+| `kaumGruenNurSonne` (C11) | true | bei „kaum Grün“ Rasen nur in der Sonne auf flachem Boden – im Winterschatten täuscht der NDVI (8.3) |
 | `randAbstand` | 0,04 | weiche Kanten nicht zum Pflaster zählen |
 | `schattenFaktor` | 0,6 | Schatten über Rasen hat noch positiven, aber kleineren NDVI |
 | `pool.ndviMax` | −0,2 | Wasser hat kein Infrarot |
@@ -528,6 +556,7 @@ Flutung**.
 | `bezugBildpunkte` | 5 | Median über 0,75 m: robust gegen Rauschen |
 | `gewichte` | farbe 1, gruen 1, hell 0,35 | Helligkeit schwankt am stärksten (Licht, Schatten) |
 | `hoeheSprung` | 0,6 m | höher als Bordstein und Rasenkante, niedriger als jede Hecke |
+| `bodenWeitAb` / `bodenWeitM` / `bodenQuantil` (C11) | 2 m / 4 m / 0,1 | steht am Tipp eine Krone, gilt als Boden das 10-%-Quantil in 4 m (kahle Bäume im Frühjahr, 8.3) |
 | `stufe` / `maxToleranz` | 0,02 / 1,0 | fein genug für „Kleiner“/„Größer“ |
 | `ruheSpanne` / `ruheFaktor` | 0,06 / 1,1 | „ruhig“: über drei Schritte höchstens 10 % mehr Fläche |
 | `sprungFaktor` / `sprungMinM2` | 1,6 / 2 m² | ein echter Rand lässt die Fläche plötzlich wachsen |
@@ -780,27 +809,57 @@ Szene = `{ bezug, grundstueck: [Ring], gebaeude: [Ring] (Kataster), stuecke: [{ 
    Höhen-Nachbau (weich 0,5 m, Stufen über `alsGitter`). Sie dürfen bewusst vom
    Luftbild abweichen: Auto und Zelt nur im nDOM, neue Garage nur im Luftbild.
 
-### 3.2 Stoffe (Annahmen – in C11 an echten DOP-Werten prüfen)
+### 3.2 Stoffe (Annahmen – in C11 an echten DOP-Werten geprüft)
 
-| Stoff | R, G, B, NIR (Sommer) | NDVI | Winter | Höhe | Bemerkung |
-|---|---|---|---|---|---|
-| Rasen | 80, 120, 55, 175 | 0,37 | 95, 110, 70, 125 → 0,14 | 0–0,05 | Struktur schwach |
-| Rasen im Schatten | 28, 44, 28, 44 | 0,22 | 33, 41, 35, 31 → −0,03 | | Faktoren aus 3.1/3 |
-| Baumkrone | 55, 85, 45, 185 | 0,54 | kahl: 100, 92, 85, 105 (0,02), Boden scheint zur Hälfte durch | 3–15 m | |
-| Hecke (immergrün) | 45, 75, 40, 150 | 0,54 | NIR 130 → 0,49 | 1–3 m | |
-| Beet bepflanzt | 70, 100, 50, 160 mit 40 % Erde-Flecken | 0,2–0,4 | | 0,3–0,8 m | nicht vorschlagen |
-| Kahle Erde | 110, 88, 68, 125 | 0,06 | gleich | 0 | Sättigung 0,38 – nicht vorschlagen |
-| Pflaster grau | 155, 152, 148, 158 | 0,01 | gleich | 0 | Fugenmuster 0,3 m |
-| Klinker rot | 150, 95, 80, 140 | −0,03 | gleich | 0 | warm, aber kein Grün → befestigt |
-| Holz (Terrasse) | 125, 118, 108, 128 | 0,01 | gleich | 0–0,2 | |
-| Kies hell | 190, 185, 175, 192 | 0,01 | gleich | 0 | Streuung 18 |
-| Asphalt | 80, 82, 85, 82 | 0,01 | gleich | 0 | |
-| Pool | 70, 165, 200, 25 | −0,47 | gleich | 0 | |
-| Teich (dunkel) | 40, 55, 50, 30 | −0,14 | gleich | 0 | nicht vorschlagen |
-| Ziegeldach | 145, 75, 60, 115 | −0,12 | gleich | 3–10 m | |
-| Flachdach grau | 110, 112, 118, 105 | −0,02 | gleich | 2,5–3 m | |
-| Pflaster im Schatten | 54, 56, 74, 40 | −0,16 | gleich | 0 | hell 61 – über `HELL_SCHATTEN`, bleibt befestigt (beschattetes Pflaster ist Pflaster) |
-| Erde im Schatten | 39, 33, 34, 31 | −0,10 | gleich | 0 | hell 35 – Schatten → „unklar“, nie befestigt |
+Links die Annahmen der künstlichen Bilder, rechts die **echten Werte aus
+C11**: je Klasse der Wahrheit der Median der Bildpunkte unter den
+Stichproben-Punkten (R, G, B, NIR → NDVI, dahinter in Klammern das mittlere
+Viertel q25–q75 des NDVI), Helligkeit h = (R + G + B) / 3, Sättigung s und
+die Zahl der Punkte n. **Frühjahr** = Coesfeld, Flug 07.04.2026 (Rasen
+frisch, die meisten Bäume kahl, lange Schatten am späten Nachmittag);
+**Winter** = Roxel, Flug 27.02.2026 (kein Rasen zu sehen, tiefer Schatten).
+„–“: in der Stichprobe nicht vorhanden.
+
+| Stoff | R, G, B, NIR (Sommer) | NDVI | Winter | Höhe | Bemerkung | **echt Frühjahr** (Coesfeld) | **echt Winter** (Roxel) |
+|---|---|---|---|---|---|---|---|
+| Rasen | 80, 120, 55, 175 | 0,37 | 95, 110, 70, 125 → 0,14 | 0–0,05 | Struktur schwach | 116, 132, 96, 219 → **0,31** (0,25–0,34), h 115, s 0,26, n 88 | – (kein Rasen zu sehen) |
+| Rasen im Schatten | 28, 44, 28, 44 | 0,22 | 33, 41, 35, 31 → −0,03 | | Faktoren aus 3.1/3 | 52, 53, 56, 146 → **0,43** (0,34–0,48), h 54, n 47 – Infrarot bleibt im Schatten zu gut 60 % | 16, 32, 51, 28 → 0,28 (0,24–0,42), h 33, n 4 (unsicher – wie Pflaster im Schatten) |
+| Baumkrone | 55, 85, 45, 185 | 0,54 | kahl: 100, 92, 85, 105 (0,02), Boden scheint zur Hälfte durch | 3–15 m | | Gehölz (meist kahl, Rasen scheint durch): 106, 104, 84, 196 → 0,28 (0,21–0,38), h 99, n 34 | Gehölz (kahl, dazu Immergrüne): 41, 50, 58, 54 → 0,12 (0,03–0,23), h 48, n 42 |
+| Hecke (immergrün) | 45, 75, 40, 150 | 0,54 | NIR 130 → 0,49 | 1–3 m | | (unter Gehölz) | immergrüne Hecke, Konifere: NDVI 0,3 bis 0,45 (unter Gehölz) |
+| Beet bepflanzt | 70, 100, 50, 160 mit 40 % Erde-Flecken | 0,2–0,4 | | 0,3–0,8 m | nicht vorschlagen | Beet/Erde/Mulch: 125, 122, 101, 190 → 0,19 (0,14–0,24), h 119, s 0,13, n 11; Beet F07: 138, 141, 128, 200 → 0,19 | Hochbeete: 50, 55, 65, 38 → −0,14, n 4 |
+| Kahle Erde | 110, 88, 68, 125 | 0,06 | gleich | 0 | Sättigung 0,38 – nicht vorschlagen | (unter Beet) | (unter Beet) |
+| Pflaster grau | 155, 152, 148, 158 | 0,01 | gleich | 0 | Fugenmuster 0,3 m | befestigt in der Sonne: 162, 159, 156, 195 → **0,06** (0,04–0,10), h 157, s 0,07, n 30 | befestigt in der Sonne: 161, 156, 133, 108 → **−0,19** (−0,21 bis −0,17), h 151, s 0,15, n 33 |
+| Klinker rot | 150, 95, 80, 140 | −0,03 | gleich | 0 | warm, aber kein Grün → befestigt | – | – |
+| Holz (Terrasse) | 125, 118, 108, 128 | 0,01 | gleich | 0–0,2 | | helles Bretterfeld am Gartenhaus (laut Wahrheit eher ein Vordach): 159, 159, 153, 191 → 0,09 | – |
+| Kies hell | 190, 185, 175, 192 | 0,01 | gleich | 0 | Streuung 18 | Ecke eines Kiesbeets (Punkt 177): 178, 175, 172, 206 → 0,07, h 175 | – |
+| Asphalt | 80, 82, 85, 82 | 0,01 | gleich | 0 | | Straße: 70, 82, 95, 82 → 0,03 (0,02–0,07), h 86, n 15 | Straße: 54, 62, 72, 44 → −0,04 (−0,23–0,07), h 60, n 38 |
+| Pool | 70, 165, 200, 25 | −0,47 | gleich | 0 | | Pool F01 (sichtbares Wasser): 143, 192, 220, 128 → **0,01**, h 184 – Infrarot wie Pflaster, nicht −0,47 | – |
+| Teich (dunkel) | 40, 55, 50, 30 | −0,14 | gleich | 0 | nicht vorschlagen | Teich F08: 49, 47, 57, 77 → **0,23**, h 51 (Rot fast am Dunkelwert) | – |
+| Ziegeldach | 145, 75, 60, 115 | −0,12 | gleich | 3–10 m | | Dach (auch außerhalb des Katasters): 140, 152, 157, 156 → 0,03 (0,01–0,06), h 152, n 36 | Dach: 63, 66, 81, 50 → −0,11 (−0,20–0,00), h 67, n 35 |
+| Flachdach grau | 110, 112, 118, 105 | −0,02 | gleich | 2,5–3 m | | (unter Dach) | orange Ziegel (Sonne) 211, 155, 121, 141 → −0,20; helle Flachdächer NDVI −0,26 bis −0,30 |
+| Pflaster im Schatten | 54, 56, 74, 40 | −0,16 | gleich | 0 | hell 61 – über `HELL_SCHATTEN`, bleibt befestigt (beschattetes Pflaster ist Pflaster) | 56, 57, 71, 64 → 0,07 (0,01–0,14), h 62, s 0,22, n 26 – wie angenommen über 45 hell | **24, 39, 54, 30 → 0,08 (−0,04 bis 0,23), h 39**, s 0,54, n 109 – tiefer Winterschatten: Rot fast 0, der NDVI steigt (bis 0,4) |
+| Erde im Schatten | 39, 33, 34, 31 | −0,10 | gleich | 0 | hell 35 – Schatten → „unklar“, nie befestigt | – | – |
+| Auto (NEU) | – | – | – | 0–1,5 m (2024) | nicht vorschlagen | 103, 123, 153, 115 → 0,04, n 4 (weiß bis 237 hell) | 21, 37, 55, 28 → 0,14 (dunkel im Schatten), n 4 |
+
+**Was die echten Werte sagen** (Folgen in Abschnitt 8):
+
+- Der NDVI **unbewachsener Flächen hängt am Flug**: Pflaster in der Sonne
+  +0,06 im April, −0,19 im Februar. Eine feste Grün-Schwelle passt nicht zu
+  beiden – die Schwelle je Garten nach Otsu ist richtig.
+- **Schatten im Winter** (Roxel, Sonne 29° hoch): Rot fällt fast auf den
+  Dunkelwert des Bilds (0,5-%-Quantil: Rot 10, Grün 24, Blau 39, Infrarot
+  21), der NDVI von beschattetem Pflaster steigt auf 0,1 bis 0,4. Im
+  Frühjahrsschatten (Coesfeld, Dunkelwert Rot 42, Infrarot 54) behält Rasen
+  gut 60 % seines Infrarots (angenommen: 25 %) und ist mit NDVI 0,3 bis 0,57
+  grüner als in der Sonne; Pflaster im Schatten bleibt bei 0 bis 0,15.
+- **April ist kein Winter für den Rasen** (NDVI 0,31 wie im Sommer
+  angenommen), aber für die Bäume: Unter kahlen Kronen ist der Rasen zu
+  sehen, das Höhenmodell (Juni 2024) zeigt dort 3 bis 7 m.
+- **Der Pool hat Infrarot** (NIR 128, NDVI 0,01): Die Pool-Regel (NDVI
+  höchstens −0,2) findet ihn nicht. Ein einziger Pool in den Daten genügt
+  nicht für eine neue Regel (blaue Autos, Planen).
+- **Dächer** außerhalb des Katasters sehen aus wie Pflaster (NDVI 0,03,
+  hell); helle Dächer im Winter haben einen negativen NDVI wie Pflaster.
 
 Nachgerechnet mit `werkstatt4/stoffe-pruefen.mjs` (NDVI, ExG, Sättigung,
 Helligkeit je Stoff): Ohne Infrarot trennt ExG den Pool (0,14) vom
@@ -889,14 +948,20 @@ Helligkeit ±15 % · Grün ±20 % · Unschärfe 0,4–0,9 Bildpunkte · Szene ge
 
 **Rechenzeit** (Node 22, Median aus 5 Läufen, gemessen und im Bericht genannt)
 
-| Schritt | Sollwert |
-|---|---|
-| `analyseRaster`, 190.000 Bildpunkte | ≤ 60 ms |
-| `deckenSich`, 400.000 (ohne Versatz-Suche) | ≤ 30 ms |
-| `erkenneFlaechen`, 190.000 / 400.000 | ≤ 150 ms / ≤ 400 ms |
-| Zauberstab je Tipp (60 × 60 m) / `form(i)` | ≤ 40 ms / ≤ 15 ms |
-| `hoechstensEcken`, langer schmaler Weg | ≤ 20 ms |
-| Generator je Fall | ≤ 1 s; alle neuen Tests zusammen ≤ 20 s |
+| Schritt | Sollwert | **echt, Node** (C11, 25.12.2026; Median aus 5 nach einem Vorlauf, Spanne) | **echt, iPhone** (Hol-Seite, 24.12.2026, im Web Worker, Stand vor C11; Median aus 3, Spanne) |
+|---|---|---|---|
+| `analyseRaster`, 190.000 Bildpunkte | ≤ 60 ms | Garten (198.602): 5 ms (5–6); Roxel (384.400): 14 ms (10–17) | Garten 12 ms (8–12); Roxel 13 ms (8–18) |
+| `deckenSich`, 400.000 (ohne Versatz-Suche) | ≤ 30 ms | Garten 1 ms, Roxel 2 ms | – |
+| `erkenneFlaechen`, 190.000 / 400.000 | ≤ 150 ms / ≤ 400 ms | Garten 142 ms (108–150; vorher 133); Roxel **101 ms** (90–134; vorher 265 – ohne die 41 falschen Rasen-Stücke) | Garten 181 ms (149–217); Roxel 343 ms (282–420); mit Raster zusammen 193 und 356 ms |
+| Zauberstab je Tipp (60 × 60 m) / `form(i)` | ≤ 40 ms / ≤ 15 ms | Tipp: Garten 6 ms (5–27), Roxel 13 ms (8–23); `form(start)`: Garten 13 ms (1–36), Roxel 18 ms (5–209) – **über 15 ms** bei großen Flächen mit vielen Löchern | Tipp 7 ms (7–18) und 13 ms (8–39); `form` 24 ms (19–30) und 25 ms (17–106) |
+| `hoechstensEcken`, langer schmaler Weg | ≤ 20 ms | – | – |
+| Generator je Fall | ≤ 1 s; alle neuen Tests zusammen ≤ 20 s | `tests/luftbild-echt.test.mjs` rund 4,5 s (3 Orte, 21 Gärten, Zauberstab) | – |
+
+Das iPhone rechnete so schnell wie Node – nicht 2- bis 4-mal langsamer wie
+im Abschnitt 5 befürchtet. Über dem Sollwert liegt nur `form(i)` bei großen
+Rasenflächen (die Schwelle von 15 ms stammt aus künstlichen Flächen mit
+glatten Rändern) – für die Bedienung reicht es (unter 0,25 s); offen in
+Abschnitt 8.
 
 Weicht ein Bau-Agent begründet von einem Sollwert ab, steht der Grund im
 Bericht und als Kommentar am Test – Prüfungen werden nie abgeschwächt, um grün
@@ -1034,6 +1099,9 @@ beheben. Nach jeder Stufe sichern (`claude/wip-schritt4`).
   Von Hand eingezeichnete Wahrheit, `STANDARD` nachstellen (Grund im
   Kommentar), echte Bilder unter `tests/daten/luftbild/` mit Prüfungen wie in
   `erkennung.test.mjs`. Lizenz: Datenlizenz Deutschland – Zero.
+  **Erledigt am 24./25.12.2026** (Bilder über die Hol-Seite, Wahrheit von
+  Hand, `STANDARD` nachgestellt, `tests/luftbild-echt.test.mjs` in
+  `npm test`) – Ergebnis in Abschnitt 8. Was offen bleibt, geht an C12.
 - **C12 Probegarten der Nutzerin (F3):** Teil B und Zauberstab an ihrem
   Garten, Vergleich mit ihrem Plan. Nur allgemeine Änderungen an `STANDARD`
   gehen ins Projekt – beschrieben ohne ihre Adresse.
@@ -1047,21 +1115,22 @@ beheben. Nach jeder Stufe sichern (`claude/wip-schritt4`).
 
 | Risiko | Folge | Gegenmittel |
 |---|---|---|
-| Keine echten Bilder bis C11 | Schwellen passen zu den künstlichen Bildern, nicht zur Wirklichkeit | alle Werte in `STANDARD`; Abwandlungen statt eines festen Bilds; C11 Pflicht vor C13 |
+| Keine echten Bilder bis C11 | Schwellen passen zu den künstlichen Bildern, nicht zur Wirklichkeit | alle Werte in `STANDARD`; Abwandlungen statt eines festen Bilds; C11 Pflicht vor C13 – **erledigt** (Abschnitt 8): zwei Orte, Frühjahr und Winter; ein Probegarten (C12) und ein Sommerbild fehlen noch |
 | Infrarot doch nicht bitgleich (Dienst ändert sich) | Teil B oft „ohne Infrarot“, Rasen nur einzeln | `deckenSich` mit Versatz-Auskunft; in C11 messen, wie oft |
 | nDOM älter als das Luftbild | neue Terrasse, gefällter Baum, Auto/Zelt im nDOM | Höhe sperrt nie am Tipp; Höhe nur als „flach/hoch“; Hinweis bei Rasen/Beet |
 | Neues Gebäude weder im Kataster noch im nDOM | Dach als Terrasse/Stellplatz vorgeschlagen | ehrliche Begründung; einzeln (F2); Fall `neubau` als `HINWEIS` |
-| Lange Schatten im Winterbild (März ≈ 30° Sonne) | wenig befestigte Vorschläge, Rasenrand weicht ab | Schatten nie befestigt; „schatten“-Begründung; Rasen einzeln |
+| Lange Schatten im Winterbild (März ≈ 30° Sonne) | wenig befestigte Vorschläge, Rasenrand weicht ab | Schatten nie befestigt; „schatten“-Begründung; Rasen einzeln; **gemessen (Roxel, Februar): im tiefen Schatten täuscht der NDVI (Pflaster bis 0,4) – bei „kaum Grün“ ist Schatten nie Rasen** |
 | Beet, kahle Erde, Kies, Holz verwechselt | falscher Typ | Erde-Regel, „kies“-Merkmal, ehrliche Texte, F2 |
 | Flugdaten verschieden im Rahmen (Kachelgrenze) | Schwelle mischt Jahreszeiten | `einheitlich` false → Rasen einzeln |
-| Rechenzeit am iPhone (2–4 × langsamer) | Ruckeln bei großen Gärten | Sollwerte in Node mit Abstand; Pause vor dem Rechnen (C8); Fenster beim Zauberstab |
+| Rechenzeit am iPhone (2–4 × langsamer) | Ruckeln bei großen Gärten | Sollwerte in Node mit Abstand; Pause vor dem Rechnen (C8); Fenster beim Zauberstab – **gemessen (C11): das iPhone rechnet so schnell wie Node** (193 und 356 ms je Garten im Web Worker) |
 | Speicher (bis ≈ 15 MB je Garten) | ältere iPhones | nur eine Sitzung, `leere()` beim Schließen |
-| Datenmenge mobil (0,3–1,4 MB) | Volumen | nur auf Knopfdruck, je Sitzung einmal |
+| Datenmenge mobil (0,3–1,4 MB; **gemessen 1,1–2,1 MB**) | Volumen | nur auf Knopfdruck, je Sitzung einmal |
 | Canvas-Rückfall (Safari < 16.4) verrauscht Farben | `deckenSich` false | dann ohne Infrarot – ehrlich gemeldet |
 | Schnittstelle der Prüf-Karte aus Schritt 2 noch im Bau | C8 muss nachziehen | gleiche Namen (Festlegung D); C8 erst nach Schritt 2 |
 | Gleichzeitiger Einbau mit Schritt 3 | Konflikte in `editor.js`/`main.js` | nacheinander |
 | Geodienste sperren die Arbeitsumgebung weiter | C11 verzögert | Bilder von der Nutzerin (öffentliche Orte); Sperre nicht umgehen |
 | Format 5 schon veröffentlicht | alte Fenster verlieren das neue Feld | Format 6 (Festlegung E) |
+| Höhenmodell vom Sommer, Luftbild vom Frühjahr (fast immer: das Land fliegt ohne Laub) | Rasen unter kahlen Kronen fehlt (Coesfeld: 18 von 43 Rasen-Punkten in der Sonne im Garten); Zauberstab unter einer Krone ohne Höhenkante | Rasen einzeln mit ehrlicher Begründung („unter Bäumen kann Rasen fehlen“); Zauberstab: Boden aus dem Umkreis (C11); eine bessere Kronen-Regel offen (Abschnitt 8) |
 
 ---
 
@@ -1098,8 +1167,241 @@ beheben. Nach jeder Stufe sichern (`claude/wip-schritt4`).
    ausgespart (keine Beete vorschlagen); (c) deckt der gefundene Rasen fast
    die ganze freie Fläche, statt der Stücke „Restfläche als Rasen“ anbieten
    (der Rest-Rasen darf Löcher haben).
-2. **Breite der Wege mit Randzugabe.** Die Randzugabe des Zauberstabs nimmt
-   bei einem 0,8 m schmalen Weg eine Reihe halb gemischter Bildpunkte mit (der
-   Weg wird gut 0,1 m breiter); ohne sie fehlt einem Weg im unscharfen Bild ein
-   Fünftel. An echten Bildern entscheiden (C11).
+   **Gezählt an den echten Orten (C11, nur berichtet – entscheiden muss die
+   Nutzerin):** In den 17 Wohngärten des Coesfelder Blocks (April) kommen 1
+   bis 11 Rasen-Stücke je Garten, im Median 6, zusammen 99. Im Garten
+   „coesfeld-garten“ (844 m², 385 m² Rasen laut Wahrheit) sind es 8 Stücke
+   mit 283 m²: der große Rasen (356 m²) in 5 Stücken, der Streifen am Haus
+   (29 m²) in 3. In Roxel (Winterbild, kein Rasen) kommen keine mehr (vor
+   der Abstimmung 41 – alle falsch).
+2. **Breite der Wege mit Randzugabe – entschieden in C11: mit Randzugabe**
+   (`zauberstab.js` `randzugabe: true` bleibt, für jede Breite). Gemessen mit
+   dem Zauberstab (Typ Weg, Tipp in der Mitte der Querlinie, Breite der
+   ersten Form entlang der Linie) an den Querlinien der Wahrheit:
+   - die 7 **sicheren** (Plattenweg 0,87–0,96 m, Weg mit Randsteinen
+     1,21–1,22 m, Fußweg an der Hecke 1,05–1,15 m): **mit Randzugabe im
+     Mittel 0,18 m daneben (im Schnitt 0,03 m zu schmal), ohne 0,21 m (im
+     Schnitt 0,19 m zu schmal)**; mit ihr an 5 von 7 Linien näher.
+   - die 5 sicheren ohne den Weg mit Randsteinen (dort fasst der Zauberstab
+     nur 0,84–0,96 m – das Pflaster innen ist 0,68 m breit): mit 0,12 m,
+     ohne 0,14 m daneben.
+   - alle 11 auswertbaren ohne den Weg mit Randsteinen (auch die unsicheren:
+     Kanten im Schatten oder weich): mit 0,16 m (zu breit um 0,10 m), ohne
+     0,14 m (zu schmal um 0,04 m).
+   - nach der Breite: unter 1 m (4 Linien) mit +0,16 m, ohne −0,05 m; ab 1 m
+     (7) mit +0,06 m, ohne −0,04 m.
+   Die Unterschiede sind kleiner als ein Bildpunkt (0,15 m) und als die
+   Genauigkeit der Wahrheit selbst (± 0,15 m). An den sicheren Linien ist die
+   Randzugabe besser; eine Grenze nach der Breite lässt sich mit 4 schmalen
+   Wegen nicht begründen. Schmale Wege (unter 1 m) werden mit ihr gut 0,1 m
+   zu breit – das steht als bekannte Grenze im Test. 8 der 21 Querlinien
+   waren nicht auswertbar: Dort lief der Zauberstab über oder zerfiel
+   (Abschnitt 8).
 
+
+---
+
+## 8 C11 – Ergebnis (25.12.2026)
+
+### 8.1 Daten, Wahrheit und wie gemessen wurde
+
+- **Daten:** drei öffentliche Orte, mit dem iPhone über die Hol-Seite mit
+  genau den Anfragen der App geholt (`tests/daten/luftbild/`, Herkunft und
+  Prüfsummen in `QUELLE.md`, Lader `tests/luftbild-echt.mjs`): der Garten
+  „coesfeld-garten“ (Flurstück 50, 198.602 Bildpunkte), der ganze
+  Coesfelder Block (102 m × 102 m) – beide Flug 07.04.2026 – und ein
+  gedachtes Grundstück in Münster-Roxel (63 m × 63 m, Flug 27.02.2026, zwei
+  Kacheln vom selben Tag). Geprüft: Infrarot und Farbbild **bitgleich**
+  (Anteil 1,0 an allen drei Orten), CORS für PNG ja, Bilder bis
+  5.000 × 5.000 Bildpunkte, **1,1 bis 2,1 MB** für beide Bilder je Garten
+  (2,8 bis 2,9 Bytes je Bildpunkt), Flugdatum je 1-km-Kachel.
+- **Wahrheit** (von Hand, unabhängig von den Bausteinen; `QUELLE.md`):
+  Coesfeld 320 Punkte (130 sicher; 107 im Garten), 10 Flächen, 6 Wege mit
+  Querlinien; Roxel 280 Punkte (119 sicher; 187 im Grundstück), 7 Flächen,
+  6 Querlinien.
+- **Gemessen** wie die App: je Flurstück `analyseRaster` → `erkenneFlaechen`
+  → `ausFlaechen` → `ordne` (die eigenen Gebäude des Katasters im Plan).
+  Ein Punkt zählt „in Rasen“, wenn er in einem Rasen-Vorschlag liegt (ebenso
+  befestigt). Im Block wird jedes der 19 Flurstücke mit Punkten als eigener
+  Garten gerechnet (am Block beschnitten), in Roxel zählen die 187 Punkte im
+  Grundstück. Flächen: Überdeckung (IoU) der eingezeichneten Fläche (auf das
+  Flurstück geschnitten) mit den Vorschlägen ihrer Familie, die sie
+  berühren; Zauberstab: Tipp im Innenpunkt der Fläche mit ihrem Typ. Wege:
+  Tipp in der Mitte der Querlinie (Typ Weg), Breite der ersten Form entlang
+  der Linie. Werkstatt (nicht im Git): `werkstatt4-c11/abstimmen/`.
+
+### 8.2 Messwerte vorher → nachher (je Ort und Klasse)
+
+„a/b“: a von b Punkten der Wahrheit. Präzision ohne die Punkte „unklar“.
+
+| Ort | Messung | vorher (90cd4bb) | nachher |
+|---|---|---|---|
+| coesfeld-garten (107 Punkte) | Rasen in der Sonne in Rasen-Vorschlägen | 25/43 | 25/43 |
+| | Rasen im Schatten | 11/18 | 11/18 |
+| | Punkte in Rasen-Vorschlägen, die Rasen sind | 36/37 | 36/37 |
+| | befestigt (Sonne + Schatten) in befestigten Vorschlägen | 9/12 | 9/12 |
+| | Punkte in befestigten Vorschlägen, die befestigt sind | 9/13 | 9/13 |
+| | Fehlgriffe (Rasen / befestigt) | Rasen: 1 Plane? · befestigt: 1 Vordach?, 1 Kiste? | gleich |
+| coesfeld-block (320 Punkte, 19 Flurstücke) | Rasen in der Sonne | 50/88 | 50/88 |
+| | Rasen im Schatten | 36/47 | 36/47 |
+| | Präzision Rasen | 86/98 | 86/97 |
+| | befestigt in der Sonne / im Schatten | 15/30 · 19/26 | **16/30 · 20/26** |
+| | Präzision befestigt (Wohnflurstücke) | 33/48 | **35/50** |
+| | Rasen auf Dach / Gehölz / Beet / Straße / Auto | 0/36 · 2/34 · 3/11 · 0/15 · 0/4 | gleich |
+| | befestigt auf Dach / Beet / Auto | 5/36 · 3/11 · 2/4 | gleich |
+| | Gärten mit fester Winterschwelle 0,07 | 3 (Pflaster wurde Rasen) | **0** |
+| roxel (187 Punkte) | Rasen-Vorschläge | **41 (630 m²)** | **0** |
+| | Punkte in Rasen-Vorschlägen | 53: 37 Pflaster im Schatten, 6 Straße, 4 Gehölz, 1 Auto, 1 unklar, 4 Rasen im Schatten (unsicher) – Präzision 4/52 | **0** |
+| | befestigt | 0 (kaum Grün) | 0 (kaum Grün) |
+
+Eingezeichnete Flächen (IoU Vorschläge / Zauberstab, je vorher = nachher,
+wo nicht anders genannt):
+
+| Fläche | Vorschläge | Zauberstab (erste Form) |
+|---|---|---|
+| Coesfeld F03 Rasen im Garten (356 m²) | 0,62 (5 Stücke) | 0,59 (246 m²) |
+| F05 Rasen Südwest (119 m²) | 0,74 | 0,55 |
+| F10 Rasenstreifen am Haus (29 m²) | 0,69 | 0,24 (läuft in die Einfahrt) |
+| F04 Einfahrt (49 m², sehr dunkel) | 0,75 (aber in 5 Stücken: Stellplatz, Weg, Terrasse) | 0,38 (119 m²) |
+| F06 Terrasse Nord (23 m²) | 0,40 (meist als „Weg“) | 0,17 |
+| F02 Plattenweg (13 m²) | 0,51 | 0,36 |
+| F09 Weg mit Randsteinen (5 m²) | 0,51 | 0,01 (läuft über: 665 → 578 m²) |
+| F01 Pool (8 m²) | – (nicht gefunden) | 0,80 |
+| F07 Beet / F08 Teich (nicht vorschlagen) | 2 % / **36 %** unter Vorschlägen | – |
+| Roxel Parkhof (151 m², Schatten) | – (kaum Grün) | 0,87 |
+| Kirchplatz West / Fußweg / Hof A | – | 0,41 / 0,58 / 0,40 |
+| Gartenweg im Winterschatten (9 m²) | – | 0,05 (läuft über) |
+
+Zauberstab unter kahlen Kronen (Coesfeld, Typ Rasen, Höhe am Tipp 5,9 und
+6,1 m): **709 → 574 m²** und **611 → 379 m²** (wahrer Rasen 356 m²), IoU
+0,50 → 0,52 und 0,58 → 0,60.
+
+### 8.3 Geänderte Werte und Regeln (Grund im Kommentar „C11“)
+
+1. **`flaechen.js` `kaumGruenNurSonne: true` (neu)** – bei „kaum Grün“
+   Rasen nur in der Sonne auf flachem Boden (nicht im Schatten, nicht unter
+   Kronen, nicht im Saum oder auf der Rampe). Grund: Roxel – im tiefen
+   Winterschatten fällt Rot fast auf den Dunkelwert, der NDVI von Pflaster
+   steigt auf 0,2 bis 0,4 (Schattenschwelle 0,6 · 0,07 = 0,04); dazu die
+   Ränder immergrüner Hecken. 41 → 0 falsche Rasen-Vorschläge. Coesfeld
+   (kein „kaum Grün“) und alle künstlichen Fälle unverändert.
+2. **`flaechen.js` `trennschaerfeMin` 0,75 → 0,72** – zwei Gruppen in
+   Coesfeld (20 von 22 Ausschnitten) 0,736 bis 0,842, eine Gruppe in Roxel
+   0,689, künstlich eine Gruppe ≤ 0,59. Mit 0,75 galt in 3 Coesfelder Gärten
+   die feste Winterschwelle 0,07 statt Otsu (0,165 bis 0,21): Pflaster mit
+   NDVI um 0,1 wurde Rasen, Terrassen und Wege fehlten (befestigt im Block
+   +2 Treffer, Präzision 33/48 → 35/50). Künstlich ändert sich nur die
+   Schwelle der Sommerkachel im Fall „kachelgrenze“ (0,15 → 0,20, alle
+   Sollwerte halten).
+3. **`zauberstab.js` `bodenWeitAb` 2 m, `bodenWeitM` 4 m, `bodenQuantil`
+   0,1 (neu)** – steht am Tipp eine Krone (Median ab 2 m), gilt als Boden
+   das 10-%-Quantil der Höhen in 4 m (ohne Gebäude, im Grundstück). Grund:
+   Höhenmodell vom Sommer, Bäume im April kahl – die Höhenkante lag über
+   6 m, nichts sperrte (Zahlen oben). Nur ab 2 m: Für jede Höhe angewandt
+   wurde der Fußweg an der Hecke in Roxel schmaler (IoU 0,58 → 0,42).
+   Künstlich unverändert.
+4. **`zauberstab.js` `randzugabe: true` bleibt** – Frage 2 entschieden
+   (Abschnitt 7).
+5. **Texte (`flaechenvorschlaege.js`)** – April/Oktober: „Nicht aus dem
+   Sommer – unter Bäumen kann Rasen fehlen, Rand bitte prüfen.“ (der Rasen
+   ist im April nicht schwächer grün – NDVI 0,31 –, aber unter kahlen Kronen
+   fehlt er; vorher „… schwächer grün …“). `LEISTE.kaumGruen(winter, keine)`:
+   ohne jeden Vorschlag „Im Winterbild ist kaum Grün zu sehen – Rasen und
+   Wege bitte selbst einzeichnen.“ (vorher „… Rasen nur einzeln.“, obwohl
+   keiner kam).
+
+### 8.4 Versucht und verworfen (mit Zahlen)
+
+- **Feste Winterschwelle 0,07 → 0,15** (echter Aprilrasen 0,31, Pflaster
+  höchstens 0,15): Die künstlichen Winterfälle (Wintergras 0,14, März)
+  scheiterten (3 Prüfungen in `flaechen.test`, 1 im Nachbau). Echten
+  Winterrasen gibt es in den Daten nicht – die Änderung hätte nur zum April
+  gepasst. Verworfen; die Trennschärfe (oben) löst die drei Gärten.
+- **Kronen-Regel: hohe, nicht grüne Nachbarn (Äste, ihr Schatten) zählen
+  beim Rand nicht** – fängt den Rasen unter kahlen Kronen: im Garten Rasen
+  in der Sonne 25/43 → 39/43, F03 0,62 → 0,79. Aber im Block Rasen auf
+  Gehölz 2/34 → 16/34 (Sträucher mit jungem Laub, Gestrüpp), das Beet F07
+  2 % → 37 %, der Teich F08 36 % → 78 % unter Rasen; mit „Krone zu 90 % über
+  2 m“ bzw. „ab 3 m“ blieben Beet und Teich. Verworfen (kein Rasen auf
+  Gehölz) – offen für C12 (Punkt 8.6/1).
+- **Zauberstab ohne Schatten-Regel** (`schatten.alphaMin` 5): F04 0,38 →
+  0,71, F05 0,55 → 0,84, Kirchplatz 0,41 → 0,72, Gartenweg-Breiten richtig –
+  aber F03 Rasen 0,59 → 0,43, Pool 0,80 → 0,73, und die künstlichen
+  Schatten-Sollwerte hängen an ihr. Mit den gemessenen Schattenfaktoren des
+  Rasens (Infrarot 0,6) wurde Rasen besser, Wege liefen über. Verworfen.
+- **Tal-Test im Histogramm** statt Trennschärfe: Die Täler streuen in
+  Coesfeld von 0,26 bis 0,93 – nicht trennscharf. Nicht verwendet.
+- **NDVI nach Abzug des Dunkelwerts** (0,5-%-Quantil je Kanal) im
+  Schatten: trennt an beiden Orten gut (Coesfelder Rasen im Schatten ab
+  0,56, Pflaster im Schatten meist darunter, Roxeler Pflaster meist unter
+  0), aber im tiefen Winterschatten sind die Reste so klein (1 bis 10
+  Stufen), dass das Verhältnis springt. Braucht eine Regel für „zu dunkel
+  zum Urteilen“ – für C12 vorgemerkt, nicht eingebaut.
+
+### 8.5 Winterbild und Frühjahrsbild – was Teil B tut
+
+- **Februar (Roxel):** kaum Grün (1,2 % des besonnten Bodens), Schwelle
+  fest. Teil B schlägt nichts vor und sagt das ehrlich: „Im Winterbild ist
+  kaum Grün zu sehen – Rasen und Wege bitte selbst einzeichnen.“ Wege und
+  Plätze gibt es bei kaum Grün ohnehin nicht (1.2/13); Rasen nur, wo er in
+  der Sonne auf flachem Boden grün ist – in Roxel nirgends. Der Zauberstab
+  geht (Parkhof im Schatten 0,87).
+- **Ein Winterbild mit grünem Rasen** (nicht „kaum Grün“): Rasen einzeln,
+  „Im Winterbild schwächer grün – …“ – unverändert; dafür gibt es keine
+  echten Daten (nur künstliche).
+- **April (Coesfeld):** Rasen einzeln (Runde 2, „winterbild“, Sicherheit
+  höchstens 0,55) mit „Nicht aus dem Sommer – unter Bäumen kann Rasen
+  fehlen, Rand bitte prüfen.“; Wege, Terrassen, Stellplätze einzeln (F2).
+  Keine Runde 1 – auch nicht, wo der Rasen gut zu trennen ist (Trennschärfe
+  0,76): Der größte Fehler im April liegt unter den kahlen Bäumen.
+
+### 8.6 Was offen bleibt
+
+1. **Rasen unter kahlen Kronen** (Frühjahrsbild, Höhenmodell vom Sommer):
+   im Garten fehlen 18 von 43 Rasen-Punkten in der Sonne, im Block 38 von
+   88. Ansätze für C12: die Kronen aus Teil A (Bäume ab 3 m) nutzen, die
+   Struktur (Äste und ihr Schatten) erkennen.
+2. **Zauberstab läuft über** an Wegen (F09, W5, W6, Gartenweg im
+   Winterschatten) und Rasenstreifen (F10); 8 von 21 Querlinien waren nicht
+   auswertbar. Das Schatten-Modell (`schatten.farbe`, Infrarot 0,25
+   angenommen) passt nicht zu den gemessenen Schatten (Rasen 0,6, Pflaster
+   0,33) – vermutlich besser über den Dunkelwert (8.4).
+3. **Pool mit Infrarot** (F01, NDVI 0,01) wird nicht gefunden; der **Teich**
+   (F08) liegt zu 36 % unter Vorschlägen (Sollwert höchstens 20 %).
+4. **Befestigt auf Dächern**, die weder im Kataster noch im Höhenmodell
+   stehen (Gewächshaus, Vordach, Dachüberstände): 5 von 36 Dach-Punkten; auf
+   2 von 4 Autos. Immer einzeln zu prüfen (F2).
+5. **`form(i)`** braucht bei großen Rasenflächen 13 bis 36 ms (Roxel bis
+   209 ms) – Sollwert 15 ms; am iPhone 17 bis 106 ms.
+6. **Nur zwei Orte, kein Sommerbild, kein Winterrasen:** `festWinter` (0,07)
+   und alle Sommer-Werte bleiben Annahmen aus künstlichen Bildern.
+   `trennschaerfeMin` 0,72 liegt nur 0,03 über Roxel (0,689).
+7. Bei „kaum Grün“ bleibt Befestigtes ohne Vorschlag (Roxel: 10 Punkte in
+   der Sonne, 80 im Schatten) – so entschieden (1.2/13).
+
+### 8.7 Fragliche Punkte der Wahrheit (die Datei bleibt unverändert)
+
+- **Coesfeld 6** (Rasen, sicher; „Rasenrand unter der Steinkante“): R 155,
+  G 158, B 140, NIR 212, NDVI 0,16, hell 151 – ein Mischbildpunkt der
+  hellen Steinkante, kein klarer Rasen (Rasen sonst NDVI 0,25 bis 0,34).
+- **Coesfeld 184** (Rasen, unsicher; „Rasenrand am weißen Kiesstreifen“):
+  NDVI 0,10, hell 185 – eher Kies.
+- **Roxel 87, 88, 92, 94** (Rasen im Schatten, unsicher): R 11–20, G
+  31–34, NIR 26–31 – im Bild nicht von Pflaster im Schatten zu
+  unterscheiden (dort R 10–25, NIR 20–30); als Rasen nicht belegbar.
+- **Coesfeld F07** („Beet“): NDVI 0,19, im Höhenmodell 3 bis 5 m – ebenso
+  gut kahle Sträucher (die Zeichnerin war unsicher). Vordach oder Holzdeck
+  am Gartenhaus (Punkte 31, 32, 34, 35) blieb dort schon offen.
+
+### 8.8 Prüfungen
+
+`tests/luftbild-echt.test.mjs` (in `npm test`, ohne Netz, rund 4,5 s):
+30 Prüfungen – Mindest-Trefferquoten je Ort und Klasse mit Abstand, kein
+Rasen auf Dach, Gehölz höchstens 3 von 34, Winterbild Roxel (kaum Grün,
+kein Rasen, keine Wege und Plätze, Leiste), Frühjahrsbild Coesfeld
+(einzeln, Begründung, Otsu in jedem Garten), Flächen, Wege-Breite ± 0,25 m
+(im Mittel höchstens 0,15 m), Zauberstab unter kahlen Kronen, Parkhof,
+Pool, Rechenzeit; 7 bekannte Grenzen als `HINWEIS (offen)`. **Gegenprobe**
+am Stand vor der Abstimmung (90cd4bb): 6 der 30 scheitern – April-Text,
+Otsu in jedem Garten (3 fest), Roxel ohne Rasen (41), Roxel ohne Punkte in
+Vorschlägen (53), Leiste Roxel, Zauberstab unter kahlen Kronen (709/611 m²).

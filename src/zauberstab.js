@@ -189,7 +189,7 @@ export const STANDARD = Object.freeze({
   // C11 (Frage 2 im Bauplan, an Coesfeld/Roxel entschieden): MIT
   // Randzugabe, für jede Breite. An den 7 sicheren Querlinien der Wahrheit
   // (Wege 0,9 bis 1,25 m) war die Form mit ihr im Mittel 0,18 m daneben
-  // (zu breit um 0,03 m), ohne sie 0,21 m (zu schmal um 0,19 m); an den 5
+  // (im Schnitt 0,03 m zu schmal), ohne sie 0,21 m (0,19 m zu schmal); an den 5
   // Querlinien ohne Randsteine 0,12 m gegen 0,14 m. Schmale Wege (unter
   // 1 m) werden mit ihr gut 0,1 m zu breit, ohne sie knapp zu schmal – zu
   // wenige (4), um eine Grenze nach der Breite zu begründen.
