@@ -434,36 +434,46 @@ const TEILE = { A: { T: V, P: pruefungMit(V) }, B: { T: FV, P: pruefungMit(FV) }
 // Fehlt einer, bleibt der andere (beide fehlen: null). Sagen beide nur,
 // dass nichts Neues kam, genügt der erste: „Nichts Neues gefunden – alles
 // ist schon im Plan oder geprüft.“ gilt für alles.
+// Wären beide zusammen länger als der längste einzelne Hinweis von Teil A
+// (HINWEIS_HOECHSTENS), steht nur der zweite da – der neuere, zu Rasen und
+// Wegen: Zwei lange Sätze machten die Leiste am Handy um bis zu drei Zeilen
+// höher, und weil das Einpassen für jeden möglichen Hinweis Platz freihält
+// (platzFuerLeiste), wäre das Grundstück immer kleiner zu sehen – auch wenn
+// der Hinweis nie kommt (Fund P0 der Abnahme von Schritt 4: am iPhone 13 in
+// Safari 278 statt 304 Bildpunkte breit). Was offen ist, sagen auch
+// „Vorschläge prüfen (n)“ und die Flächenbilanz.
+const HINWEIS_HOECHSTENS = Math.max(...V.LAENGSTE_TEXTE.leiste.map((text) => text.length));
 function hinweiseZusammen(a, b) {
   if (a === V.LEISTE.nichtsNeues && b === FV.LEISTE.nichtsNeuesImLuftbild) return a;
-  return [a, b].filter(Boolean).join(" ") || null;
+  if (!a || !b) return a || b || null;
+  const beide = `${a} ${b}`;
+  return beide.length <= HINWEIS_HOECHSTENS ? beide : b;
 }
 
 // Die Hinweise, die die Leiste nach einer Suche (und während Rasen und Wege
 // gesucht werden) zeigen kann – für platzFuerLeiste im Editor: die von
 // Teil A (LAENGSTE_TEXTE in vorschlaege.js), die von Teil B
 // (flaechenvorschlaege.js) und die Paare aus einem Satz zu Teil A und einem
-// zu Teil B (siehe hinweiseZusammen). Solcher Paare gibt es über hundert;
-// gemessen werden die längsten sechs (nach Zeichen – in derselben Schrift
-// ist ein längerer Satz so gut wie nie niedriger), sonst dauerte das
-// Ausmessen bei jedem Drehen des Handys zu lange.
+// zu Teil B, so wie hinweiseZusammen sie bildet. Ob ein Paar zusammenpasst,
+// hängt auch von den Zahlen darin ab („1 Vorschlag …“ ist kürzer als „260
+// Vorschläge …“) – darum jeder Satz mit kurzen und mit langen Zahlen.
 const HINWEISE_NACH_SUCHE = (() => {
   const alleOffen = V.OFFEN_MAX + FV.OFFEN_MAX;
   // So kann der Satz zu Teil A (oder das Ende der Prüfung) lauten, hinter
   // dem einer zu Rasen und Wegen steht …
   const vorne = [
     V.LEISTE.nichtsNeues,
-    V.LEISTE.nichtsGefunden(99),
-    V.LEISTE.nichtsGefunden(0),
-    V.LEISTE.allesGeprueft(V.OFFEN_MAX, V.OFFEN_MAX),
-    V.LEISTE.alleUebernommen(V.LADUNG_MAX),
-    V.LEISTE.offen(alleOffen),
-    FV.LEISTE.offen(FV.OFFEN_MAX),
-    FV.LEISTE.allesGeprueft(FV.OFFEN_MAX, FV.OFFEN_MAX),
-    FV.LEISTE.alleUebernommen(FV.LADUNG_MAX),
+    ...[0, 1, 2, 99].map((n) => V.LEISTE.nichtsGefunden(n)),
+    ...[1, V.OFFEN_MAX].map((n) => V.LEISTE.allesGeprueft(n, n)),
+    ...[1, 2, V.LADUNG_MAX].map((n) => V.LEISTE.alleUebernommen(n)),
+    ...[1, 2, 10, alleOffen].map((n) => V.LEISTE.offen(n)),
+    ...[1, 2, FV.OFFEN_MAX].map((n) => FV.LEISTE.offen(n)),
+    ...[1, FV.OFFEN_MAX].map((n) => FV.LEISTE.allesGeprueft(n, n)),
+    ...[1, 2, FV.LADUNG_MAX].map((n) => FV.LEISTE.alleUebernommen(n)),
   ];
-  // … und so der zu Rasen und Wegen.
+  // … und so der zu Rasen und Wegen (der erste: Sie werden noch gesucht).
   const hinten = [
+    FV.LEISTE.sucheRasen,
     FV.LEISTE.nichtErreichbar,
     FV.LEISTE.nichtErreichbarLeer,
     FV.LEISTE.zuGross,
@@ -477,10 +487,7 @@ const HINWEISE_NACH_SUCHE = (() => {
   ];
   const paare = [];
   for (const a of vorne) for (const b of hinten) paare.push(hinweiseZusammen(a, b));
-  // Während Rasen und Wege noch gesucht werden (siehe vorschlaegeEintragen).
-  for (const a of [V.LEISTE.nichtsNeues, V.LEISTE.nichtsGefunden(99), V.LEISTE.nichtsGefunden(0)]) paare.push(hinweiseZusammen(a, FV.LEISTE.sucheRasen));
-  const laengste = [...new Set(paare)].sort((x, y) => y.length - x.length).slice(0, 6);
-  return [...new Set([...V.LAENGSTE_TEXTE.leiste, ...FV.LAENGSTE_TEXTE.leiste, ...laengste])];
+  return [...new Set([...V.LAENGSTE_TEXTE.leiste, ...FV.LAENGSTE_TEXTE.leiste, ...paare])];
 })();
 
 
