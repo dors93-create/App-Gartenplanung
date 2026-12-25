@@ -158,6 +158,23 @@ const ZWEI_FINGER_RUHIG = 0.03;
 const DOPPELTIPP_MS = 500;
 const DOPPELTIPP_PX = 12;
 
+// Dasselbe beim Schließen: Wer „‹ Zurück“, „Prüfen“ oder „Weiter planen“
+// doppelt antippt, trifft mit dem zweiten Tipp die App unter dem Blatt –
+// es ist nach dem ersten Tipp sofort zu. Dort klappte er sonst die
+// Flächenbilanz auf, setzte den Fokus ins Suchfeld (am Handy ginge die
+// Tastatur auf) oder wählte auf der Karte einen Vorschlag (gefunden bei der
+// Prüfung des Einbaus). Ein Tipp binnen DOPPELTIPP_MS und höchstens
+// DOPPELTIPP_PX neben dem ersten zählt darum auch dort nicht (siehe
+// schuetzeNachSchliessen) – mit allen Ereignissen, die zu einem Tipp
+// gehören.
+const TIPP_EREIGNISSE = ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "click", "dblclick"];
+// Mit diesen Ereignissen beginnt ein Tipp.
+const TIPP_ANFANG = new Set(["pointerdown", "mousedown", "touchstart"]);
+// Spätestens nach so vielen Millisekunden fällt der Schutz weg, auch wenn
+// kein Tipp mehr kommt (entschieden wird vorher nach dem Augenblick jedes
+// Tipps, siehe schuetzeNachSchliessen).
+const SCHUTZ_HOECHSTENS_MS = 3000;
+
 // Kennungen der Bilder im SVG (zwei Bilder auf einer Seite dürfen keine
 // gleichen Kennungen haben): Plan, Papier-Ebene, Maßstab, Legende,
 // Steckbrief-Symbol.
@@ -268,6 +285,45 @@ function istZweiterTipp(ereignis) {
     return false;
   }
   return Math.hypot(ereignis.clientX - erster.x, ereignis.clientY - erster.y) <= DOPPELTIPP_PX;
+}
+
+// Der Schutz beim Schließen (siehe TIPP_EREIGNISSE): „tipp“ ist der Tipp,
+// der das Blatt schließt ({ x, y, bis } aus ersterTippAus) – oder null (mit
+// der Tastatur geschlossen: nichts abzufangen). Ein Lauscher ganz vorn am
+// Dokument („capture“) verwirft jedes Ereignis eines zweiten Tipps an
+// (fast) derselben Stelle, bevor ein Knopf oder die Karte es sieht – auch,
+// solange das Blatt noch zugeht. Ob ein Tipp noch zum Doppeltipp gehört,
+// entscheidet der Augenblick, in dem er begann (tippZeit) – nicht der, zu
+// dem der Browser ihn abarbeitet: Öffnet „Prüfen“ aus der Liste erst den
+// Editor, kommt der zweite Tipp verspätet an. Beginnt ein Tipp nach der
+// Frist, zählt er – und ab dann jeder (der Lauscher geht weg).
+let schutzWeg = null; // nimmt den Schutz wieder weg – oder null
+function schuetzeNachSchliessen(tipp) {
+  if (schutzWeg) schutzWeg();
+  if (!tipp) return;
+  const fang = (ev) => {
+    const punkt = ev.changedTouches ? ev.changedTouches[0] : ev;
+    if (!punkt) return;
+    // Die übrigen Ereignisse eines Tipps, der rechtzeitig begann (Finger
+    // hoch, Klick), dürfen etwas später kommen – höchstens so lange, wie
+    // ein Tipp dauern darf.
+    const frist = tipp.bis + (TIPP_ANFANG.has(ev.type) ? 0 : TIPP_HOECHSTENS_MS);
+    if (tippZeit(ev) > frist) {
+      weg();
+      return;
+    }
+    if (Math.hypot(punkt.clientX - tipp.x, punkt.clientY - tipp.y) > DOPPELTIPP_PX) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+  };
+  const uhr = setTimeout(() => weg(), SCHUTZ_HOECHSTENS_MS);
+  function weg() {
+    for (const art of TIPP_EREIGNISSE) document.removeEventListener(art, fang, true);
+    clearTimeout(uhr);
+    if (schutzWeg === weg) schutzWeg = null;
+  }
+  for (const art of TIPP_EREIGNISSE) document.addEventListener(art, fang, { capture: true, passive: false });
+  schutzWeg = weg;
 }
 const passt = (abfrage) => typeof matchMedia === "function" && matchMedia(abfrage).matches;
 
@@ -387,7 +443,13 @@ function baueBlatt() {
       ev.stopPropagation();
     }
   }, true);
-  el.zurueck.addEventListener("click", () => zurueck());
+  // „‹ Zurück“, „Prüfen“ und „Weiter planen“ schließen das Blatt – ein
+  // zweiter Tipp gleich danach trifft nicht die App darunter (siehe
+  // schuetzeNachSchliessen).
+  el.zurueck.addEventListener("click", (ev) => {
+    schuetzeNachSchliessen(ersterTippAus(ev));
+    zurueck();
+  });
   el.umschalter.addEventListener("click", (ev) => {
     const knopf = ev.target.closest("button[data-stil]");
     if (knopf) setzeStil(knopf.dataset.stil);
@@ -398,8 +460,14 @@ function baueBlatt() {
   el.einpassen.addEventListener("click", () => einpassen());
   el.rein.addEventListener("click", () => zoomUm(STANDARD.tastenZoom));
   el.raus.addEventListener("click", () => zoomUm(1 / STANDARD.tastenZoom));
-  el.pruefen.addEventListener("click", () => schliesseUndRufe(Z.rueckrufe.beimPruefen));
-  el.leerWeiter.addEventListener("click", () => schliesseUndRufe(Z.rueckrufe.beimWeiterPlanen));
+  el.pruefen.addEventListener("click", (ev) => {
+    schuetzeNachSchliessen(ersterTippAus(ev));
+    schliesseUndRufe(Z.rueckrufe.beimPruefen);
+  });
+  el.leerWeiter.addEventListener("click", (ev) => {
+    schuetzeNachSchliessen(ersterTippAus(ev));
+    schliesseUndRufe(Z.rueckrufe.beimWeiterPlanen);
+  });
 
   // --- Finger, Stift und Maus auf der Planfläche ----------------------------
   el.flaeche.addEventListener("pointerdown", beimZeigerRunter);
@@ -437,6 +505,9 @@ function baueBlatt() {
 export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, beimPruefen, klick } = {}) {
   const nr = ++oeffnenNr;
   const ersterTipp = ersterTippAus(klick);
+  // Geht das Blatt wieder auf, gilt der Schutz vom letzten Schließen nicht
+  // mehr (siehe schuetzeNachSchliessen) – jetzt zählt der fürs Öffnen.
+  if (schutzWeg) schutzWeg();
   // Ist das Blatt eben erst zugegangen (close() von außen, schliessePlan()),
   // aber das „close“-Ereignis – und mit ihm das Aufräumen – kommt erst einen
   // Augenblick später? Dann jetzt aufräumen. Sonst bliebe der alte Eintrag

@@ -392,7 +392,8 @@ const GRIFFE = ".ed-griff, .ed-zwischen, .ed-dreh";
 // -------------------------------------------------------------------------
 // Hauptfunktion: richtet den Editor ein.
 // Rückgabe: { starten, leeren, schliessen, aktuellerGarten, platzFuerLeiste,
-// pruefeVorschlaege, zeigeHinweis, hinweisWeg } (siehe ganz unten).
+// pruefeVorschlaege, istOffen, planFuerBlatt, zeigeHinweis, hinweisWeg }
+// (siehe ganz unten).
 // „optionen.beimSchliessen“ wird aufgerufen, wenn der Editor geschlossen wird.
 // „optionen.luftbild“ ist die Luftbild-Zeile der Flächenbilanz (siehe
 // luftbildzeile.js): Der Editor zeigt sie beim Öffnen und nimmt sie beim
@@ -2900,6 +2901,22 @@ export function initEditor(map, optionen = {}) {
   const eckeEbenGeloescht = () =>
     modus === "bearbeiten" && !!eckeGewaehlt && eckeGewaehlt.nr === null;
 
+  // Ist der Editor in Ruhe für „Plan ansehen“ (Fahrplan-Schritt 3)? Ohne
+  // Werkzeug, nicht während der Prüfung der Vorschläge (auch nicht während
+  // „Ändern“) und nicht, solange eine Suche läuft – sie brächte sonst
+  // hinter dem Blatt die Prüf-Karte. Und nur, wenn der Plan nicht leer ist:
+  // So steht der Knopf nie zugleich mit „Automatisch erfassen“ da. (Ohne
+  // optionen.beimPlanAnsehen gibt es ihn gar nicht.) Dieselbe Bedingung gilt
+  // für den Knopf (siehe aktualisiere) und, wenn das Blatt nach dem Laden
+  // aufgehen soll, für planFuerBlatt (ganz unten).
+  const planInRuhe = () =>
+    modus === "neutral" &&
+    objekte.length > 0 &&
+    !pruefung &&
+    !aenderung &&
+    !suche &&
+    !!optionen.beimPlanAnsehen;
+
   // -----------------------------------------------------------------------
   // Knöpfe und Hinweistext an den Modus anpassen
   // -----------------------------------------------------------------------
@@ -2956,20 +2973,8 @@ export function initEditor(map, optionen = {}) {
     // „Vorschläge prüfen (n)“, solange welche offen sind – ohne Werkzeug.
     btnPruefen.hidden = !(modus === "neutral" && offeneZahl() > 0);
     btnPruefen.textContent = KNOEPFE.pruefen(offeneZahl());
-    // „Plan ansehen“ (Fahrplan-Schritt 3) nur in Ruhe: ohne Werkzeug, nicht
-    // während der Prüfung der Vorschläge (auch nicht während „Ändern“) und
-    // nicht, solange eine Suche läuft – sie brächte sonst hinter dem Blatt
-    // die Prüf-Karte. Und nur, wenn der Plan nicht leer ist: So steht der
-    // Knopf nie zugleich mit „Automatisch erfassen“ da. (Ohne
-    // optionen.beimPlanAnsehen gibt es ihn gar nicht.)
-    btnPlan.hidden = !(
-      modus === "neutral" &&
-      objekte.length > 0 &&
-      !pruefung &&
-      !aenderung &&
-      !suche &&
-      !!optionen.beimPlanAnsehen
-    );
+    // „Plan ansehen“ (Fahrplan-Schritt 3) nur in Ruhe (siehe planInRuhe).
+    btnPlan.hidden = !planInRuhe();
 
     btnFormFrei.classList.toggle("is-active", formModus === "frei");
     btnFormRechteck.classList.toggle("is-active", formModus === "rechteck");
@@ -4556,6 +4561,23 @@ export function initEditor(map, optionen = {}) {
     pruefeVorschlaege() {
       if (!aktiv || modus !== "neutral" || offeneZahl() === 0) return;
       pruefungBeginnen();
+    },
+
+    // Ist der Editor gerade offen?
+    istOffen() {
+      return aktiv;
+    },
+
+    // „Plan ansehen“ aus dem Editor, nachdem main.js die Planansicht geladen
+    // hat (siehe zeigePlanFuer): der Plan so, wie er jetzt im Editor ist –
+    // aber nur, wenn der Editor noch denselben Garten (Kennung „id“) in Ruhe
+    // zeigt, so dass „Plan ansehen“ dastünde (siehe planInRuhe). Sonst null:
+    // Während des Ladens hat man inzwischen etwas anderes angefangen (die
+    // Prüf-Karte geöffnet, zu zeichnen begonnen, den Editor geschlossen oder
+    // einen anderen Garten geöffnet) – dann geht das Blatt nicht mehr auf.
+    planFuerBlatt(id) {
+      if (!aktiv || !garten || garten.id !== id || !planInRuhe()) return null;
+      return { ...garten, objekte };
     },
 
     // Eine kurze Meldung von außen in der Leiste: „Plan wird geladen …“,

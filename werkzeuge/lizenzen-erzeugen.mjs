@@ -121,6 +121,16 @@ const lies = (datei) => readFileSync(datei, "utf8").replace(/\r\n?/g, "\n");
 // seiner ersten Zeile bleibt (die Apache-Lizenz beginnt eingerückt).
 const buendig = (text) => text.replace(/^(?:[ \t]*\n)+/, "").trimEnd();
 const relativ = (datei) => path.relative(WURZEL, datei).split(path.sep).join("/");
+// Wie eine Datei des Bündels in der Liste heißt: eine Datei aus einem Paket
+// ab ihrem (letzten) „node_modules/“ – so steht dort dasselbe, auch wenn
+// node_modules nur eine Verknüpfung auf einen Ordner anderswo ist (Vite
+// nennt die Dateien dann mit ihrem echten Ort; gefunden bei der Prüfung des
+// Einbaus von Schritt 3). Alle übrigen relativ zum Projektordner.
+function anzeigePfad(datei) {
+  const pfad = datei.split(path.sep).join("/");
+  const stelle = pfad.lastIndexOf("node_modules/");
+  return stelle >= 0 ? pfad.slice(stelle) : relativ(datei);
+}
 const anzeigeName = (name) => NAMEN[name] || name;
 const nachName = (a, b) => anzeigeName(a).localeCompare(anzeigeName(b), "de", { sensitivity: "base" }) || a.localeCompare(b);
 
@@ -273,7 +283,7 @@ async function sammle() {
   // 1. Bündel der App
   const buendel = await dateienDesBuendels();
   for (const datei of buendel) {
-    if (/\.(m?js|cjs|ts|css)$/i.test(datei) && existsSync(datei)) merke(lies(datei), relativ(datei));
+    if (/\.(m?js|cjs|ts|css)$/i.test(datei) && existsSync(datei)) merke(lies(datei), anzeigePfad(datei));
     const p = paketImPfad(datei);
     if (!p) continue;
     nimmPaket(p.name, path.join(p.vorne || "/", "node_modules", p.name)).dateien.add(p.imPaket);

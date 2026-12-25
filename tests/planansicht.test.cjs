@@ -70,8 +70,17 @@
 //       Garten und solange die Prüf-Karte offen ist; „Prüfen“ auf dem Blatt
 //       öffnet sie. Ein Doppeltipp auf „Plan ansehen“ öffnet nur das Blatt –
 //       der zweite Tipp öffnet keinen Steckbrief (gefunden beim Einbau, E8;
-//       auch in der Liste).
-//   B3  Die Leiste: prüft der Test „zeichnen“ (Teile 66 bis 69).
+//       auch in der Liste und am iPhone 13 quer, wo auf dem Blatt danach
+//       der Plan liegt).
+//   B1/B2 dazu die Funde der Prüfung des Einbaus: Dauert das Laden, und man
+//       fängt inzwischen etwas anderes an (Prüf-Karte, Zeichnen,
+//       „Schließen“, ein anderer Garten, „Weiter planen“ in der Liste), geht
+//       das Blatt danach nicht auf. Ein Doppeltipp auf „‹ Zurück“ oder
+//       „Prüfen“ trifft mit dem zweiten Tipp nicht die App darunter
+//       (Flächenbilanz, Suchfeld, Prüf-Karte); andere Tipps zählen gleich
+//       wieder. Die Meldungen zu „Plan ansehen“ sagen Vorlese-Programme an
+//       (B1, B6, B7).
+//   B3  Die Leiste: prüft der Test „zeichnen“ (Teile 66 bis 70).
 //   B4  Ein eben getippter Name steht auf dem Blatt – auch, wenn das
 //       Speichern scheitert (voller Speicher).
 //   B5  Bei offenem Blatt wirken die Tasten des Editors nicht; Esc schließt
@@ -84,7 +93,8 @@
 //   B9  Zurück-Geste aus dem Editor (history.back()): Blatt zu, Editor
 //       unverändert, kein Eintrag des Blatts bleibt im Verlauf.
 //   B10 public/lizenzen.txt gleich der Ausgabe von
-//       werkzeuge/lizenzen-erzeugen.mjs (ohne Browser).
+//       werkzeuge/lizenzen-erzeugen.mjs (ohne Browser) – auch in einer
+//       Arbeitskopie, deren node_modules nur eine Verknüpfung ist.
 // Vom Luftbild kommen dabei nur nachgestellte, einfarbige Kacheln, sonst
 // ist der Dienst gesperrt (auch das Höhenmodell); die Adresssuche ist
 // nachgestellt, und das Kataster kommt immer aus dem Nachbau
@@ -1980,6 +1990,16 @@ const warteBlattZu = (page) => page.waitForFunction(() => { const d = document.g
 
 // Die Hinweis-Zeile unter der Suchleiste (Meldungen aus der Liste)
 const suchHinweis = (page) => page.evaluate(() => { const h = document.getElementById('search-hint'); return { text: h.textContent.trim(), fehler: h.classList.contains('is-error'), zuSehen: !h.hidden && h.getClientRects().length > 0 }; });
+// Der unsichtbare Ansagebereich für Vorlese-Programme (#plan-ansage in
+// index.html): Dort stehen die Meldungen zu „Plan ansehen“ zusätzlich (Fund
+// der Prüfung des Einbaus: Die Hinweiszeilen sind keine Ansagebereiche).
+// Ob er ein Ansagebereich ist, sagt seine Rolle „status“ – und dass er
+// nicht ausgeblendet ist (unsichtbar ist er trotzdem: 1 × 1 Bildpunkt).
+const planAnsage = (page) => page.evaluate(() => {
+  const a = document.getElementById('plan-ansage');
+  return a ? { text: a.textContent, rolle: a.getAttribute('role'), ausgeblendet: !!a.closest('[hidden]') || getComputedStyle(a).display === 'none' } : null;
+});
+const angesagt = (a, text) => !!a && a.rolle === 'status' && !a.ausgeblendet && a.text === text;
 
 // Die Liste „Meine Gärten“: je Garten die Aktionen, ihre Höhe und ob ihr
 // Text in einer Zeile steht (gemessen am Text selbst: ein Rechteck je Zeile)
@@ -2217,12 +2237,14 @@ async function teilBListeRechner(page) {
   const frueh = await suchHinweis(page);
   await warte(600);
   const spaet = await suchHinweis(page);
+  const ansageLaden = await planAnsage(page);
   freigeben();
   await warteAufBlatt(page);
   await warte(400);
   const danach = await suchHinweis(page);
   await page.unroute(PLAN_BUENDEL);
   pruefe(`B1 ${page.L.name}: Dauert das Laden, steht nach 300 ms „${APP_TEXT.laden}“ unter der Suchleiste (vorher nicht – nichts blitzt auf) und danach wieder, was vorher dastand`, frueh.text === vorher.text && spaet.text === APP_TEXT.laden && spaet.zuSehen && danach.text === vorher.text && danach.fehler === vorher.fehler && danach.zuSehen === vorher.zuSehen, JSON.stringify({ vorher, frueh: frueh.text, spaet, danach }));
+  pruefe(`B1 ${page.L.name}: … und Vorlese-Programme sagen „${APP_TEXT.laden}“ an (unsichtbarer Ansagebereich mit role="status")`, angesagt(ansageLaden, APP_TEXT.laden), JSON.stringify(ansageLaden));
   await tippeKnopf(page, '#plan .plan-zurueck');
   await warteBlattZu(page);
   await warte(300);
@@ -2362,6 +2384,200 @@ async function teilBPruefKarte(page) {
   await warte(500);
 }
 
+// B1/B2 – Das Laden dauert (beim ersten „Plan ansehen“, langsames Netz),
+// und inzwischen fängt man etwas anderes an: Dann geht das Blatt danach
+// nicht mehr auf – nicht über der Prüf-Karte, nicht mitten in einer
+// Zeichnung, nicht über der Startseite und nicht mit dem Plan eines anderen
+// Gartens (Fund der Prüfung des Einbaus). Der Baustein wartet, bis der Test
+// ihn freigibt; danach geht „Plan ansehen“ wie gewohnt.
+const INZWISCHEN = {
+  pruefkarte: { wie: '„Vorschläge prüfen (4)“ getippt – die Prüf-Karte ist offen', garten: 'Probeweg 13', aus: 'editor' },
+  zeichnen: { wie: 'Typ „Beet“ gewählt und zwei Ecken gesetzt', garten: 'Probeweg 5', aus: 'editor' },
+  schliessen: { wie: '„Schließen“ getippt – die Startseite ist zu sehen', garten: 'Probeweg 5', aus: 'editor' },
+  anderer: { wie: '„Schließen“, dann „Probeweg 11“ aus „Meine Gärten“ geöffnet', garten: 'Probeweg 5', aus: 'editor' },
+  liste: { wie: 'in „Meine Gärten“ bei „Probeweg 11“ „Weiter planen“ getippt', garten: 'Probeweg 5', aus: 'liste' },
+};
+const pruefKarteOffen = (page) => page.waitForFunction(() => { const k = document.getElementById('ed-pruefkarte'); return !!k && !k.hidden && k.getClientRects().length > 0; }, null, { timeout: 10000 });
+async function teilBInzwischen(page, fall) {
+  const L = page.L;
+  const f = INZWISCHEN[fall];
+  if (f.aus === 'editor') await oeffneImEditor(page, f.garten);
+  if (fall === 'zeichnen') await messeGrundstueck(page, 22, 38); // (in Ruhe ausmessen)
+  const laenge0 = await page.evaluate(() => history.length);
+  let freigeben;
+  const schranke = new Promise((weiter) => { freigeben = weiter; });
+  await page.route(PLAN_BUENDEL, async (route) => { await schranke; await route.continue().catch(() => {}); });
+  if (f.aus === 'editor') await tippeKnopf(page, '#ed-plan');
+  else await tippeImGarten(page, f.garten, '.garten__aktion--plan');
+  await warte(600); // („Plan wird geladen …“ steht jetzt da)
+  // Inzwischen etwas anderes
+  if (fall === 'pruefkarte') {
+    await tippeKnopf(page, '#ed-pruefen');
+    await pruefKarteOffen(page);
+  } else if (fall === 'zeichnen') {
+    await tippeSel(page, '.chip[data-typ="beet"]');
+    await warte(400);
+    await tippeMeter(page, 3, 3);
+    await warte(300);
+    await tippeMeter(page, 7, 3);
+  } else if (fall === 'schliessen' || fall === 'anderer') {
+    await tippeKnopf(page, '#ed-close');
+    await page.waitForFunction(() => document.getElementById('ed-toolbar').hidden, null, { timeout: 10000 });
+    await warte(800);
+    if (fall === 'anderer') {
+      if (await page.evaluate(() => document.getElementById('gaerten').hidden)) await tippeKnopf(page, '#gaerten-knopf');
+      await page.waitForFunction(() => !document.getElementById('gaerten').hidden, null, { timeout: 10000 });
+      await warte(400);
+      await oeffneImEditor(page, 'Probeweg 11');
+    }
+  } else if (fall === 'liste') {
+    await tippeImGarten(page, 'Probeweg 11', '.garten__aktion--weiter');
+    await page.waitForFunction(() => !document.getElementById('ed-toolbar').hidden, null, { timeout: 20000 });
+    await warte(1000);
+  }
+  await warte(400);
+  const zwischen = await leisteStand(page);
+  // Jetzt kommt der Baustein (und mit ihm, ohne den Schutz, das Blatt)
+  freigeben();
+  await warte(2500);
+  await page.unroute(PLAN_BUENDEL);
+  const b = await blattStand(page);
+  const l = await leisteStand(page);
+  const eingabe = await page.evaluate(() => document.getElementById('search-input').value);
+  const kurz = { blatt: { offen: b.offen, name: b.name, quelle: b.quelle, eintrag: b.eintrag, laenge: `${laenge0} → ${b.laenge}` }, zwischen: { offen: zwischen.offen, hinweis: zwischen.hinweis.slice(0, 40), pruefkarte: zwischen.pruefkarte }, leiste: { offen: l.offen, hinweis: l.hinweis.slice(0, 40), pruefkarte: l.pruefkarte }, eingabe };
+  let dahinter = true;
+  if (fall === 'pruefkarte') dahinter = l.pruefkarte;
+  else if (fall === 'zeichnen') dahinter = l.offen && /^2 Punkt/.test(l.hinweis) && !l.plan;
+  else if (fall === 'schliessen') dahinter = !l.offen;
+  else dahinter = l.offen && l.plan && eingabe === 'Probeweg 11';
+  pruefe(`B${f.aus === 'liste' ? 1 : 2} ${L.name}: Das Laden dauert, inzwischen ${f.wie} – danach geht das Blatt nicht auf (kein Eintrag im Verlauf), und dahinter bleibt alles, wie es ist`, !b.offen && b.versteckt && !b.eintrag && b.laenge === laenge0 && dahinter, JSON.stringify(kurz));
+  await foto(page, `b-inzwischen-${fall}-${L.kurz}`);
+  // Aufräumen – und danach geht „Plan ansehen“ wie gewohnt (der Baustein
+  // ist jetzt da)
+  if (fall === 'pruefkarte') {
+    await tippeKnopf(page, '#pk-spaeter');
+    await warte(600);
+    const spaeter = await leisteStand(page);
+    pruefe(`B2 ${L.name}: … nach „Später“ steht der gewohnte Hinweis da (nicht „${APP_TEXT.laden}“), und „Plan ansehen“ wieder`, spaeter.plan && spaeter.hinweis !== APP_TEXT.laden && !spaeter.pruefkarte, JSON.stringify({ hinweis: spaeter.hinweis, plan: spaeter.plan }));
+  } else if (fall === 'zeichnen') {
+    await tippeKnopf(page, '#ed-cancel');
+    await warte(500);
+  }
+  if (fall !== 'schliessen') {
+    await tippeKnopf(page, '#ed-plan');
+    await warteAufBlatt(page);
+    await warte(400);
+    const wieder = await blattStand(page);
+    const soll = fall === 'pruefkarte' ? SOLL.vorschlaege.name : fall === 'zeichnen' ? SOLL.beispiel.name : SOLL.schmal.name;
+    pruefe(`B2 ${L.name}: … danach öffnet „Plan ansehen“ das Blatt wie gewohnt („${wieder.name}“)`, wieder.offen && wieder.quelle === 'editor' && wieder.name === soll, JSON.stringify({ offen: wieder.offen, name: wieder.name }));
+    await tippeKnopf(page, '#plan .plan-zurueck');
+    await warteBlattZu(page);
+  }
+}
+
+// B1/B2 – Ein Doppeltipp auf den Knopf, der das Blatt schließt („‹ Zurück“,
+// „Prüfen“): Der zweite Tipp trifft nicht die App darunter – die
+// Flächenbilanz klappt nicht auf oder zu, das Suchfeld bekommt nicht den
+// Fokus, die Prüf-Karte springt nicht weiter (Fund der Prüfung des
+// Einbaus). Andere Tipps zählen gleich wieder: an anderer Stelle sofort,
+// an derselben Stelle nach 0,5 s.
+const bilanzKopf = (page) => page.evaluate(() => { const k = document.getElementById('bilanz-kopf'); return k ? k.getAttribute('aria-expanded') : null; });
+const fokusIst = (page) => page.evaluate(() => { const e = document.activeElement; if (!e) return ''; if (e.classList.contains('garten__aktion--plan')) return 'Plan ansehen bei ' + e.closest('.garten').querySelector('.garten__name').textContent; return e.id || String(e.className || e.tagName); });
+async function teilBDoppeltippZu(page) {
+  const L = page.L;
+  const abstand = L.finger ? 200 : 180;
+  const blattAusEditor = async () => { await tippeKnopf(page, '#ed-plan'); await warteAufBlatt(page); await warte(700); };
+  // 1. Editor, „‹ Zurück“ doppelt
+  await oeffneImEditor(page, 'Probeweg 5');
+  await blattAusEditor();
+  const bilanz0 = await bilanzKopf(page);
+  await doppeltippBei(page, await knopfMitte(page, '#plan .plan-zurueck'), abstand);
+  await warteBlattZu(page).catch(() => {});
+  await warte(900);
+  const zu1 = await blattStand(page);
+  const bilanz1 = await bilanzKopf(page);
+  const fokus1 = await fokusIst(page);
+  pruefe(`B2 ${L.name}: Doppeltipp auf „‹ Zurück“ (${abstand} ms) im Editor – das Blatt geht zu, sonst nichts: Die Flächenbilanz bleibt ${bilanz0 === 'true' ? 'auf' : 'zu'}geklappt, der Fokus steht auf „Plan ansehen“`, !zu1.offen && !zu1.eintrag && bilanz1 === bilanz0 && fokus1 === 'ed-plan', JSON.stringify({ blatt: zu1.offen, eintrag: zu1.eintrag, bilanz: `${bilanz0} → ${bilanz1}`, fokus: fokus1 }));
+  // 2. … ein Tipp an anderer Stelle gleich danach zählt (er trifft dort
+  // den Kopf der Flächenbilanz), ebenso einer an derselben Stelle nach
+  // 0,7 s
+  for (const [wie, versatz, ms] of [['an anderer Stelle (120 Bildpunkte daneben), 250 ms danach', 120, 250], ['an derselben Stelle, 700 ms danach', 0, 700]]) {
+    await blattAusEditor();
+    const p = await knopfMitte(page, '#plan .plan-zurueck');
+    const vor = await bilanzKopf(page);
+    await tippe(page, p.x, p.y);
+    await warte(ms);
+    const unter = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest('#bilanz-kopf'); }, [p.x + versatz, p.y]);
+    await tippe(page, p.x + versatz, p.y);
+    await warte(700);
+    const nach = await bilanzKopf(page);
+    pruefe(`B2 ${L.name}: … ein Tipp ${wie} zählt wie immer – die Flächenbilanz klappt ${vor === 'true' ? 'zu' : 'auf'}`, unter && (await blattStand(page)).offen === false && nach !== vor, JSON.stringify({ unterDemTipp: unter, bilanz: `${vor} → ${nach}` }));
+    if (nach !== vor) { await tippeKnopf(page, '#bilanz-kopf'); await warte(500); } // (wieder wie vorher)
+  }
+  await tippeKnopf(page, '#ed-close');
+  await page.waitForFunction(() => document.getElementById('ed-toolbar').hidden, null, { timeout: 10000 });
+  await warte(800);
+
+  // 3. „Meine Gärten“, „‹ Zurück“ doppelt
+  if (await page.evaluate(() => document.getElementById('gaerten').hidden)) await tippeKnopf(page, '#gaerten-knopf');
+  await page.waitForFunction(() => !document.getElementById('gaerten').hidden, null, { timeout: 10000 });
+  await warte(500);
+  await tippeImGarten(page, 'Probeweg 5', '.garten__aktion--plan');
+  await warteAufBlatt(page);
+  await warte(700);
+  await doppeltippBei(page, await knopfMitte(page, '#plan .plan-zurueck'), abstand);
+  await warteBlattZu(page).catch(() => {});
+  await warte(900);
+  const zu3 = await blattStand(page);
+  const fokus3 = await fokusIst(page);
+  pruefe(`B1 ${L.name}: Doppeltipp auf „‹ Zurück“ (${abstand} ms) in „Meine Gärten“ – das Blatt geht zu, der Fokus steht auf „Plan ansehen“ (nicht im Suchfeld darunter)`, !zu3.offen && !zu3.eintrag && fokus3 === 'Plan ansehen bei Probeweg 5', JSON.stringify({ blatt: zu3.offen, fokus: fokus3 }));
+
+  // 4. Editor mit offenen Vorschlägen, „Prüfen“ doppelt
+  await oeffneImEditor(page, 'Probeweg 13');
+  await blattAusEditor();
+  await doppeltippBei(page, await knopfMitte(page, '#plan .plan-hinweis__knopf'), abstand);
+  await pruefKarteOffen(page).catch(() => {});
+  await warte(900);
+  const zu4 = await blattStand(page);
+  const pk = await page.evaluate(() => ({ nummer: document.getElementById('pk-nummer').textContent, status: document.getElementById('pk-status').textContent, offen: !document.getElementById('ed-pruefkarte').hidden }));
+  const fokus4 = await fokusIst(page);
+  pruefe(`B2 ${L.name}: Doppeltipp auf „Prüfen“ (${abstand} ms) – das Blatt geht zu, die Prüf-Karte beginnt mit „Vorschlag 1“ („${pk.status}“), der zweite Tipp wählt keinen anderen Vorschlag`, !zu4.offen && !zu4.eintrag && pk.offen && pk.nummer === 'Vorschlag 1' && !/ von /.test(pk.status) && fokus4 === 'pk-nummer', JSON.stringify({ blatt: zu4.offen, pk, fokus: fokus4 }));
+  await tippeKnopf(page, '#pk-spaeter');
+  await warte(500);
+}
+
+// B2 – Doppeltipp auf „Plan ansehen“ dort, wo auf dem Blatt danach der Plan
+// liegt (iPhone 13 quer: der Knopf steht unten mittig, auf dem Blatt liegt
+// dort der Hauszugang). Ohne den Schutz (siehe zweiterTippZaehltNicht)
+// öffnete der zweite Tipp hier einen Steckbrief – am iPhone 13 hochkant
+// und am Rechner liegt an der Stelle leeres Papier, und eine Prüfung
+// dort merkte nicht, wenn der Klick nicht ans Blatt weitergegeben würde
+// (Fund der Prüfung des Einbaus).
+async function teilBEditorQuer(page) {
+  await oeffneImEditor(page, 'Probeweg 5');
+  // Erst einmal öffnen und schließen: Dann ist der Baustein da, und das
+  // Blatt steht nach dem ersten Tipp sofort (sonst träfe der zweite Tipp
+  // noch die Leiste).
+  await tippeKnopf(page, '#ed-plan');
+  await warteAufBlatt(page);
+  await warte(500);
+  await tippeKnopf(page, '#plan .plan-zurueck');
+  await warteBlattZu(page);
+  await warte(800);
+  const p = await knopfMitte(page, '#ed-plan');
+  await tippeKnopf(page, '#ed-plan');
+  await warteAufBlatt(page);
+  await warte(700);
+  // Was läge auf dem Blatt unter der Stelle des Knopfs? (Sonst prüfte der
+  // Teil nichts.)
+  const darunter = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest('.plan-flaeche'); }, [p.x, p.y]);
+  await tippeKnopf(page, '#plan .plan-zurueck');
+  await warteBlattZu(page);
+  await warte(800);
+  pruefe(`B2 ${page.L.name}: Auf dem Blatt liegt dort, wo im Editor „Plan ansehen“ steht, der Plan (sonst prüfte der folgende Doppeltipp nichts)`, darunter, JSON.stringify(p));
+  await zweiterTippZaehltNicht(page, 'Editor, der Knopf über dem Plan', () => knopfMitte(page, '#ed-plan'));
+}
+
 // B4 – ein eben getippter Name steht auf dem Blatt – auch, wenn das
 // Speichern scheitert (voller Speicher)
 async function teilBName(page, gartenMitNamen) {
@@ -2492,14 +2708,21 @@ async function teilBNichtLadbar(page) {
   const h = await suchHinweis(page);
   const b = await blattStand(page);
   pruefe(`B6 ${L.name}, Liste: „${APP_TEXT.nichtLadbar}“ unter der Suchleiste – kein halbes Blatt (das Blatt ist zu und leer), kein Eintrag im Verlauf`, h.text === APP_TEXT.nichtLadbar && h.fehler && h.zuSehen && !b.offen && b.versteckt && b.kinder === 0 && !b.eintrag && b.laenge === laenge0, JSON.stringify({ h, offen: b.offen, kinder: b.kinder, eintrag: b.eintrag, laenge: `${laenge0} → ${b.laenge}` }));
+  const ansage1 = await planAnsage(page);
+  pruefe(`B6 ${L.name}, Liste: … und Vorlese-Programme sagen die Meldung an (role="status")`, angesagt(ansage1, APP_TEXT.nichtLadbar), JSON.stringify(ansage1));
   await foto(page, `b6-${L.kurz}-liste`);
   await oeffneImEditor(page, 'Probeweg 5');
+  // (Die Ansage von eben leeren – es kommt dieselbe Meldung: Sie muss neu
+  // hineinkommen.)
+  await page.evaluate(() => { document.getElementById('plan-ansage').textContent = ''; });
   await tippeKnopf(page, '#ed-plan');
   await page.waitForFunction((t) => document.getElementById('ed-hint').textContent === t, APP_TEXT.nichtLadbar, { timeout: 10000 }).catch(() => {});
   await warte(300);
   const l = await leisteStand(page);
   const b2 = await blattStand(page);
   pruefe(`B6 ${L.name}, Editor: dieselbe Meldung in der Leiste – kein halbes Blatt, der Editor bleibt offen`, l.offen && l.hinweis === APP_TEXT.nichtLadbar && l.plan && !b2.offen && b2.kinder === 0 && !b2.eintrag, JSON.stringify({ hinweis: l.hinweis, offen: b2.offen, kinder: b2.kinder }));
+  const ansage2 = await planAnsage(page);
+  pruefe(`B6 ${L.name}, Editor: … und Vorlese-Programme sagen sie an (role="status")`, angesagt(ansage2, APP_TEXT.nichtLadbar), JSON.stringify(ansage2));
   // Die Meldung steht einmal da: Nach dem nächsten Schritt kommt der
   // gewohnte Hinweis zurück.
   await tippeSel(page, '.chip[data-typ="beet"]');
@@ -2521,6 +2744,8 @@ async function teilBAlterPlan(page) {
   const h = await suchHinweis(page);
   const b = await blattStand(page);
   pruefe(`B7 ${L.name}: Alter Plan ohne Umriss – „${APP_TEXT.keinUmriss}“ unter der Suchleiste, kein Blatt, keine Anfrage ans Kataster`, h.text === APP_TEXT.keinUmriss && h.fehler && !b.offen && b.versteckt && !b.eintrag && page.nachbau.anfragen === 0, JSON.stringify({ h, offen: b.offen, kataster: page.nachbau.anfragen }));
+  const ansage = await planAnsage(page);
+  pruefe(`B7 ${L.name}: … und Vorlese-Programme sagen die Meldung an (role="status")`, angesagt(ansage, APP_TEXT.keinUmriss), JSON.stringify(ansage));
   await tippeImGarten(page, 'Altgarten', '.garten__aktion--weiter');
   await page.waitForFunction(() => !document.getElementById('ed-toolbar').hidden, null, { timeout: 20000 });
   await warte(1000);
@@ -2635,6 +2860,25 @@ async function pruefeLizenzen() {
   const lauf = spawnSync(process.execPath, [path.join(WURZEL, 'werkzeuge', 'lizenzen-erzeugen.mjs'), '--pruefen'], { cwd: WURZEL, encoding: 'utf8' });
   const letzte = (lauf.stdout || '').trim().split('\n').pop();
   pruefe(`B10 public/lizenzen.txt ist gleich der Ausgabe von werkzeuge/lizenzen-erzeugen.mjs für den aktuellen Bau („${letzte}“)`, lauf.status === 0 && /ist aktuell/.test(letzte), (lauf.stderr || '').trim().split('\n').slice(-3).join(' | '));
+  // Dasselbe in einer zweiten Arbeitskopie, deren node_modules nur eine
+  // Verknüpfung auf das node_modules dieser ist (so richten die Prüfungen
+  // ihre Kopien ein): Vite nennt die Dateien des Bündels dann mit ihrem
+  // echten Ort – in der Liste müssen sie trotzdem als „node_modules/…“
+  // stehen, sonst meldete --pruefen dort fälschlich „VERALTET“ (Fund der
+  // Prüfung des Einbaus). Die Kopie liegt im Ordner für Zwischendateien des
+  // Systems und ist danach wieder weg.
+  const os = require('os');
+  const kopie = fs.mkdtempSync(path.join(os.tmpdir(), 'gruenriss-lizenzen-'));
+  let lauf2 = null;
+  try {
+    for (const teil of ['index.html', 'vite.config.js', 'package.json', 'src', 'public', 'werkzeuge']) fs.cpSync(path.join(WURZEL, teil), path.join(kopie, teil), { recursive: true });
+    fs.symlinkSync(path.join(WURZEL, 'node_modules'), path.join(kopie, 'node_modules'), 'dir');
+    lauf2 = spawnSync(process.execPath, [path.join(kopie, 'werkzeuge', 'lizenzen-erzeugen.mjs'), '--pruefen'], { cwd: kopie, encoding: 'utf8' });
+  } finally {
+    fs.rmSync(kopie, { recursive: true, force: true });
+  }
+  const letzte2 = lauf2 ? (lauf2.stdout || '').trim().split('\n').pop() : '';
+  pruefe(`B10 … auch in einer Arbeitskopie, deren node_modules nur eine Verknüpfung ist („${letzte2}“)`, !!lauf2 && lauf2.status === 0 && /ist aktuell/.test(letzte2), lauf2 ? (lauf2.stderr || '').trim().split('\n').slice(-3).join(' | ') : 'nicht gelaufen');
   const text = fs.readFileSync(path.join(WURZEL, 'public', 'lizenzen.txt'), 'utf8');
   const PAKETE = ['rough.js', 'hachure-fill', 'path-data-parser', 'points-on-curve', 'points-on-path', 'Schrift Caveat', 'Schrift Geist', 'MapLibre GL JS', 'proj4', 'mgrs', 'wkt-parser', 'polygon-clipping', 'splaytree', 'robust-predicates', 'three.js'];
   const anfang = text.indexOf('\nÜbersicht\n');
@@ -2786,6 +3030,17 @@ async function pruefeLizenzen() {
   await teilApp('B2.1', 'Knopf im Editor – iPhone 13', ['B2'], I13, mit, teilBEditor);
   await teilApp('B2.2', 'Knopf im Editor – Rechner', ['B2'], RECHNER, mit, teilBEditor);
   await teilApp('B2.3', 'Knopf im Editor und Prüf-Karte – iPhone 13', ['B2'], I13, mit, teilBPruefKarte);
+  // (Funde der Prüfung des Einbaus: Das Laden dauert, inzwischen etwas
+  // anderes; Doppeltipp beim Schließen; Doppeltipp auf „Plan ansehen“ über
+  // dem Plan)
+  await teilApp('B2.4', 'Laden dauert, inzwischen die Prüf-Karte – iPhone 13', ['B2'], I13, mit, (page) => teilBInzwischen(page, 'pruefkarte'));
+  await teilApp('B2.5', 'Laden dauert, inzwischen gezeichnet – Rechner', ['B2'], RECHNER, mit, (page) => teilBInzwischen(page, 'zeichnen'));
+  await teilApp('B2.6', 'Laden dauert, inzwischen „Schließen“ – Rechner', ['B2'], RECHNER, mit, (page) => teilBInzwischen(page, 'schliessen'));
+  await teilApp('B2.7', 'Laden dauert, inzwischen ein anderer Garten – Rechner', ['B2'], RECHNER, mit, (page) => teilBInzwischen(page, 'anderer'));
+  await teilApp('B1.4', 'Laden dauert, inzwischen „Weiter planen“ in der Liste – iPhone 13', ['B1'], I13, mit, (page) => teilBInzwischen(page, 'liste'));
+  await teilApp('B2.8', 'Doppeltipp beim Schließen – iPhone 13', ['B1', 'B2'], I13, mit, teilBDoppeltippZu);
+  await teilApp('B2.9', 'Doppelklick beim Schließen – Rechner', ['B1', 'B2'], RECHNER, mit, teilBDoppeltippZu);
+  await teilApp('B2.10', 'Doppeltipp auf „Plan ansehen“ über dem Plan – iPhone 13 quer', ['B2'], lage('i13-quer'), mit, teilBEditorQuer);
   await teilApp('B4.1', 'Eben getippter Name, voller Speicher – Rechner', ['B4'], RECHNER, mit, (page) => teilBName(page, mitNamen));
   await teilApp('B4.2', 'Eben getippter Name, voller Speicher – iPhone 13', ['B4'], I13, mit, (page) => teilBName(page, mitNamen));
   await teilApp('B5', 'Tasten des Editors bei offenem Blatt – Rechner', ['B5'], RECHNER, mit, (page) => teilBTasten(page, mitNamen));
@@ -2794,7 +3049,7 @@ async function pruefeLizenzen() {
   await teilApp('B8', 'Dateien beim ersten Öffnen, dann ohne Netz – iPhone 13', ['B8'], I13, mit, teilBDateien);
   await teilApp('B9.1', 'Zurück-Geste aus dem Editor – iPhone 13', ['B9'], I13, mit, (page) => teilBZurueck(page, beispiel));
   await teilApp('B9.2', 'Zurück-Geste aus dem Editor – Rechner', ['B9'], RECHNER, mit, (page) => teilBZurueck(page, beispiel));
-  // (B3, die Leiste, prüft der Test „zeichnen“: Teile 66 bis 69.)
+  // (B3, die Leiste, prüft der Test „zeichnen“: Teile 66 bis 70.)
   if (!NUR.length || NUR.includes('B10') || NUR.includes('TB10')) await pruefeLizenzen();
 
   await browser.close();

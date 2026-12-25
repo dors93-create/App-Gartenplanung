@@ -62,6 +62,21 @@
   display: none !important;
 }
 
+/* Nur für Vorlese-Programme: unsichtbar, aber nicht ausgeblendet – so wird
+   der Text noch angesagt (etwa #plan-ansage, die Meldungen zu „Plan
+   ansehen“). */
+.nur-vorlesen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 html,
 body {
   margin: 0;

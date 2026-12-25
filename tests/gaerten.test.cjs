@@ -838,9 +838,9 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     pruefe('N Handy: Liste passt in die Breite, nichts ragt hinaus', breite.seite <= breite.fenster && breite.liste <= breite.fenster && (await p.locator('.garten').count()) === 2, JSON.stringify(breite));
     // Unter jedem Garten vier Aktionen – seit Fahrplan-Schritt 3 auch „Plan
     // ansehen“, an zweiter Stelle. Jede steht in einer Zeile (passen sie
-    // nicht in eine Reihe, rückt die letzte in eine zweite, statt dass ein
-    // Knopftext umbricht). Gemessen wird am Text selbst: ein Rechteck je
-    // Zeile.
+    // nicht in eine Reihe, rücken die letzten – eine oder zwei – in eine
+    // zweite, statt dass ein Knopftext umbricht). Gemessen wird am Text
+    // selbst: ein Rechteck je Zeile.
     const aktionen = await p.evaluate(() => [...document.querySelectorAll('.garten')].map((g) => [...g.querySelectorAll('.garten__aktion')].map((b) => {
       const bereich = document.createRange();
       bereich.selectNodeContents(b);

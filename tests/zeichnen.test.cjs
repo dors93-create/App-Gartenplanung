@@ -157,14 +157,17 @@
 //   D  Handy drehen: Das Grundstück wird neu eingepasst – außer man hat die
 //      Karte selbst verschoben. Quer: ein Zaun an der Grundstücksgrenze.
 //   L  Die Leiste in Ruhe mit „Plan ansehen“ (Fahrplan-Schritt 3, Teile 66
-//      bis 69 – iPhone SE, iPhone 13, iPhone SE quer, Desktop; je ein Garten
-//      ohne und mit offenen Vorschlägen): Der Knopf steht hinter
-//      „Schließen“; beim Einpassen zählt die Leiste so, wie sie in Ruhe
-//      höchstens wird (die Seitenlängen liegen frei, darüber bleibt der
-//      vorgesehene Rand – auch mit ihrem längsten Hinweis); ihre Höhe nach
-//      dem Bauplan von Schritt 3 (6.4): mit dem Knopf nicht höher als ohne
-//      ihn – sonst auch mit „Plan“ nicht; dann gilt die gemessene Höhe, und
-//      die Ausgabe sagt es („HINWEIS (Bauplan 6.4)“).
+//      bis 70 – iPhone SE, iPhone 13, iPhone SE quer, Desktop, iPhone SE
+//      der 3. Generation; je ein Garten ohne und mit offenen Vorschlägen):
+//      Der Knopf steht hinter „Schließen“; beim Einpassen zählt die Leiste
+//      so, wie sie in Ruhe höchstens wird (die Seitenlängen liegen frei,
+//      darüber bleibt der vorgesehene Rand – auch mit ihrem längsten
+//      Hinweis); ihre Höhe nach dem Bauplan von Schritt 3 (6.4): mit dem
+//      Knopf nicht höher als ohne ihn – sonst auch mit „Plan“ nicht; dann
+//      gilt die gemessene Höhe, und die Ausgabe sagt es („HINWEIS (Bauplan
+//      6.4)“). Am kleinsten Handy quer kann das Einpassen sie nicht ganz
+//      einrechnen (unten bleibt höchstens gut die Hälfte frei): Verdeckt
+//      sie dort den Süden, sagt es „HINWEIS (offen)“.
 //
 // Der Test braucht kein Netz: Luftbild und Kataster sind blockiert, die
 // Adresssuche ist nachgestellt (ebenso die Antworten des Katasters in
@@ -4427,7 +4430,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   });
 
   // =======================================================================
-  // Teile 66–69: Die Leiste in Ruhe mit „Plan ansehen“ (Fahrplan-Schritt 3)
+  // Teile 66–70: Die Leiste in Ruhe mit „Plan ansehen“ (Fahrplan-Schritt 3)
   // -----------------------------------------------------------------------
   // In Ruhe – im Garten mit Objekten, ohne Werkzeug – steht „Plan ansehen“
   // hinter „Schließen“. Passt er nicht mehr in die Reihe der Knöpfe, wird
@@ -4510,6 +4513,10 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     [67, 'iPhone 13', { ...devices['iPhone 13'] }],
     [68, 'iPhone SE quer', { ...devices['iPhone SE landscape'] }],
     [69, 'Desktop 1280 × 800', {}],
+    // (Fund der Prüfung des Einbaus: Gemessen war hochkant nur 320 und 390
+    // Bildpunkte breit – die meisten Handys liegen dazwischen, etwa das
+    // iPhone SE der 2./3. Generation mit 375.)
+    [70, 'iPhone SE (3. Generation)', { ...devices['iPhone SE (3rd gen)'] }],
   ]) {
     await teil(nr, `Leiste in Ruhe mit „Plan ansehen“ (${geraet})`, optionen, async (page) => {
       const gaerten = ruheGaerten();
@@ -4533,7 +4540,9 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
         // (quer: der offene Punkt – siehe oben)
         const quer = geraet.endsWith('quer');
         const offen = quer && unterLeiste.length > 0;
-        if (offen) console.log(`HINWEIS (offen) ${geraet}, ${wie}: Die Leiste in Ruhe (${m.mit.leiste} px) verdeckt den Süden des Grundstücks: ${unterLeiste.join(', ')} – wie schon beim Bearbeiten (kommt mit der Überarbeitung der Handy-Bedienung).`);
+        // (Ist sie mit „Plan ansehen“ höher als ohne, sagt der Hinweis beide
+        // Höhen: Dann verdeckt sie mehr als im Stand vor Fahrplan-Schritt 3.)
+        if (offen) console.log(`HINWEIS (offen) ${geraet}, ${wie}: Die Leiste in Ruhe (${m.mit.leiste} px${m.mit.leiste > m.ohne.leiste ? `, ohne „Plan ansehen“ ${m.ohne.leiste} px` : ''}) verdeckt den Süden des Grundstücks: ${unterLeiste.join(', ')} – unten hält das Einpassen höchstens gut die Hälfte der Karte frei (kommt mit der Überarbeitung der Handy-Bedienung).`);
         console.log(`      Leiste in Ruhe – ${geraet}, ${wie}: ohne „Plan ansehen“ ${m.ohne.leiste} px (samt runden Knöpfen ${m.ohne.mitKnoepfen}), mit ${m.mit.leiste} px (${m.mit.mitKnoepfen}), mit „Plan“ ${m.kurz.leiste} px, mit dem längsten Hinweis ${m.lang.leiste} px – Knöpfe: ${m.knoepfe.join(' · ')}`);
         pruefe(`L1 ${geraet}, ${wie}: In Ruhe steht „Plan ansehen“ hinter „Schließen“, und beim Einpassen zählt die Leiste so, wie sie dasteht – die Seitenlängen des Grundstücks liegen frei, nicht unter Leiste, runden Knöpfen oder Flächenbilanz${quer ? ' (quer zählt nur die Bilanz und der Bildrand, siehe „HINWEIS (offen)“)' : ''}`,
           m.zuSehen && m.knoepfe.slice(-2).join('|') === 'Schließen|Plan ansehen' && sonst.length === 0 && (quer || unterLeiste.length === 0), [...unterLeiste, ...sonst].join(' · ') || JSON.stringify(m));
@@ -4553,9 +4562,10 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
         pruefe(`L1 ${geraet}, ${wie}: … und auch mit dem längsten Hinweis der Leiste in Ruhe (${m.lang.leiste} px) bleibt darüber der Rand, den das Einpassen vorsieht – ${grenze ? `hier greift die Grenze „unten höchstens 55 % frei“ (${Math.round(UNTEN_HOECHSTENS * geo.kartenHoehe)} px), der Rand zählt nicht` : `${rand} px ${neben ? 'über der Leiste (links neben den runden Knöpfen)' : 'über den runden Knöpfen'}, mindestens ${soll}`}`,
           grenze || rand >= soll - 2, JSON.stringify({ rand, soll, neben, suedkante: Math.round(suedkante), lang: m.lang, geo }));
         const hoeher = m.mit.leiste > m.ohne.leiste;
-        pruefe(`L2 ${geraet}, ${wie}: Leistenhöhe nach dem Bauplan (6.4) – mit „Plan ansehen“ ${m.mit.leiste} px, ohne ${m.ohne.leiste} px: ${hoeher ? `höher, aber auch mit „Plan“ (${m.kurz.leiste} px) – es gilt die gemessene Höhe, und das Einpassen rechnet mit ihr (L1)` : 'nicht höher'}`,
+        const einpassen = offen ? 'das Einpassen rechnet mit ihr nur bis zur Grenze „unten höchstens 55 % frei“ (siehe „HINWEIS (offen)“)' : 'das Einpassen rechnet mit ihr (L1)';
+        pruefe(`L2 ${geraet}, ${wie}: Leistenhöhe nach dem Bauplan (6.4) – mit „Plan ansehen“ ${m.mit.leiste} px, ohne ${m.ohne.leiste} px: ${hoeher ? `höher, aber auch mit „Plan“ (${m.kurz.leiste} px) – es gilt die gemessene Höhe, ${einpassen}` : 'nicht höher'}`,
           !hoeher || m.kurz.leiste > m.ohne.leiste, hoeher && m.kurz.leiste <= m.ohne.leiste ? 'Mit „Plan“ wäre die Leiste nicht höher – nach dem Bauplan hieße der Knopf dann „Plan“' : JSON.stringify(m));
-        if (hoeher) console.log(`HINWEIS (Bauplan 6.4) ${geraet}, ${wie}: Mit „Plan ansehen“ ist die Leiste in Ruhe ${m.mit.leiste} statt ${m.ohne.leiste} px hoch (eine Knopfreihe mehr); mit „Plan“ wäre sie ${m.kurz.leiste} px – es gilt die gemessene Höhe, das Einpassen rechnet mit ihr${grenze ? ' (hier nur bis zur Grenze „unten höchstens 55 % frei“)' : ''}.`);
+        if (hoeher) console.log(`HINWEIS (Bauplan 6.4) ${geraet}, ${wie}: Mit „Plan ansehen“ ist die Leiste in Ruhe ${m.mit.leiste} statt ${m.ohne.leiste} px hoch (eine Knopfreihe mehr); mit „Plan“ wäre sie ${m.kurz.leiste} px – es gilt die gemessene Höhe, ${offen || grenze ? 'das Einpassen rechnet mit ihr nur bis zur Grenze „unten höchstens 55 % frei“' : 'das Einpassen rechnet mit ihr'}.`);
         await page.screenshot({ path: `z${nr}-ruhe-${name === 'Probegarten' ? 'ohne' : 'mit'}-vorschlaege.png` });
       }
     });

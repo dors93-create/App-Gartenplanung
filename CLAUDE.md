@@ -257,8 +257,11 @@ Schritte 4 und 5 stehen unten unter „Geplant“.
   Knöpfen an diese Grenze, gilt bei Gleichstand die links neben ihnen.
   Ausnahme, noch offen: Im
   Querformat am Handy ist die Leiste beim Bearbeiten dafür zu hoch; sie
-  verdeckt dann den Süden des Grundstücks (kommt mit der Überarbeitung der
-  Handy-Bedienung; der Test `zeichnen` vermerkt es als „HINWEIS (offen)“).
+  verdeckt dann den Süden des Grundstücks – am kleinsten Handy quer (568 ×
+  320) auch schon in Ruhe ein Stück, und mit offenen Vorschlägen, seit
+  „Plan ansehen“ dort eine eigene Knopfreihe bekommt, deutlich mehr (siehe
+  Fahrplan-Schritt 3, „Grenzen“). Das kommt mit der Überarbeitung der
+  Handy-Bedienung; der Test `zeichnen` vermerkt es als „HINWEIS (offen)“.
 - Stapelfolge: Objekte liegen nach Typ übereinander (Rasen unten, Bäume oben,
   Nachbarbäume zwischen Gebäuden und eigenen Bäumen – `rang` in `TYPEN`).
   Liegen unter einem Tipp mehrere Objekte, wird das
@@ -302,7 +305,8 @@ Schritte 4 und 5 stehen unten unter „Geplant“.
   Flächenbilanz – dort, wo es größer zu sehen ist). Darunter stehen klein
   „Weiter planen“, „Plan ansehen“ (siehe Fahrplan-Schritt 3), „Als Datei
   sichern“ und „Löschen“ – jede in einer Zeile (passen sie am Handy nicht
-  nebeneinander, rückt die letzte in eine zweite Reihe).
+  nebeneinander, rücken die letzten – eine oder zwei – in eine zweite
+  Reihe).
 - Wer nach der Grundstückswahl „Garten erfassen“ drückt, landet in seinem
   vorhandenen Garten, wenn genau dieselben Flurstücke gewählt sind. Überschneidet
   sich die Auswahl nur mit einem Garten (ein Flurstück mehr oder weniger),
@@ -685,7 +689,11 @@ Sommerbild – steht direkt darüber.)
   getippten Namen und auch, wenn das Speichern zuletzt nicht geklappt hat.
   Ein Doppeltipp auf „Plan ansehen“ öffnet nur das Blatt: Der zweite Tipp
   (binnen 0,5 s, höchstens 12 Bildpunkte daneben) zählt dort nicht – sonst
-  öffnete er gleich einen Steckbrief.
+  öffnete er gleich einen Steckbrief. Dauert das Laden (beim ersten Mal),
+  und man fängt inzwischen etwas anderes an – öffnet die Prüf-Karte,
+  beginnt zu zeichnen, schließt den Editor, öffnet einen anderen Garten
+  oder aus der Liste „Weiter planen“ –, geht das Blatt danach nicht mehr
+  auf.
 - Zwei Stile, umschaltbar: „Skizze“ (Buntstift-Striche, Papier mit
   Körnung, Handschrift Caveat) und „Sauber“ (flächig, Schrift Geist); die
   Wahl gilt bis zum Neuladen. Norden ist oben, wie auf der Karte (das
@@ -738,8 +746,12 @@ Sommerbild – steht direkt darüber.)
   (der Reihe nach erst der Steckbrief, am Handy dann die Legende, dann das
   Blatt). Danach steht der Editor bzw. die Liste unverändert da, der Fokus
   wieder auf „Plan ansehen“, und im Verlauf des Browsers bleibt kein
-  Eintrag des Blatts zurück. Solange das Blatt offen ist, wirken die Tasten
-  des Editors nicht.
+  Eintrag des Blatts zurück – auch nach einem Doppeltipp auf „‹ Zurück“,
+  „Prüfen“ oder „Weiter planen“: Der zweite Tipp (binnen 0,5 s, höchstens
+  12 Bildpunkte daneben) trifft nicht die App darunter (er klappte sonst
+  etwa die Flächenbilanz auf); ein Tipp an anderer Stelle zählt gleich
+  wieder. Solange das Blatt offen ist, wirken die Tasten des Editors
+  nicht.
 - Laden: Die Planansicht (mit rough.js und Caveat) kommt als eigenes Paket
   erst beim ersten „Plan ansehen“ – der Start der App wird dadurch nicht
   langsamer. Dauert es länger als 0,3 s, steht „Plan wird geladen …“ da
@@ -748,7 +760,8 @@ Sommerbild – steht direkt darüber.)
   ist): „Der Plan lässt sich gerade nicht öffnen – bitte die Seite neu
   laden.“ Fehlt einem alten Plan noch der Umriss des Grundstücks: „Für
   diesen Garten fehlt noch der Umriss des Grundstücks – einmal „Weiter
-  planen“, dann geht es.“
+  planen“, dann geht es.“ Vorlese-Programme sagen diese Meldungen an (ein
+  unsichtbarer Ansagebereich, `#plan-ansage` in `index.html`).
 - Bausteine: `src/plandaten.js` rechnet (Garten → Plan in Metern, Antippen,
   alle Texte; oben `STANDARD` mit allen einstellbaren Werten),
   `src/planblatt.js` zeichnet (SVG mit rough.js, Etiketten),
@@ -761,10 +774,17 @@ Sommerbild – steht direkt darüber.)
   `koernung` in `STANDARD`); die Zurück-Wischgeste in Safari ist am Gerät
   noch nicht geprüft. In sehr großen Gärten, ganz herausgezoomt (unter 3
   Bildpunkten je Meter), unterscheiden sich Weg und Rasen nur in der Farbe.
-  Am iPhone 13 (und am kleinsten Handy quer, wenn Vorschläge offen sind)
-  ist die Leiste des Editors in Ruhe mit „Plan ansehen“ eine Knopfreihe
-  höher – auch mit „Plan“ statt „Plan ansehen“; das Einpassen rechnet damit
-  (der Test `zeichnen` sagt es mit „HINWEIS (Bauplan 6.4)“).
+  Am Handy hochkant – an fast allen Handys außer den kleinsten, etwa 340
+  bis 440 Bildpunkte breit (iPhone 13, iPhone SE der 2./3. Generation,
+  viele Android-Handys) – und mit offenen Vorschlägen auch in manchen
+  anderen Größen ist die Leiste des Editors in Ruhe mit „Plan ansehen“
+  eine Knopfreihe höher, auch mit „Plan“ statt „Plan ansehen“. Hochkant rechnet
+  das Einpassen damit (der Test `zeichnen` sagt es mit „HINWEIS (Bauplan
+  6.4)“). Am kleinsten Handy quer (568 × 320) mit offenen Vorschlägen
+  nicht ganz: Dort hält das Einpassen unten höchstens gut die Hälfte der
+  Karte frei, und die höhere Leiste verdeckt den Süden des Grundstücks –
+  noch offen, wie bei der Leiste im Querformat (siehe „Ausnahme, noch
+  offen“ unter Schritt 3a; „HINWEIS (offen)“ im Test `zeichnen`).
 
 **Geplant (jeweils als eigener, späterer Schritt des Fahrplans):**
 
@@ -1204,11 +1224,12 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   „Typ / Name“ und die aufgeklappte Flächenbilanz – dass „Nachbarbaum“ dort
   in der Typ-Auswahl abgeschnitten ist, wie schon „Gewächshaus“, vermerkt
   der Test als „HINWEIS (offen)“); die Leiste in Ruhe mit „Plan ansehen“
-  (Teile 66 bis 69: der Knopf hinter „Schließen“, beim Einpassen zählt die
-  Leiste – auch mit ihrem längsten Hinweis; ihre Höhe nach dem Bauplan von
-  Fahrplan-Schritt 3 – wo sie eine Reihe höher wird, sagt es „HINWEIS
-  (Bauplan 6.4)“, und quer, wo sie wie beim Bearbeiten den Süden
-  verdeckt, „HINWEIS (offen)“); am
+  (Teile 66 bis 70, auch am iPhone SE der 3. Generation: der Knopf hinter
+  „Schließen“, beim Einpassen zählt die Leiste – auch mit ihrem längsten
+  Hinweis; ihre Höhe nach dem Bauplan von Fahrplan-Schritt 3 – wo sie eine
+  Reihe höher wird, sagt es „HINWEIS (Bauplan 6.4)“, und am kleinsten
+  Handy quer, wo sie den Süden verdeckt, „HINWEIS (offen)“ mit ihrer Höhe
+  mit und ohne den Knopf); am
   Handy Größen, Lage und Eingabe, die höhere Leiste beim
   Bearbeiten, die aufgeklappte Flächenbilanz – und das Drehen des Handys.
 - `planansicht` prüft das Blatt „Plan ansehen“ ohne Netz – Teil A an der
@@ -1216,10 +1237,18 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Fenstergrößen (Öffnen, Kopf, Steckbriefe, Zoomen und Ziehen, Legende,
   Schließen samt Verlauf, Drehen, dunkles System, Schrift, Zeiten,
   Etiketten mit Emoji, Bilder mit nachgestellter Farbsehschwäche), Teil B
-  in der App (Liste und Editor-Knopf, Doppeltipp, eben getippter Name auch
+  in der App (Liste und Editor-Knopf, Doppeltipp – auch dort, wo auf dem
+  Blatt danach der Plan liegt (iPhone 13 quer) –, eben getippter Name auch
   bei vollem Speicher, gesperrte Tasten, Baustein nicht ladbar, alter Plan
-  ohne Umriss, nur eigene Dateien, Zurück-Geste, Lizenzliste; das Kataster
-  immer aus dem Nachbau).
+  ohne Umriss – die Meldungen auch für Vorlese-Programme –, nur eigene
+  Dateien, Zurück-Geste, Lizenzliste – auch in einer Arbeitskopie, deren
+  node_modules nur eine Verknüpfung ist; das Kataster immer aus dem
+  Nachbau). Dazu die Funde der Prüfung des Einbaus: Dauert das Laden, und
+  man öffnet inzwischen die Prüf-Karte, zeichnet, schließt den Editor,
+  öffnet einen anderen Garten oder tippt in der Liste „Weiter planen“, geht
+  das Blatt danach nicht auf; ein Doppeltipp auf „‹ Zurück“ oder „Prüfen“
+  (Handy und Rechner) trifft mit dem zweiten Tipp nicht die App darunter,
+  andere Tipps zählen gleich wieder.
 - `vorschlaege` prüft die Prüfung der Vorschläge – ohne Netz, am erfundenen
   Grundstück von `zeichnen` (40 m × 30 m), das als Garten mit offenen
   Vorschlägen im Speicher liegt (Desktop und iPhone SE, hochkant und

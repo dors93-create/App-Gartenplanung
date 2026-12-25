@@ -320,6 +320,9 @@
          die Tasten des Editors nicht. „hidden“ hält es unsichtbar, bis seine
          Gestaltung geladen ist. -->
     <dialog id="plan" class="planblatt" hidden aria-label="Planansicht"></dialog>
+    <!-- Unsichtbar, für Vorlese-Programme: sagt die Meldungen zu „Plan
+         ansehen“ an (siehe sagePlanAn in src/main.js). -->
+    <p id="plan-ansage" class="nur-vorlesen" role="status"></p>
 
     <!-- Einstiegspunkt: Vite lädt von hier unseren JavaScript-Code. -->
     <script type="module" src="/src/main.js"></script>

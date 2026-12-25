@@ -821,6 +821,24 @@ const PLAN_LADEN = () => import("./planansicht.js");
 // noch lädt).
 let planWirdGeoeffnet = false;
 
+// Für Vorlese-Programme: Die Meldungen zu „Plan ansehen“ („Plan wird
+// geladen …“ und warum das Blatt nicht aufgeht) stehen zusätzlich in einem
+// unsichtbaren Ansagebereich (role="status" in index.html) – sonst hörte
+// man nach dem Tipp gar nichts. Die Hinweiszeilen selbst sind keine
+// Ansagebereiche: Der Editor schreibt seine ständig neu. Erst leeren, dann
+// einen Augenblick später der Text – so wird auch dieselbe Meldung ein
+// zweites Mal angesagt.
+const planAnsage = document.getElementById("plan-ansage");
+let planAnsageUhr = 0;
+function sagePlanAn(text) {
+  if (!planAnsage) return;
+  clearTimeout(planAnsageUhr);
+  planAnsage.textContent = "";
+  planAnsageUhr = setTimeout(() => {
+    planAnsage.textContent = text;
+  }, 100);
+}
+
 // „Plan ansehen“ in der Liste „Meine Gärten“: den Garten frisch aus dem
 // Speicher lesen und das Blatt öffnen. Geht das nicht, sagt es der Hinweis
 // unter der Suchleiste. („klick“: der Klick auf den Knopf, siehe
@@ -844,27 +862,61 @@ async function zeigePlanAusListe(id, klick) {
 // „klick“ ist der Klick (oder Tipp) auf „Plan ansehen“: Das Blatt erfährt
 // so, wo er war – ein zweiter Tipp eines Doppeltipps an derselben Stelle
 // zählt dort dann nicht (er öffnete sonst gleich einen Steckbrief).
-// Rückgabe: null, wenn das Blatt offen ist – sonst die Meldung, warum nicht
-// (PLAN_TEXTE). Wer gefragt hat, zeigt sie: die Liste unter der Suchleiste,
-// der Editor in seiner Leiste.
+// Rückgabe: null, wenn das Blatt offen ist (oder der Wunsch nicht mehr gilt,
+// siehe unten) – sonst die Meldung, warum nicht (PLAN_TEXTE). Wer gefragt
+// hat, zeigt sie: die Liste unter der Suchleiste, der Editor in seiner
+// Leiste. Vorlese-Programme sagen sie an (sagePlanAn).
 async function zeigePlanFuer(garten, quelle, klick = null) {
   if (!garten || planWirdGeoeffnet) return null;
   planWirdGeoeffnet = true;
   const ausDemEditor = quelle === "editor";
+  // Gilt der Wunsch noch? Solange der Baustein lädt (beim ersten Mal, bei
+  // langsamem Netz), ist die App nicht gesperrt: Inzwischen kann man etwas
+  // anderes angefangen haben – die Prüf-Karte geöffnet, zu zeichnen
+  // begonnen, den Editor geschlossen, einen anderen Garten geöffnet. Dann
+  // geht das Blatt nicht mehr auf (gefunden bei der Prüfung des Einbaus).
+  // Diese Funktion gibt den Garten, den das Blatt jetzt zeigen soll – oder
+  // null, wenn der Wunsch nicht mehr gilt:
+  //   aus dem Editor: der Plan von jetzt, solange der Editor denselben
+  //     Garten in Ruhe zeigt (so, dass „Plan ansehen“ dastünde – siehe
+  //     planFuerBlatt in editor.js);
+  //   aus der Liste: der Garten frisch aus dem Speicher, solange die Liste
+  //     zu sehen ist, der Editor zu ist und es den Garten noch gibt.
+  //   Steht gerade eine Rückfrage da (etwa „Löschen?“), gilt er nie.
+  const gartenFuerBlatt = () => {
+    const rueckfrage = document.getElementById("rueckfrage");
+    if (rueckfrage && rueckfrage.open) return null;
+    if (ausDemEditor) return editor.planFuerBlatt(garten.id);
+    const listeZuSehen = !gaertenBox.closest("[hidden]") && gaertenBox.getClientRects().length > 0;
+    if (editor.istOffen() || !listeZuSehen) return null;
+    return ladeGarten(garten.id);
+  };
   // Der Hinweis unter der Suchleiste, wie er vorher war (für die Liste).
   const vorher = { text: hint.textContent, fehler: hint.classList.contains("is-error"), versteckt: hint.hidden };
   const ladeUhr = setTimeout(() => {
+    if (!gartenFuerBlatt()) return; // (inzwischen etwas anderes angefangen)
     if (ausDemEditor) editor.zeigeHinweis(PLAN_TEXTE.laden);
     else showHint(PLAN_TEXTE.laden);
+    sagePlanAn(PLAN_TEXTE.laden);
   }, PLAN_LADE_HINWEIS_AB_MS);
+  // Eine Meldung zurückgeben – und von Vorlese-Programmen ansagen lassen
+  const meldung = (text) => {
+    sagePlanAn(text);
+    return text;
+  };
   try {
-    let baustein;
+    let baustein = null;
     try {
       baustein = await PLAN_LADEN();
     } catch (fehler) {
       console.warn("Planansicht: Baustein nicht geladen", fehler);
-      return PLAN_TEXTE.nichtLadbar;
     }
+    // Gilt der Wunsch noch (siehe oben)? Sonst geht nichts auf, und es kommt
+    // auch keine Meldung.
+    const jetzt = gartenFuerBlatt();
+    if (!jetzt) return null;
+    garten = jetzt;
+    if (!baustein) return meldung(PLAN_TEXTE.nichtLadbar);
     // Was die beiden Knöpfe des Blatts danach tun – das Blatt schließt sich
     // dabei von selbst:
     //   „Weiter planen“ (im leeren Garten): aus der Liste den Garten im
@@ -883,13 +935,13 @@ async function zeigePlanFuer(garten, quelle, klick = null) {
           },
         };
     const ergebnis = await baustein.oeffnePlan(garten, { quelle: ausDemEditor ? "editor" : "liste", ...knoepfe, klick });
-    if (ergebnis && ergebnis.fehler === "kein-umriss") return PLAN_TEXTE.keinUmriss;
-    if (ergebnis && ergebnis.fehler) return PLAN_TEXTE.zeichnen;
+    if (ergebnis && ergebnis.fehler === "kein-umriss") return meldung(PLAN_TEXTE.keinUmriss);
+    if (ergebnis && ergebnis.fehler) return meldung(PLAN_TEXTE.zeichnen);
     return null;
   } catch (fehler) {
     // Ein Fehler im Baustein selbst: lieber eine Meldung als gar nichts.
     console.warn("Planansicht: Öffnen gescheitert", fehler);
-    return PLAN_TEXTE.zeichnen;
+    return meldung(PLAN_TEXTE.zeichnen);
   } finally {
     clearTimeout(ladeUhr);
     // „Plan wird geladen …“ wieder weg (falls es dasteht).
