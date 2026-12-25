@@ -4139,10 +4139,11 @@ export function initEditor(map, optionen = {}) {
     const P = TEILE[teil].P;
     const id = P.inDerLadung(offen, pruefung.gezeigt) ? pruefung.gezeigt : P.ersterDerLadung(offen);
     if (!id) {
-      // (Was die Leiste zu „Rückgängig“ oder „Wiederholen“ sagt – siehe
-      // stelleHer –, bleibt stehen. Läuft noch eine Suche, geht deren Text
-      // vor.)
-      pruefungBeenden(suche ? null : einmalHinweis, { ausDemVerlauf: true });
+      // (Nur der Satz „Die Vorschläge für Rasen und Wege sind
+      // zurückgenommen …“ bleibt stehen, siehe stelleHer. Läuft noch eine
+      // Suche, geht deren Text vor.)
+      const satz = !suche && einmalHinweis === FV.LEISTE.zurueckgenommen ? einmalHinweis : null;
+      pruefungBeenden(satz, { ausDemVerlauf: true });
       return true;
     }
     const v = offen.find((x) => x.id === id);
