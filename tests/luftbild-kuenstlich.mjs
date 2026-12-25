@@ -91,6 +91,12 @@
 //   teich        20 × 20 m Rasen mit Pool und dunklem Teich → Teich nie
 //   zweiPflaster 20 × 20 m: helle Terrasse, daran ein 1,2 m breiter Weg aus
 //                15 % dunklerem Pflaster → Stufen des Zauberstabs
+// Dazu (C12 – Probegarten):
+//   gezeichnetesBeet  20 × 25 m Rasen im März, entlang zweier Grenzen ein
+//                1,5 m breiter Pflanzstreifen aus kahler Erde (sieht im
+//                Winter aus wie Pflaster), darin flache Bodendecker; ein
+//                Pflasterweg im Rasen → die Option „bekannt“ (das Beet, wie
+//                die Nutzerin es gezeichnet hat: BEET_GEZEICHNET)
 // Die Beete in schmalweg und loch sind bepflanzt und stehen darum auch im
 // Höhenmodell (0,3 bis 0,6 m, Bauplan 3.2).
 //
@@ -182,6 +188,13 @@ export const STOFFE = Object.freeze({
   // Steht hinten, damit die Saaten der übrigen Stoffe gleich bleiben (sie
   // hängen an der Stelle in dieser Liste).
   pflasterDunkel: { farbe: { sommer: [131.75, 129.2, 125.8, 134.3] }, struktur: 3.4, zelle: 0.3, fugen: 0.3 },
+  // (C12) Kahle Beet-Erde, wie sie im Winter aussieht: grau-braun, kaum
+  // gefärbt (Sättigung 0,15 – die Erde-Regel von flaechen.js greift erst ab
+  // 0,25) und ohne Grün (NDVI 0,01): „nicht grün und flach“ wie Pflaster. So
+  // sah der Pflanzstreifen im Probegarten aus (Bauplan 8.10); echt gemessen
+  // in C11 (Coesfeld, April): Beet, Erde, Mulch mit Sättigung 0,13. Steht
+  // hinten, damit die Saaten der übrigen Stoffe gleich bleiben.
+  beeterde: { farbe: { sommer: [124, 118, 106, 127] }, struktur: 7, zelle: 0.3 },
 });
 const STOFF_NAMEN = Object.keys(STOFFE);
 const JAHRESZEITEN = ["sommer", "winter", "kahl"];
@@ -460,7 +473,36 @@ const DEFS = {
     ],
     objekte: [],
   }),
+
+  // ---- Fall für die Option „bekannt“ (C12, Probegarten) ----------------
+  // 20 × 25 m Rasen im Winterbild (März), entlang zweier Grenzen (Nord und
+  // Ost) ein 1,5 m breiter Pflanzstreifen aus kahler Erde (beeterde – sieht
+  // aus wie Pflaster). An drei Stellen wachsen darin flache Bodendecker
+  // (wie Rasen), die an den Rasen stoßen. Mitten im Rasen ein 1 m breiter
+  // Pflasterweg (x 5–6, y 3–18), vor dem Grundstück eine Straße. Der Streifen
+  // ist ein Beet (nicht vorzuschlagen) – das Kataster kennt ihn nicht, die
+  // Nutzerin hat ihn eingezeichnet (BEET_GEZEICHNET).
+  gezeichnetesBeet: () => ({
+    bezug: [410100, 5760100],
+    grundstueck: [rechteck(0, 0, 20, 25)],
+    flug: { datum: "2026-03-05" },
+    boden: [
+      boden("strasse", "asphalt", null, { ring: rechteck(-20, -12, 40, -1) }),
+      boden("weg", "pflaster", "weg", { ring: rechteck(5, 3, 6, 18) }),
+      boden("beet", "beeterde", null, { ring: rechteck(0, 23.5, 20, 25) }),
+      boden("beet", "beeterde", null, { ring: rechteck(18.5, 0, 20, 23.5) }),
+      boden("beet", "rasen", null, { ring: rechteck(4, 23.5, 6.5, 24.5) }),
+      boden("beet", "rasen", null, { ring: rechteck(12, 23.5, 14.5, 24.5) }),
+      boden("beet", "rasen", null, { ring: rechteck(18.5, 8, 19.5, 11) }),
+    ],
+    objekte: [],
+  }),
 };
+
+// (C12) Das Beet, wie die Nutzerin es im Fall „gezeichnetesBeet“
+// eingezeichnet hat: der L-förmige Pflanzstreifen (örtliche Meter ab
+// Südwest). In UTM – auch in einer gedrehten Szene – mit szene(…).zuUtm.
+export const BEET_GEZEICHNET = Object.freeze([[0, 23.5], [18.5, 23.5], [18.5, 0], [20, 0], [20, 25], [0, 25], [0, 23.5]].map((p) => Object.freeze(p)));
 
 // Kurzbeschreibung der Fälle (für Testausgaben).
 export const FAELLE = Object.freeze({
@@ -482,6 +524,7 @@ export const FAELLE = Object.freeze({
   viele: "60 × 60 m Rasen mit 80 Platten 2 × 2 m",
   teich: "20 × 20 m Rasen mit Pool und dunklem Teich",
   zweiPflaster: "20 × 20 m: helle Terrasse, daran ein Weg aus 15 % dunklerem Pflaster",
+  gezeichnetesBeet: "20 × 25 m Rasen im März mit Pflanzstreifen aus kahler Erde entlang zweier Grenzen (Bodendecker darin), Pflasterweg",
 });
 
 // -------------------------------------------------------------------------

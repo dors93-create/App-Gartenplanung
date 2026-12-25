@@ -17,6 +17,11 @@
 //   - das Ergebnis lässt sich so verschneiden, wie die App es tut
 //     (Flächenbilanz und Rest-Rasen aus bilanz.js, in Länge/Breite)
 //   - die Schwelle nach Otsu, die Jahreszeit, das Format, die Rechenzeit
+//   - (C12, Probegarten) die Option „bekannt“: Was die Nutzerin schon
+//     eingezeichnet hat, wird nicht noch einmal erkannt – im gezeichneten
+//     Beet keine „Terrasse“, der Rasen endet daran, der Weg bleibt, die
+//     Schwelle verschiebt sich nicht; ungenau gezeichnet, kleine Buchten
+//     und Löcher, ohne „bekannt“ genau wie vorher, Fehler, Rechenzeit
 // Die Abwandlungen (gegen Überanpassung): das Grundbild aller Fälle und für
 // testgarten, familie und winter drei Kombinationen, die zusammen jede
 // Saat (2–4), Helligkeit ± 15 %, Grün ± 20 %, Unschärfe 0,4 und 0,9 und
@@ -722,6 +727,164 @@ function kleineSzene(seite, stoffBei, { rand = 15 } = {}) {
     return Math.max(...alleFunde(x.erg).map((f) => L.anteilIn([f.ring], x.e.gebaeude.map((g) => [g]))));
   });
   pruefe("Ohne genauen Zuschnitt (familie, zwei Abwandlungen): kein Umriss liegt zu mehr als 0,5 % in einem Gebäude – „frei“ beim Vereinfachen", werte.every((v) => v <= 0.005), werte.map((v) => prozent(v)).join(" · "));
+}
+
+// -------------------------------------------------------------------------
+// 10. Was schon eingezeichnet ist – die Option „bekannt“ (C12, Probegarten)
+// -------------------------------------------------------------------------
+// Probegarten (Bauplan 8.10, allgemein): Im Winterbild sah ein
+// eingezeichneter Pflanzstreifen aus kahler Erde aus wie Pflaster – vier
+// „Terrassen“ und „Wege“ lagen fast ganz darin, und der größte Rasen reichte
+// 24 m² hinein. Nachgestellt im Fall „gezeichnetesBeet“: Rasen im März, ein
+// 1,5 m breiter Streifen aus kahler Erde entlang der Nord- und Ostgrenze,
+// darin Bodendecker, die an den Rasen stoßen; ein Pflasterweg im Rasen. Die
+// Nutzerin hat den Streifen als Beet eingezeichnet (L.BEET_GEZEICHNET).
+// Gemessen im Raster (je Bildpunkt seine Mitte, wie oben).
+{
+  // Das gezeichnete Beet – d: so viel weiter innen (+) oder in den Rasen
+  // hinein (−) hat die Nutzerin die innere Kante gezeichnet (m).
+  const beetLokal = (d = 0) => [[0, 23.5 + d], [18.5 + d, 23.5 + d], [18.5 + d, 0], [20, 0], [20, 25], [0, 25], [0, 23.5 + d]];
+  const beetUtm = (e, d = 0) => beetLokal(d).map((p) => e.szene.zuUtm(p));
+  const fundMaske = (x, funde) => L.maskeAusRingen(x.r, funde.map((f) => f.ring));
+  const m2In = (x, funde, maske) => { const m = fundMaske(x, funde); let n = 0; for (let k = 0; k < m.length; k++) if (m[k] && maske[k]) n++; return n * x.r.bildpunkt * x.r.bildpunkt; };
+  const wahrerWeg = (x) => L.maskeAusRingen(x.r, x.e.wahrheit.flaechen.filter((f) => f.name === "weg").map((f) => f.ring));
+  const besterWeg = (x) => Math.max(0, ...x.erg.befestigt.map((f) => L.iouMasken(L.maskeAusRingen(x.r, [f.ring]), wahrerWeg(x))));
+  const mitBeet = (ab, d = 0) => { const e = bild("gezeichnetesBeet", ab).e; const b = beetUtm(e, d); return rechne("gezeichnetesBeet", ab, { bekannt: { rasen: [b], befestigt: [b] } }); };
+  const auswertung = (x, d = 0) => {
+    const beet = L.maskeAusRingen(x.r, [beetUtm(x.e, d)]);
+    const befDarin = x.erg.befestigt.filter((f) => L.anteilMaske(L.maskeAusRingen(x.r, [f.ring]), beet) > 0.2);
+    return { rasen: m2In(x, x.erg.rasen, beet), bef: m2In(x, x.erg.befestigt, beet), befDarin, weg: besterWeg(x) };
+  };
+  const ss = (z) => rund(z, 2).toLocaleString("de-DE");
+  pruefe("C12: das gezeichnete Beet des Falls ist der Streifen der Wahrheit (L.BEET_GEZEICHNET)", JSON.stringify(L.BEET_GEZEICHNET) === JSON.stringify(beetLokal(0)));
+
+  const ohneWerte = [], mitWerte = [], wegWerte = [], fehlerOhne = [], fehlerMit = [], fehlerWeg = [], fehlerSchwelle = [];
+  for (const ab of KOMBI) {
+    const ohne = rechne("gezeichnetesBeet", ab), mit = mitBeet(ab);
+    const a = auswertung(ohne), b = auswertung(mit);
+    ohneWerte.push(`${a.befDarin.map((f) => `${f.typ} ${rund(f.flaeche, 0)} m²`).join("+") || "–"} / Rasen ${ss(a.rasen)} m²`);
+    mitWerte.push(`${b.befDarin.length} / ${ss(b.bef)} / ${ss(b.rasen)} m²`);
+    wegWerte.push(`${rund(a.weg, 2)}/${rund(b.weg, 2)}`);
+    if (!(a.befDarin.length >= 1 && a.befDarin.some((f) => L.anteilMaske(L.maskeAusRingen(ohne.r, [f.ring]), L.maskeAusRingen(ohne.r, [beetUtm(ohne.e)])) >= 0.5) && a.rasen >= 4)) fehlerOhne.push(JSON.stringify(ab));
+    if (!(b.befDarin.length === 0 && b.bef <= 0.5 && b.rasen <= 0.5)) fehlerMit.push(`${JSON.stringify(ab)}: ${b.befDarin.length} Funde, ${ss(b.bef)} m² befestigt, ${ss(b.rasen)} m² Rasen`);
+    // Der Weg: in beiden Fällen gefunden, mit „bekannt“ genau derselbe Umriss.
+    const wegOhne = ohne.erg.befestigt.find((f) => f.typ === "weg" && L.iouMasken(L.maskeAusRingen(ohne.r, [f.ring]), wahrerWeg(ohne)) >= 0.7);
+    const wegMit = mit.erg.befestigt.find((f) => f.typ === "weg" && L.iouMasken(L.maskeAusRingen(mit.r, [f.ring]), wahrerWeg(mit)) >= 0.7);
+    if (!(wegOhne && wegMit && JSON.stringify(wegOhne.ring) === JSON.stringify(wegMit.ring))) fehlerWeg.push(JSON.stringify(ab));
+    // Die Schwelle verschiebt sich nicht; der Rasen außerhalb des Beets bleibt.
+    const beet = L.maskeAusRingen(ohne.r, [beetUtm(ohne.e)]);
+    const aussen = (x) => { const m = fundMaske(x, x.erg.rasen); for (let k = 0; k < m.length; k++) if (beet[k]) m[k] = 0; return m; };
+    const iouAussen = L.iouMasken(aussen(ohne), aussen(mit));
+    if (!(JSON.stringify(ohne.erg.schwelle) === JSON.stringify(mit.erg.schwelle) && JSON.stringify(ohne.erg.hinweise) === JSON.stringify(mit.erg.hinweise) && iouAussen >= 0.98)) fehlerSchwelle.push(`${JSON.stringify(ab)}: IoU außen ${rund(iouAussen, 3)}`);
+  }
+  pruefe("C12 ohne „bekannt“ (so war es im Probegarten): ein befestigter Fund liegt zum größten Teil im Streifen, und der Rasen reicht mindestens 4 m² hinein – in allen 4 Abwandlungen", fehlerOhne.length === 0, (fehlerOhne.length ? "verfehlt: " + fehlerOhne.join("; ") + " · " : "") + ohneWerte.join(" · "));
+  pruefe("C12 mit „bekannt“ (das gezeichnete Beet für Rasen und Befestigtes): kein befestigter Fund liegt zu mehr als 20 % im Beet, zusammen höchstens 0,5 m² darin, der Rasen höchstens 0,5 m² – in allen 4 Abwandlungen (Funde / befestigt / Rasen im Beet)", fehlerMit.length === 0, (fehlerMit.length ? "verfehlt: " + fehlerMit.join("; ") + " · " : "") + mitWerte.join(" · "));
+  pruefe("C12: der echte Weg wird in beiden Fällen gefunden (IoU ≥ 0,7) – mit „bekannt“ genau derselbe Umriss (IoU ohne/mit)", fehlerWeg.length === 0, (fehlerWeg.length ? "verfehlt: " + fehlerWeg.join("; ") + " · " : "") + wegWerte.join(" · "));
+  pruefe("C12: „bekannt“ verschiebt die Schwelle nicht (Wert, Trennschärfe, Grün-Anteil, Gruppen und Hinweise gleich), und der Rasen außerhalb des Beets bleibt (IoU ≥ 0,98)", fehlerSchwelle.length === 0, fehlerSchwelle.join("; "));
+
+  // Ungenau gezeichnet: 0,3 m zu schmal – der Rest des Streifens (0,3 m) ist
+  // schmaler als jeder Weg und fällt weg; 0,3 m in den Rasen hinein – der
+  // Rasen endet an der gezeichneten Kante.
+  const ungenau = [];
+  for (const ab of KOMBI) {
+    for (const d of [0.3, -0.3]) {
+      const x = mitBeet(ab, d);
+      const wahr = auswertung(x, 0), gez = auswertung(x, d);
+      if (!(wahr.befDarin.length === 0 && gez.rasen <= 0.5 && gez.bef <= 0.5 && x.erg.befestigt.some((f) => f.typ === "weg"))) ungenau.push(`${JSON.stringify(ab)} d ${d}: ${wahr.befDarin.length} Funde im Streifen, Rasen im gezeichneten ${ss(gez.rasen)} m²`);
+    }
+  }
+  pruefe("C12: ungenau gezeichnet (0,3 m zu schmal oder 0,3 m zu breit): kein Reststreifen als befestigter Fund im Streifen, der Rasen endet an der gezeichneten Kante – in allen 4 Abwandlungen", ungenau.length === 0, ungenau.join("; "));
+  {
+    const rest = KOMBI.map((ab) => auswertung(mitBeet(ab, 0.6), 0).befDarin.filter((f) => FAMILIE[f.typ] === "befestigt"));
+    const n = rest.reduce((s, l) => s + l.length, 0);
+    if (n) hinweisOffen(`C12: ein 0,6 m zu schmal gezeichnetes Beet (von 1,5 m) lässt einen Streifen von 0,6 m Breite übrig – so breit wie der schmalste Weg: in ${rest.filter((l) => l.length).length} von 4 Abwandlungen ${n} „Weg“-Funde (${rest.flat().map((f) => `${ss(f.flaeche)} m²`).join(", ")}) im Streifen. Ohne „bekannt“ entfiele der ganze Streifen als „schon im Plan“ (Beet deckt Befestigtes ab) – einzeln zu prüfen (F2), Bauplan 8.10.`);
+  }
+
+  // Kleine gezeichnete Beete am Rand des Rasens (Buchten) und mitten darin:
+  // Das Vereinfachen kürzte eine Bucht sonst ab – bis 3 % der Fläche sind
+  // erlaubt, und eine Bucht von 1 m² ist im Rasen von 300 m² weniger als 1 %
+  // (gemessen ohne die Regel: die drei Buchten zu 90 bis 100 % unter dem
+  // Rasen). Darum zählen die bekannten Flächen beim Vereinfachen wie Gebäude
+  // (verbotenMitBekannt). Mitten im Rasen sind sie Löcher; ein Loch bis 2 m²
+  // füllte das Füllen wieder auf, käme „bekannt“ vor dem Füllen.
+  {
+    const fehler = [], werte = [];
+    for (const ab of KOMBI) {
+      const e = bild("gezeichnetesBeet", ab).e;
+      const q = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map((p) => e.szene.zuUtm(p));
+      const buchten = [q(0, 10, 1.2, 11), q(9, 0, 10.2, 1), q(0, 19, 1, 20.5), q(11, 12, 12.5, 13)];
+      const x = rechne("gezeichnetesBeet", ab, { bekannt: { rasen: [beetUtm(e), ...buchten], befestigt: [beetUtm(e), ...buchten] } });
+      const rasenM = fundMaske(x, x.erg.rasen);
+      const anteile = buchten.map((b) => L.anteilMaske(L.maskeAusRingen(x.r, [b]), rasenM));
+      werte.push(anteile.map((a) => `${rund(100 * a, 0)} %`).join("/"));
+      if (!anteile.every((a) => a <= 0.15)) fehler.push(JSON.stringify(ab));
+    }
+    pruefe("C12: kleine gezeichnete Beete am Rand des Rasens (drei Buchten, 1 bis 1,5 m²) und eines mitten darin bleiben frei – höchstens 15 % unter dem Rasen (die Randbildpunkte), in allen 4 Abwandlungen", fehler.length === 0, (fehler.length ? "verfehlt: " + fehler.join("; ") + " · " : "") + werte.join(" · "));
+  }
+
+  // Ohne „bekannt“ – nicht angegeben, null, {} oder leere Listen –
+  // Bildpunkt für Bildpunkt dasselbe (die Rechenzeit ausgenommen).
+  const alsText = (erg) => JSON.stringify({ rasen: erg.rasen, befestigt: erg.befestigt, pools: erg.pools, schwelle: erg.schwelle, hinweise: erg.hinweise });
+  const leerFaelle = ["testgarten", "familie", "winter", "kachelgrenze", "gezeichnetesBeet"];
+  const leerAnders = [];
+  for (const fall of leerFaelle) {
+    const { e, r } = bild(fall);
+    const opt = { jahreszeit: F.jahreszeitVon(e.flug.datum), flug: e.flug, grundstueck: e.grundstueck, gebaeude: e.gebaeude };
+    const grund = alsText(F.erkenneFlaechen(r, opt));
+    for (const bekannt of [null, undefined, {}, { rasen: [], befestigt: [], pool: [] }, { rasen: null }]) {
+      if (alsText(F.erkenneFlaechen(r, { ...opt, bekannt })) !== grund) leerAnders.push(`${fall} ${JSON.stringify(bekannt)}`);
+    }
+  }
+  pruefe(`C12: ohne bekannte Flächen (nicht angegeben, null, {}, leere Listen) genau dasselbe Ergebnis – in ${leerFaelle.length} Fällen`, leerAnders.length === 0, leerAnders.join("; "));
+
+  // Falsch angegeben: ein Fehler im Programm – sofort, auch ohne Höhen.
+  const { e: ge, r: gr } = bild("gezeichnetesBeet");
+  const wirft = (bekannt, raster = gr) => { try { F.erkenneFlaechen(raster, { jahreszeit: "winter", grundstueck: ge.grundstueck, bekannt }); return false; } catch { return true; } };
+  const ring = beetUtm(ge);
+  pruefe("C12: „bekannt“ falsch angegeben ist ein Fehler im Programm – eine Liste statt je Familie, eine unbekannte Familie, keine Liste, ein unbrauchbarer Eintrag; auch ohne Höhenmodell",
+    wirft([ring]) && wirft({ beet: [ring] }) && wirft({ rasen: ring[0] }) && wirft({ rasen: [42] }) && wirft("rasen") && wirft([ring], { ...gr, mitHoehen: false }) && !wirft({ rasen: [ring] }));
+
+  // Rechenzeit: 50 bekannte Flächen. Rein der Mehraufwand: 50 Flächen knapp
+  // außerhalb des Grundstücks (im Rand des Ausschnitts) laufen durch alle
+  // Schritte (Masken, Herausnehmen, verboten/frei je Familie), ändern am
+  // Ergebnis aber nichts. Gemessen 9-mal je ein Lauf mit „bekannt“ zwischen
+  // zwei Läufen ohne (Differenz zum Mittel der beiden); es zählt der Median
+  // der Differenzen – so mittelt sich die Last anderer Abläufe auf der
+  // Maschine heraus (ein Lauf dauert rund 80 ms und schwankt um ± 5 ms; die
+  // Schritte selbst kosten gemessen etwa 3 ms).
+  {
+    const x = rechne("testgarten");
+    const rand = Array.from({ length: 50 }, (_, i) => { const x0 = 0.4 + i * 0.78, y0 = -1.6; return [[x0, y0], [x0 + 0.5, y0], [x0 + 0.5, y0 + 0.5], [x0, y0 + 0.5], [x0, y0]].map((p) => x.e.szene.zuUtm(p)); });
+    const bekannt = { rasen: rand, befestigt: rand, pool: rand };
+    const opt = { jahreszeit: "sommer", flug: x.e.flug, grundstueck: x.e.grundstueck, gebaeude: x.e.gebaeude };
+    const gleichesErgebnis = alsText(F.erkenneFlaechen(x.r, opt)) === alsText(F.erkenneFlaechen(x.r, { ...opt, bekannt }));
+    const lauf = (o) => { const t = performance.now(); F.erkenneFlaechen(x.r, o); return performance.now() - t; };
+    const ohne = [], mit = [], differenzen = [];
+    for (let i = 0; i < 9; i++) {
+      const a = lauf(opt), b = lauf({ ...opt, bekannt }), c = lauf(opt);
+      ohne.push(a, c); mit.push(b); differenzen.push(b - (a + c) / 2);
+    }
+    const mehr = median(differenzen);
+    // Dazu, wie es im Plan aussieht: 50 gezeichnete Platten im Fall „viele“
+    // (dort ist ohnehin kein Rasen) – und 50 neue Beete im Rasen (je ein
+    // neues Loch: Der Rasen kommt dann in mehr Stücken, das kostet so viel
+    // wie 50 Beete, die im Luftbild zu sehen sind).
+    const v = rechne("viele");
+    const platten = v.e.wahrheit.flaechen.filter((f) => f.name.startsWith("platte")).slice(0, 50).map((f) => f.ring);
+    const vOpt = { jahreszeit: "sommer", flug: v.e.flug, grundstueck: v.e.grundstueck, gebaeude: v.e.gebaeude };
+    const beete = Array.from({ length: 50 }, (_, i) => { const x0 = 15 + (i % 10) * 2.2, y0 = 18 + Math.floor(i / 10) * 1.9; return [[x0, y0], [x0 + 1, y0], [x0 + 1, y0 + 1], [x0, y0 + 1], [x0, y0]].map((p) => x.e.szene.zuUtm(p)); });
+    const z = (raster, o) => { const l = []; for (let i = 0; i < 3; i++) { const t = performance.now(); F.erkenneFlaechen(raster, o); l.push(performance.now() - t); } return Math.min(...l); };
+    const vOhne = z(v.r, vOpt), vMit = z(v.r, { ...vOpt, bekannt: { rasen: platten } });
+    const bOhne = z(x.r, opt), bMit = z(x.r, { ...opt, bekannt: { rasen: beete, befestigt: beete } });
+    // Die 50 Beete (je 1 m² – ein Loch, das bis 2 m² sonst gefüllt würde)
+    // liegen danach frei: „bekannt“ wirkt erst NACH dem Füllen der Löcher.
+    const mitBeeten = F.erkenneFlaechen(x.r, { ...opt, bekannt: { rasen: beete, befestigt: beete } });
+    const rasenB = L.maskeAusRingen(x.r, mitBeeten.rasen.map((f) => f.ring));
+    const unterRasen = L.anteilMaske(L.maskeAusRingen(x.r, beete), rasenB);
+    pruefe("C12: 50 gezeichnete Beete von je 1 m² mitten im Rasen des Test-Gartens bleiben frei (höchstens 15 % unter dem Rasen, die Randbildpunkte) – „bekannt“ wirkt erst nach dem Füllen der Löcher (bis 2 m² würde gefüllt)", unterRasen <= 0.15, `${rund(100 * unterRasen, 1)} % unter dem Rasen, ${mitBeeten.rasen.length} Rasen-Teile`);
+    pruefe(`C12 Rechenzeit: 50 bekannte Flächen kosten in erkenneFlaechen höchstens 10 ms mehr (Test-Garten, ${(x.r.breite * x.r.hoehe).toLocaleString("de-DE")} Bildpunkte, 50 Flächen in allen drei Familien, das Ergebnis gleich)`, gleichesErgebnis && mehr <= 10,
+      `Mehraufwand ${ss(mehr)} ms (Median der Differenzen; Läufe im Median ${ss(median(ohne))} → ${ss(median(mit))} ms) · zum Vergleich: 50 gezeichnete Platten im Fall „viele“ ${ss(vOhne)} → ${ss(vMit)} ms, 50 neue Beete im Rasen des Test-Gartens ${ss(bOhne)} → ${ss(bMit)} ms (mehr Rasen-Stücke)`);
+  }
 }
 
 // kleine Hilfen für die Geometrie der Prüfungen

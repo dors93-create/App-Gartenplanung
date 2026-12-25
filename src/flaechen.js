@@ -28,6 +28,8 @@
 //   5. Kronen über dem Rasen: Darunter geht der Rasen weiter.
 //   6. Glätten (Mehrheit in 3 × 3 Bildpunkten).
 //   7. Formen und Löcher (füllen oder teilen).
+//  7b. Was die Nutzerin schon eingezeichnet hat (Option „bekannt“, C12):
+//      Diese Bildpunkte gehören zu keinem Fund der Familie.
 //   8. Befestigtes zerlegen (Terrasse mit angesetztem Weg) und Typ.
 //   9. Umriss: höchstens 24 Ecken, nichts in Gebäude, in UTM, zugeschnitten.
 //  10. Sicherheit (nur zum Ordnen der Vorschläge).
@@ -54,6 +56,7 @@ import {
   STANDARD as UMRISS_STANDARD,
   flaechenFormen,
   freiAusMaske,
+  fuelleRing,
   fuelleRinge,
   hoechstensEcken,
   innenpunkt,
@@ -1001,6 +1004,132 @@ function fuelleLoecher(maske, W, H, bp, fuellen) {
 }
 
 // -------------------------------------------------------------------------
+// 7b. Was die Nutzerin schon eingezeichnet hat (Option „bekannt“, NEU C12)
+// -------------------------------------------------------------------------
+// Grund (Probegarten, allgemein beschrieben – Bauplan 8.10): ein Winterbild
+// (März) eines Gartens, in dem die Nutzerin schon Haus, Garage, Terrasse und
+// Beete eingezeichnet hatte – eines davon ein Pflanzstreifen entlang zweier
+// Grenzen, im Winter kahle Erde. Kahle Beet-Erde sieht im Winter aus wie
+// Pflaster („nicht grün und flach“): Vier „Terrassen“ und „Wege“ lagen zu 89
+// bis 98 % im gezeichneten Beet, und der größte Rasen-Vorschlag (82 m²)
+// reichte mit 24 m² hinein – mit falscher Form und zu großer Zahl auf dem
+// Etikett. Ohne Plan lässt sich das im Bild nicht vermeiden, mit Plan schon:
+// Was die Nutzerin schon eingezeichnet hat, wird nicht noch einmal erkannt.
+//
+// bekannt = { rasen: [Fläche], befestigt: [Fläche], pool: [Fläche] } – je
+// Familie die Flächen, deren Bildpunkte zu KEINEM Fund dieser Familie
+// gehören (jede Liste darf fehlen; eine Fläche ist ein Ring in UTM oder
+// alles, was utmRingeAus nimmt – auch eine Fläche des Plans in Länge und
+// Breite). Welche Flächen das je Familie sind, rechnet der Einbau mit
+// bekanntAusPlan (flaechenvorschlaege.js – dort steht auch der Grund je
+// Familie). Standard: leer – dann kommt Bildpunkt für Bildpunkt dasselbe
+// heraus wie vorher.
+//
+// Was „bekannt“ ändert – und was nicht:
+//   - Die Schwelle (Otsu, Trennschärfe, Dunkelwerte, „kaum Grün“) rechnet
+//     wie vorher über den ganzen Ausschnitt: Eine gezeichnete Fläche
+//     verschiebt sie nicht. Ebenso die Klassen, die Kronen, das Glätten und
+//     das Füllen der Löcher.
+//   - ERST DANACH fallen die bekannten Bildpunkte aus der Maske ihrer
+//     Familie (sonst füllte das Füllen ein kleines gezeichnetes Beet im
+//     Rasen gleich wieder auf). Befestigtes wird erst danach in Terrassen
+//     und Wege zerlegt – so bekommt das, was übrig bleibt, seinen Typ nach
+//     seiner eigenen Form.
+//   - Die Mindestgrößen gelten weiter: Was übrig bleibt und kleiner ist,
+//     fällt weg oder kommt zum Nachbarteil (wie jeder Splitter).
+//   - Beim Vereinfachen zählen die bekannten Flächen wie Gebäude (nur ihre
+//     inneren Bildpunkte, siehe verbotenMitBekannt): Eine Abkürzung quer
+//     über eine Bucht schließt so kein gezeichnetes Beet ein. Der genaue
+//     Zuschnitt (Grundstück ohne Gebäude) bleibt, wie er ist – ein Umriss
+//     endet darum auf einen halben Bildpunkt genau an der gezeichneten
+//     Kante (wie an einer gefundenen).
+const BEKANNT_FAMILIEN = Object.freeze(["rasen", "befestigt", "pool"]);
+
+// pruefeBekannt(bekannt) → { rasen: [Ring UTM], befestigt: […], pool: […] }
+// Liest die Option „bekannt“: null oder undefined heißt leer. Etwas anderes
+// als je Familie eine Liste (etwa eine einzelne Liste von Ringen für alle –
+// dann gälte ein gezeichneter Weg auch für die Wege selbst) ist ein Fehler
+// im Programm: sofort und deutlich, statt still falsch zu rechnen.
+function pruefeBekannt(bekannt) {
+  const aus = { rasen: [], befestigt: [], pool: [] };
+  if (bekannt === null || bekannt === undefined) return aus;
+  if (typeof bekannt !== "object" || Array.isArray(bekannt)) {
+    throw new Error("flaechen.js: „bekannt“ ist je Familie eine Liste von Flächen – { rasen: […], befestigt: […], pool: […] } (bekanntAusPlan in flaechenvorschlaege.js rechnet sie aus dem Plan).");
+  }
+  for (const [familie, flaechen] of Object.entries(bekannt)) {
+    if (!BEKANNT_FAMILIEN.includes(familie)) throw new Error(`flaechen.js: „bekannt“ kennt die Familie „${familie}“ nicht (erlaubt: ${BEKANNT_FAMILIEN.join(", ")}).`);
+    if (flaechen === null || flaechen === undefined) continue;
+    if (!Array.isArray(flaechen)) throw new Error(`flaechen.js: „bekannt.${familie}“ ist keine Liste von Flächen.`);
+    aus[familie] = ringeAus(flaechen);
+  }
+  return aus;
+}
+
+// bekanntMasken(raster, ringe) → { rasen, befestigt, pool }: je Familie eine
+// Maske über dem Raster – 1, wo die Mitte eines Bildpunkts in einer der
+// Flächen liegt (wie Grundstück und Gebäude in analyseRaster) – oder null,
+// wenn dort nichts Bekanntes liegt (dann ändert sich für die Familie
+// nichts). Jede Fläche wird für sich gefüllt: Zwei gezeichnete Flächen, die
+// sich überlappen, zählen beide ganz.
+function bekanntMasken(R, ringe) {
+  const W = R.breite, H = R.hoehe;
+  const aus = { rasen: null, befestigt: null, pool: null };
+  for (const familie of BEKANNT_FAMILIEN) {
+    if (!ringe[familie].length) continue;
+    const maske = new Uint8Array(W * H);
+    for (const ring of ringe[familie]) fuelleRing(maske, W, H, ring.map(R.zuPixel));
+    if (maske.indexOf(1) >= 0) aus[familie] = maske;
+  }
+  return aus;
+}
+
+// nimmHeraus(maske, bekannt): die bekannten Bildpunkte aus der Maske einer
+// Familie nehmen (bekannt null: nichts zu tun).
+function nimmHeraus(maske, bekannt) {
+  if (!bekannt) return;
+  for (let k = 0; k < maske.length; k++) if (bekannt[k]) maske[k] = 0;
+}
+
+// verbotenMitBekannt(raster, verboten, bekannt) → die Maske des Verbotenen
+// für eine Familie: wie verbotenMaske, nur zählen die bekannten Flächen mit
+// wie Gebäude – verboten ist ein Bildpunkt, dessen 3 × 3 Nachbarn alle
+// außerhalb, in einem Gebäude oder bekannt sind (die Randbildpunkte nicht:
+// Durch sie geht die gezeichnete Kante schräg hindurch, sonst müsste jeder
+// Umriss ihrer Treppe folgen). Gerechnet wird nur um die bekannten Flächen
+// herum – anderswo bleibt es bei „verboten“.
+function verbotenMitBekannt(R, verboten, bekannt) {
+  const W = R.breite, H = R.hoehe;
+  const v = verboten.slice();
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let k = 0; k < bekannt.length; k++) {
+    if (!bekannt[k]) continue;
+    const x = k % W, y = (k - x) / W;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return v;
+  const draussen = (k) => !R.imGrund[k] || R.gebaeude[k] || bekannt[k];
+  for (let y = Math.max(0, y0 - 1); y <= Math.min(H - 1, y1 + 1); y++) {
+    for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x++) {
+      const k = y * W + x;
+      if (v[k] || !draussen(k)) continue;
+      let ganz = true;
+      for (let dy = -1; dy <= 1 && ganz; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          if (!draussen(yy * W + xx)) { ganz = false; break; }
+        }
+      }
+      if (ganz) v[k] = 1;
+    }
+  }
+  return v;
+}
+
+// -------------------------------------------------------------------------
 // 8. Befestigtes zerlegen
 // -------------------------------------------------------------------------
 // Eine Terrasse mit angesetztem Weg aus demselben Pflaster ist zunächst EINE
@@ -1382,6 +1511,12 @@ function sicherheitPool(fuellt, medGruen, mitIR) {
 //                Objekte mit „ring25832“): für den genauen Zuschnitt. Ohne
 //                sie wird nur im Raster zugeschnitten (auf einen halben
 //                Bildpunkt genau).
+//   bekannt      (NEU C12) { rasen, befestigt, pool }: je Familie die
+//                Flächen, die die Nutzerin schon eingezeichnet hat und deren
+//                Bildpunkte darum zu keinem Fund dieser Familie gehören
+//                (Abschnitt 7b; aus dem Plan: bekanntAusPlan in
+//                flaechenvorschlaege.js). Standard leer – dann genau wie
+//                vorher. Die Schwelle verschiebt sich dadurch nie.
 // →
 //   { rasen: [Fund], befestigt: [Fund], pools: [Fund],
 //     schwelle: { wert, trennschaerfe, gruenAnteil, quelle, fest, otsu,
@@ -1399,9 +1534,12 @@ function sicherheitPool(fuellt, medGruen, mitIR) {
 //   hinweise: "keine-hoehen" (dann nichts), "ohne-infrarot", "kaum-gruen"
 //             (dann keine Wege und Plätze), "schwelle-fest", "zu-gross"
 // -------------------------------------------------------------------------
-export function erkenneFlaechen(raster, { jahreszeit = "unbekannt", flug = null, einstellungen = {}, grundstueck = null, gebaeude = null, mitMasken = false } = {}) {
+export function erkenneFlaechen(raster, { jahreszeit = "unbekannt", flug = null, einstellungen = {}, grundstueck = null, gebaeude = null, mitMasken = false, bekannt = null } = {}) {
   const t0 = performance.now();
   const E = mitStandard(STANDARD, einstellungen);
+  // (C12) gleich am Anfang gelesen: Ein Fehler im Programm fällt so auch
+  // dann auf, wenn gar nicht gerechnet wird (zu groß, ohne Höhen).
+  const bekannteRinge = pruefeBekannt(bekannt);
   const R = raster;
   const N = R.breite * R.hoehe, bp = R.bildpunkt;
   const quelle = R.gruenQuelle === "ndvi" ? "ndvi" : "exg";
@@ -1475,7 +1613,7 @@ export function erkenneFlaechen(raster, { jahreszeit = "unbekannt", flug = null,
   // den Saum und die Rampe des Höhenmodells).
   const randBp = Math.ceil(RAND_AUSSCHNITT_M / bp);
   return weiterImAusschnitt(ausschnitt(R, kasten[0] - randBp, kasten[1] - randBp, kasten[2] + randBp, kasten[3] + randBp), {
-    E, jeZone, zone, R, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken,
+    E, jeZone, zone, R, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken, bekannteRinge,
   });
 }
 
@@ -1484,7 +1622,7 @@ export function erkenneFlaechen(raster, { jahreszeit = "unbekannt", flug = null,
 const RAND_AUSSCHNITT_M = 2;
 
 // Schritte 4 bis 11 im Ausschnitt Q (siehe erkenneFlaechen).
-function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken }) {
+function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken, bekannteRinge }) {
   const R = Q;
   const W = R.breite, H = R.hoehe, N = W * H, bp = R.bildpunkt, m2 = bp * bp;
   const [vx, vy] = R.versatz;
@@ -1509,6 +1647,16 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
   const verboten = verbotenMaske(R);
   const frei = freiAusMaske(verboten, W, H);
   const zuschnitt = zuschnittFuer(R, grundstueck, gebaeude);
+  // (C12) Was die Nutzerin schon eingezeichnet hat – je Familie eine Maske
+  // (oder null). Für die Umrisse einer Familie mit bekannten Flächen gilt
+  // ein eigenes „verboten“ und „frei“ (Abschnitt 7b); ohne bekannte Flächen
+  // dieselben wie vorher.
+  const bekanntM = bekanntMasken(R, bekannteRinge);
+  const fuerUmrisse = (familie) => {
+    if (!bekanntM[familie]) return { verboten, frei };
+    const v = verbotenMitBekannt(R, verboten, bekanntM[familie]);
+    return { verboten: v, frei: freiAusMaske(v, W, H) };
+  };
 
   // --- 7. Rasen: Löcher füllen ------------------------------------------
   const rasenM = new Uint8Array(N);
@@ -1541,10 +1689,19 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
   for (let k = 0; k < N; k++) if (klasse[k] === POOL) poolM[k] = 1;
   fuelleLoecher(poolM, W, H, bp, (s) => s.flaeche <= E.lochFuellenPool && s.anteil((k) => R.gebaeude[k]) === 0);
 
+  // --- 7b. Was schon eingezeichnet ist (C12) ----------------------------
+  // Erst NACH dem Füllen der Löcher (siehe Abschnitt 7b): Die Bildpunkte
+  // unter den bekannten Flächen gehören zu keinem Fund ihrer Familie. (Ohne
+  // bekannte Flächen ändert sich hier nichts.)
+  nimmHeraus(rasenM, bekanntM.rasen);
+  nimmHeraus(befM, bekanntM.befestigt);
+  nimmHeraus(poolM, bekanntM.pool);
+
   const funde = { rasen: [], befestigt: [], pools: [] };
 
   // --- Rasen: Formen → Umrisse ------------------------------------------
   {
+    const { verboten: verbotenR, frei: freiR } = fuerUmrisse("rasen");
     const { formen, nummern } = flaechenFormen(rasenM, W, H, { minBildpunkte: Math.ceil(E.rasenMin / m2) });
     const jeForm = formen.map(() => ({ gruen: [], schatten: 0, unterBaum: 0, schwelle: 0, zonen: new Map() }));
     for (let k = 0; k < N; k++) {
@@ -1576,7 +1733,7 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
       const merkmale = [];
       if (schattenAnteil > E.sicherheit.schattenAnteil) merkmale.push("schatten");
       if (st.unterBaum * m2 >= 1) merkmale.push("unter-baum");
-      const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.rasenMin / 4, verboten, teilMin: E.rasenMin });
+      const { ringe, geteilt } = umrisseFuer(form, R, { frei: freiR, zuschnitt, E, minFlaeche: E.rasenMin / 4, verboten: verbotenR, teilMin: E.rasenMin });
       for (const ring of ringe) funde.rasen.push(fund("rasen", ring, sicherheit, geteilt ? [...merkmale, "geteilt"] : merkmale));
     }
   }
@@ -1584,6 +1741,7 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
   // --- 8. Befestigt: zerlegen, Typ, Umrisse -----------------------------
   // (Bei „kaum Grün“ ist dort nichts befestigt – siehe klassen.)
   {
+    const { verboten: verbotenB, frei: freiB } = fuerUmrisse("befestigt");
     const { stueck, arten, kaesten, abstand: innen } = zerlegeBefestigt(befM, W, H, bp, E);
     // Abstände zur Grundstücksgrenze und zu Gebäuden (für Stellplatz und
     // „am Haus“) – nur, wenn es etwas Befestigtes gibt.
@@ -1648,7 +1806,7 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
         const med = median(gruen);
         const Tf = schwelleSumme / n;
         const sicherheit = sicherheitBefestigt(Number.isFinite(med) ? med : Tf - E.randAbstand, Tf, flach / n, kies, E);
-        const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.befestigtMin / 4, verboten, teilMin: E.befestigtMin });
+        const { ringe, geteilt } = umrisseFuer(form, R, { frei: freiB, zuschnitt, E, minFlaeche: E.befestigtMin / 4, verboten: verbotenB, teilMin: E.befestigtMin });
         for (const ring of ringe) funde.befestigt.push(fund(typ, ring, sicherheit, geteilt ? [...merkmale, "geteilt"] : merkmale));
       }
     }
@@ -1656,6 +1814,7 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
 
   // --- Pools -------------------------------------------------------------
   {
+    const { verboten: verbotenP, frei: freiP } = fuerUmrisse("pool");
     const { formen, nummern } = flaechenFormen(poolM, W, H, { minBildpunkte: Math.ceil(E.poolMin / m2) });
     const gruen = formen.map(() => []);
     for (let k = 0; k < N; k++) if (nummern[k] >= 0 && klasse[k] === POOL) gruen[nummern[k]].push(R.gruen[k]);
@@ -1663,7 +1822,7 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
     for (const i of folge) {
       if (funde.pools.length >= E.maxFunde) break;
       const form = formen[i];
-      const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.poolMin / 4, verboten, teilMin: E.poolMin });
+      const { ringe, geteilt } = umrisseFuer(form, R, { frei: freiP, zuschnitt, E, minFlaeche: E.poolMin / 4, verboten: verbotenP, teilMin: E.poolMin });
       for (const ring of ringe) {
         const rechteck = kleinstesRechteck(offen(ring));
         const fuellt = rechteck && rechteck.flaeche > 0 ? ringFlaeche(ring) / rechteck.flaeche : 0;
@@ -1678,7 +1837,8 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
   const erg = { ...funde, schwelle, hinweise, zeitMs: performance.now() - t0 };
   // Für Tests: die Masken, aus denen die Umrisse entstanden (nach dem Füllen
   // der Löcher), im Ausschnitt Q (mit zuPixel/zuUtm).
-  if (mitMasken) erg.masken = { raster: Q, rasen: rasenM, befestigt: befM, pool: poolM };
+  // (C12: dazu die Masken der bekannten Flächen je Familie, null ohne.)
+  if (mitMasken) erg.masken = { raster: Q, rasen: rasenM, befestigt: befM, pool: poolM, bekannt: bekanntM };
   return erg;
 }
 

@@ -2,7 +2,8 @@
 
 Stand 24.12.2026 · neu gefasst nach dem Datenverlust · **C11 (Abstimmung an
 echten Luftbildern) am 25.12.2026 – Ergebnis in Abschnitt 8, die Funde
-ihrer Prüfung behoben in 8.9** · Grundlage:
+ihrer Prüfung behoben in 8.9** · **C12 (Probegarten): zwei neue Regeln am
+25.12.2026 – 1.6 und 8.10** · Grundlage:
 `NOTIZEN-PLANUNG.md` (Abschnitt „Entscheidungen Schritt 4“), `CLAUDE.md` und der
 Code auf `claude/wip-schritt4` (2d71b6e: `vorschlaege.js`, `gaerten.js` mit
 Format 5, `hoehen.js`, `luftbild.js`, `luftbildzeile.js`, `editor.js`).
@@ -217,6 +218,27 @@ Geändert (je mit Grund im Kommentar „C11“ und mit Prüfung in
   Satz, Wege nie schmaler als 0,6 m, bei kaum Grün ohne Rasen-Vorschlag
   „… mit dem Zauberstab oder selbst einzeichnen“.
 
+### 1.6 Nach C12 – Probegarten der Nutzerin (25.12.2026 – Einzelheiten in 8.10)
+
+Am Probegarten (ein Winterbild, in dem die Nutzerin schon Haus, Garage,
+Terrasse und Beete eingezeichnet hatte) zeigten sich zwei Fehler, die sich
+ohne Plan nicht vermeiden lassen, mit Plan aber schon. Zwei allgemeine
+Regeln (je mit Prüfung, die am Stand davor scheitert):
+
+- **B1 – Ein gezeichnetes Beet deckt Befestigtes ab** (`flaechenvorschlaege.js`,
+  `decktAb`): Für Terrasse, Weg und Stellplatz zählt bei „schon im Plan“
+  (`ordne` und `entfallenDurch`) ein gezeichnetes Beet mit – zusätzlich zu
+  den Flächen mit Rang ≥ 2. Grund: Kahle Beet-Erde sieht im Winter und
+  Frühjahr aus wie Pflaster. Ein Pool im Beet bleibt ein Vorschlag, ein
+  Rasen bleibt bei der bisherigen Regel.
+- **B2 – Was schon eingezeichnet ist, wird nicht noch einmal erkannt**
+  (`flaechen.js`, neue Option `bekannt`; `flaechenvorschlaege.js`, neu
+  `bekanntAusPlan`): Bildpunkte unter den bekannten Flächen gehören zu
+  keinem Fund ihrer Familie – so endet ein Rasen am gezeichneten Beet, und
+  im Beet entsteht keine „Terrasse“. Welche Flächen je Familie: 2.5. Die
+  Schwelle verschiebt sich dadurch nicht; ohne `bekannt` ist alles
+  Zeichen für Zeichen wie vorher (92 Rechnungen verglichen, 8.10).
+
 ---
 
 ## 2 Bausteine und Schnittstellen
@@ -416,7 +438,7 @@ Rechenzeit: `flaechenFormen` linear in der Zahl der Bildpunkte;
 
 ### 2.3 `src/flaechen.js` (C2) – Rasen, befestigte Flächen, Pool
 
-`erkenneFlaechen(raster, { jahreszeit = "unbekannt", einstellungen })` →
+`erkenneFlaechen(raster, { jahreszeit = "unbekannt", einstellungen, flug, grundstueck, gebaeude, bekannt })` →
 
 ```
 { rasen: [Fund], befestigt: [Fund], pools: [Fund],
@@ -429,6 +451,13 @@ Fund = { typ: "rasen" | "terrasse" | "weg" | "stellplatz" | "pool",
 ```
 `jahreszeit`: `"sommer"` (Mai–September, `istSommer` aus `luftbild.js`),
 `"winter"` (sonst) oder `"unbekannt"` (kein Flugdatum – zählt wie Winter).
+`bekannt` (NEU C12, Standard leer): `{ rasen: [Ring], befestigt: [Ring],
+pool: [Ring] }` – je Familie die Flächen, die die Nutzerin schon
+eingezeichnet hat (Ringe in UTM oder alles, was `utmRingeAus` nimmt; jede
+Liste darf fehlen). Der Einbau übergibt `FV.bekanntAusPlan(objekte)` (2.5).
+Etwas anderes als je Familie eine Liste (eine einzelne Liste für alle, eine
+unbekannte Familie, ein unbrauchbarer Eintrag) ist ein Fehler im Programm –
+sofort, auch wenn gar nicht gerechnet wird.
 
 **Ablauf**
 
@@ -488,6 +517,24 @@ Fund = { typ: "rasen" | "terrasse" | "weg" | "stellplatz" | "pool",
      (Auto, Zelt im nDOM – die Farbe ist Pflaster). Sonst teilen.
    - Ebenso beim Rasen: ein Loch, das nur wegen der Höhe „unklar“ ist, bis
      15 m² und grün im Luftbild (Zelt, Trampolin im nDOM) – füllen.
+7b. **Was schon eingezeichnet ist (`bekannt`, NEU C12 – 8.10):** ERST nach
+   dem Füllen der Löcher fallen die Bildpunkte unter den bekannten Flächen
+   (Mitte im Ring, wie Grundstück und Gebäude in `analyseRaster`) aus der
+   Maske ihrer Familie – sonst füllte das Füllen ein kleines gezeichnetes
+   Beet im Rasen gleich wieder auf (bis 2 m²). Befestigtes wird erst danach
+   zerlegt: Was übrig bleibt, bekommt seinen Typ nach seiner eigenen Form.
+   Die Mindestgrößen gelten weiter (Splitter fallen weg oder kommen zum
+   Nachbarteil). Beim Vereinfachen (Schritt 9) zählen die bekannten Flächen
+   wie Gebäude – verboten sind ihre inneren Bildpunkte (3 × 3 ganz außen, im
+   Gebäude oder bekannt; `verbotenMitBekannt`): Eine Abkürzung quer über eine
+   Bucht schlösse sonst ein kleines gezeichnetes Beet am Rand des Rasens ein
+   (gemessen: drei Buchten von 1 bis 1,5 m² zu 90 bis 100 % unter dem
+   Rasen). Der genaue Zuschnitt bleibt Grundstück ohne Gebäude – ein Umriss
+   endet auf einen halben Bildpunkt genau an der gezeichneten Kante.
+   **Unverändert** bleiben die Schwelle (Otsu, Trennschärfe, Dunkelwerte,
+   Grün-Anteil, „kaum Grün“), die Klassen, die Kronen, das Glätten und das
+   Füllen: Eine gezeichnete Fläche verschiebt sie nie. Ohne bekannte Flächen
+   (nicht angegeben, `null`, `{}`, leere Listen) ändert sich nichts.
 8. **Befestigtes zerlegen, dann Typ:** Eine Terrasse mit angesetztem Weg aus
    demselben Pflaster ist zunächst **eine** Form. Darum zuerst „öffnen“ (im
    Abstandsbild: Kern = alles, was mehr als `wegMaxBreite / 2` vom Rand
@@ -499,9 +546,10 @@ Fund = { typ: "rasen" | "terrasse" | "weg" | "stellplatz" | "pool",
    Stellplatz – ≥ 10 m², Breite ≥ 2,3 m, mindestens 2 m des Rands höchstens
    1 m von der Grundstücksgrenze (Merkmal `"an-grenze"`);
    sonst Terrasse (Merkmal `"am-haus"`, wenn bis 1,5 m an einem Haus).
-9. **Umriss:** `hoechstensEcken` mit `frei` = kein Gebäude-Bildpunkt; in UTM
-   umrechnen; mit dem Grundstück schneiden (`polygon-clipping`, Festlegung I);
-   danach ggf. erneut ≤ 24 Ecken. Teile tragen `"geteilt"`.
+9. **Umriss:** `hoechstensEcken` mit `frei` = kein Gebäude-Bildpunkt (seit
+   C12 je Familie dazu die inneren Bildpunkte ihrer bekannten Flächen, 7b);
+   in UTM umrechnen; mit dem Grundstück schneiden (`polygon-clipping`,
+   Festlegung I); danach ggf. erneut ≤ 24 Ecken. Teile tragen `"geteilt"`.
 10. **Sicherheit** (zum Ordnen, keine Trefferquote; einfach, steigend, im Code
     erklärt):
     - Rasen: 0,45 + 0,4 · Abstand des Median-Grünmaßes über der Schwelle
@@ -632,7 +680,7 @@ Im Garten (C7) unter
 | `sicherAbRasen` | 0,6 | wie `SICHER_AB` in Teil A |
 | `offenMax` | 60 | Entscheidung: höchstens 60 je Garten |
 | `ladungMax` | 10 (= `LADUNG_MAX`) | wie Teil A |
-| `bedecktMax` | 0,5 | ein Kandidat entfällt, wenn mehr als die Hälfte schon im Plan liegt |
+| `bedecktMax` | 0,5 | ein Kandidat entfällt, wenn mehr als die Hälfte schon im Plan liegt (unter Flächen gleichen oder höheren Rangs – bei Befestigtem seit C12 auch unter einem Beet) |
 
 **Merkmale** (`MERKMALE_B`; in C7 an `VORSCHLAG_MERKMALE` in `gaerten.js`
 anhängen): `"winterbild"`, `"ohne-infrarot"`, `"gemischt"`, `"schatten"`,
@@ -659,6 +707,16 @@ Merkmal (Festlegung F).
     > `bedecktMax` → entfällt. Der Rest-Rasen zählt nicht (er passt sich an). Gibt es einen
     Rest-Rasen, entfallen alle **Rasen**-Kandidaten. So bleibt ein Pool in
     einer gezeichneten Terrasse (Rang 3 > 2) ein Vorschlag (1.2/11).
+    **NEU C12 (B1, `decktAb`):** Für **Terrasse, Weg und Stellplatz**
+    (Familie „befestigt“) zählt dazu ein gezeichnetes **Beet**, obwohl es im
+    Plan darunter liegt (Rang 1 < 2): Kahle Beet-Erde sieht im Winter und
+    Frühjahr aus wie Pflaster – hat die Nutzerin dort ein Beet gezeichnet,
+    ist der Vorschlag fast sicher das Beet (Probegarten: vier „Terrassen“
+    und „Wege“ zu 89–98 % darin, 8.10). Beet und Befestigtes zählen
+    zusammen (je 30 % → entfällt). Ein **Pool** im Beet bleibt ein Vorschlag
+    (hellblau ohne Infrarot ist keine Erde), ein **Rasen** bleibt bei der
+    bisherigen Regel (das Beet zählt dort ohnehin; ein Rasen zu 30 % im Beet
+    bleibt – seinen Rand richtet `bekannt`).
   - **Schon beantwortet:** ein Eintrag derselben **Familie** (Rasen · Terrasse,
     Weg, Stellplatz · Pool), dessen `ort` **in** der Kandidaten-Fläche liegt,
     ohne neueres Flugdatum → entfällt. (Abstand 1,5 m wie in Teil A taugt für
@@ -676,8 +734,30 @@ Merkmal (Festlegung F).
 - `erledige(zustand, id, antwort)` – Eintrag `{ typ, ort: v.ort | innenpunkt, antwort, stand }`;
   `stand` **nur** aus `v.objekt.herkunft.stand` – kein Ersatz.
 - `entfallenDurch(offen, vonHand)` – von Hand Gezeichnetes oder Geändertes
-  (dazu zählen Zauberstab-Objekte): Regel wie „schon im Plan“; „Restfläche
-  als Rasen“ lässt alle offenen Rasen-Vorschläge entfallen, befestigte bleiben.
+  (dazu zählen Zauberstab-Objekte): Regel wie „schon im Plan“ (seit C12
+  also auch: ein von Hand gezeichnetes Beet über einem Weg-, Terrassen- oder
+  Stellplatz-Vorschlag lässt ihn entfallen); „Restfläche als Rasen“ lässt
+  alle offenen Rasen-Vorschläge entfallen, befestigte bleiben.
+- **`bekanntAusPlan(objekte)` (NEU C12, B2)** → `{ rasen: [Ring], befestigt:
+  [Ring], pool: [Ring] }` (Ringe in UTM, geschlossen; eine „über Kreuz“
+  gezeichnete Fläche mit jeder Schleife, `teilstuecke` wie die
+  Flächenbilanz) – die Option `bekannt` für `erkenneFlaechen` (2.3/7b).
+  `objekte`: die Objekte des Plans (Länge/Breite). Welche je Familie – die
+  Regel: was im Plan **über** der Familie liegt (höherer Rang) und unter dem
+  sie nicht durchgeht, für Befestigtes dazu das Beet:
+
+  | Familie | bekannt | Grund |
+  |---|---|---|
+  | Rasen (Rang 0) | Beet, Terrasse, Weg, Stellplatz, Pool, alle Gebäude (Rang 1–4) | der Rasen geht unter keinem davon durch – er kommt in Stücken um sie herum (F6) |
+  | befestigt (Rang 2) | Beet und alle Gebäude (Rang 4) | Beet: kahle Erde sieht aus wie Pflaster (wie B1); **nicht der Pool** (Rang 3): Die Terrasse geht unter dem Pool durch (1.2/11, `flaechen.js` füllt ein Pool-Loch) – als „bekannt“ schnitte er ein Loch, und die Terrasse käme in Stücken (gemessen im Fall `familie`: 40,7 m² → Stücke von 15,9 m² und ein „Weg“ von 15,4 m²); ein Fund, der zum größten Teil im gezeichneten Pool liegt, entfällt ohnehin („schon im Plan“) |
+  | Pool (Rang 3) | alle Gebäude (Rang 4) | ein Pool im Beet bleibt ein Vorschlag |
+
+  **Nie:** Flächen derselben Familie (an einem grob gezeichneten Weg oder
+  Rasen blieben schmale Reststreifen als **neue** Vorschläge – „schon im
+  Plan“ deckt das besser ab); ein gezeichneter Rasen für Befestigtes und
+  Pool (er liegt darunter); Bäume (Kreise – unter der Krone geht der Rasen
+  weiter); der Rest-Rasen (passt sich an, zählt nie als eingezeichnet);
+  Linien und unbekannte Typen.
 - `antwortZahlen` – wie Teil A.
 - `vorpruefeTipp(raster, tipp, typ)` → `{ geht: true, hinweis: null | "hoch" }`
   oder `{ geht: false, grund }` (dieselben Gründe wie in 2.4).
@@ -822,6 +902,27 @@ Zählung `anfragen`, `zahl(art)`, `liste`, `fehler`).
 | `vorschlaege.js` | unverändert – die Texte für Teil B (auch der neue Tooltip zu „Automatisch ergänzen“) kommen aus `FV` |
 | Tests | `speicher.test.mjs` (neues Feld, Merkmale, Format); neu `tests/rasenwege.test.cjs` (in `browser.cjs` eintragen) |
 
+**Schnittstelle für den Einbau (NEU C12 – B1 und B2, 1.6):**
+
+- Teil B rechnen (C8): erst `const bekannt = FV.bekanntAusPlan(objekte)`
+  mit den Objekten des Plans **beim Start der Rechnung** (Länge/Breite,
+  dieselben `objekte` wie für `FV.ordne`; Rest-Rasen, Bäume, Linien und
+  unbekannte Typen lässt die Funktion selbst weg), dann
+  `F.erkenneFlaechen(raster, { jahreszeit, flug, grundstueck, gebaeude, bekannt })`.
+  Im Web Worker: `bekannt` sind reine Zahlenlisten (gehen so, wie sie sind,
+  über `postMessage`). `gebaeude` bleiben die des Katasters wie bisher – von
+  Hand gezeichnete Gebäude kommen über `bekannt` (für alle drei Familien),
+  ohne die Schwelle zu verschieben.
+- `FV.ordne(kandidaten, { objekte, erledigt })` wie bisher mit dem Plan, wie
+  er ist, wenn das Ergebnis kommt – B1 (ein gezeichnetes Beet deckt
+  Befestigtes ab) gilt dort von selbst; was die Nutzerin während der
+  Rechnung zeichnet, fängt „schon im Plan“ ab.
+- `FV.entfallenDurch(offen, vonHand)` unverändert – B1 gilt auch dort.
+- Sonst nichts: keine neue Einstellung, kein neues Feld im Garten, das
+  Speicherformat bleibt; der Zauberstab (`maskeDarueber`) bleibt, wie er
+  ist. Ohne `bekannt` (ältere Aufrufe) rechnet `erkenneFlaechen` genau wie
+  vorher.
+
 ---
 
 ## 3 Künstliche Testbilder
@@ -894,6 +995,7 @@ frisch, die meisten Bäume kahl, lange Schatten am späten Nachmittag);
 | Pflaster im Schatten | 54, 56, 74, 40 | −0,16 | gleich | 0 | hell 61 – über `HELL_SCHATTEN`, bleibt befestigt (beschattetes Pflaster ist Pflaster) | 56, 57, 71, 64 → 0,07 (0,01–0,14), h 62, s 0,22, n 26 – wie angenommen über 45 hell | **24, 39, 54, 30 → 0,08 (−0,04 bis 0,23), h 39**, s 0,54, n 109 – tiefer Winterschatten: Rot fast 0, der NDVI steigt (bis 0,4) |
 | Erde im Schatten | 39, 33, 34, 31 | −0,10 | gleich | 0 | hell 35 – Schatten → „unklar“, nie befestigt | – | – |
 | Auto (NEU) | – | – | – | 0–1,5 m (2024) | nicht vorschlagen | 103, 123, 153, 115 → 0,04, n 4 (weiß bis 237 hell) | 21, 37, 55, 28 → 0,14 (dunkel im Schatten), n 4 |
+| Beet-Erde im Winter (C12, `beeterde`) | 124, 118, 106, 127 | 0,01 | gleich | 0 | Sättigung 0,15 – unter der Erde-Regel (ab 0,25): „nicht grün und flach“ wie Pflaster (so im Probegarten, 8.10) | Beet/Erde/Mulch s 0,13 (oben) | – |
 
 **Was die echten Werte sagen** (Folgen in Abschnitt 8):
 
@@ -947,6 +1049,7 @@ Infrarot (ExG ≥ −0,05), Erde (−0,01) schon.
 | `viele` | 60 × 60 m mit 80 kleinen Stücken | | höchstens 60 |
 | `teich` | Pool und dunkler Teich | | Teich nie |
 | `zweiPflaster` | helle Terrasse, daran Weg aus etwas dunklerem Pflaster (−15 % hell) | | Zauberstab-Stufen |
+| `gezeichnetesBeet` (C12) | 20 × 25 m, Flug im März | Rasen; entlang der Nord- und Ostgrenze ein 1,5 m breiter Pflanzstreifen aus kahler Erde (`beeterde`, sieht aus wie Pflaster), darin drei Bodendecker-Flecken, die an den Rasen stoßen; Pflasterweg 1 × 15 m im Rasen; Straße vor dem Grundstück. Das Beet, wie die Nutzerin es zeichnet: `BEET_GEZEICHNET` | Option `bekannt` (8.10) |
 
 **Abwandlungen** (Schleifen in den Tests, gegen Überanpassung): 5 Saaten ·
 Helligkeit ±15 % · Grün ±20 % · Unschärfe 0,4–0,9 Bildpunkte · Szene gedreht
@@ -1185,7 +1288,7 @@ beheben. Nach jeder Stufe sichern (`claude/wip-schritt4`).
 | nDOM älter als das Luftbild | neue Terrasse, gefällter Baum, Auto/Zelt im nDOM | Höhe sperrt nie am Tipp; Höhe nur als „flach/hoch“; Hinweis bei Rasen/Beet |
 | Neues Gebäude weder im Kataster noch im nDOM | Dach als Terrasse/Stellplatz vorgeschlagen | ehrliche Begründung; einzeln (F2); Fall `neubau` als `HINWEIS` |
 | Lange Schatten im Winterbild (März ≈ 30° Sonne) | wenig befestigte Vorschläge, Rasenrand weicht ab | Schatten nie befestigt; „schatten“-Begründung; Rasen einzeln; **gemessen (Roxel, Februar): im tiefen Schatten täuscht der NDVI (Pflaster bis 0,4) – bei „kaum Grün“ ist Schatten nie Rasen, und Grün zählt nur nach Abzug des Dunkelwerts (8.9: auch mit Dunst und ohne „kaum Grün“ – nachgestellt, ein echtes Winterbild mit Rasen fehlt)** |
-| Beet, kahle Erde, Kies, Holz verwechselt | falscher Typ | Erde-Regel, „kies“-Merkmal, ehrliche Texte, F2 |
+| Beet, kahle Erde, Kies, Holz verwechselt | falscher Typ | Erde-Regel, „kies“-Merkmal, ehrliche Texte, F2; **C12:** kahle Beet-Erde im Winter (Sättigung 0,13) sieht aus wie Pflaster – ist das Beet gezeichnet, deckt es Befestigtes ab (B1), und es wird nicht noch einmal erkannt (B2, 8.10); ein deutlich zu schmal gezeichnetes Beet lässt einen Streifen als „Weg“ übrig (einzeln) |
 | Flugdaten verschieden im Rahmen (Kachelgrenze) | Schwelle mischt Jahreszeiten | `einheitlich` false → Rasen einzeln |
 | Rechenzeit am iPhone (2–4 × langsamer) | Ruckeln bei großen Gärten | Sollwerte in Node mit Abstand; Pause vor dem Rechnen (C8); Fenster beim Zauberstab – **gemessen (C11): das iPhone braucht etwa 1,3-mal so lang wie Node** (193 und 356 ms je Garten im Web Worker; `erkenneFlaechen` im Garten 181 ms – über dem Sollwert 150 ms) |
 | Speicher (bis ≈ 15 MB je Garten) | ältere iPhones | nur eine Sitzung, `leere()` beim Schließen |
@@ -1518,7 +1621,8 @@ berichtet 35/50 – Punkt 163 zählte zur Straße).
    `erkenneFlaechen` im Garten am iPhone 181 ms – Sollwert 150 ms (schon vor
    C11; das iPhone braucht etwa 1,3-mal so lang wie Node). Den Sollwert
    anheben oder schneller werden – offen bis C8 (Web Worker).
-6. **Nur zwei Orte, kein Sommerbild, kein Winterrasen, kein Halteset:**
+6. **Nur zwei Orte, kein Sommerbild, kein Winterrasen, kein Halteset**
+   (C12: der Probegarten brachte zwei allgemeine Regeln – 8.10):
    Abgestimmt und geprüft wurde an denselben Daten (die Grenzen im Test
    liegen knapp unter dem Erreichten). Jede Änderung wirkt nur an einem
    Ort: `kaumGruenNurSonne` nur in Roxel, `zweiGruppen` und `bodenWeit*`
@@ -1658,3 +1762,124 @@ Nicht behoben (mit Grund): der Datenschutz-Fund zu den Vermerken in
 der Nutzerin, 8.6/12); „Schatten im Winter nie Rasen“ wörtlich (der Abzug
 des Dunkelwerts deckt es ab, ohne den künstlichen Winterrasen im Schatten
 zu verlieren) und eine Schatten-Grenze relativ zum Bild (8.4).
+
+### 8.10 C12 – Probegarten (25.12.2026)
+
+**Was der Probegarten gezeigt hat** (allgemein beschrieben – Adresse, Ort
+und Daten des Gartens bleiben in der Sitzung, F3): ein Garten mit
+Winterbild (März), in dem die Nutzerin selbst schon Haus, Garage, eine
+Terrasse und Beete eingezeichnet hatte – eines davon ein Pflanzstreifen
+entlang zweier Grundstücksgrenzen, im Winter kahle Erde. „Automatisch
+ergänzen“ (`ordne` mit den Objekten ihres Plans) schlug 10 Flächen vor:
+
+- Die gezeichnete Terrasse wurde richtig erkannt und entfiel als „schon im
+  Plan“ (95 % des Vorschlags in ihr).
+- 4 der 10 Vorschläge (2 „Terrassen“ mit 2–4 m², 2 „Wege“ mit 5–7 m²) lagen
+  zu 89–98 % im gezeichneten Beet: Kahle Beet-Erde sieht im Winter aus wie
+  Pflaster („nicht grün und flach“). Sie blieben, weil ein Beet (Rang 1)
+  einen Vorschlag mit Rang 2 in `anteilBedeckt` nicht abdeckte.
+- Der größte Rasen-Vorschlag (82 m²) reichte 24 m² (29 %) in dasselbe Beet;
+  unter `bedecktMax` (50 %) blieb er – mit falscher Form und zu großer Zahl
+  auf dem Etikett.
+
+Ohne gezeichneten Plan (nur Gebäude) lassen sich beide Fehler nicht
+vermeiden – das Bild allein trennt kahle Erde im Winter nicht sicher von
+Pflaster (echt gemessen: Beet-Erde Sättigung 0,13, die Erde-Regel greift ab
+0,25). Mit Plan schon. Darum zwei allgemeine Regeln (1.6; Regeln in 2.3 und
+2.5, Schnittstelle für den Einbau in 2.7):
+
+1. **B1 – Ein gezeichnetes Beet deckt Befestigtes ab** (`decktAb` in
+   `flaechenvorschlaege.js`, gilt für `ordne` und `entfallenDurch`): bei
+   Terrasse, Weg und Stellplatz zählt ein Beet mit, zusätzlich zu Rang ≥ 2.
+   Pool im Beet bleibt, Rasen bei der bisherigen Regel.
+2. **B2 – Was schon eingezeichnet ist, wird nicht noch einmal erkannt**
+   (Option `bekannt` von `erkenneFlaechen`, Abschnitt 7b in `flaechen.js`;
+   `bekanntAusPlan` in `flaechenvorschlaege.js`). Der Vorschlag zum Prüfen
+   lautete: Rasen – alle gezeichneten Flächen ab Rang 1; Befestigtes – Beete
+   und Rang ≥ 3; nie dieselbe Familie, nie Bäume, nie der Rest-Rasen.
+   **Übernommen bis auf eins:** Für Befestigtes zählt der **Pool (Rang 3)
+   nicht** – die Terrasse geht unter dem Pool durch (1.2/11); als „bekannt“
+   schnitte er ein Loch, und die Terrasse käme in Stücken (gemessen im Fall
+   `familie` mit dem ganzen Plan: 40,7 m² als ein Fund → mit dem Pool als
+   „bekannt“ eine Terrasse von 15,9 m² und ein „Weg“ von 15,4 m²). Für den
+   Pool zählen die Gebäude (dieselbe Regel: was darüber liegt).
+
+**Nachgestellt** (der Probegarten selbst liegt nicht im Projekt): Fall
+`gezeichnetesBeet` (3.3) – Rasen im März, ein 1,5 m breiter Pflanzstreifen
+aus kahler Erde (`beeterde`, Sättigung 0,15) entlang der Nord- und
+Ostgrenze, darin Bodendecker, die an den Rasen stoßen, ein Pflasterweg im
+Rasen. In allen 4 Abwandlungen (Saat, Helligkeit, Grün, Unschärfe,
+Drehung 17° und 45°):
+
+| | ohne `bekannt` (wie im Probegarten) | mit `bekannt` (das gezeichnete Beet) |
+|---|---|---|
+| befestigte Funde im Beet | der Streifen als „Weg“ (49–57 m²), einmal dazu eine „Terrasse“ (6 m²) | keiner (0 m²) |
+| Rasen im Beet | 6,0–14,2 m² | 0 m² |
+| Weg im Rasen (IoU) | 0,91–0,99 | derselbe Umriss |
+| Schwelle, Hinweise, Rasen außerhalb des Beets | – | gleich (IoU ≥ 0,98) |
+
+In der Kette (`bekanntAusPlan` → `erkenneFlaechen` → `ausFlaechen` →
+`ordne` mit dem Plan): mit `bekannt` ein Weg (15,5 m²) und zwei Rasen
+(296 und 120 m², nichts im Beet); nur mit B1 entfällt der Streifen schon,
+aber der Rasen reicht 14,2 m² hinein – den zweiten Fehler behebt nur B2.
+Ungenau gezeichnet (die innere Kante 0,3 m zu weit innen oder 0,3 m im
+Rasen): kein Reststreifen, der Rasen endet an der gezeichneten Kante. Drei
+kleine gezeichnete Beete am Rand des Rasens (Buchten, 1 bis 1,5 m²) und
+eines mitten darin: 0–9 % unter dem Rasen (die Randbildpunkte) – ohne die
+Regel „beim Vereinfachen verboten“ 90 bis 100 %. 50 Beete von je 1 m²
+mitten im Rasen des Test-Gartens: 0,8 % unter dem Rasen (würde „bekannt“
+vor dem Füllen der Löcher angewandt: 83 %). Im Fall `familie` mit dem ganzen
+Plan gezeichnet: Rasen auf Gezeichnetem 0–0,05 % (ohne `bekannt` bis
+0,8 %), mit dem Plan bleiben nur Rasen-Vorschläge.
+
+**Ohne `bekannt` genau wie vorher** (Werkstatt, nicht im Git): 90
+Rechnungen – 66 künstliche (17 Fälle × 4 Abwandlungen, zwei davon zu groß)
+und 24 echte (Coesfeld-Garten, Roxel, die 22 Flurstücke des Blocks) – mit
+1.032 Funden: Funde, Schwelle, Hinweise und die Vorschläge von `ordne`
+(ohne Kennungen) Zeichen für Zeichen gleich wie am Stand davor (5e3e66c);
+ebenso mit `bekannt: null`, `{}` und leeren Listen.
+`tests/luftbild-echt.test.mjs` 40 von 40 mit denselben Zahlen.
+
+**Rechenzeit:** die Schritte von `bekannt` selbst (Masken, Herausnehmen,
+„verboten“ und „frei“ je Familie) mit 50 Flächen in allen drei Familien:
+Median 3,4 ms im Test-Garten, 6,2 ms im Fall `viele` (Werkstatt-Fassung,
+die die Schritte stoppt). Ganz `erkenneFlaechen` (Test, Median der
+Differenzen aus 9 Läufen): −2 bis +4 ms – im Rauschen (ein Lauf schwankt
+um ± 5 ms). Wo `bekannt` das Ergebnis ändert, ändert sich die Zeit mit:
+50 gezeichnete Platten im Fall `viele` (dort ist ohnehin kein Rasen) im
+Rauschen; 50 NEUE Beete von 1 m² mitten im Rasen rund +55 ms – der Rasen
+kommt in 36 statt 7 Stücken (so viel kosten 50 Beete, die im Luftbild zu
+sehen sind, auch).
+
+**Prüfungen** (`flaechen.test.mjs` Abschnitt 10, `flaechenvorschlaege.test.mjs`
+Teil 3, 6 und 11): **Gegenprobe** am Stand davor (5e3e66c) mit den neuen
+Prüfungen: `flaechen.test.mjs` 70 von 75 (es scheitern: mit `bekannt`,
+ungenau gezeichnet, Buchten, falsch angegeben, 50 Beete),
+`flaechenvorschlaege.test.mjs` 193 von 202 (es scheitern: das Angebot, die
+Terrasse unter dem Beet, Weg und Terrasse zu 90 % im Beet, 40 % und
+zusammen, der volle Plan, `entfallenDurch`; Teil 11a–c brechen ab –
+`bekanntAusPlan` fehlt); mit dem neuen `bekanntAusPlan`, aber dem alten
+`flaechen.js` scheitern die 3 Prüfungen der Kette. Absichtlich falsche
+Fassungen: Beet deckt alle Familien ab → 3 Prüfungen (Pool im Beet, voller
+Plan, `entfallenDurch`); dieselbe Familie bekannt → 2; der Pool für
+Befestigtes bekannt → 2; `bekannt` vor dem Füllen der Löcher → 2; beim
+Vereinfachen nicht verboten → 1 (Buchten); Rest-Rasen und Kreise mit → 2.
+Die Prüfungen „Pool im Beet bleibt“ und „Rasen zu 30 % bleibt“ sichern die
+bisherige Regel und bestehen darum auch am Stand davor.
+
+**Offen:**
+
+1. **Am Probegarten selbst nachmessen**, sobald C8 eingebaut ist – hier
+   nur nachgestellt.
+2. **Ein deutlich zu schmal gezeichnetes Beet** (0,6 m schmaler als die
+   kahle Erde) lässt einen Streifen übrig, so breit wie der schmalste Weg:
+   im Fall `gezeichnetesBeet` in 3 von 4 Abwandlungen 1–2 „Wege“ von 2 bis
+   11 m² – ohne `bekannt` wäre der ganze Streifen als „schon im Plan“
+   entfallen. Einzeln zu prüfen (F2); im Test `HINWEIS (offen)`. Bis 0,3 m
+   daneben bleibt nichts übrig.
+3. **Ist das Beet nicht gezeichnet**, bleibt es bei beiden Fehlern (s. o.).
+4. **Ein Rasen-Vorschlag, der schon offen ist**, behält seine Form, wenn die
+   Nutzerin das Beet erst danach zeichnet (`entfallenDurch` nimmt ihn erst
+   über der Hälfte weg); „Automatisch ergänzen“ rechnet ihn neu.
+5. Der Zauberstab nimmt `bekannt` nicht (er umfährt, was getippt wird;
+   `maskeDarueber` bleibt).

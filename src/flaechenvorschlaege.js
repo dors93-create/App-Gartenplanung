@@ -16,6 +16,10 @@
 // prüfen (tests/flaechenvorschlaege.test.mjs):
 //
 //   ausFlaechen      die Funde von flaechen.js → Kandidaten
+//   bekanntAusPlan   (NEU C12) was die Nutzerin schon eingezeichnet hat – je
+//                    Familie als Ringe in UTM, für die Option „bekannt“ von
+//                    erkenneFlaechen (flaechen.js): Das wird nicht noch
+//                    einmal erkannt
 //   ordne            Kandidaten → offene Vorschläge, nummeriert – ohne das,
 //                    was schon im Plan liegt oder schon beantwortet ist
 //   runde, ladung,   welche Vorschläge gerade auf die Karte gehören (Runde 1:
@@ -113,9 +117,10 @@ export const STANDARD = Object.freeze({
   // wie in Teil A.
   ladungMax: V.LADUNG_MAX,
   // Ein Kandidat entfällt, wenn mehr als dieser Anteil seiner Fläche schon
-  // unter Flächen des Plans liegt (gleicher oder höherer Rang, siehe ordne).
-  // Höher als in Teil A (0,25): Ein Rasen soll nicht verschwinden, weil die
-  // Nutzerin schon ein Beet hineingezeichnet hat.
+  // unter Flächen des Plans liegt (gleicher oder höherer Rang – bei Terrasse,
+  // Weg und Stellplatz dazu ein Beet, C12; siehe anteilBedeckt). Höher als in
+  // Teil A (0,25): Ein Rasen soll nicht verschwinden, weil die Nutzerin schon
+  // ein Beet hineingezeichnet hat.
   bedecktMax: 0.5,
   // Festlegung F im Bauplan: Ein Rasen, der nicht in Runde 1 darf
   // (Winterbild oder Flugdatum unbekannt, ohne Infrarot, Luftbild aus zwei
@@ -458,35 +463,53 @@ function kastenVon(form) {
 }
 const beruehren = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 
-// Die Flächen des Plans, wie anteilBedeckt sie braucht: je Fläche ihr Rang,
-// ihre Form und ihr umschließendes Rechteck – einmal vorbereitet für alle
-// Kandidaten. Nur Flächen zählen – Bäume nicht (unter einer Krone geht der
-// Rasen weiter), Linien nicht, der Rest-Rasen nicht (er passt sich an); ob
-// es einen gibt, steht in „restRasen“.
+// Die Flächen des Plans, wie anteilBedeckt sie braucht: je Fläche ihr Typ,
+// ihr Rang, ihre Form und ihr umschließendes Rechteck – einmal vorbereitet
+// für alle Kandidaten. Nur Flächen zählen – Bäume nicht (unter einer Krone
+// geht der Rasen weiter), Linien nicht, der Rest-Rasen nicht (er passt sich
+// an); ob es einen gibt, steht in „restRasen“.
 function planFlaechen(objekte) {
   const flaechen = [];
   for (const o of liste(objekte)) {
     if (!o || o.art !== "flaeche" || istRestRasen(o)) continue;
     const form = formVon(o);
-    if (form.length) flaechen.push({ rang: rangVon(o), form, kasten: kastenVon(form) });
+    if (form.length) flaechen.push({ typ: o.typ, rang: rangVon(o), form, kasten: kastenVon(form) });
   }
   return { flaechen, restRasen: liste(objekte).some(istRestRasen) };
 }
 
-// Welcher Anteil der Fläche „objekt“ liegt unter Flächen des Plans, die im
-// Plan mindestens so weit oben liegen wie sie selbst (Rang ≥ eigener Rang,
-// siehe typen.js)? So bleibt ein Pool in einer gezeichneten Terrasse ein
-// Vorschlag (Pool Rang 3, Terrasse 2 – Bauplan 1.2/11), ein Rasen unter
-// einer gezeichneten Terrasse dagegen nicht. Verschnitten werden nur die
-// Flächen, deren Rechteck das des Objekts berührt (sonst dauerte „Automatisch
-// ergänzen“ in einem vollen Plan am Handy Sekunden – gemessen: 60
-// Kandidaten gegen 60 Flächen fast 1 s in Node).
+// Deckt die Fläche f des Plans einen Kandidaten vom Typ „typ“ (Rang
+// „eigenerRang“) ab?
+//   - Ja, wenn sie im Plan mindestens so weit oben liegt wie er (Rang ≥
+//     eigener Rang, siehe typen.js) – wie bisher.
+//   - NEU (C12, Probegarten – Bauplan 8.10): bei Terrasse, Weg und
+//     Stellplatz (Familie „befestigt“) auch ein gezeichnetes Beet, obwohl es
+//     im Plan darunter liegt (Rang 1 < 2). Grund: Kahle Beet-Erde sieht im
+//     Winter und Frühjahr aus wie Pflaster („nicht grün und flach“) – im
+//     Probegarten lagen vier „Terrassen“ und „Wege“ zu 89 bis 98 % in einem
+//     gezeichneten Beet. Hat die Nutzerin dort ein Beet eingezeichnet, ist
+//     der Vorschlag fast sicher das Beet.
+//   Ein Pool in einem Beet bleibt dagegen ein Vorschlag (hellblau und ohne
+//   Infrarot ist keine Erde), und ein Rasen bleibt bei der bisherigen Regel
+//   (das Beet hat den höheren Rang und zählt ohnehin; ein Rasen, der nur zum
+//   Teil in ein Beet reicht, bleibt – seinen Rand am Beet richtet die Option
+//   „bekannt“ der Suche, siehe bekanntAusPlan).
+const decktAb = (f, typ, eigenerRang) => f.rang >= eigenerRang || (FAMILIE[typ] === "befestigt" && f.typ === "beet");
+
+// Welcher Anteil der Fläche „objekt“ liegt unter Flächen des Plans, die ihn
+// abdecken (decktAb: im Plan mindestens so weit oben wie er selbst – bei
+// Befestigtem dazu ein Beet)? So bleibt ein Pool in einer gezeichneten
+// Terrasse ein Vorschlag (Pool Rang 3, Terrasse 2 – Bauplan 1.2/11), ein
+// Rasen unter einer gezeichneten Terrasse dagegen nicht. Verschnitten werden
+// nur die Flächen, deren Rechteck das des Objekts berührt (sonst dauerte
+// „Automatisch ergänzen“ in einem vollen Plan am Handy Sekunden – gemessen:
+// 60 Kandidaten gegen 60 Flächen fast 1 s in Node).
 function anteilBedeckt(objekt, plan) {
   try {
     const eigene = teilstuecke(objekt.coords);
     const kasten = kastenVon(eigene);
     const eigenerRang = rangVon(objekt);
-    const andere = plan.flaechen.filter((f) => f.rang >= eigenerRang && beruehren(f.kasten, kasten)).map((f) => f.form);
+    const andere = plan.flaechen.filter((f) => decktAb(f, objekt.typ, eigenerRang) && beruehren(f.kasten, kasten)).map((f) => f.form);
     if (!andere.length) return 0;
     const gesamt = formFlaeche(eigene);
     if (!(gesamt > 0)) return 0;
@@ -500,9 +523,11 @@ function anteilBedeckt(objekt, plan) {
   }
 }
 
-// Steckt der Kandidat schon im Plan? Mehr als bedecktMax unter Flächen
-// gleichen oder höheren Rangs – oder, bei einem Rasen, es gibt schon einen
-// Rest-Rasen (er füllt alles Freie mit Rasen). plan: von planFlaechen.
+// Steckt der Kandidat schon im Plan? Mehr als bedecktMax unter Flächen, die
+// ihn abdecken (gleicher oder höherer Rang – bei Terrasse, Weg und
+// Stellplatz dazu ein Beet, C12, siehe decktAb) – oder, bei einem Rasen, es
+// gibt schon einen Rest-Rasen (er füllt alles Freie mit Rasen). plan: von
+// planFlaechen.
 function schonImPlan(objekt, plan, E) {
   if (objekt.typ === "rasen" && plan.restRasen) return true;
   return anteilBedeckt(objekt, plan) > E.bedecktMax;
@@ -524,6 +549,68 @@ function schonErledigt(objekt, erledigt) {
   return erledigt.some(
     (e) => e && FAMILIE[e.typ] === familie && istPunkt(e.ort) && imRing(e.ort, ring) && !istNeuer(stand, e.stand),
   );
+}
+
+// -------------------------------------------------------------------------
+// 4b. Was schon eingezeichnet ist – für die Suche (NEU C12, Probegarten)
+// -------------------------------------------------------------------------
+// bekanntAusPlan(objekte) → { rasen: [Ring], befestigt: [Ring], pool: [Ring] }
+// Die Option „bekannt“ für erkenneFlaechen (flaechen.js, Abschnitt 7b): je
+// Familie die Flächen, die die Nutzerin schon eingezeichnet hat und die
+// darum nicht noch einmal erkannt werden – ihre Bildpunkte gehören zu keinem
+// Fund dieser Familie. So endet ein Rasen an einem gezeichneten Beet, und in
+// einem gezeichneten Beet entsteht keine „Terrasse“ (Probegarten, Bauplan
+// 8.10). Der Einbau ruft nur diese Funktion auf:
+//   erkenneFlaechen(raster, { …, bekannt: FV.bekanntAusPlan(objekte) })
+// objekte: die Objekte des Plans (Länge und Breite, wie in vorschlaege.js).
+// Ringe in UTM (EPSG:25832), geschlossen; eine „über Kreuz“ gezeichnete
+// Fläche mit jeder ihrer Schleifen (teilstuecke – wie die Flächenbilanz).
+//
+// Welche Flächen je Familie – die Regel: was im Plan ÜBER der Familie liegt
+// (höherer Rang, typen.js) und unter dem sie nicht durchgeht; für
+// Befestigtes dazu das Beet:
+//   rasen      Beet, Terrasse, Weg, Stellplatz, Pool und alle Gebäude (Rang
+//              1 bis 4). Ein Rasen um sie herum kommt in Stücken (F6) – er
+//              geht unter keinem davon durch.
+//   befestigt  das Beet (kahle Beet-Erde sieht im Winter aus wie Pflaster –
+//              derselbe Grund wie bei decktAb) und alle Gebäude (Rang 4).
+//              NICHT der Pool (Rang 3), obwohl er darüber liegt: Eine Terrasse
+//              geht unter dem Pool durch (Bauplan 1.2/11; flaechen.js füllt
+//              ein Pool-Loch in der Terrasse) – als „bekannt“ schnitte ein
+//              gezeichneter Pool ein Loch hinein, und die Terrasse käme in
+//              Stücken. Ein Fund, der zum größten Teil im gezeichneten Pool
+//              liegt, entfällt ohnehin („schon im Plan“).
+//   pool       alle Gebäude (Rang 4).
+// Nie:
+//   - Flächen derselben Familie (ein gezeichneter Rasen für den Rasen, ein
+//     gezeichneter Weg für Befestigtes): An einem grob gezeichneten Weg oder
+//     Rasen blieben sonst schmale Reststreifen übrig, die als NEUE Vorschläge
+//     kämen – die Regel „schon im Plan“ (anteilBedeckt) deckt das besser ab.
+//   - ein gezeichneter Rasen für Befestigtes und Pool (er liegt darunter: Eine
+//     Terrasse in einem grob gezeichneten Rasen bleibt ein Vorschlag).
+//   - Bäume (Kreise): Unter der Krone geht der Rasen weiter.
+//   - der Rest-Rasen (er passt sich an und zählt nie als eingezeichnet).
+//   - Linien (Zaun, Hecke – ohne Fläche) und unbekannte Typen.
+const GEBAEUDE_IM_PLAN = FLAECHEN_TYPEN.filter((t) => TYPEN[t].gruppe === "bebaut");
+const BEKANNT_FUER = Object.freeze({
+  rasen: Object.freeze(FLAECHEN_TYPEN.filter((t) => TYPEN[t].rang > TYPEN.rasen.rang)),
+  befestigt: Object.freeze(["beet", ...GEBAEUDE_IM_PLAN]),
+  pool: Object.freeze([...GEBAEUDE_IM_PLAN]),
+});
+export function bekanntAusPlan(objekte) {
+  const aus = { rasen: [], befestigt: [], pool: [] };
+  for (const o of liste(objekte)) {
+    if (!o || o.art !== "flaeche" || istRestRasen(o)) continue;
+    const familien = Object.keys(aus).filter((f) => BEKANNT_FUER[f].includes(o.typ));
+    if (!familien.length) continue;
+    // Die Außenringe ihrer Teilstücke in UTM. (Ein Loch kann nur eine sehr
+    // verschlungen gezeichnete Fläche haben – es zählt hier mit zur Fläche.)
+    const ringe = formVon(o)
+      .map((vieleck) => vieleck[0].map(nachUtm))
+      .filter((ring) => ring.length >= 4 && ring.every(istPunkt));
+    for (const f of familien) for (const ring of ringe) aus[f].push(ring.map((p) => [p[0], p[1]]));
+  }
+  return aus;
 }
 
 // -------------------------------------------------------------------------
@@ -716,9 +803,10 @@ export function erledige(zustand, id, antwort) {
 
 // Was die Nutzerin selbst einzeichnet oder ändert, braucht keinen Vorschlag
 // mehr: Rückgabe die offenen Vorschläge ohne die, die nun „schon im Plan“
-// sind (dieselbe Regel wie bei ordne: mehr als die Hälfte unter ihren
-// Flächen gleichen oder höheren Rangs). Die übrigen behalten Kennung und
-// Nummer. Ein so entfallener Vorschlag kommt nicht unter „erledigt“.
+// sind (dieselbe Regel wie bei ordne: mehr als die Hälfte unter Flächen
+// gleichen oder höheren Rangs – eine Terrasse, ein Weg oder Stellplatz auch
+// unter einem Beet, C12). Die übrigen behalten Kennung und Nummer. Ein so
+// entfallener Vorschlag kommt nicht unter „erledigt“.
 //   vonHand  NUR, was die Nutzerin eben selbst gezeichnet oder geändert hat
 //            – dazu zählen Objekte aus dem Zauberstab. Wählt sie
 //            „Restfläche als Rasen“, gehört der neue Rest-Rasen hinein:
