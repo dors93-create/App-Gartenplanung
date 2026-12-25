@@ -117,6 +117,25 @@
 //   beetAmHolzWinter  20 × 12 m im März: ein 1 m breiter Holzsteg an einem
 //                Beet aus kahler Erde – fast gleich gefärbt (die Farbe sagt
 //                nichts: es gilt die gezeichnete Kante)
+// Dazu (C12 – Autos im Höhenmodell, flaechen.js STANDARD.auto):
+//   einfahrt     20 × 30 m, Straße im Norden: Einfahrt zur Garage und
+//                Vorplatz vor dem Haus (im Schatten des Hauses), darauf Autos
+//                nur im Höhenmodell (eines vor dem Garagentor, zwei vor dem
+//                Haus) und ein dunkelblaues Auto, das noch dasteht; ein Schuppen
+//                (2,4 m) auf dem Rasen, ein Container (2,4 m, graues Dach)
+//                auf der Terrasse, eine Hecke (1,8 m) an der Einfahrt
+//                → die Einfahrt geht durch die Autos; Schuppen und Hecke
+//                bleiben (der Container wird mit der Terrasse gefüllt –
+//                bekannte Grenze)
+//   hof          (nach der Prüfung) 36 × 40 m: ein großer gepflasterter Hof
+//                mit je einem Gegenstand, der an genau einer Grenze der
+//                Auto-Regel scheitert (Gartenhaus 2,15 m, Lager über 30 m²,
+//                Holzstapel 1,35 m dick und 10 m lang, Pfeiler an einer
+//                langen Wand, lichter Strauch),
+//                Strauch und Heckenstück im Beet (im Winterbild kahl),
+//                Autos nur im Höhenmodell am Beet und am Pool, Sonnenschirm
+//                und Transporter nur im Höhenmodell → jede Grenze hält,
+//                Beet und Pool bleiben, kein Loch unter Schirm und Transporter
 // Die Beete in schmalweg und loch sind bepflanzt und stehen darum auch im
 // Höhenmodell (0,3 bis 0,6 m, Bauplan 3.2).
 //
@@ -216,6 +235,17 @@ export const STOFFE = Object.freeze({
   // in C11 (Coesfeld, April): Beet, Erde, Mulch mit Sättigung 0,13. Steht
   // hinten, damit die Saaten der übrigen Stoffe gleich bleiben.
   beeterde: { farbe: { sommer: [124, 118, 106, 127] }, struktur: 7, zelle: 0.3 },
+  // (C12) Ein dunkelblaues Auto: Blau gut 50 über Rot – nach der Farbe
+  // „bläulich wie Wasser“, also nie befestigt (so lagen auch Teile echter
+  // Autos in Coesfeld: bis 48 % ihrer Erhebung „bläulich“, Bauplan 8.11),
+  // weniger Infrarot als Rot (NDVI um −0,07 – Lack ist kein Grün),
+  // Helligkeit um 54. Steht hinten (Saaten, siehe oben).
+  auto: { farbe: { sommer: [32, 46, 84, 28] }, struktur: 3, zelle: 0.3 },
+  // (C12, nach der Prüfung) Ein lichter Strauch: Laub wie eine Krone, aber
+  // zwischen den Blättern zu 70 % der gepflasterte Boden darunter (ein
+  // junger Strauch, ein Rankgerüst) – im Sommer nur zu knapp einem Drittel
+  // grün. Im Winter kahl wie eine Krone. Steht hinten (Saaten, siehe oben).
+  strauchLicht: { farbe: { sommer: [55, 85, 45, 185], winter: [100, 92, 85, 105] }, struktur: 14, zelle: 0.4, gruen: true, kahlImWinter: true, flecken: { stoff: "pflaster", anteil: 0.7, zelle: 0.3 } },
 });
 const STOFF_NAMEN = Object.keys(STOFFE);
 const JAHRESZEITEN = ["sommer", "winter", "kahl"];
@@ -250,11 +280,12 @@ function haus({ name = "haus", x0, y0, breite, tiefe, traufe, first, ueberstand 
     kataster: kataster ? [rechteck(x0, y0, x0 + breite, y0 + tiefe)] : [],
   };
 }
-// Ein Baum: Krone als Kreis (Kuppel oder Kegel), Krone ab „unten“.
-function baum({ name = "baum", x, y, hoehe, radius, unten, kegel = false, imBild = true, imHoehen = true }) {
+// Ein Baum: Krone als Kreis (Kuppel oder Kegel), Krone ab „unten“. (C12:
+// „stoff“ – auch ein lichter Strauch, Stoff „strauchLicht“.)
+function baum({ name = "baum", x, y, hoehe, radius, unten, kegel = false, imBild = true, imHoehen = true, stoff = "krone" }) {
   const profil = kegel ? K.kegel(x, y, hoehe, radius, unten) : K.kuppel(x, y, hoehe, radius, unten);
   return {
-    oben: imBild ? [{ name, stoff: "krone", art: "krone", kreis: { mitte: [x, y], radius }, deckt: false, profil, unten, hoehe }] : [],
+    oben: imBild ? [{ name, stoff, art: "krone", kreis: { mitte: [x, y], radius }, deckt: false, profil, unten, hoehe }] : [],
     formen: imHoehen ? [profil] : [],
     kataster: [],
   };
@@ -270,6 +301,27 @@ function quader({ name, stoff = "flachdach", art = "dach", cx, cy, laenge, breit
     kataster: kataster ? [ring] : [],
   };
 }
+// (C12) Ein Auto (4,5 m × 1,8 m, um „winkel“ Grad gedreht – 0 = lang nach
+// Osten) mit Mitte (cx, cy): im Höhenmodell die Form aus kuenstlich.mjs
+// (K.auto), im Luftbild – wenn imBild – ein dunkles Rechteck aus dem Stoff
+// „auto“ (dunkelblau). Es verdeckt nichts: In der Wahrheit gehört der Boden darunter dazu
+// (ein Auto auf dem Stellplatz ist Stellplatz – wie in der Wahrheit von C11).
+// Ohne imBild steht es nur im Höhenmodell (beim Höhenflug geparkt, jetzt weg).
+function auto({ name = "auto", cx, cy, winkel = 0, hoehe = 1.5, imBild = true, imHoehen = true }) {
+  const profil = K.auto(cx, cy, winkel, hoehe);
+  const a = (winkel * Math.PI) / 180, u = [Math.cos(a), Math.sin(a)], v = [-Math.sin(a), Math.cos(a)];
+  const ecke = (s, t) => [cx + s * u[0] + t * v[0], cy + s * u[1] + t * v[1]];
+  const ring = [ecke(-2.25, -0.9), ecke(2.25, -0.9), ecke(2.25, 0.9), ecke(-2.25, 0.9), ecke(-2.25, -0.9)];
+  return {
+    oben: imBild ? [{ name, stoff: "auto", art: "auto", ring, deckt: false, profil, unten: 0, hoehe }] : [],
+    formen: imHoehen ? [profil] : [],
+    kataster: [],
+    // die Grundfläche (örtliche Meter) – für die Prüfungen
+    ring,
+  };
+}
+export { auto as autoBaustein };
+
 // Ein Weg entlang einer Linie (Breite b): Rechtecke je Abschnitt und runde
 // Knicke, zu einer Fläche vereinigt (örtliche Meter).
 function wegFlaeche(linie, b) {
@@ -297,6 +349,46 @@ function saegezahn(x0, x1, unten, tiefe, oben, periode) {
   ring.push([x1, oben], [x0, oben]);
   return ring;
 }
+
+// (C12) Die Autos im Fall „einfahrt“ (örtliche Meter; Grundfläche 4,5 m ×
+// 1,8 m, winkel 90 = lang nach Norden): (a) und (a2) nur im Höhenmodell,
+// (b) auch im Luftbild.
+export const AUTOS_EINFAHRT = Object.freeze({
+  a: Object.freeze({ cx: 15.5, cy: 17.5, winkel: 90, hoehe: 1.5 }),
+  a2: Object.freeze([Object.freeze({ cx: 8, cy: 19.55, winkel: 90, hoehe: 1.5 }), Object.freeze({ cx: 10.1, cy: 19.55, winkel: 90, hoehe: 1.5 })]),
+  b: Object.freeze({ cx: 15.75, cy: 24.5, winkel: 90, hoehe: 1.5 }),
+});
+
+// (C12, nach der Prüfung) Die Gegenstände im Fall „hof“ – je ein
+// geschlossener Ring in örtlichen Metern (Kreise als Vieleck), für die
+// Prüfungen in tests/flaechen.test.mjs (Abschnitt 12b). Die für Fund 4 der
+// Prüfung scheitern je an genau EINER Grenze der Auto-Regel (STANDARD.auto
+// in flaechen.js) – so nageln die Prüfungen jede Grenze fest.
+export const HOF = Object.freeze({
+  // Fund 1 – Gehölz, im Winterbild kahl: ein Strauch im Beet am Rand des
+  // Hofs (ragt 1 m über das Pflaster) und ein sommergrünes Heckenstück
+  // (5 m × 1,6 m, 1,5 m hoch) im Beet an der Westgrenze
+  strauch: kreisRing([7, 35.5], 1.5, 48), strauchbeet: rechteck(5, 33, 7.5, 38),
+  hecke: rechteck(0, 22.5, 1.6, 27.5),
+  // Fund 3 – Autos nur im Höhenmodell: neben einem Beet (im Sommer bepflanzt,
+  // im Höhenmodell 0,5 m hoch) und direkt am Pool auf der Terrasse
+  beet: rechteck(28, 30, 30, 36), autoAmBeet: rechteck(30.1, 30.75, 31.9, 35.25),
+  pool: rechteck(28, 3, 32, 6.5), autoAmPool: rechteck(26.2, 2.5, 28, 7),
+  // Fund 2 – nur im Höhenmodell (Sommerflug), im Luftbild Pflaster: ein
+  // aufgespannter Sonnenschirm (Ø 3 m, 2,0 bis 2,6 m) auf der Terrasse und
+  // ein Transporter (5,5 m × 2 m, 2,6 m) auf dem Hof
+  schirm: kreisRing([19, 5], 1.5, 48), transporter: rechteck(16, 22.5, 21.5, 24.5),
+  // Fund 4 – je Grenze ein Gegenstand (in Klammern die Grenze):
+  gartenhaus: rechteck(9, 20, 14, 24), // Flachdach 2,15 m, 5 m × 4 m (hoeheMedianMax)
+  lager: rechteck(13, 28, 20, 34.5), // unter einer Plane, 1,4 m, 7 m × 6,5 m (flaecheMax)
+  stapelKurz: rechteck(34.65, 22, 36, 27), // Holzstapel 1,35 m dick, 5 m lang (breiteMin)
+  stapelLang: rechteck(0, 29.5, 1.8, 39.5), // Holzstapel 1,8 m dick, 10 m lang (laengeMax)
+  pfeiler: rechteck(25, 38.2, 27.5, 40), // Pfeiler (1,4 m) an einer langen, schmalen Wand an der Straße (oeffnenAnteilMin)
+  licht: kreisRing([24, 25], 1.5, 48), // lichter Strauch, im Sommer zu gut 20 % grün (gruenMax)
+});
+// Ein aufgespannter Sonnenschirm im Höhenmodell: ein flacher Kegel von
+// 2,6 m (Mitte) auf 2,0 m (Rand).
+const schirmProfil = (cx, cy, r) => (x, y) => { const d = Math.hypot(x - cx, y - cy); return d <= r ? 2.6 - 0.6 * (d / r) : 0; };
 
 // Die Fälle (siehe Kopf). Jede Funktion bekommt die Abwandlung und gibt eine
 // Beschreibung in örtlichen Metern zurück.
@@ -486,6 +578,82 @@ const DEFS = {
   // Eine helle Terrasse (5 m × 4 m), daran ein 1,2 m breiter Weg aus
   // demselben, aber 15 % dunkleren Pflaster – für die Stufen des
   // Zauberstabs („Kleiner“ / „Größer“).
+  // (C12) Eine Einfahrt mit Autos im Höhenmodell. Die Straße liegt im
+  // Norden; Haus und Garage stehen in der Mitte des Grundstücks (20 × 30 m).
+  // Davor: die gepflasterte Einfahrt zur Garage (x 12,5–19, y 15–30) und ein
+  // dunkler Vorplatz aus Asphalt vor dem Haus (x 2–12,5, y 17–23) – der
+  // Schatten des Hauses fällt nach Norden auf ihn (dort so dunkel, dass er
+  // nach der Farbe nie befestigt ist). Hinter dem Haus eine Terrasse aus
+  // Pflaster (x 2–12, y 2–7). Beim Höhenflug (Sommer, ein Jahr vor dem
+  // Luftbild) parkten Autos, die heute weg sind – nur im Höhenmodell:
+  //   (a) eines direkt vor dem Garagentor (es berührt die Garage – so ist
+  //       sein Loch nicht ganz von Pflaster umgeben),
+  //   (a2) zwei nebeneinander direkt vor dem Haus, zum großen Teil im
+  //       Schatten des Hauses (zusammen gut 20 m² – wie im Probegarten).
+  // Dazu (b) ein dunkelblaues Auto, das noch dasteht (im Luftbild und im
+  // Höhenmodell), mitten auf der Einfahrt; (c) ein Schuppen in Autogröße
+  // (2,4 m hoch, Flachdach, nicht im Kataster) auf dem Rasen neben der
+  // Einfahrt; (c2) ein ebenso hoher Container mit grauem Dach mitten auf der
+  // Terrasse; (d) eine Hecke (1,8 m) an der Ostgrenze entlang der Einfahrt.
+  // Die Autos stehen in AUTOS_EINFAHRT (örtliche Meter).
+  einfahrt: () => ({
+    bezug: [410100, 5760100],
+    grundstueck: [rechteck(0, 0, 20, 30)],
+    flug: { datum: "2025-06-18" },
+    boden: [
+      boden("strasse", "asphalt", null, { ring: rechteck(-20, 31, 40, 42) }),
+      boden("einfahrt", "pflaster", "stellplatz", { ring: rechteck(12.5, 15, 19, 30) }),
+      boden("vorplatz", "asphalt", "stellplatz", { ring: rechteck(2, 17, 12.5, 23) }),
+      boden("terrasse", "pflaster", "terrasse", { ring: rechteck(2, 2, 12, 7) }),
+    ],
+    objekte: [
+      haus({ x0: 2, y0: 8, breite: 10, tiefe: 9, traufe: 5, first: 8.5 }),
+      quader({ name: "garage", cx: 15.5, cy: 12, laenge: 4, breite: 6, hoehe: 2.6, kataster: true }),
+      auto({ name: "autoB", ...AUTOS_EINFAHRT.b }),
+      quader({ name: "schuppen", cx: 11, cy: 26.25, laenge: 3, breite: 2.5, hoehe: 2.4 }),
+      quader({ name: "container", cx: 6, cy: 4, laenge: 3, breite: 2.5, hoehe: 2.4 }),
+      quader({ name: "hecke", stoff: "hecke", art: "hecke", cx: 19.5, cy: 22, laenge: 1, breite: 12, hoehe: 1.8 }),
+    ],
+    nurHoehen: [AUTOS_EINFAHRT.a, ...AUTOS_EINFAHRT.a2].map((x) => K.auto(x.cx, x.cy, x.winkel, x.hoehe)),
+  }),
+  // (C12, nach der Prüfung) Ein großer gepflasterter Hof (36 × 40 m, Hof
+  // y 20–40 an der Straße im Norden, davor Rasen, im Südwesten das Haus, im
+  // Südosten eine Terrasse mit Pool) mit den Gegenständen aus HOF (oben).
+  // Sommer; das Winterbild ist die Abwandlung { flug: { datum:
+  // "2026-03-05" } } (dann sind Strauch, Heckenstück und lichter Strauch
+  // kahl). Abstände zwischen den Gegenständen mindestens 2 m – ihre
+  // Erhebungen berühren sich nicht.
+  hof: () => ({
+    bezug: [412100, 5760100],
+    grundstueck: [rechteck(0, 0, 36, 40)],
+    flug: { datum: "2025-06-18" },
+    boden: [
+      boden("strasse", "asphalt", null, { ring: rechteck(-20, 41, 56, 52) }),
+      boden("hof", "pflaster", "stellplatz", { ring: rechteck(0, 20, 36, 40) }),
+      boden("terrasse", "pflaster", "terrasse", { ring: rechteck(16, 1.5, 33, 9) }),
+      boden("pool", "pool", "pool", { ring: HOF.pool }),
+      boden("strauchbeet", "erde", null, { ring: HOF.strauchbeet }),
+      boden("heckenbeet", "erde", null, { ring: rechteck(0, 22, 1.8, 28) }),
+      boden("beet", "erde", null, { ring: HOF.beet }),
+    ],
+    objekte: [
+      haus({ x0: 1, y0: 1, breite: 8, tiefe: 7, traufe: 4, first: 7 }),
+      // Fund 1
+      baum({ name: "strauch", x: 7, y: 35.5, hoehe: 2.1, radius: 1.5, unten: 0.2 }),
+      quader({ name: "hecke", stoff: "krone", art: "hecke", cx: 0.8, cy: 25, laenge: 1.6, breite: 5, hoehe: 1.5 }),
+      // Fund 4
+      quader({ name: "gartenhaus", cx: 11.5, cy: 22, laenge: 5, breite: 4, hoehe: 2.15 }),
+      quader({ name: "lager", cx: 16.5, cy: 31.25, laenge: 7, breite: 6.5, hoehe: 1.4 }),
+      quader({ name: "stapelKurz", stoff: "holz", cx: 35.325, cy: 24.5, laenge: 1.35, breite: 5, hoehe: 1.5 }),
+      quader({ name: "stapelLang", stoff: "holz", cx: 0.9, cy: 34.5, laenge: 1.8, breite: 10, hoehe: 1.5 }),
+      quader({ name: "wand", stoff: "holz", cx: 16, cy: 39.75, laenge: 24, breite: 0.5, hoehe: 2.5 }),
+      quader({ name: "pfeiler", stoff: "holz", cx: 26.25, cy: 39.1, laenge: 2.5, breite: 1.8, hoehe: 1.4 }),
+      baum({ name: "licht", stoff: "strauchLicht", x: 24, y: 25, hoehe: 2.0, radius: 1.5, unten: 0.2 }),
+    ],
+    // nur im Höhenmodell: Fund 3 (Autos am Beet und am Pool, das Beet im
+    // Sommer 0,5 m hoch bepflanzt) und Fund 2 (Transporter, Sonnenschirm)
+    nurHoehen: [K.quader(29, 33, 2, 6, 0.5), K.auto(31, 33, 90), K.auto(27.1, 4.75, 90), K.quader(18.75, 23.5, 5.5, 2, 2.6), schirmProfil(19, 5, 1.5)],
+  }),
   zweiPflaster: () => ({
     bezug: [409100, 5759100],
     grundstueck: [rechteck(0, 0, 20, 20)],
@@ -685,6 +853,8 @@ export const FAELLE = Object.freeze({
   beetImPflasterWinter: "20 × 10 m im März: zwei Terrassen, in einer ein kleines Beet aus kahler Erde, in die andere reicht eines als Bucht",
   beetImPflasterSommer: "20 × 10 m im Juni: zwei Terrassen, in einer ein kleines bepflanztes Beet, in die andere reicht eines als Bucht",
   beetAmHolzWinter: "20 × 12 m im März: ein Holzsteg an einem Beet aus kahler Erde (fast gleich gefärbt)",
+  einfahrt: "20 × 30 m (C12): Einfahrt und Vorplatz mit Autos nur im Höhenmodell (vor der Garage, zwei vor dem Haus im Schatten), ein dunkelblaues Auto, Schuppen (Rasen) und Container (Terrasse) 2,4 m, Hecke",
+  hof: "36 × 40 m (C12, nach der Prüfung): Hof mit je einem Gegenstand für jede Grenze der Auto-Regel, Gehölz (im Winter kahl), Autos am Beet und am Pool, Sonnenschirm und Transporter nur im Höhenmodell",
 });
 
 // -------------------------------------------------------------------------
@@ -1225,7 +1395,8 @@ export function wahrheit(sz, rahmen) {
   const klasse = new Uint8Array(W * H);
   for (let z = 0; z < W * H; z++) {
     const o = obenNr[z];
-    if (o >= 0) klasse[z] = { krone: KLASSE.baum, hecke: KLASSE.hecke, dach: KLASSE.gebaeude }[sz.oben[o].art];
+    // (C12) Ein Auto verdeckt nichts: Es zählt der Boden darunter.
+    if (o >= 0 && sz.oben[o].art !== "auto") klasse[z] = { krone: KLASSE.baum, hecke: KLASSE.hecke, dach: KLASSE.gebaeude }[sz.oben[o].art];
     else {
       const typ = sz.boden[bodenNr[z]].typ;
       klasse[z] = typ ? KLASSE[typ] : KLASSE.nicht;
