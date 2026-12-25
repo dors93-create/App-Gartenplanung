@@ -97,6 +97,23 @@
 //                Winter aus wie Pflaster), darin flache Bodendecker; ein
 //                Pflasterweg im Rasen → die Option „bekannt“ (das Beet, wie
 //                die Nutzerin es gezeichnet hat: BEET_GEZEICHNET)
+// Dazu (C12, nach der Prüfung – Beete am Pflaster, BEETE_AM_PFLASTER und
+// beetGezeichnet):
+//   beetAmPflasterWinter  20 × 30 m im März: Beete aus kahler Erde an einem
+//                Stellplatz, einer Terrasse und einem 1 m breiten Weg, dazu
+//                ein Weg mitten durch ein Beet → die Kante eines Beets, das
+//                ein Stück über das Pflaster (oder zu schmal) gezeichnet ist
+//   beetAmPflasterSommer  dieselbe Szene im Juni, die Beete bepflanzt (0,5 m
+//                hoch im Höhenmodell) → im Sommer zählen Beete für
+//                Befestigtes nicht
+//   beetImPflasterWinter / beetImPflasterSommer  20 × 10 m: zwei
+//                Terrassen, in der einen ein kleines Beet (0,8 × 0,8 m), in
+//                die andere reicht eines als Bucht (BEETE_IN_PFLASTER) → das
+//                Füllen der Löcher und das Vereinfachen decken kein
+//                gezeichnetes Beet zu
+//   beetAmHolzWinter  20 × 12 m im März: ein 1 m breiter Holzsteg an einem
+//                Beet aus kahler Erde – fast gleich gefärbt (die Farbe sagt
+//                nichts: es gilt die gezeichnete Kante)
 // Die Beete in schmalweg und loch sind bepflanzt und stehen darum auch im
 // Höhenmodell (0,3 bis 0,6 m, Bauplan 3.2).
 //
@@ -497,7 +514,125 @@ const DEFS = {
     ],
     objekte: [],
   }),
+
+  // ---- Beete am Pflaster (C12, nach der Prüfung) -----------------------
+  // Dieselbe Szene im Winterbild (März: kahle Beet-Erde, flach – sieht aus
+  // wie Pflaster) und im Sommerbild (bepflanzt, im Höhenmodell 0,5 m hoch –
+  // „unklar“). Wie die Nutzerin die Beete zeichnet – genau, ein Stück über
+  // das Pflaster, zu schmal –, steht in BEETE_AM_PFLASTER.
+  beetAmPflasterWinter: () => beetAmPflaster(false),
+  beetAmPflasterSommer: () => beetAmPflaster(true),
+  // Dazu ein Holzsteg an einem Beet aus kahler Erde (März): Holz und Erde
+  // sind fast gleich gefärbt (Abstand in R, G, B gut 2 Stufen) – die Farbe
+  // sagt dort nichts (der Rückfall in beeteFuerBefestigt). 20 × 12 m Rasen,
+  // der Steg 1 m breit (x 2–18, y 4–5), das Beet dahinter (y 5–8,
+  // BEETE_AM_PFLASTER.holzsteg).
+  // Beete IN Terrassen (C12, nach der Prüfung): ein kleines Beet mitten in
+  // einer Terrasse (0,8 × 0,8 m – ein Loch, das bis 1 m² sonst gefüllt
+  // würde) und eines, das als Bucht von außen in eine große Terrasse reicht
+  // (1,2 × 1 m). Im Winter kahle Erde, im Sommer bepflanzt (0,5 m hoch).
+  // BEETE_IN_PFLASTER sagt, wo.
+  beetImPflasterWinter: () => beetImPflaster(false),
+  beetImPflasterSommer: () => beetImPflaster(true),
+  beetAmHolzWinter: () => ({
+    bezug: [419100, 5769100],
+    grundstueck: [rechteck(0, 0, 20, 12)],
+    flug: { datum: "2026-03-05" },
+    boden: [
+      boden("strasse", "asphalt", null, { ring: rechteck(-20, -12, 40, -1) }),
+      boden("holzsteg", "holz", "weg", { ring: rechteck(2, 4, 18, 5) }),
+      boden("beetHolzsteg", "beeterde", null, { ring: rechteck(...BEETE_AM_PFLASTER.holzsteg.beet) }),
+    ],
+    objekte: [],
+  }),
 };
+
+// (C12, nach der Prüfung) 20 × 30 m Rasen mit vier Stellen, an denen ein
+// Beet an Pflaster grenzt (örtliche Meter ab Südwest):
+//   - ein Stellplatz aus Asphalt an der Straße (x 1–4, y 0–6), östlich
+//     daneben ein 2 m breites Beet (x 4–6),
+//   - eine Terrasse 6 × 3 m (x 10–16, y 3–6), dahinter ein 3 m tiefes Beet,
+//   - ein 1 m breiter Pflasterweg (x 2–18, y 13–14), dahinter ein 3 m tiefes
+//     Beet,
+//   - ein 1 m breiter Pflasterweg mitten durch ein Beet von 16 × 8 m
+//     (x 2–18, y 20–28; der Weg bei y 23,5–24,5).
+// Davor eine Straße. Im Sommer sind die Beete bepflanzt (Stoff „beet“, 0,5 m
+// hoch im Höhenmodell), im Winter kahle Erde (Stoff „beeterde“, flach).
+function beetAmPflaster(sommer) {
+  const erde = sommer ? "beet" : "beeterde";
+  const hoch = ([x0, y0, x1, y1]) => K.quader((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, 0.5);
+  const B = BEETE_AM_PFLASTER;
+  return {
+    bezug: sommer ? [418100, 5768100] : [417100, 5767100],
+    grundstueck: [rechteck(0, 0, 20, 30)],
+    flug: { datum: sommer ? "2025-06-18" : "2026-03-05" },
+    boden: [
+      boden("strasse", "asphalt", null, { ring: rechteck(-20, -12, 40, -1) }),
+      boden("stellplatz", "asphalt", "stellplatz", { ring: rechteck(1, 0, 4, 6) }),
+      boden("beetStellplatz", erde, null, { ring: rechteck(...B.stellplatz.beet) }),
+      boden("terrasse", "pflaster", "terrasse", { ring: rechteck(10, 3, 16, 6) }),
+      boden("beetTerrasse", erde, null, { ring: rechteck(...B.terrasse.beet) }),
+      boden("weg", "pflaster", "weg", { ring: rechteck(2, 13, 18, 14) }),
+      boden("beetWeg", erde, null, { ring: rechteck(...B.weg.beet) }),
+      boden("beetUmWeg", erde, null, { ring: rechteck(...B.wegImBeet.beet) }),
+      boden("wegImBeet", "pflaster", "weg", { ring: rechteck(2, 23.5, 18, 24.5) }),
+    ],
+    objekte: [],
+    nurHoehen: sommer ? [B.stellplatz.beet, B.terrasse.beet, B.weg.beet, [2, 20, 18, 23.5], [2, 24.5, 18, 28]].map(hoch) : [],
+  };
+}
+
+// (C12, nach der Prüfung) 20 × 10 m Rasen mit zwei Terrassen aus Pflaster:
+// A (x 1,5–7,5, y 2–6) mit einem kleinen Beet in der Mitte, B (x 9,5–18,5,
+// y 1,5–7,5, 54 m²) mit einem Beet, das als Bucht von Norden hineinreicht.
+// Davor eine Straße.
+export const BEETE_IN_PFLASTER = Object.freeze({
+  klein: Object.freeze([4.1, 3.6, 4.9, 4.4]),
+  bucht: Object.freeze([13.4, 6.5, 14.6, 7.5]),
+});
+function beetImPflaster(sommer) {
+  const erde = sommer ? "beet" : "beeterde";
+  const B = BEETE_IN_PFLASTER;
+  const hoch = ([x0, y0, x1, y1]) => K.quader((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, 0.5);
+  return {
+    bezug: sommer ? [421100, 5771100] : [420100, 5770100],
+    grundstueck: [rechteck(0, 0, 20, 10)],
+    flug: { datum: sommer ? "2025-06-18" : "2026-03-05" },
+    boden: [
+      boden("strasse", "asphalt", null, { ring: rechteck(-20, -12, 40, -1) }),
+      boden("terrasseA", "pflaster", "terrasse", { ring: rechteck(1.5, 2, 7.5, 6) }),
+      boden("terrasseB", "pflaster", "terrasse", { ring: rechteck(9.5, 1.5, 18.5, 7.5) }),
+      boden("beetKlein", erde, null, { ring: rechteck(...B.klein) }),
+      boden("beetBucht", erde, null, { ring: rechteck(...B.bucht) }),
+    ],
+    objekte: [],
+    nurHoehen: sommer ? [B.klein, B.bucht].map(hoch) : [],
+  };
+}
+
+// (C12, nach der Prüfung) Die Beete im Fall „beetAmPflaster…“ – je Stelle
+// das wahre Beet [x0, y0, x1, y1] (örtliche Meter ab Südwest), die
+// Richtung, in der seine Kante zum Pflaster liegt (kante: "west" – sie liegt
+// bei x0 – oder "sued" – bei y0), und das Pflaster daneben (der Name in der
+// Wahrheit). gezeichnet(stelle, d) → das Beet, wie die Nutzerin es zeichnet:
+// die Kante zum Pflaster d Meter ÜBER das Pflaster (d > 0) oder ins Beet
+// hinein (d < 0, zu schmal). Beim Weg im Beet ist das Beet eine Fläche um den
+// Weg herum (ohne Kante zum Pflaster; d verschiebt nichts).
+export const BEETE_AM_PFLASTER = Object.freeze({
+  stellplatz: Object.freeze({ beet: Object.freeze([4, 0, 6, 6]), kante: "west", pflaster: "stellplatz" }),
+  terrasse: Object.freeze({ beet: Object.freeze([10, 6, 16, 9]), kante: "sued", pflaster: "terrasse" }),
+  weg: Object.freeze({ beet: Object.freeze([2, 14, 18, 17]), kante: "sued", pflaster: "weg" }),
+  wegImBeet: Object.freeze({ beet: Object.freeze([2, 20, 18, 28]), kante: null, pflaster: "wegImBeet" }),
+  // (im Fall „beetAmHolzWinter“)
+  holzsteg: Object.freeze({ beet: Object.freeze([2, 5, 18, 8]), kante: "sued", pflaster: "holzsteg" }),
+});
+export function beetGezeichnet(stelle, d = 0) {
+  const s = BEETE_AM_PFLASTER[stelle];
+  const [x0, y0, x1, y1] = s.beet;
+  if (s.kante === "west") return rechteck(x0 - d, y0, x1, y1);
+  if (s.kante === "sued") return rechteck(x0, y0 - d, x1, y1);
+  return rechteck(x0, y0, x1, y1);
+}
 
 // (C12) Das Beet, wie die Nutzerin es im Fall „gezeichnetesBeet“
 // eingezeichnet hat: der L-förmige Pflanzstreifen (örtliche Meter ab
@@ -525,6 +660,11 @@ export const FAELLE = Object.freeze({
   teich: "20 × 20 m Rasen mit Pool und dunklem Teich",
   zweiPflaster: "20 × 20 m: helle Terrasse, daran ein Weg aus 15 % dunklerem Pflaster",
   gezeichnetesBeet: "20 × 25 m Rasen im März mit Pflanzstreifen aus kahler Erde entlang zweier Grenzen (Bodendecker darin), Pflasterweg",
+  beetAmPflasterWinter: "20 × 30 m im März: Beete aus kahler Erde an Stellplatz, Terrasse und Weg, ein Weg mitten durch ein Beet",
+  beetAmPflasterSommer: "20 × 30 m im Juni: bepflanzte Beete an Stellplatz, Terrasse und Weg, ein Weg mitten durch ein Beet",
+  beetImPflasterWinter: "20 × 10 m im März: zwei Terrassen, in einer ein kleines Beet aus kahler Erde, in die andere reicht eines als Bucht",
+  beetImPflasterSommer: "20 × 10 m im Juni: zwei Terrassen, in einer ein kleines bepflanztes Beet, in die andere reicht eines als Bucht",
+  beetAmHolzWinter: "20 × 12 m im März: ein Holzsteg an einem Beet aus kahler Erde (fast gleich gefärbt)",
 });
 
 // -------------------------------------------------------------------------

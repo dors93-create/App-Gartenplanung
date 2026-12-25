@@ -37,7 +37,10 @@
 //      Rest-Rasen, ohne Linien, ohne dieselbe Familie, der Pool nicht für
 //      Befestigtes – und die Kette mit der Option „bekannt“: im
 //      gezeichneten Beet kein Vorschlag, der Rasen endet daran; die
-//      Terrasse geht unter dem gezeichneten Pool durch.
+//      Terrasse geht unter dem gezeichneten Pool durch; (nach der Prüfung
+//      von C12) die Beete unter „beete“, ein gezeichnetes Beet deckt
+//      Befestigtes nur ohne Sommerbild und erst fast ganz ab, und die Kette
+//      mit Beeten, die ein Stück über das Pflaster gezeichnet sind.
 // Jeder Teil läuft für sich: Wirft darin etwas, zählt das als gescheiterte
 // Prüfung, und der Test läuft weiter bis zum ERGEBNIS.
 // Aufruf: npm test (oder node tests/flaechenvorschlaege.test.mjs)
@@ -114,6 +117,11 @@ const planLinie = (typ, ...punkte) => ({ id: neu(), typ, art: "linie", coords: p
 const restRasen = (...r) => ({ id: neu(), typ: "rasen", art: "flaeche", rest: true, multi: [[ringLL(...r)]] });
 // Ein Kandidat (wie ausFlaechen ihn liefert) – direkt in Länge und Breite.
 const kandidat = (typ, x0, y0, x1, y1, mehr = {}) => ({ quelle: "luftbild", sicherheit: 0.9, merkmale: [], objekt: { typ, art: "flaeche", coords: ringLL(x0, y0, x1, y1), herkunft: { quelle: "luftbild", stand: STAND } }, ort: P((x0 + x1) / 2, (y0 + y1) / 2), ...mehr });
+// Derselbe Kandidat aus einem Winterbild (Flugdatum März) oder ohne
+// Flugdatum – für die Regel „ein gezeichnetes Beet deckt Befestigtes ab“
+// (B1, seit der Prüfung von C12 nur ohne Sommerbild).
+const imWinter = (k) => ({ ...k, objekt: { ...k.objekt, herkunft: { quelle: "luftbild", stand: WINTER } } });
+const ohneFlugdatum = (k) => ({ ...k, objekt: { ...k.objekt, herkunft: { quelle: "luftbild" } } });
 // Ein Vorschlag (wie ordne ihn liefert) für die Texte.
 const vorschlag = (typ, x0, y0, x1, y1, merkmale = [], mehr = {}) => ({ id: "vb-test", rang: 1, ...kandidat(typ, x0, y0, x1, y1, { merkmale }), ...mehr });
 
@@ -254,18 +262,25 @@ await teil("Teil 3 (ordne)", async () => {
   const pool = kandidat("pool", 3, 3, 7, 7);
   pruefe("Pool in einer gezeichneten Terrasse bleibt ein Vorschlag (Pool Rang 3 über der Terrasse, Rang 2 – Bauplan 1.2/11); unter einem gezeichneten Pool entfällt er", !imPlan(pool, [planFlaeche("terrasse", 0, 0, 10, 10)]) && imPlan(pool, [planFlaeche("pool", 3, 3, 7, 7)]));
   // (C12: Vorher blieb eine Terrasse auch unter einem gezeichneten Beet –
-  // seit dem Probegarten deckt ein Beet Befestigtes ab, siehe die Prüfungen
-  // „C12“ gleich darunter.)
-  pruefe("… eine Terrasse unter einem gezeichneten Rasen bleibt (sie liegt im Plan darüber), unter einem gezeichneten Pool entfällt sie – und (C12) unter einem gezeichneten Beet auch", !imPlan(kandidat("terrasse", 0, 0, 4, 4), [planFlaeche("rasen", 0, 0, 4, 4)]) && imPlan(kandidat("terrasse", 0, 0, 4, 4), [planFlaeche("pool", 0, 0, 4, 4)]) && imPlan(kandidat("terrasse", 0, 0, 4, 4), [planFlaeche("beet", 0, 0, 4, 4)]));
+  // seit dem Probegarten deckt ein Beet Befestigtes ab, nach der Prüfung nur
+  // ohne Sommerbild; siehe die Prüfungen „C12“ gleich darunter.)
+  pruefe("… eine Terrasse unter einem gezeichneten Rasen bleibt (sie liegt im Plan darüber), unter einem gezeichneten Pool entfällt sie – und (C12) unter einem gezeichneten Beet im Winterbild auch, im Sommerbild nicht", !imPlan(kandidat("terrasse", 0, 0, 4, 4), [planFlaeche("rasen", 0, 0, 4, 4)]) && imPlan(kandidat("terrasse", 0, 0, 4, 4), [planFlaeche("pool", 0, 0, 4, 4)]) && imPlan(imWinter(kandidat("terrasse", 0, 0, 4, 4)), [planFlaeche("beet", 0, 0, 4, 4)]) && !imPlan(kandidat("terrasse", 0, 0, 4, 4), [planFlaeche("beet", 0, 0, 4, 4)]));
   // --- C12 (Probegarten, Bauplan 8.10): Ein gezeichnetes Beet deckt
   // Terrasse, Weg und Stellplatz ab – kahle Beet-Erde sieht im Winter aus wie
   // Pflaster (dort lagen vier „Terrassen“ und „Wege“ zu 89–98 % im Beet).
-  // Ein Pool im Beet bleibt, ein Rasen bleibt bei der bisherigen Regel.
+  // Nach der Prüfung von C12 eingeschränkt: nur ohne Sommerbild (ein
+  // bepflanztes Beet sieht nicht aus wie Pflaster – was dort befestigt
+  // aussieht, ist eher ein echter Weg durchs Beet) und erst, wenn sie fast
+  // ganz darin liegen (mehr als 80 %, bedecktMitBeetMax – das Beet liegt im
+  // Plan unter dem Pflaster; ein Stück darüber gezeichnet nahm es vorher
+  // einen schmalen Weg weg). Ein Pool im Beet bleibt, ein Rasen bleibt bei der
+  // Regel nach Rang.
   const beet = planFlaeche("beet", 0, 0, 10, 2);
-  pruefe("C12: ein Weg und eine Terrasse, die zu 90 % in einem gezeichneten Beet liegen, entfallen (ordne) – ebenso ein Stellplatz", imPlan(kandidat("weg", 0, 0.2, 10, 2.2), [beet]) && imPlan(kandidat("terrasse", 0, 0.2, 4, 2.2), [beet]) && imPlan(kandidat("stellplatz", 0, 0.2, 10, 2.2), [beet]));
-  pruefe("C12: … zu 40 % im Beet bleiben sie (bedecktMax 0,5 gilt weiter); Beet und gezeichneter Weg zusammen (je 30 %) decken einen Weg ab, der Weg allein nicht", !imPlan(kandidat("weg", 0, 1.2, 10, 3.2), [beet]) && !imPlan(kandidat("terrasse", 0, 1.2, 4, 3.2), [beet]) && imPlan(kandidat("weg", 0, 1.4, 10, 3.4), [beet, planFlaeche("weg", 0, 2.8, 10, 3.6)]) && !imPlan(kandidat("weg", 0, 1.4, 10, 3.4), [planFlaeche("weg", 0, 2.8, 10, 3.6)]));
-  pruefe("C12: ein Pool ganz in einem gezeichneten Beet bleibt ein Vorschlag (hellblau ohne Infrarot ist keine Erde)", !imPlan(kandidat("pool", 2, 0.2, 6, 1.8), [beet]) && !imPlan(kandidat("pool", 0, 0, 10, 2), [beet]));
-  pruefe("C12: ein Rasen zu 30 % im Beet bleibt (bisherige Regel: erst über der Hälfte) – zu 60 % entfällt er wie bisher", !imPlan(kandidat("rasen", 0, 1.4, 10, 3.4), [beet]) && imPlan(kandidat("rasen", 0, -0.8, 10, 1.2), [beet]));
+  pruefe("C12: ein Weg, eine Terrasse und ein Stellplatz, die zu 90 % in einem gezeichneten Beet liegen, entfallen im Winterbild (ordne) – ebenso ohne Flugdatum", imPlan(imWinter(kandidat("weg", 0, 0.2, 10, 2.2)), [beet]) && imPlan(imWinter(kandidat("terrasse", 0, 0.2, 4, 2.2)), [beet]) && imPlan(imWinter(kandidat("stellplatz", 0, 0.2, 10, 2.2)), [beet]) && imPlan(ohneFlugdatum(kandidat("weg", 0, 0.2, 10, 2.2)), [beet]));
+  pruefe("C12 nach der Prüfung: … im Sommerbild bleiben sie – auch ganz im Beet (ein Weg durchs Beet)", !imPlan(kandidat("weg", 0, 0.2, 10, 2.2), [beet]) && !imPlan(kandidat("terrasse", 2, 0.2, 6, 1.8), [beet]) && !imPlan(kandidat("stellplatz", 0, 0.2, 10, 2.2), [beet]));
+  pruefe("C12 nach der Prüfung: zu 70 % im Beet bleiben sie (erst fast ganz, über 80 %, entfallen sie – vorher schon über 50 %); Beet und gezeichneter Weg zusammen zu 90 % decken einen Weg ab, je 30 % (zusammen 60 %) nicht mehr; der Weg allein zu 30 % nicht, zu 60 % wie bisher schon", !imPlan(imWinter(kandidat("weg", 0, 0.6, 10, 2.6)), [beet]) && !imPlan(imWinter(kandidat("terrasse", 0, 0.6, 4, 2.6)), [beet]) && imPlan(imWinter(kandidat("weg", 0, 0.6, 10, 2.6)), [beet, planFlaeche("weg", 0, 2, 10, 2.4)]) && !imPlan(imWinter(kandidat("weg", 0, 1.4, 10, 3.4)), [beet, planFlaeche("weg", 0, 2.8, 10, 3.6)]) && !imPlan(imWinter(kandidat("weg", 0, 1.4, 10, 3.4)), [planFlaeche("weg", 0, 2.8, 10, 3.6)]) && imPlan(imWinter(kandidat("weg", 0, 1.4, 10, 3.4)), [planFlaeche("weg", 0, 2.2, 10, 3.6)]));
+  pruefe("C12: ein Pool ganz in einem gezeichneten Beet bleibt ein Vorschlag (hellblau ohne Infrarot ist keine Erde) – im Winter wie im Sommer", !imPlan(imWinter(kandidat("pool", 2, 0.2, 6, 1.8)), [beet]) && !imPlan(imWinter(kandidat("pool", 0, 0, 10, 2)), [beet]) && !imPlan(kandidat("pool", 0, 0, 10, 2), [beet]));
+  pruefe("C12: ein Rasen zu 30 % im Beet bleibt (bisherige Regel: erst über der Hälfte) – zu 60 % entfällt er wie bisher, im Winter wie im Sommer", !imPlan(kandidat("rasen", 0, 1.4, 10, 3.4), [beet]) && !imPlan(imWinter(kandidat("rasen", 0, 1.4, 10, 3.4)), [beet]) && imPlan(kandidat("rasen", 0, -0.8, 10, 1.2), [beet]) && imPlan(imWinter(kandidat("rasen", 0, -0.8, 10, 1.2)), [beet]));
   const rest = restRasen(-5, -5, 50, 50);
   const mitRest = FV.ordne([rasen, kandidat("rasen", 20, 20, 25, 25), kandidat("terrasse", 30, 30, 34, 34), pool], { objekte: [rest] });
   pruefe("Gibt es einen Rest-Rasen, entfallen alle Rasen-Kandidaten; Befestigtes und Pool bleiben – der Rest-Rasen zählt nicht als „schon im Plan“", gleich(mitRest.map((v) => v.objekt.typ).sort(), ["pool", "terrasse"]), mitRest.map((v) => v.objekt.typ).join(", "));
@@ -274,12 +289,15 @@ await teil("Teil 3 (ordne)", async () => {
   // 60 Flächen mit je 24 Ecken (wie übernommene Vorschläge), dazwischen und
   // darüber 120 Kandidaten. ordne verschneidet je Kandidat nur die Flächen,
   // deren Rechteck ihn berührt – die Gegenprobe verschneidet mit ALLEN
-  // Flächen gleichen oder höheren Rangs (seit C12 bei Terrasse und Weg dazu
-  // mit allen Beeten).
+  // Flächen gleichen oder höheren Rangs (mehr als die Hälfte: entfällt) und
+  // – bei Terrasse und Weg aus einem Winterbild, seit C12 und ihrer Prüfung –
+  // mit ihnen und allen Beeten (mehr als 80 %: entfällt).
   const kreisig = (cx, cy, r, n = 24) => { const q = bis(0, n - 1).map((i) => P(cx + r * Math.cos((2 * Math.PI * i) / n), cy + r * Math.sin((2 * Math.PI * i) / n))); return [...q, q[0]]; };
   const planTypen = ["rasen", "terrasse", "beet", "weg", "pool", "haus"];
   const vollerPlan = bis(0, 59).map((i) => ({ id: "p" + i, typ: planTypen[i % 6], art: "flaeche", coords: kreisig((i % 10) * 9 + 4, Math.floor(i / 10) * 9 + 4, 3.5 + (i % 3)) }));
-  const vieleKandidaten = bis(0, 119).map((i) => ({ ...kandidat(["rasen", "terrasse", "pool", "weg"][i % 4], 0, 0, 1, 1), objekt: { typ: ["rasen", "terrasse", "pool", "weg"][i % 4], art: "flaeche", coords: kreisig((i % 12) * 7.5 + 3, Math.floor(i / 12) * 6 + 3, 2.5), herkunft: { quelle: "luftbild", stand: STAND } }, ort: undefined }));
+  // (Seit der Prüfung von C12 jeder zweite aus einem Winterbild – dort
+  // zählen Beete für Terrasse und Weg mit.)
+  const vieleKandidaten = bis(0, 119).map((i) => ({ ...kandidat(["rasen", "terrasse", "pool", "weg"][i % 4], 0, 0, 1, 1), objekt: { typ: ["rasen", "terrasse", "pool", "weg"][i % 4], art: "flaeche", coords: kreisig((i % 12) * 7.5 + 3, Math.floor(i / 12) * 6 + 3, 2.5), herkunft: { quelle: "luftbild", stand: Math.floor(i / 4) % 2 ? WINTER : STAND } }, ort: undefined }));
   FV.ordne(vieleKandidaten.slice(0, 5), { objekte: vollerPlan }); // einmal anwärmen
   const t0 = performance.now();
   const voll = FV.ordne(vieleKandidaten, { objekte: vollerPlan, einstellungen: { offenMax: 1000 } });
@@ -287,9 +305,12 @@ await teil("Teil 3 (ordne)", async () => {
   const formFl = (form) => form.reduce((summe, v) => summe + M.polygonFlaeche(v), 0);
   const befestigt = (typ) => ["terrasse", "weg", "stellplatz"].includes(typ);
   const gegenprobe = vieleKandidaten.filter((k) => {
-    const andere = vollerPlan.filter((o) => T.rangVon(o) >= T.rangVon(k.objekt) || (befestigt(k.objekt.typ) && o.typ === "beet")).map((o) => [o.coords]);
     const eigene = [[k.objekt.coords]];
-    return !(formFl(polygonClipping.intersection(eigene, polygonClipping.union(...andere))) / formFl(eigene) > 0.5);
+    const anteil = (flaechen) => (flaechen.length ? formFl(polygonClipping.intersection(eigene, polygonClipping.union(...flaechen.map((o) => [o.coords])))) / formFl(eigene) : 0);
+    const hoeher = vollerPlan.filter((o) => T.rangVon(o) >= T.rangVon(k.objekt));
+    const beeteZaehlen = befestigt(k.objekt.typ) && k.objekt.herkunft.stand === WINTER;
+    const mitBeeten = beeteZaehlen ? [...hoeher, ...vollerPlan.filter((o) => o.typ === "beet")] : hoeher;
+    return !(anteil(hoeher) > 0.5 || anteil(mitBeeten) > 0.8);
   });
   const schluessel = (l) => l.map((x) => JSON.stringify(x.objekt.coords)).sort();
   pruefe(`Ein voller Plan (60 Flächen zu 24 Ecken, 120 Kandidaten): genau dieselben Kandidaten entfallen wie bei der Verschneidung mit allen Flächen (${vieleKandidaten.length - gegenprobe.length} entfallen)`, gleich(schluessel(voll), schluessel(gegenprobe)) && gegenprobe.length < vieleKandidaten.length && gegenprobe.length > 0, `${voll.length} / ${gegenprobe.length} bleiben`);
@@ -395,10 +416,19 @@ await teil("Teil 6 (Antworten)", async () => {
   pruefe("… „Restfläche als Rasen“ (der neue Rest-Rasen): alle Rasen-Vorschläge entfallen, Befestigtes und Pool bleiben", gleich(e2, offen.filter((v) => v.objekt.typ !== "rasen")) && e2.length === 3);
   pruefe("… ohne Objekte oder mit Bäumen und Linien: nichts entfällt", gleich(FV.entfallenDurch(offen, []), offen) && gleich(FV.entfallenDurch(offen, null), offen) && gleich(FV.entfallenDurch(offen, [planBaum(5, 5, 8), planLinie("zaun", [0, 5], [10, 5])]), offen));
   // C12 (Probegarten): Ein von Hand gezeichnetes Beet deckt Terrasse, Weg und
-  // Stellplatz ab – dieselbe Regel wie bei ordne.
-  const imBeet = FV.ordne([kandidat("weg", 0, 30.2, 10, 32.2), kandidat("terrasse", 12, 30.2, 16, 32.2), kandidat("stellplatz", 20, 30.2, 30, 32.2), kandidat("pool", 32, 30.2, 36, 31.8), kandidat("rasen", 0, 31.4, 10, 33.4)]);
+  // Stellplatz ab – dieselbe Regel wie bei ordne (seit der Prüfung: nur aus
+  // einem Winterbild und erst fast ganz darin).
+  const imBeet = FV.ordne([imWinter(kandidat("weg", 0, 30.2, 10, 32.2)), imWinter(kandidat("terrasse", 12, 30.2, 16, 32.2)), imWinter(kandidat("stellplatz", 20, 30.2, 30, 32.2)), imWinter(kandidat("pool", 32, 30.2, 36, 31.8)), imWinter(kandidat("rasen", 0, 31.4, 10, 33.4))]);
   const e3 = FV.entfallenDurch(imBeet, [planFlaeche("beet", 0, 30, 40, 32)]);
-  pruefe("C12: entfallenDurch – ein von Hand gezeichnetes Beet über einem Weg-, einem Terrassen- und einem Stellplatz-Vorschlag (je 90 % darin) lässt sie entfallen; der Pool darin und der Rasen (30 % darin) bleiben, mit Kennung und Nummer", imBeet.length === 5 && gleich(e3.map((v) => v.objekt.typ).sort(), ["pool", "rasen"]) && e3.every((v) => imBeet.includes(v)), e3.map((v) => v.objekt.typ).join(", "));
+  pruefe("C12: entfallenDurch – ein von Hand gezeichnetes Beet über einem Weg-, einem Terrassen- und einem Stellplatz-Vorschlag aus dem Winterbild (je 90 % darin) lässt sie entfallen; der Pool darin und der Rasen (30 % darin) bleiben, mit Kennung und Nummer", imBeet.length === 5 && gleich(e3.map((v) => v.objekt.typ).sort(), ["pool", "rasen"]) && e3.every((v) => imBeet.includes(v)), e3.map((v) => v.objekt.typ).join(", "));
+  // Nach der Prüfung von C12: Ein Weg-Vorschlag aus dem Sommerbild bleibt, auch
+  // wenn die Nutzerin danach ein Beet um ihn herum zeichnet (ein Weg durchs
+  // Beet – vorher verschwand er ohne Antwort); ebenso ein 1 m breiter Weg aus
+  // dem Winterbild, über den sie ein Beet 0,6 m weit zeichnet (60 % darin –
+  // vorher ab 50 %).
+  const spaeter = FV.ordne([kandidat("weg", 0, 40.2, 10, 41.2), imWinter(kandidat("weg", 12, 40.2, 22, 41.2))]);
+  const e4 = FV.entfallenDurch(spaeter, [planFlaeche("beet", 0, 38, 10, 43), planFlaeche("beet", 12, 40.6, 22, 43)]);
+  pruefe("C12 nach der Prüfung: entfallenDurch – ein Weg-Vorschlag aus dem Sommerbild in einem danach gezeichneten Beet bleibt, ein Weg aus dem Winterbild mit einem Beet 0,6 m darüber (60 %) ebenso", spaeter.length === 2 && gleich(e4, spaeter), `${e4.length} von ${spaeter.length} bleiben`);
 });
 
 // -------------------------------------------------------------------------
@@ -868,18 +898,18 @@ await teil("Teil 11a (C12: bekanntAusPlan)", async () => {
   ];
   const b = FV.bekanntAusPlan(plan);
   const typenIn = (ringe) => ringe.map((ring) => typen[Math.round((Math.min(...ring.map((p) => p[0])) - OST0) / 3)]).sort();
-  pruefe("bekanntAusPlan: je Familie (rasen, befestigt, pool) eine Liste von Ringen in UTM", gleich(Object.keys(b).sort(), ["befestigt", "pool", "rasen"]) && Object.values(b).every((l) => Array.isArray(l) && l.every((r) => r.length >= 4 && r.every((p) => p.length === 2 && p[0] > 450000 && p[1] > 5700000))));
+  pruefe("bekanntAusPlan: je Familie (rasen, befestigt, pool) und für die Beete (beete, seit der Prüfung von C12) eine Liste von Ringen in UTM", gleich(Object.keys(b).sort(), ["beete", "befestigt", "pool", "rasen"]) && Object.values(b).every((l) => Array.isArray(l) && l.every((r) => r.length >= 4 && r.every((p) => p.length === 2 && p[0] > 450000 && p[1] > 5700000))));
   pruefe("… für den Rasen alles, was im Plan darüber liegt: Beet, Terrasse, Weg, Stellplatz, Pool und alle Gebäude – nicht der gezeichnete Rasen (dieselbe Familie), nicht der Rest-Rasen, kein Baum, keine Linie, nichts Unbekanntes", gleich(typenIn(b.rasen), ["beet", "carport", "garage", "gartenhaus", "gewaechshaus", "haus", "pool", "stellplatz", "terrasse", "ueberdachung", "weg"]), typenIn(b.rasen).join(", "));
-  pruefe("… für Befestigtes das Beet und die Gebäude – nicht Terrasse, Weg und Stellplatz (dieselbe Familie), nicht der Pool (die Terrasse geht unter ihm durch), nicht der Rasen (er liegt darunter)", gleich(typenIn(b.befestigt), ["beet", "carport", "garage", "gartenhaus", "gewaechshaus", "haus", "ueberdachung"]), typenIn(b.befestigt).join(", "));
+  pruefe("… für Befestigtes immer die Gebäude – nicht Terrasse, Weg und Stellplatz (dieselbe Familie), nicht der Pool (die Terrasse geht unter ihm durch), nicht der Rasen (er liegt darunter); das Beet steht seit der Prüfung von C12 für sich unter „beete“ (nur ohne Sommerbild, die Kante nachgezogen – flaechen.js)", gleich(typenIn(b.befestigt), ["carport", "garage", "gartenhaus", "gewaechshaus", "haus", "ueberdachung"]) && gleich(typenIn(b.beete), ["beet"]), `${typenIn(b.befestigt).join(", ")} · beete: ${typenIn(b.beete).join(", ")}`);
   pruefe("… für den Pool nur die Gebäude", gleich(typenIn(b.pool), ["carport", "garage", "gartenhaus", "gewaechshaus", "haus", "ueberdachung"]), typenIn(b.pool).join(", "));
-  const beetRing = b.befestigt.find((r) => Math.min(...r.map((p) => p[0])) < OST0 + 1);
+  const beetRing = b.beete.find((r) => Math.min(...r.map((p) => p[0])) < OST0 + 1);
   const soll = ringUtm(0, 0, 2, 2);
   pruefe("… die Ringe geschlossen und genau die gezeichnete Fläche (Ecken auf 1 cm)", !!beetRing && gleich(beetRing[0], beetRing[beetRing.length - 1]) && soll.slice(0, 4).every((q) => beetRing.some((p) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.01)) && Math.abs(Math.abs(U.ringFlaeche(beetRing)) - 4) < 0.01, JSON.stringify(beetRing && beetRing.map((p) => [rundUtm(p[0]), rundUtm(p[1])])));
   const fliege = FV.bekanntAusPlan([{ id: "f", typ: "beet", art: "flaeche", coords: [P(0, 0), P(4, 4), P(4, 0), P(0, 4), P(0, 0)] }]);
   const flaecheVon = (ringe) => ringe.reduce((s, r) => s + Math.abs(U.ringFlaeche(r)), 0);
-  pruefe("… ein „über Kreuz“ gezeichnetes Beet (eine Fliege) mit beiden Schleifen – zusammen 8 m², wie in der Flächenbilanz", fliege.rasen.length === 2 && fliege.befestigt.length === 2 && fliege.pool.length === 0 && Math.abs(flaecheVon(fliege.befestigt) - 8) < 0.05, `${fliege.befestigt.length} Ringe, ${rund(flaecheVon(fliege.befestigt), 2)} m²`);
-  const leer = { rasen: [], befestigt: [], pool: [] };
-  pruefe("… ohne Plan oder nur mit Unbrauchbarem: drei leere Listen", gleich(FV.bekanntAusPlan(null), leer) && gleich(FV.bekanntAusPlan(undefined), leer) && gleich(FV.bekanntAusPlan([null, {}, { art: "flaeche", typ: "beet" }, { art: "flaeche", typ: "haus", coords: "x" }]), leer));
+  pruefe("… ein „über Kreuz“ gezeichnetes Beet (eine Fliege) mit beiden Schleifen – zusammen 8 m², wie in der Flächenbilanz", fliege.rasen.length === 2 && fliege.beete.length === 2 && fliege.befestigt.length === 0 && fliege.pool.length === 0 && Math.abs(flaecheVon(fliege.beete) - 8) < 0.05, `${fliege.beete.length} Ringe, ${rund(flaecheVon(fliege.beete), 2)} m²`);
+  const leer = { rasen: [], befestigt: [], pool: [], beete: [] };
+  pruefe("… ohne Plan oder nur mit Unbrauchbarem: vier leere Listen", gleich(FV.bekanntAusPlan(null), leer) && gleich(FV.bekanntAusPlan(undefined), leer) && gleich(FV.bekanntAusPlan([null, {}, { art: "flaeche", typ: "beet" }, { art: "flaeche", typ: "haus", coords: "x" }]), leer));
   pruefe("… jede Familie hat eigene Ringe (ändert man einen, bleiben die anderen Familien unberührt)", (() => { const c = FV.bekanntAusPlan([planFlaeche("haus", 0, 0, 4, 4)]); c.rasen[0][0][0] = 0; return c.befestigt[0][0][0] > 0 && c.pool[0][0][0] > 0; })());
   pruefe("… erkenneFlaechen nimmt das Ergebnis so, wie es ist (Option „bekannt“)", (() => { const { e, r } = kleinerGarten(); try { F.erkenneFlaechen(r, { jahreszeit: "sommer", grundstueck: e.grundstueck, gebaeude: e.gebaeude, bekannt: FV.bekanntAusPlan(plan) }); return true; } catch (fehler) { return String(fehler); } })() === true);
 });
@@ -942,6 +972,40 @@ await teil("Teil 11c (C12: die Terrasse geht unter dem gezeichneten Pool durch)"
   const aufGezeichnetem = erg.rasen.map((f) => L.anteilMaske(L.maskeAusRingen(r, [f.ring]), gezeichnet));
   const offen = FV.ordne(FV.ausFlaechen(erg, { flug: e.flug, mitInfrarot: r.mitInfrarot }), { objekte: plan, erledigt: [] });
   pruefe("… kein Rasen liegt auf einer gezeichneten Fläche (höchstens 0,5 %, der Randbildpunkt), und mit dem Plan bleiben nur Rasen-Vorschläge übrig (alles andere ist eingezeichnet)", erg.rasen.length >= 1 && aufGezeichnetem.every((a) => a <= 0.005) && offen.length >= 1 && offen.every((v) => v.objekt.typ === "rasen"), `${aufGezeichnetem.map((a) => `${rund(100 * a, 2)} %`).join(", ")} · ${offen.map((v) => v.objekt.typ).join(", ")}`);
+});
+
+await teil("Teil 11d (C12 nach der Prüfung: Beete am Pflaster – die Kette)", async () => {
+  // Die Fälle „beetAmPflasterWinter“ und „…Sommer“ (luftbild-kuenstlich.mjs):
+  // Beete an einem Stellplatz, einer Terrasse und einem 1 m breiten Weg, dazu
+  // ein Weg mitten durch ein Beet. Die Nutzerin hat die Beete 0,45 m über
+  // das Pflaster gezeichnet (am Handy leicht so – das Beet liegt im Plan
+  // unter dem Pflaster). Die Kette wie im Einbau: bekanntAusPlan →
+  // erkenneFlaechen → ausFlaechen → ordne mit dem Plan. Vorher (C12)
+  // schnitt das Beet den Weg ganz ab, im Sommer auch, und der Weg durchs Beet
+  // kam nie.
+  const ergebnis = {};
+  for (const jz of ["Winter", "Sommer"]) {
+    const e = L.eingabe("beetAmPflaster" + jz);
+    const r = A.analyseRaster(e.bild, { gitter: e.gitter, grundstueck: e.grundstueck, gebaeude: e.gebaeude });
+    const plan = ["stellplatz", "terrasse", "weg", "wegImBeet"].map((st, i) => ({ id: "beet-" + i, typ: "beet", art: "flaeche", coords: nachLL(L.beetGezeichnet(st, 0.45).map((p) => e.szene.zuUtm(p))) }));
+    const opt = { jahreszeit: F.jahreszeitVon(e.flug.datum), flug: e.flug, grundstueck: e.grundstueck, gebaeude: e.gebaeude, bekannt: FV.bekanntAusPlan(plan) };
+    const offen = FV.ordne(FV.ausFlaechen(F.erkenneFlaechen(r, opt), { flug: e.flug, mitInfrarot: r.mitInfrarot }), { objekte: plan, erledigt: [] });
+    // je Stelle: die befestigten Vorschläge zu mehr als der Hälfte auf dem
+    // wahren Pflaster, zusammen – ihre IoU damit
+    const iou = (name) => {
+      const w = L.maskeAusRingen(r, e.wahrheit.flaechen.filter((f) => f.name === name).map((f) => f.ring)), u = new Uint8Array(w.length);
+      for (const v of offen) {
+        if (FV.FAMILIE[v.objekt.typ] !== "befestigt") continue;
+        const m = L.maskeAusRingen(r, [nachUtmRing(v.objekt.coords)]);
+        if (L.anteilMaske(m, w) > 0.5) for (let k = 0; k < m.length; k++) if (m[k]) u[k] = 1;
+      }
+      return L.iouMasken(u, w);
+    };
+    ergebnis[jz] = Object.fromEntries(["stellplatz", "terrasse", "weg", "wegImBeet"].map((st) => [st, iou(st)]));
+  }
+  const text = (jz) => Object.entries(ergebnis[jz]).map(([st, v]) => `${st} ${rund(v, 2)}`).join(", ");
+  pruefe("C12 nach der Prüfung, die Kette im Winterbild: die Beete 0,45 m über das Pflaster gezeichnet – Stellplatz, Terrasse und Weg werden ganz vorgeschlagen (IoU ≥ 0,8); der Weg mitten durchs Beet nicht (im Winter sieht er aus wie die Erde um ihn – eine bekannte Grenze)", ["stellplatz", "terrasse", "weg"].every((st) => ergebnis.Winter[st] >= 0.8), text("Winter"));
+  pruefe("C12 nach der Prüfung, die Kette im Sommerbild: ebenso – und der Weg mitten durchs bepflanzte Beet wird vorgeschlagen (IoU ≥ 0,8)", ["stellplatz", "terrasse", "weg", "wegImBeet"].every((st) => ergebnis.Sommer[st] >= 0.8), text("Sommer"));
 });
 
 // -------------------------------------------------------------------------

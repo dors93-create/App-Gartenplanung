@@ -3,7 +3,8 @@
 Stand 24.12.2026 · neu gefasst nach dem Datenverlust · **C11 (Abstimmung an
 echten Luftbildern) am 25.12.2026 – Ergebnis in Abschnitt 8, die Funde
 ihrer Prüfung behoben in 8.9** · **C12 (Probegarten): zwei neue Regeln am
-25.12.2026 – 1.6 und 8.10** · Grundlage:
+25.12.2026 – 1.6 und 8.10, nach ihrer Prüfung nachgeschärft (Beete am
+Pflaster, 8.10)** · Grundlage:
 `NOTIZEN-PLANUNG.md` (Abschnitt „Entscheidungen Schritt 4“), `CLAUDE.md` und der
 Code auf `claude/wip-schritt4` (2d71b6e: `vorschlaege.js`, `gaerten.js` mit
 Format 5, `hoehen.js`, `luftbild.js`, `luftbildzeile.js`, `editor.js`).
@@ -226,18 +227,37 @@ ohne Plan nicht vermeiden lassen, mit Plan aber schon. Zwei allgemeine
 Regeln (je mit Prüfung, die am Stand davor scheitert):
 
 - **B1 – Ein gezeichnetes Beet deckt Befestigtes ab** (`flaechenvorschlaege.js`,
-  `decktAb`): Für Terrasse, Weg und Stellplatz zählt bei „schon im Plan“
-  (`ordne` und `entfallenDurch`) ein gezeichnetes Beet mit – zusätzlich zu
-  den Flächen mit Rang ≥ 2. Grund: Kahle Beet-Erde sieht im Winter und
-  Frühjahr aus wie Pflaster. Ein Pool im Beet bleibt ein Vorschlag, ein
-  Rasen bleibt bei der bisherigen Regel.
+  `beeteZaehlen` und `anteileBedeckt`): Für Terrasse, Weg und Stellplatz
+  zählt bei „schon im Plan“ (`ordne` und `entfallenDurch`) ein gezeichnetes
+  Beet mit – zusätzlich zu den Flächen mit Rang ≥ 2. Grund: Kahle Beet-Erde
+  sieht im Winter und Frühjahr aus wie Pflaster. Ein Pool im Beet bleibt ein
+  Vorschlag, ein Rasen bleibt bei der bisherigen Regel. **Nach der Prüfung
+  eingeschränkt:** nur, wenn das Luftbild nicht aus dem Sommer ist (Stand
+  des Vorschlags; ohne Flugdatum wie Winter), und erst, wenn der Vorschlag
+  fast ganz – zu mehr als 80 % (`bedecktMitBeetMax`) – im Beet und unter
+  Flächen gleichen oder höheren Rangs liegt; vorher galt dafür
+  `bedecktMax` (50 %).
 - **B2 – Was schon eingezeichnet ist, wird nicht noch einmal erkannt**
   (`flaechen.js`, neue Option `bekannt`; `flaechenvorschlaege.js`, neu
   `bekanntAusPlan`): Bildpunkte unter den bekannten Flächen gehören zu
   keinem Fund ihrer Familie – so endet ein Rasen am gezeichneten Beet, und
   im Beet entsteht keine „Terrasse“. Welche Flächen je Familie: 2.5. Die
   Schwelle verschiebt sich dadurch nicht; ohne `bekannt` ist alles
-  Zeichen für Zeichen wie vorher (92 Rechnungen verglichen, 8.10).
+  Zeichen für Zeichen wie vorher (90 Rechnungen verglichen, 8.10). **Nach
+  der Prüfung:** Für Befestigtes stehen die Beete unter einem eigenen
+  Schlüssel `beete` und gelten nur ohne Sommerbild; ihre Kante zum Pflaster
+  wird nach der Farbe nachgezogen (bis 0,6 m beidseits, `beetKante`), und
+  in ihnen werden keine Löcher des Befestigten gefüllt.
+- **Nach der Prüfung von C12 (8.10):** Ein Beet, das ein Stück über einen
+  Weg, eine Terrasse oder einen Stellplatz gezeichnet war, schnitt das
+  echte Pflaster ab – auch im Sommerbild (ein 1 m breiter Weg, das Beet
+  0,45 m darüber: kein Weg mehr); ein Weg durch ein Beet kam nie. Das
+  Beet liegt im Plan aber unter dem Pflaster – die Nutzerin hat keinen
+  Grund, seine Kante genau zu treffen. Behoben mit den beiden
+  Einschränkungen oben; die Schnittstelle bleibt (`bekanntAusPlan` →
+  `erkenneFlaechen`), dazu prüft `erkenneFlaechen` die Einträge von
+  `bekannt` strenger (keine Fläche oder Länge/Breite statt UTM: ein Fehler
+  im Programm).
 
 ---
 
@@ -452,12 +472,20 @@ Fund = { typ: "rasen" | "terrasse" | "weg" | "stellplatz" | "pool",
 `jahreszeit`: `"sommer"` (Mai–September, `istSommer` aus `luftbild.js`),
 `"winter"` (sonst) oder `"unbekannt"` (kein Flugdatum – zählt wie Winter).
 `bekannt` (NEU C12, Standard leer): `{ rasen: [Ring], befestigt: [Ring],
-pool: [Ring] }` – je Familie die Flächen, die die Nutzerin schon
-eingezeichnet hat (Ringe in UTM oder alles, was `utmRingeAus` nimmt; jede
-Liste darf fehlen). Der Einbau übergibt `FV.bekanntAusPlan(objekte)` (2.5).
-Etwas anderes als je Familie eine Liste (eine einzelne Liste für alle, eine
-unbekannte Familie, ein unbrauchbarer Eintrag) ist ein Fehler im Programm –
-sofort, auch wenn gar nicht gerechnet wird.
+pool: [Ring], beete: [Ring] }` – je Familie die Flächen, die die Nutzerin
+schon eingezeichnet hat (Ringe in UTM oder alles, was `utmRingeAus` nimmt,
+etwa eine Fläche des Plans `{ art: "flaeche", coords }`; jede Liste darf
+fehlen); `beete` (nach der Prüfung von C12) die gezeichneten Beete, mit
+eigenen Regeln für Befestigtes (7b). Der Einbau übergibt
+`FV.bekanntAusPlan(objekte)` (2.5). Etwas anderes als je Familie eine
+Liste (eine einzelne Liste für alle, eine unbekannte Familie, ein
+unbrauchbarer Eintrag) ist ein Fehler im Programm – sofort, auch wenn gar
+nicht gerechnet wird. **Nach der Prüfung** auch ein Eintrag, aus dem keine
+Fläche wird (weniger als drei gültige Ecken – vorher fiel er still weg),
+und ein Ring, der in Länge und Breite statt in UTM vorliegt (alle Punkte
+näher als 1 km am Nullpunkt – eine bloße Liste von Punkten gilt als UTM und
+läge sonst still neben dem Raster; die Verwechslung
+`objekte.map((o) => o.coords)`).
 
 **Ablauf**
 
@@ -535,6 +563,30 @@ sofort, auch wenn gar nicht gerechnet wird.
    Grün-Anteil, „kaum Grün“), die Klassen, die Kronen, das Glätten und das
    Füllen: Eine gezeichnete Fläche verschiebt sie nie. Ohne bekannte Flächen
    (nicht angegeben, `null`, `{}`, leere Listen) ändert sich nichts.
+   **Die Beete für Befestigtes (`bekannt.beete`, nach der Prüfung von C12 –
+   `beeteFuerBefestigt`):**
+   - Immer (auch im Sommer) gehört zum Beet, was dort nicht befestigt
+     aussieht (bepflanzt) – beim Vereinfachen verboten, so kürzt kein
+     Umriss quer über eine Beet-Bucht ab –, und was erst durch das Füllen
+     der Löcher befestigt wurde (ein kleines Beet in einer Terrasse ist kein
+     Gully). Ebenso ein befestigt aussehender Mischbildpunkt am Rand der
+     Bepflanzung, wenn er am Rand eines solchen Lochs oder an der
+     gezeichneten Kante liegt.
+   - Was im Beet befestigt aussieht, fällt **nur ohne Sommerbild** heraus
+     (Winter, Frühjahr, Herbst, ohne Flugdatum – je Bildpunkt nach seiner
+     Luftbild-Kachel). Im Sommer ist das Beet bepflanzt; was dort befestigt
+     aussieht, ist eher ein echter Weg (durchs Gemüsebeet).
+   - **Die Kante nachziehen:** bis `beetKante.breiteM` (0,6 m) beidseits
+     der gezeichneten Kante wird die Farbe eines befestigten Bildpunkts
+     (über 3 × 3 gemittelt) mit der Erde tiefer im Beet und dem Pflaster
+     jenseits des Bands verglichen (je in 1,5 m Umkreis, nur Bildpunkte
+     mitten im Befestigten, je Block von 0,6 m einmal gerechnet). Sind
+     beide da und mindestens `kontrastMin` (20 Stufen in R, G, B)
+     verschieden, gehört er zu dem, dessen Farbe näher ist – drinnen wie
+     draußen (draußen nur, wenn er am Beet hängt). Drinnen sonst: deutlich
+     neben der Farbe der Erde → Pflaster, deutlich neben der des Pflasters
+     → Erde. Sonst sagt die Farbe nichts, und es gilt die gezeichnete Kante
+     (wie C12).
 8. **Befestigtes zerlegen, dann Typ:** Eine Terrasse mit angesetztem Weg aus
    demselben Pflaster ist zunächst **eine** Form. Darum zuerst „öffnen“ (im
    Abstandsbild: Kern = alles, was mehr als `wegMaxBreite / 2` vom Rand
@@ -547,7 +599,8 @@ sofort, auch wenn gar nicht gerechnet wird.
    1 m von der Grundstücksgrenze (Merkmal `"an-grenze"`);
    sonst Terrasse (Merkmal `"am-haus"`, wenn bis 1,5 m an einem Haus).
 9. **Umriss:** `hoechstensEcken` mit `frei` = kein Gebäude-Bildpunkt (seit
-   C12 je Familie dazu die inneren Bildpunkte ihrer bekannten Flächen, 7b);
+   C12 je Familie dazu die inneren Bildpunkte ihrer bekannten Flächen, 7b –
+   bei Befestigtem die der Beete, die herausfallen oder bepflanzt sind);
    in UTM umrechnen; mit dem Grundstück schneiden (`polygon-clipping`,
    Festlegung I); danach ggf. erneut ≤ 24 Ecken. Teile tragen `"geteilt"`.
 10. **Sicherheit** (zum Ordnen, keine Trefferquote; einfach, steigend, im Code
@@ -585,6 +638,7 @@ sofort, auch wenn gar nicht gerechnet wird.
 | Stellplatz / Terrasse | siehe Schritt 8 | |
 | `maxEcken` / `maxAenderung` | aus `umriss.js` | Entscheidung |
 | `maxFunde` | 200 | nur Schutz gegen Ausreißer; die Grenze von 60 je Garten setzt `flaechenvorschlaege.js` |
+| `beetKante` (nach der Prüfung von C12) | `breiteM` 0,6 m, `fensterM` 1,5 m, `mindestens` 20, `kontrastMin` 20 | die Kante eines gezeichneten Beets zum Pflaster nach der Farbe nachziehen (7b) – 0,6 m wie der schmalste Weg; künstlich Erde/Pflaster 62, Erde/Asphalt 61, Erde/Holz 2 Stufen auseinander, echt (Coesfeld, April) Beet-Erde/Pflaster 76 (8.10) |
 
 ### 2.4 `src/zauberstab.js` (C3)
 
@@ -680,7 +734,8 @@ Im Garten (C7) unter
 | `sicherAbRasen` | 0,6 | wie `SICHER_AB` in Teil A |
 | `offenMax` | 60 | Entscheidung: höchstens 60 je Garten |
 | `ladungMax` | 10 (= `LADUNG_MAX`) | wie Teil A |
-| `bedecktMax` | 0,5 | ein Kandidat entfällt, wenn mehr als die Hälfte schon im Plan liegt (unter Flächen gleichen oder höheren Rangs – bei Befestigtem seit C12 auch unter einem Beet) |
+| `bedecktMax` | 0,5 | ein Kandidat entfällt, wenn mehr als die Hälfte schon im Plan liegt (unter Flächen gleichen oder höheren Rangs) |
+| `bedecktMitBeetMax` (nach der Prüfung von C12) | 0,8 | bei Terrasse, Weg und Stellplatz ohne Sommerbild zählen gezeichnete Beete mit – dann entfällt er erst, wenn mehr als 80 % unter ihnen und Flächen gleichen oder höheren Rangs liegen (im Probegarten 89–98 %); mit 50 % nahm ein Beet, ein Stück über einen schmalen Weg gezeichnet, ihn weg |
 
 **Merkmale** (`MERKMALE_B`; in C7 an `VORSCHLAG_MERKMALE` in `gaerten.js`
 anhängen): `"winterbild"`, `"ohne-infrarot"`, `"gemischt"`, `"schatten"`,
@@ -707,13 +762,18 @@ Merkmal (Festlegung F).
     > `bedecktMax` → entfällt. Der Rest-Rasen zählt nicht (er passt sich an). Gibt es einen
     Rest-Rasen, entfallen alle **Rasen**-Kandidaten. So bleibt ein Pool in
     einer gezeichneten Terrasse (Rang 3 > 2) ein Vorschlag (1.2/11).
-    **NEU C12 (B1, `decktAb`):** Für **Terrasse, Weg und Stellplatz**
-    (Familie „befestigt“) zählt dazu ein gezeichnetes **Beet**, obwohl es im
-    Plan darunter liegt (Rang 1 < 2): Kahle Beet-Erde sieht im Winter und
-    Frühjahr aus wie Pflaster – hat die Nutzerin dort ein Beet gezeichnet,
-    ist der Vorschlag fast sicher das Beet (Probegarten: vier „Terrassen“
-    und „Wege“ zu 89–98 % darin, 8.10). Beet und Befestigtes zählen
-    zusammen (je 30 % → entfällt). Ein **Pool** im Beet bleibt ein Vorschlag
+    **NEU C12 (B1, `beeteZaehlen`/`anteileBedeckt`):** Für **Terrasse, Weg
+    und Stellplatz** (Familie „befestigt“) zählt dazu ein gezeichnetes
+    **Beet**, obwohl es im Plan darunter liegt (Rang 1 < 2): Kahle Beet-Erde
+    sieht im Winter und Frühjahr aus wie Pflaster – hat die Nutzerin dort
+    ein Beet gezeichnet, ist der Vorschlag fast sicher das Beet
+    (Probegarten: vier „Terrassen“ und „Wege“ zu 89–98 % darin, 8.10).
+    **Nach der Prüfung:** nur ohne Sommerbild (Stand des Vorschlags, ohne
+    Flugdatum wie Winter) und erst über `bedecktMitBeetMax` (80 %) unter
+    Beeten und Flächen gleichen oder höheren Rangs zusammen (Beet 70 %:
+    bleibt; Beet 60 % und gezeichneter Weg 30 %: entfällt; je 30 %: bleibt
+    – vorher entfiel er). Im Sommerbild bleibt auch ein Weg ganz im Beet
+    (ein Weg durchs Gemüsebeet). Ein **Pool** im Beet bleibt ein Vorschlag
     (hellblau ohne Infrarot ist keine Erde), ein **Rasen** bleibt bei der
     bisherigen Regel (das Beet zählt dort ohnehin; ein Rasen zu 30 % im Beet
     bleibt – seinen Rand richtet `bekannt`).
@@ -736,10 +796,12 @@ Merkmal (Festlegung F).
 - `entfallenDurch(offen, vonHand)` – von Hand Gezeichnetes oder Geändertes
   (dazu zählen Zauberstab-Objekte): Regel wie „schon im Plan“ (seit C12
   also auch: ein von Hand gezeichnetes Beet über einem Weg-, Terrassen- oder
-  Stellplatz-Vorschlag lässt ihn entfallen); „Restfläche als Rasen“ lässt
-  alle offenen Rasen-Vorschläge entfallen, befestigte bleiben.
+  Stellplatz-Vorschlag lässt ihn entfallen – nach der Prüfung nur aus einem
+  Winterbild und erst fast ganz darin: ein Weg aus dem Sommerbild bleibt,
+  ebenso einer, über den das Beet nur 0,6 m reicht); „Restfläche als Rasen“
+  lässt alle offenen Rasen-Vorschläge entfallen, befestigte bleiben.
 - **`bekanntAusPlan(objekte)` (NEU C12, B2)** → `{ rasen: [Ring], befestigt:
-  [Ring], pool: [Ring] }` (Ringe in UTM, geschlossen; eine „über Kreuz“
+  [Ring], pool: [Ring], beete: [Ring] }` (Ringe in UTM, geschlossen; eine „über Kreuz“
   gezeichnete Fläche mit jeder Schleife, `teilstuecke` wie die
   Flächenbilanz) – die Option `bekannt` für `erkenneFlaechen` (2.3/7b).
   `objekte`: die Objekte des Plans (Länge/Breite). Welche je Familie – die
@@ -749,8 +811,9 @@ Merkmal (Festlegung F).
   | Familie | bekannt | Grund |
   |---|---|---|
   | Rasen (Rang 0) | Beet, Terrasse, Weg, Stellplatz, Pool, alle Gebäude (Rang 1–4) | der Rasen geht unter keinem davon durch – er kommt in Stücken um sie herum (F6) |
-  | befestigt (Rang 2) | Beet und alle Gebäude (Rang 4) | Beet: kahle Erde sieht aus wie Pflaster (wie B1); **nicht der Pool** (Rang 3): Die Terrasse geht unter dem Pool durch (1.2/11, `flaechen.js` füllt ein Pool-Loch) – als „bekannt“ schnitte er ein Loch, und die Terrasse käme in Stücken (gemessen im Fall `familie`: 40,7 m² → Stücke von 15,9 m² und ein „Weg“ von 15,4 m²); ein Fund, der zum größten Teil im gezeichneten Pool liegt, entfällt ohnehin („schon im Plan“) |
+  | befestigt (Rang 2) | alle Gebäude (Rang 4) – immer; das Beet seit der Prüfung unter `beete` | **nicht der Pool** (Rang 3): Die Terrasse geht unter dem Pool durch (1.2/11, `flaechen.js` füllt ein Pool-Loch) – als „bekannt“ schnitte er ein Loch, und die Terrasse käme in Stücken (gemessen im Fall `familie`: 40,7 m² → Stücke von 15,9 m² und ein „Weg“ von 15,4 m²); ein Fund, der zum größten Teil im gezeichneten Pool liegt, entfällt ohnehin („schon im Plan“) |
   | Pool (Rang 3) | alle Gebäude (Rang 4) | ein Pool im Beet bleibt ein Vorschlag |
+  | `beete` (nach der Prüfung von C12) | die Beete | für Befestigtes: kahle Erde sieht im Winter aus wie Pflaster (wie B1) – das Beet liegt im Plan aber unter dem Pflaster, darum nur ohne Sommerbild und mit nachgezogener Kante (2.3/7b); vorher stand es unter „befestigt“ (immer, wie gezeichnet) und schnitt ein Stück darüber gezeichnet das Pflaster ab |
 
   **Nie:** Flächen derselben Familie (an einem grob gezeichneten Weg oder
   Rasen blieben schmale Reststreifen als **neue** Vorschläge – „schon im
@@ -908,20 +971,39 @@ Zählung `anfragen`, `zahl(art)`, `liste`, `fehler`).
   mit den Objekten des Plans **beim Start der Rechnung** (Länge/Breite,
   dieselben `objekte` wie für `FV.ordne`; Rest-Rasen, Bäume, Linien und
   unbekannte Typen lässt die Funktion selbst weg), dann
-  `F.erkenneFlaechen(raster, { jahreszeit, flug, grundstueck, gebaeude, bekannt })`.
+  `F.erkenneFlaechen(raster, { jahreszeit, flug, grundstueck, gebaeude, bekannt })`
+  – `bekannt` **unverändert** weitergeben (seit der Prüfung mit vier Listen
+  `rasen`, `befestigt`, `pool`, `beete`; nichts daran auswählen oder
+  umbauen). `flug` muss die Flugdaten je Kachel tragen (wie
+  `ladeAnalysebild` sie liefert): Daran entscheidet `erkenneFlaechen` je
+  Bildpunkt, ob ein Beet für Befestigtes zählt (nur ohne Sommerbild).
   Im Web Worker: `bekannt` sind reine Zahlenlisten (gehen so, wie sie sind,
   über `postMessage`). `gebaeude` bleiben die des Katasters wie bisher – von
   Hand gezeichnete Gebäude kommen über `bekannt` (für alle drei Familien),
-  ohne die Schwelle zu verschieben.
+  ohne die Schwelle zu verschieben. Wer `bekannt` selbst baut, übergibt
+  Ringe in UTM oder Flächen des Plans als Objekte `{ art: "flaeche",
+  coords }` – eine bloße Liste von Punkten in Länge/Breite ist ein Fehler
+  im Programm (seit der Prüfung: sofort, statt still nichts zu ändern).
 - `FV.ordne(kandidaten, { objekte, erledigt })` wie bisher mit dem Plan, wie
   er ist, wenn das Ergebnis kommt – B1 (ein gezeichnetes Beet deckt
-  Befestigtes ab) gilt dort von selbst; was die Nutzerin während der
-  Rechnung zeichnet, fängt „schon im Plan“ ab.
-- `FV.entfallenDurch(offen, vonHand)` unverändert – B1 gilt auch dort.
+  Befestigtes ab – ohne Sommerbild, fast ganz darin) gilt dort von selbst;
+  die Jahreszeit kommt aus dem Stand jedes Kandidaten (`herkunft.stand`,
+  das Flugdatum von `ausFlaechen`); was die Nutzerin während der Rechnung
+  zeichnet, fängt „schon im Plan“ ab.
+- `FV.entfallenDurch(offen, vonHand)` unverändert – B1 gilt auch dort (mit
+  dem Stand des offenen Vorschlags).
 - Sonst nichts: keine neue Einstellung, kein neues Feld im Garten, das
   Speicherformat bleibt; der Zauberstab (`maskeDarueber`) bleibt, wie er
   ist. Ohne `bekannt` (ältere Aufrufe) rechnet `erkenneFlaechen` genau wie
   vorher.
+- Rechnet der Einbau in Häppchen (eine eigene Fassung von
+  `erkenneFlaechen`, die zwischendurch abgibt), nimmt sie `bekannt` genauso:
+  `pruefeBekannt` gleich am Anfang (ein Fehler auch ohne Rechnung), die
+  Masken (`bekanntMasken`) im Ausschnitt, nach dem Füllen der Löcher
+  herausnehmen – bei Befestigtem die Beete über `beeteFuerBefestigt` mit der
+  Maske vor dem Füllen (`befRoh`) und `ohneSommer` je Bildpunkt aus den
+  Zonen –, beim Vereinfachen `verbotenMitBekannt` je Familie (Abschnitt 7b
+  in `flaechen.js`).
 
 ---
 
@@ -1049,6 +1131,9 @@ Infrarot (ExG ≥ −0,05), Erde (−0,01) schon.
 | `viele` | 60 × 60 m mit 80 kleinen Stücken | | höchstens 60 |
 | `teich` | Pool und dunkler Teich | | Teich nie |
 | `zweiPflaster` | helle Terrasse, daran Weg aus etwas dunklerem Pflaster (−15 % hell) | | Zauberstab-Stufen |
+| `beetAmPflasterWinter` / `beetAmPflasterSommer` (nach der Prüfung von C12) | 20 × 30 m, März / Juni | Beete (Winter kahle Erde, Sommer bepflanzt und 0,5 m hoch) an einem Stellplatz aus Asphalt (3 × 6 m an der Straße), an einer Terrasse (6 × 3 m) und an einem 1 m breiten Weg, dazu ein Weg mitten durch ein Beet von 16 × 8 m; wie die Nutzerin zeichnet: `beetGezeichnet(stelle, d)` (d m über das Pflaster, negativ: zu schmal) | Kante nachziehen, Sommer ohne Wirkung (8.10) |
+| `beetImPflasterWinter` / `beetImPflasterSommer` (nach der Prüfung von C12) | 20 × 10 m | ein kleines Beet (0,8 × 0,8 m) mitten in einer Terrasse, eine Beet-Bucht (1,2 × 1 m) in einer Terrasse von 54 m² (`BEETE_IN_PFLASTER`) | kein Füllen, kein Abkürzen über ein gezeichnetes Beet |
+| `beetAmHolzWinter` (nach der Prüfung von C12) | 20 × 12 m, März | ein 1 m breiter Holzsteg an kahler Erde – fast gleich gefärbt | die Farbe sagt nichts → die gezeichnete Kante |
 | `gezeichnetesBeet` (C12) | 20 × 25 m, Flug im März | Rasen; entlang der Nord- und Ostgrenze ein 1,5 m breiter Pflanzstreifen aus kahler Erde (`beeterde`, sieht aus wie Pflaster), darin drei Bodendecker-Flecken, die an den Rasen stoßen; Pflasterweg 1 × 15 m im Rasen; Straße vor dem Grundstück. Das Beet, wie die Nutzerin es zeichnet: `BEET_GEZEICHNET` | Option `bekannt` (8.10) |
 
 **Abwandlungen** (Schleifen in den Tests, gegen Überanpassung): 5 Saaten ·
@@ -1288,7 +1373,7 @@ beheben. Nach jeder Stufe sichern (`claude/wip-schritt4`).
 | nDOM älter als das Luftbild | neue Terrasse, gefällter Baum, Auto/Zelt im nDOM | Höhe sperrt nie am Tipp; Höhe nur als „flach/hoch“; Hinweis bei Rasen/Beet |
 | Neues Gebäude weder im Kataster noch im nDOM | Dach als Terrasse/Stellplatz vorgeschlagen | ehrliche Begründung; einzeln (F2); Fall `neubau` als `HINWEIS` |
 | Lange Schatten im Winterbild (März ≈ 30° Sonne) | wenig befestigte Vorschläge, Rasenrand weicht ab | Schatten nie befestigt; „schatten“-Begründung; Rasen einzeln; **gemessen (Roxel, Februar): im tiefen Schatten täuscht der NDVI (Pflaster bis 0,4) – bei „kaum Grün“ ist Schatten nie Rasen, und Grün zählt nur nach Abzug des Dunkelwerts (8.9: auch mit Dunst und ohne „kaum Grün“ – nachgestellt, ein echtes Winterbild mit Rasen fehlt)** |
-| Beet, kahle Erde, Kies, Holz verwechselt | falscher Typ | Erde-Regel, „kies“-Merkmal, ehrliche Texte, F2; **C12:** kahle Beet-Erde im Winter (Sättigung 0,13) sieht aus wie Pflaster – ist das Beet gezeichnet, deckt es Befestigtes ab (B1), und es wird nicht noch einmal erkannt (B2, 8.10); ein deutlich zu schmal gezeichnetes Beet lässt einen Streifen als „Weg“ übrig (einzeln) |
+| Beet, kahle Erde, Kies, Holz verwechselt | falscher Typ | Erde-Regel, „kies“-Merkmal, ehrliche Texte, F2; **C12:** kahle Beet-Erde im Winter (Sättigung 0,13) sieht aus wie Pflaster – ist das Beet gezeichnet, deckt es Befestigtes ab (B1), und es wird nicht noch einmal erkannt (B2, 8.10); ein deutlich zu schmal gezeichnetes Beet lässt einen Streifen als „Weg“ übrig (einzeln); **nach der Prüfung:** beides nur ohne Sommerbild, die Kante zum Pflaster nach der Farbe nachgezogen – gleich gefärbt (Holz an brauner Erde) gilt die gezeichnete Kante, ein Beet darüber schneidet dann ab |
 | Flugdaten verschieden im Rahmen (Kachelgrenze) | Schwelle mischt Jahreszeiten | `einheitlich` false → Rasen einzeln |
 | Rechenzeit am iPhone (2–4 × langsamer) | Ruckeln bei großen Gärten | Sollwerte in Node mit Abstand; Pause vor dem Rechnen (C8); Fenster beim Zauberstab – **gemessen (C11): das iPhone braucht etwa 1,3-mal so lang wie Node** (193 und 356 ms je Garten im Web Worker; `erkenneFlaechen` im Garten 181 ms – über dem Sollwert 150 ms) |
 | Speicher (bis ≈ 15 MB je Garten) | ältere iPhones | nur eine Sitzung, `leere()` beim Schließen |
@@ -1374,6 +1459,18 @@ beheben. Nach jeder Stufe sichern (`claude/wip-schritt4`).
    über oder zerfiel; darunter die sicheren W1.2 und zwei von W3). Die
    Prüfung in `luftbild-echt.test.mjs` sichert die Genauigkeit an Wegen mit
    dem STANDARD, nicht die Entscheidung – beide Varianten bestehen sie.
+3. **Kleine gezeichnete Flächen im Rasen (aus der Prüfung von C12, offen –
+   der Nutzerin noch nicht vorgelegt).** Seit C12 endet ein Rasen-Vorschlag
+   an jeder gezeichneten Fläche (`bekannt`, 8.10). Eine Fläche mitten im
+   Rasen wird so ein Loch, und ein Plan-Objekt hat keine Löcher: Jedes Loch
+   kostet ein Rasen-Stück mehr – auch ein Beet von 0,3 × 0,3 m (im
+   Test-Garten 8 statt 7 Stücke). Sechs Beete von je 1 × 1 m machen 18
+   Stücke, davon 8 nicht mehr in Runde 1 („Alle übernehmen“ fasst 10, der
+   Rest ist einzeln zu bestätigen). Zur Wahl: (a) so lassen (die genaue
+   Form, wie in Frage 1 entschieden); (b) kleine gezeichnete Flächen (etwa
+   bis 2 m²) füllt der Rasen – er läuft unter ihnen durch, sie liegen im
+   Plan ohnehin oben (die Zahl auf dem Etikett des Rasens ist dann um sie
+   zu groß); (c) Runde 1 zählt die Stücke eines Rasens zusammen.
 
 ---
 
@@ -1876,10 +1973,147 @@ bisherige Regel und bestehen darum auch am Stand davor.
    im Fall `gezeichnetesBeet` in 3 von 4 Abwandlungen 1–2 „Wege“ von 2 bis
    11 m² – ohne `bekannt` wäre der ganze Streifen als „schon im Plan“
    entfallen. Einzeln zu prüfen (F2); im Test `HINWEIS (offen)`. Bis 0,3 m
-   daneben bleibt nichts übrig.
+   daneben bleibt nichts übrig. (Nach der Prüfung: **am Pflaster behoben** –
+   dort zieht die Farbe die Kante nach; **am Rasen offen** – dort gibt es
+   kein Pflaster zum Vergleich, der Streifen liegt neben dem Beet.)
 3. **Ist das Beet nicht gezeichnet**, bleibt es bei beiden Fehlern (s. o.).
 4. **Ein Rasen-Vorschlag, der schon offen ist**, behält seine Form, wenn die
    Nutzerin das Beet erst danach zeichnet (`entfallenDurch` nimmt ihn erst
    über der Hälfte weg); „Automatisch ergänzen“ rechnet ihn neu.
 5. Der Zauberstab nimmt `bekannt` nicht (er umfährt, was getippt wird;
    `maskeDarueber` bleibt).
+
+**Nach der Prüfung von C12 (25.12.2026)** – die Funde und was daraus wurde
+(Werkstatt `werkstatt4-c12/behebung`, nicht im Git):
+
+1. **(hoch) Ein großzügig gezeichnetes Beet schnitt angrenzende echte Wege,
+   Terrassen und Stellplätze ab – auch im Sommerbild.** Das Beet galt für
+   Befestigtes ohne jede Toleranz – als einzige Ausnahme von der Regel
+   „bekannt ist, was im Plan darüber liegt“ (Rang 1 < 2). Im übrigen Plan
+   schadet ein Beet nicht, das ein Stück über Pflaster gezeichnet ist (die
+   Stapelfolge zeigt das Pflaster), eine Lücke dagegen bliebe „noch offen“;
+   am Handy liegt die Kante leicht 0,3 bis 0,5 m daneben. **Behoben:**
+   Beete stehen in `bekannt` unter dem eigenen Schlüssel `beete` und gelten
+   für Befestigtes nur ohne Sommerbild; ihre Kante zum Pflaster wird nach
+   der Farbe nachgezogen (2.3/7b, `beetKante`); B1 erst über 80 %. Der
+   Vorschlag der Prüfung (das Beet um 0,6 m nach innen verkleinern) wurde
+   gemessen und verworfen: Ein Saum von 0,45 m ließ einen genau gezeichneten
+   Weg 0,45 m ins Beet reichen (IoU 0,64 bis 0,70 – nach „Stimmt“ läge der
+   Weg über dem Beet und verdeckte es), ein zu schmal gezeichnetes Beet ließ
+   die Erde noch breiter an den Weg wachsen (0,6 m zu schmal: eine
+   „Terrasse“ IoU 0,44 bis 0,50); der Saum verschob den Fehler nur. Er
+   bleibt auch nicht als Rückfall: Wo die Farbe nichts sagt, gilt die
+   gezeichnete Kante (ein Saum ließ dort einen Streifen Erde, den ein zu
+   schmal gezeichnetes Beet am Rasen übrig lässt, ins Beet wachsen).
+2. **(mittel) Echte Befestigte im gezeichneten Beet gingen verloren, auch
+   im Sommerbild und still in `entfallenDurch`.** **Behoben:** B1 und die
+   Beete in `bekannt` nur ohne Sommerbild (B1 nach dem Stand des
+   Vorschlags, `bekannt` je Bildpunkt nach der Luftbild-Kachel). Im Sommer
+   gilt nur noch: Was im Beet bepflanzt ist, bleibt beim Vereinfachen
+   verboten, und keine Löcher werden darin gefüllt (sonst deckte eine
+   Terrasse ein kleines Beet zu – das schützte vorher die Regel für alle
+   Jahreszeiten).
+3. **(niedrig) Die Prüfungen fingen 5 plausible Fehler nicht.** **Behoben:**
+   neue Prüfungen für zwei sich überlappende bekannte Flächen (M3), ein von
+   Hand gezeichnetes Gebäude über einem Pool (M1), eine Beet-Bucht in einer
+   Terrasse (M2) und ein kleines Beet mitten in einer Terrasse (M5); dazu
+   für jede neue Regel eine (Mutationsprobe unten). M4 (der Rand des
+   Kastens in `verbotenMitBekannt`) bleibt ohne eigene Prüfung – er wirkt
+   nur auf Bildpunkte außerhalb des Grundstücks, die eine bekannte Fläche
+   an der Grenze berührt.
+4. **(niedrig) Der Rasen zerfällt schon durch winzige gezeichnete Flächen.**
+   **Nicht geändert** – F6 ist entschieden („Rasen in Stücken“, gefragt mit
+   „20 Beete → 18 Stücke“, die Nutzerin wollte die genaue Form). **Der
+   Nutzerin nachzureichen** (Frage 3 in Abschnitt 7): Jede gezeichnete
+   Fläche mitten im Rasen ist ein Loch, und jedes Loch kostet ein Stück
+   mehr – auch ein Beet von 0,3 × 0,3 m (im Test-Garten 8 statt 7 Stücke);
+   sechs Beete von je 1 × 1 m machen 18 Stücke, davon 8 nicht mehr in
+   Runde 1 („Alle übernehmen“ fasst 10). Zur Wahl: (a) so lassen; (b)
+   kleine gezeichnete Flächen (etwa bis 2 m²) füllt der Rasen – er läuft
+   unter ihnen durch, sie liegen im Plan ohnehin oben; (c) Runde 1 zählt
+   die Stücke eines Rasens zusammen.
+5. **(niedrig) „Ein unbrauchbarer Eintrag wirft“ stimmte nur zum Teil.**
+   **Behoben:** Ein Eintrag mit weniger als drei gültigen Ecken und ein
+   Ring in Länge und Breite statt UTM sind jetzt ein Fehler im Programm
+   (2.3).
+6. **(niedrig) 92 oder 90 Rechnungen:** in 1.6 auf 90 berichtigt.
+
+**Gemessen** (Fall `beetAmPflasterWinter`, 4 Abwandlungen; IoU der
+befestigten Funde, die zu mehr als der Hälfte auf dem wahren Pflaster
+liegen, zusammen – Stellplatz / Terrasse / Weg):
+
+| Beet gezeichnet | C12 (a1b500e) | nachher |
+|---|---|---|
+| genau | 0,94–0,99 / 0,98–1,00 / 0,97–1,00 | 0,95–0,98 / 0,98–1,00 / 0,97–1,00 |
+| 0,3 m über das Pflaster | 0,86–0,89 / 0,88–0,90 / 0,63–0,71 | 0,93–0,98 / 0,98–1,00 / 0,89–1,00 |
+| 0,45 m darüber | 0,81–0,84 / 0,83–0,84 / kein Weg | 0,90–0,98 / 0,98–0,99 / 0,89–1,00 |
+| 0,6 m darüber | 0,76–0,79 / 0,79–0,80 / kein Weg | 0,94–0,98 / 0,96–0,99 / 0,81–1,00 |
+| 0,8 m darüber | – | Weg 0,72–0,78 (nur 0,6 m werden nachgezogen) |
+| 0,3 m zu schmal | 0,85–0,91 / 0,89–0,94 / 0,69–0,78 | 0,96–0,98 / 0,98–0,99 / 0,89–1,00 |
+| 0,6 m zu schmal | 0,78–0,84 / 0,81–0,85 / 0,56–0,64 | 0,94–0,95 / 0,96–1,00 / 0,81–1,00 |
+
+Erde unter befestigten Funden: C12 zu schmal gezeichnet 7,6 bis 16,8 m²,
+nachher höchstens 2,4 m². Ein Weg mitten durch ein Beet, das als eine Fläche
+gezeichnet ist, kommt im Winter in keinem Stand (er sieht aus wie die Erde
+um ihn). **Im Sommerbild** (`beetAmPflasterSommer`, Beete genau, 0,45 und
+0,8 m darüber, 0,6 m zu schmal): nachher wie ganz ohne gezeichnetes Beet
+(IoU höchstens 0,03 schlechter als vor C12), der Weg durchs Beet kommt
+(0,86–1,00); C12: 0,45 m darüber kein Weg, Stellplatz und Terrasse
+0,81–0,85, 0,8 m darüber 0,70–0,75 (der Stellplatz als „Terrasse“), der
+Weg durchs Beet nie. **Beete in Terrassen** (`beetImPflaster…`, klein /
+Bucht unter befestigten Funden): Winter 0–20 % / 0–2 % (C12 ebenso),
+Sommer 12–24 % / 0–14 % (C12 0–24 % / 0 %, vor C12 100 % / 37–86 %) – die
+Randbildpunkte. **Holzsteg an brauner Erde** (`beetAmHolzWinter`, die
+Farben 2 Stufen auseinander): Bildpunkt für Bildpunkt wie C12 (die
+gezeichnete Kante); das Beet 0,45 m darüber: meist kein Steg (offen).
+
+**Gegenprobe:** die neuen Prüfungen am Stand C12 (die Beete wie in C12
+unter „befestigt“): `flaechen.test.mjs` 81 von 84 (es scheitern: das
+Winterbild, das Sommerbild, die strengere Prüfung der Einträge),
+`flaechenvorschlaege.test.mjs` 203 von 212 (es scheitern: B1 im Sommer,
+„fast ganz“, der volle Plan, `entfallenDurch`, `bekanntAusPlan` mit
+`beete`, die Kette im Winter und im Sommer). Die Prüfungen für Beete in
+Terrassen, den Holzsteg, den Überlapp, das fleckige Pflaster, den Pool
+unter einem Gebäude und die Rechenzeit bestehen auch an C12 – sie sichern,
+was C12 schon konnte.
+**Mutationsprobe** (je eine absichtlich falsche Fassung, beide Testdateien):
+16 Fassungen, jede gefangen – die Beete auch im Sommer (Sommerbild, Kette
+im Sommer), ohne Farbe (Winterbild, Kette im Winter), Vergleiche mit
+Randbildpunkten (Holzsteg), draußen auch Erde, die nicht am Beet hängt
+(fleckiges Pflaster), ohne Regel 0 oder ohne die Mischbildpunkte (Beete in
+Terrassen), ohne den einseitigen Vergleich (Winterbild, Kette), B1 auch im
+Sommer (5 Prüfungen), B1 schon ab 50 % (2), ohne die strengere Prüfung der
+Einträge (je 1), das Beet wieder unter „befestigt“ (4), dazu die fünf der
+Prüfung: M1 (Pool unter einem Gebäude), M2 (Winterbild, Beete in
+Terrassen), M3 (Überlapp), M5 (Beete vor dem Füllen: Beete in Terrassen);
+M4 bleibt ohne eigene Prüfung (oben, Fund 3). Unter Last (die Probe lief
+neben anderen Abläufen) scheiterten nebenbei die Prüfungen der Rechenzeit
+– auch bei Fassungen, die `flaechen.js` gar nicht ändern.
+
+**Rechenzeit:** Die Kante nachzuziehen kostet im Fall
+`beetAmPflasterWinter` (4 Beete) gut 10 ms je Lauf (Abstände 3 ms, das
+Band 5,5 ms, „verboten“ 2 ms, gestoppt in einer Werkstatt-Fassung); ganz
+`erkenneFlaechen` (Median der Differenzen, unter Last) 12 bis 30 ms mehr
+bei Läufen von 32 bis 40 ms – Prüfung: höchstens 50 ms. Die Vergleichsfarben
+werden je Block von 0,6 m einmal gerechnet (je Bildpunkt kostete das Band
+gut 55 ms). Im Sommer nur Regel 0 (ein paar Durchläufe über das Raster).
+**Ohne `bekannt` genau wie vorher:** 360 Rechnungen (alle 23 künstlichen
+Fälle samt den neuen, je bis zu 4 Abwandlungen, ohne `bekannt`, mit `null`,
+`{}` und leeren Listen samt `beete`) Zeichen für Zeichen wie C12 – Funde,
+Schwelle, Hinweise und die Vorschläge von `ordne` mit den Gebäuden als
+Plan; dazu `luftbild-echt` mit denselben Zahlen (`npm test`).
+
+**Offen nach der Prüfung:**
+
+1. Die Farbe ist nur an künstlichen Bildern geprüft (echt nur der Abstand
+   Beet-Erde/Pflaster aus Coesfeld, 76 Stufen) – am Probegarten nachmessen
+   (C8).
+2. Gleich gefärbt (Holz, Rindenmulch an brauner Erde) gilt die gezeichnete
+   Kante – ein Beet darüber schneidet das Pflaster dann ab wie in C12
+   (`HINWEIS (offen)` im Test).
+3. Mehr als 0,6 m über das Pflaster gezeichnet, wird nur 0,6 m nachgezogen
+   (0,8 m über einem 1 m breiten Weg: IoU 0,72–0,78).
+4. Im Winter kommt ein Weg mitten durch ein Beet, das als eine Fläche
+   gezeichnet ist, nicht (wie in C12).
+5. Frage 3 an die Nutzerin (Fund 4, oben).
+
