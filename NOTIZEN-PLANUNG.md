@@ -277,3 +277,26 @@ Die ursprünglichen Funde:
   Keine Anfragen an NRW-Dienste (nur Doku); Proben später per Hol-Seite.
 - C12 wartet auf die Datei der Hol-Seite (eigener Garten) → nur nach
   SP/eigener-garten/.
+
+## Stand 25.12., 06:30 UTC – C12 Probegarten
+
+- Eigener Garten der Nutzerin: auf dem Luftbild vom 08.03.2024 eine Baustelle
+  → als Probe ungeeignet (Vorschläge passen dort erst mit neuem Luftbild).
+- Ersatz: Nachbargarten (sie hat Terrasse, Beete, Bäume selbst gezeichnet).
+  Daten nur in SP/eigener-garten/c12/nachbar/ (die .json mit Adresse kam mit –
+  nicht benutzen, nur bericht.json der Hol-Seite). Skripte privat in
+  SP/eigener-garten/c12/werk/ (c12.mjs --ordner, vergleich.mjs, rest.mjs,
+  zauber-vorn.mjs, rendern.cjs).
+- Ergebnis „Automatisch ergänzen“ (10 Vorschläge): Terrasse erkannt (IoU 0,69,
+  entfällt als schon im Plan), Rasen richtig, aber 24 m² ins gezeichnete Beet;
+  4 falsche Wege/Terrassen zu 89–98 % im Beet (kahle Erde im Winter); vorn
+  laut Nutzerin alles gepflastert (Stellplatz+Weg): Teil B fand ~38 m², ~30 m²
+  fehlen – dort ALLES „ueberBoden“ (nDOM 15.05.2022, vermutlich Autos), halb
+  im Schatten; Zauberstab dort 40 → 62 m² mit „Größer“.
+- Läuft: wjvtgvs98 / wf_44ab2c5c-a81 – Regel B1 (Beet deckt Befestigtes ab)
+  und B2 (Option „bekannt“: Gezeichnetes nicht noch einmal erkennen) in ist4
+  (claude/wip-schritt4). Danach #61 Auto-Regel (Autos im nDOM auf Pflaster →
+  Pflaster; messen an Coesfeld F04 / Roxel Parkhof). Dann B1/B2/Auto in den
+  Einbau (claude/wip-schritt4-einbau) übernehmen, Aufruf von „bekannt“ im
+  Worker verdrahten, alle Tests, VERÖFFENTLICHEN (F5 dann erfüllt) –
+  Nutzerin: „mach weiter und sag Bescheid, wenn es live ist“.
