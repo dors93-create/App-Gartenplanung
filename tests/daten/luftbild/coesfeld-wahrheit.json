@@ -1,0 +1,9090 @@
+{
+ "format": "gruenriss-wahrheit",
+ "version": 1,
+ "ort": "coesfeld",
+ "erstellt": "2026-12-25",
+ "art": "von Hand, unabhängig von den Bausteinen (flaechen.js, zauberstab.js, flaechenvorschlaege.js, umriss.js weder gelesen noch aufgerufen)",
+ "quelle": {
+  "daten": "Geobasis NRW, Datenlizenz Deutschland – Zero – Version 2.0; geholt am 24.12.2026 über die Hol-Seite (öffentliche Orte)",
+  "dateien": [
+   "009-coesfeld-block-farbe.png",
+   "010-coesfeld-block-infrarot.png",
+   "011-coesfeld-block-flugdatum-373_5757.xml",
+   "012-coesfeld-block-hoehen-stand.xml",
+   "013-coesfeld-block-hoehen.png",
+   "014-coesfeld-block-flurstuecke.xml",
+   "015-coesfeld-block-gebaeude.xml"
+  ],
+  "flugdatum": "2026-04-07",
+  "ndom_stand": "bDOM 2024-06-29, DGM 2024-03-10"
+ },
+ "rahmen_block": {
+  "west": 373332.0,
+  "sued": 5757201.9,
+  "ost": 373434.0,
+  "nord": 5757304.05,
+  "breite": 680,
+  "hoehe": 681,
+  "bildpunkt_m": 0.15
+ },
+ "rahmen_garten": {
+  "west": 373366.5,
+  "sued": 5757244.5,
+  "ost": 373441.35,
+  "nord": 5757304.2,
+  "breite": 499,
+  "hoehe": 398,
+  "bildpunkt_m": 0.15,
+  "versatz": "Garten-Bildpunkt = Block-Bildpunkt − (230, −1); Zeile 0 des Gartens liegt nördlich des Blocks"
+ },
+ "konvention": "Bildpunkt (i, j): Spalte i nach Osten, Zeile j nach Süden, Mitte bei [west + (i+0,5)·0,15, nord − (j+0,5)·0,15]. Rasterkoordinaten (Flächen, Wege): Bildpunkt (i, j) = Quadrat [i, i+1] × [j, j+1], UTM = [west + x·0,15, nord − y·0,15] – wie bauplan.md 2.0.",
+ "grundstueck_garten": [
+  [
+   373381.6,
+   5757269.1
+  ],
+  [
+   373421.5,
+   5757259.5
+  ],
+  [
+   373426.2,
+   5757279.5
+  ],
+  [
+   373416.6,
+   5757281.7
+  ],
+  [
+   373411.6,
+   5757283.0
+  ],
+  [
+   373386.4,
+   5757289.1
+  ],
+  [
+   373381.6,
+   5757269.1
+  ]
+ ],
+ "klassen": {
+  "rasen": "Rasen, auch Wiese; unter kahlen Kronen, wenn der Rasen zu sehen ist",
+  "rasen-schatten": "Rasen/Grün im Schatten (auch dünne Ast- und Stammschatten)",
+  "befestigt": "Terrasse, Weg, Einfahrt, Stellplatz, Hof; auch Kies und Holzdeck",
+  "befestigt-schatten": "befestigt im Schatten",
+  "pool": "Pool",
+  "wasser": "Teich",
+  "beet-erde": "Beet, kahle Erde, Mulch",
+  "gehoelz": "Baum, Strauch, Hecke von oben – wo die Krone (auch kahl) den Boden verdeckt",
+  "dach": "Gebäude, Carport, Gartenhaus, Vordach – auch nicht im Kataster und Dachüberstände",
+  "strasse": "öffentliche Straße oder Gehweg (Straßenflurstück)",
+  "fahrzeug": "Auto",
+  "sonstiges": "Pavillon, Plane, Markise, kleine Gegenstände",
+  "unklar": "nicht zu entscheiden"
+ },
+ "stichprobe": {
+  "anzahl": 320,
+  "startwert": 20261225,
+  "schichten": {
+   "G": {
+    "beschreibung": "Garten-Flurstück coesfeld-garten (ohne Kataster-Gebäude)",
+    "anzahl": 107,
+    "freie_flaeche_m2": 717.8
+   },
+   "P": {
+    "beschreibung": "übrige Wohnbau-Flurstücke im Rahmen (ohne Gebäude)",
+    "anzahl": 197,
+    "freie_flaeche_m2": 6863.6
+   },
+   "S": {
+    "beschreibung": "Straßen-Flurstücke (tntxt „Straßenverkehr“)",
+    "anzahl": 16,
+    "freie_flaeche_m2": 822.5
+   }
+  },
+  "verfahren": "geschichtete Zufallsauswahl von Bildpunkten ohne Zurücklegen (numpy default_rng, Startwert 20261225), Punkte in Kataster-Gebäuden ausgelassen; Gewicht für Flächen-anteile = 1 / dichte_je_m2 (stichprobe.py)",
+  "je_klasse": {
+   "rasen": {
+    "sicher": 62,
+    "unsicher": 26
+   },
+   "rasen-schatten": {
+    "sicher": 12,
+    "unsicher": 35
+   },
+   "befestigt": {
+    "sicher": 11,
+    "unsicher": 19
+   },
+   "befestigt-schatten": {
+    "sicher": 10,
+    "unsicher": 16
+   },
+   "pool": {
+    "sicher": 0,
+    "unsicher": 0
+   },
+   "wasser": {
+    "sicher": 0,
+    "unsicher": 1
+   },
+   "beet-erde": {
+    "sicher": 0,
+    "unsicher": 11
+   },
+   "gehoelz": {
+    "sicher": 5,
+    "unsicher": 29
+   },
+   "dach": {
+    "sicher": 12,
+    "unsicher": 24
+   },
+   "strasse": {
+    "sicher": 13,
+    "unsicher": 2
+   },
+   "fahrzeug": {
+    "sicher": 3,
+    "unsicher": 1
+   },
+   "sonstiges": {
+    "sicher": 2,
+    "unsicher": 8
+   },
+   "unklar": {
+    "sicher": 0,
+    "unsicher": 18
+   }
+  },
+  "je_klasse_im_garten": {
+   "rasen": {
+    "sicher": 37,
+    "unsicher": 6
+   },
+   "rasen-schatten": {
+    "sicher": 6,
+    "unsicher": 12
+   },
+   "befestigt": {
+    "sicher": 1,
+    "unsicher": 2
+   },
+   "befestigt-schatten": {
+    "sicher": 4,
+    "unsicher": 5
+   },
+   "pool": {
+    "sicher": 0,
+    "unsicher": 0
+   },
+   "wasser": {
+    "sicher": 0,
+    "unsicher": 0
+   },
+   "beet-erde": {
+    "sicher": 0,
+    "unsicher": 5
+   },
+   "gehoelz": {
+    "sicher": 1,
+    "unsicher": 2
+   },
+   "dach": {
+    "sicher": 5,
+    "unsicher": 13
+   },
+   "strasse": {
+    "sicher": 0,
+    "unsicher": 0
+   },
+   "fahrzeug": {
+    "sicher": 0,
+    "unsicher": 1
+   },
+   "sonstiges": {
+    "sicher": 1,
+    "unsicher": 5
+   },
+   "unklar": {
+    "sicher": 0,
+    "unsicher": 1
+   }
+  }
+ },
+ "punkte": [
+  {
+   "nr": 1,
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "Strauch mit frischem Laub (gelbgrün), nDOM 4,6 m",
+   "utm": [
+    373403.8,
+    5757284.0
+   ],
+   "bildpunkt_block": [
+    478,
+    133
+   ],
+   "bildpunkt_garten": [
+    248,
+    134
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 4.62
+  },
+  {
+   "nr": 2,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Rasenrand an der hellen Steinkante der Nordgrenze",
+   "utm": [
+    373398.5,
+    5757285.1
+   ],
+   "bildpunkt_block": [
+    443,
+    126
+   ],
+   "bildpunkt_garten": [
+    213,
+    127
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.75
+  },
+  {
+   "nr": 3,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373397.3,
+    5757285.1
+   ],
+   "bildpunkt_block": [
+    435,
+    126
+   ],
+   "bildpunkt_garten": [
+    205,
+    127
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 4,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "knapp unter der hellen Steinkante",
+   "utm": [
+    373396.4,
+    5757285.4
+   ],
+   "bildpunkt_block": [
+    429,
+    124
+   ],
+   "bildpunkt_garten": [
+    199,
+    125
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 5,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373392.7,
+    5757284.9
+   ],
+   "bildpunkt_block": [
+    404,
+    127
+   ],
+   "bildpunkt_garten": [
+    174,
+    128
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 6,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "Rasenrand unter der Steinkante",
+   "utm": [
+    373391.3,
+    5757285.7
+   ],
+   "bildpunkt_block": [
+    395,
+    122
+   ],
+   "bildpunkt_garten": [
+    165,
+    123
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 7,
+   "klasse": "rasen-schatten",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373389.4,
+    5757285.2
+   ],
+   "bildpunkt_block": [
+    382,
+    125
+   ],
+   "bildpunkt_garten": [
+    152,
+    126
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 8,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kahler Strauch an der Nordgrenze, Boden nicht zu sehen (nDOM 3,9 m)",
+   "utm": [
+    373386.8,
+    5757287.5
+   ],
+   "bildpunkt_block": [
+    365,
+    110
+   ],
+   "bildpunkt_garten": [
+    135,
+    111
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 3.88
+  },
+  {
+   "nr": 9,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kahler Strauch an der Nordgrenze (nDOM 3,6 m)",
+   "utm": [
+    373386.1,
+    5757286.4
+   ],
+   "bildpunkt_block": [
+    360,
+    117
+   ],
+   "bildpunkt_garten": [
+    130,
+    118
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 3.62
+  },
+  {
+   "nr": 10,
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "Rand der hellen fleckigen Fläche (Beet/Mulch) zum Schatten",
+   "utm": [
+    373385.6,
+    5757275.0
+   ],
+   "bildpunkt_block": [
+    357,
+    193
+   ],
+   "bildpunkt_garten": [
+    127,
+    194
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 1.05
+  },
+  {
+   "nr": 11,
+   "klasse": "rasen-schatten",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373386.2,
+    5757283.3
+   ],
+   "bildpunkt_block": [
+    361,
+    138
+   ],
+   "bildpunkt_garten": [
+    131,
+    139
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 12,
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "helle fleckige Fläche (Beet oder Mulch); nDOM 2024 3,6 m – evtl. kahle Sträucher",
+   "utm": [
+    373386.7,
+    5757275.2
+   ],
+   "bildpunkt_block": [
+    364,
+    192
+   ],
+   "bildpunkt_garten": [
+    134,
+    193
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 3.62
+  },
+  {
+   "nr": 13,
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "helle fleckige Fläche (Beet oder Mulch); nDOM 2024 4,6 m – evtl. kahle Sträucher",
+   "utm": [
+    373388.2,
+    5757276.5
+   ],
+   "bildpunkt_block": [
+    374,
+    183
+   ],
+   "bildpunkt_garten": [
+    144,
+    184
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 4.62
+  },
+  {
+   "nr": 14,
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "helle fleckige Fläche (Beet oder Mulch); nDOM 2024 4,4 m – evtl. kahle Sträucher",
+   "utm": [
+    373388.2,
+    5757276.1
+   ],
+   "bildpunkt_block": [
+    374,
+    186
+   ],
+   "bildpunkt_garten": [
+    144,
+    187
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 4.38
+  },
+  {
+   "nr": 15,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "unter kahlem Baum, Rasen sichtbar",
+   "utm": [
+    373389.1,
+    5757278.3
+   ],
+   "bildpunkt_block": [
+    380,
+    171
+   ],
+   "bildpunkt_garten": [
+    150,
+    172
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 3.12
+  },
+  {
+   "nr": 16,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373390.7,
+    5757276.4
+   ],
+   "bildpunkt_block": [
+    391,
+    184
+   ],
+   "bildpunkt_garten": [
+    161,
+    185
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 17,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373390.9,
+    5757283.7
+   ],
+   "bildpunkt_block": [
+    392,
+    135
+   ],
+   "bildpunkt_garten": [
+    162,
+    136
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 18,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Rasen sicher; dünner Astschatten auf dem Bildpunkt",
+   "utm": [
+    373391.5,
+    5757279.4
+   ],
+   "bildpunkt_block": [
+    396,
+    164
+   ],
+   "bildpunkt_garten": [
+    166,
+    165
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 19,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373391.9,
+    5757275.5
+   ],
+   "bildpunkt_block": [
+    399,
+    190
+   ],
+   "bildpunkt_garten": [
+    169,
+    191
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 20,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373392.2,
+    5757283.9
+   ],
+   "bildpunkt_block": [
+    401,
+    134
+   ],
+   "bildpunkt_garten": [
+    171,
+    135
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 21,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373392.4,
+    5757276.7
+   ],
+   "bildpunkt_block": [
+    402,
+    182
+   ],
+   "bildpunkt_garten": [
+    172,
+    183
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 22,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373393.3,
+    5757283.7
+   ],
+   "bildpunkt_block": [
+    408,
+    135
+   ],
+   "bildpunkt_garten": [
+    178,
+    136
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 23,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373393.4,
+    5757274.6
+   ],
+   "bildpunkt_block": [
+    409,
+    196
+   ],
+   "bildpunkt_garten": [
+    179,
+    197
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 24,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373398.4,
+    5757281.5
+   ],
+   "bildpunkt_block": [
+    442,
+    150
+   ],
+   "bildpunkt_garten": [
+    212,
+    151
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 25,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373398.8,
+    5757275.6
+   ],
+   "bildpunkt_block": [
+    445,
+    189
+   ],
+   "bildpunkt_garten": [
+    215,
+    190
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 26,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373399.6,
+    5757275.3
+   ],
+   "bildpunkt_block": [
+    450,
+    191
+   ],
+   "bildpunkt_garten": [
+    220,
+    192
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 27,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Rand des Schattens eines weißen Gegenstands",
+   "utm": [
+    373399.7,
+    5757282.8
+   ],
+   "bildpunkt_block": [
+    451,
+    141
+   ],
+   "bildpunkt_garten": [
+    221,
+    142
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 28,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Rasenrand zu heller, steiniger Fläche",
+   "utm": [
+    373400.6,
+    5757282.2
+   ],
+   "bildpunkt_block": [
+    457,
+    145
+   ],
+   "bildpunkt_garten": [
+    227,
+    146
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.65
+  },
+  {
+   "nr": 29,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373400.6,
+    5757276.4
+   ],
+   "bildpunkt_block": [
+    457,
+    184
+   ],
+   "bildpunkt_garten": [
+    227,
+    185
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 30,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373402.7,
+    5757274.9
+   ],
+   "bildpunkt_block": [
+    471,
+    194
+   ],
+   "bildpunkt_garten": [
+    241,
+    195
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 31,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Nordrand des hellen Vordachs am Gartenhaus, dicht am Strauch",
+   "utm": [
+    373403.5,
+    5757283.0
+   ],
+   "bildpunkt_block": [
+    476,
+    140
+   ],
+   "bildpunkt_garten": [
+    246,
+    141
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 2.25
+  },
+  {
+   "nr": 32,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "helles Vordach (Pultdach) am Gartenhaus: Bretter/Wellplatten, nDOM 2024 steigt zum Haus von 1 auf 3 m (Holzdeck nicht ganz auszuschließen)",
+   "utm": [
+    373403.8,
+    5757281.3
+   ],
+   "bildpunkt_block": [
+    478,
+    151
+   ],
+   "bildpunkt_garten": [
+    248,
+    152
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 2.55
+  },
+  {
+   "nr": 33,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "neben einem Baumstumpf-Ring",
+   "utm": [
+    373403.9,
+    5757274.1
+   ],
+   "bildpunkt_block": [
+    479,
+    199
+   ],
+   "bildpunkt_garten": [
+    249,
+    200
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 34,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Südrand des hellen Vordachs",
+   "utm": [
+    373404.2,
+    5757280.4
+   ],
+   "bildpunkt_block": [
+    481,
+    157
+   ],
+   "bildpunkt_garten": [
+    251,
+    158
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 35,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "helles Vordach, nahe der Hausecke",
+   "utm": [
+    373404.4,
+    5757283.0
+   ],
+   "bildpunkt_block": [
+    482,
+    140
+   ],
+   "bildpunkt_garten": [
+    252,
+    141
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 3.38
+  },
+  {
+   "nr": 36,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "unter kahlem Baum, Rasen sichtbar",
+   "utm": [
+    373405.6,
+    5757274.7
+   ],
+   "bildpunkt_block": [
+    490,
+    195
+   ],
+   "bildpunkt_garten": [
+    260,
+    196
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 5.12
+  },
+  {
+   "nr": 37,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "unter kahlem Baum",
+   "utm": [
+    373406.2,
+    5757277.7
+   ],
+   "bildpunkt_block": [
+    494,
+    175
+   ],
+   "bildpunkt_garten": [
+    264,
+    176
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 4.12
+  },
+  {
+   "nr": 38,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Rand eines kleinen Schattens (weißer Gegenstand)",
+   "utm": [
+    373406.8,
+    5757274.1
+   ],
+   "bildpunkt_block": [
+    498,
+    199
+   ],
+   "bildpunkt_garten": [
+    268,
+    200
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 5.38
+  },
+  {
+   "nr": 39,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "unter kahlem Baum",
+   "utm": [
+    373407.1,
+    5757275.0
+   ],
+   "bildpunkt_block": [
+    500,
+    193
+   ],
+   "bildpunkt_garten": [
+    270,
+    194
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 5.88
+  },
+  {
+   "nr": 40,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Dachüberstand des Gartenhauses (knapp außerhalb des Kataster-Umrisses)",
+   "utm": [
+    373407.7,
+    5757278.8
+   ],
+   "bildpunkt_block": [
+    504,
+    168
+   ],
+   "bildpunkt_garten": [
+    274,
+    169
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 2.95
+  },
+  {
+   "nr": 41,
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "heller Plattenweg unter kahlem Baum",
+   "utm": [
+    373408.4,
+    5757277.4
+   ],
+   "bildpunkt_block": [
+    509,
+    177
+   ],
+   "bildpunkt_garten": [
+    279,
+    178
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 5.62
+  },
+  {
+   "nr": 42,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Westrand des Schuppens (graues Dach, nicht im Kataster)",
+   "utm": [
+    373408.9,
+    5757274.3
+   ],
+   "bildpunkt_block": [
+    512,
+    198
+   ],
+   "bildpunkt_garten": [
+    282,
+    199
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 5.62
+  },
+  {
+   "nr": 43,
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "Schuppen mit grauem Dach, nicht im Kataster",
+   "utm": [
+    373409.3,
+    5757274.0
+   ],
+   "bildpunkt_block": [
+    515,
+    200
+   ],
+   "bildpunkt_garten": [
+    285,
+    201
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 5.12
+  },
+  {
+   "nr": 44,
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "Schuppen mit grauem Dach, nicht im Kataster",
+   "utm": [
+    373409.6,
+    5757275.9
+   ],
+   "bildpunkt_block": [
+    517,
+    187
+   ],
+   "bildpunkt_garten": [
+    287,
+    188
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 5.38
+  },
+  {
+   "nr": 45,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Schatten des Schuppens auf dem Hof (Boden darunter nicht sicher)",
+   "utm": [
+    373411.7,
+    5757276.8
+   ],
+   "bildpunkt_block": [
+    531,
+    181
+   ],
+   "bildpunkt_garten": [
+    301,
+    182
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 1.45
+  },
+  {
+   "nr": 46,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Ecke des hellen Garagendachs (Überstand über den Kataster-Umriss)",
+   "utm": [
+    373414.7,
+    5757278.0
+   ],
+   "bildpunkt_block": [
+    551,
+    173
+   ],
+   "bildpunkt_garten": [
+    321,
+    174
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 2.55
+  },
+  {
+   "nr": 47,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "sehr dunkle Einfahrt im Schatten der Garage (Sonne aus WSW, ≈ 22° hoch); Auto daneben liegt in einer Lücke und ist hell",
+   "utm": [
+    373417.1,
+    5757279.2
+   ],
+   "bildpunkt_block": [
+    567,
+    165
+   ],
+   "bildpunkt_garten": [
+    337,
+    166
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 48,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "sehr dunkle Einfahrt am Carport, im Schatten der Garage",
+   "utm": [
+    373417.9,
+    5757280.6
+   ],
+   "bildpunkt_block": [
+    572,
+    156
+   ],
+   "bildpunkt_garten": [
+    342,
+    157
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 49,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "sehr dunkle Einfahrt im Schatten des Hauses",
+   "utm": [
+    373418.0,
+    5757277.1
+   ],
+   "bildpunkt_block": [
+    573,
+    179
+   ],
+   "bildpunkt_garten": [
+    343,
+    180
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 50,
+   "klasse": "fahrzeug",
+   "sicher": false,
+   "vermerk": "Rand des Autos auf der Einfahrt",
+   "utm": [
+    373420.9,
+    5757277.6
+   ],
+   "bildpunkt_block": [
+    592,
+    176
+   ],
+   "bildpunkt_garten": [
+    362,
+    177
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 1.05
+  },
+  {
+   "nr": 51,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "dunkle Einfahrt direkt am Carport-Dach, vermutlich im Schatten von Garage/Haus",
+   "utm": [
+    373421.9,
+    5757280.0
+   ],
+   "bildpunkt_block": [
+    599,
+    160
+   ],
+   "bildpunkt_garten": [
+    369,
+    161
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.95
+  },
+  {
+   "nr": 52,
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Pflaster vor dem Haus im Hausschatten, neben dem Auto",
+   "utm": [
+    373422.8,
+    5757276.4
+   ],
+   "bildpunkt_block": [
+    605,
+    184
+   ],
+   "bildpunkt_garten": [
+    375,
+    185
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 53,
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Pflaster vor dem Haus im Hausschatten",
+   "utm": [
+    373425.1,
+    5757279.2
+   ],
+   "bildpunkt_block": [
+    620,
+    165
+   ],
+   "bildpunkt_garten": [
+    390,
+    166
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 54,
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Pflaster vor dem Haus im Hausschatten",
+   "utm": [
+    373425.4,
+    5757278.8
+   ],
+   "bildpunkt_block": [
+    622,
+    168
+   ],
+   "bildpunkt_garten": [
+    392,
+    169
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 55,
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Pflaster im Hausschatten (Infrarot aufgehellt grau)",
+   "utm": [
+    373424.0,
+    5757271.6
+   ],
+   "bildpunkt_block": [
+    613,
+    216
+   ],
+   "bildpunkt_garten": [
+    383,
+    217
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 56,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Grün im tiefen Hausschatten östlich des Hauses (Infrarot aufgehellt rot) – Rasen oder niedrige Pflanzen",
+   "utm": [
+    373423.4,
+    5757268.7
+   ],
+   "bildpunkt_block": [
+    609,
+    235
+   ],
+   "bildpunkt_garten": [
+    379,
+    236
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 57,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "kleiner Rasenstreifen vor dem Haus",
+   "utm": [
+    373422.1,
+    5757264.1
+   ],
+   "bildpunkt_block": [
+    600,
+    266
+   ],
+   "bildpunkt_garten": [
+    370,
+    267
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 58,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Grün im tiefen Hausschatten direkt an der Hauswand – Rasen oder niedrige Pflanzen",
+   "utm": [
+    373421.8,
+    5757267.5
+   ],
+   "bildpunkt_block": [
+    598,
+    243
+   ],
+   "bildpunkt_garten": [
+    368,
+    244
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.35
+  },
+  {
+   "nr": 59,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Dachüberstand der Ostseite (Kataster-Umriss geht mitten durch den Bildpunkt)",
+   "utm": [
+    373421.5,
+    5757269.0
+   ],
+   "bildpunkt_block": [
+    596,
+    233
+   ],
+   "bildpunkt_garten": [
+    366,
+    234
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 4.62
+  },
+  {
+   "nr": 60,
+   "klasse": "sonstiges",
+   "sicher": false,
+   "vermerk": "Rand eines hellen Gegenstands im Garten",
+   "utm": [
+    373416.5,
+    5757264.1
+   ],
+   "bildpunkt_block": [
+    563,
+    266
+   ],
+   "bildpunkt_garten": [
+    333,
+    267
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.35
+  },
+  {
+   "nr": 61,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Dachüberstand an der Südwestecke des Hauses",
+   "utm": [
+    373414.6,
+    5757266.3
+   ],
+   "bildpunkt_block": [
+    550,
+    251
+   ],
+   "bildpunkt_garten": [
+    320,
+    252
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 6.88
+  },
+  {
+   "nr": 62,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Dachüberstand der Westseite, daneben der Pavillon",
+   "utm": [
+    373413.4,
+    5757270.4
+   ],
+   "bildpunkt_block": [
+    542,
+    224
+   ],
+   "bildpunkt_garten": [
+    312,
+    225
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 3.12
+  },
+  {
+   "nr": 63,
+   "klasse": "sonstiges",
+   "sicher": false,
+   "vermerk": "Rand des Pavillons (Stoffdach, im Infrarot orange), daneben Dachüberstand",
+   "utm": [
+    373412.8,
+    5757271.3
+   ],
+   "bildpunkt_block": [
+    538,
+    218
+   ],
+   "bildpunkt_garten": [
+    308,
+    219
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 3.12
+  },
+  {
+   "nr": 64,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "dunkler Spalt zwischen zwei Schuppendächern (Schatten?), nDOM 1,9 m",
+   "utm": [
+    373411.4,
+    5757265.6
+   ],
+   "bildpunkt_block": [
+    529,
+    256
+   ],
+   "bildpunkt_garten": [
+    299,
+    257
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 1.85
+  },
+  {
+   "nr": 65,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Südrand des Schuppens (graues Dach), nDOM 2,0 m",
+   "utm": [
+    373411.3,
+    5757272.3
+   ],
+   "bildpunkt_block": [
+    528,
+    211
+   ],
+   "bildpunkt_garten": [
+    298,
+    212
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 1.95
+  },
+  {
+   "nr": 66,
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "Flachdach eines Schuppens (nicht im Kataster)",
+   "utm": [
+    373410.5,
+    5757264.1
+   ],
+   "bildpunkt_block": [
+    523,
+    266
+   ],
+   "bildpunkt_garten": [
+    293,
+    267
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 2.25
+  },
+  {
+   "nr": 67,
+   "klasse": "sonstiges",
+   "sicher": true,
+   "vermerk": "Pavillon (helle, sonnige Dachseite)",
+   "utm": [
+    373408.7,
+    5757269.3
+   ],
+   "bildpunkt_block": [
+    511,
+    231
+   ],
+   "bildpunkt_garten": [
+    281,
+    232
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 4.88
+  },
+  {
+   "nr": 68,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "heller Weg/Platz zwischen Pavillon und Schuppen, mit Gegenständen",
+   "utm": [
+    373408.6,
+    5757268.4
+   ],
+   "bildpunkt_block": [
+    510,
+    237
+   ],
+   "bildpunkt_garten": [
+    280,
+    238
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 4.62
+  },
+  {
+   "nr": 69,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Astschatten auf dem Rasen am Pavillon",
+   "utm": [
+    373407.8,
+    5757270.4
+   ],
+   "bildpunkt_block": [
+    505,
+    224
+   ],
+   "bildpunkt_garten": [
+    275,
+    225
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 6.12
+  },
+  {
+   "nr": 70,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373407.5,
+    5757269.3
+   ],
+   "bildpunkt_block": [
+    503,
+    231
+   ],
+   "bildpunkt_garten": [
+    273,
+    232
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 6.38
+  },
+  {
+   "nr": 71,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "unter kahlem Baum",
+   "utm": [
+    373407.5,
+    5757271.6
+   ],
+   "bildpunkt_block": [
+    503,
+    216
+   ],
+   "bildpunkt_garten": [
+    273,
+    217
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 4.88
+  },
+  {
+   "nr": 72,
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "Flachdach eines Schuppens (nicht im Kataster)",
+   "utm": [
+    373407.4,
+    5757264.8
+   ],
+   "bildpunkt_block": [
+    502,
+    261
+   ],
+   "bildpunkt_garten": [
+    272,
+    262
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 2.35
+  },
+  {
+   "nr": 73,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Nordrand des Schuppendachs (hellgrau)",
+   "utm": [
+    373406.9,
+    5757266.3
+   ],
+   "bildpunkt_block": [
+    499,
+    251
+   ],
+   "bildpunkt_garten": [
+    269,
+    252
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 3.62
+  },
+  {
+   "nr": 74,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373405.6,
+    5757268.3
+   ],
+   "bildpunkt_block": [
+    490,
+    238
+   ],
+   "bildpunkt_garten": [
+    260,
+    239
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 6.38
+  },
+  {
+   "nr": 75,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "knapp neben einem Astschatten",
+   "utm": [
+    373405.3,
+    5757270.7
+   ],
+   "bildpunkt_block": [
+    488,
+    222
+   ],
+   "bildpunkt_garten": [
+    258,
+    223
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 6.62
+  },
+  {
+   "nr": 76,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373404.4,
+    5757266.3
+   ],
+   "bildpunkt_block": [
+    482,
+    251
+   ],
+   "bildpunkt_garten": [
+    252,
+    252
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 1.85
+  },
+  {
+   "nr": 77,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "unter kahlem Baum",
+   "utm": [
+    373404.1,
+    5757267.2
+   ],
+   "bildpunkt_block": [
+    480,
+    245
+   ],
+   "bildpunkt_garten": [
+    250,
+    246
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 4.62
+  },
+  {
+   "nr": 78,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373403.3,
+    5757266.8
+   ],
+   "bildpunkt_block": [
+    475,
+    248
+   ],
+   "bildpunkt_garten": [
+    245,
+    249
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.35
+  },
+  {
+   "nr": 79,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Astschatten auf dem Rasen",
+   "utm": [
+    373402.4,
+    5757270.4
+   ],
+   "bildpunkt_block": [
+    469,
+    224
+   ],
+   "bildpunkt_garten": [
+    239,
+    225
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 5.12
+  },
+  {
+   "nr": 80,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373401.5,
+    5757269.2
+   ],
+   "bildpunkt_block": [
+    463,
+    232
+   ],
+   "bildpunkt_garten": [
+    233,
+    233
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 4.62
+  },
+  {
+   "nr": 81,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373401.2,
+    5757268.1
+   ],
+   "bildpunkt_block": [
+    461,
+    239
+   ],
+   "bildpunkt_garten": [
+    231,
+    240
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 4.88
+  },
+  {
+   "nr": 82,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "unter kahlem Baum, etwas Laub",
+   "utm": [
+    373399.3,
+    5757266.8
+   ],
+   "bildpunkt_block": [
+    448,
+    248
+   ],
+   "bildpunkt_garten": [
+    218,
+    249
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 6.12
+  },
+  {
+   "nr": 83,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "am Stammfuß, Stammschatten auf dem Rasen",
+   "utm": [
+    373399.0,
+    5757269.3
+   ],
+   "bildpunkt_block": [
+    446,
+    231
+   ],
+   "bildpunkt_garten": [
+    216,
+    232
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 5.62
+  },
+  {
+   "nr": 84,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373398.8,
+    5757272.3
+   ],
+   "bildpunkt_block": [
+    445,
+    211
+   ],
+   "bildpunkt_garten": [
+    215,
+    212
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.35
+  },
+  {
+   "nr": 85,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373397.2,
+    5757271.1
+   ],
+   "bildpunkt_block": [
+    434,
+    219
+   ],
+   "bildpunkt_garten": [
+    204,
+    220
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 3.62
+  },
+  {
+   "nr": 86,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Rand eines Schattens (runder Gegenstand)",
+   "utm": [
+    373396.0,
+    5757271.9
+   ],
+   "bildpunkt_block": [
+    426,
+    214
+   ],
+   "bildpunkt_garten": [
+    196,
+    215
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 87,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "schmaler Schatten des Zauns an der Südgrenze",
+   "utm": [
+    373395.1,
+    5757266.5
+   ],
+   "bildpunkt_block": [
+    420,
+    250
+   ],
+   "bildpunkt_garten": [
+    190,
+    251
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 3.62
+  },
+  {
+   "nr": 88,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373395.1,
+    5757268.6
+   ],
+   "bildpunkt_block": [
+    420,
+    236
+   ],
+   "bildpunkt_garten": [
+    190,
+    237
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.35
+  },
+  {
+   "nr": 89,
+   "klasse": "rasen-schatten",
+   "sicher": true,
+   "vermerk": "Schatten eines runden Gegenstands",
+   "utm": [
+    373394.8,
+    5757272.0
+   ],
+   "bildpunkt_block": [
+    418,
+    213
+   ],
+   "bildpunkt_garten": [
+    188,
+    214
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 90,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "schmaler Schatten des Zauns an der Südgrenze",
+   "utm": [
+    373394.5,
+    5757266.6
+   ],
+   "bildpunkt_block": [
+    416,
+    249
+   ],
+   "bildpunkt_garten": [
+    186,
+    250
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 3.88
+  },
+  {
+   "nr": 91,
+   "klasse": "rasen-schatten",
+   "sicher": true,
+   "vermerk": "Schatten eines runden Gegenstands, dicht an seinem Rand",
+   "utm": [
+    373394.3,
+    5757272.2
+   ],
+   "bildpunkt_block": [
+    415,
+    212
+   ],
+   "bildpunkt_garten": [
+    185,
+    213
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 92,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373393.9,
+    5757268.9
+   ],
+   "bildpunkt_block": [
+    412,
+    234
+   ],
+   "bildpunkt_garten": [
+    182,
+    235
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 93,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373391.0,
+    5757272.2
+   ],
+   "bildpunkt_block": [
+    393,
+    212
+   ],
+   "bildpunkt_garten": [
+    163,
+    213
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 94,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "dunkler Streifen am Südzaun: Schatten des Zauns oder niedrige Pflanzen (nDOM 0,8 m)",
+   "utm": [
+    373390.6,
+    5757267.8
+   ],
+   "bildpunkt_block": [
+    390,
+    241
+   ],
+   "bildpunkt_garten": [
+    160,
+    242
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.75
+  },
+  {
+   "nr": 95,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "hellerer Rasenfleck (Moos/junges Gras?) in der Südwest-Ecke, nahe Zaun",
+   "utm": [
+    373388.3,
+    5757269.0
+   ],
+   "bildpunkt_block": [
+    375,
+    233
+   ],
+   "bildpunkt_garten": [
+    145,
+    234
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 96,
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "helle fleckige Fläche (Beet oder Mulch)",
+   "utm": [
+    373387.9,
+    5757273.5
+   ],
+   "bildpunkt_block": [
+    372,
+    203
+   ],
+   "bildpunkt_garten": [
+    142,
+    204
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.45
+  },
+  {
+   "nr": 97,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Schatten neben den Planen; Boden nicht sicher (Rasen oder Beet)",
+   "utm": [
+    373387.6,
+    5757271.1
+   ],
+   "bildpunkt_block": [
+    370,
+    219
+   ],
+   "bildpunkt_garten": [
+    140,
+    220
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.75
+  },
+  {
+   "nr": 98,
+   "klasse": "sonstiges",
+   "sicher": false,
+   "vermerk": "Rand einer dunklen Plane (Folie mit Falten, spiegelt den Himmel), daneben helle Kante",
+   "utm": [
+    373385.6,
+    5757269.5
+   ],
+   "bildpunkt_block": [
+    357,
+    230
+   ],
+   "bildpunkt_garten": [
+    127,
+    231
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.65
+  },
+  {
+   "nr": 99,
+   "klasse": "sonstiges",
+   "sicher": false,
+   "vermerk": "dunkle Plane/Folie über einem Haufen oder Beet (nDOM 2024 3,6 m)",
+   "utm": [
+    373384.0,
+    5757269.6
+   ],
+   "bildpunkt_block": [
+    346,
+    229
+   ],
+   "bildpunkt_garten": [
+    116,
+    230
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 3.62
+  },
+  {
+   "nr": 100,
+   "klasse": "sonstiges",
+   "sicher": false,
+   "vermerk": "dunkle Plane/Folie (nDOM 2024 3,9 m)",
+   "utm": [
+    373383.2,
+    5757269.3
+   ],
+   "bildpunkt_block": [
+    341,
+    231
+   ],
+   "bildpunkt_garten": [
+    111,
+    232
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 3.88
+  },
+  {
+   "nr": 101,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Westrand des Schuppendachs, daneben weißer Gegenstand",
+   "utm": [
+    373406.0,
+    5757263.6
+   ],
+   "bildpunkt_block": [
+    493,
+    269
+   ],
+   "bildpunkt_garten": [
+    263,
+    270
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 2.35
+  },
+  {
+   "nr": 102,
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "Flachdach eines Schuppens (nicht im Kataster)",
+   "utm": [
+    373409.5,
+    5757263.6
+   ],
+   "bildpunkt_block": [
+    516,
+    269
+   ],
+   "bildpunkt_garten": [
+    286,
+    270
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 2.35
+  },
+  {
+   "nr": 103,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Übergang Rasen sonnig/Schatten, kleine Gegenstände",
+   "utm": [
+    373415.8,
+    5757261.2
+   ],
+   "bildpunkt_block": [
+    558,
+    285
+   ],
+   "bildpunkt_garten": [
+    328,
+    286
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 104,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "sonniger Rasenstreifen südlich des Hauses",
+   "utm": [
+    373417.3,
+    5757262.0
+   ],
+   "bildpunkt_block": [
+    568,
+    280
+   ],
+   "bildpunkt_garten": [
+    338,
+    281
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 105,
+   "klasse": "rasen-schatten",
+   "sicher": true,
+   "vermerk": "Rasen im Schatten der Südgrenze (Infrarot rot)",
+   "utm": [
+    373417.6,
+    5757260.5
+   ],
+   "bildpunkt_block": [
+    570,
+    290
+   ],
+   "bildpunkt_garten": [
+    340,
+    291
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 106,
+   "klasse": "rasen-schatten",
+   "sicher": true,
+   "vermerk": "Rasen im Schatten der Südgrenze",
+   "utm": [
+    373419.5,
+    5757260.9
+   ],
+   "bildpunkt_block": [
+    583,
+    287
+   ],
+   "bildpunkt_garten": [
+    353,
+    288
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 107,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Rand der hellen Pflasterfläche/Stufen am Hauseingang, daneben Rasen",
+   "utm": [
+    373422.2,
+    5757263.3
+   ],
+   "bildpunkt_block": [
+    601,
+    271
+   ],
+   "bildpunkt_garten": [
+    371,
+    272
+   ],
+   "im_grundstueck_garten": true,
+   "schicht": "G",
+   "dichte_je_m2": 0.14906,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 108,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof/Einfahrt im Hausschatten (aufgehelltes Infrarot grau); nDOM 2024 1,4 m – damals vielleicht Autos",
+   "utm": [
+    373348.6,
+    5757295.3
+   ],
+   "bildpunkt_block": [
+    110,
+    58
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.35
+  },
+  {
+   "nr": 109,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "farbiger Gegenstand am oberen Bildrand (Pavillon/Plane oder blühender Strauch), nDOM 3,0 m",
+   "utm": [
+    373357.1,
+    5757303.4
+   ],
+   "bildpunkt_block": [
+    167,
+    4
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.95
+  },
+  {
+   "nr": 110,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "tiefer Schatten neben einem Beet; Boden nicht zu erkennen",
+   "utm": [
+    373361.8,
+    5757299.8
+   ],
+   "bildpunkt_block": [
+    198,
+    28
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 111,
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "Rand eines Stauden-/Steinbeets zum Rasen",
+   "utm": [
+    373367.5,
+    5757302.6
+   ],
+   "bildpunkt_block": [
+    236,
+    9
+   ],
+   "bildpunkt_garten": [
+    6,
+    10
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.55
+  },
+  {
+   "nr": 112,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Schatten eines kleinen Strauchs auf dem Rasen",
+   "utm": [
+    373374.7,
+    5757299.8
+   ],
+   "bildpunkt_block": [
+    284,
+    28
+   ],
+   "bildpunkt_garten": [
+    54,
+    29
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.05
+  },
+  {
+   "nr": 113,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373376.8,
+    5757303.4
+   ],
+   "bildpunkt_block": [
+    298,
+    4
+   ],
+   "bildpunkt_garten": [
+    68,
+    5
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 114,
+   "klasse": "rasen-schatten",
+   "sicher": true,
+   "vermerk": "breiter Stammschatten auf dem Rasen",
+   "utm": [
+    373378.3,
+    5757294.8
+   ],
+   "bildpunkt_block": [
+    308,
+    61
+   ],
+   "bildpunkt_garten": [
+    78,
+    62
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 115,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373380.1,
+    5757300.7
+   ],
+   "bildpunkt_block": [
+    320,
+    22
+   ],
+   "bildpunkt_garten": [
+    90,
+    23
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 116,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373381.6,
+    5757298.1
+   ],
+   "bildpunkt_block": [
+    330,
+    39
+   ],
+   "bildpunkt_garten": [
+    100,
+    40
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.65
+  },
+  {
+   "nr": 117,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "knapp neben einem Astschatten",
+   "utm": [
+    373382.0,
+    5757297.5
+   ],
+   "bildpunkt_block": [
+    333,
+    43
+   ],
+   "bildpunkt_garten": [
+    103,
+    44
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.85
+  },
+  {
+   "nr": 118,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kahle Krone (graues Zweiggewirr), nDOM 5,6 m",
+   "utm": [
+    373386.7,
+    5757299.2
+   ],
+   "bildpunkt_block": [
+    364,
+    32
+   ],
+   "bildpunkt_garten": [
+    134,
+    33
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 5.62
+  },
+  {
+   "nr": 119,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Schatten neben einem grauen Kasten mit weißem Rand (Abdeckung/Hochbeet?); Infrarot aufgehellt rötlich",
+   "utm": [
+    373389.8,
+    5757299.0
+   ],
+   "bildpunkt_block": [
+    385,
+    33
+   ],
+   "bildpunkt_garten": [
+    155,
+    34
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 120,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Schatten des grauen Kastens (Nordostseite) auf dem Rasen, Infrarot rot",
+   "utm": [
+    373393.1,
+    5757299.8
+   ],
+   "bildpunkt_block": [
+    407,
+    28
+   ],
+   "bildpunkt_garten": [
+    177,
+    29
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 121,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "neben Astschatten, am oberen Bildrand",
+   "utm": [
+    373397.2,
+    5757303.7
+   ],
+   "bildpunkt_block": [
+    434,
+    2
+   ],
+   "bildpunkt_garten": [
+    204,
+    3
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.12
+  },
+  {
+   "nr": 122,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373397.5,
+    5757297.5
+   ],
+   "bildpunkt_block": [
+    436,
+    43
+   ],
+   "bildpunkt_garten": [
+    206,
+    44
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 123,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373400.6,
+    5757296.5
+   ],
+   "bildpunkt_block": [
+    457,
+    50
+   ],
+   "bildpunkt_garten": [
+    227,
+    51
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.55
+  },
+  {
+   "nr": 124,
+   "klasse": "sonstiges",
+   "sicher": true,
+   "vermerk": "kleiner weißer Gegenstand auf dem Rasen (mit Schlagschatten)",
+   "utm": [
+    373403.3,
+    5757301.1
+   ],
+   "bildpunkt_block": [
+    475,
+    19
+   ],
+   "bildpunkt_garten": [
+    245,
+    20
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 125,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "graue Terrasse/Kiesfläche mit Gegenständen? (nDOM 0,9 m)",
+   "utm": [
+    373404.2,
+    5757296.8
+   ],
+   "bildpunkt_block": [
+    481,
+    48
+   ],
+   "bildpunkt_garten": [
+    251,
+    49
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.95
+  },
+  {
+   "nr": 126,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "am oberen Bildrand",
+   "utm": [
+    373404.8,
+    5757303.4
+   ],
+   "bildpunkt_block": [
+    485,
+    4
+   ],
+   "bildpunkt_garten": [
+    255,
+    5
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 127,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "helles Vordach/Überdachung am Haus (nDOM 2,0 m), am oberen Bildrand",
+   "utm": [
+    373407.1,
+    5757302.8
+   ],
+   "bildpunkt_block": [
+    500,
+    8
+   ],
+   "bildpunkt_garten": [
+    270,
+    9
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.95
+  },
+  {
+   "nr": 128,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "am oberen Bildrand zwischen Dachkanten, kaum Umgebung",
+   "utm": [
+    373410.2,
+    5757304.0
+   ],
+   "bildpunkt_block": [
+    521,
+    0
+   ],
+   "bildpunkt_garten": [
+    291,
+    1
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.85
+  },
+  {
+   "nr": 129,
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Stellplatz/Einfahrt im Hausschatten (aufgehellt bläulich, Infrarot grau)",
+   "utm": [
+    373411.4,
+    5757300.2
+   ],
+   "bildpunkt_block": [
+    529,
+    25
+   ],
+   "bildpunkt_garten": [
+    299,
+    26
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 130,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Einfahrt im Schatten, direkt nördlich eines dunklen Autos",
+   "utm": [
+    373414.4,
+    5757302.9
+   ],
+   "bildpunkt_block": [
+    549,
+    7
+   ],
+   "bildpunkt_garten": [
+    319,
+    8
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.75
+  },
+  {
+   "nr": 131,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Einfahrt im Schatten neben einer Buchenhecke (trockenes Laub); nDOM 2024 1,0 m",
+   "utm": [
+    373419.8,
+    5757300.2
+   ],
+   "bildpunkt_block": [
+    585,
+    25
+   ],
+   "bildpunkt_garten": [
+    355,
+    26
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.05
+  },
+  {
+   "nr": 132,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "im Schatten nördlich einer Buchenhecke (helles trockenes Laub, nDOM 1–2,5 m); Boden nicht sicher",
+   "utm": [
+    373424.3,
+    5757302.3
+   ],
+   "bildpunkt_block": [
+    615,
+    11
+   ],
+   "bildpunkt_garten": [
+    385,
+    12
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.85
+  },
+  {
+   "nr": 133,
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Pflaster/Einfahrt im Hausschatten, Bordkante daneben",
+   "utm": [
+    373429.6,
+    5757297.7
+   ],
+   "bildpunkt_block": [
+    650,
+    42
+   ],
+   "bildpunkt_garten": [
+    420,
+    43
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 134,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "im Schatten am Ostende der Buchenhecke",
+   "utm": [
+    373429.9,
+    5757302.0
+   ],
+   "bildpunkt_block": [
+    652,
+    13
+   ],
+   "bildpunkt_garten": [
+    422,
+    14
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.55
+  },
+  {
+   "nr": 135,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "graues Dach (Carport/Anbau, nicht im Kataster), nDOM 3,1 m",
+   "utm": [
+    373415.3,
+    5757290.0
+   ],
+   "bildpunkt_block": [
+    555,
+    93
+   ],
+   "bildpunkt_garten": [
+    325,
+    94
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 3.12
+  },
+  {
+   "nr": 136,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "graues Dach (Carport/Anbau, nicht im Kataster), nDOM 3,1 m",
+   "utm": [
+    373414.3,
+    5757289.7
+   ],
+   "bildpunkt_block": [
+    548,
+    95
+   ],
+   "bildpunkt_garten": [
+    318,
+    96
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 3.12
+  },
+  {
+   "nr": 137,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Ecke eines Wellplattendachs (Carport, Teil außerhalb des Katasters)",
+   "utm": [
+    373414.0,
+    5757285.1
+   ],
+   "bildpunkt_block": [
+    546,
+    126
+   ],
+   "bildpunkt_garten": [
+    316,
+    127
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.45
+  },
+  {
+   "nr": 138,
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "sternförmige Pflanze (Ziergras/Yucca?) im Schatten, nDOM < 0,3 m",
+   "utm": [
+    373409.9,
+    5757285.4
+   ],
+   "bildpunkt_block": [
+    519,
+    124
+   ],
+   "bildpunkt_garten": [
+    289,
+    125
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 139,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373404.1,
+    5757290.9
+   ],
+   "bildpunkt_block": [
+    480,
+    87
+   ],
+   "bildpunkt_garten": [
+    250,
+    88
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 140,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373403.8,
+    5757291.2
+   ],
+   "bildpunkt_block": [
+    478,
+    85
+   ],
+   "bildpunkt_garten": [
+    248,
+    86
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 141,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "knapp über dem Schattenrand",
+   "utm": [
+    373398.1,
+    5757290.0
+   ],
+   "bildpunkt_block": [
+    440,
+    93
+   ],
+   "bildpunkt_garten": [
+    210,
+    94
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 142,
+   "klasse": "rasen-schatten",
+   "sicher": true,
+   "vermerk": "tiefer Schatten, aufgehelltes Infrarot rot",
+   "utm": [
+    373393.3,
+    5757291.1
+   ],
+   "bildpunkt_block": [
+    408,
+    86
+   ],
+   "bildpunkt_garten": [
+    178,
+    87
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 143,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "heller Streifen an der Ecke des blauen Schuppens (Weg oder Dachkante)",
+   "utm": [
+    373386.5,
+    5757293.2
+   ],
+   "bildpunkt_block": [
+    363,
+    72
+   ],
+   "bildpunkt_garten": [
+    133,
+    73
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.95
+  },
+  {
+   "nr": 144,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kahle Strauch-/Baumkrone (Zweiggewirr), nDOM 4,6 m",
+   "utm": [
+    373382.9,
+    5757287.9
+   ],
+   "bildpunkt_block": [
+    339,
+    107
+   ],
+   "bildpunkt_garten": [
+    109,
+    108
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.62
+  },
+  {
+   "nr": 145,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "Schatten an einem hellen Kasten zwischen Sträuchern; Boden nicht zu erkennen",
+   "utm": [
+    373382.3,
+    5757289.7
+   ],
+   "bildpunkt_block": [
+    335,
+    95
+   ],
+   "bildpunkt_garten": [
+    105,
+    96
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.95
+  },
+  {
+   "nr": 146,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Astschatten auf dem Rasen unter kahlem Baum",
+   "utm": [
+    373380.2,
+    5757284.6
+   ],
+   "bildpunkt_block": [
+    321,
+    129
+   ],
+   "bildpunkt_garten": [
+    91,
+    130
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 3.12
+  },
+  {
+   "nr": 147,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Rasenrand an einem Staudenbeet",
+   "utm": [
+    373376.5,
+    5757287.3
+   ],
+   "bildpunkt_block": [
+    296,
+    111
+   ],
+   "bildpunkt_garten": [
+    66,
+    112
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 148,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Rasen im Hausschatten (Infrarot dunkelrot), neben einem Beet",
+   "utm": [
+    373369.7,
+    5757290.9
+   ],
+   "bildpunkt_block": [
+    251,
+    87
+   ],
+   "bildpunkt_garten": [
+    21,
+    88
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.45
+  },
+  {
+   "nr": 149,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "im Hausschatten, aufgehelltes Infrarot rot; nDOM 2024 1,9 m (damals Sträucher?)",
+   "utm": [
+    373365.7,
+    5757292.7
+   ],
+   "bildpunkt_block": [
+    224,
+    75
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.85
+  },
+  {
+   "nr": 150,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "im Hausschatten, aufgehelltes Infrarot rot – Rasen oder Beet",
+   "utm": [
+    373360.1,
+    5757290.5
+   ],
+   "bildpunkt_block": [
+    187,
+    90
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 151,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Vorplatz-Pflaster direkt südlich eines hellen Autos",
+   "utm": [
+    373337.3,
+    5757284.6
+   ],
+   "bildpunkt_block": [
+    35,
+    129
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 152,
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster (Vorplatz/Einfahrt)",
+   "utm": [
+    373337.9,
+    5757279.5
+   ],
+   "bildpunkt_block": [
+    39,
+    163
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 153,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "helles Pflaster an einem grauen Kasten, nDOM 1,5 m",
+   "utm": [
+    373340.3,
+    5757280.9
+   ],
+   "bildpunkt_block": [
+    55,
+    154
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.55
+  },
+  {
+   "nr": 154,
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "Pflanzstreifen mit kleinen Pflanzen/Kübeln, nDOM 0,9 m",
+   "utm": [
+    373340.5,
+    5757283.7
+   ],
+   "bildpunkt_block": [
+    56,
+    135
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.85
+  },
+  {
+   "nr": 155,
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "Vorgarten-Beet im Schatten (Pflanzen, Steine, helle Kugeln)",
+   "utm": [
+    373349.5,
+    5757280.3
+   ],
+   "bildpunkt_block": [
+    116,
+    158
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.55
+  },
+  {
+   "nr": 156,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "im Schatten, aufgehelltes Infrarot rot – Rasen oder Beet",
+   "utm": [
+    373352.0,
+    5757279.7
+   ],
+   "bildpunkt_block": [
+    133,
+    162
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 157,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Dachüberstand in der Ecke des Kataster-Umrisses, nDOM 7,1 m",
+   "utm": [
+    373353.5,
+    5757282.5
+   ],
+   "bildpunkt_block": [
+    143,
+    143
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 7.12
+  },
+  {
+   "nr": 158,
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "gestreiftes Glas-/Wellplattendach (Wintergarten oder Carport), nDOM 2,7 m",
+   "utm": [
+    373363.9,
+    5757281.9
+   ],
+   "bildpunkt_block": [
+    212,
+    147
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.65
+  },
+  {
+   "nr": 159,
+   "klasse": "wasser",
+   "sicher": false,
+   "vermerk": "dunkle runde Fläche mit hellem Steinrand – vermutlich Teich (spiegelt den Himmel, Infrarot dunkel); nDOM 1,1 m",
+   "utm": [
+    373367.8,
+    5757277.0
+   ],
+   "bildpunkt_block": [
+    238,
+    180
+   ],
+   "bildpunkt_garten": [
+    8,
+    181
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.15
+  },
+  {
+   "nr": 160,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "unter kahler großer Krone, Zweige verdecken den Rasen teilweise (nDOM 5,4 m)",
+   "utm": [
+    373376.6,
+    5757279.8
+   ],
+   "bildpunkt_block": [
+    297,
+    161
+   ],
+   "bildpunkt_garten": [
+    67,
+    162
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 5.38
+  },
+  {
+   "nr": 161,
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "sternförmige Pflanze im Schatten des Gartenhauses, Boden nicht sicher",
+   "utm": [
+    373409.5,
+    5757283.7
+   ],
+   "bildpunkt_block": [
+    516,
+    135
+   ],
+   "bildpunkt_garten": [
+    286,
+    136
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.45
+  },
+  {
+   "nr": 162,
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster am Ostrand (Vorplatz), daneben weißer Streifen; Bildrand",
+   "utm": [
+    373432.4,
+    5757275.9
+   ],
+   "bildpunkt_block": [
+    669,
+    187
+   ],
+   "bildpunkt_garten": [
+    439,
+    188
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 163,
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster am Ostrand (Vorplatz); Bildrand",
+   "utm": [
+    373433.3,
+    5757280.9
+   ],
+   "bildpunkt_block": [
+    675,
+    154
+   ],
+   "bildpunkt_garten": [
+    445,
+    155
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 164,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "dunkle Stelle zwischen Schuppendach, runder heller Platte und Strauch (Schatten), nDOM 2,7 m",
+   "utm": [
+    373380.1,
+    5757269.5
+   ],
+   "bildpunkt_block": [
+    320,
+    230
+   ],
+   "bildpunkt_garten": [
+    90,
+    231
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.65
+  },
+  {
+   "nr": 165,
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "helles Schuppendach (nicht im Kataster), nDOM 2,3 m",
+   "utm": [
+    373378.9,
+    5757268.1
+   ],
+   "bildpunkt_block": [
+    312,
+    239
+   ],
+   "bildpunkt_garten": [
+    82,
+    240
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.35
+  },
+  {
+   "nr": 166,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "dunkle Stelle neben hellem Streifen und runder Platte (Schatten oder dunkle Erde)",
+   "utm": [
+    373378.0,
+    5757270.8
+   ],
+   "bildpunkt_block": [
+    306,
+    221
+   ],
+   "bildpunkt_garten": [
+    76,
+    222
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.75
+  },
+  {
+   "nr": 167,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "unter kahler Krone (nDOM 5,9 m), hell gefleckt",
+   "utm": [
+    373373.3,
+    5757273.8
+   ],
+   "bildpunkt_block": [
+    275,
+    201
+   ],
+   "bildpunkt_garten": [
+    45,
+    202
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 5.88
+  },
+  {
+   "nr": 168,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Rasen/Grasrand direkt an der Poolumrandung (Nordostecke)",
+   "utm": [
+    373372.7,
+    5757264.2
+   ],
+   "bildpunkt_block": [
+    271,
+    265
+   ],
+   "bildpunkt_garten": [
+    41,
+    266
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.45
+  },
+  {
+   "nr": 169,
+   "klasse": "rasen-schatten",
+   "sicher": true,
+   "vermerk": "Rasen im Schatten des Pavillons, aufgehelltes Infrarot rot",
+   "utm": [
+    373369.1,
+    5757266.9
+   ],
+   "bildpunkt_block": [
+    247,
+    247
+   ],
+   "bildpunkt_garten": [
+    17,
+    248
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.35
+  },
+  {
+   "nr": 170,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Hecke/Sträucher mit kahlen Zweigen und trockenem Laub, nDOM 3,4 m",
+   "utm": [
+    373368.5,
+    5757271.9
+   ],
+   "bildpunkt_block": [
+    243,
+    214
+   ],
+   "bildpunkt_garten": [
+    13,
+    215
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 3.38
+  },
+  {
+   "nr": 171,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kleiner dunkler Strauch zwischen Platten und Rasen, nDOM 1,8 m",
+   "utm": [
+    373361.5,
+    5757267.7
+   ],
+   "bildpunkt_block": [
+    196,
+    242
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.75
+  },
+  {
+   "nr": 172,
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helle Terrasse",
+   "utm": [
+    373358.0,
+    5757269.8
+   ],
+   "bildpunkt_block": [
+    173,
+    228
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.35
+  },
+  {
+   "nr": 173,
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "hell mit braunen Halmen/Ästen – Beet mit trockenen Stängeln oder Gegenstände am Terrassenrand",
+   "utm": [
+    373358.0,
+    5757267.8
+   ],
+   "bildpunkt_block": [
+    173,
+    241
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 174,
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "Glasdach mit weißem Rahmen (Wintergarten/Gewächshaus), nDOM 4,4 m",
+   "utm": [
+    373347.8,
+    5757265.7
+   ],
+   "bildpunkt_block": [
+    105,
+    255
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.38
+  },
+  {
+   "nr": 175,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "dunkel im Hausschatten nördlich eines Hauses, nDOM 2,7 m – Carportdach oder Pflaster im Schatten",
+   "utm": [
+    373343.0,
+    5757273.8
+   ],
+   "bildpunkt_block": [
+    73,
+    201
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.65
+  },
+  {
+   "nr": 176,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "dunkle Traufkante direkt am Kataster-Umriss (Dachüberstand/Rinne)",
+   "utm": [
+    373341.1,
+    5757273.7
+   ],
+   "bildpunkt_block": [
+    60,
+    202
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.75
+  },
+  {
+   "nr": 177,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Ecke eines Kiesbeets (weißer Zierkies mit Pflanzen) am Haus",
+   "utm": [
+    373339.0,
+    5757273.5
+   ],
+   "bildpunkt_block": [
+    46,
+    203
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.45
+  },
+  {
+   "nr": 178,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Pflaster am Rand des Kiesbeets, Pflanze daneben",
+   "utm": [
+    373337.9,
+    5757264.5
+   ],
+   "bildpunkt_block": [
+    39,
+    263
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.65
+  },
+  {
+   "nr": 179,
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster (Vorplatz)",
+   "utm": [
+    373337.2,
+    5757265.9
+   ],
+   "bildpunkt_block": [
+    34,
+    254
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 180,
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster (Vorplatz)",
+   "utm": [
+    373335.2,
+    5757268.7
+   ],
+   "bildpunkt_block": [
+    21,
+    235
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.45
+  },
+  {
+   "nr": 181,
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "runder Strauch im Kiesbeet, nDOM 0,9 m",
+   "utm": [
+    373335.1,
+    5757260.0
+   ],
+   "bildpunkt_block": [
+    20,
+    293
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.85
+  },
+  {
+   "nr": 182,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "Rand zwischen Strauch, seinem Schatten und Rasen",
+   "utm": [
+    373337.5,
+    5757262.9
+   ],
+   "bildpunkt_block": [
+    36,
+    274
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 183,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "schmaler heller Streifen (Kante/Trittweg) zwischen Sträuchern",
+   "utm": [
+    373337.6,
+    5757260.3
+   ],
+   "bildpunkt_block": [
+    37,
+    291
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 184,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Rasenrand am weißen Kiesstreifen entlang der Hauswand",
+   "utm": [
+    373339.7,
+    5757262.6
+   ],
+   "bildpunkt_block": [
+    51,
+    276
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 185,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Rasenrand am Schatten",
+   "utm": [
+    373356.8,
+    5757256.6
+   ],
+   "bildpunkt_block": [
+    165,
+    316
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 186,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "knapp unter dem schmalen Plattenweg",
+   "utm": [
+    373364.5,
+    5757261.8
+   ],
+   "bildpunkt_block": [
+    216,
+    281
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 187,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373368.1,
+    5757259.7
+   ],
+   "bildpunkt_block": [
+    240,
+    295
+   ],
+   "bildpunkt_garten": [
+    10,
+    296
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 188,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "schmaler Schattenstreifen zwischen Gebäude und verwildertem Grundstück (Zaun/Weg/Pflanzen?)",
+   "utm": [
+    373377.2,
+    5757255.5
+   ],
+   "bildpunkt_block": [
+    301,
+    323
+   ],
+   "bildpunkt_garten": [
+    71,
+    324
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.15
+  },
+  {
+   "nr": 189,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Hecke/Gestrüpp an der Grenze im Schatten (aufgehelltes Infrarot rot), nDOM 1,2 m",
+   "utm": [
+    373378.3,
+    5757255.4
+   ],
+   "bildpunkt_block": [
+    308,
+    324
+   ],
+   "bildpunkt_garten": [
+    78,
+    325
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.25
+  },
+  {
+   "nr": 190,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "verwildert: Gestrüpp/hohe Stauden (nDOM 2024 1,6 m)",
+   "utm": [
+    373384.4,
+    5757256.7
+   ],
+   "bildpunkt_block": [
+    349,
+    315
+   ],
+   "bildpunkt_garten": [
+    119,
+    316
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.65
+  },
+  {
+   "nr": 191,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "verwilderte Wiese im Schatten (aufgehelltes Infrarot rot)",
+   "utm": [
+    373386.8,
+    5757259.7
+   ],
+   "bildpunkt_block": [
+    365,
+    295
+   ],
+   "bildpunkt_garten": [
+    135,
+    296
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 192,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Strauch-/Gehölzrand im Schatten südlich des Zauns, nDOM 3,9 m",
+   "utm": [
+    373398.7,
+    5757263.0
+   ],
+   "bildpunkt_block": [
+    444,
+    273
+   ],
+   "bildpunkt_garten": [
+    214,
+    274
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 3.88
+  },
+  {
+   "nr": 193,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "verwilderte Wiese (trockenes Gras) unter kahlem Baum",
+   "utm": [
+    373401.4,
+    5757256.4
+   ],
+   "bildpunkt_block": [
+    462,
+    317
+   ],
+   "bildpunkt_garten": [
+    232,
+    318
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 5.12
+  },
+  {
+   "nr": 194,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "heller Streifen am Südzaun (Mähkante/Zaunfundament?), daneben heller Gegenstand",
+   "utm": [
+    373403.2,
+    5757263.6
+   ],
+   "bildpunkt_block": [
+    474,
+    269
+   ],
+   "bildpunkt_garten": [
+    244,
+    270
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.85
+  },
+  {
+   "nr": 195,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Rasen nordwestlich des Hauses unter kahlem Baum (nDOM 5,4 m)",
+   "utm": [
+    373408.6,
+    5757255.5
+   ],
+   "bildpunkt_block": [
+    510,
+    323
+   ],
+   "bildpunkt_garten": [
+    280,
+    324
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 5.38
+  },
+  {
+   "nr": 196,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "im Schatten südlich der Gartengrenze, aufgehelltes Infrarot rot – Rasen oder Beet",
+   "utm": [
+    373410.4,
+    5757261.4
+   ],
+   "bildpunkt_block": [
+    522,
+    284
+   ],
+   "bildpunkt_garten": [
+    292,
+    285
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 197,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Rand zwischen hellem Pflasterstreifen und Beet mit Rindenmulch (im Infrarot orange)",
+   "utm": [
+    373429.1,
+    5757263.5
+   ],
+   "bildpunkt_block": [
+    647,
+    270
+   ],
+   "bildpunkt_garten": [
+    417,
+    271
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.65
+  },
+  {
+   "nr": 198,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Gestrüpp/Strauch im verwilderten Grundstück, nDOM 2,0 m",
+   "utm": [
+    373404.8,
+    5757245.2
+   ],
+   "bildpunkt_block": [
+    485,
+    392
+   ],
+   "bildpunkt_garten": [
+    255,
+    393
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.05
+  },
+  {
+   "nr": 199,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "verwilderte Wiese unter kahlem Baum",
+   "utm": [
+    373403.2,
+    5757253.7
+   ],
+   "bildpunkt_block": [
+    474,
+    335
+   ],
+   "bildpunkt_garten": [
+    244,
+    336
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 6.62
+  },
+  {
+   "nr": 200,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Gestrüpp mit Zweigen am Schattenrand, nDOM 2,5 m",
+   "utm": [
+    373403.0,
+    5757244.6
+   ],
+   "bildpunkt_block": [
+    473,
+    396
+   ],
+   "bildpunkt_garten": [
+    243,
+    397
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.55
+  },
+  {
+   "nr": 201,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Strauch mit jungem gelbgrünem Laub, nDOM 3,4 m",
+   "utm": [
+    373397.9,
+    5757246.2
+   ],
+   "bildpunkt_block": [
+    439,
+    385
+   ],
+   "bildpunkt_garten": [
+    209,
+    386
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 3.38
+  },
+  {
+   "nr": 202,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Strauch mit jungem gelbgrünem Laub, nDOM 4,1 m",
+   "utm": [
+    373397.5,
+    5757247.0
+   ],
+   "bildpunkt_block": [
+    436,
+    380
+   ],
+   "bildpunkt_garten": [
+    206,
+    381
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.12
+  },
+  {
+   "nr": 203,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "verwilderte Wiese im Schatten (aufgehelltes Infrarot rot)",
+   "utm": [
+    373394.8,
+    5757252.7
+   ],
+   "bildpunkt_block": [
+    418,
+    342
+   ],
+   "bildpunkt_garten": [
+    188,
+    343
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 204,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "Rand an einer weißen, gebogenen Kante (Mauer/Folie?) im verwilderten Grundstück",
+   "utm": [
+    373394.6,
+    5757244.9
+   ],
+   "bildpunkt_block": [
+    417,
+    394
+   ],
+   "bildpunkt_garten": [
+    187,
+    395
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.75
+  },
+  {
+   "nr": 205,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "verwilderte Wiese im Schatten (aufgehelltes Infrarot rot)",
+   "utm": [
+    373394.0,
+    5757251.8
+   ],
+   "bildpunkt_block": [
+    413,
+    348
+   ],
+   "bildpunkt_garten": [
+    183,
+    349
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 206,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "verwilderte Wiese unter kahlem Baum",
+   "utm": [
+    373391.9,
+    5757247.7
+   ],
+   "bildpunkt_block": [
+    399,
+    375
+   ],
+   "bildpunkt_garten": [
+    169,
+    376
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 3.88
+  },
+  {
+   "nr": 207,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "verwilderte Wiese unter kahlem Baum, Schattenrand nah",
+   "utm": [
+    373391.3,
+    5757249.1
+   ],
+   "bildpunkt_block": [
+    395,
+    366
+   ],
+   "bildpunkt_garten": [
+    165,
+    367
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.12
+  },
+  {
+   "nr": 208,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "verwilderte Wiese unter kahlem Baum, nahe einem hellen Beet",
+   "utm": [
+    373390.4,
+    5757246.7
+   ],
+   "bildpunkt_block": [
+    389,
+    382
+   ],
+   "bildpunkt_garten": [
+    159,
+    383
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.62
+  },
+  {
+   "nr": 209,
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helle Terrasse (Platten)",
+   "utm": [
+    373372.3,
+    5757244.9
+   ],
+   "bildpunkt_block": [
+    268,
+    394
+   ],
+   "bildpunkt_garten": [
+    38,
+    395
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 210,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "Ecke zwischen kahler Krone, Schuppendach und Schattenstreifen",
+   "utm": [
+    373370.8,
+    5757252.1
+   ],
+   "bildpunkt_block": [
+    258,
+    346
+   ],
+   "bildpunkt_garten": [
+    28,
+    347
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.45
+  },
+  {
+   "nr": 211,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "runde Krone eines kleinen Baums über der Terrasse (Infrarot rötlich), nDOM 4,4 m",
+   "utm": [
+    373370.3,
+    5757249.1
+   ],
+   "bildpunkt_block": [
+    255,
+    366
+   ],
+   "bildpunkt_garten": [
+    25,
+    367
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.38
+  },
+  {
+   "nr": 212,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kahle Krone (feines Zweiggewirr), nDOM 4,9 m",
+   "utm": [
+    373369.1,
+    5757252.5
+   ],
+   "bildpunkt_block": [
+    247,
+    343
+   ],
+   "bildpunkt_garten": [
+    17,
+    344
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.88
+  },
+  {
+   "nr": 213,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373368.5,
+    5757244.6
+   ],
+   "bildpunkt_block": [
+    243,
+    396
+   ],
+   "bildpunkt_garten": [
+    13,
+    397
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 214,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Terrasse am Rand einer kleinen Baumkrone",
+   "utm": [
+    373368.2,
+    5757248.8
+   ],
+   "bildpunkt_block": [
+    241,
+    368
+   ],
+   "bildpunkt_garten": [
+    11,
+    369
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.38
+  },
+  {
+   "nr": 215,
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "Terrasse, unter einem runden Pflanzkübel",
+   "utm": [
+    373367.6,
+    5757247.6
+   ],
+   "bildpunkt_block": [
+    237,
+    376
+   ],
+   "bildpunkt_garten": [
+    7,
+    377
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.12
+  },
+  {
+   "nr": 216,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373364.0,
+    5757246.1
+   ],
+   "bildpunkt_block": [
+    213,
+    386
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 217,
+   "klasse": "rasen-schatten",
+   "sicher": true,
+   "vermerk": "Rasen im Hausschatten, aufgehelltes Infrarot rot",
+   "utm": [
+    373356.1,
+    5757248.9
+   ],
+   "bildpunkt_block": [
+    160,
+    367
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 218,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "im Hausschatten, aufgehelltes Infrarot rot – Rasen oder Beet an der Hauswand",
+   "utm": [
+    373353.7,
+    5757250.4
+   ],
+   "bildpunkt_block": [
+    144,
+    357
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 219,
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Hof/Einfahrt im Hausschatten nordöstlich des Hauses (Infrarot grau)",
+   "utm": [
+    373342.1,
+    5757253.1
+   ],
+   "bildpunkt_block": [
+    67,
+    339
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 220,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "kleine sonnige Rasenfläche südlich eines Hauses",
+   "utm": [
+    373336.9,
+    5757241.4
+   ],
+   "bildpunkt_block": [
+    32,
+    417
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": -0.05
+  },
+  {
+   "nr": 221,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Unterkante des Rasenstreifens zwischen Mastschatten und Einfahrt",
+   "utm": [
+    373342.1,
+    5757237.5
+   ],
+   "bildpunkt_block": [
+    67,
+    443
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 222,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "sonniger Rasenstreifen knapp über einem Mastschatten",
+   "utm": [
+    373342.4,
+    5757239.0
+   ],
+   "bildpunkt_block": [
+    69,
+    433
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 223,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "tiefer Schatten mit kleinen hellen Gegenständen, Boden nicht zu erkennen",
+   "utm": [
+    373349.8,
+    5757243.1
+   ],
+   "bildpunkt_block": [
+    118,
+    406
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.75
+  },
+  {
+   "nr": 224,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Rasenrand am Schatten",
+   "utm": [
+    373352.9,
+    5757243.1
+   ],
+   "bildpunkt_block": [
+    139,
+    406
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 225,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "helle Terrasse direkt unter einem dunklen Gegenstand, Rasen nah",
+   "utm": [
+    373371.5,
+    5757234.2
+   ],
+   "bildpunkt_block": [
+    263,
+    465
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.45
+  },
+  {
+   "nr": 226,
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "Baumkrone mit jungem gelbgrünem Laub, nDOM 5,6 m",
+   "utm": [
+    373371.7,
+    5757241.0
+   ],
+   "bildpunkt_block": [
+    264,
+    420
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 5.62
+  },
+  {
+   "nr": 227,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "im Hausschatten, aufgehelltes Infrarot rot – Rasen oder Beet",
+   "utm": [
+    373377.1,
+    5757242.6
+   ],
+   "bildpunkt_block": [
+    300,
+    409
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.35
+  },
+  {
+   "nr": 228,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Rand eines dunklen immergrünen Strauchs (aufgehelltes Infrarot kräftig rot), nDOM 6,9 m",
+   "utm": [
+    373377.2,
+    5757235.6
+   ],
+   "bildpunkt_block": [
+    301,
+    456
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 6.88
+  },
+  {
+   "nr": 229,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Nordseite des Flachdachhauses: helle Attika/Kante und dunkle Fläche, nDOM 2,8 m (Anbau/Garage?)",
+   "utm": [
+    373397.0,
+    5757242.9
+   ],
+   "bildpunkt_block": [
+    433,
+    407
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.75
+  },
+  {
+   "nr": 230,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Rasen am Schattenrand (Schattenseite)",
+   "utm": [
+    373410.2,
+    5757242.3
+   ],
+   "bildpunkt_block": [
+    521,
+    411
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 231,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof/Einfahrt im Hausschatten (Infrarot grau)",
+   "utm": [
+    373411.6,
+    5757237.4
+   ],
+   "bildpunkt_block": [
+    530,
+    444
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 232,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "sonniger Rasen",
+   "utm": [
+    373412.2,
+    5757243.2
+   ],
+   "bildpunkt_block": [
+    534,
+    405
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 233,
+   "klasse": "fahrzeug",
+   "sicher": true,
+   "vermerk": "helles Auto auf der Einfahrt",
+   "utm": [
+    373427.2,
+    5757239.8
+   ],
+   "bildpunkt_block": [
+    634,
+    428
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.35
+  },
+  {
+   "nr": 234,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Strauch mit weißen Blüten (hellblau-weiß), nDOM 1,9 m",
+   "utm": [
+    373431.1,
+    5757241.0
+   ],
+   "bildpunkt_block": [
+    660,
+    420
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.85
+  },
+  {
+   "nr": 235,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Vorgarten im tiefen Schatten (aufgehelltes Infrarot kräftig rot) – Rasen oder Beet",
+   "utm": [
+    373431.1,
+    5757237.2
+   ],
+   "bildpunkt_block": [
+    660,
+    445
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.75
+  },
+  {
+   "nr": 236,
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "Strauch mit jungem gelbgrünem Laub, nDOM 2,0 m",
+   "utm": [
+    373431.2,
+    5757240.2
+   ],
+   "bildpunkt_block": [
+    661,
+    425
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.05
+  },
+  {
+   "nr": 237,
+   "klasse": "fahrzeug",
+   "sicher": true,
+   "vermerk": "dunkles Auto auf der Einfahrt",
+   "utm": [
+    373432.4,
+    5757233.5
+   ],
+   "bildpunkt_block": [
+    669,
+    470
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 238,
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "heller Plattenweg zwischen Rasen und Haus",
+   "utm": [
+    373425.1,
+    5757229.9
+   ],
+   "bildpunkt_block": [
+    620,
+    494
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 239,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373422.4,
+    5757226.9
+   ],
+   "bildpunkt_block": [
+    602,
+    514
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.45
+  },
+  {
+   "nr": 240,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Strauch/Baum im Schatten (dunkel gefleckt), nDOM 4,1 m",
+   "utm": [
+    373401.1,
+    5757223.7
+   ],
+   "bildpunkt_block": [
+    460,
+    535
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.12
+  },
+  {
+   "nr": 241,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kleiner graublauer Strauch (Konifere/Lavendel?) in dunklem Beetstreifen, nDOM 1,0 m",
+   "utm": [
+    373400.6,
+    5757224.9
+   ],
+   "bildpunkt_block": [
+    457,
+    527
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.05
+  },
+  {
+   "nr": 242,
+   "klasse": "sonstiges",
+   "sicher": false,
+   "vermerk": "Rand einer hellen Markise/Plane über der Terrasse, daneben Schatten",
+   "utm": [
+    373400.2,
+    5757230.8
+   ],
+   "bildpunkt_block": [
+    454,
+    488
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.15
+  },
+  {
+   "nr": 243,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "grauer Gegenstand im Schatten (Plane?), nDOM 1,9 m",
+   "utm": [
+    373392.7,
+    5757228.1
+   ],
+   "bildpunkt_block": [
+    404,
+    506
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.85
+  },
+  {
+   "nr": 244,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "Schatten zwischen den blühenden Kronen; Boden nicht zu erkennen",
+   "utm": [
+    373389.4,
+    5757230.3
+   ],
+   "bildpunkt_block": [
+    382,
+    491
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.35
+  },
+  {
+   "nr": 245,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "große blühende Baumkrone (weiß gefleckt), nDOM 6,6 m",
+   "utm": [
+    373382.6,
+    5757227.0
+   ],
+   "bildpunkt_block": [
+    337,
+    513
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 6.62
+  },
+  {
+   "nr": 246,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Rand der blühenden Krone, darunter Rasen, nDOM 6,9 m",
+   "utm": [
+    373378.9,
+    5757226.3
+   ],
+   "bildpunkt_block": [
+    312,
+    518
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 6.88
+  },
+  {
+   "nr": 247,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "unter großer kahler Krone (nDOM 8,9 m): hell gefleckt – Kies/Platten mit Laub oder Zweige",
+   "utm": [
+    373375.7,
+    5757230.8
+   ],
+   "bildpunkt_block": [
+    291,
+    488
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 8.88
+  },
+  {
+   "nr": 248,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Rand der großen Baumkrone (graues Zweiggewirr), nDOM 6,6 m",
+   "utm": [
+    373374.5,
+    5757228.5
+   ],
+   "bildpunkt_block": [
+    283,
+    503
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 6.62
+  },
+  {
+   "nr": 249,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Rasen unter kahlem Baum, etwas Schatten",
+   "utm": [
+    373373.5,
+    5757232.6
+   ],
+   "bildpunkt_block": [
+    276,
+    476
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.88
+  },
+  {
+   "nr": 250,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "grau-oliv unter der großen Krone neben heller Platte (Boden oder Zweige)",
+   "utm": [
+    373372.0,
+    5757227.0
+   ],
+   "bildpunkt_block": [
+    266,
+    513
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 6.38
+  },
+  {
+   "nr": 251,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "helle Platten/Stufen neben dem weißen Kasten/Becken, unter Baum",
+   "utm": [
+    373370.5,
+    5757228.7
+   ],
+   "bildpunkt_block": [
+    256,
+    502
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 5.12
+  },
+  {
+   "nr": 252,
+   "klasse": "sonstiges",
+   "sicher": false,
+   "vermerk": "dunkelbrauner Rand eines weißen Gegenstands (Becken mit Abdeckung?)",
+   "utm": [
+    373369.6,
+    5757228.7
+   ],
+   "bildpunkt_block": [
+    250,
+    502
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.65
+  },
+  {
+   "nr": 253,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "dunkler Streifen mit geraden Kanten zwischen Pflaster (aufgehelltes Infrarot rot): Rasen/Beet im Schatten einer Mauer?",
+   "utm": [
+    373368.7,
+    5757232.3
+   ],
+   "bildpunkt_block": [
+    244,
+    478
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.35
+  },
+  {
+   "nr": 254,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "derselbe dunkle Streifen zwischen Pflaster",
+   "utm": [
+    373367.5,
+    5757233.5
+   ],
+   "bildpunkt_block": [
+    236,
+    470
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 255,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373363.6,
+    5757230.6
+   ],
+   "bildpunkt_block": [
+    210,
+    489
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 256,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373363.3,
+    5757229.4
+   ],
+   "bildpunkt_block": [
+    208,
+    497
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 257,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373360.6,
+    5757228.5
+   ],
+   "bildpunkt_block": [
+    190,
+    503
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 258,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373359.8,
+    5757226.1
+   ],
+   "bildpunkt_block": [
+    185,
+    519
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 259,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "knapp unter einer hellen Steinkante",
+   "utm": [
+    373357.3,
+    5757233.0
+   ],
+   "bildpunkt_block": [
+    168,
+    473
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 260,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Rasen am Schattenrand (Schattenseite)",
+   "utm": [
+    373350.7,
+    5757227.3
+   ],
+   "bildpunkt_block": [
+    124,
+    511
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 261,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Rasen am Schattenrand (Schattenseite)",
+   "utm": [
+    373350.5,
+    5757225.1
+   ],
+   "bildpunkt_block": [
+    123,
+    526
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 262,
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "Gewächshaus (Glas mit weißem Rahmen), nicht im Kataster; nDOM 2024 0,2 m (neu?)",
+   "utm": [
+    373349.9,
+    5757232.6
+   ],
+   "bildpunkt_block": [
+    119,
+    476
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 263,
+   "klasse": "rasen-schatten",
+   "sicher": true,
+   "vermerk": "Rasen im tiefen Hausschatten, aufgehelltes Infrarot rot",
+   "utm": [
+    373349.0,
+    5757227.2
+   ],
+   "bildpunkt_block": [
+    113,
+    512
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 264,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Südkante des hellen Garagen-/Carportdachs, nDOM 2,2 m",
+   "utm": [
+    373345.9,
+    5757227.8
+   ],
+   "bildpunkt_block": [
+    92,
+    508
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.25
+  },
+  {
+   "nr": 265,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "direkt südlich der Dachkante: Pflaster im Schatten des Flachdachhauses",
+   "utm": [
+    373345.6,
+    5757227.8
+   ],
+   "bildpunkt_block": [
+    90,
+    508
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.25
+  },
+  {
+   "nr": 266,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof im Schatten des Flachdachhauses, nDOM 2024 0,8 m",
+   "utm": [
+    373345.3,
+    5757223.7
+   ],
+   "bildpunkt_block": [
+    88,
+    535
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.75
+  },
+  {
+   "nr": 267,
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "helles Flachdach mit weißer Kante (Garage/Carport, nicht im Kataster), nDOM 2,3 m",
+   "utm": [
+    373344.7,
+    5757229.0
+   ],
+   "bildpunkt_block": [
+    84,
+    500
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.35
+  },
+  {
+   "nr": 268,
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "helles Flachdach (Garage/Carport, nicht im Kataster), nDOM 2,3 m",
+   "utm": [
+    373344.4,
+    5757229.3
+   ],
+   "bildpunkt_block": [
+    82,
+    498
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.35
+  },
+  {
+   "nr": 269,
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Hof im Schatten des Flachdachhauses (Infrarot grau)",
+   "utm": [
+    373343.8,
+    5757227.3
+   ],
+   "bildpunkt_block": [
+    78,
+    511
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 270,
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Hof im Schatten des Flachdachhauses",
+   "utm": [
+    373342.6,
+    5757227.2
+   ],
+   "bildpunkt_block": [
+    70,
+    512
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 271,
+   "klasse": "sonstiges",
+   "sicher": false,
+   "vermerk": "kleiner heller runder Gegenstand (Stein/Leuchte?) am Rasenrand",
+   "utm": [
+    373333.4,
+    5757217.3
+   ],
+   "bildpunkt_block": [
+    9,
+    578
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 272,
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Hof im Schatten des Flachdachhauses",
+   "utm": [
+    373344.4,
+    5757223.4
+   ],
+   "bildpunkt_block": [
+    82,
+    537
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.45
+  },
+  {
+   "nr": 273,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373358.9,
+    5757222.8
+   ],
+   "bildpunkt_block": [
+    179,
+    541
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 274,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "große blühende Baumkrone (weiß gefleckt), nDOM 9,1 m",
+   "utm": [
+    373369.9,
+    5757219.2
+   ],
+   "bildpunkt_block": [
+    252,
+    565
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 9.12
+  },
+  {
+   "nr": 275,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "große Baumkrone mit Blüten/Zweigen, nDOM 10,2 m",
+   "utm": [
+    373371.2,
+    5757221.5
+   ],
+   "bildpunkt_block": [
+    261,
+    550
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 10.25
+  },
+  {
+   "nr": 276,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "heller Hof/Terrasse neben dunklem Holzzaun/Pergola",
+   "utm": [
+    373374.7,
+    5757215.2
+   ],
+   "bildpunkt_block": [
+    284,
+    592
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 5.12
+  },
+  {
+   "nr": 277,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Rasen unter lichter großer Krone (nDOM 10,8 m)",
+   "utm": [
+    373376.6,
+    5757220.1
+   ],
+   "bildpunkt_block": [
+    297,
+    559
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 10.75
+  },
+  {
+   "nr": 278,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "Rasen unter lichter großer Krone (nDOM 9,6 m)",
+   "utm": [
+    373376.8,
+    5757218.8
+   ],
+   "bildpunkt_block": [
+    298,
+    568
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 9.62
+  },
+  {
+   "nr": 279,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Rasen am Rand eines Hausschattens",
+   "utm": [
+    373379.3,
+    5757217.6
+   ],
+   "bildpunkt_block": [
+    315,
+    576
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.12
+  },
+  {
+   "nr": 280,
+   "klasse": "rasen-schatten",
+   "sicher": true,
+   "vermerk": "Rasen im Hausschatten, aufgehelltes Infrarot rot",
+   "utm": [
+    373387.9,
+    5757220.0
+   ],
+   "bildpunkt_block": [
+    372,
+    560
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 281,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "im Schatten nahe einem hellen Dach, aufgehelltes Infrarot rot",
+   "utm": [
+    373390.0,
+    5757217.4
+   ],
+   "bildpunkt_block": [
+    386,
+    577
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 3.38
+  },
+  {
+   "nr": 282,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kahler Strauch/Baum (Zweige), nDOM 4,9 m",
+   "utm": [
+    373394.8,
+    5757221.9
+   ],
+   "bildpunkt_block": [
+    418,
+    547
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.88
+  },
+  {
+   "nr": 283,
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "Solarmodule auf dem Dachüberstand, nDOM 6,1 m",
+   "utm": [
+    373398.4,
+    5757214.0
+   ],
+   "bildpunkt_block": [
+    442,
+    600
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 6.12
+  },
+  {
+   "nr": 284,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Strauch mit olivbraunem Laub zwischen Sträuchern, nDOM 2,0 m",
+   "utm": [
+    373419.8,
+    5757220.3
+   ],
+   "bildpunkt_block": [
+    585,
+    558
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.05
+  },
+  {
+   "nr": 285,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Strauch/Hecke mit trockenem Laub (Infrarot orange), nDOM 3,6 m",
+   "utm": [
+    373421.3,
+    5757221.2
+   ],
+   "bildpunkt_block": [
+    595,
+    552
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 3.62
+  },
+  {
+   "nr": 286,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "Pergola-/Carport-Gerüst über dunklem Boden (Balken hell, dazwischen Schatten)",
+   "utm": [
+    373432.4,
+    5757217.3
+   ],
+   "bildpunkt_block": [
+    669,
+    578
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 287,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": null,
+   "utm": [
+    373422.4,
+    5757212.8
+   ],
+   "bildpunkt_block": [
+    602,
+    608
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 288,
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "im Schatten neben dem Rasen, Gegenstände daneben; aufgehelltes Infrarot rot",
+   "utm": [
+    373419.1,
+    5757207.7
+   ],
+   "bildpunkt_block": [
+    580,
+    642
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 289,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof im Schatten neben einem Dach mit Solarmodulen (Infrarot grau)",
+   "utm": [
+    373406.2,
+    5757206.0
+   ],
+   "bildpunkt_block": [
+    494,
+    653
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 290,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "helles Rahmengitter (Glasdach/Pergola) am Haus, nDOM 3,6 m",
+   "utm": [
+    373397.9,
+    5757208.1
+   ],
+   "bildpunkt_block": [
+    439,
+    639
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 3.62
+  },
+  {
+   "nr": 291,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Rand des Rahmengitters (Glasdach/Pergola), Strauch daneben",
+   "utm": [
+    373396.9,
+    5757208.7
+   ],
+   "bildpunkt_block": [
+    432,
+    635
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 2.35
+  },
+  {
+   "nr": 292,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Rand einer weiß blühenden Krone, nDOM 3,6 m",
+   "utm": [
+    373394.3,
+    5757210.8
+   ],
+   "bildpunkt_block": [
+    415,
+    621
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 3.62
+  },
+  {
+   "nr": 293,
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "weiß blühender Strauch/Baum (Magnolie?), nDOM 4,6 m",
+   "utm": [
+    373391.6,
+    5757209.5
+   ],
+   "bildpunkt_block": [
+    397,
+    630
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.62
+  },
+  {
+   "nr": 294,
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "Schattenrand unter der blühenden Krone (aufgehelltes Infrarot rot)",
+   "utm": [
+    373391.0,
+    5757208.4
+   ],
+   "bildpunkt_block": [
+    393,
+    637
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.35
+  },
+  {
+   "nr": 295,
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster, unterer Bildrand",
+   "utm": [
+    373365.4,
+    5757204.1
+   ],
+   "bildpunkt_block": [
+    222,
+    666
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.25
+  },
+  {
+   "nr": 296,
+   "klasse": "fahrzeug",
+   "sicher": true,
+   "vermerk": "helles Auto auf dem Vorplatz",
+   "utm": [
+    373345.0,
+    5757209.2
+   ],
+   "bildpunkt_block": [
+    86,
+    632
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.75
+  },
+  {
+   "nr": 297,
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "schmaler Gehölzstreifen im Schatten des Gebäudes (nDOM 4,6 m)",
+   "utm": [
+    373343.0,
+    5757211.6
+   ],
+   "bildpunkt_block": [
+    73,
+    616
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.62
+  },
+  {
+   "nr": 298,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Rand des hellen Vorplatzes zum dunklen Gehölzstreifen",
+   "utm": [
+    373341.2,
+    5757206.3
+   ],
+   "bildpunkt_block": [
+    61,
+    651
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 4.88
+  },
+  {
+   "nr": 299,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "heller Vorplatz mit dunklen Flecken (Laub/Kübel)",
+   "utm": [
+    373335.7,
+    5757210.7
+   ],
+   "bildpunkt_block": [
+    24,
+    622
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 300,
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "graues Flachdach (Garage/Schuppen, nicht im Kataster) über seiner Schattenkante, nDOM 1,4 m",
+   "utm": [
+    373332.8,
+    5757205.1
+   ],
+   "bildpunkt_block": [
+    5,
+    659
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 1.35
+  },
+  {
+   "nr": 301,
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "helle Fläche am westlichen Bildrand, Rasenstreifen daneben",
+   "utm": [
+    373332.1,
+    5757209.9
+   ],
+   "bildpunkt_block": [
+    0,
+    627
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 302,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "dunkel im Schatten, unterer Bildrand (Infrarot grau)",
+   "utm": [
+    373381.3,
+    5757202.3
+   ],
+   "bildpunkt_block": [
+    328,
+    678
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.35
+  },
+  {
+   "nr": 303,
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "im Schatten, unterer Bildrand (Infrarot grau)",
+   "utm": [
+    373404.5,
+    5757203.0
+   ],
+   "bildpunkt_block": [
+    483,
+    673
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 304,
+   "klasse": "rasen",
+   "sicher": true,
+   "vermerk": "unterer Bildrand",
+   "utm": [
+    373427.3,
+    5757202.4
+   ],
+   "bildpunkt_block": [
+    635,
+    677
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "P",
+   "dichte_je_m2": 0.0287,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 305,
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Straße im Hausschatten",
+   "utm": [
+    373431.2,
+    5757295.7
+   ],
+   "bildpunkt_block": [
+    661,
+    55
+   ],
+   "bildpunkt_garten": [
+    431,
+    56
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 306,
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Straße im Hausschatten, Bildrand",
+   "utm": [
+    373433.5,
+    5757295.4
+   ],
+   "bildpunkt_block": [
+    676,
+    57
+   ],
+   "bildpunkt_garten": [
+    446,
+    58
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 307,
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Straßenrand im Schatten, an der Kante zum sonnigen Gehweg",
+   "utm": [
+    373430.6,
+    5757288.5
+   ],
+   "bildpunkt_block": [
+    657,
+    103
+   ],
+   "bildpunkt_garten": [
+    427,
+    104
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 308,
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Straße im Hausschatten",
+   "utm": [
+    373428.1,
+    5757285.5
+   ],
+   "bildpunkt_block": [
+    640,
+    123
+   ],
+   "bildpunkt_garten": [
+    410,
+    124
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 309,
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Gehweg/Straße, helles Pflaster",
+   "utm": [
+    373336.1,
+    5757286.6
+   ],
+   "bildpunkt_block": [
+    27,
+    116
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 310,
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Straße am Westrand",
+   "utm": [
+    373332.5,
+    5757281.3
+   ],
+   "bildpunkt_block": [
+    3,
+    151
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": -0.05
+  },
+  {
+   "nr": 311,
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Gehweg/Straße",
+   "utm": [
+    373334.2,
+    5757283.6
+   ],
+   "bildpunkt_block": [
+    14,
+    136
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 312,
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Straße im Hausschatten",
+   "utm": [
+    373427.3,
+    5757280.4
+   ],
+   "bildpunkt_block": [
+    635,
+    157
+   ],
+   "bildpunkt_garten": [
+    405,
+    158
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 313,
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Straße im Hausschatten",
+   "utm": [
+    373425.5,
+    5757271.3
+   ],
+   "bildpunkt_block": [
+    623,
+    218
+   ],
+   "bildpunkt_garten": [
+    393,
+    219
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 314,
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Gehweg, direkt am Kiesbeet des Vorgartens",
+   "utm": [
+    373333.0,
+    5757265.0
+   ],
+   "bildpunkt_block": [
+    6,
+    260
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 315,
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Straße im Hausschatten",
+   "utm": [
+    373423.6,
+    5757255.7
+   ],
+   "bildpunkt_block": [
+    610,
+    322
+   ],
+   "bildpunkt_garten": [
+    380,
+    323
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 316,
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Gehweg an der Kante zu einer hellen Einfahrt",
+   "utm": [
+    373426.3,
+    5757252.7
+   ],
+   "bildpunkt_block": [
+    628,
+    342
+   ],
+   "bildpunkt_garten": [
+    398,
+    343
+   ],
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 317,
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Gehweg an einer Kante, Schacht/Gully nah",
+   "utm": [
+    373416.2,
+    5757226.1
+   ],
+   "bildpunkt_block": [
+    561,
+    519
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 0.05
+  },
+  {
+   "nr": 318,
+   "klasse": "rasen",
+   "sicher": false,
+   "vermerk": "schmaler Grasstreifen am Gehweg (Straßenflurstück), dunkle Hecke daneben (nDOM 2,3 m)",
+   "utm": [
+    373416.1,
+    5757210.2
+   ],
+   "bildpunkt_block": [
+    560,
+    625
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 2.35
+  },
+  {
+   "nr": 319,
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Straße im Schatten, unterer Bildrand",
+   "utm": [
+    373411.0,
+    5757203.2
+   ],
+   "bildpunkt_block": [
+    526,
+    672
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": 0.15
+  },
+  {
+   "nr": 320,
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Gehweg, unterste Bildzeile (kein nDOM)",
+   "utm": [
+    373412.3,
+    5757202.0
+   ],
+   "bildpunkt_block": [
+    535,
+    680
+   ],
+   "bildpunkt_garten": null,
+   "im_grundstueck_garten": false,
+   "schicht": "S",
+   "dichte_je_m2": 0.01945,
+   "ndom_2024_m": null
+  }
+ ],
+ "flaechen": [
+  {
+   "id": "F01_pool",
+   "typ": "pool",
+   "vorschlagen": true,
+   "beschreibung": "Pool im Nachbargarten westlich (Nachbarflurstück): hellblaues Wasser, an der West- und Südwand dunkelblau im Schatten der Beckenwand; Umriss = sichtbare Wasserfläche ohne die graue Einfassung.",
+   "ring": [
+    {
+     "utm": [
+      373368.5,
+      5757264.8
+     ],
+     "raster_block": [
+      243.5,
+      261.8
+     ]
+    },
+    {
+     "utm": [
+      373371.9,
+      5757264.3
+     ],
+     "raster_block": [
+      266.3,
+      264.8
+     ]
+    },
+    {
+     "utm": [
+      373371.8,
+      5757262.0
+     ],
+     "raster_block": [
+      265.0,
+      280.3
+     ]
+    },
+    {
+     "utm": [
+      373368.2,
+      5757262.5
+     ],
+     "raster_block": [
+      241.3,
+      276.8
+     ]
+    }
+   ],
+   "loecher": [],
+   "flaeche_m2": 8.1,
+   "flaeche_im_grundstueck_garten_m2": 0.0
+  },
+  {
+   "id": "F02_weg_pool",
+   "typ": "weg",
+   "vorschlagen": true,
+   "beschreibung": "Schmaler Plattenweg (hellgrau, ca. 0,9 m) quer über den Rasen bis zur Pooleinfassung, mit 1,5 m breitem Abzweig nach Norden zum Pavillon; im Westen bei i = 180 abgeschnitten (dort geht er in eine breitere Pflasterfläche über).",
+   "ring": [
+    {
+     "utm": [
+      373359.1,
+      5757264.4
+     ],
+     "raster_block": [
+      180.5,
+      264.1
+     ]
+    },
+    {
+     "utm": [
+      373361.3,
+      5757263.8
+     ],
+     "raster_block": [
+      195.3,
+      268.2
+     ]
+    },
+    {
+     "utm": [
+      373362.4,
+      5757263.5
+     ],
+     "raster_block": [
+      202.7,
+      270.2
+     ]
+    },
+    {
+     "utm": [
+      373362.5,
+      5757264.8
+     ],
+     "raster_block": [
+      203.0,
+      262.0
+     ]
+    },
+    {
+     "utm": [
+      373362.6,
+      5757265.3
+     ],
+     "raster_block": [
+      203.8,
+      258.0
+     ]
+    },
+    {
+     "utm": [
+      373362.4,
+      5757266.5
+     ],
+     "raster_block": [
+      202.8,
+      250.0
+     ]
+    },
+    {
+     "utm": [
+      373363.5,
+      5757266.5
+     ],
+     "raster_block": [
+      210.3,
+      250.0
+     ]
+    },
+    {
+     "utm": [
+      373364.3,
+      5757266.0
+     ],
+     "raster_block": [
+      215.2,
+      254.0
+     ]
+    },
+    {
+     "utm": [
+      373364.2,
+      5757265.3
+     ],
+     "raster_block": [
+      214.7,
+      258.0
+     ]
+    },
+    {
+     "utm": [
+      373364.0,
+      5757264.8
+     ],
+     "raster_block": [
+      213.3,
+      262.0
+     ]
+    },
+    {
+     "utm": [
+      373364.0,
+      5757263.1
+     ],
+     "raster_block": [
+      213.0,
+      273.1
+     ]
+    },
+    {
+     "utm": [
+      373365.0,
+      5757262.8
+     ],
+     "raster_block": [
+      220.0,
+      274.7
+     ]
+    },
+    {
+     "utm": [
+      373367.4,
+      5757262.2
+     ],
+     "raster_block": [
+      236.0,
+      279.0
+     ]
+    },
+    {
+     "utm": [
+      373367.3,
+      5757261.4
+     ],
+     "raster_block": [
+      235.5,
+      284.5
+     ]
+    },
+    {
+     "utm": [
+      373364.8,
+      5757262.0
+     ],
+     "raster_block": [
+      218.9,
+      280.4
+     ]
+    },
+    {
+     "utm": [
+      373361.1,
+      5757262.9
+     ],
+     "raster_block": [
+      194.2,
+      274.2
+     ]
+    },
+    {
+     "utm": [
+      373359.6,
+      5757263.3
+     ],
+     "raster_block": [
+      184.3,
+      271.8
+     ]
+    },
+    {
+     "utm": [
+      373359.0,
+      5757263.4
+     ],
+     "raster_block": [
+      180.0,
+      270.8
+     ]
+    }
+   ],
+   "loecher": [],
+   "flaeche_m2": 12.7,
+   "flaeche_im_grundstueck_garten_m2": 0.0
+  },
+  {
+   "id": "F03_rasen_garten",
+   "typ": "rasen",
+   "vorschlagen": true,
+   "beschreibung": "Rasen des Gartens „coesfeld-garten“ bis an Steinkante (Nord), Gartenhaus-Vordach, Weg und Schuppen (Ost), Zaun (Süd), Beet/Planen (Südwest) und Flurstücksgrenze (West); Rasen im Schatten und unter kahlen Kronen eingeschlossen, zwei Gegenstände als Löcher; im Infrarot durchgehend rot. Nicht enthalten: Rasenstreifen südlich des Hauses (F10) und der schmale beschattete Grünstreifen östlich des Hauses (unsicher).",
+   "ring": [
+    {
+     "utm": [
+      373385.6,
+      5757285.6
+     ],
+     "raster_block": [
+      357.5,
+      123.0
+     ]
+    },
+    {
+     "utm": [
+      373386.8,
+      5757285.8
+     ],
+     "raster_block": [
+      365,
+      122.0
+     ]
+    },
+    {
+     "utm": [
+      373389.0,
+      5757285.9
+     ],
+     "raster_block": [
+      380,
+      121.0
+     ]
+    },
+    {
+     "utm": [
+      373391.2,
+      5757285.8
+     ],
+     "raster_block": [
+      395,
+      121.8
+     ]
+    },
+    {
+     "utm": [
+      373393.5,
+      5757285.6
+     ],
+     "raster_block": [
+      410,
+      123.3
+     ]
+    },
+    {
+     "utm": [
+      373395.8,
+      5757285.5
+     ],
+     "raster_block": [
+      425,
+      123.8
+     ]
+    },
+    {
+     "utm": [
+      373398.0,
+      5757285.2
+     ],
+     "raster_block": [
+      440,
+      125.6
+     ]
+    },
+    {
+     "utm": [
+      373399.8,
+      5757285.0
+     ],
+     "raster_block": [
+      452,
+      127.0
+     ]
+    },
+    {
+     "utm": [
+      373400.6,
+      5757284.6
+     ],
+     "raster_block": [
+      457.5,
+      129.5
+     ]
+    },
+    {
+     "utm": [
+      373400.8,
+      5757280.3
+     ],
+     "raster_block": [
+      459,
+      158.0
+     ]
+    },
+    {
+     "utm": [
+      373401.2,
+      5757280.0
+     ],
+     "raster_block": [
+      461,
+      160.5
+     ]
+    },
+    {
+     "utm": [
+      373402.5,
+      5757279.7
+     ],
+     "raster_block": [
+      470,
+      162.5
+     ]
+    },
+    {
+     "utm": [
+      373404.0,
+      5757279.4
+     ],
+     "raster_block": [
+      480,
+      164.5
+     ]
+    },
+    {
+     "utm": [
+      373405.5,
+      5757279.1
+     ],
+     "raster_block": [
+      490,
+      166.5
+     ]
+    },
+    {
+     "utm": [
+      373407.0,
+      5757278.8
+     ],
+     "raster_block": [
+      500,
+      168.0
+     ]
+    },
+    {
+     "utm": [
+      373407.6,
+      5757278.5
+     ],
+     "raster_block": [
+      504,
+      170.0
+     ]
+    },
+    {
+     "utm": [
+      373407.8,
+      5757276.3
+     ],
+     "raster_block": [
+      505,
+      185.0
+     ]
+    },
+    {
+     "utm": [
+      373408.2,
+      5757274.0
+     ],
+     "raster_block": [
+      508,
+      200.0
+     ]
+    },
+    {
+     "utm": [
+      373408.0,
+      5757272.2
+     ],
+     "raster_block": [
+      507,
+      212.0
+     ]
+    },
+    {
+     "utm": [
+      373407.8,
+      5757270.3
+     ],
+     "raster_block": [
+      505.5,
+      225.0
+     ]
+    },
+    {
+     "utm": [
+      373407.5,
+      5757268.8
+     ],
+     "raster_block": [
+      503,
+      235.0
+     ]
+    },
+    {
+     "utm": [
+      373406.4,
+      5757268.0
+     ],
+     "raster_block": [
+      496,
+      240.0
+     ]
+    },
+    {
+     "utm": [
+      373405.8,
+      5757267.3
+     ],
+     "raster_block": [
+      492,
+      245.0
+     ]
+    },
+    {
+     "utm": [
+      373405.2,
+      5757266.5
+     ],
+     "raster_block": [
+      488,
+      250.0
+     ]
+    },
+    {
+     "utm": [
+      373404.9,
+      5757265.8
+     ],
+     "raster_block": [
+      486,
+      255.0
+     ]
+    },
+    {
+     "utm": [
+      373404.6,
+      5757265.0
+     ],
+     "raster_block": [
+      484,
+      260.0
+     ]
+    },
+    {
+     "utm": [
+      373404.2,
+      5757264.8
+     ],
+     "raster_block": [
+      481,
+      262.0
+     ]
+    },
+    {
+     "utm": [
+      373403.2,
+      5757264.8
+     ],
+     "raster_block": [
+      475,
+      262.0
+     ]
+    },
+    {
+     "utm": [
+      373403.1,
+      5757264.3
+     ],
+     "raster_block": [
+      474,
+      265.0
+     ]
+    },
+    {
+     "utm": [
+      373402.5,
+      5757264.2
+     ],
+     "raster_block": [
+      470,
+      265.7
+     ]
+    },
+    {
+     "utm": [
+      373386.0,
+      5757268.2
+     ],
+     "raster_block": [
+      360,
+      239.3
+     ]
+    },
+    {
+     "utm": [
+      373386.0,
+      5757269.8
+     ],
+     "raster_block": [
+      360,
+      228.0
+     ]
+    },
+    {
+     "utm": [
+      373386.3,
+      5757271.0
+     ],
+     "raster_block": [
+      362,
+      220.0
+     ]
+    },
+    {
+     "utm": [
+      373387.8,
+      5757272.0
+     ],
+     "raster_block": [
+      372,
+      214.0
+     ]
+    },
+    {
+     "utm": [
+      373389.2,
+      5757272.5
+     ],
+     "raster_block": [
+      381,
+      210.0
+     ]
+    },
+    {
+     "utm": [
+      373389.6,
+      5757274.0
+     ],
+     "raster_block": [
+      384,
+      200.0
+     ]
+    },
+    {
+     "utm": [
+      373389.9,
+      5757275.5
+     ],
+     "raster_block": [
+      386,
+      190.0
+     ]
+    },
+    {
+     "utm": [
+      373390.0,
+      5757277.3
+     ],
+     "raster_block": [
+      386.5,
+      178.0
+     ]
+    },
+    {
+     "utm": [
+      373389.0,
+      5757278.0
+     ],
+     "raster_block": [
+      380,
+      174.0
+     ]
+    },
+    {
+     "utm": [
+      373384.7,
+      5757278.0
+     ],
+     "raster_block": [
+      351,
+      173.5
+     ]
+    },
+    {
+     "utm": [
+      373383.8,
+      5757278.2
+     ],
+     "raster_block": [
+      345.4,
+      172.5
+     ]
+    }
+   ],
+   "loecher": [
+    [
+     {
+      "utm": [
+       373394.2,
+       5757271.8
+      ],
+      "raster_block": [
+       415.0,
+       215.0
+      ]
+     },
+     {
+      "utm": [
+       373394.1,
+       5757271.2
+      ],
+      "raster_block": [
+       414.24,
+       218.83
+      ]
+     },
+     {
+      "utm": [
+       373393.8,
+       5757270.7
+      ],
+      "raster_block": [
+       412.07,
+       222.07
+      ]
+     },
+     {
+      "utm": [
+       373393.3,
+       5757270.4
+      ],
+      "raster_block": [
+       408.83,
+       224.24
+      ]
+     },
+     {
+      "utm": [
+       373392.8,
+       5757270.3
+      ],
+      "raster_block": [
+       405.0,
+       225.0
+      ]
+     },
+     {
+      "utm": [
+       373392.2,
+       5757270.4
+      ],
+      "raster_block": [
+       401.17,
+       224.24
+      ]
+     },
+     {
+      "utm": [
+       373391.7,
+       5757270.7
+      ],
+      "raster_block": [
+       397.93,
+       222.07
+      ]
+     },
+     {
+      "utm": [
+       373391.4,
+       5757271.2
+      ],
+      "raster_block": [
+       395.76,
+       218.83
+      ]
+     },
+     {
+      "utm": [
+       373391.2,
+       5757271.8
+      ],
+      "raster_block": [
+       395.0,
+       215.0
+      ]
+     },
+     {
+      "utm": [
+       373391.4,
+       5757272.4
+      ],
+      "raster_block": [
+       395.76,
+       211.17
+      ]
+     },
+     {
+      "utm": [
+       373391.7,
+       5757272.9
+      ],
+      "raster_block": [
+       397.93,
+       207.93
+      ]
+     },
+     {
+      "utm": [
+       373392.2,
+       5757273.2
+      ],
+      "raster_block": [
+       401.17,
+       205.76
+      ]
+     },
+     {
+      "utm": [
+       373392.8,
+       5757273.3
+      ],
+      "raster_block": [
+       405.0,
+       205.0
+      ]
+     },
+     {
+      "utm": [
+       373393.3,
+       5757273.2
+      ],
+      "raster_block": [
+       408.83,
+       205.76
+      ]
+     },
+     {
+      "utm": [
+       373393.8,
+       5757272.9
+      ],
+      "raster_block": [
+       412.07,
+       207.93
+      ]
+     },
+     {
+      "utm": [
+       373394.1,
+       5757272.4
+      ],
+      "raster_block": [
+       414.24,
+       211.17
+      ]
+     }
+    ],
+    [
+     {
+      "utm": [
+       373397.8,
+       5757284.0
+      ],
+      "raster_block": [
+       439,
+       133.5
+      ]
+     },
+     {
+      "utm": [
+       373398.8,
+       5757284.0
+      ],
+      "raster_block": [
+       445,
+       133.5
+      ]
+     },
+     {
+      "utm": [
+       373398.8,
+       5757282.1
+      ],
+      "raster_block": [
+       445,
+       146.5
+      ]
+     },
+     {
+      "utm": [
+       373397.8,
+       5757282.1
+      ],
+      "raster_block": [
+       439,
+       146.5
+      ]
+     }
+    ]
+   ],
+   "flaeche_m2": 356.3,
+   "flaeche_im_grundstueck_garten_m2": 356.5
+  },
+  {
+   "id": "F04_einfahrt_garten",
+   "typ": "stellplatz",
+   "vorschlagen": true,
+   "beschreibung": "Einfahrt/Stellplatz des Gartens „coesfeld-garten“: sehr dunkles Pflaster/Asphalt zwischen Garage (West), Carport bzw. Flurstücksgrenze (Nord), Grenze zum Gehweg (Ost) und Hauswand (Süd); das abgestellte Auto liegt innerhalb (wie im Bauplan „Auto auf dem Stellplatz“).",
+   "ring": [
+    {
+     "utm": [
+      373416.6,
+      5757281.7
+     ],
+     "raster_block": [
+      564.1,
+      148.7
+     ]
+    },
+    {
+     "utm": [
+      373426.2,
+      5757279.5
+     ],
+     "raster_block": [
+      628.3,
+      163.8
+     ]
+    },
+    {
+     "utm": [
+      373425.2,
+      5757275.2
+     ],
+     "raster_block": [
+      621.4,
+      192.6
+     ]
+    },
+    {
+     "utm": [
+      373422.8,
+      5757275.2
+     ],
+     "raster_block": [
+      605.0,
+      192.6
+     ]
+    },
+    {
+     "utm": [
+      373415.1,
+      5757277.0
+     ],
+     "raster_block": [
+      553.8,
+      180.4
+     ]
+    },
+    {
+     "utm": [
+      373415.7,
+      5757278.0
+     ],
+     "raster_block": [
+      558.1,
+      173.6
+     ]
+    }
+   ],
+   "loecher": [],
+   "flaeche_m2": 49.0,
+   "flaeche_im_grundstueck_garten_m2": 49.1
+  },
+  {
+   "id": "F05_rasen_sued",
+   "typ": "rasen",
+   "vorschlagen": true,
+   "beschreibung": "Rechteckiger Rasen im Südwesten des Blocks zwischen Steinkante (Nord), Plattenstreifen (Ost), Schattenkante (Süd) und Gewächshaus/Hausschatten (West); der beschattete Westrand ist eingeschlossen (aufgehelltes Infrarot rot).",
+   "ring": [
+    {
+     "utm": [
+      373353.0,
+      5757234.5
+     ],
+     "raster_block": [
+      140,
+      464
+     ]
+    },
+    {
+     "utm": [
+      373357.5,
+      5757233.4
+     ],
+     "raster_block": [
+      170,
+      471
+     ]
+    },
+    {
+     "utm": [
+      373362.0,
+      5757232.3
+     ],
+     "raster_block": [
+      200,
+      478
+     ]
+    },
+    {
+     "utm": [
+      373363.2,
+      5757232.0
+     ],
+     "raster_block": [
+      208,
+      480
+     ]
+    },
+    {
+     "utm": [
+      373362.9,
+      5757229.0
+     ],
+     "raster_block": [
+      206,
+      500
+     ]
+    },
+    {
+     "utm": [
+      373362.6,
+      5757226.0
+     ],
+     "raster_block": [
+      204,
+      520
+     ]
+    },
+    {
+     "utm": [
+      373362.0,
+      5757223.8
+     ],
+     "raster_block": [
+      200,
+      535
+     ]
+    },
+    {
+     "utm": [
+      373361.5,
+      5757222.2
+     ],
+     "raster_block": [
+      196.5,
+      545.5
+     ]
+    },
+    {
+     "utm": [
+      373359.0,
+      5757221.8
+     ],
+     "raster_block": [
+      180,
+      548.5
+     ]
+    },
+    {
+     "utm": [
+      373356.8,
+      5757221.8
+     ],
+     "raster_block": [
+      165,
+      548
+     ]
+    },
+    {
+     "utm": [
+      373356.5,
+      5757223.8
+     ],
+     "raster_block": [
+      163,
+      535
+     ]
+    },
+    {
+     "utm": [
+      373354.5,
+      5757224.4
+     ],
+     "raster_block": [
+      150,
+      531
+     ]
+    },
+    {
+     "utm": [
+      373353.0,
+      5757224.2
+     ],
+     "raster_block": [
+      140,
+      532
+     ]
+    },
+    {
+     "utm": [
+      373351.2,
+      5757224.5
+     ],
+     "raster_block": [
+      128,
+      530
+     ]
+    },
+    {
+     "utm": [
+      373350.2,
+      5757226.0
+     ],
+     "raster_block": [
+      121,
+      520
+     ]
+    },
+    {
+     "utm": [
+      373350.2,
+      5757229.0
+     ],
+     "raster_block": [
+      121,
+      500
+     ]
+    },
+    {
+     "utm": [
+      373350.6,
+      5757230.5
+     ],
+     "raster_block": [
+      124,
+      490
+     ]
+    },
+    {
+     "utm": [
+      373352.4,
+      5757231.1
+     ],
+     "raster_block": [
+      136,
+      486
+     ]
+    },
+    {
+     "utm": [
+      373352.7,
+      5757233.5
+     ],
+     "raster_block": [
+      138,
+      470
+     ]
+    }
+   ],
+   "loecher": [],
+   "flaeche_m2": 119.3,
+   "flaeche_im_grundstueck_garten_m2": 0.0
+  },
+  {
+   "id": "F06_terrasse_nord",
+   "typ": "terrasse",
+   "vorschlagen": true,
+   "beschreibung": "Graue Terrasse (Platten, etwas Mobiliar) westlich des Hauses mit Solarmodulen im Nachbargarten nördlich; begrenzt durch Rasen (West/Süd) und Dachkante (Ost).",
+   "ring": [
+    {
+     "utm": [
+      373402.0,
+      5757298.6
+     ],
+     "raster_block": [
+      467,
+      36.5
+     ]
+    },
+    {
+     "utm": [
+      373405.6,
+      5757298.6
+     ],
+     "raster_block": [
+      490.5,
+      36.5
+     ]
+    },
+    {
+     "utm": [
+      373405.4,
+      5757297.3
+     ],
+     "raster_block": [
+      489.5,
+      45
+     ]
+    },
+    {
+     "utm": [
+      373405.1,
+      5757295.0
+     ],
+     "raster_block": [
+      487.5,
+      60
+     ]
+    },
+    {
+     "utm": [
+      373404.8,
+      5757293.2
+     ],
+     "raster_block": [
+      485.5,
+      72
+     ]
+    },
+    {
+     "utm": [
+      373404.6,
+      5757292.0
+     ],
+     "raster_block": [
+      484,
+      80
+     ]
+    },
+    {
+     "utm": [
+      373401.9,
+      5757292.0
+     ],
+     "raster_block": [
+      466,
+      80
+     ]
+    },
+    {
+     "utm": [
+      373401.3,
+      5757293.5
+     ],
+     "raster_block": [
+      462,
+      70
+     ]
+    },
+    {
+     "utm": [
+      373401.3,
+      5757295.0
+     ],
+     "raster_block": [
+      462,
+      60
+     ]
+    },
+    {
+     "utm": [
+      373401.6,
+      5757296.5
+     ],
+     "raster_block": [
+      464,
+      50
+     ]
+    },
+    {
+     "utm": [
+      373402.0,
+      5757297.9
+     ],
+     "raster_block": [
+      466.5,
+      41
+     ]
+    }
+   ],
+   "loecher": [],
+   "flaeche_m2": 23.2,
+   "flaeche_im_grundstueck_garten_m2": 0.0
+  },
+  {
+   "id": "F07_beet_garten",
+   "typ": "beet",
+   "vorschlagen": false,
+   "beschreibung": "Helles, fleckiges Beet bzw. Mulchfläche im Südwesten des Gartens „coesfeld-garten“ (beige mit braunen Flecken, im Infrarot hellrosa) – nicht vorzuschlagen.",
+   "ring": [
+    {
+     "utm": [
+      373384.7,
+      5757278.0
+     ],
+     "raster_block": [
+      351,
+      173.5
+     ]
+    },
+    {
+     "utm": [
+      373389.0,
+      5757278.0
+     ],
+     "raster_block": [
+      380,
+      174
+     ]
+    },
+    {
+     "utm": [
+      373390.0,
+      5757277.3
+     ],
+     "raster_block": [
+      386.5,
+      178
+     ]
+    },
+    {
+     "utm": [
+      373389.9,
+      5757275.5
+     ],
+     "raster_block": [
+      386,
+      190
+     ]
+    },
+    {
+     "utm": [
+      373389.6,
+      5757274.0
+     ],
+     "raster_block": [
+      384,
+      200
+     ]
+    },
+    {
+     "utm": [
+      373389.2,
+      5757272.5
+     ],
+     "raster_block": [
+      381,
+      210
+     ]
+    },
+    {
+     "utm": [
+      373387.8,
+      5757272.0
+     ],
+     "raster_block": [
+      372,
+      213.5
+     ]
+    },
+    {
+     "utm": [
+      373386.9,
+      5757272.2
+     ],
+     "raster_block": [
+      366,
+      212
+     ]
+    },
+    {
+     "utm": [
+      373386.8,
+      5757274.0
+     ],
+     "raster_block": [
+      365,
+      200
+     ]
+    },
+    {
+     "utm": [
+      373386.3,
+      5757275.0
+     ],
+     "raster_block": [
+      362,
+      194
+     ]
+    },
+    {
+     "utm": [
+      373384.8,
+      5757275.0
+     ],
+     "raster_block": [
+      352,
+      193.5
+     ]
+    },
+    {
+     "utm": [
+      373384.6,
+      5757276.6
+     ],
+     "raster_block": [
+      350.5,
+      183
+     ]
+    }
+   ],
+   "loecher": [],
+   "flaeche_m2": 23.0,
+   "flaeche_im_grundstueck_garten_m2": 22.8
+  },
+  {
+   "id": "F08_teich",
+   "typ": "teich",
+   "vorschlagen": false,
+   "beschreibung": "Runder Gartenteich (dunkel, spiegelt den Himmel, im Infrarot dunkelbraun) mit hellem Steinrand im Garten nordwestlich – nicht vorzuschlagen; Abgrenzung zum Schatten unsicher.",
+   "ring": [
+    {
+     "utm": [
+      373363.8,
+      5757278.8
+     ],
+     "raster_block": [
+      212,
+      168
+     ]
+    },
+    {
+     "utm": [
+      373367.5,
+      5757278.8
+     ],
+     "raster_block": [
+      237,
+      168
+     ]
+    },
+    {
+     "utm": [
+      373368.5,
+      5757277.3
+     ],
+     "raster_block": [
+      243,
+      178
+     ]
+    },
+    {
+     "utm": [
+      373368.8,
+      5757275.8
+     ],
+     "raster_block": [
+      245,
+      188
+     ]
+    },
+    {
+     "utm": [
+      373368.0,
+      5757274.6
+     ],
+     "raster_block": [
+      240,
+      196
+     ]
+    },
+    {
+     "utm": [
+      373366.5,
+      5757274.2
+     ],
+     "raster_block": [
+      230,
+      199
+     ]
+    },
+    {
+     "utm": [
+      373365.0,
+      5757275.1
+     ],
+     "raster_block": [
+      220,
+      193
+     ]
+    },
+    {
+     "utm": [
+      373363.5,
+      5757276.1
+     ],
+     "raster_block": [
+      210,
+      186
+     ]
+    },
+    {
+     "utm": [
+      373362.9,
+      5757277.0
+     ],
+     "raster_block": [
+      206,
+      180
+     ]
+    },
+    {
+     "utm": [
+      373363.2,
+      5757278.1
+     ],
+     "raster_block": [
+      208,
+      173
+     ]
+    }
+   ],
+   "loecher": [],
+   "flaeche_m2": 19.9,
+   "flaeche_im_grundstueck_garten_m2": 0.0
+  },
+  {
+   "id": "F09_weg_schmal",
+   "typ": "weg",
+   "vorschlagen": true,
+   "beschreibung": "Schmaler diagonaler Gartenweg mit weißen Randsteinen beidseits und beiger Pflasterung dazwischen (gesamt 1,2 m, Pflaster innen 0,7 m) im Garten nordwestlich.",
+   "ring": [
+    {
+     "utm": [
+      373369.3,
+      5757284.4
+     ],
+     "raster_block": [
+      248.89,
+      130.94
+     ]
+    },
+    {
+     "utm": [
+      373369.7,
+      5757284.0
+     ],
+     "raster_block": [
+      251.31,
+      133.47
+     ]
+    },
+    {
+     "utm": [
+      373370.3,
+      5757283.4
+     ],
+     "raster_block": [
+      255.59,
+      137.73
+     ]
+    },
+    {
+     "utm": [
+      373371.0,
+      5757282.7
+     ],
+     "raster_block": [
+      259.73,
+      142.11
+     ]
+    },
+    {
+     "utm": [
+      373371.6,
+      5757282.1
+     ],
+     "raster_block": [
+      263.87,
+      146.48
+     ]
+    },
+    {
+     "utm": [
+      373372.0,
+      5757281.6
+     ],
+     "raster_block": [
+      266.63,
+      149.37
+     ]
+    },
+    {
+     "utm": [
+      373371.1,
+      5757280.8
+     ],
+     "raster_block": [
+      260.37,
+      154.87
+     ]
+    },
+    {
+     "utm": [
+      373370.6,
+      5757281.3
+     ],
+     "raster_block": [
+      257.61,
+      151.98
+     ]
+    },
+    {
+     "utm": [
+      373370.0,
+      5757281.9
+     ],
+     "raster_block": [
+      253.56,
+      147.52
+     ]
+    },
+    {
+     "utm": [
+      373369.4,
+      5757282.6
+     ],
+     "raster_block": [
+      249.51,
+      143.06
+     ]
+    },
+    {
+     "utm": [
+      373368.8,
+      5757283.2
+     ],
+     "raster_block": [
+      245.18,
+      138.86
+     ]
+    },
+    {
+     "utm": [
+      373368.4,
+      5757283.6
+     ],
+     "raster_block": [
+      242.76,
+      136.33
+     ]
+    }
+   ],
+   "loecher": [],
+   "flaeche_m2": 4.7,
+   "flaeche_im_grundstueck_garten_m2": 0.0
+  },
+  {
+   "id": "F10_rasen_garten_sued",
+   "typ": "rasen",
+   "vorschlagen": true,
+   "beschreibung": "Rasenstreifen des Gartens „coesfeld-garten“ südlich des Hauses zwischen Kästen (Nord), heller Pflasterfläche am Hauseingang (Ost) und Flurstücksgrenze (Süd); der südliche Teil liegt im Schatten (aufgehelltes Infrarot rot).",
+   "ring": [
+    {
+     "utm": [
+      373413.0,
+      5757261.5
+     ],
+     "raster_block": [
+      540,
+      283.4
+     ]
+    },
+    {
+     "utm": [
+      373413.8,
+      5757262.5
+     ],
+     "raster_block": [
+      545,
+      277
+     ]
+    },
+    {
+     "utm": [
+      373415.0,
+      5757262.8
+     ],
+     "raster_block": [
+      553,
+      275
+     ]
+    },
+    {
+     "utm": [
+      373415.7,
+      5757263.2
+     ],
+     "raster_block": [
+      558,
+      272
+     ]
+    },
+    {
+     "utm": [
+      373416.8,
+      5757263.5
+     ],
+     "raster_block": [
+      565,
+      270.5
+     ]
+    },
+    {
+     "utm": [
+      373418.2,
+      5757264.0
+     ],
+     "raster_block": [
+      575,
+      267
+     ]
+    },
+    {
+     "utm": [
+      373419.8,
+      5757264.5
+     ],
+     "raster_block": [
+      585,
+      263.5
+     ]
+    },
+    {
+     "utm": [
+      373420.8,
+      5757264.9
+     ],
+     "raster_block": [
+      592,
+      261
+     ]
+    },
+    {
+     "utm": [
+      373421.7,
+      5757265.2
+     ],
+     "raster_block": [
+      598,
+      259
+     ]
+    },
+    {
+     "utm": [
+      373422.2,
+      5757264.8
+     ],
+     "raster_block": [
+      601,
+      262
+     ]
+    },
+    {
+     "utm": [
+      373422.1,
+      5757262.6
+     ],
+     "raster_block": [
+      600.5,
+      276
+     ]
+    },
+    {
+     "utm": [
+      373421.8,
+      5757261.3
+     ],
+     "raster_block": [
+      598.5,
+      285
+     ]
+    },
+    {
+     "utm": [
+      373421.5,
+      5757259.5
+     ],
+     "raster_block": [
+      596.5,
+      297
+     ]
+    }
+   ],
+   "loecher": [],
+   "flaeche_m2": 28.8,
+   "flaeche_im_grundstueck_garten_m2": 29.0
+  }
+ ],
+ "wege": [
+  {
+   "id": "W1",
+   "beschreibung": "Plattenweg quer über den Rasen zum Pool (Fläche F02), Mitte",
+   "breite_m": 0.91,
+   "breite_aus_punkten_m": 0.9,
+   "querlinie": [
+    {
+     "utm": [
+      373361.3,
+      5757263.8
+     ],
+     "raster_block": [
+      195.32,
+      268.22
+     ]
+    },
+    {
+     "utm": [
+      373361.1,
+      5757262.9
+     ],
+     "raster_block": [
+      194.21,
+      274.15
+     ]
+    }
+   ],
+   "sicher": true,
+   "messung": "Helligkeitsprofil, halbe Höhe (Weg 152, Rasen 103/109)",
+   "vermerk": "Kanten klar (Rasen gegen helle Platten); Breite 0,87–0,96 m an drei Stellen.",
+   "weitere_querlinien": [
+    {
+     "raster_block": [
+      [
+       185.48,
+       265.48
+      ],
+      [
+       184.3,
+       271.78
+      ]
+     ],
+     "utm": [
+      [
+       373359.8,
+       5757264.2
+      ],
+      [
+       373359.6,
+       5757263.3
+      ]
+     ],
+     "breite_m": 0.96
+    },
+    {
+     "raster_block": [
+      [
+       220.0,
+       274.65
+      ],
+      [
+       218.93,
+       280.35
+      ]
+     ],
+     "utm": [
+      [
+       373365.0,
+       5757262.9
+      ],
+      [
+       373364.8,
+       5757262.0
+      ]
+     ],
+     "breite_m": 0.87
+    }
+   ]
+  },
+  {
+   "id": "W2",
+   "beschreibung": "Abzweig desselben Wegs nach Norden zum Pavillon (Teil von F02)",
+   "breite_m": 1.63,
+   "breite_aus_punkten_m": 1.64,
+   "querlinie": [
+    {
+     "utm": [
+      373362.6,
+      5757265.3
+     ],
+     "raster_block": [
+      203.77,
+      258.0
+     ]
+    },
+    {
+     "utm": [
+      373364.2,
+      5757265.3
+     ],
+     "raster_block": [
+      214.71,
+      258.0
+     ]
+    }
+   ],
+   "sicher": false,
+   "messung": "Helligkeitsprofil waagerecht, halbe Höhe; Abzweig läuft fast senkrecht (Abweichung ≈ 5°)",
+   "vermerk": "Ostkante weich (heller Rasen/Gegenstände daneben), daher ±0,1 m.",
+   "weitere_querlinien": [
+    {
+     "raster_block": [
+      [
+       204.86,
+       254.0
+      ],
+      [
+       215.2,
+       254.0
+      ]
+     ],
+     "utm": [
+      [
+       373362.7,
+       5757266.0
+      ],
+      [
+       373364.3,
+       5757266.0
+      ]
+     ],
+     "breite_m": 1.55
+    },
+    {
+     "raster_block": [
+      [
+       202.96,
+       262.0
+      ],
+      [
+       213.26,
+       262.0
+      ]
+     ],
+     "utm": [
+      [
+       373362.4,
+       5757264.8
+      ],
+      [
+       373364.0,
+       5757264.8
+      ]
+     ],
+     "breite_m": 1.54
+    }
+   ]
+  },
+  {
+   "id": "W3",
+   "beschreibung": "Schmaler Gartenweg mit weißen Randsteinen (Fläche F09)",
+   "breite_m": 1.21,
+   "breite_aus_punkten_m": 1.21,
+   "querlinie": [
+    {
+     "utm": [
+      373369.4,
+      5757282.6
+     ],
+     "raster_block": [
+      249.51,
+      143.06
+     ]
+    },
+    {
+     "utm": [
+      373370.3,
+      5757283.4
+     ],
+     "raster_block": [
+      255.59,
+      137.73
+     ]
+    }
+   ],
+   "sicher": true,
+   "messung": "Außenkanten der beiden hellen Randlinien, halbe Höhe gegen den Rasen (profil2.py)",
+   "vermerk": "Gesamtbreite mit Randsteinen 1,21–1,25 m; die beige Pflasterung dazwischen ist nur 0,68 m breit und in der Helligkeit dem Rasen ähnlich (im Infrarot dunkler) – für Frage 2 wichtig: ein Zauberstab kann je nach Stufe nur die Mitte oder alles fassen.",
+   "weitere_querlinien": [
+    {
+     "raster_block": [
+      [
+       245.18,
+       138.86
+      ],
+      [
+       251.31,
+       133.47
+      ]
+     ],
+     "utm": [
+      [
+       373368.8,
+       5757283.2
+      ],
+      [
+       373369.7,
+       5757284.0
+      ]
+     ],
+     "breite_m": 1.22
+    },
+    {
+     "raster_block": [
+      [
+       253.56,
+       147.52
+      ],
+      [
+       259.73,
+       142.11
+      ]
+     ],
+     "utm": [
+      [
+       373370.0,
+       5757281.9
+      ],
+      [
+       373371.0,
+       5757282.7
+      ]
+     ],
+     "breite_m": 1.23
+    },
+    {
+     "raster_block": [
+      [
+       257.61,
+       151.98
+      ],
+      [
+       263.87,
+       146.48
+      ]
+     ],
+     "utm": [
+      [
+       373370.6,
+       5757281.3
+      ],
+      [
+       373371.6,
+       5757282.1
+      ]
+     ],
+     "breite_m": 1.25
+    }
+   ],
+   "breite_innen_m": 0.68
+  },
+  {
+   "id": "W4",
+   "beschreibung": "Plattenstreifen entlang der Südwand des Hauses mit Solarmodulen (nördlich)",
+   "breite_m": 1.37,
+   "breite_aus_punkten_m": 1.37,
+   "querlinie": [
+    {
+     "utm": [
+      373406.6,
+      5757291.8
+     ],
+     "raster_block": [
+      497.27,
+      81.91
+     ]
+    },
+    {
+     "utm": [
+      373406.3,
+      5757290.4
+     ],
+     "raster_block": [
+      495.05,
+      90.79
+     ]
+    }
+   ],
+   "sicher": false,
+   "messung": "Helligkeitsprofil: von der dunklen Rinnenlinie (Hauswand/Dachkante, halbe Höhe) bis zur Rasenkante (halbe Höhe zwischen Platten 181 und Rasen 115)",
+   "vermerk": "Übergang zum Rasen allmählich über ≈ 0,7 m (Kies/Moos am Rand?): fester heller Teil ≈ 0,86 m, mit Übergangszone 1,37 m.",
+   "weitere_querlinien": []
+  },
+  {
+   "id": "W5",
+   "beschreibung": "Heller Weg zwischen Rasen und Haus (Ostseite der Straße, südöstlich)",
+   "breite_m": 1.08,
+   "breite_aus_punkten_m": 1.08,
+   "querlinie": [
+    {
+     "utm": [
+      373423.5,
+      5757230.5
+     ],
+     "raster_block": [
+      610.21,
+      490.63
+     ]
+    },
+    {
+     "utm": [
+      373424.6,
+      5757230.2
+     ],
+     "raster_block": [
+      617.23,
+      492.29
+     ]
+    }
+   ],
+   "sicher": false,
+   "messung": "Helligkeitsprofil, halbe Höhe; nur der helle Teil",
+   "vermerk": "Zwischen hellem Weg und Dachkante liegt noch ein grauer Streifen (Kies/Traufstreifen oder Dachüberstand); bis zur Dachkante wären es ≈ 2,2 m.",
+   "weitere_querlinien": [
+    {
+     "raster_block": [
+      [
+       611.28,
+       497.12
+      ],
+      [
+       618.89,
+       498.92
+      ]
+     ],
+     "utm": [
+      [
+       373423.7,
+       5757229.5
+      ],
+      [
+       373424.8,
+       5757229.2
+      ]
+     ],
+     "breite_m": 1.17
+    }
+   ]
+  },
+  {
+   "id": "W6",
+   "beschreibung": "Schmaler heller Weg im Garten „coesfeld-garten“ zwischen Rasen und Schuppen",
+   "breite_m": 1.05,
+   "breite_aus_punkten_m": 1.05,
+   "querlinie": [
+    {
+     "utm": [
+      373407.9,
+      5757278.2
+     ],
+     "raster_block": [
+      505.8,
+      172.0
+     ]
+    },
+    {
+     "utm": [
+      373408.9,
+      5757278.2
+     ],
+     "raster_block": [
+      512.79,
+      172.0
+     ]
+    }
+   ],
+   "sicher": false,
+   "messung": "Helligkeitsprofil waagerecht, halbe Höhe",
+   "vermerk": "Unregelmäßig; die Ostkante grenzt an den hellgrauen Schuppen (kein Kontrast), weiter südlich nur 0,6–0,7 m.",
+   "weitere_querlinien": [
+    {
+     "raster_block": [
+      [
+       508.43,
+       188.0
+      ],
+      [
+       512.88,
+       188.0
+      ]
+     ],
+     "utm": [
+      [
+       373408.3,
+       5757275.8
+      ],
+      [
+       373408.9,
+       5757275.8
+      ]
+     ],
+     "breite_m": 0.67
+    }
+   ]
+  }
+ ],
+ "lage": {
+  "jahreszeit": "Flug am 07.04.2026 (Frühjahr, Kachel 32373_5757, eine Kachel für den ganzen Block). Rasen grün und im Infrarot kräftig rot (lebhaft); die meisten Laubbäume noch kahl – über Rasen sieht man den Boden und dünne Ast-/Stammschatten; einzelne Sträucher mit frischem gelbgrünem Laub, zwei große weiß blühende Bäume (Mitte/Süden des Blocks), Buchenhecken mit trockenem beigem Laub (im Infrarot rosa-weiß, Ostrand).",
+  "schatten": "Sonne aus West-Südwest: Stammschatten und Schatten kleiner Gegenstände zeigen nach Ost-Nordost (gemessen an mehreren Stammschatten im Garten: Azimut 66–74°, also Sonne ≈ 250° ± 5°). Nach dem Sonnenstand am 07.04. in Coesfeld passt das zu ≈ 17:15–18:00 MESZ, Sonnenhöhe ≈ 20–26° (Schatten eines runden Gegenstands ≈ 3,6 m versetzt) – sehr lange Schatten: ein 8-m-Haus wirft ≈ 20 m. Ganze Straßenzüge (Ostseite der Häuser, Straße im Osten) und viele Gärten liegen im Hausschatten; rund ein Drittel der Stichprobe ist dunkel (Mittel R,G,B < 75), Schatten sind bläulich. Grün im Schatten ist im aufgehellten Infrarot noch rot zu erkennen, Pflaster im Schatten grau.",
+  "besonderheiten": [
+   "Garten „coesfeld-garten“: ein runder Gegenstand (Ø ≈ 3 m) mit Schatten, ein Pavillon (Stoffdach, im Infrarot orange), schwarze Folien/Planen über Beeten in der Südwestecke, helles Vordach am Gartenhaus, zwei Schuppen mit grauem Flachdach und ein Auto auf der Einfahrt – Schuppen, Vordach und Pavillon stehen nicht im Kataster.",
+   "Mehrere Autos auf Einfahrten und Straße (hell und dunkel).",
+   "Nicht im Kataster: Gewächshaus aus Glas (im nDOM 2024 noch nicht da), Wintergarten/Glasdach, helle Flachdächer von Garagen/Carports, Wellplatten-Carport (Teil außerhalb des Katasters).",
+   "Teich mit Steinrand (Nordwesten), Pool (Westen), weißer Kasten/Becken mit Abdeckung (Süden), Markise über einer Terrasse (Süden), Solarmodule auf Dächern.",
+   "Verwildertes Grundstück in der Blockmitte: trockenes Gras, Gestrüpp, kahle und blühende Bäume.",
+   "Kiesbeete mit weißem Zierkies (Vorgärten an der Weststraße).",
+   "Keine Baustelle, kein Kunstrasen gesehen.",
+   "Das nDOM stammt vom 29.06.2024 (mit Laub): Kronenhöhen von 3–11 m über Rasen, wo 2026 kahle Äste stehen; dazu Abweichungen durch Neues (Gewächshaus) und abgestellte Autos 2024 (≈ 1–1,5 m auf Einfahrten)."
+  ]
+ },
+ "schwer_zu_entscheiden": [
+  "Kahle Bäume/Sträucher über Rasen oder Beet: nach Vorgabe zählt der sichtbare Boden; bei dichtem Zweiggewirr ohne erkennbaren Boden „gehoelz“ (unsicher), sonst „rasen“ mit Vermerk.",
+  "Schatten: Rasen/Grün im Schatten gegen Pflaster im Schatten nur über das aufgehellte Infrarot (rot/grau) – bei tiefem Schatten oft unsicher; die sehr dunkle Einfahrt im Garten kann dunkles Pflaster in der Sonne oder Pflaster im Garagenschatten sein (als „befestigt“, unsicher).",
+  "Helles fleckiges Feld im Garten „coesfeld-garten“: Beet/Mulch (Gemüsebeet?) oder kahle Sträucher – nDOM 2024 zeigt dort 3–5 m; als „beet-erde“ eingetragen.",
+  "Helles Bretter-/Wellplattenfeld am Gartenhaus: Vordach (Pultdach, nDOM 2024 steigt von 1 auf 3 m zum Haus) oder Holzdeck – als „dach“ eingetragen.",
+  "Dachüberstände: Punkte knapp außerhalb des Kataster-Umrisses liegen oft noch auf dem Dach (nDOM zeigt Traufhöhe) – als „dach“ (unsicher).",
+  "Pavillon, Planen, Markise: als „sonstiges“ (nicht als Dach), weil sie nicht fest stehen.",
+  "Verwildertes Grundstück: trockene Wiese als „rasen“ (unsicher), Gestrüpp als „gehoelz“.",
+  "Kiesbeete (weißer Zierkies mit Sträuchern) als „befestigt“ (Kies), unsicher.",
+  "Teich gegen dunklen Schatten: nur über Form (Steinrand) und Infrarot (sehr dunkel)."
+ ],
+ "werkzeuge": "werkstatt4-c11/wahrheit-coesfeld: stichprobe.py, ausschnitte.py, lupe.py, region.py, flaechen_zeichnen.py, profil.py, profil2.py, wahrheit_bauen.py, wahrheit_bild.py"
+}

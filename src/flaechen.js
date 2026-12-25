@@ -1,0 +1,1748 @@
+// =========================================================================
+// Grünriss – Rasen, Terrassen, Wege, Stellplätze und Pools im Luftbild
+// (Schritt 4, Teil B „Rasen und Wege“)
+// -------------------------------------------------------------------------
+// Aus dem Raster von analysebild.js (Farbbild, Infrarot, Höhen über dem
+// Boden, Grundstück und Gebäude je Bildpunkt) sucht diese Datei:
+//   - Rasen      grün im Infrarotbild (NDVI über einer Schwelle, die für
+//                jeden Garten neu bestimmt wird) und flach
+//   - Befestigtes nicht grün, flach, kein Gebäude, kein Schatten, keine kahle
+//                Erde – zerlegt in Terrassen, Wege und Stellplätze
+//   - Pools      hellblau und ohne Infrarot (Wasser wirft kein Infrarot
+//                zurück)
+// Beete und Teiche schlägt sie nie vor (Entscheidung aus der
+// Bauplan-Prüfung). Jede Fläche bekommt einen Umriss mit höchstens 24 Ecken
+// (umriss.js), in UTM-Metern, auf das Grundstück zugeschnitten.
+//
+// Ablauf (Bauplan 2.3, die Abweichungen stehen beim jeweiligen Schritt):
+//   1. Ohne Höhenmodell: nichts (Kronen, Hecken, Autos und Dächer ließen sich
+//      nicht vom Rasen trennen).
+//   2. Boden: deckend, kein Gebäude, niedriger als hochAb.
+//   3. Schwelle je Garten (Verfahren von Otsu über den Boden im ganzen
+//      Ausschnitt: Garten + 15 m Rand) – oder fest, wenn es keine zwei
+//      Gruppen „grün und nicht grün“ gibt (Trennschärfe, zweiGruppen).
+//   4. Klasse je Bildpunkt im Grundstück: Pool, Rasen, Befestigt, unklar.
+//      Grün zählt nur, wenn es auch nach Abzug des Dunkelwerts des Bilds
+//      bleibt (rasenInfrarot); bei „kaum Grün“ nur in der Sonne
+//      (kaumGruenNurSonne).
+//   5. Kronen über dem Rasen: Darunter geht der Rasen weiter.
+//   6. Glätten (Mehrheit in 3 × 3 Bildpunkten).
+//   7. Formen und Löcher (füllen oder teilen).
+//   8. Befestigtes zerlegen (Terrasse mit angesetztem Weg) und Typ.
+//   9. Umriss: höchstens 24 Ecken, nichts in Gebäude, in UTM, zugeschnitten.
+//  10. Sicherheit (nur zum Ordnen der Vorschläge).
+//
+// Ob und wie die Funde Vorschläge werden (Runde 1, Winterbild, höchstens 60
+// je Garten), entscheidet flaechenvorschlaege.js – hier wird nur gerechnet,
+// ohne Karte und Oberfläche (Tests: tests/flaechen.test.mjs mit
+// künstlichen Luftbildern aus tests/luftbild-kuenstlich.mjs).
+//
+// Alle Schwellen stehen in STANDARD (unten), jede mit ihrem Grund. Sie
+// waren Annahmen aus künstlichen Bildern; in C11 (25.12.2026) wurden sie an
+// echten Luftbildern zweier öffentlicher Orte geprüft (Coesfeld im April,
+// Münster-Roxel im Februar, mit von Hand gezeichneter Wahrheit – Daten und
+// Prüfungen: tests/daten/luftbild/, tests/luftbild-echt.test.mjs). Was dabei
+// geändert wurde, trägt im Kommentar „C11“ und die Messung.
+//
+// Koordinaten: Rasterkoordinaten wie in umriss.js (Bildpunkt (i, j) ist das
+// Quadrat [i, i + 1] × [j, j + 1]); die Funde in UTM-Metern (EPSG:25832),
+// Punkte [ost, nord], Ringe geschlossen.
+// =========================================================================
+
+import polygonClipping from "polygon-clipping";
+import {
+  STANDARD as UMRISS_STANDARD,
+  flaechenFormen,
+  freiAusMaske,
+  fuelleRinge,
+  hoechstensEcken,
+  innenpunkt,
+  kleinstesRechteck,
+  streifenMasse,
+  ringFlaeche,
+  offen,
+  geschlossen,
+  flaecheMitVorzeichen,
+  istEinfach,
+  vereinfache,
+} from "./umriss.js";
+import { MAX_BILDPUNKTE, utmRingeAus, jahreszeitVon } from "./analysebild.js";
+
+// -------------------------------------------------------------------------
+// 1. Einstellungen
+// -------------------------------------------------------------------------
+// Grün wird mit Infrarot als NDVI gemessen, ohne Infrarot als ExG (siehe
+// analysebild.js) – darum gibt es manche Werte doppelt.
+export const STANDARD = Object.freeze({
+  // Rasen und Pflaster liegen im Höhenmodell bei 0 bis 0,1 m; Staudenbeet,
+  // Strauch, Auto und Hecke darüber. Nur was niedriger ist, bekommt eine
+  // Klasse (sonst „unklar“).
+  bodenMaxHoehe: 0.3,
+  // Die Schwelle wird nur aus dem Boden bestimmt: Kronen, Hecken, Autos (über
+  // 1 m) bleiben draußen. Zugleich: was mindestens so hoch ist, steht „auf“
+  // dem Boden (siehe saumM).
+  hochAb: 1.0,
+  // NEU gegenüber dem Bauplan – der Saum des Höhenmodells: Das Höhenmodell
+  // ist weichgezeichnet (etwa 0,5 m). Neben einem Haus steigt es darum schon
+  // bis gut 0,75 m vor der Dachkante über 0,3 m an, neben einer Hecke oder
+  // Krone ähnlich. Ohne Ausnahme fehlte dort jeder Rasen und jedes Pflaster
+  // (im Fall „familie“ gut 11 % des Rasens). Darum zählt bis saumM neben
+  // etwas Hohem (ab hochAb) nur die Farbe: Was dort grün ist, ist Rasen –
+  // bis hochAb. (Ein Beet direkt an Haus oder Hecke sieht dort darum wie
+  // Rasen aus – eine bekannte Grenze.)
+  saumM: 1.0,
+  // NEU – die Rampe: Auch über hochAb steigt das weichgezeichnete
+  // Höhenmodell schon vor der Kante an (vor einer Dachkante von 5,6 m Höhe
+  // bis knapp 0,5 m davor über 1 m). Die wahre Kante einer Stufe liegt dort,
+  // wo das Höhenmodell die halbe Höhe erreicht. Darum zählt auch dort nur
+  // die Farbe, wo es niedriger ist als rampeAnteil · der größten Höhe im
+  // Umkreis von rampeM (ein Quadrat – über Eck reicht es 1,4-mal so weit;
+  // weiter als die Rampe soll es nicht schauen, sonst sähe eine Hecke 1,5 m
+  // neben dem Haus aus wie dessen Rampe). Eine niedrige Hecke direkt am Haus
+  // sieht darum aus wie Rasen – eine bekannte Grenze.
+  rampeAnteil: 0.5,
+  rampeM: 0.75,
+  // Ab dieser Höhe ist ein grünes Loch im Rasen eine Krone (darunter geht der
+  // Rasen weiter, siehe krone).
+  kroneAb: 2.0,
+  // Die Grün-Schwelle je Garten (Otsu) wird auf min … max begrenzt (gegen
+  // unsinnige Werte). fest: die Schwelle im Sommer, wenn das Grün keine zwei
+  // klaren Gruppen bildet (ein ganz gepflasterter Hof hat eben kein Grün).
+  // gruenMin (NEU): so grün muss ein Bildpunkt mindestens sein, um für den
+  // Grün-Anteil zu zählen – Wintergras hat einen NDVI um 0,14, das fast
+  // grünlose Gras im Februar um 0,04. Daran (und nicht an der Trennschärfe,
+  // die bei beiden um 0,45 schwanken kann) erkennt Grünriss „kaum Grün“.
+  // festWinter (NEU): dasselbe für Winterbilder (Wintergras NDVI 0,14,
+  // Pflaster 0,01; ohne Infrarot ExG 0,20 und 0,0) – von November bis März
+  // und ohne Flugdatum. Im April und Oktober gilt fest wie im Sommer (C11,
+  // nach der Prüfung): Echter Rasen ist im April so grün wie im Sommer
+  // (Coesfeld: NDVI 0,31), Pflaster liegt mit 0,04 bis 0,10 (das mittlere
+  // Viertel) schon über festWinter – mit 0,07 wurde dort Pflaster Rasen.
+  // obenMin, abstandMin (NEU, C11 nach der Prüfung): zwei Gruppen auch unter
+  // trennschaerfeMin (siehe zweiGruppen) – die obere Gruppe ist im Mittel
+  // mindestens so grün und mindestens abstandMin grüner als die untere.
+  schwelle: Object.freeze({
+    ndvi: Object.freeze({ min: 0.05, max: 0.4, fest: 0.15, festWinter: 0.07, gruenMin: 0.08, obenMin: 0.2, abstandMin: 0.15 }),
+    exg: Object.freeze({ min: 0.05, max: 0.3, fest: 0.12, festWinter: 0.1, gruenMin: 0.08, obenMin: 0.2, abstandMin: 0.15 }),
+  }),
+  // Trennschärfe (Varianz zwischen den Gruppen / Gesamtvarianz): ab hier
+  // gibt es zwei klare Gruppen (grün und nicht grün), und die Schwelle nach
+  // Otsu gilt. Bauplan: 0,45. Aber schon eine einzige Gruppe (ein Garten fast
+  // nur aus Rasen, Fall „loch“) ergibt bei Otsu rund 0,64 (bei einer
+  // Normalverteilung 2/π) – Otsu teilte dann den Rasen in der Mitte.
+  // C11: an Coesfeld/Roxel gemessen (vorher 0,75): Zwei Gruppen (Rasen und
+  // Pflaster, Coesfeld im April) ergeben 0,736 bis 0,842, eine Gruppe (Roxel
+  // im Februar, kein Rasen) 0,689. Mit 0,75 galt in drei Coesfelder Gärten
+  // (0,736 bis 0,749) die feste Winterschwelle 0,07, obwohl Otsu 0,165 bis
+  // 0,21 fand: Pflaster mit einem NDVI um 0,1 wurde Rasen.
+  // NACH DER PRÜFUNG: Die Trennschärfe allein trennt „eine Gruppe“ nicht
+  // sicher von „zwei Gruppen“ – sie hängt auch an der Größe der Gruppen und
+  // schwankt schon mit der Helligkeit des Bilds um 0,01 bis 0,04. Gemessen:
+  // eine Gruppe in den künstlichen Bildern 0,38 bis 0,74 (Fall „kahl“ mit 15 %
+  // mehr Licht 0,736; die glockenförmige Gruppe im Einheitstest 0,661),
+  // zwei Gruppen 0,54 bis 0,98 (unter 0,74 nur, wenn eine Gruppe ganz klein
+  // ist: 1 bis 3 % Pflaster in einem Rasen; die Sommerzone im Fall
+  // „kachelgrenze“ 0,741); echt zwei Gruppen ab 0,661 (Coesfeld, Flurstück
+  // 835, fast nur Pflaster), eine 0,689 (Roxel). Ein Coesfelder Garten mit
+  // 10 % mehr Licht fiel so von 0,730 auf 0,717 – und Pflaster wurde Rasen.
+  // Darum gilt Otsu auch darunter, wenn die beiden Gruppen wie „grün und
+  // nicht grün“ aussehen (zweiGruppen) – nur sonst die feste Schwelle.
+  trennschaerfeMin: 0.72,
+  // Zwei Gruppen unter trennschaerfeMin (NEU, C11 nach der Prüfung): Otsu
+  // gilt, wenn die obere Gruppe im Mittel grün ist (schwelle.*.obenMin), sie
+  // mindestens schwelle.*.abstandMin grüner ist als die untere und jede
+  // Gruppe mindestens anteilMin des Bodens hat. Gemessen (Mittel der beiden
+  // Gruppen): Coesfeld (April, alle 22 Flurstücke) unten 0,04 bis 0,10,
+  // oben 0,24 bis 0,36, die kleinere Gruppe 15 bis 59 %; eine Gruppe – Roxel
+  // (oben −0,05), „kahl“ (oben höchstens 0,05), „loch“ (Rasen in zwei
+  // Hälften: Abstand höchstens 0,04), die Winterkachel von „kachelgrenze“
+  // (oben höchstens 0,16) – bleibt fest; ebenso ein winziges Pflasterstück
+  // in einem Rasen (1 bis 3 %; Otsu läge dort richtig, fest aber auch).
+  zweiGruppen: Object.freeze({ anteilMin: 0.1 }),
+  // Im Winter oder ohne Flugdatum: weniger Grün → „kaum Grün“ (dann keine
+  // Wege und Plätze – Entscheidung aus der Bauplan-Prüfung).
+  gruenAnteilMin: 0.1,
+  // NEU (C11) – bei „kaum Grün“ zählt als Rasen nur, was IN DER SONNE auf
+  // flachem Boden grün ist: nicht im Schatten, nicht unter einer Krone und
+  // nicht am Rand von etwas Hohem (Saum, Rampe – siehe oben). Grund, an
+  // Roxel gemessen (Winterbild vom 27.02.2026, kein Rasen zu sehen, nur
+  // 1,2 % des besonnten Bodens grün): Im tiefen Winterschatten misst das
+  // Farbbild in Rot fast nichts mehr (Rot 10 bis 20, Infrarot 20 bis 30) –
+  // der NDVI von beschattetem Pflaster steigt so auf 0,2 bis 0,4 und lag
+  // weit über der Schattenschwelle (0,6 · 0,07). Daraus wurden 41 Rasen-
+  // Vorschläge mit 630 m², alle falsch (52 Punkte der Wahrheit darin, keiner
+  // sicher Rasen). Ebenso machten Kronen- und Saum-Regel aus den Rändern
+  // immergrüner Hecken „Rasen“ (im Winter sind nur Immergrüne grün). Wenn
+  // schon in der Sonne fast nichts grün ist, ist Grünes im Schatten oder an
+  // einer Hecke fast nie Rasen. Mit dieser Regel: 0 Rasen-Vorschläge in
+  // Roxel. Coesfeld (April, kein „kaum Grün“) und die künstlichen Bilder
+  // ändert sie nicht.
+  kaumGruenNurSonne: true,
+  // NEU (C11, nach der Prüfung) – Grün nach Abzug des Dunkelwerts: Ein
+  // Bildpunkt zählt nur dann als „grün im Infrarot“ (Rasen, auch im
+  // Schatten, und der Grün-Anteil für „kaum Grün“), wenn er auch nach Abzug
+  // des Dunkelwerts des Bilds (analysebild.js, dunkelwerte: Streulicht,
+  // Dunst) mehr Infrarot als Rot zurückwirft – der NDVI aus
+  // (NIR − Dunkel-NIR) und (Rot − Dunkel-Rot) mindestens abzugMin – und
+  // beide zusammen mindestens signalMin über dem Dunkelwert liegen (sonst
+  // ist der Bildpunkt zu dunkel, um es zu beurteilen). Der Dunkelwert zählt
+  // höchstens bis dunkelHoechstens: Ein Ausschnitt ohne jeden Schatten
+  // hätte sonst als „Dunkelstes“ den Rasen selbst (echt: Infrarot Coesfeld
+  // 54, Roxel 21; künstlich ohne Schatten bis 144 im Fall „zweiPflaster“).
+  // Grund, an echten Bildern gemessen (Punkte der Wahrheit, Median und
+  // 10–90 %): Nahe am Dunkelwert zeigt der NDVI nur noch das Verhältnis der
+  // Dunkelwerte – in Roxel (Rot 10, Infrarot 21) hat ein Bildpunkt dort
+  // einen NDVI von 0,35, „grüner“ als Rasen. Beschattetes Pflaster in Roxel:
+  // NDVI 0,12 (−0,10 bis 0,34), nach Abzug −0,28 (−0,47 bis 0,07); in
+  // Coesfeld 0,07 und −0,22. Rasen im Schatten in Coesfeld: NDVI 0,43, nach
+  // Abzug 0,72 (0,40 bis 0,98); Rasen in der Sonne 0,31 und 0,38. Der Abzug
+  // ändert sich nicht, wenn Dunst alle Kanäle um gleich viel anhebt – die
+  // feste Schatten-Grenze (hell < 45) dagegen schon: Roxel mit 12 Stufen
+  // Dunst ergab vorher 31 falsche Rasen-Vorschläge (506 m²), weil der
+  // Schatten heller als 45 war und als Sonne zählte (der Grün-Anteil stieg
+  // über 10 %, „kaum Grün“ fiel weg); mit der Regel 0. Ebenso ein Winterbild
+  // mit etwas Rasen (nachgestellt: Roxel ohne „kaum Grün“): vorher 30
+  // falsche Rasen-Vorschläge (461 m²), mit der Regel 3 (20 m², kein Punkt
+  // der Wahrheit darin). Coesfeld und die künstlichen Bilder ändert sie (bis
+  // auf Rundung) nicht. Ohne Infrarot (ExG) gilt sie nicht; den Rasen im
+  // Schatten nach dem Farbbild (schattenExgMin) prüft sie nicht.
+  rasenInfrarot: Object.freeze({ abzugMin: 0.05, signalMin: 10, dunkelHoechstens: 60 }),
+  // Weiche Kanten zwischen Rasen und Pflaster zählen nicht zum Pflaster.
+  randAbstand: 0.04,
+  // Schatten über Rasen: Der NDVI bleibt positiv, wird aber kleiner (das
+  // Himmelslicht hat wenig Infrarot) – Rasen, wenn das Grün mindestens so
+  // viel der Schwelle erreicht. NEU: oder wenn das Farbbild dort noch grün
+  // ist (ExG ab schattenExgMin, gemittelt über 3 × 3 Bildpunkte – im
+  // Schatten rauscht es dreimal so stark): Im Winterschatten fällt der NDVI
+  // des Rasens unter 0 (−0,03), der ExG bleibt bei 0,13 (mit 20 % weniger
+  // Grün 0,085, einzelne Stellen tiefer). Pflaster, Erde, Kies, Holz und
+  // Klinker liegen im Schatten alle unter 0 – darum genügt 0,02 (mit 0,04
+  // fehlte im gedrehten Winterbild mit 20 % weniger Grün ein Teil des
+  // beschatteten Rasens: IoU 0,79 statt mindestens 0,80).
+  schattenFaktor: 0.6,
+  schattenExgMin: 0.02,
+  // Pool: hellblau, ohne Infrarot. hellMin (Bauplan 60) ist 45: Im Schatten
+  // des Hauses (Fall „familie“) hat der Pool nur eine Helligkeit um 62, mit
+  // 15 % weniger Licht um 52. Den dunklen Teich trennt schon „Blau mindestens
+  // 40 über Rot“ (beim Teich nur 10).
+  // NEU – dunkel (Helligkeit unter dunkelUnter, etwa im Schatten des Hauses):
+  // Dort ist auch Pflaster bläulich (Blau gut 20 über Rot, NDVI um −0,15),
+  // und schon ein Randbildpunkt mit 40 % Wasser erfüllte „Blau 40 über Rot,
+  // NDVI bis −0,2“ – der Pool war im Fall „familie“ bei starker Unschärfe
+  // einen ganzen Ring zu groß. Dunkel gilt darum Blau 60 über Rot und NDVI
+  // bis −0,3 (das ist dort etwa „halb Wasser“; der beschattete Pool selbst
+  // hat Blau 75–90 über Rot und NDVI um −0,6).
+  pool: Object.freeze({ ndviMax: -0.2, blauUeberRot: 40, blauUeberGruen: 10, hellMin: 45, dunkelUnter: 100, blauUeberRotDunkel: 60, ndviMaxDunkel: -0.3 }),
+  // NEU – dunkles Wasser (Teich): dunkel, grünlich (Grün ≥ Blau – Schatten
+  // ist dagegen bläulich), ohne Infrarot. Bleibt „unklar“; ohne diese Regel
+  // sähe ein Teich (NDVI −0,14) aus wie Pflaster.
+  teich: Object.freeze({ hellMax: 70, ndviMax: -0.08, gruenUeberRot: 8 }),
+  // Kahle Erde: kräftig gefärbt (Sättigung = (größter − kleinster Farbwert)
+  // / größter), Rot ≥ Grün ≥ Blau, etwas Infrarot (ohne Infrarot: ExG ab
+  // −0,05 – roter Klinker liegt darunter) → „unklar“.
+  erde: Object.freeze({ saettigungMin: 0.25, ndviMin: 0.03, exgMin: -0.05 }),
+  // Kies: hell, kaum gefärbt, körnig (Streuung der Helligkeit in 3 × 3
+  // Bildpunkten, nur wo alle neun befestigt sind – an Kanten streut alles).
+  // hellMin (Bauplan 170) ist 140: Mit 15 % weniger Licht ist Kies nur noch
+  // um 155 hell; glattes Pflaster streut auch dann kaum (unter 5).
+  // anteilMin: so viel der Fläche muss so aussehen.
+  kies: Object.freeze({ hellMin: 140, saettigungMax: 0.12, streuungMin: 12, anteilMin: 0.5 }),
+  // Kleiner lohnt die Prüfung nicht (Planschbecken sind vorübergehend).
+  rasenMin: 4,
+  befestigtMin: 2,
+  poolMin: 4,
+  // Weg: schmaler als wegMinBreite ist eine Fuge oder Kante, breiter als
+  // wegMaxBreite ein Platz; und mindestens wegMinVerhaeltnis-mal so lang wie
+  // breit.
+  wegMinBreite: 0.6,
+  wegMaxBreite: 1.8,
+  wegMinVerhaeltnis: 4,
+  // Löcher füllen: im Rasen bis 2 m², im Befestigten bis 1 m² (Rauschen,
+  // Gully, Kübel); ein Loch, das nur wegen der Höhe „unklar“ ist und im
+  // Luftbild aussieht wie die Fläche drumherum (zu farbAnteilMin), bis
+  // hoehenLochMax (Auto, Zelt, Trampolin im Höhenmodell, siehe
+  // hoehenLochHoehe).
+  lochFuellenRasen: 2,
+  // NEU – ein Loch im Rasen, das zu mindestens so viel wie kahle Erde
+  // aussieht, ist ein Beet und wird nie gefüllt (ein bepflanztes Beet hat
+  // Lücken mit Erde: im Fall „loch“ gut ein Drittel; Rauschen, Gully und
+  // Kübel haben keine).
+  beetErdeAnteil: 0.2,
+  lochFuellenBefestigt: 1,
+  lochFuellenPool: 2,
+  hoehenLochMax: 15,
+  farbAnteilMin: 0.8,
+  // NEU – … und nur, wenn das Loch im Median mindestens so hoch ist (m): Ein
+  // Auto (1,5 m), ein Zelt (1,4 m), ein Trampolin stehen deutlich höher als
+  // ein Staudenbeet (0,3 bis 0,8 m, Bauplan 3.2). Ohne diese Grenze wurde das
+  // bepflanzte Beet im Fall „loch“ (grün, 0,5 m) als „Zelt“ gefüllt und lag
+  // ganz unter dem Rasen.
+  hoehenLochHoehe: 0.8,
+  // Krone über Rasen: ein hoher, grüner Fleck (kein Gebäude), der zu
+  // hochAnteil höher als kroneAb ist, dessen Rand zu randRasen an Rasen
+  // grenzt und der mindestens minBreite breit ist (eine hohe Hecke ist
+  // schmaler). Bauplan: nur Löcher – hier auch Kronen am Rand des Rasens
+  // (an der Grundstücksgrenze: Grenz- und Nachbarbäume), denn die Wahrheit
+  // „Rasen unter der Krone“ gilt dort genauso.
+  krone: Object.freeze({ hochAnteil: 0.6, randRasen: 0.7, minBreite: 1.5 }),
+  // Stellplatz: mindestens so groß und breit, und mindestens grenzLaengeM
+  // seines Rands liegen höchstens grenzAbstandM vor der Grundstücksgrenze.
+  // grenzAbstandM (Bauplan 1 m) ist 0,5 m: Eine Einfahrt reicht bis an die
+  // Grenze; ein Kiesbeet oder eine Holzterrasse 1 m davor (Fall „familie“)
+  // ist kein Stellplatz. NEU: Reicht die Fläche an zwei gegenüberliegenden
+  // Seiten bis an die Grenze (je mindestens querLaengeM) – quer über das
+  // ganze Grundstück –, ist sie eine Terrasse: So liegt die Terrasse hinter
+  // einem Reihenhaus; ein Stellplatz grenzt an die Straße (und höchstens
+  // noch an eine Seite).
+  // Die Breite eines Platzes ist der Durchmesser seines größten Innenkreises
+  // (die Breite aus Fläche und Umfang wird bei einem zerfransten Rand zu
+  // klein). „Quer“ schaut bis querAbstandM vor die Grenze (eine Terrasse
+  // kann unter dem Dachüberstand des Nachbarn enden) und zählt zwei Seiten
+  // als gegenüberliegend, wenn ihre Richtungen mindestens querWinkel Grad
+  // auseinander liegen.
+  stellplatz: Object.freeze({ minFlaeche: 10, minBreite: 2.3, grenzLaengeM: 2, grenzAbstandM: 0.5, querLaengeM: 0.5, querAbstandM: 1, querWinkel: 140 }),
+  // Terrasse „am Haus“: höchstens so weit (m) von einem Gebäude.
+  amHausM: 1.5,
+  // Aus umriss.js: höchstens 24 Ecken, Formänderung höchstens 3 %
+  // (Entscheidungen aus der Bauplan-Prüfung).
+  maxEcken: UMRISS_STANDARD.maxEcken,
+  maxAenderung: UMRISS_STANDARD.maxAenderung,
+  // Höchstens so viele Funde JE FAMILIE (Rasen · Terrasse, Weg, Stellplatz
+  // · Pool) – die größten; gerechnet wird nur so lange, bis sie da sind
+  // (die Formen der Größe nach). Ein Schutz gegen Ausreißer und lange
+  // Rechenzeit; die Grenze von 60 Vorschlägen je Garten setzt
+  // flaechenvorschlaege.js (dort gerecht über die Familien verteilt).
+  // NEU nach der Prüfung: vorher 200 für alle zusammen, nach Fläche – ein
+  // in viele Teile zerfallener Rasen verdrängte dann alle Terrassen und Wege.
+  maxFunde: 100,
+  // Sicherheit (siehe Abschnitt 10): Bezugsweite des Grün-Abstands zur
+  // Schwelle, Schatten-Anteil, ab dem sie sinkt. (Den Zuschlag für eine
+  // klare Trennung gibt es, wenn die Schwelle aus zwei klaren Gruppen kam –
+  // Otsu, also nicht die feste: Trennschärfe ab trennschaerfeMin oder,
+  // seit der Prüfung von C11, „zwei Gruppen“ (zweiGruppen). Vorher hieß das
+  // „ab 0,6“ – auch dann, wenn unter 0,75 schon die feste Schwelle galt.)
+  // An echten Bildern nicht geprüft: Beide (April, Februar) sind kein
+  // Sommerbild, Rasen ist dort ohnehin höchstens 0,55 sicher (offen, C12).
+  sicherheit: Object.freeze({ bezug: 0.15, schattenAnteil: 0.3 }),
+});
+
+// Klassen je Bildpunkt (nur innen). RANDBAND: knapp unter der Schwelle
+// (zwischen Schwelle − randAbstand und Schwelle) – unklar, aber direkt neben
+// Befestigtem eine Kante, die halb und halb ist (siehe kantenNachziehen).
+// ERDE: sieht aus wie kahle Erde – unklar (auch ein Mischpixel aus rotem
+// Klinker und Rasen sieht so aus). BLAU: bläulich wie Wasser, aber kein Pool
+// – meist der Rand eines Pools (halb Wasser, halb Rasen oder Pflaster); nie
+// Pflaster (siehe poolKantenNachziehen).
+const AUSSEN = 0, RASEN = 1, BEFESTIGT = 2, POOL = 3, UNKLAR = 4, RANDBAND = 5, ERDE = 6, BLAU = 7;
+
+// Die Gebäude-Typen (für den Zauberstab: dort sperren Gebäude nicht).
+export const GEBAEUDE_TYPEN = Object.freeze(["haus", "gartenhaus", "gewaechshaus", "carport", "garage", "ueberdachung"]);
+
+// Die Jahreszeit eines Flugdatums („JJJJ-MM-TT“): "sommer" (Mai bis
+// September – mit Laub, wie istSommer in luftbild.js), "winter" (sonst) oder
+// "unbekannt" (kein gültiges Datum). Sie steht in analysebild.js (dort
+// braucht sie auch flug.einheitlich) und wird hier weitergegeben.
+export { jahreszeitVon };
+
+// Einstellungen zusammenführen: einstellungen überschreibt einzelne Werte,
+// auch in den Gruppen (schwelle.ndvi, pool, …).
+export function mitStandard(standard, einstellungen = {}) {
+  const E = { ...standard };
+  for (const [k, v] of Object.entries(einstellungen || {})) {
+    if (v && typeof v === "object" && !Array.isArray(v) && standard[k] && typeof standard[k] === "object") E[k] = mitStandard(standard[k], v);
+    else E[k] = v;
+  }
+  return E;
+}
+
+// -------------------------------------------------------------------------
+// 2. Kleine Hilfen
+// -------------------------------------------------------------------------
+// Median einer Liste von Zahlen (NaN ohne Werte).
+export function median(werte) {
+  if (!werte.length) return NaN;
+  const s = Float64Array.from(werte).sort();
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+const begrenze = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
+
+// Quadrierter Abstand (in Bildpunkten) jeder Bildpunkt-Mitte zur nächsten
+// Mitte eines „Orts“ (orte[k] ungleich 0) – genau, in zwei Durchgängen
+// (Verfahren von Felzenszwalb und Huttenlocher). Ohne Ort: sehr groß.
+const FERN = 1e10;
+export function abstandsQuadrate(orte, W, H) {
+  const N = W * H, aus = new Float32Array(N);
+  const L = Math.max(W, H);
+  const f = new Float64Array(L), d = new Float64Array(L), z = new Float64Array(L + 1);
+  const v = new Int32Array(L);
+  // Spalten
+  for (let x = 0; x < W; x++) {
+    for (let y = 0; y < H; y++) f[y] = orte[y * W + x] ? 0 : FERN;
+    abstand1d(f, H, d, v, z);
+    for (let y = 0; y < H; y++) aus[y * W + x] = d[y];
+  }
+  // Zeilen
+  for (let y = 0; y < H; y++) {
+    const o = y * W;
+    for (let x = 0; x < W; x++) f[x] = aus[o + x];
+    abstand1d(f, W, d, v, z);
+    for (let x = 0; x < W; x++) aus[o + x] = d[x];
+  }
+  return aus;
+}
+// Untere Hülle der Parabeln (eindimensional).
+function abstand1d(f, n, d, v, z) {
+  let k = 0;
+  v[0] = 0;
+  z[0] = -Infinity;
+  z[1] = Infinity;
+  for (let q = 1; q < n; q++) {
+    let s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+    while (s <= z[k]) {
+      k--;
+      s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+    }
+    k++;
+    v[k] = q;
+    z[k] = s;
+    z[k + 1] = Infinity;
+  }
+  k = 0;
+  for (let q = 0; q < n; q++) {
+    while (z[k + 1] < q) k++;
+    d[q] = (q - v[k]) * (q - v[k]) + f[v[k]];
+  }
+}
+
+// Zusammenhängende Gebiete einer Maske (4 Nachbarn).
+// Rückgabe: { nummer: Int32Array (−1 = keins), zahl, groesse: Int32Array,
+//             kasten: Int32Array (x0, y0, x1, y1 je Gebiet, x1/y1 einschl.),
+//             amRand: Uint8Array (1, wenn es den Rand des Rasters berührt) }
+export function gebiete(maske, W, H) {
+  const N = W * H;
+  const nummer = new Int32Array(N).fill(-1);
+  const stapel = new Int32Array(Math.max(1, N));
+  const groesse = [], kasten = [], amRand = [];
+  let zahl = 0;
+  for (let k = 0; k < N; k++) {
+    if (!maske[k] || nummer[k] >= 0) continue;
+    const nr = zahl++;
+    let oben = 0, n = 0, x0 = W, y0 = H, x1 = -1, y1 = -1, rand = 0;
+    stapel[oben++] = k;
+    nummer[k] = nr;
+    while (oben > 0) {
+      const p = stapel[--oben];
+      n++;
+      const x = p % W, y = (p - x) / W;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1) rand = 1;
+      if (x > 0 && maske[p - 1] && nummer[p - 1] < 0) { nummer[p - 1] = nr; stapel[oben++] = p - 1; }
+      if (x + 1 < W && maske[p + 1] && nummer[p + 1] < 0) { nummer[p + 1] = nr; stapel[oben++] = p + 1; }
+      if (y > 0 && maske[p - W] && nummer[p - W] < 0) { nummer[p - W] = nr; stapel[oben++] = p - W; }
+      if (y + 1 < H && maske[p + W] && nummer[p + W] < 0) { nummer[p + W] = nr; stapel[oben++] = p + W; }
+    }
+    groesse.push(n);
+    kasten.push(x0, y0, x1, y1);
+    amRand.push(rand);
+  }
+  return { nummer, zahl, groesse: Int32Array.from(groesse), kasten: Int32Array.from(kasten), amRand: Uint8Array.from(amRand) };
+}
+
+// Die Bildpunkte jedes Gebiets als Liste (eine flache Liste, je Gebiet ein
+// Abschnitt) – für Statistiken über die Bildpunkte eines Gebiets.
+// Rückgabe: { start: Int32Array (zahl + 1), punkte: Int32Array }
+export function punkteJeGebiet(g) {
+  const start = new Int32Array(g.zahl + 1);
+  for (let k = 0; k < g.nummer.length; k++) if (g.nummer[k] >= 0) start[g.nummer[k] + 1]++;
+  for (let i = 0; i < g.zahl; i++) start[i + 1] += start[i];
+  const pos = start.slice(0, g.zahl);
+  const punkte = new Int32Array(start[g.zahl]);
+  for (let k = 0; k < g.nummer.length; k++) if (g.nummer[k] >= 0) punkte[pos[g.nummer[k]]++] = k;
+  return { start, punkte };
+}
+
+// Ein rechteckiger Ausschnitt eines Rasters (Spalten x0 … x1, Zeilen y0 … y1,
+// einschließlich, am Rand beschnitten) – derselbe Aufbau wie das Raster,
+// die Werte kopiert (wie fenster in analysebild.js, nur rechteckig). Nach der
+// Schwelle (die den Rand von 15 m braucht) rechnet erkenneFlaechen nur noch
+// im Grundstück und knapp darum: Das spart etwa zwei Drittel der Zeit.
+export function ausschnitt(R, x0, y0, x1, y1) {
+  x0 = Math.max(0, x0); y0 = Math.max(0, y0);
+  x1 = Math.min(R.breite - 1, x1); y1 = Math.min(R.hoehe - 1, y1);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, bp = R.bildpunkt;
+  const kopie = (quelle) => {
+    if (!quelle) return null;
+    const ziel = new quelle.constructor(w * h);
+    for (let y = 0; y < h; y++) ziel.set(quelle.subarray((y0 + y) * R.breite + x0, (y0 + y) * R.breite + x1 + 1), y * w);
+    return ziel;
+  };
+  const west = R.west + x0 * bp, nord = R.nord - y0 * bp;
+  return {
+    breite: w, hoehe: h, bildpunkt: bp, west, nord,
+    r: kopie(R.r), g: kopie(R.g), b: kopie(R.b), nir: kopie(R.nir), gruen: kopie(R.gruen), gruenQuelle: R.gruenQuelle,
+    hell: kopie(R.hell), schatten: kopie(R.schatten), ueberBoden: kopie(R.ueberBoden), imGrund: kopie(R.imGrund),
+    gebaeude: kopie(R.gebaeude), gueltig: kopie(R.gueltig), mitInfrarot: R.mitInfrarot, mitHoehen: R.mitHoehen,
+    dunkel: R.dunkel, // die Dunkelwerte des ganzen Bilds (analysebild.js)
+    zuUtm: ([x, y]) => [west + x * bp, nord - y * bp],
+    zuPixel: ([o, n]) => [(o - west) / bp, (nord - n) / bp],
+    versatz: [x0, y0],
+  };
+}
+
+// Das umschließende Rechteck der Bildpunkte im Grundstück (oder null).
+function kastenDesGrundstuecks(R) {
+  let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+  for (let j = 0; j < R.hoehe; j++) {
+    const o = j * R.breite;
+    for (let i = 0; i < R.breite; i++) {
+      if (!R.imGrund[o + i]) continue;
+      if (i < x0) x0 = i;
+      if (i > x1) x1 = i;
+      if (j < y0) y0 = j;
+      if (j > y1) y1 = j;
+    }
+  }
+  return x1 < 0 ? null : [x0, y0, x1, y1];
+}
+
+// Ringe aus einer Liste: Ringe in UTM, Objekte mit „ring25832“ oder
+// Flächen des Plans (Länge und Breite) – dieselbe Hilfe wie in
+// analysebild.js (utmRingeAus).
+const ringeAus = utmRingeAus;
+
+// -------------------------------------------------------------------------
+// 3. Die Schwelle je Garten
+// -------------------------------------------------------------------------
+// schwelleNachOtsu(werte, maske, { von, bis, faecher }) →
+//   { schwelle, trennschaerfe, n, gruppen: { unten, oben, anteilOben } }
+//   (gruppen NEU nach der Prüfung von C11: das Mittel der Werte unter und
+//   über der Schwelle und der Anteil der oberen Gruppe – für zweiGruppen)
+// Verfahren von Otsu: die Schwelle, die die Werte (nur wo maske gesetzt ist)
+// so in zwei Gruppen teilt, dass die Varianz ZWISCHEN den Gruppen am
+// größten ist. trennschaerfe = diese Varianz / Gesamtvarianz (0 … 1): nahe 1
+// heißt zwei klar getrennte Gruppen. Gerechnet über ein Histogramm von
+// „von“ bis „bis“ (Werte außerhalb zählen zum ersten bzw. letzten Fach).
+// Liegt zwischen zwei Gruppen eine leere Lücke im Histogramm, ist die
+// Varianz zwischen den Gruppen über die ganze Lücke gleich: Dann gilt die
+// MITTE der Lücke (NEU nach der Prüfung – vorher das erste Fach, also der
+// obere Rand der unteren Gruppe: Die Hälfte des Pflasters galt dann nicht
+// mehr als befestigt).
+export function schwelleNachOtsu(werte, maske, { von = -0.3, bis = 0.8, faecher = 220 } = {}) {
+  const hist = new Float64Array(faecher);
+  const breite = (bis - von) / faecher;
+  let n = 0;
+  for (let k = 0; k < werte.length; k++) {
+    if (!maske[k]) continue;
+    const v = werte[k];
+    if (!Number.isFinite(v)) continue;
+    hist[begrenze(Math.floor((v - von) / breite), 0, faecher - 1)]++;
+    n++;
+  }
+  if (n < 2) return { schwelle: NaN, trennschaerfe: 0, n };
+  let summe = 0, summe2 = 0;
+  for (let i = 0; i < faecher; i++) { summe += i * hist[i]; summe2 += i * i * hist[i]; }
+  const mittel = summe / n, gesamt = summe2 / n - mittel * mittel;
+  // Je Fach i: die Varianz zwischen den Gruppen „bis Fach i“ und „danach“.
+  const zwischenJe = new Float64Array(faecher).fill(-1);
+  let wB = 0, sB = 0, best = -1;
+  for (let i = 0; i < faecher; i++) {
+    wB += hist[i];
+    if (!wB) continue;
+    const wF = n - wB;
+    if (!wF) break;
+    sB += i * hist[i];
+    const mB = sB / wB, mF = (summe - sB) / wF;
+    const zwischen = wB * wF * (mB - mF) * (mB - mF);
+    zwischenJe[i] = zwischen;
+    if (zwischen > best) best = zwischen;
+  }
+  // Die Fächer mit (bis auf Rundungsreste) der größten Varianz: das erste
+  // und das letzte – die Schwelle liegt in der Mitte dazwischen.
+  let erstes = -1, letztes = -1;
+  for (let i = 0; i < faecher; i++) {
+    if (zwischenJe[i] >= best * (1 - 1e-9) && best > 0) {
+      if (erstes < 0) erstes = i;
+      letztes = i;
+    }
+  }
+  if (erstes < 0) erstes = letztes = 0;
+  const trennschaerfe = gesamt > 0 ? best / (n * n) / gesamt : 0;
+  // Die beiden Gruppen (unter und über der Schwelle): ihr Mittel (in den
+  // Einheiten der Werte) und der Anteil der oberen Gruppe.
+  let wU = 0, sU = 0;
+  for (let i = 0; i <= erstes; i++) { wU += hist[i]; sU += i * hist[i]; }
+  const mitte = (fach) => von + (fach + 0.5) * breite;
+  const gruppen = { unten: wU ? mitte(sU / wU) : NaN, oben: n - wU ? mitte((summe - sU) / (n - wU)) : NaN, anteilOben: (n - wU) / n };
+  return { schwelle: von + ((erstes + letztes) / 2 + 1) * breite, trennschaerfe, n, gruppen };
+}
+
+// wieGruenUndNichtGruen(otsu, SW, E) → true, wenn die beiden Gruppen, die
+// Otsu gefunden hat, wie „grün und nicht grün“ aussehen: die obere im
+// Mittel mindestens SW.obenMin, mindestens SW.abstandMin grüner als die
+// untere, und jede mit mindestens zweiGruppen.anteilMin des Bodens (siehe
+// STANDARD.zweiGruppen).
+export function wieGruenUndNichtGruen(otsu, SW, E = STANDARD) {
+  const g = otsu && otsu.gruppen;
+  if (!g || !Number.isFinite(g.unten) || !Number.isFinite(g.oben)) return false;
+  const kleiner = Math.min(g.anteilOben, 1 - g.anteilOben);
+  return g.oben >= SW.obenMin && g.oben - g.unten >= SW.abstandMin && kleiner >= E.zweiGruppen.anteilMin;
+}
+
+// Der Monat (1 … 12) eines Flugdatums „JJJJ-MM-TT“ – oder NaN.
+function monatVon(datum) {
+  const m = typeof datum === "string" && /^\d{4}-(\d{2})-\d{2}$/.exec(datum);
+  return m ? Number(m[1]) : NaN;
+}
+
+// Zonen: Stammt das Luftbild aus zwei Flügen (an einer Kachelgrenze: im
+// Westen ein Winterflug, im Osten ein Sommerflug), mischte EINE Schwelle die
+// Jahreszeiten – der Winterrasen (NDVI 0,14) läge dann unter der Schwelle des
+// Sommerrasens (0,37) und sähe aus wie Pflaster. NEU gegenüber dem Bauplan
+// (dort nur: Rasen einzeln prüfen): Dann gilt je Luftbild-Kachel eine eigene
+// Schwelle, mit der Jahreszeit ihres Flugdatums.
+// flug: wie ladeAnalysebild es liefert ({ kacheln: [{ kachel, datum }] }).
+// Verschiedene Flüge sind es, sobald zwei bekannte Daten im AUSSCHNITT
+// verschieden sind – auch wenn nur der Rand in der anderen Kachel liegt:
+// Die Schwelle kommt aus dem ganzen Ausschnitt. (Das hängt nicht an
+// flug.einheitlich – das sagt seit der Prüfung nur noch, ob das GRUNDSTÜCK
+// über Flüge verschiedener Jahreszeit reicht.) Rückgabe: { zone: Uint8Array
+// (je Bildpunkt die Nummer der Zone), liste: [{ kachel, jahreszeit, datum }] }
+// – ohne verschiedene Flüge genau eine Zone. (datum: das Flugdatum der Zone,
+// „JJJJ-MM-TT“ oder null – für den Rückfall im April und Oktober.)
+function zonenFuer(R, flug, jahreszeit) {
+  const W = R.breite, H = R.hoehe;
+  const zone = new Uint8Array(W * H);
+  const kacheln = flug && Array.isArray(flug.kacheln) ? flug.kacheln.filter((k) => k && typeof k.kachel === "string") : [];
+  const daten = new Set(kacheln.map((k) => k.datum).filter(Boolean));
+  if (!flug || daten.size <= 1 || kacheln.length <= 1 || kacheln.length > 250) {
+    const datum = flug && typeof flug.datum === "string" ? flug.datum : daten.size === 1 ? [...daten][0] : null;
+    return { zone, liste: [{ kachel: null, jahreszeit, datum }] };
+  }
+  const liste = kacheln.map((k) => ({ kachel: k.kachel, jahreszeit: k.datum ? jahreszeitVon(k.datum) : jahreszeit, datum: k.datum || (flug && flug.datum) || null }));
+  const nummer = new Map(liste.map((z, i) => [z.kachel, i]));
+  const kx = new Int32Array(W), ky = new Int32Array(H);
+  for (let i = 0; i < W; i++) kx[i] = Math.floor(R.zuUtm([i + 0.5, 0])[0] / 1000);
+  for (let j = 0; j < H; j++) ky[j] = Math.floor(R.zuUtm([0, j + 0.5])[1] / 1000);
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const n = nummer.get(`${kx[i]}_${ky[j]}`);
+      zone[j * W + i] = n === undefined ? 0 : n;
+    }
+  }
+  return { zone, liste };
+}
+
+// -------------------------------------------------------------------------
+// 4. Klasse je Bildpunkt
+// -------------------------------------------------------------------------
+// farbKlasse: was die Farbe allein sagt (Pool, Rasen, Befestigt, unklar) –
+// ohne die Höhe. Die Reihenfolge der Regeln ist wichtig:
+//   Pool → (mit Infrarot: Teich) → Schatten → Rasen → (ohne Infrarot: Teich)
+//   → kahle Erde → Befestigt → sonst unklar.
+// (Ohne Infrarot sähe beschatteter Rasen – dunkel und grünlich – aus wie
+// ein Teich; darum steht der Teich dort hinter dem Rasen.)
+// kaum: ob hier „kaum Grün“ gilt (dann ist Schatten nie Rasen, siehe
+// STANDARD.kaumGruenNurSonne).
+function farbKlasseVon(R, k, T, E, exgGlatt, kaum = false, dunkelwert = null) {
+  const r = R.r[k], g = R.g[k], b = R.b[k], gr = R.gruen[k], hell = R.hell[k];
+  const mitIR = R.mitInfrarot;
+  // Grün im Infrarot zählt nur, wenn es auch nach Abzug des Dunkelwerts
+  // bleibt (STANDARD.rasenInfrarot; ohne Infrarot ist dunkelwert null) –
+  // gefragt wird das unten nur dort, wo es etwas entscheidet.
+  const P = E.pool, Te = E.teich, Er = E.erde;
+  const blau = b >= r + P.blauUeberRot && hell >= P.hellMin;
+  // Im Schatten ist auch Pflaster bläulich (Blau gut 20 über Rot, NDVI um
+  // −0,15) – dort verlangt der Pool mehr (siehe STANDARD.pool).
+  const dunkel = hell < P.dunkelUnter;
+  const poolBlau = b >= r + (dunkel ? P.blauUeberRotDunkel : P.blauUeberRot) && hell >= P.hellMin;
+  if (poolBlau && (mitIR ? gr <= (dunkel ? P.ndviMaxDunkel : P.ndviMax) : b >= g + P.blauUeberGruen)) return POOL;
+  const teich = hell < Te.hellMax && g >= b && (mitIR ? gr <= Te.ndviMax : g >= r + Te.gruenUeberRot);
+  if (mitIR && teich) return UNKLAR;
+  if (R.schatten[k]) {
+    // Bei „kaum Grün“ ist Schatten nie Rasen (C11, Roxel: der NDVI täuscht
+    // im tiefen Winterschatten – siehe STANDARD.kaumGruenNurSonne).
+    if (kaum && E.kaumGruenNurSonne) return UNKLAR;
+    // Wasser (ohne Infrarot) ist nie Rasen – auch nicht im Schatten.
+    const wasser = mitIR && gr <= Te.ndviMax;
+    return (gr >= E.schattenFaktor * T && gruenNachAbzug(R, k, dunkelwert, E)) || (!wasser && exgGlatt[k] >= E.schattenExgMin) ? RASEN : UNKLAR;
+  }
+  // Grün im NDVI, aber nach Abzug des Dunkelwerts nicht: zu dunkel, um es
+  // zu beurteilen – weder Rasen noch Pflaster.
+  if (gr >= T) return gruenNachAbzug(R, k, dunkelwert, E) ? RASEN : UNKLAR;
+  if (!mitIR && teich) return UNKLAR;
+  const max = r > g ? (r > b ? r : b) : g > b ? g : b;
+  const min = r < g ? (r < b ? r : b) : g < b ? g : b;
+  const satt = max > 0 ? (max - min) / max : 0;
+  if (satt >= Er.saettigungMin && r >= g && g >= b && gr >= (mitIR ? Er.ndviMin : Er.exgMin)) return ERDE;
+  // Bläulich wie Wasser (Blau mindestens 40 über Rot) ist nie Pflaster:
+  // Pflaster, Asphalt und Kies liegen selbst im Schatten höchstens um 25
+  // darüber. So wird der Rand eines Pools (halb Wasser, halb Rasen) bei
+  // starker Unschärfe kein Ring aus „Pflaster“ um den Pool.
+  if (blau) return BLAU;
+  if (gr < T - E.randAbstand) return BEFESTIGT;
+  return RANDBAND;
+}
+
+// dunkelFuer(raster, E) → { r, nir } die Dunkelwerte von Rot und Infrarot
+// für die Regel „Grün nach Abzug des Dunkelwerts“ (STANDARD.rasenInfrarot),
+// jeder höchstens dunkelHoechstens – oder null ohne Infrarot (dann gilt die
+// Regel nicht). Fehlt der Dunkelwert (ein Raster von Hand gebaut), zählt er
+// als 0.
+export function dunkelFuer(R, E = STANDARD) {
+  if (!R.mitInfrarot || !R.nir) return null;
+  const max = E.rasenInfrarot.dunkelHoechstens;
+  const wert = (v) => (Number.isFinite(v) ? Math.min(v, max) : 0);
+  return { r: wert(R.dunkel && R.dunkel.r), nir: wert(R.dunkel && R.dunkel.nir) };
+}
+
+// gruenNachAbzug(raster, k, dunkel, E) → true, wenn der Bildpunkt k auch nach
+// Abzug der Dunkelwerte mehr Infrarot als Rot zurückwirft (NDVI daraus
+// mindestens abzugMin) und hell genug ist, um es zu beurteilen (Infrarot
+// und Rot zusammen mindestens signalMin über dem Dunkelwert). Ohne
+// Infrarot (dunkel null): immer true.
+export function gruenNachAbzug(R, k, dunkel, E = STANDARD) {
+  if (!dunkel) return true;
+  const rot = Math.max(0, R.r[k] - dunkel.r), nir = Math.max(0, R.nir[k] - dunkel.nir);
+  const summe = rot + nir;
+  // (Genau am Dunkelwert ist das Verhältnis 0 – dann entscheidet signalMin.)
+  return summe >= E.rasenInfrarot.signalMin && (summe > 0 ? (nir - rot) / summe : 0) >= E.rasenInfrarot.abzugMin;
+}
+
+// klassen(R, schwelleBei, E, kaumBei) → { klasse, farbe, saum }
+//   schwelleBei, kaumBei: je Bildpunkt die Grün-Schwelle und ob dort „kaum
+//   Grün“ gilt (sie hängen an der Luftbild-Kachel, siehe zonenFuer)
+//   farbe   je Bildpunkt im Grundstück die Klasse nach der Farbe allein
+//   klasse  dieselbe – aber nur, wo der Boden flach ist (niedriger als
+//           bodenMaxHoehe oder im Saum neben etwas Hohem, siehe STANDARD);
+//           sonst unklar. Bei „kaum Grün“ wird Befestigtes unklar, und
+//           Rasen gibt es dort nur auf dem flachen Boden selbst – nicht im
+//           Saum oder auf der Rampe (STANDARD.kaumGruenNurSonne).
+//   saum    1, wo der Saum die Höhe aufgehoben hat
+// Außerhalb des Grundstücks: AUSSEN.
+function klassen(R, schwelleBei, E, kaumBei) {
+  const W = R.breite, H = R.hoehe, N = W * H;
+  const hoch = new Uint8Array(N);
+  for (let k = 0; k < N; k++) if (R.ueberBoden[k] >= E.hochAb) hoch[k] = 1;
+  const nah = abstandsQuadrate(hoch, W, H);
+  const saumBp = E.saumM / R.bildpunkt;
+  const saum2 = saumBp * saumBp;
+  const groesste = maxImUmkreis(R.ueberBoden, W, H, Math.round(E.rampeM / R.bildpunkt));
+  const exgGlatt = exgGemittelt(R);
+  const dunkel = dunkelFuer(R, E);
+  const farbe = new Uint8Array(N), klasse = new Uint8Array(N), saum = new Uint8Array(N);
+  for (let k = 0; k < N; k++) {
+    if (!R.imGrund[k]) { farbe[k] = klasse[k] = AUSSEN; continue; }
+    const fk = farbKlasseVon(R, k, schwelleBei[k], E, exgGlatt, kaumBei[k] === 1, dunkel);
+    farbe[k] = fk;
+    const h = R.ueberBoden[k];
+    let flach = false;
+    // (NaN < x und NaN >= x sind falsch: eine unbekannte Höhe bleibt unklar.)
+    if (R.gueltig[k] && !R.gebaeude[k]) {
+      if (h < E.bodenMaxHoehe) flach = true;
+      // Bei „kaum Grün“ ist Grünes am Rand von etwas Hohem kein Rasen: Im
+      // Winter sind nur Immergrüne grün – dort steht eine Hecke (C11, Roxel).
+      else if (E.kaumGruenNurSonne && kaumBei[k] && fk === RASEN) flach = false;
+      else if (h < E.hochAb && nah[k] <= saum2) flach = true; // Saum
+      else if (h >= E.hochAb && h < E.rampeAnteil * groesste[k]) flach = true; // Rampe
+      if (flach && !(h < E.bodenMaxHoehe)) saum[k] = 1;
+    }
+    klasse[k] = flach ? (fk === BEFESTIGT && kaumBei[k] ? UNKLAR : fk) : UNKLAR;
+  }
+  return { klasse, farbe, saum };
+}
+
+// ExG = (2 G − R − B) / (R + G + B) aus dem Farbbild, gemittelt über 3 × 3
+// Bildpunkte (am Rand über die vorhandenen) – für den Rasen im Schatten.
+function exgGemittelt(R) {
+  const W = R.breite, H = R.hoehe, N = W * H;
+  const exg = new Float32Array(N);
+  for (let k = 0; k < N; k++) {
+    const s = R.r[k] + R.g[k] + R.b[k];
+    exg[k] = s > 0 ? (2 * R.g[k] - R.r[k] - R.b[k]) / s : 0;
+  }
+  const aus = new Float32Array(N);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let summe = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= H) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= W) continue;
+          summe += exg[yy * W + xx];
+          n++;
+        }
+      }
+      aus[y * W + x] = summe / n;
+    }
+  }
+  return aus;
+}
+
+// Die größte Höhe in einem Quadrat von (2 r + 1) × (2 r + 1) Bildpunkten um
+// jeden Bildpunkt (unbekannte Höhen zählen nicht). Schnell, in zwei
+// Durchgängen (erst Zeilen, dann Spalten), je Durchgang mit Blöcken der
+// Länge 2 r + 1 (Verfahren von van Herk, Gil und Werman) – ohne Hilfsfunktion
+// je Bildpunkt (die kostete zwei Drittel der Zeit).
+export function maxImUmkreis(werte, W, H, r) {
+  const N = W * H, zw = new Float32Array(N), aus = new Float32Array(N);
+  const L = 2 * r + 1;
+  const platz = Math.ceil((Math.max(W, H) + 2 * r) / L) * L;
+  const a = new Float32Array(platz), g = new Float32Array(platz), h = new Float32Array(platz);
+  // Ein Durchgang über eine Folge der Länge „laenge“ (Werte ab „start“ im
+  // Abstand „schritt“), Ergebnis an dieselben Stellen von „ziel“.
+  const lauf = (quelle, ziel, start, schritt, laenge) => {
+    const ende = Math.ceil((laenge + 2 * r) / L) * L;
+    for (let i = 0; i < ende; i++) {
+      const j = i - r;
+      let v = -Infinity;
+      if (j >= 0 && j < laenge) {
+        v = quelle[start + j * schritt];
+        if (v !== v) v = -Infinity; // NaN → −∞
+      }
+      a[i] = v;
+    }
+    // g: laufendes Maximum von links je Block, h: von rechts je Block
+    for (let i = 0, im = 0; i < ende; i++, im = im + 1 === L ? 0 : im + 1) g[i] = im === 0 ? a[i] : g[i - 1] > a[i] ? g[i - 1] : a[i];
+    for (let i = ende - 1, im = (ende - 1) % L; i >= 0; i--, im = im === 0 ? L - 1 : im - 1) h[i] = im === L - 1 || i === ende - 1 ? a[i] : h[i + 1] > a[i] ? h[i + 1] : a[i];
+    for (let j = 0; j < laenge; j++) {
+      const u = h[j], w = g[j + 2 * r];
+      ziel[start + j * schritt] = u > w ? u : w;
+    }
+  };
+  for (let y = 0; y < H; y++) lauf(werte, zw, y * W, 1, W);
+  for (let x = 0; x < W; x++) lauf(zw, aus, x, W, H);
+  return aus;
+}
+
+// -------------------------------------------------------------------------
+// 5. Kronen über dem Rasen
+// -------------------------------------------------------------------------
+// Eine Krone verdeckt den Rasen – darunter geht er weiter (so zählt es auch
+// die Wahrheit der Tests und der Plan: Bäume liegen oben). Ein Fleck aus
+// hohen (ab hochAb), grünen Bildpunkten, die kein Gebäude sind, wird Rasen,
+// wenn er zu krone.hochAnteil höher als kroneAb ist, sein Rand (im
+// Grundstück) zu krone.randRasen an Rasen grenzt und er mindestens
+// krone.minBreite breit ist. Das Dach eines Gartenhauses (nicht grün) und
+// eine Hecke (niedriger als 2 m, schmal) bleiben, was sie sind.
+// Bei „kaum Grün“ gibt es keine Kronen über Rasen (STANDARD.kaumGruenNurSonne:
+// im Winter ist dort kein Rasen zu sehen, und „grün“ sind nur Immergrüne).
+// Rückgabe: Uint8Array – 1, wo jetzt Rasen unter einer Krone ist.
+function kronenUeberRasen(R, klasse, schwelleBei, E, kaumBei = null) {
+  const W = R.breite, H = R.hoehe, N = W * H, bp = R.bildpunkt;
+  const kandidat = new Uint8Array(N);
+  for (let k = 0; k < N; k++) {
+    if (E.kaumGruenNurSonne && kaumBei && kaumBei[k]) continue;
+    if (R.imGrund[k] && R.gueltig[k] && !R.gebaeude[k] && klasse[k] !== RASEN && R.ueberBoden[k] >= E.hochAb && R.gruen[k] >= schwelleBei[k] - E.randAbstand) kandidat[k] = 1;
+  }
+  const g = gebiete(kandidat, W, H);
+  const unterBaum = new Uint8Array(N);
+  if (!g.zahl) return unterBaum;
+  const { start, punkte } = punkteJeGebiet(g);
+  for (let nr = 0; nr < g.zahl; nr++) {
+    const a = start[nr], e = start[nr + 1];
+    if (e - a < 4) continue;
+    let hochZahl = 0, randAlle = 0, randRasen = 0;
+    for (let t = a; t < e; t++) {
+      const p = punkte[t];
+      if (R.ueberBoden[p] >= E.kroneAb) hochZahl++;
+      const x = p % W;
+      const nachbarn = [x > 0 ? p - 1 : -1, x + 1 < W ? p + 1 : -1, p - W, p + W];
+      for (const q of nachbarn) {
+        if (q < 0 || q >= N || g.nummer[q] === nr || !R.imGrund[q]) continue;
+        randAlle++;
+        if (klasse[q] === RASEN) randRasen++;
+      }
+    }
+    if (hochZahl < E.krone.hochAnteil * (e - a)) continue;
+    if (!randAlle || randRasen < E.krone.randRasen * randAlle) continue;
+    // Breite: das kleinste Rechteck um die Bildpunkt-Mitten (Meter).
+    const mitten = [];
+    for (let t = a; t < e; t++) { const p = punkte[t], x = p % W; mitten.push([x + 0.5, (p - x) / W + 0.5]); }
+    const rechteck = kleinstesRechteck(mitten);
+    if ((rechteck.breite + 1) * bp < E.krone.minBreite) continue;
+    for (let t = a; t < e; t++) unterBaum[punkte[t]] = 1;
+  }
+  return unterBaum;
+}
+
+// -------------------------------------------------------------------------
+// 6. Glätten: Mehrheit in 3 × 3 Bildpunkten
+// -------------------------------------------------------------------------
+// Ein Bildpunkt übernimmt die Klasse, die mehr als die Hälfte seiner
+// Nachbarschaft (3 × 3, nur Bildpunkte im Grundstück) hat – gegen „Salz und
+// Pfeffer“ (einzelne Ausreißer). Ein 0,8 m schmaler Weg (5 Bildpunkte)
+// übersteht das.
+function glaette(klasse, imGrund, W, H) {
+  const aus = klasse.slice();
+  const zahl = new Int32Array(8);
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const k = y * W + x;
+      if (!imGrund[k]) continue;
+      zahl.fill(0);
+      let alle = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const q = k + dy * W + dx;
+          if (!imGrund[q]) continue;
+          zahl[klasse[q]]++;
+          alle++;
+        }
+      }
+      let beste = klasse[k];
+      for (let c = 1; c <= 7; c++) if (2 * zahl[c] > alle) beste = c;
+      aus[k] = beste;
+    }
+  }
+  return aus;
+}
+
+// Kanten nachziehen: Ein Bildpunkt im Randband (knapp unter der Schwelle)
+// oder einer, der wie Erde aussieht, wird befestigt, wenn er direkt neben
+// Befestigtem liegt – genau ein Bildpunkt weit. Solche Kanten-Bildpunkte
+// sind halb Pflaster, halb Rasen (zwischen rotem Klinker und Rasen sehen sie
+// aus wie kahle Erde). So liegt der Rand eines Wegs dort, wo Rasen und
+// Pflaster halb und halb sind; ohne das war ein 1 m breiter Weg an jeder
+// Seite einen halben Bildpunkt zu schmal (15 % seiner Fläche).
+// Alleinstehende Ausreißer im Rasen bleiben unklar (das Band soll ja weiche
+// Kanten nicht zu Pflaster machen); ein Erdbeet neben einer Terrasse verliert
+// höchstens einen Bildpunkt an sie. Beschattete Bildpunkte (Rasen oder Erde
+// im Schatten) werden nie nachgezogen – Schatten wird nie befestigt; sonst
+// lagen bis 8 % eines Vorschlags auf beschattetem Rasen (reihenhaus,
+// winter).
+function kantenNachziehen(klasse, kaumBei, schatten, W, H) {
+  const neu = [];
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const k = y * W + x;
+      // Schatten wird nie befestigt (Bauplan) – auch nicht als Kante.
+      if ((klasse[k] !== RANDBAND && klasse[k] !== ERDE) || kaumBei[k] || schatten[k]) continue;
+      if (klasse[k - 1] === BEFESTIGT || klasse[k + 1] === BEFESTIGT || klasse[k - W] === BEFESTIGT || klasse[k + W] === BEFESTIGT) neu.push(k);
+    }
+  }
+  for (const k of neu) klasse[k] = BEFESTIGT;
+  return neu.length;
+}
+
+// Den Pool um einen Bildpunkt in seinen bläulichen Rand nachziehen (wie
+// kantenNachziehen): Der Rand liegt dann dort, wo Wasser und Nachbar halb
+// und halb sind. Darum nur, wo der Bildpunkt mindestens halbwegs so viel
+// „mehr Blau als Rot“ hat wie zwischen seinem bläulichsten Pool-Nachbarn und
+// seinem am wenigsten bläulichen Nachbarn außen – sonst ist er mehr Rasen
+// oder Pflaster als Wasser. (Der Vergleich mit den Nachbarn gilt auch im
+// Schatten, wo Wasser weniger und Pflaster mehr blau ist.)
+function poolKantenNachziehen(klasse, R, W, H) {
+  const neu = [];
+  const blau = (k) => R.b[k] - R.r[k];
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const k = y * W + x;
+      if (klasse[k] !== BLAU) continue;
+      let pool = -Infinity, aussen = Infinity;
+      for (const q of [k - 1, k + 1, k - W, k + W]) {
+        if (klasse[q] === POOL) { if (blau(q) > pool) pool = blau(q); }
+        else if (klasse[q] !== BLAU && blau(q) < aussen) aussen = blau(q);
+      }
+      if (pool === -Infinity) continue;
+      if (aussen === Infinity || blau(k) >= (pool + aussen) / 2) neu.push(k);
+    }
+  }
+  for (const k of neu) klasse[k] = POOL;
+  return neu.length;
+}
+
+// -------------------------------------------------------------------------
+// 7. Löcher füllen
+// -------------------------------------------------------------------------
+// In einer Maske die Löcher füllen, die „fuellen(stat)“ annimmt. Ein Loch
+// ist ein zusammenhängendes Gebiet außerhalb der Maske (4 Nachbarn), das den
+// Rand des Rasters nicht berührt – also ganz von der Maske umschlossen
+// (genau die Löcher, die flaechenFormen findet). stat: { flaeche (m²),
+// zahl, anteil(fn) → Anteil der Bildpunkte, für die fn(k) wahr ist,
+// median(fn) → Median von fn(k) }.
+// Rückgabe: die Zahl der gefüllten Löcher (die Maske wird verändert).
+function fuelleLoecher(maske, W, H, bp, fuellen) {
+  const N = W * H;
+  const nicht = new Uint8Array(N);
+  for (let k = 0; k < N; k++) nicht[k] = maske[k] ? 0 : 1;
+  const g = gebiete(nicht, W, H);
+  if (!g.zahl) return 0;
+  const { start, punkte } = punkteJeGebiet(g);
+  let gefuellt = 0;
+  for (let nr = 0; nr < g.zahl; nr++) {
+    if (g.amRand[nr]) continue;
+    const a = start[nr], e = start[nr + 1];
+    const stat = {
+      zahl: e - a,
+      flaeche: (e - a) * bp * bp,
+      anteil(fn) {
+        let n = 0;
+        for (let t = a; t < e; t++) if (fn(punkte[t])) n++;
+        return n / (e - a);
+      },
+      // Median eines Werts über die Bildpunkte (unbekannte zählen nicht)
+      median(fn) {
+        const w = [];
+        for (let t = a; t < e; t++) { const v = fn(punkte[t]); if (Number.isFinite(v)) w.push(v); }
+        return median(w);
+      },
+    };
+    if (!fuellen(stat)) continue;
+    for (let t = a; t < e; t++) maske[punkte[t]] = 1;
+    gefuellt++;
+  }
+  return gefuellt;
+}
+
+// -------------------------------------------------------------------------
+// 8. Befestigtes zerlegen
+// -------------------------------------------------------------------------
+// Eine Terrasse mit angesetztem Weg aus demselben Pflaster ist zunächst EINE
+// Fläche. Darum wird sie „geöffnet“: Kern ist alles, was mehr als
+// wegMaxBreite / 2 vom Rand entfernt ist; der Kern, um denselben Betrag
+// wieder erweitert, sind die Plätze. Was dabei wegfällt, sind Wege – je
+// zusammenhängendes Stück einer, wenn es lang und schmal genug ist (siehe
+// STANDARD). Andere Stücke (eine abgerundete Ecke, ein kurzer Ansatz) fallen
+// an den Platz zurück, an den sie grenzen.
+// Rückgabe: { stueck: Int32Array (−1 = keins, sonst die Nummer),
+//             arten: ["weg" | "platz"], kaesten: [[x0, y0, x1, y1]],
+//             abstand: quadrierte Abstände zum nächsten Nicht-Befestigten }
+function zerlegeBefestigt(maske, W, H, bp, E) {
+  const N = W * H;
+  const nicht = new Uint8Array(N);
+  for (let k = 0; k < N; k++) nicht[k] = maske[k] ? 0 : 1;
+  const r = E.wegMaxBreite / 2 / bp;
+  // Abstand zur nächsten Mitte außerhalb ≈ Abstand zum Rand + ½ Bildpunkt.
+  const d2 = abstandsQuadrate(nicht, W, H);
+  const kern = new Uint8Array(N);
+  const grenzeKern = (r + 0.5) * (r + 0.5);
+  let kernZahl = 0;
+  for (let k = 0; k < N; k++) if (maske[k] && d2[k] > grenzeKern) { kern[k] = 1; kernZahl++; }
+  const offenM = new Uint8Array(N);
+  if (kernZahl) {
+    const dk2 = abstandsQuadrate(kern, W, H);
+    const grenzeAuf = (r + 0.5) * (r + 0.5);
+    for (let k = 0; k < N; k++) if (maske[k] && dk2[k] <= grenzeAuf) offenM[k] = 1;
+  }
+  const restM = new Uint8Array(N);
+  for (let k = 0; k < N; k++) if (maske[k] && !offenM[k]) restM[k] = 1;
+
+  const stueck = new Int32Array(N).fill(-1);
+  const arten = [], kaesten = [];
+  const plaetze = gebiete(offenM, W, H);
+  for (let nr = 0; nr < plaetze.zahl; nr++) {
+    arten.push("platz");
+    kaesten.push([plaetze.kasten[4 * nr], plaetze.kasten[4 * nr + 1], plaetze.kasten[4 * nr + 2], plaetze.kasten[4 * nr + 3]]);
+  }
+  for (let k = 0; k < N; k++) if (plaetze.nummer[k] >= 0) stueck[k] = plaetze.nummer[k];
+
+  const reste = gebiete(restM, W, H);
+  const { start, punkte } = punkteJeGebiet(reste);
+  const minZahl = E.befestigtMin / (bp * bp);
+  for (let nr = 0; nr < reste.zahl; nr++) {
+    const a = start[nr], e = start[nr + 1];
+    // An welchen Platz grenzt das Stück am meisten?
+    const grenzt = new Map();
+    for (let t = a; t < e; t++) {
+      const p = punkte[t], x = p % W;
+      for (const q of [x > 0 ? p - 1 : -1, x + 1 < W ? p + 1 : -1, p - W, p + W]) {
+        if (q < 0 || q >= N) continue;
+        const s = plaetze.nummer[q];
+        if (s >= 0) grenzt.set(s, (grenzt.get(s) || 0) + 1);
+      }
+    }
+    let platz = -1, meist = 0;
+    for (const [s, n] of grenzt) if (n > meist) { meist = n; platz = s; }
+    let istWeg = false;
+    if (e - a >= minZahl) {
+      const kasten = [reste.kasten[4 * nr], reste.kasten[4 * nr + 1], reste.kasten[4 * nr + 2], reste.kasten[4 * nr + 3]];
+      const form = groessteForm((k) => reste.nummer[k] === nr, kasten, W, H);
+      if (form) {
+        const m = streifenMasse(vereinfache(form.aussen, { toleranz: 1 }));
+        const breite = m.breite * bp, laenge = m.laenge * bp;
+        istWeg = breite >= E.wegMinBreite && breite <= E.wegMaxBreite && laenge >= E.wegMinVerhaeltnis * breite;
+      }
+    }
+    if (istWeg) {
+      const id = arten.length;
+      arten.push("weg");
+      kaesten.push([reste.kasten[4 * nr], reste.kasten[4 * nr + 1], reste.kasten[4 * nr + 2], reste.kasten[4 * nr + 3]]);
+      for (let t = a; t < e; t++) stueck[punkte[t]] = id;
+    } else if (platz >= 0) {
+      // zurück an den Platz (sein Kasten wächst mit)
+      const kb = kaesten[platz];
+      kb[0] = Math.min(kb[0], reste.kasten[4 * nr]);
+      kb[1] = Math.min(kb[1], reste.kasten[4 * nr + 1]);
+      kb[2] = Math.max(kb[2], reste.kasten[4 * nr + 2]);
+      kb[3] = Math.max(kb[3], reste.kasten[4 * nr + 3]);
+      for (let t = a; t < e; t++) stueck[punkte[t]] = platz;
+    } else if (e - a >= minZahl) {
+      // ein eigener kleiner Platz (etwa eine Platte von 1,5 m × 1,5 m)
+      const id = arten.length;
+      arten.push("platz");
+      kaesten.push([reste.kasten[4 * nr], reste.kasten[4 * nr + 1], reste.kasten[4 * nr + 2], reste.kasten[4 * nr + 3]]);
+      for (let t = a; t < e; t++) stueck[punkte[t]] = id;
+    }
+  }
+  return { stueck, arten, kaesten, abstand: d2 };
+}
+
+// -------------------------------------------------------------------------
+// 9. Formen und Umrisse
+// -------------------------------------------------------------------------
+// Die Formen der Bildpunkte, für die wahr(k) gilt, in einem Kasten
+// [x0, x1] × [y0, y1] (einschließlich) – mit einem Bildpunkt Rand, damit
+// die Umrisse vollständig sind. Die Ringe kommen in Rasterkoordinaten des
+// ganzen Rasters zurück. Rückgabe: [{ aussen, loecher, bildpunkte, punkte }]
+// (punkte: die Plätze k der Bildpunkte im ganzen Raster).
+export function formenImKasten(wahr, [x0, y0, x1, y1], W, H, { minBildpunkte = 1 } = {}) {
+  const ax = Math.max(0, x0 - 1), ay = Math.max(0, y0 - 1);
+  const bx = Math.min(W - 1, x1 + 1), by = Math.min(H - 1, y1 + 1);
+  const w = bx - ax + 1, h = by - ay + 1;
+  const sub = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const o = (ay + y) * W + ax;
+    for (let x = 0; x < w; x++) if (wahr(o + x)) sub[y * w + x] = 1;
+  }
+  const { formen, nummern } = flaechenFormen(sub, w, h, { minBildpunkte });
+  const punkte = formen.map(() => []);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const n = nummern[y * w + x]; if (n >= 0) punkte[n].push((ay + y) * W + ax + x); }
+  const schiebe = (ring) => ring.map(([px, py]) => [px + ax, py + ay]);
+  return formen.map((f, i) => ({ aussen: schiebe(f.aussen), loecher: f.loecher.map(schiebe), bildpunkte: f.bildpunkte, punkte: punkte[i] }));
+}
+// Die größte Form im Kasten (oder null).
+function groessteForm(wahr, kasten, W, H) {
+  const formen = formenImKasten(wahr, kasten, W, H);
+  return formen.length ? formen.reduce((a, b) => (b.bildpunkte > a.bildpunkte ? b : a)) : null;
+}
+
+// zuschnittFuer(raster, grundstueck, gebaeude) → Zuschnitt oder null
+// Das Grundstück (Ringe in UTM oder Objekte mit „ring25832“) ohne die
+// Gebäude – als Fläche für polygon-clipping, in örtlichen Metern um die
+// Nordwest-Ecke des Rasters (Genauigkeit bei UTM-Zahlen). Ohne Grundstück:
+// null (dann wird nur im Raster zugeschnitten – auf einen halben Bildpunkt
+// genau). gebaeude darf leer sein.
+export function zuschnittFuer(raster, grundstueck, gebaeude = []) {
+  const ringe = ringeAus(grundstueck);
+  if (!ringe.length) return null;
+  const bezug = [raster.west, raster.nord];
+  const lokal = (r) => geschlossen(offen(r).map(([o, n]) => [o - bezug[0], n - bezug[1]]));
+  let flaeche = polygonClipping.union(...ringe.map((r) => [lokal(r)]));
+  const geb = ringeAus(gebaeude);
+  if (geb.length && flaeche.length) flaeche = polygonClipping.difference(flaeche, ...geb.map((r) => [lokal(r)]));
+  return { bezug, flaeche };
+}
+
+// Einen Ring (UTM) auf den Zuschnitt bringen: die Außenringe der
+// Schnittfläche (Löcher, die beim Schneiden entstehen könnten, fallen weg –
+// sie sind höchstens Bruchteile eines Bildpunkts, weil die Umrisse vorher
+// nichts Verbotenes einschließen).
+function schneide(ringUtm, zuschnitt) {
+  if (!zuschnitt) return [ringUtm];
+  const [o0, n0] = zuschnitt.bezug;
+  const lokal = geschlossen(offen(ringUtm).map(([o, n]) => [o - o0, n - n0]));
+  if (lokal.length < 4) return [];
+  const teile = polygonClipping.intersection([lokal], zuschnitt.flaeche);
+  return teile.map((poly) => geschlossen(offen(poly[0]).map(([x, y]) => [x + o0, y + n0])));
+}
+
+// kappeEcken(ring, max) → Ring mit höchstens max Ecken
+// Nur ein Notbehelf nach dem Zuschneiden (das kann ein, zwei Ecken
+// hinzufügen): Schneidet der Reihe nach die konvexe Ecke mit dem kleinsten
+// Dreieck ab – der Ring wird dabei nur kleiner, bleibt also im Grundstück
+// und aus den Gebäuden heraus –, solange er einfach bleibt.
+export function kappeEcken(ring, max) {
+  let p = offen(ring);
+  if (p.length <= max) return geschlossen(p);
+  const sinn = Math.sign(flaecheMitVorzeichen(p)) || 1;
+  while (p.length > max) {
+    const n = p.length;
+    const kandidaten = [];
+    for (let i = 0; i < n; i++) {
+      const a = p[(i + n - 1) % n], b = p[i], c = p[(i + 1) % n];
+      const kreuz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      if (kreuz * sinn < 0) continue;
+      kandidaten.push([Math.abs(kreuz) / 2, i]);
+    }
+    kandidaten.sort((u, v) => u[0] - v[0]);
+    let weg = -1;
+    for (const [, i] of kandidaten) {
+      const q = p.filter((_, j) => j !== i);
+      if (q.length >= 3 && istEinfach(q)) { weg = i; break; }
+    }
+    if (weg < 0) break;
+    p = p.filter((_, j) => j !== weg);
+  }
+  return geschlossen(p);
+}
+
+// umrisseFuer(form, raster, { frei, zuschnitt, E, minFlaeche, verboten }) →
+//   { ringe: [Ring UTM], geteilt, notbehelf }
+// Eine Form (Rasterkoordinaten, mit Löchern) → Ringe für den Plan:
+// höchstens E.maxEcken Ecken, ohne Loch, ohne durch Verbotenes zu kürzen
+// (frei, siehe umriss.js), in UTM, auf den Zuschnitt gebracht.
+// verboten: die Maske hinter „frei“ (verbotenMaske). Ist sie da und hat die
+// Form Löcher, sind beim Vereinfachen auch die Löcher selbst verboten (bis
+// auf ihren Randbildpunkt, siehe freiOhneLoecher).
+// teilMin (NEU nach der Prüfung): Wird die Form geteilt (Löcher, mehr als
+// 24 Ecken), kann am Rand ein Splitter entstehen (im Test-Garten des
+// Luftbild-Nachbaus ein Rasen-Teil von 1,5 m² – kleiner als rasenMin, kam
+// trotzdem in Runde 1). Ein Teil unter teilMin wird darum mit einem
+// Nachbarteil derselben Form vereint (siehe kleineTeileAnschliessen) – oder
+// fällt weg, wenn das nicht geht. Allein vorgeschlagen wird es nie.
+export function umrisseFuer(form, raster, { frei = null, zuschnitt = null, E = STANDARD, minFlaeche = 0, verboten = null, teilMin = 0 } = {}) {
+  const erg = hoechstensEcken(form, { frei: verboten && form.loecher.length ? freiOhneLoecher(form, verboten, raster) : frei, maxEcken: E.maxEcken, maxAenderung: E.maxAenderung });
+  let ringe = [];
+  for (const r of erg.ringe) {
+    const utm = r.map((q) => raster.zuUtm(q));
+    for (const teil of schneide(utm, zuschnitt)) {
+      const gekappt = kappeEcken(teil, E.maxEcken);
+      if (offen(gekappt).length >= 3 && ringFlaeche(gekappt) > Math.max(minFlaeche, 1e-6)) ringe.push(alsGegenUhrzeiger(gekappt));
+    }
+  }
+  if (ringe.length > 1 && teilMin > 0) ringe = kleineTeileAnschliessen(ringe, teilMin, E.maxEcken);
+  return { ringe, geteilt: ringe.length > 1, notbehelf: erg.notbehelf };
+}
+
+// kleineTeileAnschliessen(ringe, teilMin, maxEcken) → [Ring]
+// Die Teile einer Form (UTM, gegen den Uhrzeiger): Jedes Teil unter teilMin
+// (m²) – das kleinste zuerst – wird mit dem größten Nachbarteil vereint, mit
+// dem es eine Kante teilt, wenn das Ergebnis EIN einfacher Ring ohne Loch
+// ist (Ecken, die dabei auf einer Geraden liegen, fallen weg; hat er dann
+// mehr als maxEcken Ecken, werden die kleinsten abgeschnitten wie in
+// kappeEcken). Sonst fällt das Teil weg. (Die Teile stoßen an ihren
+// Schnittlinien genau aneinander – darum geht das Vereinen ohne Lücke.)
+export function kleineTeileAnschliessen(ringe, teilMin, maxEcken) {
+  if (ringe.length < 2) return ringe;
+  const [o0, n0] = ringe[0][0];
+  const lokal = (r) => geschlossen(offen(r).map(([o, n]) => [o - o0, n - n0]));
+  const zurueck = (r) => geschlossen(ohneGerade(offen(r)).map(([x, y]) => [x + o0, y + n0]));
+  let liste = ringe.map((ring) => ({ ring, flaeche: ringFlaeche(ring) }));
+  for (;;) {
+    const klein = liste.filter((t) => t.flaeche < teilMin).sort((a, b) => a.flaeche - b.flaeche)[0];
+    if (!klein) break;
+    let vereint = null;
+    for (const nachbar of liste.filter((t) => t !== klein).sort((a, b) => b.flaeche - a.flaeche)) {
+      let u;
+      try {
+        u = polygonClipping.union([lokal(klein.ring)], [lokal(nachbar.ring)]);
+      } catch {
+        continue;
+      }
+      if (u.length !== 1 || u[0].length !== 1) continue; // nicht benachbart – oder es entstünde ein Loch
+      let ring = alsGegenUhrzeiger(zurueck(u[0][0]));
+      // Zu viele Ecken? Dann die kleinsten Ecken abschneiden (kappeEcken – das
+      // Teil wird dabei nur kleiner, bleibt also im Grundstück und
+      // überlappt kein anderes).
+      if (offen(ring).length > maxEcken) ring = alsGegenUhrzeiger(kappeEcken(ring, maxEcken));
+      if (offen(ring).length < 3 || offen(ring).length > maxEcken || !istEinfach(ring)) continue;
+      vereint = { nachbar, ring };
+      break;
+    }
+    liste = liste.filter((t) => t !== klein);
+    if (vereint) liste = liste.map((t) => (t === vereint.nachbar ? { ring: vereint.ring, flaeche: ringFlaeche(vereint.ring) } : t));
+  }
+  return liste.map((t) => t.ring);
+}
+
+// Ecken, die (fast) genau auf der Geraden ihrer Nachbarn liegen, fallen weg –
+// sie entstehen, wenn zwei Teile an einer Schnittlinie vereint werden.
+function ohneGerade(p) {
+  let q = p.slice();
+  let weiter = true;
+  while (weiter && q.length > 3) {
+    weiter = false;
+    for (let i = 0; i < q.length && q.length > 3; i++) {
+      const a = q[(i + q.length - 1) % q.length], b = q[i], c = q[(i + 1) % q.length];
+      const kreuz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      const laenge = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      const vor = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]);
+      if (Math.abs(kreuz) <= 1e-7 * Math.max(1, laenge) && vor >= 0) {
+        q.splice(i, 1);
+        weiter = true;
+        i--;
+      }
+    }
+  }
+  return q;
+}
+// freiOhneLoecher(form, verboten, raster) → frei
+// Ein Loch, das nicht gefüllt wird (ein Teich, ein Pool, ein Beet im Rasen),
+// trennt umriss.js auf: Ein Schnitt durch das Loch macht aus ihm in jedem
+// Teil eine Bucht. Beim Vereinfachen darf die Abkürzung dann nicht quer über
+// die Bucht laufen – sonst lägen Teile des Teichs unter dem Rasen (gemessen:
+// je Teil 21 % des Teichs im Fall „teich“, im Rahmen der erlaubten 3 %
+// Formänderung des großen Rasens). Darum sind die Löcher hier verboten wie
+// Gebäude – bis auf ihre Randbildpunkte (dort darf der Umriss entlang
+// laufen; durch sie gehen die Kanten schräg).
+function freiOhneLoecher(form, verboten, R) {
+  const W = R.breite, H = R.hoehe;
+  const loch = new Uint8Array(W * H);
+  fuelleRinge(loch, W, H, form.loecher);
+  const v = verboten.slice();
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const k = y * W + x;
+      if (!loch[k] || v[k]) continue;
+      if (loch[k - 1] && loch[k + 1] && loch[k - W] && loch[k + W] && loch[k - W - 1] && loch[k - W + 1] && loch[k + W - 1] && loch[k + W + 1]) v[k] = 1;
+    }
+  }
+  return freiAusMaske(v, W, H);
+}
+
+// UTM-Ringe gegen den Uhrzeiger (wie GeoJSON).
+function alsGegenUhrzeiger(ring) {
+  const p = offen(ring);
+  if (flaecheMitVorzeichen(p) < 0) p.reverse();
+  return geschlossen(p);
+}
+
+// Die Maske des Verbotenen für „frei“: Gebäude und alles außerhalb des
+// Grundstücks (eine Abkürzung soll weder durch ein Gebäude noch hinaus
+// führen) – aber nur, was GANZ dort liegt: ohne die Bildpunkte am Rand (die
+// Grenze und die Hauswand gehen schräg durch sie hindurch). Sonst müsste
+// ein Umriss entlang einer schrägen Grenze jede Treppenstufe des Rasters
+// nachfahren und hätte zu viele Ecken (ein schmaler Weg an der Grenze zerfiel
+// so in Stücke). Den Rest schneidet der genaue Zuschnitt ab (zuschnittFuer).
+export function verbotenMaske(raster, { gebaeude = true } = {}) {
+  const W = raster.breite, H = raster.hoehe, N = W * H;
+  const draussen = (k) => !raster.imGrund[k] || (gebaeude && raster.gebaeude[k]);
+  const v = new Uint8Array(N);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (!draussen(k)) continue;
+      let ganz = true;
+      for (let dy = -1; dy <= 1 && ganz; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          if (!draussen(yy * W + xx)) { ganz = false; break; }
+        }
+      }
+      if (ganz) v[k] = 1;
+    }
+  }
+  return v;
+}
+
+// -------------------------------------------------------------------------
+// 10. Sicherheit (zum Ordnen – keine Trefferquote)
+// -------------------------------------------------------------------------
+// Rasen:     0,45 + 0,4 · (Median-Grün − Schwelle) / 0,15 (höchstens 1)
+//            + 0,15, wenn die Schwelle seiner Zone aus zwei klaren Gruppen
+//            kam (nicht fest) − 0,15 bei mehr als 30 % Schatten
+// Befestigt: 0,4 + 0,3 · (Schwelle − Median-Grün) / 0,15 (höchstens 1)
+//            + 0,15, wenn zu 90 % niedriger als 0,2 m − 0,15 bei Kies;
+//            höchstens 0,85
+// Pool:      0,5 + 0,3, wenn er sein kleinstes Rechteck zu 85 % füllt,
+//            + 0,15 bei einem NDVI bis −0,3
+// (Die Grenze 0,55 für Winterbild, ohne Infrarot und gemischte Flüge setzt
+// flaechenvorschlaege.js – sie ist eine Regel der Prüfung, kein Bildbefund.)
+const rund2 = (x) => Math.round(x * 100) / 100;
+function sicherheitRasen(medGruen, T, klar, schattenAnteil, E) {
+  const S = E.sicherheit;
+  let s = 0.45 + 0.4 * begrenze((medGruen - T) / S.bezug, 0, 1);
+  if (klar) s += 0.15;
+  if (schattenAnteil > S.schattenAnteil) s -= 0.15;
+  return rund2(begrenze(s, 0, 1));
+}
+function sicherheitBefestigt(medGruen, T, flachAnteil, kies, E) {
+  let s = 0.4 + 0.3 * begrenze((T - medGruen) / E.sicherheit.bezug, 0, 1);
+  if (flachAnteil >= 0.9) s += 0.15;
+  if (kies) s -= 0.15;
+  return rund2(begrenze(s, 0, 0.85));
+}
+function sicherheitPool(fuellt, medGruen, mitIR) {
+  let s = 0.5;
+  if (fuellt >= 0.85) s += 0.3;
+  if (mitIR && medGruen <= -0.3) s += 0.15;
+  return rund2(begrenze(s, 0, 1));
+}
+
+// -------------------------------------------------------------------------
+// 11. erkenneFlaechen
+// -------------------------------------------------------------------------
+// erkenneFlaechen(raster, { jahreszeit, einstellungen, grundstueck, gebaeude })
+//   raster       aus analysebild.analyseRaster
+//   jahreszeit   "sommer" (Flugdatum Mai bis September), "winter" (sonst)
+//                oder "unbekannt" (kein Flugdatum – zählt wie Winter)
+//   einstellungen  einzelne Werte statt STANDARD (für Tests und C11)
+//   flug         wie ladeAnalysebild es liefert (für die Schwellen je
+//                Luftbild-Kachel, siehe zonenFuer)
+//   mitMasken    für Tests: dazu die Masken (Rasen, Befestigt, Pool), aus
+//                denen die Umrisse entstanden
+//   grundstueck, gebaeude  dieselben Ringe wie für analyseRaster (UTM oder
+//                Objekte mit „ring25832“): für den genauen Zuschnitt. Ohne
+//                sie wird nur im Raster zugeschnitten (auf einen halben
+//                Bildpunkt genau).
+// →
+//   { rasen: [Fund], befestigt: [Fund], pools: [Fund],
+//     schwelle: { wert, trennschaerfe, gruenAnteil, quelle, fest, otsu,
+//                 gruppen: { unten, oben, anteilOben } },
+//     hinweise: [...], zeitMs }
+//   (otsu: die Schwelle nach Otsu, auch wenn die feste gilt; gruppen: das
+//   Mittel der beiden Gruppen und der Anteil der oberen – siehe
+//   STANDARD.zweiGruppen.)
+//   Fund = { typ, ring (UTM, geschlossen, gegen den Uhrzeiger), flaeche (m²),
+//            innen: [ost, nord] (ein Punkt im Innern), sicherheit (0 … 1),
+//            merkmale: [...] }
+//   typ: "rasen", "terrasse", "weg", "stellplatz" oder "pool"
+//   merkmale: "schatten", "unter-baum", "kies", "am-haus", "an-grenze",
+//             "geteilt"
+//   hinweise: "keine-hoehen" (dann nichts), "ohne-infrarot", "kaum-gruen"
+//             (dann keine Wege und Plätze), "schwelle-fest", "zu-gross"
+// -------------------------------------------------------------------------
+export function erkenneFlaechen(raster, { jahreszeit = "unbekannt", flug = null, einstellungen = {}, grundstueck = null, gebaeude = null, mitMasken = false } = {}) {
+  const t0 = performance.now();
+  const E = mitStandard(STANDARD, einstellungen);
+  const R = raster;
+  const N = R.breite * R.hoehe, bp = R.bildpunkt;
+  const quelle = R.gruenQuelle === "ndvi" ? "ndvi" : "exg";
+  const SW = E.schwelle[quelle];
+  const hinweise = [];
+  if (!R.mitInfrarot) hinweise.push("ohne-infrarot");
+  const leer = (schwelle) => ({ rasen: [], befestigt: [], pools: [], schwelle, hinweise, zeitMs: performance.now() - t0 });
+  if (N > MAX_BILDPUNKTE) {
+    hinweise.push("zu-gross");
+    return leer({ wert: NaN, trennschaerfe: 0, gruenAnteil: 0, quelle, fest: false });
+  }
+  if (!R.mitHoehen) {
+    hinweise.push("keine-hoehen");
+    return leer({ wert: NaN, trennschaerfe: 0, gruenAnteil: 0, quelle, fest: false });
+  }
+  // --- 3. Schwelle je Zone: Otsu über den Boden in der Sonne, ohne Wasser
+  const { zone, liste: zonen } = zonenFuer(R, flug, jahreszeit);
+  const probe = new Uint8Array(N);
+  for (let k = 0; k < N; k++) {
+    if (!R.gueltig[k] || R.gebaeude[k] || !(R.ueberBoden[k] < E.hochAb) || R.schatten[k]) continue;
+    if (R.b[k] >= R.r[k] + E.pool.blauUeberRot) continue; // Pool-artig
+    if (R.hell[k] < E.teich.hellMax && R.g[k] >= R.b[k] && (R.mitInfrarot ? R.gruen[k] <= E.teich.ndviMax : R.g[k] >= R.r[k] + E.teich.gruenUeberRot && R.gruen[k] < SW.min)) continue; // Teich-artig
+    probe[k] = 1 + zone[k];
+  }
+  const dunkel = dunkelFuer(R, E);
+  const jeZone = zonen.map((z, nr) => {
+    const sommer = z.jahreszeit === "sommer";
+    const otsu = schwelleNachOtsu(R.gruen, zonen.length > 1 ? probe.map((v) => (v === nr + 1 ? 1 : 0)) : probe);
+    // Zwei Gruppen: klar getrennt (Trennschärfe) – oder darunter, aber wie
+    // „grün und nicht grün“ (siehe STANDARD.zweiGruppen). Sonst die feste
+    // Schwelle (Bauplan: im Winter gleich „kaum Grün“ – aber auch ein
+    // Wintergarten ganz aus Rasen hat nur eine Gruppe; ob es kaum Grün gibt,
+    // sagt der Grün-Anteil). Im April und Oktober die des Sommers (siehe
+    // STANDARD.schwelle).
+    const zwei = Number.isFinite(otsu.schwelle) && (otsu.trennschaerfe >= E.trennschaerfeMin || wieGruenUndNichtGruen(otsu, SW, E));
+    const uebergang = [4, 10].includes(monatVon(z.datum));
+    const fest = !zwei;
+    const T = zwei ? begrenze(otsu.schwelle, SW.min, SW.max) : sommer || uebergang ? SW.fest : SW.festWinter;
+    let gruenZahl = 0, n = 0, imGrund = 0;
+    const gruenAb = Math.max(T, SW.gruenMin);
+    for (let k = 0; k < N; k++) {
+      if (zone[k] === nr && R.imGrund[k]) imGrund++;
+      if (probe[k] !== nr + 1) continue;
+      n++;
+      // Grün zählt nur, wenn es nach Abzug des Dunkelwerts bleibt
+      // (STANDARD.rasenInfrarot): Sonst machten dunstige Schatten, die
+      // heller als die Schatten-Grenze sind, aus einem Winterbild ohne Rasen
+      // eines „mit Grün“.
+      if (R.gruen[k] >= gruenAb && gruenNachAbzug(R, k, dunkel, E)) gruenZahl++;
+    }
+    const gruenAnteil = n ? gruenZahl / n : 0;
+    const kaumGruen = !sommer && gruenAnteil < E.gruenAnteilMin;
+    return { kachel: z.kachel, jahreszeit: z.jahreszeit, wert: T, trennschaerfe: otsu.trennschaerfe, gruenAnteil, fest, kaumGruen, imGrund, otsu: otsu.schwelle, gruppen: otsu.gruppen };
+  });
+  // Die Zone unter der Mitte des Grundstücks ist „die“ Schwelle (wie das
+  // Flugdatum der Luftbild-Zeile).
+  const kasten = kastenDesGrundstuecks(R);
+  if (!kasten) return leer({ wert: NaN, trennschaerfe: 0, gruenAnteil: 0, quelle, fest: false });
+  const haupt = jeZone[zone[Math.floor((kasten[1] + kasten[3]) / 2) * R.breite + Math.floor((kasten[0] + kasten[2]) / 2)]];
+  // Die Hinweise kommen nur aus Zonen, in denen ein Teil des Grundstücks
+  // liegt: Der Rand dient nur der Schwelle. (Vorher machte eine Straße im
+  // Winterflug am Rand den ganzen Garten „kaum grün“ – ohne Wege und Plätze,
+  // obwohl das Grundstück ganz im Sommerbild lag.)
+  const imGrundstueck = jeZone.filter((z) => z.imGrund > 0);
+  if (imGrundstueck.some((z) => z.fest)) hinweise.push("schwelle-fest");
+  if (imGrundstueck.some((z) => z.kaumGruen)) hinweise.push("kaum-gruen");
+  const schwelle = { wert: haupt.wert, trennschaerfe: haupt.trennschaerfe, gruenAnteil: haupt.gruenAnteil, quelle, fest: haupt.fest, otsu: haupt.otsu, gruppen: haupt.gruppen };
+  if (jeZone.length > 1) schwelle.zonen = jeZone.map(({ kachel, jahreszeit: jz, wert, trennschaerfe, gruenAnteil, fest, kaumGruen: kaum, imGrund, otsu, gruppen }) => ({ kachel, jahreszeit: jz, wert, trennschaerfe, gruenAnteil, fest, kaumGruen: kaum, imGrundstueck: imGrund > 0, otsu, gruppen }));
+
+  // Ab hier nur noch im Grundstück und RAND_AUSSCHNITT_M darum (genug für
+  // den Saum und die Rampe des Höhenmodells).
+  const randBp = Math.ceil(RAND_AUSSCHNITT_M / bp);
+  return weiterImAusschnitt(ausschnitt(R, kasten[0] - randBp, kasten[1] - randBp, kasten[2] + randBp, kasten[3] + randBp), {
+    E, jeZone, zone, R, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken,
+  });
+}
+
+// Wie weit um das Grundstück herum noch gerechnet wird (m): Saum und Rampe
+// schauen 1 m weit, dazu Spiel.
+const RAND_AUSSCHNITT_M = 2;
+
+// Schritte 4 bis 11 im Ausschnitt Q (siehe erkenneFlaechen).
+function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken }) {
+  const R = Q;
+  const W = R.breite, H = R.hoehe, N = W * H, bp = R.bildpunkt, m2 = bp * bp;
+  const [vx, vy] = R.versatz;
+  const schwelleBei = new Float32Array(N), kaumBei = new Uint8Array(N), zone = new Uint8Array(N);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x, z = zoneGanz[(vy + y) * Rganz.breite + vx + x];
+      zone[k] = z;
+      schwelleBei[k] = jeZone[z].wert;
+      kaumBei[k] = jeZone[z].kaumGruen ? 1 : 0;
+    }
+  }
+
+  // --- 4.–6. Klassen, Kronen, Glätten ----------------------------------
+  const { klasse: roh, farbe } = klassen(R, schwelleBei, E, kaumBei);
+  const unterBaum = kronenUeberRasen(R, roh, schwelleBei, E, kaumBei);
+  for (let k = 0; k < N; k++) if (unterBaum[k]) roh[k] = RASEN;
+  const klasse = glaette(roh, R.imGrund, W, H);
+  kantenNachziehen(klasse, kaumBei, R.schatten, W, H);
+  poolKantenNachziehen(klasse, R, W, H);
+
+  const verboten = verbotenMaske(R);
+  const frei = freiAusMaske(verboten, W, H);
+  const zuschnitt = zuschnittFuer(R, grundstueck, gebaeude);
+
+  // --- 7. Rasen: Löcher füllen ------------------------------------------
+  const rasenM = new Uint8Array(N);
+  for (let k = 0; k < N; k++) if (klasse[k] === RASEN) rasenM[k] = 1;
+  fuelleLoecher(rasenM, W, H, bp, (s) => {
+    if (s.anteil((k) => R.gebaeude[k]) > 0) return false; // nie über ein Gebäude
+    // Sieht das Loch zu einem guten Teil wie kahle Erde aus, ist es ein Beet
+    // (bepflanzt, mit Lücken) – das wird nie gefüllt (keine Beete
+    // vorschlagen). Rauschen, ein Gully oder ein Kübel haben keine Erde.
+    if (s.anteil((k) => farbe[k] === ERDE) >= E.beetErdeAnteil) return false;
+    if (s.flaeche <= E.lochFuellenRasen) return true;
+    // nur wegen der Höhe unklar, im Luftbild aber Rasen (Zelt, Trampolin) –
+    // und so hoch wie ein Zelt, nicht wie ein Staudenbeet (siehe STANDARD)
+    return s.flaeche <= E.hoehenLochMax && s.anteil((k) => farbe[k] === RASEN) >= E.farbAnteilMin && s.median((k) => R.ueberBoden[k]) >= E.hoehenLochHoehe;
+  });
+  // --- 7. Befestigt: Löcher füllen --------------------------------------
+  const befM = new Uint8Array(N);
+  for (let k = 0; k < N; k++) if (klasse[k] === BEFESTIGT) befM[k] = 1;
+  fuelleLoecher(befM, W, H, bp, (s) => {
+    if (s.anteil((k) => R.gebaeude[k]) > 0) return false;
+    if (s.flaeche <= E.lochFuellenBefestigt) return true;
+    // ein Pool in der Terrasse: Er liegt im Plan oben (Rang 3 > 2) – die
+    // Terrasse geht darunter durch (Entscheidung aus der Bauplan-Prüfung)
+    if (s.anteil((k) => klasse[k] === POOL) >= 0.5) return true;
+    // nur wegen der Höhe unklar, im Luftbild aber Pflaster (Auto, Zelt)
+    return s.flaeche <= E.hoehenLochMax && s.anteil((k) => farbe[k] === BEFESTIGT) >= E.farbAnteilMin && s.median((k) => R.ueberBoden[k]) >= E.hoehenLochHoehe;
+  });
+  // --- Pools: kleine Löcher füllen --------------------------------------
+  const poolM = new Uint8Array(N);
+  for (let k = 0; k < N; k++) if (klasse[k] === POOL) poolM[k] = 1;
+  fuelleLoecher(poolM, W, H, bp, (s) => s.flaeche <= E.lochFuellenPool && s.anteil((k) => R.gebaeude[k]) === 0);
+
+  const funde = { rasen: [], befestigt: [], pools: [] };
+
+  // --- Rasen: Formen → Umrisse ------------------------------------------
+  {
+    const { formen, nummern } = flaechenFormen(rasenM, W, H, { minBildpunkte: Math.ceil(E.rasenMin / m2) });
+    const jeForm = formen.map(() => ({ gruen: [], schatten: 0, unterBaum: 0, schwelle: 0, zonen: new Map() }));
+    for (let k = 0; k < N; k++) {
+      const n = nummern[k];
+      if (n < 0) continue;
+      const s = jeForm[n];
+      s.schwelle += schwelleBei[k];
+      s.zonen.set(zone[k], (s.zonen.get(zone[k]) || 0) + 1);
+      if (klasse[k] === RASEN && !unterBaum[k]) s.gruen.push(R.gruen[k]);
+      if (R.schatten[k]) s.schatten++;
+      if (unterBaum[k]) s.unterBaum++;
+    }
+    // Die Formen der Größe nach – sind maxFunde Teile da, ist Schluss.
+    const folge = formen.map((_, i) => i).sort((a, b) => formen[b].bildpunkte - formen[a].bildpunkte || a - b);
+    for (const i of folge) {
+      if (funde.rasen.length >= E.maxFunde) break;
+      const form = formen[i];
+      const st = jeForm[i];
+      const med = median(st.gruen);
+      const schattenAnteil = st.schatten / form.bildpunkte;
+      const Tf = st.schwelle / form.bildpunkte;
+      // Die Zone (Luftbild-Kachel) der Form: die, in der die meisten ihrer
+      // Bildpunkte liegen. (Vorher stand hier die Zone des ersten
+      // Bildpunkts des Ausschnitts – bei zwei Flügen oft die falsche.)
+      let zoneDerForm = 0, meist = -1;
+      for (const [z, n] of st.zonen) if (n > meist) { meist = n; zoneDerForm = z; }
+      const klar = !jeZone[zoneDerForm].fest;
+      const sicherheit = sicherheitRasen(Number.isFinite(med) ? med : Tf, Tf, klar, schattenAnteil, E);
+      const merkmale = [];
+      if (schattenAnteil > E.sicherheit.schattenAnteil) merkmale.push("schatten");
+      if (st.unterBaum * m2 >= 1) merkmale.push("unter-baum");
+      const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.rasenMin / 4, verboten, teilMin: E.rasenMin });
+      for (const ring of ringe) funde.rasen.push(fund("rasen", ring, sicherheit, geteilt ? [...merkmale, "geteilt"] : merkmale));
+    }
+  }
+
+  // --- 8. Befestigt: zerlegen, Typ, Umrisse -----------------------------
+  // (Bei „kaum Grün“ ist dort nichts befestigt – siehe klassen.)
+  {
+    const { stueck, arten, kaesten, abstand: innen } = zerlegeBefestigt(befM, W, H, bp, E);
+    // Abstände zur Grundstücksgrenze und zu Gebäuden (für Stellplatz und
+    // „am Haus“) – nur, wenn es etwas Befestigtes gibt.
+    const aussen = new Uint8Array(N);
+    for (let k = 0; k < N; k++) aussen[k] = R.imGrund[k] ? 0 : 1;
+    const zurGrenze = arten.length ? abstandsQuadrate(aussen, W, H) : null;
+    const zumHaus = arten.length ? abstandsQuadrate(R.gebaeude, W, H) : null;
+    const streuung = arten.length ? streuungImBefestigten(R, klasse, W, H) : null;
+    const grenzBp = E.stellplatz.grenzAbstandM / bp + 0.5;
+    const querBp = E.stellplatz.querAbstandM / bp + 0.5;
+    const hausBp = E.amHausM / bp + 0.5;
+    // Die Stücke der Größe nach – sind maxFunde da, ist Schluss.
+    const groesseJe = new Int32Array(arten.length);
+    for (let k = 0; k < N; k++) if (stueck[k] >= 0) groesseJe[stueck[k]]++;
+    const folge = arten.map((_, id) => id).sort((a, b) => groesseJe[b] - groesseJe[a] || a - b);
+    for (const id of folge) {
+      if (funde.befestigt.length >= E.maxFunde) break;
+      const formen = formenImKasten((k) => stueck[k] === id, kaesten[id], W, H, { minBildpunkte: Math.ceil(E.befestigtMin / m2) });
+      for (const form of formen) {
+        let nGrenze = 0, nahHaus = false, flach = 0, kiesZahl = 0, kiesAlle = 0, innenMax = 0;
+        const gruen = [];
+        let schwelleSumme = 0;
+        const richtungen = []; // Richtung zur Grenze (Grad) der Bildpunkte bis querAbstandM davor
+        for (const k of form.punkte) {
+          schwelleSumme += schwelleBei[k];
+          if (innen[k] > innenMax) innenMax = innen[k];
+          if (zurGrenze[k] <= grenzBp * grenzBp) nGrenze++;
+          if (zurGrenze[k] <= querBp * querBp) {
+            const w = richtungZurGrenze(zurGrenze, k, W, H);
+            if (w === w) richtungen.push(w);
+          }
+          if (zumHaus[k] <= hausBp * hausBp) nahHaus = true;
+          if (R.ueberBoden[k] < 0.2) flach++;
+          if (klasse[k] === BEFESTIGT) gruen.push(R.gruen[k]);
+          if (streuung[k] >= 0) {
+            kiesAlle++;
+            const r = R.r[k], g = R.g[k], b = R.b[k];
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            if (R.hell[k] >= E.kies.hellMin && (max > 0 ? (max - min) / max : 0) <= E.kies.saettigungMax && streuung[k] >= E.kies.streuungMin) kiesZahl++;
+          }
+        }
+        const n = form.bildpunkte;
+        const kies = kiesAlle > 0 && kiesZahl >= E.kies.anteilMin * kiesAlle;
+        const flaecheM2 = n * m2;
+        const masse = streifenMasse(vereinfache(form.aussen, { toleranz: 1 }));
+        // Schmaler als wegMinBreite ist eine Fuge oder Kante (etwa der Rand
+        // eines Dachs, wo das Höhenmodell schon halb hoch ist) – kein Vorschlag.
+        if (masse.breite * bp < E.wegMinBreite) continue;
+        let typ = "terrasse";
+        const merkmale = [];
+        if (arten[id] === "weg") typ = "weg";
+        else {
+          const grenzLaenge = (nGrenze * m2) / E.stellplatz.grenzAbstandM;
+          const breite = 2 * Math.max(0, Math.sqrt(innenMax) - 0.5) * bp;
+          const quer = istQuer(richtungen, (E.stellplatz.querLaengeM * E.stellplatz.querAbstandM) / m2, E.stellplatz.querWinkel);
+          if (flaecheM2 >= E.stellplatz.minFlaeche && breite >= E.stellplatz.minBreite && grenzLaenge >= E.stellplatz.grenzLaengeM && !quer) {
+            typ = "stellplatz";
+            merkmale.push("an-grenze");
+          } else if (nahHaus) merkmale.push("am-haus");
+        }
+        if (kies) merkmale.push("kies");
+        const med = median(gruen);
+        const Tf = schwelleSumme / n;
+        const sicherheit = sicherheitBefestigt(Number.isFinite(med) ? med : Tf - E.randAbstand, Tf, flach / n, kies, E);
+        const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.befestigtMin / 4, verboten, teilMin: E.befestigtMin });
+        for (const ring of ringe) funde.befestigt.push(fund(typ, ring, sicherheit, geteilt ? [...merkmale, "geteilt"] : merkmale));
+      }
+    }
+  }
+
+  // --- Pools -------------------------------------------------------------
+  {
+    const { formen, nummern } = flaechenFormen(poolM, W, H, { minBildpunkte: Math.ceil(E.poolMin / m2) });
+    const gruen = formen.map(() => []);
+    for (let k = 0; k < N; k++) if (nummern[k] >= 0 && klasse[k] === POOL) gruen[nummern[k]].push(R.gruen[k]);
+    const folge = formen.map((_, i) => i).sort((a, b) => formen[b].bildpunkte - formen[a].bildpunkte || a - b);
+    for (const i of folge) {
+      if (funde.pools.length >= E.maxFunde) break;
+      const form = formen[i];
+      const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.poolMin / 4, verboten, teilMin: E.poolMin });
+      for (const ring of ringe) {
+        const rechteck = kleinstesRechteck(offen(ring));
+        const fuellt = rechteck && rechteck.flaeche > 0 ? ringFlaeche(ring) / rechteck.flaeche : 0;
+        const sicherheit = sicherheitPool(fuellt, median(gruen[i]), R.mitInfrarot);
+        funde.pools.push(fund("pool", ring, sicherheit, geteilt ? ["geteilt"] : []));
+      }
+    }
+  }
+
+  // Ordnen (größte zuerst) und begrenzen – je Familie (siehe maxFunde).
+  for (const art of Object.keys(funde)) funde[art] = funde[art].sort((a, b) => b.flaeche - a.flaeche).slice(0, E.maxFunde);
+  const erg = { ...funde, schwelle, hinweise, zeitMs: performance.now() - t0 };
+  // Für Tests: die Masken, aus denen die Umrisse entstanden (nach dem Füllen
+  // der Löcher), im Ausschnitt Q (mit zuPixel/zuUtm).
+  if (mitMasken) erg.masken = { raster: Q, rasen: rasenM, befestigt: befM, pool: poolM };
+  return erg;
+}
+
+// Ein Fund aus einem Ring (UTM).
+function fund(typ, ring, sicherheit, merkmale) {
+  return { typ, ring, flaeche: ringFlaeche(ring), innen: innenpunkt(ring), sicherheit, merkmale: [...new Set(merkmale)] };
+}
+
+// In welcher Richtung liegt die nächste Grundstücksgrenze? Winkel in Grad
+// (0 = Osten, 90 = Norden), aus dem Gefälle der Abstände zur Grenze
+// (abstand: quadrierte Abstände zum Äußeren) – oder NaN.
+function richtungZurGrenze(abstand, k, W, H) {
+  const x = k % W, y = (k - x) / W;
+  if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return NaN;
+  const d = (q) => Math.sqrt(abstand[q]);
+  const gx = d(k + 1) - d(k - 1), gy = d(k + W) - d(k - W);
+  if (!gx && !gy) return NaN;
+  // Zur Grenze hin heißt: gegen das Gefälle. Raster-y zeigt nach Süden.
+  return (Math.atan2(gy, -gx) * 180) / Math.PI;
+}
+
+// Reicht eine Fläche an zwei gegenüberliegenden Seiten bis an die Grenze?
+// richtungen: je Bildpunkt nahe der Grenze die Richtung zu ihr (Grad).
+// Gegenüber heißt: mindestens winkel Grad auseinander; je Seite mindestens
+// minZahl Bildpunkte (eine Seite sind die Bildpunkte, deren Richtung
+// höchstens 30° voneinander abweicht).
+function istQuer(richtungen, minZahl, winkel) {
+  const n = richtungen.length;
+  if (n < 2 * minZahl) return false;
+  const abstandGrad = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+  for (let i = 0; i < n; i += Math.max(1, Math.floor(n / 64))) {
+    let hier = 0, gegen = 0;
+    for (let j = 0; j < n; j++) {
+      const d = abstandGrad(richtungen[i], richtungen[j]);
+      if (d <= 30) hier++;
+      else if (d >= winkel) gegen++;
+    }
+    if (hier >= minZahl && gegen >= minZahl) return true;
+  }
+  return false;
+}
+
+// Streuung der Helligkeit in 3 × 3 Bildpunkten – nur wo alle neun
+// befestigt sind (an Kanten streut alles); sonst −1.
+function streuungImBefestigten(R, klasse, W, H) {
+  const N = W * H, aus = new Float32Array(N).fill(-1);
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const k = y * W + x;
+      if (klasse[k] !== BEFESTIGT) continue;
+      let s = 0, s2 = 0, alle = true;
+      for (let dy = -1; dy <= 1 && alle; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const q = k + dy * W + dx;
+          if (klasse[q] !== BEFESTIGT) { alle = false; break; }
+          const v = R.hell[q];
+          s += v;
+          s2 += v * v;
+        }
+      }
+      if (!alle) continue;
+      const m = s / 9;
+      aus[k] = Math.sqrt(Math.max(0, s2 / 9 - m * m));
+    }
+  }
+  return aus;
+}

@@ -1,0 +1,1725 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wfs:FeatureCollection timeStamp="2026-12-24T21:31:34.533+01:00" numberReturned="44" numberMatched="unknown" xmlns="http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0 https://www.wfs.nrw.de/aaa-suite/schema/AAA-vereinfacht/2.0/schema/ALKIS-vereinfacht.xsd http://www.opengis.net/wfs/2.0 https://www.wfs.nrw.de/aaa-suite/schema/ogc/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 https://www.wfs.nrw.de/aaa-suite/schema/NAS/6.0.1/schema/gml/3.2.1/gml.xsd http://www.isotc211.org/2005/gco https://www.wfs.nrw.de/aaa-suite/schema/NAS/6.0.1/schema/iso/19139/20070417/gco/gco.xsd http://www.isotc211.org/2005/gmd https://www.wfs.nrw.de/aaa-suite/schema/NAS/6.0.1/schema/iso/19139/20070417/gmd/gmd.xsd">
+<wfs:boundedBy>
+<gml:Envelope srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:lowerCorner>398977.651 5756617.57</gml:lowerCorner>
+<gml:upperCorner>399314.934 5757109.973</gml:upperCorner>
+</gml:Envelope>
+</wfs:boundedBy>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UCJFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UCJFL</gml:identifier>
+<idflurst>DENW49AL00005UCJ</idflurst>
+<flstkennz>05501901400151______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>151</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UCJFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001247.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001247.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399229.779 5757044.256 399232.729 5757026.521 399234.412 5757015.41 399237.294 5757017.684 399238.804 5757020.764 399238.868 5757037.32 399237.664 5757045.528 399229.779 5757044.256</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>189.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;189</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UCNFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UCNFL</gml:identifier>
+<idflurst>DENW49AL00005UCN</idflurst>
+<flstkennz>05501901400182______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>182</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UCNFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001351.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001351.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399196.807 5757017.536 399197.676 5757013.958 399200.958 5757000.443 399203.612 5757001.278 399199.373 5757018.169 399196.807 5757017.536</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>50.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;50</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UCPFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UCPFL</gml:identifier>
+<idflurst>DENW49AL00005UCP</idflurst>
+<flstkennz>05501901400095______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>95</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UCPFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001353.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001353.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399177.04 5756987.591 399177.132 5756986.947 399177.21 5756986.397 399178.519 5756977.229 399184.212 5756982.613 399191.232 5756990.521 399196.582 5756995.211 399201.431 5756997.661 399205.57 5756999.061 399210.058 5756999.502 399222.396 5756998.836 399224.796 5756998.707 399226.206 5756998.878 399224.317 5757006.371 399203.612 5757001.278 399200.958 5757000.443 399201.355 5756998.811 399194.942 5756998.031 399195.072 5756996.97 399193.582 5756996.79 399193.453 5756997.851 399189.046 5756997.311 399189.025 5756997.491 399187.445 5756997.5 399188.183 5756990.051 399177.04 5756987.591</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>251.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;251</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UCSFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UCSFL</gml:identifier>
+<idflurst>DENW49AL00005UCS</idflurst>
+<flstkennz>05501901400106______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>106</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UCSFL</oid>
+<aktualit>2024-03-12Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001356.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001356.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399160.111 5757035.253 399160.201 5757034.463 399183.414 5757037.097 399183.38 5757039.019 399176.081 5757037.109 399160.111 5757035.253</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>21.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Straßenverkehr;21</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UD1FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UD1FL</gml:identifier>
+<idflurst>DENW49AL00005UD1</idflurst>
+<flstkennz>05501901400232______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>232</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UD1FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001389.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001389.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399207.185 5757040.272 399207.226 5757040.022 399210.081 5757022.568 399230.759 5757026.181 399230.559 5757027.641 399227.77 5757043.901 399207.185 5757040.272</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>378.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;378</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UD2FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UD2FL</gml:identifier>
+<idflurst>DENW49AL00005UD2</idflurst>
+<flstkennz>05501901400263______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>263</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UD2FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001390.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001390.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399175.979 5757037.958 399176.081 5757037.109 399183.38 5757039.019 399183.374 5757039.369 399183.308 5757040.388 399177.579 5757038.371 399175.979 5757037.958</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>7.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Straßenverkehr;7</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UD3FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UD3FL</gml:identifier>
+<idflurst>DENW49AL00005UD3</idflurst>
+<flstkennz>05501901400234______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>234</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UD3FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001391.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001391.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399199.373 5757018.169 399203.612 5757001.278 399224.317 5757006.371 399226.547 5757006.92 399232.075 5757012.439 399230.767 5757014.181 399231.939 5757015.202 399230.759 5757026.181 399210.081 5757022.568 399210.357 5757020.879 399199.373 5757018.169</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>544.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;544</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UD4FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UD4FL</gml:identifier>
+<idflurst>DENW49AL00005UD4</idflurst>
+<flstkennz>05501901400235______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>235</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UD4FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001392.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001392.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399230.767 5757014.181 399232.075 5757012.439 399231.939 5757015.202 399230.767 5757014.181</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>1.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;1</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UD5FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UD5FL</gml:identifier>
+<idflurst>DENW49AL00005UD5</idflurst>
+<flstkennz>05501901400270______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>270</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UD5FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001393.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001393.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399157.73 5757056.29 399160.111 5757035.253 399176.081 5757037.109 399175.979 5757037.958 399177.579 5757038.371 399183.308 5757040.388 399182.329 5757055.479 399173.878 5757055.76 399159.734 5757056.229 399157.73 5757056.29</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>449.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;449</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UD6FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UD6FL</gml:identifier>
+<idflurst>DENW49AL00005UD6</idflurst>
+<flstkennz>05501901400236______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>236</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UD6FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001394.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001394.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399226.547 5757006.92 399232.36 5757008.35 399232.075 5757012.439 399226.547 5757006.92</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>14.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;14</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UD7FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UD7FL</gml:identifier>
+<idflurst>DENW49AL00005UD7</idflurst>
+<flstkennz>05501901400237______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>237</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UD7FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001395.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001395.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399224.317 5757006.371 399226.206 5756998.878 399235.247 5757001.19 399232.36 5757008.35 399226.547 5757006.92 399224.317 5757006.371</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>68.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;68</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UDaFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UDaFL</gml:identifier>
+<idflurst>DENW49AL00005UDa</idflurst>
+<flstkennz>05501901400242______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>242</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UDaFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001523.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001523.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399232.729 5757026.521 399233.727 5757014.87 399234.412 5757015.41 399232.729 5757026.521</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>5.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;5</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UDcFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UDcFL</gml:identifier>
+<idflurst>DENW49AL00005UDc</idflurst>
+<flstkennz>05501901400243______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>243</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UDcFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001525.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001525.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399233.727 5757014.87 399233.968 5757012.746 399235.437 5757009.977 399237.266 5757001.989 399239.316 5757002.65 399254.426 5757008.532 399254.216 5757009.042 399256.827 5757010.05 399260.964 5757011.902 399260.289 5757013.602 399254.847 5757027.298 399253.765 5757026.864 399249.606 5757029.971 399249.481 5757031.121 399245.121 5757034.228 399239.439 5757033.42 399238.868 5757037.32 399238.804 5757020.764 399237.294 5757017.684 399234.412 5757015.41 399233.727 5757014.87</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>527.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;527</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UDeFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UDeFL</gml:identifier>
+<idflurst>DENW49AL00005UDe</idflurst>
+<flstkennz>05501901400244______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>244</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UDeFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001527.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001527.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399233.968 5757012.746 399234.337 5757008.807 399237.186 5757001.951 399237.266 5757001.989 399235.437 5757009.977 399233.968 5757012.746</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>8.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;8</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UFAFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UFAFL</gml:identifier>
+<idflurst>DENW49AL00005UFA</idflurst>
+<flstkennz>05501901400473______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>473</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UFAFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001812.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001812.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399138.292 5756984.261 399139.858 5756979.512 399140.756 5756979.801 399142.387 5756974.894 399142.007 5756974.774 399143.627 5756969.887 399157.461 5756972.336 399157.54 5756972.365 399164.327 5756974.834 399166.283 5756975.547 399165.206 5756985.045 399165.17 5756985.365 399163.849 5756997.015 399162.982 5757004.661 399162.888 5757008.279 399161.991 5757015.975 399161.393 5757021.105 399160.889 5757025.422 399160.511 5757031.917 399160.201 5757034.463 399160.111 5757035.253 399157.73 5757056.29 399159.734 5757056.229 399159.702 5757056.661 399159.049 5757065.602 399158.684 5757070.586 399156.067 5757106.384 399155.996 5757107.555 399139.432 5757109.973 399145.841 5757057.433 399148.421 5757042.025 399150.267 5757031.004 399151.599 5757023.049 399144.781 5757020.913 399145.079 5757015.396 399145.25 5757008.831 399145.271 5757003.48 399145.082 5756995.834 399144.714 5756988.148 399144.215 5756981.402 399143.375 5756981.332 399142.125 5756982.266 399141.615 5756985.077 399138.292 5756984.261</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>2153.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Straßenverkehr;2153</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UFHFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UFHFL</gml:identifier>
+<idflurst>DENW49AL00005UFH</idflurst>
+<flstkennz>05501901400504______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>504</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UFHFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001818.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001818.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399174.769 5756986.571 399174.793 5756986.459 399175.492 5756986.618 399175.552 5756986.179 399177.21 5756986.397 399177.132 5756986.947 399174.769 5756986.571</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>1.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;1</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UFJFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UFJFL</gml:identifier>
+<idflurst>DENW49AL00005UFJ</idflurst>
+<flstkennz>05501901400505______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>505</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UFJFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001819.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001819.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399165.17 5756985.365 399165.206 5756985.045 399174.769 5756986.571 399174.663 5756987.068 399174.153 5756986.958 399174.103 5756987.178 399165.742 5756985.414 399165.17 5756985.365</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>5.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;5</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UFLFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UFLFL</gml:identifier>
+<idflurst>DENW49AL00005UFL</idflurst>
+<flstkennz>05501901400493______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>493</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UFLFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001820.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001820.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399187.429 5757011.578 399187.548 5757010.238 399188.643 5757000.79 399189.025 5756997.491 399189.046 5756997.311 399193.453 5756997.851 399193.582 5756996.79 399195.072 5756996.97 399194.942 5756998.031 399201.355 5756998.811 399200.958 5757000.443 399197.676 5757013.958 399196.356 5757012.498 399187.429 5757011.578</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>167.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;167</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UFYFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UFYFL</gml:identifier>
+<idflurst>DENW49AL00005UFY</idflurst>
+<flstkennz>05501901400536______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>536</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UFYFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001832.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001832.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399237.647 5757045.644 399237.664 5757045.528 399238.868 5757037.32 399239.439 5757033.42 399245.121 5757034.228 399249.076 5757034.875 399247.749 5757047.155 399239.197 5757045.914 399237.647 5757045.644</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>123.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;123</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UFlFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UFlFL</gml:identifier>
+<idflurst>DENW49AL00005UFl</idflurst>
+<flstkennz>05501901400412______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>412</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UFlFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001844.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001844.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399160.889 5757025.422 399161.393 5757021.105 399161.991 5757015.975 399176.942 5757018.129 399175.596 5757027.525 399160.889 5757025.422</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>143.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;143</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UG0FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UG0FL</gml:identifier>
+<idflurst>DENW49AL00005UG0</idflurst>
+<flstkennz>05501901400537______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>537</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UG0FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001955.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001955.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399247.749 5757047.155 399249.076 5757034.875 399249.481 5757031.121 399250.694 5757033.04 399254.009 5757033.541 399253.551 5757035.439 399253.498 5757035.961 399252.303 5757047.714 399247.749 5757047.155</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>68.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;68</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UG4FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UG4FL</gml:identifier>
+<idflurst>DENW49AL00005UG4</idflurst>
+<flstkennz>05501901400540______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>540</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UG4FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001959.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001959.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399175.596 5757027.525 399176.942 5757018.129 399186.719 5757019.537 399185.746 5757030.461 399185.34 5757029.964 399180.803 5757029.353 399180.903 5757028.284 399175.596 5757027.525</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>101.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;101</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UG6FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UG6FL</gml:identifier>
+<idflurst>DENW49AL00005UG6</idflurst>
+<flstkennz>05501901400541______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>541</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UG6FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261001961.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261001961.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399161.991 5757015.975 399162.888 5757008.279 399162.982 5757004.661 399163.849 5756997.015 399164.45 5756997.106 399164.47 5756997.016 399169.616 5756998.274 399170.446 5756998.414 399174.124 5756999.323 399174.104 5756999.382 399179.261 5757000.722 399179.271 5757000.652 399186.418 5757002.49 399186.408 5757002.55 399186.788 5757002.64 399186.858 5757002.37 399186.997 5757000.641 399188.643 5757000.79 399187.548 5757010.238 399187.429 5757011.578 399186.974 5757016.678 399186.719 5757019.537 399176.942 5757018.129 399161.991 5757015.975</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>452.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;452</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UGyFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UGyFL</gml:identifier>
+<idflurst>DENW49AL00005UGy</idflurst>
+<flstkennz>05501901400571______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>571</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UGyFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261002108.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261002108.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399227.77 5757043.901 399230.559 5757027.641 399230.759 5757026.181 399231.939 5757015.202 399232.075 5757012.439 399232.36 5757008.35 399235.247 5757001.19 399236.306 5757001.53 399237.186 5757001.951 399234.337 5757008.807 399233.968 5757012.746 399233.727 5757014.87 399232.729 5757026.521 399229.779 5757044.256 399227.77 5757043.901</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>88.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Weg;88</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UHtFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UHtFL</gml:identifier>
+<idflurst>DENW49AL00005UHt</idflurst>
+<flstkennz>05501901400197______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>197</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UHtFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261002258.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261002258.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399245.121 5757034.228 399249.481 5757031.121 399249.076 5757034.875 399245.121 5757034.228</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>7.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;7</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UIdFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UIdFL</gml:identifier>
+<idflurst>DENW49AL00005UId</idflurst>
+<flstkennz>05501901400506______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>506</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UIdFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261002296.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261002296.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399165.206 5756985.045 399166.283 5756975.547 399178.519 5756977.229 399177.21 5756986.397 399175.552 5756986.179 399175.492 5756986.618 399174.793 5756986.459 399174.769 5756986.571 399165.206 5756985.045</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>118.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;118</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UIhFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UIhFL</gml:identifier>
+<idflurst>DENW49AL00005UIh</idflurst>
+<flstkennz>05501901400542______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>542</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UIhFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261002299.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261002299.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399163.849 5756997.015 399165.17 5756985.365 399165.742 5756985.414 399174.103 5756987.178 399174.153 5756986.958 399174.663 5756987.068 399174.769 5756986.571 399177.132 5756986.947 399177.04 5756987.591 399188.183 5756990.051 399187.445 5756997.5 399189.025 5756997.491 399188.643 5757000.79 399186.997 5757000.641 399186.858 5757002.37 399186.788 5757002.64 399186.408 5757002.55 399186.418 5757002.49 399179.271 5757000.652 399179.261 5757000.722 399174.104 5756999.382 399174.124 5756999.323 399170.446 5756998.414 399169.616 5756998.274 399164.47 5756997.016 399164.45 5756997.106 399163.849 5756997.015</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>292.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;292</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UoYFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UoYFL</gml:identifier>
+<idflurst>DENW49AL00005UoY</idflurst>
+<flstkennz>05501901201274______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>1274</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UoYFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261007576.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261007576.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>398977.651 5756925.18 398978.446 5756911.379 398983.962 5756911.399 398988.969 5756909.251 398996.136 5756909.342 399001.684 5756909.543 399005.063 5756909.719 399008.97 5756910.033 399014.389 5756910.47 399017.818 5756910.822 399021.298 5756911.291 399024.297 5756911.8 399028.158 5756912.559 399032.183 5756913.439 399037.77 5756914.832 399041.666 5756915.85 399046.492 5756917.208 399052.567 5756919.416 399056.875 5756920.887 399061.036 5756922.511 399068.36 5756925.369 399069.513 5756925.67 399072.618 5756926.482 399075.538 5756927.456 399079.956 5756929.171 399092.026 5756934.526 399097.5 5756936.789 399104.24 5756939.367 399105.958 5756940.024 399107.275 5756940.458 399109.896 5756941.323 399114.407 5756942.515 399119.068 5756943.498 399123.897 5756943.991 399124.735 5756943.972 399123.946 5756945.972 399125.028 5756946.088 399130.057 5756946.259 399132.036 5756946.039 399133.925 5756945.55 399135.724 5756944.713 399137.334 5756943.557 399138.713 5756942.17 399139.643 5756940.963 399139.863 5756940.564 399140.652 5756938.758 399141.034 5756936.801 399155.68 5756966.671 399156.249 5756967.832 399156.681 5756968.997 399157.14 5756970.426 399157.54 5756972.365 399157.461 5756972.336 399143.627 5756969.887 399143.664 5756969.776 399143.045 5756969.677 399143.035 5756969.697 399132.715 5756966.453 399133.005 5756965.564 399124.775 5756962.974 399124.806 5756962.904 399123.642 5756962.502 399113.45 5756958.989 399112.591 5756958.693 399106.899 5756956.654 399103.446 5756955.258 399093.05 5756951.058 399085.276 5756947.782 399084.157 5756947.31 399077.507 5756944.508 399063.722 5756938.537 399060.213 5756936.901 399057.906 5756935.957 399055.236 5756934.864 399050.972 5756933.234 399046.784 5756931.806 399040.428 5756929.828 399035.929 5756928.558 399031.493 5756927.442 399030.336 5756927.491 399022.471 5756927.824 399017.69 5756927.015 399012.38 5756926.359 399010.408 5756926.205 399007.747 5756925.997 399000.659 5756925.529 398996.01 5756925.331 398989.812 5756925.239 398983.156 5756925.182 398977.651 5756925.18</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>2929.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Straßenverkehr;2929</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005Up1FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005Up1FL</gml:identifier>
+<idflurst>DENW49AL00005Up1</idflurst>
+<flstkennz>05501901201263______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>1263</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005Up1FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261007753.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261007753.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399165.413 5756967.818 399172.539 5756969.791 399173.514 5756970.202 399174.48 5756970.634 399175.437 5756971.087 399176.383 5756971.561 399177.318 5756972.055 399178.243 5756972.57 399179.156 5756973.105 399180.057 5756973.66 399181.14 5756974.364 399182.203 5756975.096 399183.385 5756975.992 399184.529 5756976.938 399185.63 5756977.931 399186.689 5756978.971 399189.577 5756981.76 399190.277 5756982.437 399190.992 5756983.096 399191.722 5756983.74 399192.467 5756984.365 399193.227 5756984.974 399194.001 5756985.564 399194.788 5756986.136 399195.588 5756986.69 399196.398 5756987.224 399197.221 5756987.738 399198.055 5756988.234 399198.901 5756988.709 399199.757 5756989.165 399200.624 5756989.601 399201.501 5756990.017 399202.387 5756990.412 399203.284 5756990.788 399204.19 5756991.141 399205.105 5756991.471 399206.027 5756991.778 399206.957 5756992.063 399207.894 5756992.323 399208.837 5756992.561 399209.786 5756992.774 399210.735 5756992.963 399211.688 5756993.128 399212.645 5756993.269 399213.605 5756993.387 399214.568 5756993.48 399215.533 5756993.549 399216.499 5756993.595 399217.466 5756993.616 399220.496 5756993.656 399221.495 5756993.647 399222.494 5756993.659 399223.493 5756993.691 399224.491 5756993.744 399225.487 5756993.817 399226.482 5756993.91 399227.475 5756994.025 399228.465 5756994.159 399229.456 5756994.313 399230.444 5756994.488 399231.428 5756994.683 399232.408 5756994.898 399233.383 5756995.133 399234.353 5756995.388 399235.317 5756995.664 399236.276 5756995.959 399239.317 5756997.017 399239.649 5756996.259 399259.72 5757005.636 399259.809 5757005.522 399261.756 5757006.104 399265.215 5757007.138 399271.329 5757008.967 399274.018 5757019.166 399260.481 5757013.676 399260.289 5757013.602 399260.964 5757011.902 399256.827 5757010.05 399254.216 5757009.042 399254.426 5757008.532 399239.316 5757002.65 399237.266 5757001.989 399237.186 5757001.951 399236.306 5757001.53 399235.247 5757001.19 399226.206 5756998.878 399224.796 5756998.707 399222.396 5756998.836 399210.058 5756999.502 399205.57 5756999.061 399201.431 5756997.661 399196.582 5756995.211 399191.232 5756990.521 399184.212 5756982.613 399178.519 5756977.229 399166.283 5756975.547 399166.015 5756971.776 399165.791 5756970.025 399165.413 5756967.818</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>693.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Straßenverkehr;693</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005Up3FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005Up3FL</gml:identifier>
+<idflurst>DENW49AL00005Up3</idflurst>
+<flstkennz>05501901201265______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>1265</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005Up3FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261007755.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261007755.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399245.51 5756964.977 399248.103 5756965.516 399247.369 5756968.128 399247.05 5756969.474 399245.51 5756964.977</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>5.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Religiöse Einrichtung;5</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005Up4FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005Up4FL</gml:identifier>
+<idflurst>DENW49AL00005Up4</idflurst>
+<flstkennz>05501901201266______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>1266</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005Up4FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261007756.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261007756.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399246.864 5756980.318 399248.747 5756973.659 399247.128 5756969.702 399247.05 5756969.474 399247.369 5756968.128 399248.103 5756965.516 399249.713 5756965.826 399249.743 5756965.658 399251.72 5756966.041 399251.69 5756966.198 399260.413 5756967.864 399259.809 5756969.917 399260.607 5756974.372 399258.358 5756981.763 399257.99 5756983.146 399246.864 5756980.318</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>184.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;184</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005Up5FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005Up5FL</gml:identifier>
+<idflurst>DENW49AL00005Up5</idflurst>
+<flstkennz>05501901201267______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>1267</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005Up5FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261007757.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261007757.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399244.614 5756979.747 399247.05 5756969.474 399247.128 5756969.702 399248.747 5756973.659 399246.864 5756980.318 399245.784 5756980.043 399244.614 5756979.747</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>22.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;22</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005Up6FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005Up6FL</gml:identifier>
+<idflurst>DENW49AL00005Up6</idflurst>
+<flstkennz>05501901201268______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>1268</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005Up6FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261007758.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261007758.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399165.005 5756965.439 399171.77 5756967.452 399177.041 5756969.174 399179.758 5756964.014 399188.261 5756942.868 399191.095 5756943.653 399192.048 5756937.187 399206.664 5756941.27 399219.973 5756945.1 399220.18 5756945.353 399220.41 5756945.586 399220.66 5756945.797 399220.929 5756945.983 399221.215 5756946.144 399221.514 5756946.277 399221.824 5756946.382 399222.142 5756946.457 399222.624 5756946.512 399223.11 5756946.5 399223.589 5756946.421 399224.052 5756946.277 399224.426 5756946.105 399224.776 5756945.891 399225.1 5756945.637 399225.391 5756945.347 399234.6 5756947.06 399234.188 5756949.205 399233.349 5756953.564 399236.939 5756954.238 399244.882 5756955.765 399243.211 5756964.574 399245.51 5756964.977 399247.05 5756969.474 399244.614 5756979.747 399245.784 5756980.043 399245.19 5756982.023 399243.149 5756987.418 399239.707 5756996.127 399239.649 5756996.259 399239.317 5756997.017 399236.276 5756995.959 399235.317 5756995.664 399234.353 5756995.388 399233.383 5756995.133 399232.408 5756994.898 399231.428 5756994.683 399230.444 5756994.488 399229.456 5756994.313 399228.465 5756994.159 399227.475 5756994.025 399226.482 5756993.91 399225.487 5756993.817 399224.491 5756993.744 399223.493 5756993.691 399222.494 5756993.659 399221.495 5756993.647 399220.496 5756993.656 399217.466 5756993.616 399216.499 5756993.595 399215.533 5756993.549 399214.568 5756993.48 399213.605 5756993.387 399212.645 5756993.269 399211.688 5756993.128 399210.735 5756992.963 399209.786 5756992.774 399208.837 5756992.561 399207.894 5756992.323 399206.957 5756992.063 399206.027 5756991.778 399205.105 5756991.471 399204.19 5756991.141 399203.284 5756990.788 399202.387 5756990.412 399201.501 5756990.017 399200.624 5756989.601 399199.757 5756989.165 399198.901 5756988.709 399198.055 5756988.234 399197.221 5756987.738 399196.398 5756987.224 399195.588 5756986.69 399194.788 5756986.136 399194.001 5756985.564 399193.227 5756984.974 399192.467 5756984.365 399191.722 5756983.74 399190.992 5756983.096 399190.277 5756982.437 399189.577 5756981.76 399186.689 5756978.971 399185.63 5756977.931 399184.529 5756976.938 399183.385 5756975.992 399182.203 5756975.096 399181.14 5756974.364 399180.057 5756973.66 399179.156 5756973.105 399178.243 5756972.57 399177.318 5756972.055 399176.383 5756971.561 399175.437 5756971.087 399174.48 5756970.634 399173.514 5756970.202 399172.539 5756969.791 399165.413 5756967.818 399165.005 5756965.439</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>2824.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Religiöse Einrichtung;2824</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UpXFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UpXFL</gml:identifier>
+<idflurst>DENW49AL00005UpX</idflurst>
+<flstkennz>05501901200032______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>32</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UpXFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261007784.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261007784.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399243.149 5756987.418 399245.19 5756982.023 399250.503 5756983.523 399248.922 5756989.13 399243.149 5756987.418</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>33.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;33</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UqkFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UqkFL</gml:identifier>
+<idflurst>DENW49AL00005Uqk</idflurst>
+<flstkennz>05501901200970______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>970</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UqkFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261008056.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261008056.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399236.939 5756954.238 399238.755 5756944.877 399248.511 5756946.687 399250.02 5756938.861 399251.486 5756939.142 399252.977 5756931.274 399251.503 5756930.994 399256.222 5756906.061 399271.172 5756908.897 399272.011 5756904.479 399285.558 5756907.049 399286.396 5756902.631 399312.472 5756907.578 399313.401 5756908.869 399313.668 5756909.259 399313.911 5756909.663 399314.131 5756910.081 399314.325 5756910.512 399314.493 5756910.953 399314.635 5756911.404 399314.75 5756911.862 399314.837 5756912.326 399314.898 5756912.794 399314.93 5756913.265 399314.934 5756913.737 399314.911 5756914.209 399314.86 5756914.678 399314.781 5756915.144 399314.674 5756915.604 399314.541 5756916.057 399314.383 5756916.496 399314.2 5756916.925 399313.992 5756917.342 399313.76 5756917.747 399313.505 5756918.137 399313.228 5756918.512 399312.929 5756918.87 399312.609 5756919.21 399312.271 5756919.531 399311.914 5756919.831 399311.54 5756920.111 399311.151 5756920.367 399310.747 5756920.601 399310.33 5756920.81 399309.902 5756920.995 399309.464 5756921.155 399303.026 5756923.373 399302.885 5756923.422 399303.164 5756923.699 399303.461 5756923.957 399303.775 5756924.195 399303.995 5756924.341 399304.103 5756924.412 399304.444 5756924.607 399304.798 5756924.779 399305.162 5756924.928 399305.535 5756925.053 399305.914 5756925.153 399306.299 5756925.229 399306.688 5756925.279 399307.079 5756925.304 399307.471 5756925.303 399307.863 5756925.277 399308.251 5756925.225 399308.636 5756925.148 399304.685 5756926.365 399304.238 5756926.503 399298.278 5756928.34 399298.508 5756928.248 399298.72 5756928.12 399298.908 5756927.958 399299.067 5756927.768 399299.195 5756927.549 399299.284 5756927.311 399299.332 5756927.062 399299.337 5756926.808 399299.3 5756926.566 399299.225 5756926.334 399299.113 5756926.116 399298.967 5756925.92 399298.792 5756925.75 399298.592 5756925.611 399298.371 5756925.507 399298.137 5756925.439 399291.887 5756924.148 399291.27 5756924.065 399290.648 5756924.057 399290.022 5756924.124 399289.408 5756924.267 399283.581 5756926.085 399282.977 5756926.295 399282.388 5756926.542 399281.816 5756926.826 399281.262 5756927.145 399280.727 5756927.499 399280.216 5756927.886 399279.73 5756928.305 399279.272 5756928.753 399276.013 5756927.363 399275.76 5756927.823 399275.532 5756928.295 399275.328 5756928.779 399275.151 5756929.273 399274.999 5756929.775 399274.873 5756930.285 399274.775 5756930.8 399274.703 5756931.32 399274.659 5756931.843 399274.642 5756932.368 399274.652 5756932.892 399274.69 5756933.416 399274.756 5756933.937 399274.848 5756934.454 399274.967 5756934.965 399275.113 5756935.469 399268.694 5756934.252 399268.255 5756934.169 399267.506 5756938.096 399268.926 5756938.336 399270.817 5756956.349 399263.366 5756957.162 399259.35 5756958.55 399244.882 5756955.765 399236.939 5756954.238</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>1913.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;1594|Parkplatz;316|Straßenverkehr;3</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UqlFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UqlFL</gml:identifier>
+<idflurst>DENW49AL00005Uql</idflurst>
+<flstkennz>05501901200956______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>956</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UqlFL</oid>
+<aktualit>2025-07-11Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261008057.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261008057.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>398982.832 5756631.074 398993.061 5756623.433 398990.802 5756619.854 398993.778 5756617.57 399011.413 5756645.347 399026.404 5756669.182 399029.354 5756673.255 399030.773 5756675.522 399038.379 5756687.673 399039.691 5756690.39 399044.64 5756698.367 399045.15 5756698.047 399045.599 5756698.687 399045.067 5756699.049 399047.333 5756702.699 399049.183 5756705.679 399065.753 5756732.363 399067.108 5756734.561 399069.031 5756737.681 399077.151 5756750.855 399082.564 5756759.637 399084.173 5756762.246 399084.013 5756762.297 399096.091 5756781.752 399115.479 5756817.738 399120.165 5756827.274 399124.283 5756835.962 399124.543 5756836.376 399128.293 5756844.479 399132.752 5756854.617 399134.187 5756858.142 399137.907 5756867.282 399137.981 5756867.463 399141.953 5756877.443 399143.992 5756882.941 399146.618 5756890.19 399148.41 5756895.341 399149.604 5756898.782 399152.77 5756908.607 399155.961 5756919.077 399155.111 5756924.012 399155.848 5756926.71 399157.828 5756933.962 399159.787 5756941.685 399162.127 5756951.568 399164.406 5756962.147 399163.997 5756963.618 399164.725 5756963.806 399165.005 5756965.439 399165.413 5756967.818 399165.791 5756970.025 399166.015 5756971.776 399166.283 5756975.547 399164.327 5756974.834 399157.54 5756972.365 399157.14 5756970.426 399156.681 5756968.997 399156.249 5756967.832 399155.68 5756966.671 399141.034 5756936.801 399140.652 5756938.758 399139.863 5756940.564 399139.643 5756940.963 399138.713 5756942.17 399137.334 5756943.557 399135.724 5756944.713 399133.925 5756945.55 399132.036 5756946.039 399130.057 5756946.259 399125.028 5756946.088 399123.946 5756945.972 399124.735 5756943.972 399129.896 5756944.231 399131.586 5756944.091 399133.226 5756943.654 399133.654 5756941.827 399132.439 5756938.115 399129.463 5756929.584 399127.438 5756923.778 399124.643 5756915.764 399126.294 5756912.279 399125.981 5756911.518 399126.4 5756911.388 399133.125 5756931.695 399134.165 5756931.386 399127.331 5756911.101 399123.35 5756898.801 399122.142 5756899.082 399117.035 5756884.302 399115.088 5756878.665 399112.895 5756872.32 399110.338 5756864.92 399107.606 5756857.012 399106.488 5756853.776 399106.102 5756853.257 399101.562 5756841.775 399101.858 5756841.66 399099.923 5756837.185 399098.605 5756834.135 399096.592 5756829.809 399095.194 5756827.109 399092.946 5756823.561 399088.33 5756816.861 399087.061 5756813.152 399086.132 5756810.242 399085.733 5756803.253 399085.584 5756802.01 399085.333 5756800.774 399084.716 5756798.983 399081.947 5756793.783 399076.878 5756784.052 399067.692 5756767.265 399064.622 5756761.819 399063.675 5756760.139 399062.447 5756757.961 399051.247 5756739.256 399040.674 5756722.131 399029.941 5756705.203 399021.924 5756692.556 399010.442 5756674.446 398998.961 5756656.337 398990.94 5756643.686 398982.832 5756631.074</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>7508.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Straßenverkehr;7508</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005Us5FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005Us5FL</gml:identifier>
+<idflurst>DENW49AL00005Us5</idflurst>
+<flstkennz>05501901201169______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>1169</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005Us5FL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261008281.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261008281.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399148.41 5756895.341 399197.743 5756893.09 399208.93 5756893.454 399207.328 5756927.466 399218.52 5756928.421 399217.803 5756936.24 399217.215 5756943.832 399219.513 5756944.262 399219.714 5756944.697 399219.973 5756945.1 399206.664 5756941.27 399192.048 5756937.187 399191.095 5756943.653 399188.261 5756942.868 399179.758 5756964.014 399177.041 5756969.174 399171.77 5756967.452 399165.005 5756965.439 399164.725 5756963.806 399163.997 5756963.618 399164.406 5756962.147 399162.127 5756951.568 399159.787 5756941.685 399157.828 5756933.962 399155.848 5756926.71 399155.111 5756924.012 399155.961 5756919.077 399152.77 5756908.607 399149.604 5756898.782 399148.41 5756895.341</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>3194.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Religiöse Einrichtung;3194</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UtOFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UtOFL</gml:identifier>
+<idflurst>DENW49AL00005UtO</idflurst>
+<flstkennz>05501901201063______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>1063</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UtOFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261008608.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261008608.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399239.649 5756996.259 399239.707 5756996.127 399257.944 5757004.717 399259.809 5757005.522 399259.72 5757005.636 399239.649 5756996.259</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>3.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;3</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL00005UuhFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005UuhFL</gml:identifier>
+<idflurst>DENW49AL00005Uuh</idflurst>
+<flstkennz>05501901200997______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>997</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL00005UuhFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261008781.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261008781.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399239.707 5756996.127 399243.149 5756987.418 399248.922 5756989.13 399250.503 5756983.523 399256.181 5756985.126 399256.316 5756984.651 399265.196 5756986.823 399264.886 5756988.211 399264.409 5756990.348 399264.256 5756990.567 399265.437 5756991.689 399265.406 5756993.448 399265.181 5756996.894 399264.989 5756997.664 399265.368 5756998.323 399261.756 5757006.104 399259.809 5757005.522 399257.944 5757004.717 399239.707 5756996.127</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>401.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;401</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL0000EOXFFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL0000EOXFFL</gml:identifier>
+<idflurst>DENW49AL0000EOXF</idflurst>
+<flstkennz>05501901401022______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>1022</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL0000EOXFFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261114204.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261114204.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399159.049 5757065.602 399159.702 5757056.661 399173.865 5757056.203 399173.878 5757055.76 399182.329 5757055.479 399183.308 5757040.388 399191.514 5757043.516 399205.779 5757047.544 399205.891 5757047.416 399212.571 5757048.959 399211.77 5757064.48 399211.699 5757064.819 399211.602 5757065.151 399211.479 5757065.475 399211.331 5757065.788 399211.16 5757066.088 399210.965 5757066.375 399210.749 5757066.645 399210.513 5757066.898 399210.258 5757067.131 399209.986 5757067.344 399209.699 5757067.535 399209.397 5757067.703 399209.083 5757067.848 399208.759 5757067.967 399208.427 5757068.061 399208.088 5757068.129 399159.049 5757065.602</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>895.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;895</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL0000MPmfFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL0000MPmfFL</gml:identifier>
+<idflurst>DENW49AL0000MPmf</idflurst>
+<flstkennz>05501901201334______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>1334</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL0000MPmfFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261117775.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261117775.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399243.211 5756964.574 399244.882 5756955.765 399259.35 5756958.55 399263.366 5756957.162 399261.841 5756963.007 399260.633 5756967.117 399260.413 5756967.864 399251.69 5756966.198 399251.72 5756966.041 399249.743 5756965.658 399249.713 5756965.826 399248.103 5756965.516 399245.51 5756964.977 399243.211 5756964.574</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>164.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Gebäude- und Freifläche Mischnutzung mit Wohnen;164</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL0000MQ6hFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL0000MQ6hFL</gml:identifier>
+<idflurst>DENW49AL0000MQ6h</idflurst>
+<flstkennz>05501901201332______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>12</flur>
+<flurschl>055019012</flurschl>
+<flstnrzae>1332</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL0000MQ6hFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261117777.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261117777.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399245.19 5756982.023 399245.784 5756980.043 399246.864 5756980.318 399257.99 5756983.146 399258.358 5756981.763 399265.84 5756982.626 399265.508 5756986.884 399265.196 5756986.823 399256.316 5756984.651 399256.181 5756985.126 399250.503 5756983.523 399245.19 5756982.023</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>57.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Weg;57</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL0000MobLFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL0000MobLFL</gml:identifier>
+<idflurst>DENW49AL0000MobL</idflurst>
+<flstkennz>05501901401031______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>1031</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL0000MobLFL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261117794.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261117794.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399185.746 5757030.461 399186.719 5757019.537 399186.974 5757016.678 399187.429 5757011.578 399196.356 5757012.498 399197.676 5757013.958 399196.807 5757017.536 399199.373 5757018.169 399210.357 5757020.879 399210.081 5757022.568 399207.226 5757040.022 399196.31 5757037.301 399189.261 5757034.771 399185.746 5757030.461</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>481.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;481</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW49AL0000i96yFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL0000i96yFL</gml:identifier>
+<idflurst>DENW49AL0000i96y</idflurst>
+<flstkennz>05501901400995______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Roxel</gemarkung>
+<gemaschl>055019</gemaschl>
+<flur>14</flur>
+<flurschl>055019014</flurschl>
+<flstnrzae>995</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Münster</kreis>
+<kreisschl>05515</kreisschl>
+<gemeinde>Münster</gemeinde>
+<gmdschl>05515000</gmdschl>
+<oid>DENW49AL0000i96yFL</oid>
+<aktualit>2024-03-12Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.261124735.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.261124735.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399160.201 5757034.463 399160.511 5757031.917 399160.889 5757025.422 399175.596 5757027.525 399180.903 5757028.284 399180.803 5757029.353 399185.34 5757029.964 399185.746 5757030.461 399189.261 5757034.771 399196.31 5757037.301 399207.226 5757040.022 399207.185 5757040.272 399227.77 5757043.901 399229.779 5757044.256 399237.664 5757045.528 399237.647 5757045.644 399239.197 5757045.914 399247.749 5757047.155 399252.303 5757047.714 399262.829 5757048.785 399266.037 5757048.915 399269.035 5757048.175 399266.639 5757056.574 399265.525 5757061.192 399263.477 5757060.923 399263.413 5757059.99 399263.378 5757059.711 399263.32 5757059.436 399263.238 5757059.166 399263.134 5757058.905 399263.009 5757058.655 399262.863 5757058.416 399262.697 5757058.19 399262.513 5757057.979 399262.308 5757057.781 399262.086 5757057.601 399261.85 5757057.441 399261.601 5757057.302 399259.066 5757056.261 399260.124 5757055.101 399244.268 5757053.04 399240.429 5757057.212 399240.302 5757057.884 399236.874 5757057.358 399228.523 5757055.98 399215.84 5757053.532 399216.028 5757049.757 399212.571 5757048.959 399205.891 5757047.416 399205.779 5757047.544 399191.514 5757043.516 399183.308 5757040.388 399183.374 5757039.369 399183.38 5757039.019 399183.414 5757037.097 399160.201 5757034.463</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>964.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Straßenverkehr;964</tntxt>
+</Flurstueck>
+</wfs:member>
+</wfs:FeatureCollection>

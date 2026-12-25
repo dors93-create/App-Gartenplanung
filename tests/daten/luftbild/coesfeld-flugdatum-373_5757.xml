@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<msGMLOutput 
+	 xmlns:gml="http://www.opengis.net/gml"
+	 xmlns:xlink="http://www.w3.org/1999/xlink"
+	 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<nw_dop_utm_info_layer>
+	<gml:name>DOP Metadaten</gml:name>
+		<nw_dop_utm_info_feature>
+			<gml:boundedBy>
+				<gml:Box srsName="EPSG:25832">
+					<gml:coordinates>373000.000000,5757000.000000 374000.000000,5758000.000000</gml:coordinates>
+				</gml:Box>
+			</gml:boundedBy>
+			<Kachelname>32373_5757</Kachelname>
+			<Bildflugdatum>07.04.2026</Bildflugdatum>
+			<Bodenauflösung>0.10</Bodenauflösung>
+			<Photometrie>RGBI</Photometrie>
+			<Bit_pro_Kanal>8</Bit_pro_Kanal>
+		</nw_dop_utm_info_feature>
+	</nw_dop_utm_info_layer>
+</msGMLOutput>

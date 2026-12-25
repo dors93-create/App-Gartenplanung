@@ -1,0 +1,8862 @@
+{
+ "format": "gruenriss-wahrheit",
+ "version": 1,
+ "ort": "roxel",
+ "titel": "Münster-Roxel – nahe dem Ortskern (gedachtes Grundstück 63 m × 63 m)",
+ "erstellt": "2026-12-25",
+ "art": "von Hand gezeichnet, unabhängig von den Rechen-Bausteinen (flaechen.js, zauberstab.js, flaechenvorschlaege.js, umriss.js weder gelesen noch aufgerufen, keine ihrer Ergebnisse angesehen)",
+ "grundlagen": "Farbbild nw_dop_rgb und Infrarotbild nw_dop_cir (016/017, 620 × 620 Bildpunkte, 0,15 m), Flugdatum (018/019), nDOM fein (020/021, 0,5 m, Stand 25.06.2024), Flurstücke und Gebäude des Katasters (022/023)",
+ "lizenz": "Geobasis NRW, Datenlizenz Deutschland – Zero – Version 2.0",
+ "crs": "EPSG:25832",
+ "rahmen": {
+  "west": 399156.0,
+  "sued": 5756955.0,
+  "ost": 399249.0,
+  "nord": 5757048.0,
+  "bildpunkt_m": 0.15,
+  "breite": 620,
+  "hoehe": 620,
+  "bildlage": "x = (Ost − west)/0,15, y = (nord − Nord)/0,15; Bildpunkt (Spalte c, Zeile r) reicht von c bis c+1, Mitte bei c+0,5"
+ },
+ "grundstueck": {
+  "west": 399171.0,
+  "sued": 5756970.0,
+  "ost": 399234.0,
+  "nord": 5757033.0,
+  "gedacht": true,
+  "bild": "Spalten/Zeilen 100 bis 520"
+ },
+ "stichprobe": {
+  "anzahl": 280,
+  "startwert": 20261225,
+  "skript": "stichprobe.py (numpy RandomState)",
+  "verfahren": "187 Punkte im Grundstück, 93 im 15-m-Rand; Gewicht je Bildpunkt 1, auf Straßen- und Weg-Flurstücken 0,35, in Kataster-Gebäuden 0 (genauer Punkt-im-Polygon-Test); Mindestabstand 5 Bildpunkte; Punkt = Mitte eines Bildpunkts, auf 0,1 m gerundet (bleibt im selben Bildpunkt)",
+  "angesehen": "jeder Punkt im Ausschnitt 60 × 60 Bildpunkte (4-fach) und für Zweifelsfälle 40 × 40 (9-fach) bzw. Gebiets-Ausschnitte 5- bis 8-fach, Farbe und Infrarot nebeneinander, dunkle Ausschnitte per Gamma aufgehellt; dazu nDOM-Höhe, NDVI und vg",
+  "klassen": {
+   "rasen": "Rasen",
+   "rasen-schatten": "Rasen im Schatten",
+   "befestigt": "Terrasse, Weg, Einfahrt, Stellplatz, Hof, Platz; auch Kies und Holzdeck",
+   "befestigt-schatten": "befestigt, im Schatten (auch Halbschatten unter kahlen Ästen)",
+   "pool": "Pool",
+   "wasser": "Teich",
+   "beet-erde": "Beet, kahle Erde, Mulch (auch Hochbeet)",
+   "gehoelz": "Baum, Strauch, Hecke von oben: wo die Krone, auch ohne Laub, den Boden verdeckt",
+   "dach": "Gebäude, Carport, Gartenhaus, Balkon, Dachüberstand – auch wenn nicht im Kataster",
+   "strasse": "öffentliche Straße oder Gehweg (Fahrbahn auch knapp außerhalb des Straßenflurstücks; Gehweg/Fußweg nach Flurstück)",
+   "fahrzeug": "Fahrzeug",
+   "sonstiges": "Mauer, Tonne, Gegenstand",
+   "unklar": "nicht zu entscheiden"
+  },
+  "zaehlung": {
+   "rasen-schatten": {
+    "sicher": 0,
+    "unsicher": 4,
+    "zusammen": 4
+   },
+   "befestigt": {
+    "sicher": 22,
+    "unsicher": 11,
+    "zusammen": 33
+   },
+   "befestigt-schatten": {
+    "sicher": 46,
+    "unsicher": 63,
+    "zusammen": 109
+   },
+   "beet-erde": {
+    "sicher": 0,
+    "unsicher": 4,
+    "zusammen": 4
+   },
+   "gehoelz": {
+    "sicher": 13,
+    "unsicher": 29,
+    "zusammen": 42
+   },
+   "dach": {
+    "sicher": 12,
+    "unsicher": 23,
+    "zusammen": 35
+   },
+   "strasse": {
+    "sicher": 25,
+    "unsicher": 13,
+    "zusammen": 38
+   },
+   "fahrzeug": {
+    "sicher": 1,
+    "unsicher": 3,
+    "zusammen": 4
+   },
+   "sonstiges": {
+    "sicher": 0,
+    "unsicher": 3,
+    "zusammen": 3
+   },
+   "unklar": {
+    "sicher": 0,
+    "unsicher": 8,
+    "zusammen": 8
+   }
+  }
+ },
+ "punkte": [
+  {
+   "nr": 1,
+   "ost": 399175.3,
+   "nord": 5757046.7,
+   "bild": {
+    "spalte": 128,
+    "zeile": 8,
+    "x": 128.5,
+    "y": 8.5
+   },
+   "bereich": "rand",
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "Traufe/Dachüberstand östlich des Kataster-Umrisses, nDOM 10 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;449",
+   "hilfe": {
+    "ndom_m": 10.25,
+    "ndvi_5x5": -0.107,
+    "vg_5x5": 0.66,
+    "rgb": [
+     102,
+     87,
+     99
+    ],
+    "nir": 60
+   }
+  },
+  {
+   "nr": 2,
+   "ost": 399176.2,
+   "nord": 5757045.7,
+   "bild": {
+    "spalte": 134,
+    "zeile": 15,
+    "x": 134.5,
+    "y": 15.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "dunkler Zwischenraum Haus/Auto, Kasten daneben",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;449",
+   "hilfe": {
+    "ndom_m": 1.55,
+    "ndvi_5x5": 0.035,
+    "vg_5x5": 0.83,
+    "rgb": [
+     24,
+     30,
+     42
+    ],
+    "nir": 33
+   }
+  },
+  {
+   "nr": 3,
+   "ost": 399176.9,
+   "nord": 5757047.2,
+   "bild": {
+    "spalte": 139,
+    "zeile": 5,
+    "x": 139.5,
+    "y": 5.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "dunkler Zwischenraum Haus/Auto; nDOM 2 m (2024)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;449",
+   "hilfe": {
+    "ndom_m": 2.05,
+    "ndvi_5x5": 0.125,
+    "vg_5x5": 0.73,
+    "rgb": [
+     25,
+     40,
+     51
+    ],
+    "nir": 30
+   }
+  },
+  {
+   "nr": 4,
+   "ost": 399178.6,
+   "nord": 5757047.8,
+   "bild": {
+    "spalte": 150,
+    "zeile": 1,
+    "x": 150.5,
+    "y": 1.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "vor dem Auto im Schatten; nDOM 1,4 m (2024)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;449",
+   "hilfe": {
+    "ndom_m": 1.35,
+    "ndvi_5x5": 0.06,
+    "vg_5x5": 0.77,
+    "rgb": [
+     24,
+     34,
+     45
+    ],
+    "nir": 33
+   }
+  },
+  {
+   "nr": 5,
+   "ost": 399178.9,
+   "nord": 5757040.1,
+   "bild": {
+    "spalte": 152,
+    "zeile": 52,
+    "x": 152.5,
+    "y": 52.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Asphalt-Vorplatz nördlich der Straße (kein Straßenflurstück), Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;449",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": 0.091,
+    "vg_5x5": 0.5,
+    "rgb": [
+     22,
+     37,
+     54
+    ],
+    "nir": 27
+   }
+  },
+  {
+   "nr": 6,
+   "ost": 399179.8,
+   "nord": 5757046.1,
+   "bild": {
+    "spalte": 158,
+    "zeile": 12,
+    "x": 158.5,
+    "y": 12.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "heller Belag in der Sonne westlich der Garage; vielleicht Carport-Dach (nDOM 1,5 m)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;449",
+   "hilfe": {
+    "ndom_m": 1.05,
+    "ndvi_5x5": -0.16,
+    "vg_5x5": 0.61,
+    "rgb": [
+     111,
+     117,
+     112
+    ],
+    "nir": 78
+   }
+  },
+  {
+   "nr": 7,
+   "ost": 399182.2,
+   "nord": 5757043.4,
+   "bild": {
+    "spalte": 174,
+    "zeile": 30,
+    "x": 174.5,
+    "y": 30.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Belag westlich der Mauer, Schatten; nDOM 1,2 m (2024)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;449",
+   "hilfe": {
+    "ndom_m": 1.15,
+    "ndvi_5x5": 0.117,
+    "vg_5x5": 0.58,
+    "rgb": [
+     21,
+     37,
+     54
+    ],
+    "nir": 29
+   }
+  },
+  {
+   "nr": 8,
+   "ost": 399183.1,
+   "nord": 5757043.3,
+   "bild": {
+    "spalte": 180,
+    "zeile": 31,
+    "x": 180.5,
+    "y": 31.5
+   },
+   "bereich": "rand",
+   "klasse": "sonstiges",
+   "sicher": false,
+   "vermerk": "weiße Mauerkrone, nDOM 2,2 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;449",
+   "hilfe": {
+    "ndom_m": 2.25,
+    "ndvi_5x5": -0.218,
+    "vg_5x5": 0.38,
+    "rgb": [
+     115,
+     132,
+     149
+    ],
+    "nir": 61
+   }
+  },
+  {
+   "nr": 9,
+   "ost": 399184.3,
+   "nord": 5757045.7,
+   "bild": {
+    "spalte": 188,
+    "zeile": 15,
+    "x": 188.5,
+    "y": 15.5
+   },
+   "bereich": "rand",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "direkt vor der Garagenkante; Bewuchs im Schatten (NIR/G 1,0), nDOM 1,9 m",
+   "flurstueck_nutzung": "Wohnbaufläche;895",
+   "hilfe": {
+    "ndom_m": 1.85,
+    "ndvi_5x5": -0.12,
+    "vg_5x5": 0.48,
+    "rgb": [
+     57,
+     73,
+     80
+    ],
+    "nir": 40
+   }
+  },
+  {
+   "nr": 10,
+   "ost": 399186.5,
+   "nord": 5757043.6,
+   "bild": {
+    "spalte": 203,
+    "zeile": 29,
+    "x": 203.5,
+    "y": 29.5
+   },
+   "bereich": "rand",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Sträucher/Bodendecker im Schatten (NIR/G 1,06), nDOM 0,75 m",
+   "flurstueck_nutzung": "Wohnbaufläche;895",
+   "hilfe": {
+    "ndom_m": 0.75,
+    "ndvi_5x5": 0.237,
+    "vg_5x5": 1.03,
+    "rgb": [
+     16,
+     35,
+     46
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 11,
+   "ost": 399200.8,
+   "nord": 5757047.9,
+   "bild": {
+    "spalte": 298,
+    "zeile": 0,
+    "x": 298.5,
+    "y": 0.5
+   },
+   "bereich": "rand",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Kante am oberen Bildrand: Dachrand eines Nebengebäudes oder Mauerkrone, nDOM 3,1 m",
+   "flurstueck_nutzung": "Wohnbaufläche;895",
+   "hilfe": {
+    "ndom_m": 3.12,
+    "ndvi_5x5": -0.157,
+    "vg_5x5": 0.62,
+    "rgb": [
+     127,
+     137,
+     133
+    ],
+    "nir": 84
+   }
+  },
+  {
+   "nr": 12,
+   "ost": 399215.2,
+   "nord": 5757046.0,
+   "bild": {
+    "spalte": 394,
+    "zeile": 13,
+    "x": 394.5,
+    "y": 13.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Nordstraße, Asphalt im Schatten",
+   "flurstueck_nutzung": "Straßenverkehr;964",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.091,
+    "vg_5x5": 0.14,
+    "rgb": [
+     15,
+     32,
+     48
+    ],
+    "nir": 21
+   }
+  },
+  {
+   "nr": 13,
+   "ost": 399217.0,
+   "nord": 5757047.9,
+   "bild": {
+    "spalte": 406,
+    "zeile": 0,
+    "x": 406.5,
+    "y": 0.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Nordstraße, Asphalt im Schatten",
+   "flurstueck_nutzung": "Straßenverkehr;964",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.079,
+    "vg_5x5": 0.23,
+    "rgb": [
+     22,
+     41,
+     60
+    ],
+    "nir": 26
+   }
+  },
+  {
+   "nr": 14,
+   "ost": 399219.1,
+   "nord": 5757040.0,
+   "bild": {
+    "spalte": 420,
+    "zeile": 53,
+    "x": 420.5,
+    "y": 53.5
+   },
+   "bereich": "rand",
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "Nordtraufe: Dach reicht laut nDOM und Bild ~1 m über den Kataster-Umriss, nDOM 7,6 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 7.62,
+    "ndvi_5x5": -0.015,
+    "vg_5x5": 0.29,
+    "rgb": [
+     27,
+     43,
+     67
+    ],
+    "nir": 27
+   }
+  },
+  {
+   "nr": 15,
+   "ost": 399219.8,
+   "nord": 5757040.7,
+   "bild": {
+    "spalte": 425,
+    "zeile": 48,
+    "x": 425.5,
+    "y": 48.5
+   },
+   "bereich": "rand",
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "Nordtraufe: Dach reicht ~1 m über den Kataster-Umriss, nDOM 6,6 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 6.62,
+    "ndvi_5x5": -0.024,
+    "vg_5x5": 0.25,
+    "rgb": [
+     37,
+     62,
+     82
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 16,
+   "ost": 399224.6,
+   "nord": 5757041.2,
+   "bild": {
+    "spalte": 457,
+    "zeile": 45,
+    "x": 457.5,
+    "y": 45.5
+   },
+   "bereich": "rand",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "0,4 m vor dem Kataster-Umriss an der Nordostecke, nDOM 6,9 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 6.88,
+    "ndvi_5x5": -0.071,
+    "vg_5x5": 0.31,
+    "rgb": [
+     32,
+     55,
+     74
+    ],
+    "nir": 30
+   }
+  },
+  {
+   "nr": 17,
+   "ost": 399231.2,
+   "nord": 5757044.5,
+   "bild": {
+    "spalte": 501,
+    "zeile": 23,
+    "x": 501.5,
+    "y": 23.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Nordstraße an der Einmündung des Fußwegs, Schatten (Straßenflurstück 995)",
+   "flurstueck_nutzung": "Straßenverkehr;964",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": -0.064,
+    "vg_5x5": 0.54,
+    "rgb": [
+     37,
+     44,
+     53
+    ],
+    "nir": 32
+   }
+  },
+  {
+   "nr": 18,
+   "ost": 399161.0,
+   "nord": 5757032.2,
+   "bild": {
+    "spalte": 33,
+    "zeile": 105,
+    "x": 33.5,
+    "y": 105.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Gehweg an der Ecke, Grenze Sonne/Schatten",
+   "flurstueck_nutzung": "Straßenverkehr;964",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": -0.214,
+    "vg_5x5": 0.44,
+    "rgb": [
+     69,
+     81,
+     96
+    ],
+    "nir": 47
+   }
+  },
+  {
+   "nr": 19,
+   "ost": 399183.7,
+   "nord": 5757036.7,
+   "bild": {
+    "spalte": 184,
+    "zeile": 75,
+    "x": 184.5,
+    "y": 75.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Fahrbahn Nordstraße im Schatten",
+   "flurstueck_nutzung": "Straßenverkehr;964",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": -0.035,
+    "vg_5x5": 0.27,
+    "rgb": [
+     27,
+     44,
+     68
+    ],
+    "nir": 26
+   }
+  },
+  {
+   "nr": 20,
+   "ost": 399185.0,
+   "nord": 5757030.1,
+   "bild": {
+    "spalte": 193,
+    "zeile": 119,
+    "x": 193.5,
+    "y": 119.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Gehweg-Ecke vor dem Flachdachhaus, Schatten",
+   "flurstueck_nutzung": "Straßenverkehr;964",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.169,
+    "vg_5x5": 0.58,
+    "rgb": [
+     18,
+     33,
+     43
+    ],
+    "nir": 27
+   }
+  },
+  {
+   "nr": 21,
+   "ost": 399186.4,
+   "nord": 5757030.5,
+   "bild": {
+    "spalte": 202,
+    "zeile": 116,
+    "x": 202.5,
+    "y": 116.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Ecke am Flachdachhaus, Schatten (kein Straßenflurstück)",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.043,
+    "vg_5x5": 0.55,
+    "rgb": [
+     23,
+     36,
+     46
+    ],
+    "nir": 27
+   }
+  },
+  {
+   "nr": 22,
+   "ost": 399191.9,
+   "nord": 5757037.7,
+   "bild": {
+    "spalte": 239,
+    "zeile": 68,
+    "x": 239.5,
+    "y": 68.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Fahrbahn hinter einem hellen Fahrzeug; vielleicht dunkles Auto",
+   "flurstueck_nutzung": "Straßenverkehr;964",
+   "hilfe": {
+    "ndom_m": 1.15,
+    "ndvi_5x5": 0.147,
+    "vg_5x5": 0.25,
+    "rgb": [
+     20,
+     39,
+     59
+    ],
+    "nir": 26
+   }
+  },
+  {
+   "nr": 23,
+   "ost": 399193.0,
+   "nord": 5757035.9,
+   "bild": {
+    "spalte": 246,
+    "zeile": 80,
+    "x": 246.5,
+    "y": 80.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Fahrbahn Nordstraße im Schatten (knapp außerhalb des Straßenflurstücks)",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.094,
+    "vg_5x5": 0.42,
+    "rgb": [
+     21,
+     36,
+     49
+    ],
+    "nir": 24
+   }
+  },
+  {
+   "nr": 24,
+   "ost": 399200.5,
+   "nord": 5757035.6,
+   "bild": {
+    "spalte": 296,
+    "zeile": 82,
+    "x": 296.5,
+    "y": 82.5
+   },
+   "bereich": "rand",
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "helle Attika des Flachdachs, knapp vor dem Kataster-Umriss",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 9.88,
+    "ndvi_5x5": -0.182,
+    "vg_5x5": 0.55,
+    "rgb": [
+     194,
+     204,
+     202
+    ],
+    "nir": 127
+   }
+  },
+  {
+   "nr": 25,
+   "ost": 399204.2,
+   "nord": 5757038.2,
+   "bild": {
+    "spalte": 321,
+    "zeile": 65,
+    "x": 321.5,
+    "y": 65.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Streifen zwischen Straßenflurstück und Haus (Gehweg oder Vorplatz), Schatten",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 0.65,
+    "ndvi_5x5": 0.066,
+    "vg_5x5": 0.51,
+    "rgb": [
+     28,
+     40,
+     54
+    ],
+    "nir": 29
+   }
+  },
+  {
+   "nr": 26,
+   "ost": 399224.2,
+   "nord": 5757030.5,
+   "bild": {
+    "spalte": 454,
+    "zeile": 116,
+    "x": 454.5,
+    "y": 116.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "helle Dachterrasse/Attika, nDOM 7,1 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 7.12,
+    "ndvi_5x5": -0.275,
+    "vg_5x5": 0.51,
+    "rgb": [
+     184,
+     189,
+     183
+    ],
+    "nir": 107
+   }
+  },
+  {
+   "nr": 27,
+   "ost": 399228.2,
+   "nord": 5757035.6,
+   "bild": {
+    "spalte": 481,
+    "zeile": 82,
+    "x": 481.5,
+    "y": 82.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Gasse zwischen Solarhaus und Fußweg, Schatten; kleiner heller Gegenstand daneben",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 0.95,
+    "ndvi_5x5": -0.13,
+    "vg_5x5": 0.31,
+    "rgb": [
+     57,
+     67,
+     77
+    ],
+    "nir": 41
+   }
+  },
+  {
+   "nr": 28,
+   "ost": 399241.1,
+   "nord": 5757031.3,
+   "bild": {
+    "spalte": 567,
+    "zeile": 111,
+    "x": 567.5,
+    "y": 111.5
+   },
+   "bereich": "rand",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "flacher Anbau im Hinterhof im Schatten (nDOM 3,4 m), vielleicht begrünt (vg 1,0)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;527",
+   "hilfe": {
+    "ndom_m": 3.38,
+    "ndvi_5x5": 0.141,
+    "vg_5x5": 1.0,
+    "rgb": [
+     26,
+     38,
+     56
+    ],
+    "nir": 33
+   }
+  },
+  {
+   "nr": 29,
+   "ost": 399244.3,
+   "nord": 5757030.8,
+   "bild": {
+    "spalte": 588,
+    "zeile": 114,
+    "x": 588.5,
+    "y": 114.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hinterhof im Schatten (nDOM 0,2 m, vg 0,8)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;527",
+   "hilfe": {
+    "ndom_m": 0.25,
+    "ndvi_5x5": 0.086,
+    "vg_5x5": 0.77,
+    "rgb": [
+     33,
+     42,
+     60
+    ],
+    "nir": 33
+   }
+  },
+  {
+   "nr": 30,
+   "ost": 399246.5,
+   "nord": 5757035.0,
+   "bild": {
+    "spalte": 603,
+    "zeile": 86,
+    "x": 603.5,
+    "y": 86.5
+   },
+   "bereich": "rand",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Traufe mit dunklen Aufbauten, 1,5 Bildpunkte vor dem Umriss, nDOM 5,4 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;123",
+   "hilfe": {
+    "ndom_m": 5.38,
+    "ndvi_5x5": -0.131,
+    "vg_5x5": 0.86,
+    "rgb": [
+     54,
+     41,
+     43
+    ],
+    "nir": 50
+   }
+  },
+  {
+   "nr": 31,
+   "ost": 399157.0,
+   "nord": 5757028.3,
+   "bild": {
+    "spalte": 6,
+    "zeile": 131,
+    "x": 6.5,
+    "y": 131.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Westseite: Parkstreifen/Gehweg in der Sonne",
+   "flurstueck_nutzung": "Straßenverkehr;2153",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.226,
+    "vg_5x5": 0.59,
+    "rgb": [
+     187,
+     187,
+     180
+    ],
+    "nir": 117
+   }
+  },
+  {
+   "nr": 32,
+   "ost": 399157.4,
+   "nord": 5757025.3,
+   "bild": {
+    "spalte": 9,
+    "zeile": 151,
+    "x": 9.5,
+    "y": 151.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Westseite: Gehweg in der Sonne",
+   "flurstueck_nutzung": "Straßenverkehr;2153",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.249,
+    "vg_5x5": 0.56,
+    "rgb": [
+     186,
+     189,
+     181
+    ],
+    "nir": 113
+   }
+  },
+  {
+   "nr": 33,
+   "ost": 399159.4,
+   "nord": 5757024.5,
+   "bild": {
+    "spalte": 22,
+    "zeile": 156,
+    "x": 22.5,
+    "y": 156.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Westseite: Gehweg in der Sonne",
+   "flurstueck_nutzung": "Straßenverkehr;2153",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.246,
+    "vg_5x5": 0.56,
+    "rgb": [
+     176,
+     175,
+     165
+    ],
+    "nir": 107
+   }
+  },
+  {
+   "nr": 34,
+   "ost": 399160.7,
+   "nord": 5757025.3,
+   "bild": {
+    "spalte": 31,
+    "zeile": 151,
+    "x": 31.5,
+    "y": 151.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Gehweg am Rand zum Schatten",
+   "flurstueck_nutzung": "Straßenverkehr;2153",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.2,
+    "vg_5x5": 0.5,
+    "rgb": [
+     63,
+     71,
+     75
+    ],
+    "nir": 47
+   }
+  },
+  {
+   "nr": 35,
+   "ost": 399199.1,
+   "nord": 5757022.6,
+   "bild": {
+    "spalte": 287,
+    "zeile": 169,
+    "x": 287.5,
+    "y": 169.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Balkon-/Geländerzeile an der Südseite des Flachdachhauses, nDOM 7,4 m",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 7.38,
+    "ndvi_5x5": -0.023,
+    "vg_5x5": 0.49,
+    "rgb": [
+     42,
+     56,
+     71
+    ],
+    "nir": 38
+   }
+  },
+  {
+   "nr": 36,
+   "ost": 399200.8,
+   "nord": 5757022.0,
+   "bild": {
+    "spalte": 298,
+    "zeile": 173,
+    "x": 298.5,
+    "y": 173.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof A unter den Balkonen, Schatten",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.094,
+    "vg_5x5": 0.7,
+    "rgb": [
+     22,
+     37,
+     56
+    ],
+    "nir": 30
+   }
+  },
+  {
+   "nr": 37,
+   "ost": 399201.8,
+   "nord": 5757022.0,
+   "bild": {
+    "spalte": 305,
+    "zeile": 173,
+    "x": 305.5,
+    "y": 173.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof A, Schatten",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.068,
+    "vg_5x5": 0.71,
+    "rgb": [
+     18,
+     31,
+     46
+    ],
+    "nir": 30
+   }
+  },
+  {
+   "nr": 38,
+   "ost": 399207.1,
+   "nord": 5757023.5,
+   "bild": {
+    "spalte": 340,
+    "zeile": 163,
+    "x": 340.5,
+    "y": 163.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "beschatteter Teil der immergrünen Krone (vg > 1,5), nDOM 9,4 m",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 9.38,
+    "ndvi_5x5": 0.284,
+    "vg_5x5": 1.76,
+    "rgb": [
+     27,
+     42,
+     45
+    ],
+    "nir": 58
+   }
+  },
+  {
+   "nr": 39,
+   "ost": 399209.9,
+   "nord": 5757024.2,
+   "bild": {
+    "spalte": 359,
+    "zeile": 158,
+    "x": 359.5,
+    "y": 158.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "beschatteter Teil der immergrünen Krone (vg > 1,5), nDOM 8,6 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 8.62,
+    "ndvi_5x5": 0.381,
+    "vg_5x5": 2.26,
+    "rgb": [
+     16,
+     31,
+     49
+    ],
+    "nir": 41
+   }
+  },
+  {
+   "nr": 40,
+   "ost": 399210.8,
+   "nord": 5757025.3,
+   "bild": {
+    "spalte": 365,
+    "zeile": 151,
+    "x": 365.5,
+    "y": 151.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Nordrand der Krone im Schatten (vg ~1), nDOM 2,3–3 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 2.35,
+    "ndvi_5x5": 0.161,
+    "vg_5x5": 1.03,
+    "rgb": [
+     21,
+     25,
+     37
+    ],
+    "nir": 26
+   }
+  },
+  {
+   "nr": 41,
+   "ost": 399211.6,
+   "nord": 5757028.0,
+   "bild": {
+    "spalte": 370,
+    "zeile": 133,
+    "x": 370.5,
+    "y": 133.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "heller Vorbau/Balkon an der Südseite des Solarhauses, nDOM 6,6 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 6.62,
+    "ndvi_5x5": -0.256,
+    "vg_5x5": 0.45,
+    "rgb": [
+     184,
+     190,
+     188
+    ],
+    "nir": 99
+   }
+  },
+  {
+   "nr": 42,
+   "ost": 399213.8,
+   "nord": 5757023.9,
+   "bild": {
+    "spalte": 385,
+    "zeile": 160,
+    "x": 385.5,
+    "y": 160.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Strauch östlich der Krone? Bewuchs im Schatten (vg ~0,9–1,2), nDOM 1,2–1,5 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 1.15,
+    "ndvi_5x5": 0.167,
+    "vg_5x5": 0.89,
+    "rgb": [
+     18,
+     30,
+     44
+    ],
+    "nir": 29
+   }
+  },
+  {
+   "nr": 43,
+   "ost": 399214.7,
+   "nord": 5757025.9,
+   "bild": {
+    "spalte": 391,
+    "zeile": 147,
+    "x": 391.5,
+    "y": 147.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Fläche vor der Südwand des Solarhauses, Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 1.15,
+    "ndvi_5x5": -0.097,
+    "vg_5x5": 0.5,
+    "rgb": [
+     56,
+     72,
+     83
+    ],
+    "nir": 45
+   }
+  },
+  {
+   "nr": 44,
+   "ost": 399215.6,
+   "nord": 5757021.5,
+   "bild": {
+    "spalte": 397,
+    "zeile": 176,
+    "x": 397.5,
+    "y": 176.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof B, Schatten; nDOM 1 m (2024)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 1.05,
+    "ndvi_5x5": 0.187,
+    "vg_5x5": 0.72,
+    "rgb": [
+     16,
+     36,
+     58
+    ],
+    "nir": 29
+   }
+  },
+  {
+   "nr": 45,
+   "ost": 399215.9,
+   "nord": 5757022.6,
+   "bild": {
+    "spalte": 399,
+    "zeile": 169,
+    "x": 399.5,
+    "y": 169.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof B, Schatten; nDOM 1 m (2024)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 1.05,
+    "ndvi_5x5": 0.124,
+    "vg_5x5": 0.66,
+    "rgb": [
+     23,
+     34,
+     56
+    ],
+    "nir": 27
+   }
+  },
+  {
+   "nr": 46,
+   "ost": 399216.2,
+   "nord": 5757023.6,
+   "bild": {
+    "spalte": 401,
+    "zeile": 162,
+    "x": 401.5,
+    "y": 162.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof B, Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.55,
+    "ndvi_5x5": 0.06,
+    "vg_5x5": 0.65,
+    "rgb": [
+     42,
+     60,
+     74
+    ],
+    "nir": 40
+   }
+  },
+  {
+   "nr": 47,
+   "ost": 399218.9,
+   "nord": 5757024.4,
+   "bild": {
+    "spalte": 419,
+    "zeile": 157,
+    "x": 419.5,
+    "y": 157.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof B, südlich des hellen Streifens, Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 0.85,
+    "ndvi_5x5": -0.013,
+    "vg_5x5": 0.68,
+    "rgb": [
+     46,
+     48,
+     67
+    ],
+    "nir": 38
+   }
+  },
+  {
+   "nr": 48,
+   "ost": 399219.8,
+   "nord": 5757024.4,
+   "bild": {
+    "spalte": 425,
+    "zeile": 157,
+    "x": 425.5,
+    "y": 157.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof B, Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 1.05,
+    "ndvi_5x5": 0.015,
+    "vg_5x5": 0.69,
+    "rgb": [
+     28,
+     34,
+     50
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 49,
+   "ost": 399220.6,
+   "nord": 5757026.6,
+   "bild": {
+    "spalte": 430,
+    "zeile": 142,
+    "x": 430.5,
+    "y": 142.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof B nördlich des hellen Streifens, Schatten (NIR/G 0,83)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 0.65,
+    "ndvi_5x5": 0.113,
+    "vg_5x5": 0.8,
+    "rgb": [
+     28,
+     42,
+     52
+    ],
+    "nir": 35
+   }
+  },
+  {
+   "nr": 50,
+   "ost": 399222.4,
+   "nord": 5757024.8,
+   "bild": {
+    "spalte": 442,
+    "zeile": 154,
+    "x": 442.5,
+    "y": 154.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "dunkel, 0,6 m südlich des hellen Gartenwegs; nDOM 1,5 m (Bank, Mäuerchen oder Kübel?)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 1.65,
+    "ndvi_5x5": -0.01,
+    "vg_5x5": 0.69,
+    "rgb": [
+     37,
+     45,
+     58
+    ],
+    "nir": 35
+   }
+  },
+  {
+   "nr": 51,
+   "ost": 399222.5,
+   "nord": 5757022.7,
+   "bild": {
+    "spalte": 443,
+    "zeile": 168,
+    "x": 443.5,
+    "y": 168.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Ecke des Anbaus am Haus mit orangem Dach, nDOM 4,4 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 4.38,
+    "ndvi_5x5": -0.037,
+    "vg_5x5": 0.53,
+    "rgb": [
+     43,
+     58,
+     71
+    ],
+    "nir": 36
+   }
+  },
+  {
+   "nr": 52,
+   "ost": 399223.3,
+   "nord": 5757028.4,
+   "bild": {
+    "spalte": 448,
+    "zeile": 130,
+    "x": 448.5,
+    "y": 130.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "dunkle Lücke zwischen hellen Vorbauten an der Südwand des Solarhauses, nDOM 2 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 1.95,
+    "ndvi_5x5": 0.039,
+    "vg_5x5": 0.7,
+    "rgb": [
+     31,
+     43,
+     52
+    ],
+    "nir": 35
+   }
+  },
+  {
+   "nr": 53,
+   "ost": 399223.3,
+   "nord": 5757022.9,
+   "bild": {
+    "spalte": 448,
+    "zeile": 167,
+    "x": 448.5,
+    "y": 167.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof B an der Anbau-Ecke, Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.25,
+    "ndvi_5x5": 0.027,
+    "vg_5x5": 0.53,
+    "rgb": [
+     29,
+     44,
+     67
+    ],
+    "nir": 30
+   }
+  },
+  {
+   "nr": 54,
+   "ost": 399224.0,
+   "nord": 5757023.2,
+   "bild": {
+    "spalte": 453,
+    "zeile": 165,
+    "x": 453.5,
+    "y": 165.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof B an der Anbau-Ecke, Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.079,
+    "vg_5x5": 0.64,
+    "rgb": [
+     24,
+     36,
+     54
+    ],
+    "nir": 30
+   }
+  },
+  {
+   "nr": 55,
+   "ost": 399225.7,
+   "nord": 5757022.7,
+   "bild": {
+    "spalte": 464,
+    "zeile": 168,
+    "x": 464.5,
+    "y": 168.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof B vor der Reihe heller Kästen, Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.65,
+    "ndvi_5x5": 0.121,
+    "vg_5x5": 0.79,
+    "rgb": [
+     22,
+     36,
+     50
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 56,
+   "ost": 399226.0,
+   "nord": 5757025.9,
+   "bild": {
+    "spalte": 466,
+    "zeile": 147,
+    "x": 466.5,
+    "y": 147.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof B, Schatten, neben braunem Gegenstand",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 0.35,
+    "ndvi_5x5": 0.05,
+    "vg_5x5": 0.88,
+    "rgb": [
+     49,
+     60,
+     66
+    ],
+    "nir": 52
+   }
+  },
+  {
+   "nr": 57,
+   "ost": 399226.6,
+   "nord": 5757028.3,
+   "bild": {
+    "spalte": 470,
+    "zeile": 131,
+    "x": 470.5,
+    "y": 131.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "helles Garagendach (Kataster-Garage), knapp vor dem Umriss",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;378",
+   "hilfe": {
+    "ndom_m": 0.65,
+    "ndvi_5x5": -0.194,
+    "vg_5x5": 0.66,
+    "rgb": [
+     234,
+     231,
+     225
+    ],
+    "nir": 167
+   }
+  },
+  {
+   "nr": 58,
+   "ost": 399227.2,
+   "nord": 5757023.2,
+   "bild": {
+    "spalte": 474,
+    "zeile": 165,
+    "x": 474.5,
+    "y": 165.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "helle Kästen in Reihe = Hochbeete? (nDOM ~1 m), teils Sonne",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.85,
+    "ndvi_5x5": -0.204,
+    "vg_5x5": 0.53,
+    "rgb": [
+     122,
+     127,
+     127
+    ],
+    "nir": 72
+   }
+  },
+  {
+   "nr": 59,
+   "ost": 399227.2,
+   "nord": 5757022.0,
+   "bild": {
+    "spalte": 474,
+    "zeile": 173,
+    "x": 474.5,
+    "y": 173.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "Reihe der Hochbeete/Kästen, dunkler Teil",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.65,
+    "ndvi_5x5": -0.108,
+    "vg_5x5": 0.52,
+    "rgb": [
+     42,
+     53,
+     64
+    ],
+    "nir": 38
+   }
+  },
+  {
+   "nr": 60,
+   "ost": 399230.8,
+   "nord": 5757029.5,
+   "bild": {
+    "spalte": 498,
+    "zeile": 123,
+    "x": 498.5,
+    "y": 123.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Westrand des Fußwegs (Weg-Flurstück) im Schatten, vor dem Heckenanfang",
+   "flurstueck_nutzung": "Weg;88",
+   "hilfe": {
+    "ndom_m": 1.95,
+    "ndvi_5x5": 0.01,
+    "vg_5x5": 0.78,
+    "rgb": [
+     44,
+     53,
+     55
+    ],
+    "nir": 44
+   }
+  },
+  {
+   "nr": 61,
+   "ost": 399230.8,
+   "nord": 5757026.3,
+   "bild": {
+    "spalte": 498,
+    "zeile": 144,
+    "x": 498.5,
+    "y": 144.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Nordende der Hecke am Fußweg (NIR/G 1,04, nDOM 2 m)",
+   "flurstueck_nutzung": "Weg;88",
+   "hilfe": {
+    "ndom_m": 2.05,
+    "ndvi_5x5": 0.158,
+    "vg_5x5": 1.21,
+    "rgb": [
+     32,
+     46,
+     47
+    ],
+    "nir": 50
+   }
+  },
+  {
+   "nr": 62,
+   "ost": 399231.4,
+   "nord": 5757023.6,
+   "bild": {
+    "spalte": 502,
+    "zeile": 162,
+    "x": 502.5,
+    "y": 162.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Hecke, Rand zum Fußweg (NIR/G 1,1, nDOM 2,2 m)",
+   "flurstueck_nutzung": "Weg;88",
+   "hilfe": {
+    "ndom_m": 2.15,
+    "ndvi_5x5": 0.16,
+    "vg_5x5": 1.27,
+    "rgb": [
+     32,
+     41,
+     42
+    ],
+    "nir": 51
+   }
+  },
+  {
+   "nr": 63,
+   "ost": 399240.8,
+   "nord": 5757028.0,
+   "bild": {
+    "spalte": 565,
+    "zeile": 133,
+    "x": 565.5,
+    "y": 133.5
+   },
+   "bereich": "rand",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "niedriger Anbau im Schatten an der Traufe des Nachbarhauses? nDOM 3,9 m, vg 1,1",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;527",
+   "hilfe": {
+    "ndom_m": 3.88,
+    "ndvi_5x5": 0.165,
+    "vg_5x5": 1.08,
+    "rgb": [
+     21,
+     34,
+     46
+    ],
+    "nir": 30
+   }
+  },
+  {
+   "nr": 64,
+   "ost": 399172.1,
+   "nord": 5757016.9,
+   "bild": {
+    "spalte": 107,
+    "zeile": 207,
+    "x": 107.5,
+    "y": 207.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Dach des Anbaus/Nordhauses (nicht im Kataster), nDOM 7,4 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 7.38,
+    "ndvi_5x5": -0.108,
+    "vg_5x5": 0.63,
+    "rgb": [
+     63,
+     75,
+     84
+    ],
+    "nir": 52
+   }
+  },
+  {
+   "nr": 65,
+   "ost": 399172.7,
+   "nord": 5757016.0,
+   "bild": {
+    "spalte": 111,
+    "zeile": 213,
+    "x": 111.5,
+    "y": 213.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Dach des Anbaus (nicht im Kataster), im Schatten, nDOM 7,1 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 7.12,
+    "ndvi_5x5": 0.083,
+    "vg_5x5": 0.78,
+    "rgb": [
+     24,
+     39,
+     45
+    ],
+    "nir": 34
+   }
+  },
+  {
+   "nr": 66,
+   "ost": 399173.0,
+   "nord": 5757014.6,
+   "bild": {
+    "spalte": 113,
+    "zeile": 222,
+    "x": 113.5,
+    "y": 222.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Dach des Anbaus (nicht im Kataster), dunkles Fenster daneben, nDOM 6,9 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 6.88,
+    "ndvi_5x5": 0.058,
+    "vg_5x5": 0.58,
+    "rgb": [
+     24,
+     39,
+     58
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 67,
+   "ost": 399177.2,
+   "nord": 5757015.8,
+   "bild": {
+    "spalte": 141,
+    "zeile": 214,
+    "x": 141.5,
+    "y": 214.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C, Asphalt im Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.114,
+    "vg_5x5": 0.45,
+    "rgb": [
+     43,
+     55,
+     65
+    ],
+    "nir": 34
+   }
+  },
+  {
+   "nr": 68,
+   "ost": 399177.5,
+   "nord": 5757016.9,
+   "bild": {
+    "spalte": 143,
+    "zeile": 207,
+    "x": 143.5,
+    "y": 207.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Balkonzeile an der Südseite des Nordhauses, nDOM 6,9 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 6.88,
+    "ndvi_5x5": -0.082,
+    "vg_5x5": 0.54,
+    "rgb": [
+     30,
+     37,
+     43
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 69,
+   "ost": 399178.4,
+   "nord": 5757012.4,
+   "bild": {
+    "spalte": 149,
+    "zeile": 237,
+    "x": 149.5,
+    "y": 237.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C, Asphalt im Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.35,
+    "ndvi_5x5": -0.083,
+    "vg_5x5": 0.44,
+    "rgb": [
+     44,
+     59,
+     77
+    ],
+    "nir": 35
+   }
+  },
+  {
+   "nr": 70,
+   "ost": 399178.7,
+   "nord": 5757017.3,
+   "bild": {
+    "spalte": 151,
+    "zeile": 204,
+    "x": 151.5,
+    "y": 204.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Balkonzeile an der Südseite des Nordhauses, nDOM 6,9 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 6.88,
+    "ndvi_5x5": -0.015,
+    "vg_5x5": 0.67,
+    "rgb": [
+     37,
+     46,
+     51
+    ],
+    "nir": 37
+   }
+  },
+  {
+   "nr": 71,
+   "ost": 399180.8,
+   "nord": 5757013.3,
+   "bild": {
+    "spalte": 165,
+    "zeile": 231,
+    "x": 165.5,
+    "y": 231.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C, Asphalt im Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.25,
+    "ndvi_5x5": -0.161,
+    "vg_5x5": 0.44,
+    "rgb": [
+     55,
+     65,
+     80
+    ],
+    "nir": 39
+   }
+  },
+  {
+   "nr": 72,
+   "ost": 399181.6,
+   "nord": 5757015.8,
+   "bild": {
+    "spalte": 170,
+    "zeile": 214,
+    "x": 170.5,
+    "y": 214.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C unter den Balkonen, Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": -0.104,
+    "vg_5x5": 0.47,
+    "rgb": [
+     45,
+     60,
+     78
+    ],
+    "nir": 37
+   }
+  },
+  {
+   "nr": 73,
+   "ost": 399181.7,
+   "nord": 5757013.4,
+   "bild": {
+    "spalte": 171,
+    "zeile": 230,
+    "x": 171.5,
+    "y": 230.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C, Asphalt im Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.35,
+    "ndvi_5x5": -0.138,
+    "vg_5x5": 0.42,
+    "rgb": [
+     51,
+     59,
+     77
+    ],
+    "nir": 36
+   }
+  },
+  {
+   "nr": 74,
+   "ost": 399182.2,
+   "nord": 5757014.2,
+   "bild": {
+    "spalte": 174,
+    "zeile": 225,
+    "x": 174.5,
+    "y": 225.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C, Asphalt im Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.35,
+    "ndvi_5x5": -0.108,
+    "vg_5x5": 0.45,
+    "rgb": [
+     41,
+     51,
+     66
+    ],
+    "nir": 35
+   }
+  },
+  {
+   "nr": 75,
+   "ost": 399182.3,
+   "nord": 5757015.8,
+   "bild": {
+    "spalte": 175,
+    "zeile": 214,
+    "x": 175.5,
+    "y": 214.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C unter den Balkonen, Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.086,
+    "vg_5x5": 0.48,
+    "rgb": [
+     39,
+     51,
+     59
+    ],
+    "nir": 35
+   }
+  },
+  {
+   "nr": 76,
+   "ost": 399183.2,
+   "nord": 5757016.1,
+   "bild": {
+    "spalte": 181,
+    "zeile": 212,
+    "x": 181.5,
+    "y": 212.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Parkhof C, neben hellem Gegenstand",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.097,
+    "vg_5x5": 0.52,
+    "rgb": [
+     42,
+     60,
+     73
+    ],
+    "nir": 39
+   }
+  },
+  {
+   "nr": 77,
+   "ost": 399186.2,
+   "nord": 5757013.0,
+   "bild": {
+    "spalte": 201,
+    "zeile": 233,
+    "x": 201.5,
+    "y": 233.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Parkhof C direkt an der Mauer",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.25,
+    "ndvi_5x5": -0.061,
+    "vg_5x5": 0.58,
+    "rgb": [
+     33,
+     42,
+     48
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 78,
+   "ost": 399186.7,
+   "nord": 5757015.5,
+   "bild": {
+    "spalte": 204,
+    "zeile": 216,
+    "x": 204.5,
+    "y": 216.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "sonstiges",
+   "sicher": false,
+   "vermerk": "an/auf der Mauer zwischen Hof C und Hof A, nDOM 1,5–2 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 1.45,
+    "ndvi_5x5": 0.016,
+    "vg_5x5": 0.78,
+    "rgb": [
+     29,
+     37,
+     41
+    ],
+    "nir": 38
+   }
+  },
+  {
+   "nr": 79,
+   "ost": 399186.8,
+   "nord": 5757014.3,
+   "bild": {
+    "spalte": 205,
+    "zeile": 224,
+    "x": 205.5,
+    "y": 224.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof A direkt östlich der Mauer",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 1.35,
+    "ndvi_5x5": -0.118,
+    "vg_5x5": 0.45,
+    "rgb": [
+     27,
+     31,
+     35
+    ],
+    "nir": 28
+   }
+  },
+  {
+   "nr": 80,
+   "ost": 399187.0,
+   "nord": 5757018.7,
+   "bild": {
+    "spalte": 206,
+    "zeile": 195,
+    "x": 206.5,
+    "y": 195.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Dachrand des Hauses mit hellem Dach (Kataster), nDOM 6,6 m",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 6.62,
+    "ndvi_5x5": -0.213,
+    "vg_5x5": 0.6,
+    "rgb": [
+     65,
+     66,
+     60
+    ],
+    "nir": 52
+   }
+  },
+  {
+   "nr": 81,
+   "ost": 399187.7,
+   "nord": 5757020.8,
+   "bild": {
+    "spalte": 211,
+    "zeile": 181,
+    "x": 211.5,
+    "y": 181.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof A; nDOM 2024 6,9 m, im Bild 2026 kein Bau zu sehen (wäre oben besonnt)",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 6.88,
+    "ndvi_5x5": 0.013,
+    "vg_5x5": 0.65,
+    "rgb": [
+     31,
+     40,
+     47
+    ],
+    "nir": 33
+   }
+  },
+  {
+   "nr": 82,
+   "ost": 399190.6,
+   "nord": 5757016.3,
+   "bild": {
+    "spalte": 230,
+    "zeile": 211,
+    "x": 230.5,
+    "y": 211.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof A, Schatten",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 1.05,
+    "ndvi_5x5": 0.039,
+    "vg_5x5": 0.45,
+    "rgb": [
+     22,
+     38,
+     55
+    ],
+    "nir": 28
+   }
+  },
+  {
+   "nr": 83,
+   "ost": 399190.6,
+   "nord": 5757012.7,
+   "bild": {
+    "spalte": 230,
+    "zeile": 235,
+    "x": 230.5,
+    "y": 235.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof A vor dem Wohnhaus; nDOM 2024 10 m, im Bild Hofboden",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 10.25,
+    "ndvi_5x5": 0.185,
+    "vg_5x5": 0.85,
+    "rgb": [
+     22,
+     43,
+     63
+    ],
+    "nir": 28
+   }
+  },
+  {
+   "nr": 84,
+   "ost": 399192.4,
+   "nord": 5757016.3,
+   "bild": {
+    "spalte": 242,
+    "zeile": 211,
+    "x": 242.5,
+    "y": 211.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof A, Schatten",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.002,
+    "vg_5x5": 0.54,
+    "rgb": [
+     33,
+     43,
+     61
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 85,
+   "ost": 399195.1,
+   "nord": 5757018.1,
+   "bild": {
+    "spalte": 260,
+    "zeile": 199,
+    "x": 260.5,
+    "y": 199.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof A, Schatten, nahe heller Bogenlinie",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": -0.003,
+    "vg_5x5": 0.53,
+    "rgb": [
+     32,
+     52,
+     69
+    ],
+    "nir": 33
+   }
+  },
+  {
+   "nr": 86,
+   "ost": 399195.5,
+   "nord": 5757014.2,
+   "bild": {
+    "spalte": 263,
+    "zeile": 225,
+    "x": 263.5,
+    "y": 225.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof A; nDOM 2024 6,4 m, im Bild Hofboden",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 6.38,
+    "ndvi_5x5": 0.144,
+    "vg_5x5": 0.76,
+    "rgb": [
+     16,
+     33,
+     44
+    ],
+    "nir": 29
+   }
+  },
+  {
+   "nr": 87,
+   "ost": 399198.1,
+   "nord": 5757012.4,
+   "bild": {
+    "spalte": 280,
+    "zeile": 237,
+    "x": 280.5,
+    "y": 237.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Durchgang zwischen Wohnhaus und Haus mit orangem Dach, tiefer Schatten, Bewuchs am Boden (vg ~1,2–1,8, NDVI 0,33)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;50",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.329,
+    "vg_5x5": 1.08,
+    "rgb": [
+     11,
+     31,
+     44
+    ],
+    "nir": 27
+   }
+  },
+  {
+   "nr": 88,
+   "ost": 399198.5,
+   "nord": 5757013.1,
+   "bild": {
+    "spalte": 283,
+    "zeile": 232,
+    "x": 283.5,
+    "y": 232.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "Durchgang, tiefer Schatten, Bewuchs am Boden (vg ~1,2)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;50",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": 0.248,
+    "vg_5x5": 1.09,
+    "rgb": [
+     20,
+     34,
+     54
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 89,
+   "ost": 399202.1,
+   "nord": 5757014.2,
+   "bild": {
+    "spalte": 307,
+    "zeile": 225,
+    "x": 307.5,
+    "y": 225.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Ecke des Dachs mit orangem Ziegel (Walm im Schatten), nDOM 4,4 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 4.38,
+    "ndvi_5x5": -0.109,
+    "vg_5x5": 0.72,
+    "rgb": [
+     71,
+     73,
+     90
+    ],
+    "nir": 46
+   }
+  },
+  {
+   "nr": 90,
+   "ost": 399203.0,
+   "nord": 5757017.5,
+   "bild": {
+    "spalte": 313,
+    "zeile": 203,
+    "x": 313.5,
+    "y": 203.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "flacher heller Bau mit blauen Teilen (Schuppen/Container?), nDOM 2,3 m 2024 wie 2026, nicht im Kataster",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 2.25,
+    "ndvi_5x5": 0.092,
+    "vg_5x5": 0.47,
+    "rgb": [
+     21,
+     40,
+     66
+    ],
+    "nir": 30
+   }
+  },
+  {
+   "nr": 91,
+   "ost": 399203.3,
+   "nord": 5757019.3,
+   "bild": {
+    "spalte": 315,
+    "zeile": 191,
+    "x": 315.5,
+    "y": 191.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Streifen Sträucher/Hecke westlich der Krone (vg > 1), nDOM 2 m",
+   "flurstueck_nutzung": "Wohnbaufläche;481",
+   "hilfe": {
+    "ndom_m": 2.05,
+    "ndvi_5x5": 0.14,
+    "vg_5x5": 0.89,
+    "rgb": [
+     29,
+     42,
+     57
+    ],
+    "nir": 39
+   }
+  },
+  {
+   "nr": 92,
+   "ost": 399209.0,
+   "nord": 5757017.6,
+   "bild": {
+    "spalte": 353,
+    "zeile": 202,
+    "x": 353.5,
+    "y": 202.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "grüner Boden im Schatten südlich der Krone (vg hoch, nDOM 0,1 m): Rasen, Bodendecker oder Moos",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.392,
+    "vg_5x5": 1.48,
+    "rgb": [
+     15,
+     32,
+     54
+    ],
+    "nir": 29
+   }
+  },
+  {
+   "nr": 93,
+   "ost": 399210.4,
+   "nord": 5757020.5,
+   "bild": {
+    "spalte": 362,
+    "zeile": 183,
+    "x": 362.5,
+    "y": 183.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "besonnte Kappe der immergrünen Krone, nDOM 7,9 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 7.88,
+    "ndvi_5x5": 0.339,
+    "vg_5x5": 2.04,
+    "rgb": [
+     89,
+     104,
+     85
+    ],
+    "nir": 172
+   }
+  },
+  {
+   "nr": 94,
+   "ost": 399211.3,
+   "nord": 5757017.6,
+   "bild": {
+    "spalte": 368,
+    "zeile": 202,
+    "x": 368.5,
+    "y": 202.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "rasen-schatten",
+   "sicher": false,
+   "vermerk": "grüner Boden im Schatten südlich der Krone (vg ~1,1, nDOM 0,25 m)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.25,
+    "ndvi_5x5": 0.262,
+    "vg_5x5": 1.07,
+    "rgb": [
+     16,
+     32,
+     48
+    ],
+    "nir": 26
+   }
+  },
+  {
+   "nr": 95,
+   "ost": 399211.9,
+   "nord": 5757019.9,
+   "bild": {
+    "spalte": 372,
+    "zeile": 187,
+    "x": 372.5,
+    "y": 187.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Ostrand der Krone im Schatten, nDOM 2,2 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 2.15,
+    "ndvi_5x5": 0.116,
+    "vg_5x5": 0.71,
+    "rgb": [
+     27,
+     50,
+     65
+    ],
+    "nir": 39
+   }
+  },
+  {
+   "nr": 96,
+   "ost": 399213.1,
+   "nord": 5757017.9,
+   "bild": {
+    "spalte": 380,
+    "zeile": 200,
+    "x": 380.5,
+    "y": 200.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof B, Schatten (vg ~0,8)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.17,
+    "vg_5x5": 0.77,
+    "rgb": [
+     22,
+     34,
+     54
+    ],
+    "nir": 27
+   }
+  },
+  {
+   "nr": 97,
+   "ost": 399214.0,
+   "nord": 5757020.9,
+   "bild": {
+    "spalte": 386,
+    "zeile": 180,
+    "x": 386.5,
+    "y": 180.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "Hof B, dunkel; nDOM 2,2 m (2024) – Pergola/Gartenhaus oder Boden",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 1.15,
+    "ndvi_5x5": 0.062,
+    "vg_5x5": 0.56,
+    "rgb": [
+     30,
+     46,
+     63
+    ],
+    "nir": 33
+   }
+  },
+  {
+   "nr": 98,
+   "ost": 399228.2,
+   "nord": 5757018.7,
+   "bild": {
+    "spalte": 481,
+    "zeile": 195,
+    "x": 481.5,
+    "y": 195.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "Reihe der Kästen/Hochbeete (vg 0,5: kein Grün im Winter), nDOM 0,6 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.55,
+    "ndvi_5x5": -0.171,
+    "vg_5x5": 0.52,
+    "rgb": [
+     52,
+     57,
+     65
+    ],
+    "nir": 38
+   }
+  },
+  {
+   "nr": 99,
+   "ost": 399228.7,
+   "nord": 5757017.3,
+   "bild": {
+    "spalte": 484,
+    "zeile": 204,
+    "x": 484.5,
+    "y": 204.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "beet-erde",
+   "sicher": false,
+   "vermerk": "Reihe der Kästen/Hochbeete, nDOM 0,65 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.65,
+    "ndvi_5x5": -0.191,
+    "vg_5x5": 0.56,
+    "rgb": [
+     48,
+     47,
+     53
+    ],
+    "nir": 38
+   }
+  },
+  {
+   "nr": 100,
+   "ost": 399229.3,
+   "nord": 5757014.2,
+   "bild": {
+    "spalte": 488,
+    "zeile": 225,
+    "x": 488.5,
+    "y": 225.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "dunkler Streifen zwischen Kästen und Hecke (vg 0,6)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.55,
+    "ndvi_5x5": 0.014,
+    "vg_5x5": 0.59,
+    "rgb": [
+     32,
+     42,
+     61
+    ],
+    "nir": 30
+   }
+  },
+  {
+   "nr": 101,
+   "ost": 399230.3,
+   "nord": 5757019.0,
+   "bild": {
+    "spalte": 495,
+    "zeile": 193,
+    "x": 495.5,
+    "y": 193.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "immergrüne Hecke (vg 2,1), nDOM 2 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 2.05,
+    "ndvi_5x5": 0.396,
+    "vg_5x5": 2.13,
+    "rgb": [
+     27,
+     42,
+     58
+    ],
+    "nir": 56
+   }
+  },
+  {
+   "nr": 102,
+   "ost": 399232.0,
+   "nord": 5757017.6,
+   "bild": {
+    "spalte": 506,
+    "zeile": 202,
+    "x": 506.5,
+    "y": 202.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Ostrand der Hecke zum Fußweg (vg 1,8)",
+   "flurstueck_nutzung": "Weg;88",
+   "hilfe": {
+    "ndom_m": 1.85,
+    "ndvi_5x5": 0.282,
+    "vg_5x5": 1.81,
+    "rgb": [
+     28,
+     40,
+     37
+    ],
+    "nir": 53
+   }
+  },
+  {
+   "nr": 103,
+   "ost": 399233.0,
+   "nord": 5757018.1,
+   "bild": {
+    "spalte": 513,
+    "zeile": 199,
+    "x": 513.5,
+    "y": 199.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "öffentlicher Fußweg (Weg-Flurstück), helles Pflaster in der Sonne",
+   "flurstueck_nutzung": "Weg;88",
+   "hilfe": {
+    "ndom_m": 1.15,
+    "ndvi_5x5": -0.101,
+    "vg_5x5": 0.79,
+    "rgb": [
+     155,
+     154,
+     139
+    ],
+    "nir": 116
+   }
+  },
+  {
+   "nr": 104,
+   "ost": 399233.3,
+   "nord": 5757016.4,
+   "bild": {
+    "spalte": 515,
+    "zeile": 210,
+    "x": 515.5,
+    "y": 210.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Fußweg, Rand zum Bewuchs an der Ostseite",
+   "flurstueck_nutzung": "Weg;88",
+   "hilfe": {
+    "ndom_m": 1.05,
+    "ndvi_5x5": -0.019,
+    "vg_5x5": 0.92,
+    "rgb": [
+     121,
+     128,
+     107
+    ],
+    "nir": 116
+   }
+  },
+  {
+   "nr": 105,
+   "ost": 399234.2,
+   "nord": 5757013.9,
+   "bild": {
+    "spalte": 521,
+    "zeile": 227,
+    "x": 521.5,
+    "y": 227.5
+   },
+   "bereich": "rand",
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "Bewuchs (Sträucher/Kletterpflanzen) östlich des Fußwegs, besonnt, vg 1,9",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;527",
+   "hilfe": {
+    "ndom_m": 0.95,
+    "ndvi_5x5": 0.391,
+    "vg_5x5": 1.91,
+    "rgb": [
+     63,
+     93,
+     85
+    ],
+    "nir": 147
+   }
+  },
+  {
+   "nr": 106,
+   "ost": 399172.3,
+   "nord": 5757008.8,
+   "bild": {
+    "spalte": 108,
+    "zeile": 261,
+    "x": 108.5,
+    "y": 261.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "helles Flachdach des Anbaus (nicht im Kataster), nDOM 8,9 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 8.88,
+    "ndvi_5x5": -0.255,
+    "vg_5x5": 0.45,
+    "rgb": [
+     110,
+     123,
+     125
+    ],
+    "nir": 64
+   }
+  },
+  {
+   "nr": 107,
+   "ost": 399173.8,
+   "nord": 5757005.6,
+   "bild": {
+    "spalte": 118,
+    "zeile": 282,
+    "x": 118.5,
+    "y": 282.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "helles Flachdach des Anbaus nahe Ostkante, nDOM 9,1 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 9.12,
+    "ndvi_5x5": -0.25,
+    "vg_5x5": 0.47,
+    "rgb": [
+     130,
+     143,
+     149
+    ],
+    "nir": 76
+   }
+  },
+  {
+   "nr": 108,
+   "ost": 399173.9,
+   "nord": 5757006.8,
+   "bild": {
+    "spalte": 119,
+    "zeile": 274,
+    "x": 119.5,
+    "y": 274.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "helles Flachdach des Anbaus nahe Ostkante, nDOM 8,9 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 8.88,
+    "ndvi_5x5": -0.144,
+    "vg_5x5": 0.53,
+    "rgb": [
+     67,
+     83,
+     92
+    ],
+    "nir": 53
+   }
+  },
+  {
+   "nr": 109,
+   "ost": 399173.9,
+   "nord": 5757004.9,
+   "bild": {
+    "spalte": 119,
+    "zeile": 287,
+    "x": 119.5,
+    "y": 287.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "helles Flachdach des Anbaus nahe Ostkante, nDOM 9,4 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 9.38,
+    "ndvi_5x5": -0.221,
+    "vg_5x5": 0.47,
+    "rgb": [
+     108,
+     121,
+     129
+    ],
+    "nir": 63
+   }
+  },
+  {
+   "nr": 110,
+   "ost": 399175.3,
+   "nord": 5757009.7,
+   "bild": {
+    "spalte": 128,
+    "zeile": 255,
+    "x": 128.5,
+    "y": 255.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Balkon-/Dachrand östlich des Anbaus, im Schatten, nDOM 7,4 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 7.38,
+    "ndvi_5x5": 0.039,
+    "vg_5x5": 0.5,
+    "rgb": [
+     33,
+     47,
+     62
+    ],
+    "nir": 32
+   }
+  },
+  {
+   "nr": 111,
+   "ost": 399179.9,
+   "nord": 5757006.8,
+   "bild": {
+    "spalte": 159,
+    "zeile": 274,
+    "x": 159.5,
+    "y": 274.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "fahrzeug",
+   "sicher": false,
+   "vermerk": "Ende eines dunklen Autos im Parkhof (oder Asphalt daneben)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.35,
+    "ndvi_5x5": 0.128,
+    "vg_5x5": 0.36,
+    "rgb": [
+     16,
+     37,
+     52
+    ],
+    "nir": 25
+   }
+  },
+  {
+   "nr": 112,
+   "ost": 399180.4,
+   "nord": 5757003.2,
+   "bild": {
+    "spalte": 162,
+    "zeile": 298,
+    "x": 162.5,
+    "y": 298.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C, Asphalt im Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 1.15,
+    "ndvi_5x5": 0.195,
+    "vg_5x5": 0.39,
+    "rgb": [
+     15,
+     33,
+     55
+    ],
+    "nir": 24
+   }
+  },
+  {
+   "nr": 113,
+   "ost": 399181.3,
+   "nord": 5757010.0,
+   "bild": {
+    "spalte": 168,
+    "zeile": 253,
+    "x": 168.5,
+    "y": 253.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "fahrzeug",
+   "sicher": false,
+   "vermerk": "dunkles Auto im Parkhof, rechter Rand",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.065,
+    "vg_5x5": 0.32,
+    "rgb": [
+     18,
+     35,
+     55
+    ],
+    "nir": 23
+   }
+  },
+  {
+   "nr": 114,
+   "ost": 399181.9,
+   "nord": 5757011.2,
+   "bild": {
+    "spalte": 172,
+    "zeile": 245,
+    "x": 172.5,
+    "y": 245.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Parkhof C, Asphalt neben dem Auto",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.071,
+    "vg_5x5": 0.41,
+    "rgb": [
+     38,
+     49,
+     61
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 115,
+   "ost": 399182.5,
+   "nord": 5757009.8,
+   "bild": {
+    "spalte": 176,
+    "zeile": 254,
+    "x": 176.5,
+    "y": 254.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C, Asphalt neben dem Auto",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.45,
+    "ndvi_5x5": -0.045,
+    "vg_5x5": 0.42,
+    "rgb": [
+     38,
+     55,
+     69
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 116,
+   "ost": 399182.6,
+   "nord": 5757007.9,
+   "bild": {
+    "spalte": 177,
+    "zeile": 267,
+    "x": 177.5,
+    "y": 267.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C, Asphalt im Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.65,
+    "ndvi_5x5": 0.059,
+    "vg_5x5": 0.43,
+    "rgb": [
+     23,
+     34,
+     53
+    ],
+    "nir": 26
+   }
+  },
+  {
+   "nr": 117,
+   "ost": 399182.9,
+   "nord": 5757011.2,
+   "bild": {
+    "spalte": 179,
+    "zeile": 245,
+    "x": 179.5,
+    "y": 245.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C, Asphalt im Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": -0.145,
+    "vg_5x5": 0.37,
+    "rgb": [
+     53,
+     67,
+     82
+    ],
+    "nir": 37
+   }
+  },
+  {
+   "nr": 118,
+   "ost": 399184.3,
+   "nord": 5757004.9,
+   "bild": {
+    "spalte": 188,
+    "zeile": 287,
+    "x": 188.5,
+    "y": 287.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C, Asphalt im Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": 0.039,
+    "vg_5x5": 0.34,
+    "rgb": [
+     27,
+     41,
+     59
+    ],
+    "nir": 27
+   }
+  },
+  {
+   "nr": 119,
+   "ost": 399193.9,
+   "nord": 5757011.6,
+   "bild": {
+    "spalte": 252,
+    "zeile": 242,
+    "x": 252.5,
+    "y": 242.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Hof A an der Hausecke, tiefer Schatten; nDOM 2024 9,4 m",
+   "flurstueck_nutzung": "Wohnbaufläche;167",
+   "hilfe": {
+    "ndom_m": 9.38,
+    "ndvi_5x5": 0.249,
+    "vg_5x5": 0.88,
+    "rgb": [
+     10,
+     24,
+     40
+    ],
+    "nir": 25
+   }
+  },
+  {
+   "nr": 120,
+   "ost": 399196.7,
+   "nord": 5757009.7,
+   "bild": {
+    "spalte": 271,
+    "zeile": 255,
+    "x": 271.5,
+    "y": 255.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "dunkle Fläche zwischen Kastenbau und Hauptdach; nDOM 2024 3,9 m (niedriger Anbau?) oder Hofboden",
+   "flurstueck_nutzung": "Wohnbaufläche;167",
+   "hilfe": {
+    "ndom_m": 3.88,
+    "ndvi_5x5": 0.214,
+    "vg_5x5": 0.71,
+    "rgb": [
+     21,
+     37,
+     49
+    ],
+    "nir": 27
+   }
+  },
+  {
+   "nr": 121,
+   "ost": 399197.8,
+   "nord": 5757008.8,
+   "bild": {
+    "spalte": 278,
+    "zeile": 261,
+    "x": 278.5,
+    "y": 261.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "dunkel, direkt vor der Traufe des Wohnhauses; nDOM 2,5 m",
+   "flurstueck_nutzung": "Wohnbaufläche;167",
+   "hilfe": {
+    "ndom_m": 2.45,
+    "ndvi_5x5": -0.064,
+    "vg_5x5": 0.41,
+    "rgb": [
+     44,
+     62,
+     76
+    ],
+    "nir": 35
+   }
+  },
+  {
+   "nr": 122,
+   "ost": 399201.2,
+   "nord": 5757008.6,
+   "bild": {
+    "spalte": 301,
+    "zeile": 262,
+    "x": 301.5,
+    "y": 262.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": true,
+   "vermerk": "orange Ziegel, Walm in der Sonne (Dachüberstand vor dem Umriss)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;50",
+   "hilfe": {
+    "ndom_m": 7.38,
+    "ndvi_5x5": -0.196,
+    "vg_5x5": 0.92,
+    "rgb": [
+     211,
+     155,
+     121
+    ],
+    "nir": 141
+   }
+  },
+  {
+   "nr": 123,
+   "ost": 399201.7,
+   "nord": 5757004.3,
+   "bild": {
+    "spalte": 304,
+    "zeile": 291,
+    "x": 304.5,
+    "y": 291.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kahle Krone westlich des Hauses (vg 1,3, dunkel-neutral), nDOM 7,1 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;50",
+   "hilfe": {
+    "ndom_m": 7.12,
+    "ndvi_5x5": -0.027,
+    "vg_5x5": 1.29,
+    "rgb": [
+     39,
+     36,
+     39
+    ],
+    "nir": 41
+   }
+  },
+  {
+   "nr": 124,
+   "ost": 399202.3,
+   "nord": 5757003.1,
+   "bild": {
+    "spalte": 308,
+    "zeile": 299,
+    "x": 308.5,
+    "y": 299.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Rand des orangen Dachs mit Baumschatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;50",
+   "hilfe": {
+    "ndom_m": 7.12,
+    "ndvi_5x5": -0.106,
+    "vg_5x5": 0.86,
+    "rgb": [
+     97,
+     79,
+     74
+    ],
+    "nir": 67
+   }
+  },
+  {
+   "nr": 125,
+   "ost": 399216.4,
+   "nord": 5757004.1,
+   "bild": {
+    "spalte": 402,
+    "zeile": 292,
+    "x": 402.5,
+    "y": 292.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kahle Kronen direkt an der Traufe (vg 1,3), nDOM 7,6 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 7.62,
+    "ndvi_5x5": 0.031,
+    "vg_5x5": 1.27,
+    "rgb": [
+     43,
+     46,
+     54
+    ],
+    "nir": 45
+   }
+  },
+  {
+   "nr": 126,
+   "ost": 399224.3,
+   "nord": 5757004.0,
+   "bild": {
+    "spalte": 455,
+    "zeile": 293,
+    "x": 455.5,
+    "y": 293.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kahle Krone, dicht (Boden kaum zu sehen), nDOM 9,6 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 9.62,
+    "ndvi_5x5": 0.09,
+    "vg_5x5": 1.21,
+    "rgb": [
+     40,
+     51,
+     63
+    ],
+    "nir": 52
+   }
+  },
+  {
+   "nr": 127,
+   "ost": 399226.6,
+   "nord": 5757011.0,
+   "bild": {
+    "spalte": 470,
+    "zeile": 246,
+    "x": 470.5,
+    "y": 246.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Bewuchs im Schatten östlich des Hauses (vg 1,7), nDOM 0,65 m – Sträucher/Beet",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.65,
+    "ndvi_5x5": 0.089,
+    "vg_5x5": 1.66,
+    "rgb": [
+     39,
+     42,
+     51
+    ],
+    "nir": 37
+   }
+  },
+  {
+   "nr": 128,
+   "ost": 399227.2,
+   "nord": 5757011.9,
+   "bild": {
+    "spalte": 474,
+    "zeile": 240,
+    "x": 474.5,
+    "y": 240.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Bewuchs im Schatten östlich des Hauses (vg 1,1), nDOM 0,85 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 0.85,
+    "ndvi_5x5": 0.116,
+    "vg_5x5": 1.07,
+    "rgb": [
+     26,
+     32,
+     50
+    ],
+    "nir": 30
+   }
+  },
+  {
+   "nr": 129,
+   "ost": 399227.3,
+   "nord": 5757009.2,
+   "bild": {
+    "spalte": 475,
+    "zeile": 258,
+    "x": 475.5,
+    "y": 258.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "nDOM 2024 6,1 m (Baum?), im Bild dunkler Boden, vg 1,6",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;544",
+   "hilfe": {
+    "ndom_m": 6.12,
+    "ndvi_5x5": 0.082,
+    "vg_5x5": 1.6,
+    "rgb": [
+     27,
+     29,
+     48
+    ],
+    "nir": 32
+   }
+  },
+  {
+   "nr": 130,
+   "ost": 399227.6,
+   "nord": 5757005.3,
+   "bild": {
+    "spalte": 477,
+    "zeile": 284,
+    "x": 477.5,
+    "y": 284.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Boden zwischen kahler Krone und Auto (vg 0,65)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;68",
+   "hilfe": {
+    "ndom_m": 4.12,
+    "ndvi_5x5": 0.18,
+    "vg_5x5": 0.65,
+    "rgb": [
+     15,
+     36,
+     53
+    ],
+    "nir": 28
+   }
+  },
+  {
+   "nr": 131,
+   "ost": 399227.9,
+   "nord": 5757003.4,
+   "bild": {
+    "spalte": 479,
+    "zeile": 297,
+    "x": 479.5,
+    "y": 297.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "fahrzeug",
+   "sicher": true,
+   "vermerk": "helles Autodach",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;68",
+   "hilfe": {
+    "ndom_m": 6.62,
+    "ndvi_5x5": -0.177,
+    "vg_5x5": 0.24,
+    "rgb": [
+     83,
+     142,
+     177
+    ],
+    "nir": 49
+   }
+  },
+  {
+   "nr": 132,
+   "ost": 399230.5,
+   "nord": 5757010.6,
+   "bild": {
+    "spalte": 496,
+    "zeile": 249,
+    "x": 496.5,
+    "y": 249.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Westteil der Hecke (vg ~1,8)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;14",
+   "hilfe": {
+    "ndom_m": 1.35,
+    "ndvi_5x5": 0.322,
+    "vg_5x5": 2.02,
+    "rgb": [
+     17,
+     31,
+     50
+    ],
+    "nir": 36
+   }
+  },
+  {
+   "nr": 133,
+   "ost": 399232.7,
+   "nord": 5757011.2,
+   "bild": {
+    "spalte": 511,
+    "zeile": 245,
+    "x": 511.5,
+    "y": 245.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Hecke ragt über den Fußweg (vg 2,0–2,5), Weg-Flurstück",
+   "flurstueck_nutzung": "Weg;88",
+   "hilfe": {
+    "ndom_m": 1.75,
+    "ndvi_5x5": 0.415,
+    "vg_5x5": 2.53,
+    "rgb": [
+     25,
+     41,
+     48
+    ],
+    "nir": 64
+   }
+  },
+  {
+   "nr": 134,
+   "ost": 399246.4,
+   "nord": 5757004.9,
+   "bild": {
+    "spalte": 602,
+    "zeile": 287,
+    "x": 602.5,
+    "y": 287.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "dunkel direkt unter der Traufe des besonnten Dachs im Osten (Straßenflurstück); nDOM 5,9 m (Mischzelle)",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 5.88,
+    "ndvi_5x5": -0.07,
+    "vg_5x5": 0.6,
+    "rgb": [
+     38,
+     49,
+     59
+    ],
+    "nir": 36
+   }
+  },
+  {
+   "nr": 135,
+   "ost": 399174.2,
+   "nord": 5757001.6,
+   "bild": {
+    "spalte": 121,
+    "zeile": 309,
+    "x": 121.5,
+    "y": 309.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Südwestecke des Parkhofs am Anbau; nDOM 9,1 m (Rand)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 9.12,
+    "ndvi_5x5": 0.062,
+    "vg_5x5": 0.42,
+    "rgb": [
+     21,
+     40,
+     61
+    ],
+    "nir": 28
+   }
+  },
+  {
+   "nr": 136,
+   "ost": 399175.6,
+   "nord": 5757002.5,
+   "bild": {
+    "spalte": 130,
+    "zeile": 303,
+    "x": 130.5,
+    "y": 303.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "nDOM 9,9 m, im Bild dunkel – Ecke Anbau/Hof",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 9.88,
+    "ndvi_5x5": 0.264,
+    "vg_5x5": 0.68,
+    "rgb": [
+     15,
+     32,
+     51
+    ],
+    "nir": 26
+   }
+  },
+  {
+   "nr": 137,
+   "ost": 399180.5,
+   "nord": 5757002.5,
+   "bild": {
+    "spalte": 163,
+    "zeile": 303,
+    "x": 163.5,
+    "y": 303.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C, Asphalt im Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 1.15,
+    "ndvi_5x5": 0.205,
+    "vg_5x5": 0.31,
+    "rgb": [
+     16,
+     37,
+     59
+    ],
+    "nir": 24
+   }
+  },
+  {
+   "nr": 138,
+   "ost": 399183.8,
+   "nord": 5757002.6,
+   "bild": {
+    "spalte": 185,
+    "zeile": 302,
+    "x": 185.5,
+    "y": 302.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Parkhof C, Asphalt im Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": 0.179,
+    "vg_5x5": 0.49,
+    "rgb": [
+     20,
+     34,
+     52
+    ],
+    "nir": 25
+   }
+  },
+  {
+   "nr": 139,
+   "ost": 399187.6,
+   "nord": 5757002.6,
+   "bild": {
+    "spalte": 210,
+    "zeile": 302,
+    "x": 210.5,
+    "y": 302.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Ostrand des Parkhofs am Wohnhaus; nDOM 1,8 m (Mauer?)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;452",
+   "hilfe": {
+    "ndom_m": 1.75,
+    "ndvi_5x5": 0.112,
+    "vg_5x5": 0.76,
+    "rgb": [
+     22,
+     32,
+     45
+    ],
+    "nir": 26
+   }
+  },
+  {
+   "nr": 140,
+   "ost": 399188.3,
+   "nord": 5757000.2,
+   "bild": {
+    "spalte": 215,
+    "zeile": 318,
+    "x": 215.5,
+    "y": 318.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "unklar",
+   "sicher": false,
+   "vermerk": "schmaler Spalt zwischen zwei Häusern, nDOM 6,9 m, vg 1,0",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;292",
+   "hilfe": {
+    "ndom_m": 6.88,
+    "ndvi_5x5": 0.091,
+    "vg_5x5": 1.02,
+    "rgb": [
+     37,
+     46,
+     54
+    ],
+    "nir": 50
+   }
+  },
+  {
+   "nr": 141,
+   "ost": 399188.3,
+   "nord": 5756994.1,
+   "bild": {
+    "spalte": 215,
+    "zeile": 359,
+    "x": 215.5,
+    "y": 359.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Ostrand des besonnten Dachs (Dachrinne), nDOM 6,4 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 6.38,
+    "ndvi_5x5": -0.073,
+    "vg_5x5": 0.84,
+    "rgb": [
+     99,
+     96,
+     88
+    ],
+    "nir": 77
+   }
+  },
+  {
+   "nr": 142,
+   "ost": 399196.3,
+   "nord": 5756997.2,
+   "bild": {
+    "spalte": 268,
+    "zeile": 338,
+    "x": 268.5,
+    "y": 338.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Pflanzstreifen vor dem Wohnhaus im Schatten (vg 1,3, NDVI 0,34), nDOM 1,25 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 1.25,
+    "ndvi_5x5": 0.341,
+    "vg_5x5": 1.29,
+    "rgb": [
+     9,
+     24,
+     44
+    ],
+    "nir": 24
+   }
+  },
+  {
+   "nr": 143,
+   "ost": 399201.8,
+   "nord": 5757001.0,
+   "bild": {
+    "spalte": 305,
+    "zeile": 313,
+    "x": 305.5,
+    "y": 313.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Südende des Durchgangs zwischen den Häusern (vg 0,7); nDOM 7,1 m (Krone 2024?)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;50",
+   "hilfe": {
+    "ndom_m": 7.12,
+    "ndvi_5x5": 0.018,
+    "vg_5x5": 0.68,
+    "rgb": [
+     23,
+     31,
+     43
+    ],
+    "nir": 28
+   }
+  },
+  {
+   "nr": 144,
+   "ost": 399202.4,
+   "nord": 5757000.4,
+   "bild": {
+    "spalte": 309,
+    "zeile": 317,
+    "x": 309.5,
+    "y": 317.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kahle Krone südwestlich des Hauses (vg 1,1)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 7.12,
+    "ndvi_5x5": 0.135,
+    "vg_5x5": 1.13,
+    "rgb": [
+     22,
+     36,
+     49
+    ],
+    "nir": 33
+   }
+  },
+  {
+   "nr": 145,
+   "ost": 399203.2,
+   "nord": 5756998.7,
+   "bild": {
+    "spalte": 314,
+    "zeile": 328,
+    "x": 314.5,
+    "y": 328.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kahle Krone südwestlich des Hauses (vg 1,3), nDOM 8,4 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 8.38,
+    "ndvi_5x5": 0.14,
+    "vg_5x5": 1.32,
+    "rgb": [
+     50,
+     63,
+     74
+    ],
+    "nir": 65
+   }
+  },
+  {
+   "nr": 146,
+   "ost": 399203.6,
+   "nord": 5756995.1,
+   "bild": {
+    "spalte": 317,
+    "zeile": 352,
+    "x": 317.5,
+    "y": 352.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "gebogene Straße, Asphalt im Schatten",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 0.35,
+    "ndvi_5x5": 0.019,
+    "vg_5x5": 0.39,
+    "rgb": [
+     28,
+     43,
+     67
+    ],
+    "nir": 27
+   }
+  },
+  {
+   "nr": 147,
+   "ost": 399209.0,
+   "nord": 5756994.8,
+   "bild": {
+    "spalte": 353,
+    "zeile": 354,
+    "x": 353.5,
+    "y": 354.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "gebogene Straße, Asphalt im Schatten, unter Kronenrand",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": 0.047,
+    "vg_5x5": 0.24,
+    "rgb": [
+     21,
+     38,
+     60
+    ],
+    "nir": 24
+   }
+  },
+  {
+   "nr": 148,
+   "ost": 399210.8,
+   "nord": 5757000.8,
+   "bild": {
+    "spalte": 365,
+    "zeile": 314,
+    "x": 365.5,
+    "y": 314.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "dichte kahle Kronen (vg 1,3), nDOM 10,8 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 10.75,
+    "ndvi_5x5": 0.078,
+    "vg_5x5": 1.34,
+    "rgb": [
+     91,
+     90,
+     91
+    ],
+    "nir": 100
+   }
+  },
+  {
+   "nr": 149,
+   "ost": 399211.1,
+   "nord": 5757002.3,
+   "bild": {
+    "spalte": 367,
+    "zeile": 304,
+    "x": 367.5,
+    "y": 304.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kahle Krone direkt an der Traufe (dunkelbraun, vg 1,7)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 8.88,
+    "ndvi_5x5": 0.073,
+    "vg_5x5": 1.69,
+    "rgb": [
+     42,
+     38,
+     34
+    ],
+    "nir": 50
+   }
+  },
+  {
+   "nr": 150,
+   "ost": 399214.1,
+   "nord": 5757001.4,
+   "bild": {
+    "spalte": 387,
+    "zeile": 310,
+    "x": 387.5,
+    "y": 310.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "dichte kahle Kronen (vg 1,4), nDOM 10,3 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 10.25,
+    "ndvi_5x5": 0.107,
+    "vg_5x5": 1.42,
+    "rgb": [
+     58,
+     63,
+     62
+    ],
+    "nir": 76
+   }
+  },
+  {
+   "nr": 151,
+   "ost": 399215.8,
+   "nord": 5757001.1,
+   "bild": {
+    "spalte": 398,
+    "zeile": 312,
+    "x": 398.5,
+    "y": 312.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "dichte kahle Kronen (vg 1,2), nDOM 11,8 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 11.75,
+    "ndvi_5x5": 0.059,
+    "vg_5x5": 1.17,
+    "rgb": [
+     55,
+     60,
+     58
+    ],
+    "nir": 60
+   }
+  },
+  {
+   "nr": 152,
+   "ost": 399217.3,
+   "nord": 5756997.5,
+   "bild": {
+    "spalte": 408,
+    "zeile": 336,
+    "x": 408.5,
+    "y": 336.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Straßenrand direkt hinter einem Auto",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 3.88,
+    "ndvi_5x5": 0.089,
+    "vg_5x5": 0.46,
+    "rgb": [
+     22,
+     37,
+     51
+    ],
+    "nir": 27
+   }
+  },
+  {
+   "nr": 153,
+   "ost": 399217.7,
+   "nord": 5757000.4,
+   "bild": {
+    "spalte": 411,
+    "zeile": 317,
+    "x": 411.5,
+    "y": 317.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "fahrzeug",
+   "sicher": false,
+   "vermerk": "Vorderteil eines hellen Autos unter der Krone",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 9.88,
+    "ndvi_5x5": 0.119,
+    "vg_5x5": 0.72,
+    "rgb": [
+     23,
+     37,
+     55
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 154,
+   "ost": 399219.4,
+   "nord": 5756995.6,
+   "bild": {
+    "spalte": 422,
+    "zeile": 349,
+    "x": 422.5,
+    "y": 349.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "gebogene Straße, Asphalt im Schatten",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": 0.192,
+    "vg_5x5": 0.23,
+    "rgb": [
+     11,
+     32,
+     60
+    ],
+    "nir": 23
+   }
+  },
+  {
+   "nr": 155,
+   "ost": 399220.1,
+   "nord": 5756994.1,
+   "bild": {
+    "spalte": 427,
+    "zeile": 359,
+    "x": 427.5,
+    "y": 359.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "gebogene Straße, Asphalt im Schatten",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.169,
+    "vg_5x5": 0.2,
+    "rgb": [
+     20,
+     38,
+     53
+    ],
+    "nir": 24
+   }
+  },
+  {
+   "nr": 156,
+   "ost": 399222.4,
+   "nord": 5757002.8,
+   "bild": {
+    "spalte": 442,
+    "zeile": 301,
+    "x": 442.5,
+    "y": 301.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "kahle Krone (vg 1,1), nDOM 10,3 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 10.25,
+    "ndvi_5x5": 0.138,
+    "vg_5x5": 1.13,
+    "rgb": [
+     32,
+     42,
+     56
+    ],
+    "nir": 43
+   }
+  },
+  {
+   "nr": 157,
+   "ost": 399224.9,
+   "nord": 5757002.0,
+   "bild": {
+    "spalte": 459,
+    "zeile": 306,
+    "x": 459.5,
+    "y": 306.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "runde kahle Krone (vg 1,2), nDOM 8,1 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 8.12,
+    "ndvi_5x5": 0.137,
+    "vg_5x5": 1.21,
+    "rgb": [
+     44,
+     51,
+     57
+    ],
+    "nir": 55
+   }
+  },
+  {
+   "nr": 158,
+   "ost": 399229.9,
+   "nord": 5757000.7,
+   "bild": {
+    "spalte": 492,
+    "zeile": 315,
+    "x": 492.5,
+    "y": 315.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Parkplatz an der Ecke eines dunklen Autos (oder schon Auto)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;68",
+   "hilfe": {
+    "ndom_m": 0.95,
+    "ndvi_5x5": 0.2,
+    "vg_5x5": 0.38,
+    "rgb": [
+     16,
+     32,
+     44
+    ],
+    "nir": 24
+   }
+  },
+  {
+   "nr": 159,
+   "ost": 399231.7,
+   "nord": 5757001.9,
+   "bild": {
+    "spalte": 504,
+    "zeile": 307,
+    "x": 504.5,
+    "y": 307.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Parkplatz am Rand eines dunklen Autos; nDOM 5,4 m (Krone 2024)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;68",
+   "hilfe": {
+    "ndom_m": 5.38,
+    "ndvi_5x5": 0.166,
+    "vg_5x5": 0.53,
+    "rgb": [
+     22,
+     34,
+     50
+    ],
+    "nir": 25
+   }
+  },
+  {
+   "nr": 160,
+   "ost": 399233.2,
+   "nord": 5756998.7,
+   "bild": {
+    "spalte": 514,
+    "zeile": 328,
+    "x": 514.5,
+    "y": 328.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Straße, Asphalt im Schatten",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 5.62,
+    "ndvi_5x5": 0.106,
+    "vg_5x5": 0.53,
+    "rgb": [
+     23,
+     38,
+     50
+    ],
+    "nir": 29
+   }
+  },
+  {
+   "nr": 161,
+   "ost": 399237.5,
+   "nord": 5757001.3,
+   "bild": {
+    "spalte": 543,
+    "zeile": 311,
+    "x": 543.5,
+    "y": 311.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Straße an der Hausecke, Schatten",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 5.88,
+    "ndvi_5x5": 0.04,
+    "vg_5x5": 0.52,
+    "rgb": [
+     29,
+     44,
+     61
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 162,
+   "ost": 399237.8,
+   "nord": 5756994.8,
+   "bild": {
+    "spalte": 545,
+    "zeile": 354,
+    "x": 545.5,
+    "y": 354.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz Nordostecke, Asphalt/Pflaster im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.007,
+    "vg_5x5": 0.35,
+    "rgb": [
+     29,
+     45,
+     65
+    ],
+    "nir": 27
+   }
+  },
+  {
+   "nr": 163,
+   "ost": 399159.8,
+   "nord": 5756987.2,
+   "bild": {
+    "spalte": 25,
+    "zeile": 405,
+    "x": 25.5,
+    "y": 405.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Gehweg Weststraße, Baumschatten",
+   "flurstueck_nutzung": "Straßenverkehr;2153",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.254,
+    "vg_5x5": 0.55,
+    "rgb": [
+     180,
+     181,
+     175
+    ],
+    "nir": 109
+   }
+  },
+  {
+   "nr": 164,
+   "ost": 399180.8,
+   "nord": 5756985.8,
+   "bild": {
+    "spalte": 165,
+    "zeile": 414,
+    "x": 165.5,
+    "y": 414.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Pflaster unter kahlem Baum mit Astschatten (vg 0,8), nDOM 4,6 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 4.62,
+    "ndvi_5x5": -0.044,
+    "vg_5x5": 0.81,
+    "rgb": [
+     78,
+     89,
+     97
+    ],
+    "nir": 73
+   }
+  },
+  {
+   "nr": 165,
+   "ost": 399181.7,
+   "nord": 5756986.7,
+   "bild": {
+    "spalte": 171,
+    "zeile": 408,
+    "x": 171.5,
+    "y": 408.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Rand eines immergrünen Strauchs (rot im Infrarot)",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 4.12,
+    "ndvi_5x5": 0.052,
+    "vg_5x5": 0.95,
+    "rgb": [
+     51,
+     62,
+     66
+    ],
+    "nir": 57
+   }
+  },
+  {
+   "nr": 166,
+   "ost": 399182.3,
+   "nord": 5756987.2,
+   "bild": {
+    "spalte": 175,
+    "zeile": 405,
+    "x": 175.5,
+    "y": 405.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Pflaster neben dem immergrünen Strauch, Schatten",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 3.88,
+    "ndvi_5x5": 0.007,
+    "vg_5x5": 0.74,
+    "rgb": [
+     40,
+     50,
+     55
+    ],
+    "nir": 40
+   }
+  },
+  {
+   "nr": 167,
+   "ost": 399184.4,
+   "nord": 5756989.0,
+   "bild": {
+    "spalte": 189,
+    "zeile": 393,
+    "x": 189.5,
+    "y": 393.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Traufe des besonnten Dachs (Südseite), nDOM 7,6 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 7.62,
+    "ndvi_5x5": -0.107,
+    "vg_5x5": 0.77,
+    "rgb": [
+     34,
+     39,
+     46
+    ],
+    "nir": 32
+   }
+  },
+  {
+   "nr": 168,
+   "ost": 399187.3,
+   "nord": 5756987.3,
+   "bild": {
+    "spalte": 208,
+    "zeile": 404,
+    "x": 208.5,
+    "y": 404.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster in der Sonne",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 2.15,
+    "ndvi_5x5": -0.244,
+    "vg_5x5": 0.58,
+    "rgb": [
+     165,
+     163,
+     149
+    ],
+    "nir": 102
+   }
+  },
+  {
+   "nr": 169,
+   "ost": 399188.8,
+   "nord": 5756990.6,
+   "bild": {
+    "spalte": 218,
+    "zeile": 382,
+    "x": 218.5,
+    "y": 382.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster östlich des Hauses, Sonne",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 5.38,
+    "ndvi_5x5": -0.17,
+    "vg_5x5": 0.71,
+    "rgb": [
+     134,
+     131,
+     112
+    ],
+    "nir": 100
+   }
+  },
+  {
+   "nr": 170,
+   "ost": 399190.3,
+   "nord": 5756988.1,
+   "bild": {
+    "spalte": 228,
+    "zeile": 399,
+    "x": 228.5,
+    "y": 399.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "heller Diagonalweg (Straßenflurstück), Sonne",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": -0.23,
+    "vg_5x5": 0.62,
+    "rgb": [
+     180,
+     177,
+     165
+    ],
+    "nir": 114
+   }
+  },
+  {
+   "nr": 171,
+   "ost": 399190.4,
+   "nord": 5756986.9,
+   "bild": {
+    "spalte": 229,
+    "zeile": 407,
+    "x": 229.5,
+    "y": 407.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "heller Diagonalweg (Straßenflurstück)",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": -0.251,
+    "vg_5x5": 0.54,
+    "rgb": [
+     116,
+     115,
+     107
+    ],
+    "nir": 69
+   }
+  },
+  {
+   "nr": 172,
+   "ost": 399190.6,
+   "nord": 5756990.5,
+   "bild": {
+    "spalte": 230,
+    "zeile": 383,
+    "x": 230.5,
+    "y": 383.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster in der Sonne",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 5.62,
+    "ndvi_5x5": -0.179,
+    "vg_5x5": 0.71,
+    "rgb": [
+     165,
+     159,
+     137
+    ],
+    "nir": 114
+   }
+  },
+  {
+   "nr": 173,
+   "ost": 399193.6,
+   "nord": 5756993.6,
+   "bild": {
+    "spalte": 250,
+    "zeile": 362,
+    "x": 250.5,
+    "y": 362.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Rand eines immergrünen Strauchs/Baums (rot im Infrarot), nDOM 7,1 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 7.12,
+    "ndvi_5x5": 0.183,
+    "vg_5x5": 1.27,
+    "rgb": [
+     29,
+     49,
+     57
+    ],
+    "nir": 40
+   }
+  },
+  {
+   "nr": 174,
+   "ost": 399198.8,
+   "nord": 5756992.7,
+   "bild": {
+    "spalte": 285,
+    "zeile": 368,
+    "x": 285.5,
+    "y": 368.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "gebogene Straße, Asphalt im Schatten",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 0.25,
+    "ndvi_5x5": 0.058,
+    "vg_5x5": 0.35,
+    "rgb": [
+     23,
+     39,
+     59
+    ],
+    "nir": 24
+   }
+  },
+  {
+   "nr": 175,
+   "ost": 399204.4,
+   "nord": 5756989.4,
+   "bild": {
+    "spalte": 322,
+    "zeile": 390,
+    "x": 322.5,
+    "y": 390.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Kirchplatz im Schatten; nDOM 3,4 m (kleiner Baum 2024?), vg 0,8",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 3.38,
+    "ndvi_5x5": 0.229,
+    "vg_5x5": 0.82,
+    "rgb": [
+     23,
+     39,
+     57
+    ],
+    "nir": 29
+   }
+  },
+  {
+   "nr": 176,
+   "ost": 399204.5,
+   "nord": 5756990.5,
+   "bild": {
+    "spalte": 323,
+    "zeile": 383,
+    "x": 323.5,
+    "y": 383.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Kirchplatz im Schatten neben kleinem Baum/Kübel? (vg 1,0, nDOM 3,9 m)",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 3.88,
+    "ndvi_5x5": 0.265,
+    "vg_5x5": 0.98,
+    "rgb": [
+     14,
+     31,
+     46
+    ],
+    "nir": 28
+   }
+  },
+  {
+   "nr": 177,
+   "ost": 399204.8,
+   "nord": 5756992.3,
+   "bild": {
+    "spalte": 325,
+    "zeile": 371,
+    "x": 325.5,
+    "y": 371.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "gebogene Straße, Schatten",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.087,
+    "vg_5x5": 0.2,
+    "rgb": [
+     18,
+     35,
+     54
+    ],
+    "nir": 22
+   }
+  },
+  {
+   "nr": 178,
+   "ost": 399204.8,
+   "nord": 5756988.4,
+   "bild": {
+    "spalte": 325,
+    "zeile": 397,
+    "x": 325.5,
+    "y": 397.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.18,
+    "vg_5x5": 0.38,
+    "rgb": [
+     16,
+     33,
+     51
+    ],
+    "nir": 26
+   }
+  },
+  {
+   "nr": 179,
+   "ost": 399206.3,
+   "nord": 5756986.3,
+   "bild": {
+    "spalte": 335,
+    "zeile": 411,
+    "x": 335.5,
+    "y": 411.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz an der Nordwand der Kirche",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.259,
+    "vg_5x5": 0.39,
+    "rgb": [
+     12,
+     31,
+     52
+    ],
+    "nir": 25
+   }
+  },
+  {
+   "nr": 180,
+   "ost": 399207.8,
+   "nord": 5756992.1,
+   "bild": {
+    "spalte": 345,
+    "zeile": 372,
+    "x": 345.5,
+    "y": 372.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "an der Grenze Straße/Kirchplatz, im Bild kein Unterschied",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.227,
+    "vg_5x5": 0.49,
+    "rgb": [
+     14,
+     30,
+     51
+    ],
+    "nir": 24
+   }
+  },
+  {
+   "nr": 181,
+   "ost": 399208.1,
+   "nord": 5756989.7,
+   "bild": {
+    "spalte": 347,
+    "zeile": 388,
+    "x": 347.5,
+    "y": 388.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.234,
+    "vg_5x5": 0.54,
+    "rgb": [
+     16,
+     30,
+     53
+    ],
+    "nir": 26
+   }
+  },
+  {
+   "nr": 182,
+   "ost": 399208.1,
+   "nord": 5756988.1,
+   "bild": {
+    "spalte": 347,
+    "zeile": 399,
+    "x": 347.5,
+    "y": 399.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.194,
+    "vg_5x5": 0.28,
+    "rgb": [
+     17,
+     33,
+     49
+    ],
+    "nir": 23
+   }
+  },
+  {
+   "nr": 183,
+   "ost": 399211.3,
+   "nord": 5756987.2,
+   "bild": {
+    "spalte": 368,
+    "zeile": 405,
+    "x": 368.5,
+    "y": 405.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.226,
+    "vg_5x5": 0.19,
+    "rgb": [
+     14,
+     35,
+     48
+    ],
+    "nir": 23
+   }
+  },
+  {
+   "nr": 184,
+   "ost": 399212.2,
+   "nord": 5756989.3,
+   "bild": {
+    "spalte": 374,
+    "zeile": 391,
+    "x": 374.5,
+    "y": 391.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten; nDOM 4,1 m (2024, Laterne/Baum?)",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 4.12,
+    "ndvi_5x5": 0.156,
+    "vg_5x5": 0.22,
+    "rgb": [
+     11,
+     25,
+     42
+    ],
+    "nir": 22
+   }
+  },
+  {
+   "nr": 185,
+   "ost": 399212.2,
+   "nord": 5756985.7,
+   "bild": {
+    "spalte": 374,
+    "zeile": 415,
+    "x": 374.5,
+    "y": 415.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "direkt an der Kirchenwand",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.389,
+    "vg_5x5": 0.58,
+    "rgb": [
+     11,
+     29,
+     45
+    ],
+    "nir": 24
+   }
+  },
+  {
+   "nr": 186,
+   "ost": 399213.8,
+   "nord": 5756993.3,
+   "bild": {
+    "spalte": 385,
+    "zeile": 364,
+    "x": 385.5,
+    "y": 364.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "an der Grenze Straße/Kirchplatz",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.105,
+    "vg_5x5": 0.24,
+    "rgb": [
+     17,
+     39,
+     49
+    ],
+    "nir": 25
+   }
+  },
+  {
+   "nr": 187,
+   "ost": 399215.0,
+   "nord": 5756990.5,
+   "bild": {
+    "spalte": 393,
+    "zeile": 383,
+    "x": 393.5,
+    "y": 383.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": 0.199,
+    "vg_5x5": 0.31,
+    "rgb": [
+     14,
+     29,
+     48
+    ],
+    "nir": 22
+   }
+  },
+  {
+   "nr": 188,
+   "ost": 399215.6,
+   "nord": 5756993.3,
+   "bild": {
+    "spalte": 397,
+    "zeile": 364,
+    "x": 397.5,
+    "y": 364.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "an der Grenze Straße/Kirchplatz; nDOM 4,4 m (2024)",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 4.38,
+    "ndvi_5x5": 0.219,
+    "vg_5x5": 0.36,
+    "rgb": [
+     14,
+     31,
+     48
+    ],
+    "nir": 23
+   }
+  },
+  {
+   "nr": 189,
+   "ost": 399215.9,
+   "nord": 5756987.8,
+   "bild": {
+    "spalte": 399,
+    "zeile": 401,
+    "x": 399.5,
+    "y": 401.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz nahe der Kirchenwand",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.343,
+    "vg_5x5": 0.6,
+    "rgb": [
+     9,
+     23,
+     41
+    ],
+    "nir": 20
+   }
+  },
+  {
+   "nr": 190,
+   "ost": 399217.3,
+   "nord": 5756989.4,
+   "bild": {
+    "spalte": 408,
+    "zeile": 390,
+    "x": 408.5,
+    "y": 390.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": 0.233,
+    "vg_5x5": 0.15,
+    "rgb": [
+     11,
+     25,
+     46
+    ],
+    "nir": 21
+   }
+  },
+  {
+   "nr": 191,
+   "ost": 399218.0,
+   "nord": 5756992.9,
+   "bild": {
+    "spalte": 413,
+    "zeile": 367,
+    "x": 413.5,
+    "y": 367.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "an der Grenze Straße/Kirchplatz",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.298,
+    "vg_5x5": 0.42,
+    "rgb": [
+     4,
+     22,
+     35
+    ],
+    "nir": 20
+   }
+  },
+  {
+   "nr": 192,
+   "ost": 399219.1,
+   "nord": 5756988.8,
+   "bild": {
+    "spalte": 420,
+    "zeile": 394,
+    "x": 420.5,
+    "y": 394.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.272,
+    "vg_5x5": 0.25,
+    "rgb": [
+     14,
+     31,
+     46
+    ],
+    "nir": 24
+   }
+  },
+  {
+   "nr": 193,
+   "ost": 399219.5,
+   "nord": 5756989.7,
+   "bild": {
+    "spalte": 423,
+    "zeile": 388,
+    "x": 423.5,
+    "y": 388.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.278,
+    "vg_5x5": 0.3,
+    "rgb": [
+     14,
+     29,
+     48
+    ],
+    "nir": 24
+   }
+  },
+  {
+   "nr": 194,
+   "ost": 399220.1,
+   "nord": 5756988.7,
+   "bild": {
+    "spalte": 427,
+    "zeile": 395,
+    "x": 427.5,
+    "y": 395.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.345,
+    "vg_5x5": 0.5,
+    "rgb": [
+     10,
+     27,
+     43
+    ],
+    "nir": 21
+   }
+  },
+  {
+   "nr": 195,
+   "ost": 399220.4,
+   "nord": 5756989.6,
+   "bild": {
+    "spalte": 429,
+    "zeile": 389,
+    "x": 429.5,
+    "y": 389.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.304,
+    "vg_5x5": 0.38,
+    "rgb": [
+     11,
+     25,
+     43
+    ],
+    "nir": 21
+   }
+  },
+  {
+   "nr": 196,
+   "ost": 399221.2,
+   "nord": 5756989.7,
+   "bild": {
+    "spalte": 434,
+    "zeile": 388,
+    "x": 434.5,
+    "y": 388.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.374,
+    "vg_5x5": 0.18,
+    "rgb": [
+     12,
+     28,
+     46
+    ],
+    "nir": 22
+   }
+  },
+  {
+   "nr": 197,
+   "ost": 399221.2,
+   "nord": 5756988.7,
+   "bild": {
+    "spalte": 434,
+    "zeile": 395,
+    "x": 434.5,
+    "y": 395.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.324,
+    "vg_5x5": 0.52,
+    "rgb": [
+     10,
+     25,
+     40
+    ],
+    "nir": 22
+   }
+  },
+  {
+   "nr": 198,
+   "ost": 399222.8,
+   "nord": 5756993.0,
+   "bild": {
+    "spalte": 445,
+    "zeile": 366,
+    "x": 445.5,
+    "y": 366.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Kirchplatz; nDOM 3,9 m (kleiner Baum 2024?), vg 1,0",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 3.88,
+    "ndvi_5x5": 0.229,
+    "vg_5x5": 0.98,
+    "rgb": [
+     18,
+     30,
+     50
+    ],
+    "nir": 26
+   }
+  },
+  {
+   "nr": 199,
+   "ost": 399224.3,
+   "nord": 5756988.5,
+   "bild": {
+    "spalte": 455,
+    "zeile": 396,
+    "x": 455.5,
+    "y": 396.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz nahe der Kirchenwand",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": 0.522,
+    "vg_5x5": 0.2,
+    "rgb": [
+     6,
+     26,
+     48
+    ],
+    "nir": 21
+   }
+  },
+  {
+   "nr": 200,
+   "ost": 399224.9,
+   "nord": 5756991.7,
+   "bild": {
+    "spalte": 459,
+    "zeile": 375,
+    "x": 459.5,
+    "y": 375.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": 0.3,
+    "vg_5x5": -0.24,
+    "rgb": [
+     11,
+     27,
+     45
+    ],
+    "nir": 19
+   }
+  },
+  {
+   "nr": 201,
+   "ost": 399225.2,
+   "nord": 5756989.6,
+   "bild": {
+    "spalte": 461,
+    "zeile": 389,
+    "x": 461.5,
+    "y": 389.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.359,
+    "vg_5x5": -0.32,
+    "rgb": [
+     12,
+     26,
+     43
+    ],
+    "nir": 21
+   }
+  },
+  {
+   "nr": 202,
+   "ost": 399239.6,
+   "nord": 5756985.7,
+   "bild": {
+    "spalte": 557,
+    "zeile": 415,
+    "x": 557.5,
+    "y": 415.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz Ostseite im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.25,
+    "ndvi_5x5": 0.012,
+    "vg_5x5": 0.61,
+    "rgb": [
+     32,
+     41,
+     56
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 203,
+   "ost": 399179.9,
+   "nord": 5756981.9,
+   "bild": {
+    "spalte": 159,
+    "zeile": 440,
+    "x": 159.5,
+    "y": 440.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Pflaster unter kahlem Baum, Astschatten (vg 0,8), nDOM 5,1 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 5.12,
+    "ndvi_5x5": -0.096,
+    "vg_5x5": 0.78,
+    "rgb": [
+     82,
+     79,
+     80
+    ],
+    "nir": 64
+   }
+  },
+  {
+   "nr": 204,
+   "ost": 399180.2,
+   "nord": 5756977.4,
+   "bild": {
+    "spalte": 161,
+    "zeile": 470,
+    "x": 161.5,
+    "y": 470.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Diagonalweg unter kahler Krone (Boden sichtbar), nDOM 10,3 m",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 10.25,
+    "ndvi_5x5": -0.236,
+    "vg_5x5": 0.51,
+    "rgb": [
+     108,
+     116,
+     118
+    ],
+    "nir": 66
+   }
+  },
+  {
+   "nr": 205,
+   "ost": 399181.6,
+   "nord": 5756984.2,
+   "bild": {
+    "spalte": 170,
+    "zeile": 425,
+    "x": 170.5,
+    "y": 425.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Pflaster unter kahlem Baum, Astschatten, nDOM 5,9 m",
+   "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
+   "hilfe": {
+    "ndom_m": 5.88,
+    "ndvi_5x5": -0.081,
+    "vg_5x5": 0.74,
+    "rgb": [
+     76,
+     77,
+     80
+    ],
+    "nir": 61
+   }
+  },
+  {
+   "nr": 206,
+   "ost": 399187.3,
+   "nord": 5756984.5,
+   "bild": {
+    "spalte": 208,
+    "zeile": 423,
+    "x": 208.5,
+    "y": 423.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "heller Diagonalweg mit Astschatten",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 0.25,
+    "ndvi_5x5": -0.262,
+    "vg_5x5": 0.53,
+    "rgb": [
+     146,
+     148,
+     140
+    ],
+    "nir": 86
+   }
+  },
+  {
+   "nr": 207,
+   "ost": 399188.2,
+   "nord": 5756983.6,
+   "bild": {
+    "spalte": 214,
+    "zeile": 429,
+    "x": 214.5,
+    "y": 429.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "heller Diagonalweg",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": -0.272,
+    "vg_5x5": 0.45,
+    "rgb": [
+     128,
+     138,
+     131
+    ],
+    "nir": 68
+   }
+  },
+  {
+   "nr": 208,
+   "ost": 399189.8,
+   "nord": 5756982.4,
+   "bild": {
+    "spalte": 225,
+    "zeile": 437,
+    "x": 225.5,
+    "y": 437.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Diagonalweg an der Bordkante",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": -0.24,
+    "vg_5x5": 0.54,
+    "rgb": [
+     151,
+     150,
+     147
+    ],
+    "nir": 86
+   }
+  },
+  {
+   "nr": 209,
+   "ost": 399192.7,
+   "nord": 5756976.7,
+   "bild": {
+    "spalte": 244,
+    "zeile": 475,
+    "x": 244.5,
+    "y": 475.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Nordwestecke der Kirche, Dach im Schatten, nDOM 8,4 m",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 8.38,
+    "ndvi_5x5": 0.094,
+    "vg_5x5": 0.74,
+    "rgb": [
+     21,
+     32,
+     43
+    ],
+    "nir": 28
+   }
+  },
+  {
+   "nr": 210,
+   "ost": 399197.5,
+   "nord": 5756984.5,
+   "bild": {
+    "spalte": 276,
+    "zeile": 423,
+    "x": 276.5,
+    "y": 423.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz an der Nordwand",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.226,
+    "vg_5x5": 0.56,
+    "rgb": [
+     20,
+     33,
+     53
+    ],
+    "nir": 27
+   }
+  },
+  {
+   "nr": 211,
+   "ost": 399199.0,
+   "nord": 5756984.0,
+   "bild": {
+    "spalte": 286,
+    "zeile": 426,
+    "x": 286.5,
+    "y": 426.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz an der Nordwand",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": 0.161,
+    "vg_5x5": 0.37,
+    "rgb": [
+     23,
+     41,
+     55
+    ],
+    "nir": 26
+   }
+  },
+  {
+   "nr": 212,
+   "ost": 399201.2,
+   "nord": 5756984.5,
+   "bild": {
+    "spalte": 301,
+    "zeile": 423,
+    "x": 301.5,
+    "y": 423.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Kirchplatz an der Nordwand",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": 0.201,
+    "vg_5x5": 0.25,
+    "rgb": [
+     17,
+     36,
+     45
+    ],
+    "nir": 23
+   }
+  },
+  {
+   "nr": 213,
+   "ost": 399238.9,
+   "nord": 5756983.9,
+   "bild": {
+    "spalte": 552,
+    "zeile": 427,
+    "x": 552.5,
+    "y": 427.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Nische an der Nordostecke der Kirche, Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.55,
+    "ndvi_5x5": 0.134,
+    "vg_5x5": 0.72,
+    "rgb": [
+     15,
+     28,
+     42
+    ],
+    "nir": 26
+   }
+  },
+  {
+   "nr": 214,
+   "ost": 399243.8,
+   "nord": 5756977.7,
+   "bild": {
+    "spalte": 585,
+    "zeile": 468,
+    "x": 585.5,
+    "y": 468.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster im Rautenmuster östlich der Kirche, Sonne",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.35,
+    "ndvi_5x5": -0.261,
+    "vg_5x5": 0.55,
+    "rgb": [
+     152,
+     145,
+     128
+    ],
+    "nir": 86
+   }
+  },
+  {
+   "nr": 215,
+   "ost": 399244.0,
+   "nord": 5756976.8,
+   "bild": {
+    "spalte": 586,
+    "zeile": 474,
+    "x": 586.5,
+    "y": 474.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster im Rautenmuster östlich der Kirche, Sonne",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.25,
+    "ndvi_5x5": -0.218,
+    "vg_5x5": 0.57,
+    "rgb": [
+     158,
+     156,
+     139
+    ],
+    "nir": 92
+   }
+  },
+  {
+   "nr": 216,
+   "ost": 399161.8,
+   "nord": 5756968.6,
+   "bild": {
+    "spalte": 38,
+    "zeile": 529,
+    "x": 38.5,
+    "y": 529.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Weststraße mit Baumschatten",
+   "flurstueck_nutzung": "Straßenverkehr;7508",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": -0.157,
+    "vg_5x5": 0.43,
+    "rgb": [
+     64,
+     84,
+     99
+    ],
+    "nir": 44
+   }
+  },
+  {
+   "nr": 217,
+   "ost": 399170.9,
+   "nord": 5756975.8,
+   "bild": {
+    "spalte": 99,
+    "zeile": 481,
+    "x": 99.5,
+    "y": 481.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Kante Pflaster/Straße, Schattenseite",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 0.25,
+    "ndvi_5x5": -0.069,
+    "vg_5x5": 0.42,
+    "rgb": [
+     32,
+     52,
+     60
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 218,
+   "ost": 399173.2,
+   "nord": 5756967.7,
+   "bild": {
+    "spalte": 114,
+    "zeile": 535,
+    "x": 114.5,
+    "y": 535.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Zufahrt/Asphalt im Schatten des Gebäudes im Süden",
+   "flurstueck_nutzung": "Religiöse Einrichtung;3194",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.022,
+    "vg_5x5": 0.49,
+    "rgb": [
+     32,
+     48,
+     65
+    ],
+    "nir": 30
+   }
+  },
+  {
+   "nr": 219,
+   "ost": 399175.6,
+   "nord": 5756972.8,
+   "bild": {
+    "spalte": 130,
+    "zeile": 501,
+    "x": 130.5,
+    "y": 501.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Rand der kahlen Krone über dem Weg (Straßenflurstück), Boden sichtbar",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 8.88,
+    "ndvi_5x5": -0.041,
+    "vg_5x5": 0.86,
+    "rgb": [
+     84,
+     88,
+     100
+    ],
+    "nir": 76
+   }
+  },
+  {
+   "nr": 220,
+   "ost": 399178.6,
+   "nord": 5756969.3,
+   "bild": {
+    "spalte": 150,
+    "zeile": 524,
+    "x": 150.5,
+    "y": 524.5
+   },
+   "bereich": "rand",
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "große kahle Krone, dichtes Astwerk (vg 1,3), nDOM 13 m",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 13.25,
+    "ndvi_5x5": 0.033,
+    "vg_5x5": 1.26,
+    "rgb": [
+     89,
+     85,
+     85
+    ],
+    "nir": 97
+   }
+  },
+  {
+   "nr": 221,
+   "ost": 399178.9,
+   "nord": 5756970.5,
+   "bild": {
+    "spalte": 152,
+    "zeile": 516,
+    "x": 152.5,
+    "y": 516.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "große kahle Krone (vg 1,1), nDOM 13,8 m",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 13.75,
+    "ndvi_5x5": -0.019,
+    "vg_5x5": 1.08,
+    "rgb": [
+     108,
+     98,
+     89
+    ],
+    "nir": 104
+   }
+  },
+  {
+   "nr": 222,
+   "ost": 399180.1,
+   "nord": 5756968.3,
+   "bild": {
+    "spalte": 160,
+    "zeile": 531,
+    "x": 160.5,
+    "y": 531.5
+   },
+   "bereich": "rand",
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "große kahle Krone (vg 1,2), nDOM 13,8 m",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 13.75,
+    "ndvi_5x5": 0.025,
+    "vg_5x5": 1.23,
+    "rgb": [
+     106,
+     97,
+     95
+    ],
+    "nir": 109
+   }
+  },
+  {
+   "nr": 223,
+   "ost": 399180.2,
+   "nord": 5756974.7,
+   "bild": {
+    "spalte": 161,
+    "zeile": 488,
+    "x": 161.5,
+    "y": 488.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Nordostteil der großen Krone, dunkler (vg 1,0)",
+   "flurstueck_nutzung": "Straßenverkehr;693",
+   "hilfe": {
+    "ndom_m": 14.25,
+    "ndvi_5x5": -0.004,
+    "vg_5x5": 1.04,
+    "rgb": [
+     77,
+     77,
+     80
+    ],
+    "nir": 79
+   }
+  },
+  {
+   "nr": 224,
+   "ost": 399181.7,
+   "nord": 5756973.5,
+   "bild": {
+    "spalte": 171,
+    "zeile": 496,
+    "x": 171.5,
+    "y": 496.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": true,
+   "vermerk": "große kahle Krone (vg 1,1), nDOM 15,5 m",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 15.5,
+    "ndvi_5x5": 0.024,
+    "vg_5x5": 1.12,
+    "rgb": [
+     79,
+     83,
+     77
+    ],
+    "nir": 84
+   }
+  },
+  {
+   "nr": 225,
+   "ost": 399182.3,
+   "nord": 5756974.7,
+   "bild": {
+    "spalte": 175,
+    "zeile": 488,
+    "x": 175.5,
+    "y": 488.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Rand der großen Krone (vg 1,1)",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 14.75,
+    "ndvi_5x5": 0.039,
+    "vg_5x5": 1.08,
+    "rgb": [
+     72,
+     76,
+     78
+    ],
+    "nir": 74
+   }
+  },
+  {
+   "nr": 226,
+   "ost": 399183.4,
+   "nord": 5756974.9,
+   "bild": {
+    "spalte": 182,
+    "zeile": 487,
+    "x": 182.5,
+    "y": 487.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Rand der großen Krone zum hellen Pflaster (vg 0,95)",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 14.25,
+    "ndvi_5x5": -0.025,
+    "vg_5x5": 0.95,
+    "rgb": [
+     96,
+     102,
+     97
+    ],
+    "nir": 89
+   }
+  },
+  {
+   "nr": 227,
+   "ost": 399184.6,
+   "nord": 5756972.5,
+   "bild": {
+    "spalte": 190,
+    "zeile": 503,
+    "x": 190.5,
+    "y": 503.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "helles Pflaster durch den lichten Kronenrand sichtbar",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 14.75,
+    "ndvi_5x5": -0.009,
+    "vg_5x5": 1.07,
+    "rgb": [
+     130,
+     126,
+     109
+    ],
+    "nir": 126
+   }
+  },
+  {
+   "nr": 228,
+   "ost": 399185.3,
+   "nord": 5756968.6,
+   "bild": {
+    "spalte": 195,
+    "zeile": 529,
+    "x": 195.5,
+    "y": 529.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Pflaster am Südostrand der Krone",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 11.75,
+    "ndvi_5x5": -0.046,
+    "vg_5x5": 1.06,
+    "rgb": [
+     149,
+     133,
+     117
+    ],
+    "nir": 135
+   }
+  },
+  {
+   "nr": 229,
+   "ost": 399185.5,
+   "nord": 5756975.0,
+   "bild": {
+    "spalte": 196,
+    "zeile": 486,
+    "x": 196.5,
+    "y": 486.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "helles Pflaster am Kronenrand",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 13.25,
+    "ndvi_5x5": -0.091,
+    "vg_5x5": 0.85,
+    "rgb": [
+     134,
+     129,
+     114
+    ],
+    "nir": 108
+   }
+  },
+  {
+   "nr": 230,
+   "ost": 399186.4,
+   "nord": 5756972.6,
+   "bild": {
+    "spalte": 202,
+    "zeile": 502,
+    "x": 202.5,
+    "y": 502.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Rautenpflaster am Kronenrand",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 13.75,
+    "ndvi_5x5": -0.045,
+    "vg_5x5": 0.98,
+    "rgb": [
+     129,
+     124,
+     106
+    ],
+    "nir": 119
+   }
+  },
+  {
+   "nr": 231,
+   "ost": 399188.9,
+   "nord": 5756974.9,
+   "bild": {
+    "spalte": 219,
+    "zeile": 487,
+    "x": 219.5,
+    "y": 487.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster Kirchplatz West, Sonne",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": -0.178,
+    "vg_5x5": 0.71,
+    "rgb": [
+     166,
+     157,
+     133
+    ],
+    "nir": 115
+   }
+  },
+  {
+   "nr": 232,
+   "ost": 399189.8,
+   "nord": 5756975.9,
+   "bild": {
+    "spalte": 225,
+    "zeile": 480,
+    "x": 225.5,
+    "y": 480.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster vor der Westwand der Kirche",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 5.12,
+    "ndvi_5x5": -0.182,
+    "vg_5x5": 0.7,
+    "rgb": [
+     168,
+     164,
+     136
+    ],
+    "nir": 117
+   }
+  },
+  {
+   "nr": 233,
+   "ost": 399189.8,
+   "nord": 5756974.3,
+   "bild": {
+    "spalte": 225,
+    "zeile": 491,
+    "x": 225.5,
+    "y": 491.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster Kirchplatz West",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.75,
+    "ndvi_5x5": -0.188,
+    "vg_5x5": 0.69,
+    "rgb": [
+     157,
+     153,
+     127
+    ],
+    "nir": 108
+   }
+  },
+  {
+   "nr": 234,
+   "ost": 399190.1,
+   "nord": 5756972.5,
+   "bild": {
+    "spalte": 227,
+    "zeile": 503,
+    "x": 227.5,
+    "y": 503.5
+   },
+   "bereich": "grundstueck",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster Kirchplatz West",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": -0.179,
+    "vg_5x5": 0.7,
+    "rgb": [
+     166,
+     163,
+     139
+    ],
+    "nir": 117
+   }
+  },
+  {
+   "nr": 235,
+   "ost": 399191.9,
+   "nord": 5756968.7,
+   "bild": {
+    "spalte": 239,
+    "zeile": 528,
+    "x": 239.5,
+    "y": 528.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "helles Pflaster direkt an der Westwand der Kirche",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.25,
+    "ndvi_5x5": -0.202,
+    "vg_5x5": 0.66,
+    "rgb": [
+     188,
+     183,
+     168
+    ],
+    "nir": 127
+   }
+  },
+  {
+   "nr": 236,
+   "ost": 399235.4,
+   "nord": 5756968.3,
+   "bild": {
+    "spalte": 529,
+    "zeile": 531,
+    "x": 529.5,
+    "y": 531.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Pflaster südöstlich der Kirche, Halbschatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.45,
+    "ndvi_5x5": -0.095,
+    "vg_5x5": 0.76,
+    "rgb": [
+     88,
+     94,
+     90
+    ],
+    "nir": 74
+   }
+  },
+  {
+   "nr": 237,
+   "ost": 399239.5,
+   "nord": 5756967.8,
+   "bild": {
+    "spalte": 556,
+    "zeile": 534,
+    "x": 556.5,
+    "y": 534.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Pflaster im Schatten östlich der Kirche",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": -0.057,
+    "vg_5x5": 0.57,
+    "rgb": [
+     41,
+     52,
+     63
+    ],
+    "nir": 37
+   }
+  },
+  {
+   "nr": 238,
+   "ost": 399241.3,
+   "nord": 5756971.6,
+   "bild": {
+    "spalte": 568,
+    "zeile": 509,
+    "x": 568.5,
+    "y": 509.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Rautenpflaster in der Sonne",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.25,
+    "vg_5x5": 0.57,
+    "rgb": [
+     167,
+     165,
+     143
+    ],
+    "nir": 100
+   }
+  },
+  {
+   "nr": 239,
+   "ost": 399244.7,
+   "nord": 5756971.9,
+   "bild": {
+    "spalte": 591,
+    "zeile": 507,
+    "x": 591.5,
+    "y": 507.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Rautenpflaster im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.014,
+    "vg_5x5": 0.58,
+    "rgb": [
+     38,
+     50,
+     63
+    ],
+    "nir": 35
+   }
+  },
+  {
+   "nr": 240,
+   "ost": 399247.3,
+   "nord": 5756973.7,
+   "bild": {
+    "spalte": 608,
+    "zeile": 495,
+    "x": 608.5,
+    "y": 495.5
+   },
+   "bereich": "rand",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Dachrand des Hauses im Osten, nDOM 7,1 m",
+   "flurstueck_nutzung": "Wohnbaufläche;22",
+   "hilfe": {
+    "ndom_m": 7.12,
+    "ndvi_5x5": -0.126,
+    "vg_5x5": 0.65,
+    "rgb": [
+     77,
+     82,
+     81
+    ],
+    "nir": 58
+   }
+  },
+  {
+   "nr": 241,
+   "ost": 399158.2,
+   "nord": 5756960.8,
+   "bild": {
+    "spalte": 14,
+    "zeile": 581,
+    "x": 14.5,
+    "y": 581.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Gehweg Weststraße unter kahlem Straßenbaum (Boden sichtbar)",
+   "flurstueck_nutzung": "Straßenverkehr;7508",
+   "hilfe": {
+    "ndom_m": 8.88,
+    "ndvi_5x5": -0.124,
+    "vg_5x5": 0.69,
+    "rgb": [
+     74,
+     78,
+     81
+    ],
+    "nir": 63
+   }
+  },
+  {
+   "nr": 242,
+   "ost": 399160.9,
+   "nord": 5756966.9,
+   "bild": {
+    "spalte": 32,
+    "zeile": 540,
+    "x": 32.5,
+    "y": 540.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": true,
+   "vermerk": "Gehweg Weststraße mit Astschatten",
+   "flurstueck_nutzung": "Straßenverkehr;7508",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": -0.202,
+    "vg_5x5": 0.45,
+    "rgb": [
+     78,
+     88,
+     95
+    ],
+    "nir": 49
+   }
+  },
+  {
+   "nr": 243,
+   "ost": 399166.6,
+   "nord": 5756965.7,
+   "bild": {
+    "spalte": 70,
+    "zeile": 548,
+    "x": 70.5,
+    "y": 548.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "dunkler Streifen nördlich des Gemeindehauses; nDOM 4,9 m (Baum 2024?)",
+   "flurstueck_nutzung": "Religiöse Einrichtung;3194",
+   "hilfe": {
+    "ndom_m": 4.88,
+    "ndvi_5x5": 0.093,
+    "vg_5x5": 0.61,
+    "rgb": [
+     27,
+     41,
+     54
+    ],
+    "nir": 31
+   }
+  },
+  {
+   "nr": 244,
+   "ost": 399177.1,
+   "nord": 5756963.0,
+   "bild": {
+    "spalte": 140,
+    "zeile": 566,
+    "x": 140.5,
+    "y": 566.5
+   },
+   "bereich": "rand",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Nordostecke des Dachs (Gebäude für soziale Zwecke), nDOM 8,6 m",
+   "flurstueck_nutzung": "Religiöse Einrichtung;3194",
+   "hilfe": {
+    "ndom_m": 8.62,
+    "ndvi_5x5": -0.06,
+    "vg_5x5": 0.57,
+    "rgb": [
+     54,
+     65,
+     82
+    ],
+    "nir": 43
+   }
+  },
+  {
+   "nr": 245,
+   "ost": 399185.0,
+   "nord": 5756965.9,
+   "bild": {
+    "spalte": 193,
+    "zeile": 547,
+    "x": 193.5,
+    "y": 547.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Quadratpflaster, Sonne",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": -0.167,
+    "vg_5x5": 0.74,
+    "rgb": [
+     161,
+     157,
+     149
+    ],
+    "nir": 108
+   }
+  },
+  {
+   "nr": 246,
+   "ost": 399189.7,
+   "nord": 5756966.9,
+   "bild": {
+    "spalte": 224,
+    "zeile": 540,
+    "x": 224.5,
+    "y": 540.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Quadratpflaster, Sonne",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.2,
+    "vg_5x5": 0.66,
+    "rgb": [
+     163,
+     160,
+     140
+    ],
+    "nir": 112
+   }
+  },
+  {
+   "nr": 247,
+   "ost": 399190.6,
+   "nord": 5756959.7,
+   "bild": {
+    "spalte": 230,
+    "zeile": 588,
+    "x": 230.5,
+    "y": 588.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Quadratpflaster, Sonne",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": -0.212,
+    "vg_5x5": 0.66,
+    "rgb": [
+     167,
+     157,
+     133
+    ],
+    "nir": 104
+   }
+  },
+  {
+   "nr": 248,
+   "ost": 399192.2,
+   "nord": 5756963.3,
+   "bild": {
+    "spalte": 241,
+    "zeile": 564,
+    "x": 241.5,
+    "y": 564.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Quadratpflaster, Sonne",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.201,
+    "vg_5x5": 0.66,
+    "rgb": [
+     174,
+     168,
+     150
+    ],
+    "nir": 114
+   }
+  },
+  {
+   "nr": 249,
+   "ost": 399193.7,
+   "nord": 5756959.0,
+   "bild": {
+    "spalte": 251,
+    "zeile": 593,
+    "x": 251.5,
+    "y": 593.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster an der Südwestecke der Kirche",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 7.12,
+    "ndvi_5x5": -0.195,
+    "vg_5x5": 0.68,
+    "rgb": [
+     191,
+     186,
+     170
+    ],
+    "nir": 131
+   }
+  },
+  {
+   "nr": 250,
+   "ost": 399198.2,
+   "nord": 5756958.1,
+   "bild": {
+    "spalte": 281,
+    "zeile": 599,
+    "x": 281.5,
+    "y": 599.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster südlich der Kirche",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.18,
+    "vg_5x5": 0.7,
+    "rgb": [
+     160,
+     151,
+     131
+    ],
+    "nir": 107
+   }
+  },
+  {
+   "nr": 251,
+   "ost": 399202.0,
+   "nord": 5756958.7,
+   "bild": {
+    "spalte": 306,
+    "zeile": 595,
+    "x": 306.5,
+    "y": 595.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster südlich der Kirche",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.45,
+    "ndvi_5x5": -0.19,
+    "vg_5x5": 0.68,
+    "rgb": [
+     170,
+     164,
+     146
+    ],
+    "nir": 116
+   }
+  },
+  {
+   "nr": 252,
+   "ost": 399207.1,
+   "nord": 5756959.0,
+   "bild": {
+    "spalte": 340,
+    "zeile": 593,
+    "x": 340.5,
+    "y": 593.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Pflaster im dreieckigen Schatten eines Giebels (Haus im Süden)",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": -0.086,
+    "vg_5x5": 0.71,
+    "rgb": [
+     64,
+     72,
+     77
+    ],
+    "nir": 55
+   }
+  },
+  {
+   "nr": 253,
+   "ost": 399208.0,
+   "nord": 5756961.1,
+   "bild": {
+    "spalte": 346,
+    "zeile": 579,
+    "x": 346.5,
+    "y": 579.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Pflaster am Fuß der Südwand, neben Strebepfeiler",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": -0.14,
+    "vg_5x5": 0.73,
+    "rgb": [
+     107,
+     106,
+     89
+    ],
+    "nir": 81
+   }
+  },
+  {
+   "nr": 254,
+   "ost": 399208.0,
+   "nord": 5756960.0,
+   "bild": {
+    "spalte": 346,
+    "zeile": 586,
+    "x": 346.5,
+    "y": 586.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster am Rand des Giebelschattens",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.204,
+    "vg_5x5": 0.65,
+    "rgb": [
+     139,
+     129,
+     107
+    ],
+    "nir": 89
+   }
+  },
+  {
+   "nr": 255,
+   "ost": 399211.6,
+   "nord": 5756959.1,
+   "bild": {
+    "spalte": 370,
+    "zeile": 592,
+    "x": 370.5,
+    "y": 592.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster nördlich eines immergrünen Rundstrauchs",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.169,
+    "vg_5x5": 0.73,
+    "rgb": [
+     164,
+     156,
+     131
+    ],
+    "nir": 116
+   }
+  },
+  {
+   "nr": 256,
+   "ost": 399216.7,
+   "nord": 5756962.0,
+   "bild": {
+    "spalte": 404,
+    "zeile": 573,
+    "x": 404.5,
+    "y": 573.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Pflaster mit Astschatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.131,
+    "vg_5x5": 0.67,
+    "rgb": [
+     85,
+     88,
+     92
+    ],
+    "nir": 60
+   }
+  },
+  {
+   "nr": 257,
+   "ost": 399216.8,
+   "nord": 5756963.9,
+   "bild": {
+    "spalte": 405,
+    "zeile": 560,
+    "x": 405.5,
+    "y": 560.5
+   },
+   "bereich": "rand",
+   "klasse": "dach",
+   "sicher": false,
+   "vermerk": "Traufe der Kirche (Südwand), nDOM 14,3 m",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 14.25,
+    "ndvi_5x5": -0.189,
+    "vg_5x5": 0.62,
+    "rgb": [
+     121,
+     119,
+     105
+    ],
+    "nir": 84
+   }
+  },
+  {
+   "nr": 258,
+   "ost": 399218.6,
+   "nord": 5756960.2,
+   "bild": {
+    "spalte": 417,
+    "zeile": 585,
+    "x": 417.5,
+    "y": 585.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Pflaster mit Astschatten, überwiegend hell",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.162,
+    "vg_5x5": 0.66,
+    "rgb": [
+     114,
+     112,
+     113
+    ],
+    "nir": 79
+   }
+  },
+  {
+   "nr": 259,
+   "ost": 399222.5,
+   "nord": 5756961.7,
+   "bild": {
+    "spalte": 443,
+    "zeile": 575,
+    "x": 443.5,
+    "y": 575.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Pflaster im Baum-/Astschatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.119,
+    "vg_5x5": 0.62,
+    "rgb": [
+     58,
+     66,
+     74
+    ],
+    "nir": 48
+   }
+  },
+  {
+   "nr": 260,
+   "ost": 399223.4,
+   "nord": 5756963.5,
+   "bild": {
+    "spalte": 449,
+    "zeile": 563,
+    "x": 449.5,
+    "y": 563.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Pflaster an der Kirchenwand, Astschatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.082,
+    "vg_5x5": 0.69,
+    "rgb": [
+     77,
+     86,
+     84
+    ],
+    "nir": 61
+   }
+  },
+  {
+   "nr": 261,
+   "ost": 399226.1,
+   "nord": 5756963.5,
+   "bild": {
+    "spalte": 467,
+    "zeile": 563,
+    "x": 467.5,
+    "y": 563.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Pflaster im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": -0.067,
+    "vg_5x5": 0.66,
+    "rgb": [
+     50,
+     61,
+     65
+    ],
+    "nir": 46
+   }
+  },
+  {
+   "nr": 262,
+   "ost": 399226.9,
+   "nord": 5756960.9,
+   "bild": {
+    "spalte": 472,
+    "zeile": 580,
+    "x": 472.5,
+    "y": 580.5
+   },
+   "bereich": "rand",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "immergrüner Strauch (rot im Infrarot), kleiner heller Gegenstand darin; nDOM 4,6 m",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 4.62,
+    "ndvi_5x5": -0.014,
+    "vg_5x5": 0.86,
+    "rgb": [
+     79,
+     87,
+     94
+    ],
+    "nir": 60
+   }
+  },
+  {
+   "nr": 263,
+   "ost": 399227.6,
+   "nord": 5756960.0,
+   "bild": {
+    "spalte": 477,
+    "zeile": 586,
+    "x": 477.5,
+    "y": 586.5
+   },
+   "bereich": "rand",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "Rand des immergrünen Strauchs",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 4.62,
+    "ndvi_5x5": 0.04,
+    "vg_5x5": 0.95,
+    "rgb": [
+     52,
+     58,
+     64
+    ],
+    "nir": 54
+   }
+  },
+  {
+   "nr": 264,
+   "ost": 399228.2,
+   "nord": 5756965.1,
+   "bild": {
+    "spalte": 481,
+    "zeile": 552,
+    "x": 481.5,
+    "y": 552.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Pflaster an der Südfassade, Halbschatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.55,
+    "ndvi_5x5": -0.081,
+    "vg_5x5": 0.75,
+    "rgb": [
+     74,
+     78,
+     84
+    ],
+    "nir": 62
+   }
+  },
+  {
+   "nr": 265,
+   "ost": 399233.0,
+   "nord": 5756962.0,
+   "bild": {
+    "spalte": 513,
+    "zeile": 573,
+    "x": 513.5,
+    "y": 573.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Pflaster mit Astschatten, neben Bank/Kübel",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.198,
+    "vg_5x5": 0.57,
+    "rgb": [
+     120,
+     123,
+     125
+    ],
+    "nir": 77
+   }
+  },
+  {
+   "nr": 266,
+   "ost": 399233.6,
+   "nord": 5756965.0,
+   "bild": {
+    "spalte": 517,
+    "zeile": 553,
+    "x": 517.5,
+    "y": 553.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "Pflaster mit Astschatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.133,
+    "vg_5x5": 0.6,
+    "rgb": [
+     70,
+     79,
+     83
+    ],
+    "nir": 54
+   }
+  },
+  {
+   "nr": 267,
+   "ost": 399235.4,
+   "nord": 5756962.1,
+   "bild": {
+    "spalte": 529,
+    "zeile": 572,
+    "x": 529.5,
+    "y": 572.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Rautenpflaster mit Astschatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.219,
+    "vg_5x5": 0.55,
+    "rgb": [
+     106,
+     109,
+     109
+    ],
+    "nir": 68
+   }
+  },
+  {
+   "nr": 268,
+   "ost": 399236.5,
+   "nord": 5756965.9,
+   "bild": {
+    "spalte": 536,
+    "zeile": 547,
+    "x": 536.5,
+    "y": 547.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": false,
+   "vermerk": "Pflaster mit Astschatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.229,
+    "vg_5x5": 0.55,
+    "rgb": [
+     113,
+     112,
+     109
+    ],
+    "nir": 73
+   }
+  },
+  {
+   "nr": 269,
+   "ost": 399238.7,
+   "nord": 5756966.2,
+   "bild": {
+    "spalte": 551,
+    "zeile": 545,
+    "x": 551.5,
+    "y": 545.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Pflaster im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.081,
+    "vg_5x5": 0.51,
+    "rgb": [
+     44,
+     58,
+     67
+    ],
+    "nir": 38
+   }
+  },
+  {
+   "nr": 270,
+   "ost": 399239.2,
+   "nord": 5756961.2,
+   "bild": {
+    "spalte": 554,
+    "zeile": 578,
+    "x": 554.5,
+    "y": 578.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Pflaster im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.069,
+    "vg_5x5": 0.49,
+    "rgb": [
+     37,
+     50,
+     60
+    ],
+    "nir": 32
+   }
+  },
+  {
+   "nr": 271,
+   "ost": 399242.5,
+   "nord": 5756960.3,
+   "bild": {
+    "spalte": 576,
+    "zeile": 584,
+    "x": 576.5,
+    "y": 584.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Pflaster im Schatten vor dem Haus",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.15,
+    "ndvi_5x5": -0.06,
+    "vg_5x5": 0.54,
+    "rgb": [
+     39,
+     53,
+     61
+    ],
+    "nir": 36
+   }
+  },
+  {
+   "nr": 272,
+   "ost": 399243.8,
+   "nord": 5756959.0,
+   "bild": {
+    "spalte": 585,
+    "zeile": 593,
+    "x": 585.5,
+    "y": 593.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "direkt an der Hauswand, Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.25,
+    "ndvi_5x5": 0.054,
+    "vg_5x5": 0.75,
+    "rgb": [
+     30,
+     42,
+     53
+    ],
+    "nir": 33
+   }
+  },
+  {
+   "nr": 273,
+   "ost": 399161.9,
+   "nord": 5756957.8,
+   "bild": {
+    "spalte": 39,
+    "zeile": 601,
+    "x": 39.5,
+    "y": 601.5
+   },
+   "bereich": "rand",
+   "klasse": "strasse",
+   "sicher": false,
+   "vermerk": "Gehweg Weststraße unter großer kahler Krone (Boden sichtbar)",
+   "flurstueck_nutzung": "Straßenverkehr;7508",
+   "hilfe": {
+    "ndom_m": 13.25,
+    "ndvi_5x5": -0.076,
+    "vg_5x5": 0.87,
+    "rgb": [
+     117,
+     117,
+     108
+    ],
+    "nir": 96
+   }
+  },
+  {
+   "nr": 274,
+   "ost": 399165.4,
+   "nord": 5756956.0,
+   "bild": {
+    "spalte": 62,
+    "zeile": 613,
+    "x": 62.5,
+    "y": 613.5
+   },
+   "bereich": "rand",
+   "klasse": "sonstiges",
+   "sicher": false,
+   "vermerk": "kleiner gelblicher Gegenstand (Tonne/Container?), nDOM 1,3 m",
+   "flurstueck_nutzung": "Religiöse Einrichtung;3194",
+   "hilfe": {
+    "ndom_m": 1.25,
+    "ndvi_5x5": -0.145,
+    "vg_5x5": 0.66,
+    "rgb": [
+     56,
+     53,
+     38
+    ],
+    "nir": 41
+   }
+  },
+  {
+   "nr": 275,
+   "ost": 399188.9,
+   "nord": 5756956.9,
+   "bild": {
+    "spalte": 219,
+    "zeile": 607,
+    "x": 219.5,
+    "y": 607.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Quadratpflaster, Sonne",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 4.88,
+    "ndvi_5x5": -0.206,
+    "vg_5x5": 0.67,
+    "rgb": [
+     183,
+     176,
+     157
+    ],
+    "nir": 120
+   }
+  },
+  {
+   "nr": 276,
+   "ost": 399191.0,
+   "nord": 5756957.8,
+   "bild": {
+    "spalte": 233,
+    "zeile": 601,
+    "x": 233.5,
+    "y": 601.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Quadratpflaster, Sonne",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 5.62,
+    "ndvi_5x5": -0.206,
+    "vg_5x5": 0.66,
+    "rgb": [
+     182,
+     175,
+     161
+    ],
+    "nir": 122
+   }
+  },
+  {
+   "nr": 277,
+   "ost": 399200.2,
+   "nord": 5756956.6,
+   "bild": {
+    "spalte": 294,
+    "zeile": 609,
+    "x": 294.5,
+    "y": 609.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt",
+   "sicher": true,
+   "vermerk": "helles Pflaster, Sonne",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 0.05,
+    "ndvi_5x5": -0.183,
+    "vg_5x5": 0.69,
+    "rgb": [
+     174,
+     167,
+     147
+    ],
+    "nir": 119
+   }
+  },
+  {
+   "nr": 278,
+   "ost": 399206.8,
+   "nord": 5756956.4,
+   "bild": {
+    "spalte": 338,
+    "zeile": 610,
+    "x": 338.5,
+    "y": 610.5
+   },
+   "bereich": "rand",
+   "klasse": "gehoelz",
+   "sicher": false,
+   "vermerk": "zwischen zwei Rundsträuchern im Schatten (vg 0,9), nDOM 4,1 m",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 4.12,
+    "ndvi_5x5": 0.056,
+    "vg_5x5": 0.9,
+    "rgb": [
+     52,
+     63,
+     72
+    ],
+    "nir": 55
+   }
+  },
+  {
+   "nr": 279,
+   "ost": 399238.6,
+   "nord": 5756957.8,
+   "bild": {
+    "spalte": 550,
+    "zeile": 601,
+    "x": 550.5,
+    "y": 601.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": true,
+   "vermerk": "Pflaster im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": -0.05,
+    "ndvi_5x5": -0.01,
+    "vg_5x5": 0.56,
+    "rgb": [
+     31,
+     46,
+     60
+    ],
+    "nir": 34
+   }
+  },
+  {
+   "nr": 280,
+   "ost": 399243.5,
+   "nord": 5756955.7,
+   "bild": {
+    "spalte": 583,
+    "zeile": 615,
+    "x": 583.5,
+    "y": 615.5
+   },
+   "bereich": "rand",
+   "klasse": "befestigt-schatten",
+   "sicher": false,
+   "vermerk": "an der Hausecke im Schatten",
+   "flurstueck_nutzung": "Religiöse Einrichtung;2824",
+   "hilfe": {
+    "ndom_m": 6.62,
+    "ndvi_5x5": 0.001,
+    "vg_5x5": 0.59,
+    "rgb": [
+     28,
+     39,
+     55
+    ],
+    "nir": 31
+   }
+  }
+ ],
+ "flaechen": [
+  {
+   "id": "parkhof-c",
+   "typ": "stellplatz",
+   "familie": "befestigt",
+   "art": "Parkhof (Asphalt) im Schatten, mit zwei dunklen Autos",
+   "sicher": true,
+   "erkennbar_an": "Ebener dunkler Asphalthof, ringsum begrenzt: Balkonzeile des Nordhauses, Anbau mit hellem Flachdach im Westen, Mauer mit heller Krone im Osten, Traufe des Südhauses; geparkte Autos darin.",
+   "flaeche_m2": 151.2,
+   "anteil_im_grundstueck": 1.0,
+   "ecken": 9,
+   "ring_utm": [
+    [
+     399176.0,
+     5757015.9
+    ],
+    [
+     399180.8,
+     5757016.0
+    ],
+    [
+     399181.5,
+     5757016.8
+    ],
+    [
+     399186.3,
+     5757017.0
+    ],
+    [
+     399186.5,
+     5757012.0
+    ],
+    [
+     399186.5,
+     5757003.0
+    ],
+    [
+     399186.0,
+     5757002.4
+    ],
+    [
+     399180.0,
+     5757001.8
+    ],
+    [
+     399176.1,
+     5757001.3
+    ],
+    [
+     399176.0,
+     5757015.9
+    ]
+   ],
+   "ring_bild": [
+    [
+     133,
+     214
+    ],
+    [
+     165,
+     213
+    ],
+    [
+     170,
+     208
+    ],
+    [
+     202,
+     207
+    ],
+    [
+     203,
+     240
+    ],
+    [
+     203,
+     300
+    ],
+    [
+     200,
+     304
+    ],
+    [
+     160,
+     308
+    ],
+    [
+     134,
+     311
+    ]
+   ]
+  },
+  {
+   "id": "kirchplatz-west",
+   "typ": "terrasse",
+   "familie": "befestigt",
+   "art": "Kirchplatz westlich der Kirche, helles Quadrat-/Rautenpflaster in der Sonne (Teilfläche)",
+   "sicher": true,
+   "erkennbar_an": "Helles Pflaster mit deutlichem Quadratmuster in voller Sonne zwischen Bordkante (diagonal, = Grenze zum Straßenflurstück), Kirchenwand und Rand der großen kahlen Krone; im Westen bei x = 200 und unten am Bildrand abgeschnitten.",
+   "flaeche_m2": 227.4,
+   "anteil_im_grundstueck": 0.303,
+   "ecken": 23,
+   "ring_utm": [
+    [
+     399186.0,
+     5756978.3
+    ],
+    [
+     399189.6,
+     5756981.8
+    ],
+    [
+     399191.0,
+     5756983.0
+    ],
+    [
+     399191.6,
+     5756983.7
+    ],
+    [
+     399192.1,
+     5756983.5
+    ],
+    [
+     399192.1,
+     5756974.8
+    ],
+    [
+     399192.2,
+     5756972.2
+    ],
+    [
+     399192.7,
+     5756966.8
+    ],
+    [
+     399194.4,
+     5756966.8
+    ],
+    [
+     399195.2,
+     5756966.2
+    ],
+    [
+     399194.8,
+     5756964.2
+    ],
+    [
+     399194.0,
+     5756964.1
+    ],
+    [
+     399194.0,
+     5756963.0
+    ],
+    [
+     399194.9,
+     5756963.0
+    ],
+    [
+     399196.0,
+     5756961.4
+    ],
+    [
+     399195.6,
+     5756960.6
+    ],
+    [
+     399196.6,
+     5756960.1
+    ],
+    [
+     399197.1,
+     5756960.8
+    ],
+    [
+     399199.1,
+     5756960.3
+    ],
+    [
+     399199.3,
+     5756959.5
+    ],
+    [
+     399201.0,
+     5756959.6
+    ],
+    [
+     399201.0,
+     5756955.0
+    ],
+    [
+     399186.0,
+     5756955.0
+    ],
+    [
+     399186.0,
+     5756978.3
+    ]
+   ],
+   "ring_bild": [
+    [
+     200,
+     464.5
+    ],
+    [
+     224,
+     441.5
+    ],
+    [
+     233,
+     433
+    ],
+    [
+     237.5,
+     429
+    ],
+    [
+     240.5,
+     430
+    ],
+    [
+     240.5,
+     488
+    ],
+    [
+     241.5,
+     505
+    ],
+    [
+     244.5,
+     541
+    ],
+    [
+     256,
+     541.5
+    ],
+    [
+     261.5,
+     545.5
+    ],
+    [
+     258.5,
+     558.5
+    ],
+    [
+     253,
+     559.5
+    ],
+    [
+     253.5,
+     567
+    ],
+    [
+     259.5,
+     566.5
+    ],
+    [
+     267,
+     577.5
+    ],
+    [
+     264,
+     582.5
+    ],
+    [
+     270.5,
+     586
+    ],
+    [
+     274,
+     581.5
+    ],
+    [
+     287.5,
+     584.5
+    ],
+    [
+     288.5,
+     590
+    ],
+    [
+     300,
+     589.5
+    ],
+    [
+     300,
+     619.9
+    ],
+    [
+     200,
+     619.9
+    ]
+   ]
+  },
+  {
+   "id": "ostgasse",
+   "typ": "weg",
+   "familie": "befestigt",
+   "art": "Gasse östlich der Kirche, helles Rautenpflaster, nur der besonnte Teil",
+   "sicher": true,
+   "erkennbar_an": "Helles Rautenpflaster in der Sonne zwischen der Schattenkante der Kirche (Westen) und den Häusern im Osten; setzt sich nach Süden und Westen im Schatten fort (dort nicht eingezeichnet).",
+   "flaeche_m2": 56.1,
+   "anteil_im_grundstueck": 0.0,
+   "ecken": 22,
+   "ring_utm": [
+    [
+     399241.7,
+     5756989.3
+    ],
+    [
+     399243.3,
+     5756989.5
+    ],
+    [
+     399243.6,
+     5756985.0
+    ],
+    [
+     399244.0,
+     5756982.0
+    ],
+    [
+     399244.3,
+     5756980.2
+    ],
+    [
+     399244.3,
+     5756978.2
+    ],
+    [
+     399244.0,
+     5756977.5
+    ],
+    [
+     399244.0,
+     5756974.5
+    ],
+    [
+     399243.8,
+     5756973.0
+    ],
+    [
+     399243.7,
+     5756972.0
+    ],
+    [
+     399243.3,
+     5756971.6
+    ],
+    [
+     399241.8,
+     5756971.3
+    ],
+    [
+     399240.0,
+     5756970.8
+    ],
+    [
+     399238.8,
+     5756970.5
+    ],
+    [
+     399238.4,
+     5756971.2
+    ],
+    [
+     399238.5,
+     5756973.0
+    ],
+    [
+     399239.2,
+     5756973.6
+    ],
+    [
+     399239.4,
+     5756974.5
+    ],
+    [
+     399240.2,
+     5756975.8
+    ],
+    [
+     399241.0,
+     5756978.1
+    ],
+    [
+     399241.5,
+     5756981.2
+    ],
+    [
+     399241.7,
+     5756985.0
+    ],
+    [
+     399241.7,
+     5756989.3
+    ]
+   ],
+   "ring_bild": [
+    [
+     571,
+     391.5
+    ],
+    [
+     582,
+     390
+    ],
+    [
+     584,
+     420
+    ],
+    [
+     587,
+     440
+    ],
+    [
+     589,
+     452
+    ],
+    [
+     589,
+     465
+    ],
+    [
+     587,
+     470
+    ],
+    [
+     587,
+     490
+    ],
+    [
+     585.5,
+     500
+    ],
+    [
+     584.5,
+     507
+    ],
+    [
+     582,
+     509.5
+    ],
+    [
+     572,
+     511.5
+    ],
+    [
+     560,
+     514.5
+    ],
+    [
+     552,
+     517
+    ],
+    [
+     549.5,
+     512
+    ],
+    [
+     550,
+     500
+    ],
+    [
+     554.5,
+     496
+    ],
+    [
+     556,
+     490
+    ],
+    [
+     561,
+     481
+    ],
+    [
+     567,
+     466
+    ],
+    [
+     570,
+     445
+    ],
+    [
+     571,
+     420
+    ]
+   ]
+  },
+  {
+   "id": "fussweg-hecke",
+   "typ": "weg",
+   "familie": "befestigt",
+   "art": "öffentlicher Fußweg (Flurstück „Weg“) zwischen Hecke und Bewuchs, besonnter Teil",
+   "sicher": true,
+   "erkennbar_an": "Heller, ~1 m breiter Pflasterstreifen in der Sonne mit scharfen Kanten: im Westen die immergrüne Hecke (rot im Infrarot), im Osten Sträucher/Kletterpflanzen; ab y ≈ 222 im Schatten und unter der Hecke nicht mehr zu sehen.",
+   "flaeche_m2": 14.0,
+   "anteil_im_grundstueck": 1.0,
+   "ecken": 18,
+   "ring_utm": [
+    [
+     399231.3,
+     5757029.4
+    ],
+    [
+     399232.4,
+     5757029.4
+    ],
+    [
+     399232.3,
+     5757027.8
+    ],
+    [
+     399232.4,
+     5757026.7
+    ],
+    [
+     399232.6,
+     5757025.5
+    ],
+    [
+     399232.8,
+     5757024.0
+    ],
+    [
+     399232.9,
+     5757021.8
+    ],
+    [
+     399233.2,
+     5757018.0
+    ],
+    [
+     399233.5,
+     5757015.8
+    ],
+    [
+     399233.4,
+     5757014.8
+    ],
+    [
+     399232.6,
+     5757014.8
+    ],
+    [
+     399232.6,
+     5757015.8
+    ],
+    [
+     399232.3,
+     5757018.0
+    ],
+    [
+     399232.0,
+     5757021.8
+    ],
+    [
+     399231.7,
+     5757024.0
+    ],
+    [
+     399231.5,
+     5757025.5
+    ],
+    [
+     399231.4,
+     5757026.7
+    ],
+    [
+     399231.4,
+     5757027.8
+    ],
+    [
+     399231.3,
+     5757029.4
+    ]
+   ],
+   "ring_bild": [
+    [
+     501.9,
+     124
+    ],
+    [
+     509.6,
+     124
+    ],
+    [
+     508.7,
+     135
+    ],
+    [
+     509.2,
+     142
+    ],
+    [
+     510.6,
+     150
+    ],
+    [
+     511.8,
+     160
+    ],
+    [
+     512.9,
+     175
+    ],
+    [
+     514.8,
+     200
+    ],
+    [
+     516.5,
+     215
+    ],
+    [
+     515.8,
+     221.5
+    ],
+    [
+     510.6,
+     221.5
+    ],
+    [
+     510.5,
+     215
+    ],
+    [
+     508.5,
+     200
+    ],
+    [
+     506.5,
+     175
+    ],
+    [
+     504.8,
+     160
+    ],
+    [
+     503.0,
+     150
+    ],
+    [
+     502.5,
+     142
+    ],
+    [
+     502.4,
+     135
+    ]
+   ]
+  },
+  {
+   "id": "gartenweg-hof-b",
+   "typ": "weg",
+   "familie": "befestigt",
+   "art": "schmaler heller Gartenweg im Garten nördlich des Hauses mit orangem Dach, im Schatten",
+   "sicher": false,
+   "erkennbar_an": "Gerader heller Streifen (~0,9 m) im tiefen Schatten, deutlich heller als die Umgebung, im Infrarot ohne Grün, nDOM überwiegend 0,1–0,4 m (bei x ≈ 420 bis 0,9 m); ob Platten, Kies oder Mauerkrone, ist im Schatten nicht ganz sicher.",
+   "flaeche_m2": 9.4,
+   "anteil_im_grundstueck": 1.0,
+   "ecken": 16,
+   "ring_utm": [
+    [
+     399215.7,
+     5757025.2
+    ],
+    [
+     399217.5,
+     5757025.6
+    ],
+    [
+     399219.0,
+     5757025.8
+    ],
+    [
+     399220.5,
+     5757026.1
+    ],
+    [
+     399222.3,
+     5757026.4
+    ],
+    [
+     399224.2,
+     5757026.7
+    ],
+    [
+     399225.5,
+     5757026.9
+    ],
+    [
+     399226.0,
+     5757026.9
+    ],
+    [
+     399226.0,
+     5757025.9
+    ],
+    [
+     399225.5,
+     5757025.8
+    ],
+    [
+     399224.2,
+     5757025.8
+    ],
+    [
+     399222.3,
+     5757025.5
+    ],
+    [
+     399220.5,
+     5757025.2
+    ],
+    [
+     399219.0,
+     5757024.9
+    ],
+    [
+     399217.5,
+     5757024.7
+    ],
+    [
+     399215.7,
+     5757024.4
+    ],
+    [
+     399215.7,
+     5757025.2
+    ]
+   ],
+   "ring_bild": [
+    [
+     398,
+     151.8
+    ],
+    [
+     410,
+     149.5
+    ],
+    [
+     420,
+     147.9
+    ],
+    [
+     430,
+     146.2
+    ],
+    [
+     442,
+     144.1
+    ],
+    [
+     455,
+     141.9
+    ],
+    [
+     463,
+     140.6
+    ],
+    [
+     467,
+     140.4
+    ],
+    [
+     467,
+     147.6
+    ],
+    [
+     463,
+     148.1
+    ],
+    [
+     455,
+     148.0
+    ],
+    [
+     442,
+     150.0
+    ],
+    [
+     430,
+     151.9
+    ],
+    [
+     420,
+     153.9
+    ],
+    [
+     410,
+     155.4
+    ],
+    [
+     398,
+     157.3
+    ]
+   ]
+  },
+  {
+   "id": "hochbeete",
+   "typ": null,
+   "familie": "keine",
+   "art": "Reihe heller Kästen (Hochbeete/Pflanzkästen) vor der Hecke – nicht vorzuschlagen",
+   "sicher": false,
+   "erkennbar_an": "Zwei Reihen gleich großer, hell gerahmter Kästen mit dunklem Inneren, im Infrarot ohne Grün (Winter), nDOM ~0,6–1,5 m; ob Hochbeete oder gestapeltes Material, ist nicht ganz sicher.",
+   "flaeche_m2": 24.0,
+   "anteil_im_grundstueck": 1.0,
+   "ecken": 8,
+   "ring_utm": [
+    [
+     399226.8,
+     5757024.8
+    ],
+    [
+     399229.0,
+     5757025.0
+    ],
+    [
+     399229.1,
+     5757021.0
+    ],
+    [
+     399229.2,
+     5757017.2
+    ],
+    [
+     399229.1,
+     5757013.2
+    ],
+    [
+     399227.7,
+     5757013.0
+    ],
+    [
+     399227.2,
+     5757015.8
+    ],
+    [
+     399227.0,
+     5757019.5
+    ],
+    [
+     399226.8,
+     5757024.8
+    ]
+   ],
+   "ring_bild": [
+    [
+     472,
+     155
+    ],
+    [
+     487,
+     153.5
+    ],
+    [
+     487.5,
+     180
+    ],
+    [
+     488,
+     205
+    ],
+    [
+     487.5,
+     232
+    ],
+    [
+     478,
+     233
+    ],
+    [
+     475,
+     215
+    ],
+    [
+     473,
+     190
+    ]
+   ]
+  },
+  {
+   "id": "hof-a",
+   "typ": "stellplatz",
+   "familie": "befestigt",
+   "art": "Innenhof zwischen Flachdachhaus, Wohnhaus und Hof C, tiefer Schatten",
+   "sicher": false,
+   "erkennbar_an": "Ebener dunkler Hof, im Westen von der Mauer (helle Krone), im Norden von Balkonen, im Süden vom Wohnhaus begrenzt; Belag im Schatten nicht sicher zu bestimmen. Achtung: nDOM 2024 zeigt hier teils 5–12 m (Gerüst/Container?), im Bild 2026 ist es Hofboden.",
+   "flaeche_m2": 106.3,
+   "anteil_im_grundstueck": 1.0,
+   "ecken": 13,
+   "ring_utm": [
+    [
+     399187.3,
+     5757020.7
+    ],
+    [
+     399191.5,
+     5757021.1
+    ],
+    [
+     399194.8,
+     5757021.1
+    ],
+    [
+     399195.0,
+     5757022.0
+    ],
+    [
+     399199.0,
+     5757022.3
+    ],
+    [
+     399199.2,
+     5757018.6
+    ],
+    [
+     399199.2,
+     5757014.8
+    ],
+    [
+     399198.6,
+     5757014.1
+    ],
+    [
+     399196.7,
+     5757013.2
+    ],
+    [
+     399194.2,
+     5757012.3
+    ],
+    [
+     399193.5,
+     5757012.1
+    ],
+    [
+     399187.5,
+     5757011.5
+    ],
+    [
+     399187.3,
+     5757011.5
+    ],
+    [
+     399187.3,
+     5757020.7
+    ]
+   ],
+   "ring_bild": [
+    [
+     208.5,
+     182
+    ],
+    [
+     237,
+     179.5
+    ],
+    [
+     259,
+     179.5
+    ],
+    [
+     260,
+     173
+    ],
+    [
+     287,
+     171
+    ],
+    [
+     288,
+     196
+    ],
+    [
+     288,
+     221
+    ],
+    [
+     284,
+     226
+    ],
+    [
+     271,
+     232
+    ],
+    [
+     255,
+     238
+    ],
+    [
+     250,
+     239.5
+    ],
+    [
+     210,
+     243
+    ],
+    [
+     209,
+     243
+    ]
+   ]
+  }
+ ],
+ "wege": [
+  {
+   "id": "heckenweg-y150",
+   "weg": "fussweg-hecke",
+   "linie_utm": [
+    [
+     399232.6,
+     5757025.5
+    ],
+    [
+     399231.5,
+     5757025.4
+    ]
+   ],
+   "linie_bild": [
+    [
+     510.97,
+     150.17
+    ],
+    [
+     503.33,
+     150.83
+    ]
+   ],
+   "breite_m": 1.15,
+   "breite_bildpunkte": 7.7,
+   "genauigkeit_m": 0.15,
+   "sicher": true,
+   "vermerk": "sichtbares Pflaster in der Sonne; die Hecke ragt von Westen herein (Wegeflurstück ~2,1 m breit)"
+  },
+  {
+   "id": "heckenweg-y175",
+   "weg": "fussweg-hecke",
+   "linie_utm": [
+    [
+     399233.1,
+     5757021.7
+    ],
+    [
+     399232.0,
+     5757021.6
+    ]
+   ],
+   "linie_bild": [
+    [
+     513.67,
+     175.2
+    ],
+    [
+     506.73,
+     175.8
+    ]
+   ],
+   "breite_m": 1.05,
+   "breite_bildpunkte": 7.0,
+   "genauigkeit_m": 0.15,
+   "sicher": true,
+   "vermerk": "sichtbares Pflaster in der Sonne; Hecke und Bewuchs an beiden Seiten"
+  },
+  {
+   "id": "heckenweg-y200",
+   "weg": "fussweg-hecke",
+   "linie_utm": [
+    [
+     399233.4,
+     5757018.0
+    ],
+    [
+     399232.3,
+     5757017.9
+    ]
+   ],
+   "linie_bild": [
+    [
+     515.87,
+     200.2
+    ],
+    [
+     508.93,
+     200.8
+    ]
+   ],
+   "breite_m": 1.05,
+   "breite_bildpunkte": 7.0,
+   "genauigkeit_m": 0.15,
+   "sicher": true,
+   "vermerk": "sichtbares Pflaster in der Sonne"
+  },
+  {
+   "id": "gartenweg-x420",
+   "weg": "gartenweg-hof-b",
+   "linie_utm": [
+    [
+     399219.0,
+     5757025.8
+    ],
+    [
+     399219.1,
+     5757024.9
+    ]
+   ],
+   "linie_bild": [
+    [
+     420.01,
+     147.98
+    ],
+    [
+     420.99,
+     153.82
+    ]
+   ],
+   "breite_m": 0.89,
+   "breite_bildpunkte": 5.9,
+   "genauigkeit_m": 0.15,
+   "sicher": false,
+   "vermerk": "im tiefen Schatten, Kanten nur aus dem Helligkeitsunterschied (Weg ~74, Umgebung ~36)"
+  },
+  {
+   "id": "gartenweg-x442",
+   "weg": "gartenweg-hof-b",
+   "linie_utm": [
+    [
+     399222.3,
+     5757026.4
+    ],
+    [
+     399222.4,
+     5757025.5
+    ]
+   ],
+   "linie_bild": [
+    [
+     442.02,
+     144.18
+    ],
+    [
+     442.98,
+     149.92
+    ]
+   ],
+   "breite_m": 0.87,
+   "breite_bildpunkte": 5.8,
+   "genauigkeit_m": 0.15,
+   "sicher": false,
+   "vermerk": "im tiefen Schatten"
+  },
+  {
+   "id": "gartenweg-x455",
+   "weg": "gartenweg-hof-b",
+   "linie_utm": [
+    [
+     399224.3,
+     5757026.7
+    ],
+    [
+     399224.4,
+     5757025.8
+    ]
+   ],
+   "linie_bild": [
+    [
+     455.01,
+     141.98
+    ],
+    [
+     455.99,
+     147.92
+    ]
+   ],
+   "breite_m": 0.9,
+   "breite_bildpunkte": 6.0,
+   "genauigkeit_m": 0.15,
+   "sicher": false,
+   "vermerk": "im tiefen Schatten"
+  }
+ ],
+ "lage": {
+  "jahreszeit": "Winterbild: Flug am 27.02.2026 (beide 1-km-Kacheln 399_5756 und 399_5757 gleich, Bodenauflösung laut Dienst 0,10 m, geliefert mit 0,15 m). Laubbäume kahl; grün im Infrarot sind nur Immergrüne (eine Konifere im Garten nördlich des Hauses mit orangem Dach, Hecke und Bewuchs am Fußweg, kleine Rundsträucher auf dem Kirchplatz Süd). Der nDOM ist vom 25.06.2024 (Sommer, mit Laub): Kronen sind dort viel größer als im Bild.",
+  "schatten": "Tiefe Sonne fast genau aus Süden (Azimut ~175°, abgelesen an einem Schattenstreifen auf dem Flachdach; Höhe am 27.02. mittags bei 52° N ~29°): Schatten fallen nach Norden (leicht Nord-Nordwest) und sind etwa 1,8-mal so lang wie die Höhe. Gut die Hälfte der Freiflächen liegt im Schatten: die ganze Nordseite der Kirche samt gebogener Straße, alle Innenhöfe (Hof A, Hof B, Parkhof C, Hinterhof Nordost), die Nordstraße. Im Schatten sind Rot ~10–30, Grün ~25–50, Blau ~40–65, NIR ~21–35; der NDVI ist dort unbrauchbar (Pflaster im Schatten 0,1–0,3). Hilfreich war vg = (NIR − 21)/(Grün − 25) (Kanalböden abgezogen, 5×5 gemittelt): Belag im Schatten 0,2–0,7, Bewuchs ≥ ~1.",
+  "besonderheiten": [
+   "Kein Rasen zu sehen: Ortskern mit Kirche St. Pantaleon, Plätzen, Höfen und Straßen. Nur 357 besonnte Bildpunkte außerhalb von Gebäuden haben NDVI > 0,12, alle auf Immergrünen. Höchstens im tiefen Schatten kleine grüne Bodenstellen (Punkte 87, 88, 92, 94 als rasen-schatten, unsicher).",
+   "Viele Autos: geparkt an der Nordstraße, der Weststraße, im Parkhof C (zwei dunkle), auf dem Parkplatz südlich des Hauses mit orangem Dach, dazu ein größeres helles Fahrzeug.",
+   "Gebäude, die das Kataster nicht kennt: Anbau mit hellem Flachdach (~9 m) im Westen von Parkhof C; flacher heller Bau mit blauen Teilen (~2,3 m, Schuppen/Container) am Ostrand von Hof A; vermutlich ein flacher Anbau (~3,5 m) im Hinterhof Nordost; laut nDOM ein niedriger Anbau (~4 m, im Bild im Schatten) an der Nordseite des Hauses mit orangem Dach (x 320–405, y 206–225 Bildpunkte).",
+   "Dächer ragen im Bild oft 0,5–1,5 m über die Kataster-Umrisse (Dachüberstand und Kippen hoher Häuser im Orthobild), am deutlichsten nach Norden (Solarhaus: ~1 m, im nDOM ebenso). Punkte knapp außerhalb der Umrisse sind darum oft dach.",
+   "nDOM 2024 ≠ Bild 2026 in Hof A und vor dem Wohnhaus (x 210–270, y 175–250 Bildpunkte): dort zeigt der nDOM 5–12 m hohe Formen, im Bild ist ebener Hofboden (oben wäre ein solcher Bau besonnt) – vermutlich Gerüst/Container einer Baustelle 2024. Ebenso auf dem Kirchplatz Nord kleine 3–4-m-Erhebungen (kleine Bäume/Laternen), im Bild nicht zu sehen.",
+   "Kirchplatz West und Süd: helles Quadrat-/Rautenpflaster, großer kahler Baum (~9 m Krone im Winter), Astschatten auf dem Pflaster. Ein dreieckiger dunkler Schatten auf dem Kirchplatz Süd stammt von einem Giebel eines Hauses südlich des Bildrands.",
+   "Keine Zelte, Planen, Pools oder Kunstrasen gesehen. Eine Reihe heller Kästen (Hochbeete?) vor der Hecke im Garten Nordost.",
+   "Kachelgrenze der Luftbilder bei Zeile 320 (Nord = 5.757.000): beide Kacheln vom selben Tag, keine Naht zu sehen."
+  ]
+ }
+}
