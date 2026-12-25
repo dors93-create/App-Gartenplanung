@@ -329,3 +329,27 @@ Bewässerung).
 - Stand der übrigen: Schritt 3 Endrunde „beheben“; Schritt 4 C8/C9 laufen;
   Beet-Regeln „beheben“; Auto-Regel „bauen“; Lücke 4 „messen“; Bewässerung
   „entwurf“.
+
+## Stand 25.12., 09:00 UTC
+
+- Schritt 3 Update LIVE: dcb030e (7 kleine Behebungen; A12 nur unter Last
+  rot, allein grün). Frage an die Nutzerin offen: läuft „Plan ansehen“ am
+  iPhone flüssig? → dann Testseite planansicht-test.html entfernen.
+- C12 Beet-Regeln fertig: 30165f9 (ist4). Am Nachbargarten privat geprüft:
+  10 → 6 Vorschläge, kein falscher mehr. Übernahme in den Einbau läuft:
+  wc6n8p480 / wf_0a49d958-b8a → claude/wip-schritt4-einbau-c12 (Basis C8
+  790f9a7, Arbeitskopie ist4e-c12).
+- C12 Auto-Regel gebaut (0f2aa00, Prüfung läuft): Nachbargarten Stellplatz
+  27 → 41 m², ABER Terrasse zerfällt in 5 Teile: ringsum von Pflaster
+  umgebene Erhebung 4,3 × 4 m, Median 2,25 m (Sommer 2022, Schirm/Pavillon;
+  Nutzerin hat dort „Gartenhaus“ mit „Gibt es nicht“ beantwortet). Die neue
+  Höhengrenze der Loch-Füllung zurücknehmen: ein ganz von Befestigtem
+  umschlossenes Loch wie bisher füllen (steht dort doch ein Schuppen, liegt
+  er im Plan über der Terrasse). Mit künstlichem Fall prüfen.
+- Schritt 4 Einbau: C7, C8, C9 fertig, Zusammenführen läuft seit 08:41
+  (ist4e). PLAN: Sobald es fertig ist (Wächter bi9tn59ch), Ablauf
+  w4w4oobms anhalten, C12-Zweig(e) in ist4e mischen, Prüf- und
+  Behebe-Aufträge im Skript um C12 ergänzen, mit resumeFromRunId fortsetzen
+  – so prüfen die Prüfer C12 mit, und der letzte Testlauf reicht einmal.
+- C8 offen für später: Teil B geht verloren, wenn Safari neu lädt, während
+  Teil A geprüft wird.
