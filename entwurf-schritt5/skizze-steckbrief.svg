@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="780" viewBox="0 0 360 780" font-family="-apple-system, BlinkMacSystemFont, 'Geist Variable', 'Segoe UI', Roboto, sans-serif">
+  <title>Skizze: Steckbrief eines Objekts im Sonnenplan</title>
+  <desc>Erfundener Beispielgarten. Oben der Sonnenplan (verkleinert), unten der Steckbrief des angetippten Kräuterbeets und als zweites Beispiel der eines Rasens. Zahlen erfunden.</desc>
+  <defs>
+    <pattern id="s-sonnig" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="7" height="7" fill="#f4c542" fill-opacity="0.55"/>
+      <line x1="0" y1="0" x2="0" y2="7" stroke="#c99a1c" stroke-opacity="0.35" stroke-width="1"/>
+    </pattern>
+    <pattern id="s-halb" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(135)">
+      <rect width="7" height="7" fill="#8fa7bf" fill-opacity="0.55"/>
+      <line x1="0" y1="0" x2="0" y2="7" stroke="#5d7894" stroke-opacity="0.45" stroke-width="1"/>
+    </pattern>
+    <pattern id="s-schattig" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#2f4b7c" fill-opacity="0.55"/>
+      <path d="M0 0 L0 6 M0 0 L6 0" stroke="#1d3157" stroke-opacity="0.5" stroke-width="1"/>
+    </pattern>
+    <clipPath id="grund"><rect x="120" y="96" width="120" height="192"/></clipPath>
+  </defs>
+
+  <rect x="0" y="0" width="360" height="780" rx="34" fill="#fbfaf7"/>
+  <rect x="0.5" y="0.5" width="359" height="779" rx="34" fill="none" stroke="#d1d5db"/>
+  <text x="18" y="38" font-size="15" fill="#1f2937">‹ Zurück</text>
+  <text x="342" y="38" font-size="13" fill="#6b7280" text-anchor="end">Sonne · Gartenjahr</text>
+
+  <!-- Sonnenplan, verkleinert -->
+  <g clip-path="url(#grund)">
+    <rect x="120" y="96" width="120" height="192" fill="url(#s-sonnig)"/>
+    <path d="M226 160 L240 160 L240 288 L196 288 C 200 272, 222 260, 226 240 Z" fill="url(#s-halb)"/>
+    <ellipse cx="144" cy="248" rx="42" ry="35" fill="url(#s-halb)"/>
+    <circle cx="138" cy="258" r="24" fill="url(#s-schattig)"/>
+    <rect x="144" y="101" width="72" height="53" fill="#eceef0"/>
+  </g>
+  <rect x="120" y="96" width="120" height="192" fill="none" stroke="#1f2937" stroke-width="2"/>
+  <rect x="144" y="101" width="72" height="53" fill="none" stroke="#4b5563" stroke-width="1.2"/>
+  <rect x="144" y="154" width="72" height="22" fill="none" stroke="#4b5563" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <circle cx="138" cy="258" r="24" fill="none" stroke="#4b5563" stroke-width="1.2"/>
+  <line x1="239" y1="160" x2="239" y2="288" stroke="#4b5563" stroke-width="2.5"/>
+  <!-- ausgewähltes Beet: grün gestrichelt markiert (wie im Bestandsplan) -->
+  <rect x="200" y="192" width="26" height="19" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <path d="M304 118 L309 136 L304 133 L299 136 Z" fill="#1f2937"/>
+  <text x="304" y="112" font-size="11" font-weight="650" fill="#1f2937" text-anchor="middle">N</text>
+
+  <!-- Steckbrief Kräuterbeet -->
+  <rect x="12" y="304" width="336" height="282" rx="16" fill="#ffffff" stroke="#e5e7eb"/>
+  <rect x="26" y="320" width="13" height="13" rx="3" fill="#86c26f"/>
+  <text x="46" y="332" font-size="16" font-weight="650" fill="#1f2937">Kräuterbeet</text>
+  <text x="146" y="332" font-size="13" fill="#6b7280">Beet</text>
+  <text x="330" y="333" font-size="18" fill="#6b7280" text-anchor="end">×</text>
+
+  <g font-size="13">
+    <text x="26" y="358" fill="#6b7280">Fläche</text>
+    <text x="112" y="358" fill="#1f2937">12 m²</text>
+
+    <text x="26" y="382" fill="#6b7280">Sonne</text>
+    <rect x="112" y="371" width="13" height="13" rx="3" fill="url(#s-sonnig)" stroke="#9ca3af" stroke-width="0.6"/>
+    <text x="131" y="382" fill="#1f2937"><tspan font-weight="600">sonnig</tspan> – rund 8 Stunden am Tag</text>
+    <text x="112" y="399" fill="#1f2937">(April bis September), je nach</text>
+    <text x="112" y="416" fill="#1f2937">Stelle 7 bis 9 Stunden</text>
+
+    <text x="26" y="444" fill="#6b7280">Übers Jahr</text>
+  </g>
+  <g font-size="11.5" font-weight="600" text-anchor="middle">
+    <rect x="112" y="432" width="26" height="20" rx="4" fill="#8fa7bf"/><text x="125" y="446" fill="#1f2937">M</text>
+    <rect x="141" y="432" width="26" height="20" rx="4" fill="#f4c542"/><text x="154" y="446" fill="#1f2937">A</text>
+    <rect x="170" y="432" width="26" height="20" rx="4" fill="#f4c542"/><text x="183" y="446" fill="#1f2937">M</text>
+    <rect x="199" y="432" width="26" height="20" rx="4" fill="#f4c542"/><text x="212" y="446" fill="#1f2937">J</text>
+    <rect x="228" y="432" width="26" height="20" rx="4" fill="#f4c542"/><text x="241" y="446" fill="#1f2937">J</text>
+    <rect x="257" y="432" width="26" height="20" rx="4" fill="#f4c542"/><text x="270" y="446" fill="#1f2937">A</text>
+    <rect x="286" y="432" width="26" height="20" rx="4" fill="#f4c542"/><text x="299" y="446" fill="#1f2937">S</text>
+    <rect x="315" y="432" width="26" height="20" rx="4" fill="#8fa7bf"/><text x="328" y="446" fill="#1f2937">O</text>
+  </g>
+  <g font-size="13">
+    <text x="112" y="469" fill="#1f2937">April bis September sonnig,</text>
+    <text x="112" y="485" fill="#1f2937">im März und Oktober halbschattig</text>
+
+    <text x="26" y="508" fill="#6b7280">Tageszeit</text>
+    <text x="112" y="508" fill="#1f2937">Sonne vormittags und nachmittags</text>
+
+    <text x="26" y="530" fill="#6b7280">Herkunft</text>
+    <text x="112" y="530" fill="#1f2937">selbst eingezeichnet</text>
+  </g>
+  <text x="26" y="553" font-size="12" fill="#6b7280">Genug Sonne für Fruchtgemüse wie Tomaten –</text>
+  <text x="26" y="568" font-size="12" fill="#6b7280">es braucht meist 6 Stunden und mehr.</text>
+
+  <!-- zweites Beispiel: Rasen -->
+  <rect x="12" y="598" width="336" height="146" rx="16" fill="#ffffff" stroke="#e5e7eb"/>
+  <rect x="26" y="614" width="13" height="13" rx="3" fill="#b9dc9a"/>
+  <text x="46" y="626" font-size="16" font-weight="650" fill="#1f2937">Rasen</text>
+  <text x="96" y="626" font-size="13" fill="#6b7280">· anderes Beispiel</text>
+  <g font-size="13">
+    <text x="26" y="654" fill="#6b7280">Fläche</text>
+    <text x="112" y="654" fill="#1f2937">210 m²</text>
+    <text x="26" y="680" fill="#6b7280">Sonne</text>
+    <rect x="112" y="669" width="13" height="13" rx="3" fill="url(#s-halb)" stroke="#9ca3af" stroke-width="0.6"/>
+    <text x="131" y="680" fill="#1f2937"><tspan font-weight="600">2 bis 7 Stunden</tspan> – je nach Stelle</text>
+    <text x="112" y="698" fill="#1f2937">meist halbschattig (April bis Sept.)</text>
+  </g>
+  <text x="26" y="722" font-size="12" fill="#6b7280">Für Rasen knapp: Unter rund 4 Stunden wird er lückig</text>
+  <text x="26" y="737" font-size="12" fill="#6b7280">und moosig – hier auf etwa einem Drittel der Fläche.</text>
+
+  <text x="180" y="772" font-size="10" fill="#9ca3af" text-anchor="middle">Skizze · erfundener Garten · Zahlen erfunden</text>
+</svg>
