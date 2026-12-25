@@ -69,6 +69,9 @@
 //   HZ  „Restfläche als Rasen“ und von Hand Gezeichnetes machen Vorschläge
 //       von Teil B überflüssig; „Rückgängig“ bringt sie wieder.
 //   NA  Neuladen mitten in „Ändern“ in Teil B.
+//   NB  Neuladen mitten in „Ändern“ (Teil A), während Teil B gerade fertig
+//       wurde: Seine Vorschläge sind danach offen (Teil 29; dasselbe mit
+//       einer Vorschau des Zauberstabs: ZV im Test „zauberstab-bedienung“).
 //
 // Und die Funde der Endprüfung (Teile 25 bis 28):
 //   UZ  „Rückgängig“ gleich nach dem Eintreffen von Teil A, während Teil B
@@ -1281,6 +1284,50 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     const n2 = await allesVerwerfen();
     const h2 = await page.hinweis();
     pruefe('LS7 … ebenso, wenn es nicht genau zum Farbbild passt', n2 > 0 && h2 === `Das Infrarotbild passt nicht genau zum Farbbild – darum kommen Rasenflächen nur einzeln.`, h2);
+  });
+
+  // =======================================================================
+  // Teil 29: Neuladen mitten in „Ändern“, während Teil B gerade fertig wurde
+  // -----------------------------------------------------------------------
+  // Was von außen kommt, wartet auch, solange „Ändern“ läuft. Neu geladen
+  // (am iPhone tut Safari das oft) war Teil B dann weg, ohne ein Wort.
+  // =======================================================================
+  await teil(29, 'Neu geladen mitten in „Ändern“, während Teil B gerade fertig wurde: Seine Vorschläge sind offen (Desktop)', {}, async (page) => {
+    await einrichten(page);
+    await oeffneGarten(page, [suchGarten()], 'Suchgarten');
+    const frei = await haltLuftbildAn(page);
+    await page.tippe('#ed-auto');
+    await page.warteAufKarte(/Vorschlag 1/);
+    await antworte(page, AENDERN);
+    const vorher = { verlauf: await page.verlauf(), hinweis: await page.hinweis(), offenB: offenB(await page.garten()) };
+    frei();
+    await page.warteAufWorker(); await page.waitForTimeout(600);
+    const g1 = await page.garten();
+    const jetzt = { verlauf: await page.verlauf(), hinweis: await page.hinweis() };
+    pruefe('NB1 „Ändern“ läuft (Teil A), Teil B wird fertig: Seine 12 Vorschläge stehen gleich im gespeicherten Garten, die 5 übrigen von Teil A ebenso – im Editor ändert sich nichts', vorher.offenB === null && offenB(g1) === 12 && offenA(g1) === 5 && jetzt.verlauf === vorher.verlauf && jetzt.hinweis === vorher.hinweis && (await page.karte()) === null, J({ vorher, jetzt, offenB: offenB(g1), offenA: offenA(g1) }));
+    await page.reload(); await page.waitForTimeout(1200);
+    await oeffneAusListe(page, 'Suchgarten');
+    const p2 = { hinweis: await page.hinweis(), pruefen: await page.zeile('ed-pruefen') };
+    pruefe('NB2 … neu geladen: „17 Vorschläge sind noch offen – …“, „Vorschläge prüfen (17)“ – vorher waren es nur die 5 von Teil A', p2.hinweis === V.LEISTE.offen(17) && p2.pruefen === V.KNOEPFE.pruefen(17), J(p2));
+    // Dasselbe, wenn „Ändern“ in Teil B läuft (ein Vorschlag von früher,
+    // geprüft, während die neue Suche noch rechnet): Die Antwort darauf geht
+    // mit – so, wie „Fertig“ sie hinterließe.
+    await page.tippe('#ed-close'); await page.waitForTimeout(600);
+    const frueher = vb('vb-t', 1, 'terrasse', [30, 20, 36, 24], 0.8);
+    await page.evaluate((g) => localStorage.setItem('gruenriss:garten:' + g.id, JSON.stringify(g)), ohneTeilA({ flaechenvorschlaege: { stand: '2025-06-18', gesamt: 1, offen: [frueher], erledigt: [] } }));
+    await page.reload(); await page.waitForTimeout(1200);
+    await oeffneAusListe(page, 'Garten ohne Teil A');
+    const frei2 = await haltLuftbildAn(page);
+    await ergaenze(page); await page.warteAufHinweis(FV.LEISTE.sucheRasen);
+    await page.tippe(PRUEFEN); await page.waitForTimeout(700);
+    const k3 = await page.karte();
+    await antworte(page, AENDERN);
+    const v3 = offenB(await page.garten('g-ohne-a'));
+    frei2();
+    await page.warteAufWorker(); await page.waitForTimeout(600);
+    const g3 = await page.garten('g-ohne-a');
+    const b3 = g3.flaechenvorschlaege;
+    pruefe('NB3 „Ändern“ läuft in Teil B (ein Vorschlag von früher), die neue Suche wird fertig: Im gespeicherten Garten stehen die neuen Vorschläge – und die Antwort auf den alten („stimmt“, noch nichts geändert) mit seiner Terrasse im Plan', !!k3 && k3.titel.startsWith('Terrasse') && v3 === 0 && b3.offen.length > 5 && b3.erledigt.length === 1 && b3.erledigt[0].antwort === 'stimmt' && g3.objekte.map((o) => o.typ).join() === 'haus,terrasse', J({ karte: k3 && k3.titel, vorher: v3, offen: b3.offen.length, erledigt: b3.erledigt, objekte: g3.objekte.map((o) => o.typ) }));
   });
 
   // =======================================================================

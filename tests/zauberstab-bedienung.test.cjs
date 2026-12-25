@@ -66,6 +66,11 @@
 //       verliert den fertigen Teil B nicht – mit einer Vorschau auf der
 //       Karte wie ohne. (Neuladen mit gewähltem Zauberstab: siehe NL3 im
 //       Test „rasenwege“.)
+//   ZV  Neu geladen, während eine Vorschau zu sehen ist und Rasen und Wege
+//       gerade fertig wurden (Teil 31, iPhone 13): Ihre Vorschläge stehen
+//       schon im gespeicherten Garten – die Vorschau nicht, und im Editor
+//       ändert sich nichts. Bringen sie nichts Neues, wird nichts
+//       gespeichert.
 //   ZH  Am iPhone SE (320 und 375 Bildpunkte breit): Die Zeile mit den drei
 //       Segmenten passt, „Kleiner“ und „Größer“ stehen dicht nebeneinander,
 //       alle Knöpfe des Zauberstabs in höchstens zwei Reihen, jeder Satz
@@ -1218,6 +1223,79 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     const g = await page.garten();
     const p = await wiederOeffnen(page);
     pruefe('ZN3 Zauberstab gewählt (keine Vorschau), Rasen und Wege warten fertig, „Schließen“: Sie sind beim nächsten Öffnen da – „Rasen und Wege: 12 Vorschläge sind noch offen – …“, „Vorschläge prüfen (12)“', z.segment === 'ed-form-zauber' && z.uebernehmen === null && offeneB(g) === 12 && alleZwoelf(p), JSON.stringify({ offenB: offeneB(g), p }));
+  });
+
+  // =======================================================================
+  // Teil 31: Neu geladen mit einer Vorschau auf der Karte (iPhone 13)
+  // -----------------------------------------------------------------------
+  // Am iPhone lädt Safari Seiten im Hintergrund oft neu. Was von außen kommt,
+  // wartet, solange eine Vorschau zu sehen ist – Rasen und Wege standen
+  // derweil nirgends: Neu geladen waren sie weg, ohne ein Wort. Das Kataster
+  // hält der Test zurück (page.kat.tor), bis die Vorschau da ist: So kommt
+  // das Ergebnis sicher erst danach.
+  // =======================================================================
+  // „Automatisch ergänzen“, Zauberstab, ein Tipp: Die Vorschau steht – erst
+  // dann läuft die Suche weiter, bis Rasen und Wege gerechnet sind.
+  // Rückgabe: der gespeicherte Garten (als Text) und die Leiste davor.
+  const sucheMitVorschau = async (page, stelle) => {
+    let freigeben = null;
+    page.kat.tor = new Promise((weiter) => (freigeben = weiter));
+    const fertigVorher = (await page.arbeiter()).filter((a) => a.auftraege.includes('rasenwege') && a.antworten > 0).length;
+    await page.waitForTimeout(600); await page.tippe('#ed-ergaenzen'); await page.waitForTimeout(300);
+    await zauberstabWaehlen(page, 'rasen');
+    await tippeZauber(page, stelle);
+    const vorher = { roh: await page.evaluate(() => localStorage.getItem('gruenriss:garten:g-zauber')), z: await page.zauber() };
+    freigeben(); page.kat.tor = null;
+    await page.waitForFunction((n) => window.__arbeiter.filter((a) => a.auftraege.includes('rasenwege') && a.antworten > 0).length > n, fertigVorher, { timeout: 30000 });
+    await page.waitForTimeout(800);
+    return vorher;
+  };
+  await teil(31, 'Neu geladen mit einer Vorschau auf der Karte, während Rasen und Wege gerade fertig wurden (iPhone 13)', { ...devices['iPhone 13'] }, {}, async (page) => {
+    await oeffneGarten(page, [ohneTeilA()]);
+    const vorher = await sucheMitVorschau(page, [30, 3]);
+    const g1 = await page.garten();
+    const p1 = { z: await page.zauber(), bilanz: await page.sichtbar('#bilanz-vorschlaege'), karte: await pruefKarteZuSehen(page), offenB: offeneB(g1), objekte: g1.objekte.map((o) => o.typ) };
+    pruefe('ZV1 Eine Vorschau auf der Karte, Rasen und Wege werden fertig: Ihre 12 Vorschläge stehen gleich im gespeicherten Garten – die Vorschau nicht (im Plan weiter nur das Haus)', p1.offenB === 12 && p1.objekte.join() === 'haus', JSON.stringify({ offenB: p1.offenB, objekte: p1.objekte }));
+    pruefe('ZV2 … im Editor ändert sich dadurch nichts: dieselbe Vorschau, derselbe Satz, dieselben Knöpfe, keine Prüf-Karte, keine Zeile „Nicht mitgezählt“', vorher.z.uebernehmen === 'an' && JSON.stringify(p1.z) === JSON.stringify(vorher.z) && !p1.bilanz && !p1.karte, JSON.stringify({ vorher: vorher.z, jetzt: p1.z, bilanz: p1.bilanz }));
+    await page.reload(); await page.waitForTimeout(1200);
+    const p2 = await wiederOeffnen(page);
+    const g2 = await page.garten();
+    pruefe('ZV3 … neu geladen: „Rasen und Wege: 12 Vorschläge sind noch offen – …“, „Vorschläge prüfen (12)“ (vorher waren sie still weg)', alleZwoelf(p2) && g2.objekte.length === 1, JSON.stringify({ p2, objekte: g2.objekte.length }));
+    // Alle 12 beantworten und noch einmal suchen: Jetzt bringt Teil B nichts
+    // Neues – dann wird auch nichts gespeichert (sonst bekäme ein
+    // unveränderter Garten ein neues Datum).
+    await page.tippe('#ed-pruefen'); await page.waitForTimeout(700);
+    await page.tippe('#pk-alle'); await page.waitForTimeout(700);
+    for (let i = 0; i < 5; i++) { await page.tippe('#pk-gibt-es-nicht'); await page.waitForTimeout(600); }
+    await page.messeGrundstueck();
+    const v3 = await sucheMitVorschau(page, [30, 3]);
+    const danach = await page.evaluate(() => localStorage.getItem('gruenriss:garten:g-zauber'));
+    const z3 = await page.zauber();
+    pruefe('ZV4 Noch einmal gesucht, wieder mit einer Vorschau auf der Karte – Rasen und Wege bringen nichts Neues: Der gespeicherte Garten bleibt Zeichen für Zeichen wie vorher (auch sein Datum)', offeneB(JSON.parse(v3.roh)) === 0 && danach === v3.roh && z3.uebernehmen === 'an', JSON.stringify({ offenVorher: offeneB(JSON.parse(v3.roh)), gleich: danach === v3.roh, z: z3.hinweis }));
+  });
+
+  await teil(32, '… und kein Schritt für „Rückgängig“; wartet auch Teil A hinter der Vorschau, sind Rasen und Wege trotzdem gesichert (Desktop)', {}, {}, async (page) => {
+    await oeffneGarten(page, [ohneTeilA()]);
+    await sucheMitVorschau(page, [30, 3]);
+    // „Rückgängig“ nimmt die Vorschau zurück – danach gibt es nichts mehr
+    // zurückzunehmen (Rasen und Wege warten auf das Ende des Zauberstabs).
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(700);
+    const p1 = { verlauf: await page.verlauf(), z: await page.zauber(), offenB: offeneB(await page.garten()) };
+    pruefe('ZV5 „Rückgängig“ nimmt nur die Vorschau zurück: Dass Rasen und Wege schon gespeichert sind, ist kein eigener Schritt', p1.verlauf === 'aus/aus' && p1.z.uebernehmen === null && p1.z.segment === 'ed-form-zauber' && p1.offenB === 12, JSON.stringify(p1));
+    await page.tippe('#ed-cancel'); await page.waitForTimeout(800);
+    const p2 = { hinweis: await page.hinweis(), pruefen: await page.text('#ed-pruefen'), karte: await pruefKarteZuSehen(page), verlauf: await page.verlauf() };
+    pruefe('ZV6 … mit dem Ende des Zauberstabs kommen sie wie bisher in den Plan (12 offen, keine Prüf-Karte von selbst) – jetzt als ein Schritt', alleZwoelf(p2) && !p2.karte && p2.verlauf === 'an/aus', JSON.stringify(p2));
+    // Ein Garten, in dem auch Teil A etwas findet: Beide warten hinter der
+    // Vorschau.
+    await page.evaluate((g) => { localStorage.setItem('gruenriss:garten:g-zauber', JSON.stringify(g)); }, garten());
+    await page.reload(); await page.waitForTimeout(1200);
+    await wiederOeffnen(page); await page.messeGrundstueck();
+    await sucheMitVorschau(page, [30, 3]);
+    const offen = offeneB(await page.garten());
+    await page.reload(); await page.waitForTimeout(1200);
+    await wiederOeffnen(page);
+    const g3 = await page.garten();
+    pruefe('ZV7 Warten auch Bäume und Hecken (Teil A) noch hinter der Vorschau: Die Vorschläge für Rasen und Wege sind trotzdem gesichert – auch nach dem Neuladen', offen === 12 && offeneB(g3) === 12, JSON.stringify({ offen, nachNeuladen: offeneB(g3) }));
   });
 
   // =======================================================================
