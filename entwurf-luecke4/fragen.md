@@ -1,81 +1,88 @@
-# Lücke 4 – Handy-Bedienung: fünf Fragen an dich
+# Handy-Bedienung (Lücke 4): fünf Fragen an dich
 
-Stand 25.12.2026 · Zu jeder Frage steht eine Empfehlung mit Grund. Wenn du
-der Empfehlung folgst, reicht ein „Ja, wie empfohlen“. Was gemeint ist,
-steht im Entwurf (`entwurf.md`); ausprobieren lässt es sich in der
-Vorschau (`vorschau/handy-vorschau.html`).
+Stand 25.12.2026 · Es geht darum, wie Grünriss am Handy aussehen soll – vor
+allem, wenn du es quer hältst. An der App ist dafür noch nichts geändert.
+
+F1 und F5 fragen nur, wie du Grünriss benutzt. Zu F2, F3 und F4 steht meine
+Empfehlung dabei; passt sie dir, reicht „F2 bis F4 wie empfohlen“. Mehr
+dazu, mit Bildern, steht in `entwurf.md`.
 
 ---
 
-## F1 Wofür nutzt du Grünriss quer?
+## F1 Hältst du das Handy quer, wenn du Grünriss benutzt?
 
-- a) Kaum oder nie – hochkant reicht mir.
-- b) Zum Ansehen und Prüfen der Vorschläge.
-- **c) Auch zum Zeichnen und Bearbeiten.** **← Empfehlung: so planen, als
-  wäre es c**
+- a) Kaum oder nie.
+- b) Ja – um den Garten anzusehen und Vorschläge zu prüfen.
+- c) Ja – auch zum Zeichnen und Bearbeiten.
 
-**Warum:** Davon hängt ab, wie wichtig das Querformat ist. Die Spalte am
-rechten Rand macht quer alles gleichwertig – Zeichnen, Bearbeiten, Prüfen
-–, ohne dass es mehr kostet als eine Lösung nur zum Ansehen. Wenn du quer
-kaum nutzt (a), ändert sich an der Empfehlung trotzdem nichts; ich würde
-dann nur hochkant zuerst bauen.
+**Warum ich frage:** Quer ist der Garten heute so klein wie eine Briefmarke,
+und beim Bearbeiten liegen die Knöpfe über seinem unteren Rand. Verbessern
+möchte ich beides, hochkant und quer. Von deiner Antwort hängt nur ab, womit
+ich anfange: Bei a) kommt das Hochformat zuerst dran.
 
-## F2 Welche Fassung soll es werden?
+## F2 Wo sollen die Knöpfe am Handy stehen?
 
-- **a) Die Empfehlung: quer die Spalte rechts, hochkant aufgeräumt.**
-  **← Empfehlung**
-- b) Nur A: quer die Spalte, hochkant bleibt alles wie heute.
-- c) B: überall eine kompakte Leiste unten (Kacheln, „⋯“).
-- d) C: eine Leiste zum Ein- und Ausklappen.
+Heute liegen sie immer unten auf der Karte.
 
-**Warum a:** Quer bringt nur die Spalte genug Platz (iPhone 13 quer:
-367 × 275 statt 152 × 114 Bildpunkte; B schafft 188 × 141). Hochkant
-bleibt die Leiste unten beim Daumen, wird aber ruhiger: feste Knöpfe für
-Rückgängig/Wiederholen, eine Knopfreihe weniger, nichts abgeschnitten. B
-versteckt „Schließen“ und kürzt jeden Hinweis; C versteckt Knöpfe und
-lässt das Grundstück beim Auf- und Zuklappen springen.
+- **a) Quer rechts neben dem Garten; hochkant weiter unten, aber
+  aufgeräumt.** **← Empfehlung**
+- b) Quer rechts neben dem Garten; hochkant alles wie heute.
+- c) Immer unten, in einer niedrigen Leiste. Was man selten braucht, etwa
+  „Schließen“, steckt hinter einem Knopf „⋯“.
+- d) In einer Leiste, die man auf- und zuklappt.
 
-## F3 Rückgängig und Wiederholen oben neben dem Gartennamen?
+**Warum a:** Quer wird der Garten an deinem iPhone damit gut doppelt so breit
+und so hoch wie heute, und nichts liegt mehr über ihm; mit c wird er nur
+wenig größer. Hochkant bleiben die Knöpfe unten beim Daumen, brauchen aber
+eine Reihe weniger, und die Texte sind ganz zu lesen. Bei d ändert der Garten
+jedes Mal seine Größe, wenn die Leiste auf- oder zugeht.
 
-- **a) Ja: oben rechts in der Kopfzeile der Flächenbilanz, dazu der
-  Knopf „Plan“ – hochkant und quer gleich.** **← Empfehlung**
-- b) Unten rechts in der Leiste, in einer eigenen Zeile mit „Schließen“
-  (die Leiste wird dafür etwa 50 Bildpunkte höher).
-- c) Wie heute: schwebend über der Leiste (sie rücken mit ihr auf und ab).
+(In der Vorschau heißen a bis d: „Empfehlung“, „A“, „B“ und „C“.)
 
-**Warum a:** Dort stehen sie fest und rücken nie mehr – auch nicht, wenn
-die Leiste beim Zeichnen oder Bearbeiten höher wird. Die Leiste wird
-niedriger, und am iPhone sind solche Knöpfe oben üblich. Nachteil: oben
-ist für den Daumen weiter weg als heute. Wenn du Rückgängig oft benutzt
-und es lieber unten hättest, ist b die bessere Wahl. (Am Rechner bleiben
-sie in jedem Fall, wo sie sind; dort gibt es auch Strg + Z.)
+## F3 Wo sollen „Rückgängig“ und „Wiederholen“ am Handy stehen?
 
-## F4 Darf die Vorschau kurz als Testseite auf die Live-Adresse?
+Das sind die beiden runden Knöpfe mit den Pfeilen. Heute schweben sie unten
+rechts und rücken auf und ab, wenn sich darunter etwas ändert.
 
-- **a) Ja, wie damals die Planansicht – bis Lücke 4 eingebaut ist.**
-  **← Empfehlung**
-- b) Nein, die Bildschirmfotos im Entwurf reichen mir.
+- **a) Fest oben rechts, neben dem Namen des Gartens – dort dann auch „Plan
+  ansehen“ als kleiner Knopf.** **← Empfehlung**
+- b) Fest unten rechts, in einer Reihe mit „Schließen“.
+- c) Wie heute.
 
-**Warum a:** Einiges zeigt nur dein iPhone in Safari: die echte Größe
-quer mit der Aussparung für die Kamera, wie Safari die Auswahl „Typ“
-zeichnet, wie sich Drehen und Tippen anfühlen. Die Seite speichert nichts,
-fragt keinen Dienst an und zeigt nur einen erfundenen Garten. Sie bekäme
-einen eigenen Namen (etwa `handy-test.html`) und käme mit dem Einbau
-wieder weg.
+**Warum a:** Dort bleiben sie immer an derselben Stelle, und unten ist mehr
+Platz für den Garten. Die Nachteile: Oben ist für den Daumen weiter weg, und
+ein langer Gartenname wird mit „…“ gekürzt. Nimmst du oft mit einer Hand
+etwas zurück, ist b besser; dafür brauchen die Knöpfe unten dann etwas mehr
+Platz.
 
-## F5 Wie öffnest du Grünriss am iPhone?
+## F4 Darf ich die Vorschau für kurze Zeit ins Netz stellen?
 
-- **a) Immer in Safari.** **← Empfehlung**
-- b) Mal in Safari, mal über den Link in der Claude-App.
-- c) Anders (etwa über ein Lesezeichen auf dem Home-Bildschirm).
+Es gibt eine Seite zum Ausprobieren: Dort kannst du alle Fassungen antippen
+und das Handy drehen. Bisher liegt sie nur als Datei im Projekt.
 
-**Warum a:** Zwei Gründe. Erstens rechne ich die Maße für die Sichtfläche
-von Safari (mit Adressleiste) – in der Claude-App oder vom
-Home-Bildschirm aus ist sie etwas anders. Zweitens hat jeder Browser seine
-eigenen „Meine Gärten“: Was du in Safari angelegt hast, fehlt in der
-Claude-App, und umgekehrt (vermutlich der Grund, warum die Hol-Seite am
-24.12. deinen Garten nicht fand). Wenn du b sagst, baue ich zusätzlich
-einen kurzen Hinweis dazu in „Meine Gärten“ ein. Und falls dir dabei schon
-aufgefallen ist, dass ein Zwei-Finger-Zug auf der Leiste die ganze Seite
-vergrößert oder dass Wischen vom linken Rand aus der App führt: Sag es
-mir – dann kommt es mit in Lücke 4.
+- **a) Ja, als Testseite – wie bei „Plan ansehen“. Sie kommt wieder weg,
+  sobald der Umbau fertig ist.** **← Empfehlung**
+- b) Nein, die Bilder reichen mir.
+
+**Warum a:** Manches zeigt nur dein iPhone – ob neben der Aussparung für die
+Kamera alles Platz hat und wie sich Drehen und Tippen anfühlen. Die Seite
+zeigt nur einen erfundenen Garten und speichert nichts.
+
+## F5 Womit öffnest du Grünriss am iPhone?
+
+- a) Immer mit Safari.
+- b) Mal mit Safari, mal über einen Link in der Claude-App.
+- c) Anders – zum Beispiel über ein Symbol auf dem Home-Bildschirm.
+
+**Warum ich frage:** Je nachdem ist auf dem Bildschirm verschieden viel
+Platz; ich richte mich nach dem, was du benutzt.
+
+**Mein Rat, egal wie du antwortest:** Nimm am besten immer Safari. Safari und
+die Claude-App haben getrennte „Meine Gärten“ – was du in der einen App
+anlegst, fehlt in der anderen. Vielleicht hat die Seite zum Luftbild-Holen
+deinen Garten am 24.12. deshalb nicht gefunden; das ist nur eine Vermutung.
+Bei b) baue ich in „Meine Gärten“ einen kurzen Hinweis darauf ein.
+
+**Falls dir das schon passiert ist, schreib es bitte dazu:** Du ziehst mit
+zwei Fingern auf den Knöpfen, und die ganze Seite wird größer. Oder du
+wischst vom linken Rand aus und bist plötzlich nicht mehr in Grünriss.
