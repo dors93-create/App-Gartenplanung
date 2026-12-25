@@ -585,14 +585,18 @@ const PRUEF_FAELLE = ["testgarten", "familie", "reihenhaus", "loch", "nachbar", 
   pruefe(`Rechenzeit: erkenneFlaechen für ${vi.bildpunkte.toLocaleString("de-DE")} Bildpunkte (viele, fast die Grenze) höchstens 800 ms (Sollwert 400 ms)`, vi.ms <= 800, `${rund(vi.ms, 1)} ms`);
   if (tg.ms > 150 || vi.ms > 400) hinweisOffen(`Rechenzeit in Node über dem Sollwert (erkenneFlaechen 150 ms bei 190.000, 400 ms bei 400.000 Bildpunkten): testgarten ${Math.round(tg.ms)} ms, viele ${Math.round(vi.ms)} ms – unter Last gemessen?`);
   // Was die Auto-Regel (C12) kostet – abwechselnd mit und ohne sie gemessen,
-  // je das Schnellste aus 5 (so trifft die Last beide gleich): höchstens ein
-  // Viertel mehr in einem gewöhnlichen Garten. (Gemessen: testgarten etwa
+  // je das Schnellste aus 5: höchstens ein Viertel mehr in einem gewöhnlichen
+  // Garten. Rechnen nebenher andere Abläufe, reichen 5 nicht (dann schwankte
+  // das Verhältnis zwischen 0,6 und 2): Solange es über der Grenze liegt,
+  // wird weiter gemessen, bis zu 25-mal – das Schnellste nähert sich der
+  // wahren Zeit; kostet die Regel wirklich zu viel, bleibt es darüber. (Gemessen: testgarten etwa
   // +9 %, einfahrt +2 %; im Fall „hof“ mit einem Dutzend Erhebungen etwa
   // +20 % – dort steht die Zahl nur zur Auskunft.)
   const kosten = (fall) => {
     const x = rechne(fall), mit = [], ohne = [];
     const o = { jahreszeit: F.jahreszeitVon(x.e.flug.datum), flug: x.e.flug, grundstueck: x.e.grundstueck, gebaeude: x.e.gebaeude };
-    for (let i = 0; i < 5; i++) {
+    const verhaeltnis = () => Math.min(...mit) / Math.min(...ohne);
+    for (let i = 0; i < 5 || (i < 25 && verhaeltnis() > 1.25); i++) {
       let t = performance.now();
       F.erkenneFlaechen(x.r, o);
       mit.push(performance.now() - t);
@@ -600,10 +604,10 @@ const PRUEF_FAELLE = ["testgarten", "familie", "reihenhaus", "loch", "nachbar", 
       F.erkenneFlaechen(x.r, { ...o, einstellungen: { auto: null } });
       ohne.push(performance.now() - t);
     }
-    return Math.min(...mit) / Math.min(...ohne);
+    return verhaeltnis();
   };
   const kTg = kosten("testgarten"), kEf = kosten("einfahrt"), kHof = kosten("hof");
-  pruefe("Rechenzeit der Auto-Regel (C12): erkenneFlaechen braucht mit ihr höchstens 25 % länger als ohne (testgarten, einfahrt; je das Schnellste aus 5, abwechselnd gemessen)", kTg <= 1.25 && kEf <= 1.25, `testgarten ${rund(kTg, 2)}-fach, einfahrt ${rund(kEf, 2)}-fach (hof, zur Auskunft: ${rund(kHof, 2)}-fach)`);
+  pruefe("Rechenzeit der Auto-Regel (C12): erkenneFlaechen braucht mit ihr höchstens 25 % länger als ohne (testgarten, einfahrt; je das Schnellste aus 5, unter Last aus bis zu 25, abwechselnd gemessen)", kTg <= 1.25 && kEf <= 1.25, `testgarten ${rund(kTg, 2)}-fach, einfahrt ${rund(kEf, 2)}-fach (hof, zur Auskunft: ${rund(kHof, 2)}-fach)`);
 }
 
 // -------------------------------------------------------------------------
@@ -865,18 +869,21 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
   const grobHoeher = KU.alsGitter(hoeher, rahmenH, { grob: true });
   const mitGitter = (gitter, einstellungen = {}) => {
     const r = A.analyseRaster(e.bild, { gitter, grundstueck: e.grundstueck, gebaeude: e.gebaeude });
-    const erg = F.erkenneFlaechen(r, { jahreszeit: "sommer", flug: e.flug, grundstueck: e.grundstueck, gebaeude: e.gebaeude, einstellungen });
+    const erg = F.erkenneFlaechen(r, { jahreszeit: "sommer", flug: e.flug, grundstueck: e.grundstueck, gebaeude: e.gebaeude, einstellungen, mitMasken: true });
     const bef = L.maskeAusRingen(r, erg.befestigt.map((f) => f.ring));
     const auf = (ringe) => L.anteilMaske(L.maskeAusRingen(r, ringe), bef);
     const aR = (a) => { const w = (a.winkel * Math.PI) / 180, u = [Math.cos(w), Math.sin(w)], v = [-Math.sin(w), Math.cos(w)]; const c = (s, q) => e.szene.zuUtm([a.cx + s * u[0] + q * v[0], a.cy + s * u[1] + q * v[1]]); return [c(-2.25, -0.9), c(2.25, -0.9), c(2.25, 0.9), c(-2.25, 0.9), c(-2.25, -0.9)]; };
-    return { a: auf([aR(L.AUTOS_EINFAHRT.a)]), a2: auf(L.AUTOS_EINFAHRT.a2.map(aR)), b: auf([aR(L.AUTOS_EINFAHRT.b)]), schuppen: auf([rechteckUtm(e, 9.5, 25, 12.5, 27.5)]), container: auf([rechteckUtm(e, 4.5, 2.75, 7.5, 5.25)]) };
+    return { a: auf([aR(L.AUTOS_EINFAHRT.a)]), aBildpunkte: L.anteilMaske(L.maskeAusRingen(r, [aR(L.AUTOS_EINFAHRT.a)]), erg.masken.befestigt), a2: auf(L.AUTOS_EINFAHRT.a2.map(aR)), b: auf([aR(L.AUTOS_EINFAHRT.b)]), schuppen: auf([rechteckUtm(e, 9.5, 25, 12.5, 27.5)]), container: auf([rechteckUtm(e, 4.5, 2.75, 7.5, 5.25)]) };
   };
   const g = mitGitter(grob), gv = mitGitter(grob, { auto: null }), h = mitGitter(grobHoeher), hv = mitGitter(grobHoeher, { auto: null });
   const p = (z) => `${Math.round(100 * z)} %`;
   pruefe("C12 im Rückfall auf grobe Höhenklassen: die verschwundenen Autos in der Klasse 1 bis 1,5 m – mindestens 95 % (a) und 70 % (a2) befestigt; der Schuppen (Klasse 1,5 bis 3 m) höchstens 15 %, der Container wie vorher (höchstens 5 Prozentpunkte anders); das Auto, das noch dasteht (b), wie vorher (höchstens 5 Prozentpunkte mehr)", grob.genau === "grob" && g.a >= 0.95 && g.a2 >= 0.7 && g.schuppen <= 0.15 && Math.abs(g.container - gv.container) <= 0.05 && g.b <= gv.b + 0.05,
     `a ${p(gv.a)} → ${p(g.a)}, a2 ${p(gv.a2)} → ${p(g.a2)}, b ${p(gv.b)} → ${p(g.b)}, Schuppen ${p(g.schuppen)}, Container ${p(gv.container)} → ${p(g.container)}`);
-  pruefe("C12 … ein Auto, das ins Höhenmodell 1,6 m hoch eingeht (grob: Klasse 1,5 bis 3 m), bleibt wie vorher (vorsichtig – dort sähe ein Schuppen genauso aus); die Autos vor dem Haus ändert das nicht", Math.abs(h.a - hv.a) <= 0.02 && h.a < 0.8 && h.a2 >= 0.7,
-    `Auto vor der Garage: vorher ${p(hv.a)}, mit der Regel ${p(h.a)}; die beiden vor dem Haus ${p(h.a2)}`);
+  // (An den Bildpunkten gemessen: Der vereinfachte Umriss der großen
+  // Einfahrt schwankt an diesem Loch um gut 10 Prozentpunkte, sobald sich
+  // irgendwo sonst eine Ecke ändert.)
+  pruefe("C12 … ein Auto, das ins Höhenmodell 1,6 m hoch eingeht (grob: Klasse 1,5 bis 3 m), bleibt wie vorher (vorsichtig – dort sähe ein Schuppen genauso aus); die Autos vor dem Haus ändert das nicht", Math.abs(h.aBildpunkte - hv.aBildpunkte) <= 0.02 && h.aBildpunkte < 0.2 && h.a2 >= 0.7,
+    `Auto vor der Garage: von seinen Bildpunkten befestigt vorher ${p(hv.aBildpunkte)}, mit der Regel ${p(h.aBildpunkte)}; die beiden vor dem Haus ${p(h.a2)}`);
 }
 
 // -------------------------------------------------------------------------
@@ -977,8 +984,8 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
     pruefe(`C12 nach der Prüfung (Fund 4, ${grenze}): ${was} gilt nicht als Auto – Grund „${grund}“ – und bleibt wie vorher (${liste.length} Läufe)`, ok1,
       `${zeile(liste, name)}; Kern ${rund(k0.kern || 0, 1)} m², ${rund(k0.laenge || 0, 2)} × ${rund(k0.breite || 0, 2)} m, Median ${rund(k0.median || 0, 2)} m, grün ${rund(k0.gruen || 0, 2)}`);
     const basis = liste[0], g = rechne("hof", basis.abw, { einstellungen: { auto: gegen } });
-    pruefe(`C12 … Gegenprobe ohne die Grenze ${grenze} (${JSON.stringify(gegen)}): Dann gilt er als Auto und wird Pflaster (mindestens 30 Prozentpunkte mehr, mindestens 80 %)`,
-      kerne(g, name).some((a) => a.auto) && auf(g, name) >= Math.max(0.8, auf(basis.mit, name) + 0.3),
+    pruefe(`C12 … Gegenprobe ohne die Grenze ${grenze} (${JSON.stringify(gegen)}): Dann gilt er als Auto und wird Pflaster (mindestens 30 Prozentpunkte mehr, mindestens 80 % von dem, was nicht grün ist)`,
+      kerne(g, name).some((a) => a.auto) && auf(g, name) >= Math.max(0.8 * (1 - (k0.gruen || 0)), auf(basis.mit, name) + 0.3),
       `${p(auf(basis.mit, name))} → ${p(auf(g, name))}`);
   }
   const gedrehtAuto = laeufe.filter((l) => l.gedreht).flatMap((l) => ["stapelKurz", "pfeiler"].filter((n) => kerne(l.mit, n).some((a) => a.auto)).map((n) => `${n} ${l.winter ? "Winter" : "Sommer"} ${l.ab.drehung}°`));
