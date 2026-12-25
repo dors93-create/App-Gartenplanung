@@ -353,3 +353,19 @@ Bewässerung).
   – so prüfen die Prüfer C12 mit, und der letzte Testlauf reicht einmal.
 - C8 offen für später: Teil B geht verloren, wenn Safari neu lädt, während
   Teil A geprüft wird.
+
+## Stand 25.12., 09:50 UTC
+
+- Nutzerin: „Zoomen klappt super“ → Testseite planansicht-test.html mit der
+  Veröffentlichung von Schritt 4 entfernen (#64).
+- Nutzerin: Hecken sind nur ein Strich → läuft: wbwiyxlv0 / wf_0173dc49-fe3
+  (ist-hecke, claude/wip-hecke, Basis live dcb030e). Antwort „Ja, als Grün
+  mitzählen“ → Bilanz: sobald „bauen“ fertig ist (Wächter bu51dlkpw), Ablauf
+  anhalten und mit scripts/hecken-breite-mit-bilanz.js +
+  resumeFromRunId wf_0173dc49-fe3 fortsetzen. Danach eigenes Update live.
+- Beet-Regeln im Einbau fertig: claude/wip-schritt4-einbau-c12 = 1342e7d
+  (probeweise ohne Konflikt in ist4e gemischt). Sätze für CLAUDE.md stehen
+  im Ergebnis von wc6n8p480 (Feld claude_md).
+- Auto-Regel: Prüfung fand 1 hoch (kahle Sträucher im Winter = Auto), 3
+  mittel (u. a. Schirm/Pavillon-Loch) → „beheben“ läuft (wf_89ebb62f-45a);
+  danach als Patch in ist4e-c12, dann alles in ist4e.
