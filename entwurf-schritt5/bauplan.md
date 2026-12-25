@@ -1690,6 +1690,8 @@ sind jetzt schärfer, zwei überflüssige Bedingungen fielen weg.)
 **Bekannte Grenzen:**
 
 - Ein Haus oder Anbau ab 3 m, das im Kataster fehlt, gilt als Baum.
+- Ein Innenhof gilt als Teil des Hauses und bekommt keine Stufe: `bestand.js`
+  liest nur die äußeren Umrisse.
 - Hecken und Bäume, die nur im Plan stehen (frisch gepflanzt, nicht im
   Höhenmodell), werfen keinen Schatten.
 - Ein schmaler, langer Streifen junger Bäume gilt als Hecke und ist damit
@@ -1711,6 +1713,8 @@ sind jetzt schärfer, zwei überflüssige Bedingungen fielen weg.)
   (`standAlsDatum(gitter.stand)`).
 - Ein `HoehenFehler` „nicht-erreichbar“ muss für `fehlerText` zu
   `"keine-hoehen"` werden – sonst sagt die App „bitte die Seite neu laden“.
+  (`"kein-grundstueck"` hat keinen eigenen Satz: Ohne Umriss geht das Blatt gar
+  nicht erst auf.)
 - Gemerkt werden Antworten nur, wenn sie ankamen: War das Kataster nicht
   erreichbar (`null`), beim nächsten Mal wieder fragen.
 - Die Texte passen: In der Werkstatt liefen echte Ergebnisse aus sechs Gärten

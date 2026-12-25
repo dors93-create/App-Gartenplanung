@@ -37,7 +37,8 @@ export const STANDARD = {
 //                     „signal“).
 //   rechnen           Weder der Worker noch die Seite kam zu einem Ergebnis.
 // Schon vor der Rechnung, aus sonnenkarte.js:
-//   kein-grundstueck  Der Umriss des Grundstücks fehlt.
+//   kein-grundstueck  Der Umriss des Grundstücks fehlt – ganz oder bei einem
+//                     der Flurstücke (ein alter Plan).
 //   zu-gross          Das Grundstück misst samt dem kleinsten Rand über 500 m.
 //   keine-hoehen      Für das Grundstück gibt es keine einzige Höhe (eine
 //                     Lücke im Höhenmodell).
