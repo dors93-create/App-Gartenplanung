@@ -36,7 +36,7 @@
 //      genau verschieben; an der Grundstücksgrenze steht ihr Etikett innen
 //      und im Bild, bei einem „L“ nicht auf dem anderen Schenkel.
 //   K  Was ein Tipp wählt: eine Linie neben einem Beet oder durch einen Baum.
-//   EB Hecken in echter Breite (Teile 71 bis 76, Rückmeldung der Nutzerin
+//   EB Hecken in echter Breite (Teile 71 bis 77, Rückmeldung der Nutzerin
 //      vom 25.12.2026): Im Bildschirmfoto gemessen ist jede Hecke so breit,
 //      wie sie ist – ohne Angabe 0,8 m, nie unter 5 Bildpunkten, bei
 //      mehreren Zoomstufen, mit runden Enden; ein Zaun bleibt dünn, auch
@@ -4589,7 +4589,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   }
 
   // =======================================================================
-  // Teile 71–76: Hecken in echter Breite (Rückmeldung der Nutzerin vom
+  // Teile 71–77: Hecken in echter Breite (Rückmeldung der Nutzerin vom
   // 25.12.2026)
   // -----------------------------------------------------------------------
   // Eine Hecke ist so breit zu sehen, wie sie wirklich ist: ein Band im
@@ -5044,6 +5044,19 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippe('#bilanz-kopf'); await page.waitForTimeout(400);
     const b = await page.bilanz();
     pruefe('EB51 … die Flächenbilanz bleibt trotz der breiten Bänder, wie sie war: Hecken zählen nur mit ihrer Länge („Hecke 67,4 m“), nicht als Grün', b.zusatz === 'Hecke 67,4 m' && b.qm.gruen === 27 && aufBand[1] > aufBand[0] + 25 && aufBand[1] < 160, JSON.stringify({ ...b, aufBand }));
+  });
+
+  // Teil 77 (Desktop): zwei Hecken nebeneinander. Das Etikett der südlichen
+  // stünde am liebsten auf ihrer Nordseite – dort läuft aber die andere: Es
+  // sähe aus, als gehörte es zu ihr.
+  await teil(77, 'Das Etikett einer Hecke steht nicht auf der Hecke daneben (Desktop)', {}, async (page) => {
+    await oeffneGarten(page, [garten([
+      linie('suedlich', 'hecke', [[5, 8], [34, 8]]),
+      linie('noerdlich', 'hecke', [[5, 10], [30, 10]]),
+    ], { version: 5 })]);
+    const e = await page.werteRahmen(); const aufBand = aufBaendern(page, e, [[[5, 8], [34, 8], 0.8], [[5, 10], [30, 10], 0.8]]);
+    const suedlich = e.find((x) => x.text === 'Hecke · 29 m'); const [, y] = page.px(19.5, 8);
+    pruefe('EB52 Zwei Hecken 2 m nebeneinander: Das Etikett jeder steht neben ihrem Band und nicht auf dem der anderen – das der südlichen rückt auf ihre Südseite', e.length === 2 && aufBand.length === 0 && ueberdeckungen(e).length === 0 && !!suedlich && suedlich.rahmen.o >= y, JSON.stringify({ texte: texte(e), aufBand, suedlich, y }));
   });
 
   const bad = ergebnisse.filter((e) => !e.ok);

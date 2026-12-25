@@ -1317,14 +1317,15 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Hinweis; ihre Höhe nach dem Bauplan von Fahrplan-Schritt 3 – wo sie eine
   Reihe höher wird, sagt es „HINWEIS (Bauplan 6.4)“, und am kleinsten
   Handy quer, wo sie den Süden verdeckt, „HINWEIS (offen)“ mit ihrer Höhe
-  mit und ohne den Knopf); Hecken in echter Breite (Teile 71 bis 76, ihre
+  mit und ohne den Knopf); Hecken in echter Breite (Teile 71 bis 77, ihre
   Breite aus dem Bildschirmfoto gemessen, am Desktop bei drei Zoomstufen, am
   iPhone SE und 13 bei zwei: auch ohne Angabe und in Gärten von früher, der
   Zaun bleibt dünn; ein Tipp auf den Rand des Bands und knapp daneben; der
   Griff für die Breite mit Maus und Finger, auch auf gedrehter und gekippter
   Karte und an jedem Rand des Grundstücks; ein Schritt für „Rückgängig“, die
   nächste Hecke gleich breit, Hecke ↔ Zaun; ein Zaun oder kleiner Baum im
-  Band bleibt antippbar; die Etiketten neben dem Band, die Leiste nicht
+  Band bleibt antippbar; die Etiketten neben dem Band – auch
+  nicht auf dem einer anderen Hecke –, die Leiste nicht
   höher); am
   Handy Größen, Lage und Eingabe, die höhere Leiste beim
   Bearbeiten, die aufgeklappte Flächenbilanz – und das Drehen des Handys.
