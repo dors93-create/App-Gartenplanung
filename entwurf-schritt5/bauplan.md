@@ -1382,6 +1382,142 @@ nachgemessen wurde.
   (Sonnenmitte bei −0,833°; die 129°/231° in 2.1 waren gerundet aus einer
   anderen Festlegung des Aufgangs).
 
+### 9.2 S2 – `src/schatten.js`
+
+**Schnittstelle** (gegen 2.2):
+
+- `lichtFuerStand(raster, stand, tau, { licht, hoechste })` – statt
+  `zaehler` (klein, wird je Aufruf angelegt) die größte Höhe im Raster
+  (`hoechsteHoehe(raster)`; fehlt sie, wird sie gesucht). Das Licht gilt
+  **nur für die Ziele**: Zellen darüber hinaus behalten, was vorher in
+  `licht` stand.
+- Neu: `rechneInHaeppchen(raster, tage)` – dieselbe Rechnung als Funktion
+  mit Haltestellen (Generator), eine vor jedem Sonnenstand. Für den Rückfall
+  ohne Worker (N): `next()` rufen, bis 50 ms um sind, dann `setTimeout` –
+  die Zahl der Stände je Häppchen muss niemand mehr ausrechnen.
+  `rechneTage` geht dieselben Schritte in einem Zug.
+- `letzteSonne`: je Stichtag im Juni und Juli das **Ende** des letzten
+  Zeitstücks mit direkter Sonne ab 15 Uhr, gemittelt über die Tage, die eins
+  haben – 0, wenn das weniger als die Hälfte der Stichtage ist (2.2 ließ
+  offen, wie Tage ohne Nachmittagssonne zählen).
+- `morgens` und `mittags` sind so gerundet, dass `minuten − morgens −
+  mittags` (nachmittags) nie unter 0 fällt.
+- `box` schließt beide Ränder ein; `zielZmax` darf aus Float32-Zahlen oder
+  genau gerechnet sein (1 mm Spiel) – und über 3,1 m liegen: Schmale Kronen
+  zählen nach G als Hecke und bekommen ihren Zielpunkt oben (in der Siedlung
+  bis 6,5 m).
+
+**Verfahren:** B2 mit K1 und K2 wie festgelegt – in allen Zielen gleich
+`lichtB2n` der Werkstatt (284 Mio. Vergleiche, 0 Unterschiede) – und dazu:
+
+- **K3 – schmale schräge Mauern sind dicht** (neu, Fund der Abwandlungen):
+  Eine 0,5 m dicke Mauer schräg zum Raster ist dort eine Treppe aus Zellen,
+  die sich nur an den Ecken berühren; jede Linie, die beim Querrücken
+  zwischen zwei von ihnen durchging, brachte Sonne. Jetzt zählt die Ecke als
+  Hindernis, wenn beide Nachbarzellen massiv sind (Höhe: die niedrigere, K2
+  wie sonst). Gemessen bis 1 m hinter einer 2 m hohen Mauer, gegen die feine
+  Szene (unten): ohne K3 +42 / +55 / +122 min bei 17° / 30° / 45° Drehung,
+  mit K3 −6 / −2 / +24 min. An Hecken ab 0,8 m, Häusern, Siedlung und
+  Coesfeld ändert K3 fast nichts (Ø höchstens 0,2 min). Kosten 15–35 %.
+- **Nur, was zählt:** Hindernisse, die zu weit weg sind, um bis zum
+  Grundstück zu wirken, bleiben weg, und Licht wird nur im Rechteck der Ziele
+  gerechnet (Ergebnis gleich). Abwechselnd gegen `lichtB2n` gemessen braucht
+  das Ganze samt K3 in kleinen Gärten die Hälfte der Zeit, in Coesfeld 0,6-,
+  in großen Rahmen 0,8- bis 1,1-mal so viel.
+
+**Tests:** `tests/sonne-kuenstlich.mjs` (alle Fälle aus 4.2, `eingabe`; dazu
+`rasterNachPlan` – eine einfache eigene Fassung von G und H, gegen die S4
+sein `bereiteRaster` prüfen kann), `tests/sonne-bezug.mjs`,
+`tests/schatten.test.mjs` (60 Prüfungen, gut 20 s; 51 Gegenproben, alle
+rot). Geprüft wird auch von Hand (eine Reihe von Zellen, ein Schatten als
+Vieleck) und an 3.000 zufälligen Rastern gegen dieselben Regeln ohne jede
+Abkürzung (`linieZurueck`). Der Strahl je Ziel rechnet **zweierlei**: mit 0,1
+m Schritt wie in 8.8 und genau von Zellgrenze zu Zellgrenze (dreimal
+schneller, ohne eigenen Fehler). Der 0,1-m-Schritt übersieht angeschnittene
+Ecken und zeigt 2,8–6,3 min mehr Sonne als der genaue Weg.
+
+**Abwandlungen nachgemessen** (Siedlung Süd und Nord, Drehung 0°/17°/45°,
+50,4°/51,5°/52,5° N, fein und grob – 36 Fälle, Gartenjahr, 6 Stichtage):
+
+| schatten.js gegen | Ø | Richtung | andere Stufe |
+|---|---|---|---|
+| Strahl 0,1 m | 4,7–6,6 min | −1,0 bis +3,9 min | 0,9–3,0 % |
+| Strahl genau | 4,5–8,5 min | +1,9 bis +7,7 min | 0,9–4,0 % |
+| Coesfeld F13, Strahl 0,1 m | 9,5 min (erhöhte 14,1) | −3,1 min | 3,0 % |
+| Coesfeld F13, Strahl genau | 9,4 min | +3,4 min | 2,5 % |
+
+Gegenprobe mit sechs anderen Lagen (−20° bis 90°, 50,6°–52,3° N, 6,1°–9,3°
+O; Siedlung, Beet, Kante), Strahl genau: Ø 2,2–7,8 min, +0,5 bis +6,6 min,
+0–3,3 % – die Sollwerte halten auch dort.
+
+Ist das zu sonnig? Nein: Gegen dieselbe Siedlung auf einem fünfmal feineren
+Raster (0,1 m, genauer Strahl, Kronen überall ab 25 % der Baumhöhe) liegt
+schatten.js **Ø 8–19 min, −3 bis −16 min** (eher zu schattig), der genaue
+Strahl auf dem 0,5-m-Raster Ø 10–23 min, −8 bis −22 min. Der größere Teil
+davon kommt nicht vom Verfahren, sondern aus T6 (siehe unten); allein durch
+das 0,5-m-Raster sind es Ø 7–9 min, −1 bis −6 min.
+
+**Sollwerte (4.3, 4.4), angepasst:**
+
+- Siedlung ungedreht gegen den 0,1-m-Strahl: wie geplant (Ø ≤ 7 min, ± 2 min,
+  ≤ 3 %; gemessen 5,1–5,2 min, −1,0/+0,1, 1,3–1,6 %). **Abwandlungen** gegen
+  den genauen Strahl: Ø ≤ 9 min, −2 bis +8 min, ≤ 4 %.
+- **`grob` gegen fein: Ø ≤ 45 min statt 15.** Gemessen in den Siedlungsgärten
+  Ø 32–40 min, −29 bis −39 min (zu **schattig**), 7–10 % andere Stufe; nur
+  auf dem offenen 1-Hektar-Probegarten sind es 7,8 min (daher stammte die
+  Zahl der Recherche). Grund: Eine 1,8-m-Hecke zählt grob als 2,25 m, ein
+  First über 10 m als 12,5 m. In 3.1 steht irrtümlich „zu sonnig“.
+- Takt und Stichtage: gegen jeden 2. Tag und 5 min Ø 2,6–3,1 min, 0,7–1,4 %
+  (Herbst 4,8–6,6 min, Monate 6,4–7,5 min) – wie in 8.8. Im Test gegen jeden
+  5. Tag (3., 8. … 28.), das spart die Hälfte der Zeit.
+- Schatten eines 6-m-Blocks gegen die reine Geometrie (30 Sonnenstände):
+  keine Zelle mehr als 0,29 m neben dem Rand falsch, Fläche −0,6 % (ohne K2
+  −5,9 %); um 30° gedreht 0,44 m, +3,8 %.
+
+**Rechenzeit** (`rechneTage` samt Summen je Monat, Node 22, `nice -n 19`,
+Median an der Uhr, Last 8–11 auf 4 Kernen – ungünstiger als in 8.8):
+
+| Fall | Ziele | gemessen | Sollwert |
+|---|---|---|---|
+| 18 × 35 m, 16 Stichtage | 2.088 | 0,11–0,15 s | 0,6 s |
+| dasselbe, 45° gedreht | 2.070 | 0,20–0,23 s | 0,6 s |
+| Coesfeld F13, 16 | 2.762 | 0,27–0,30 s | 0,8 s |
+| 100 × 100 m, 16 | 39.346 | 1,1–1,3 s | 2 s |
+| 170 × 170 m, 8 | 99.676 | 2,1–2,2 s | 3 s |
+| 380 × 380 m, 8 | 507.659 | 10,7–14,5 s (bei Last 3–5: 8–9 s) | 13 s |
+| ein Sonnenstand (F5) | 2.088 / 507.659 | 0,4–0,8 / 29–50 ms | 20 / 60 ms |
+
+Der Test zählt die Zeit, die der Prozessor daran arbeitet (380 × 380 m: 9 bis
+11,5 s), nicht die Zeit an der Uhr – sonst scheiterte er, wenn die Maschine
+nebenher viel zu tun hat. Beim größten Bild bremst der Speicher (17 MB je
+Durchgang), nicht das Rechnen.
+
+**Für S4 – gemessen, noch zu entscheiden** (Festlegungen G und T6; beide
+wirken unter Bäumen stärker als alles am Verfahren):
+
+- **T6, `hoechstwertFensterZellen` 13 statt 5:** Am Rand großer Kronen sieht
+  das Fenster 5 × 5 den Wipfel nicht; die Krone reicht dort zu tief. Gegen
+  die feine Szene (Kronen ab 25 % der Baumhöhe): Nordgarten Ø 18,7 → 8,1
+  min, andere Stufe 6,4 → 2,3 %; Südgarten 10,9 → 9,1 min; unter einem
+  12-m-Baum −55 → −8 min. In Coesfeld ändert es Ø 3,6 min, unter Kronen
+  +16 min, 8 % andere Stufe. Ab 17 × 17 wird es für kleine Bäume neben
+  großen zu hoch.
+- **Kronenrand unter 3 m:** G macht Zellen von 1–3 m „dicht“. Bei kleinen
+  Bäumen (Obstbaum 5 m, Krone ab 1,2 m) ist das ein Ring aus massiven Zellen
+  um den Stammraum: unter dem Baum −143 min, 50 % andere Stufe. Zählen
+  Zellen von 1–3 m im Abstand bis 1 m neben einer Krone zur Krone, bleiben
+  −9 min, 5 %. In Coesfeld ändert das viel (Ø 17 min, 4,7 %) – dort können
+  es auch Sträucher sein; an echten Bäumen ansehen (P14, P16).
+
+**Für S4/S5 – Texte:**
+
+- „Grobe Höhen: … (im Mittel etwa 10 Minuten)“ stimmt für kleine Gärten
+  nicht: eher „oft eine halbe Stunde, meist zu wenig Sonne“.
+- „Im Sommer Sonne bis etwa 20 Uhr“ klingt nach durchgehender Sonne. An
+  20–42 % der Stellen liegt zwischen 15 Uhr und der letzten Sonne eine Pause
+  von mehr als einer Stunde (Haus oder Baum dazwischen) – besser „Im Sommer
+  letzte Sonne gegen 20 Uhr“.
+
 ---
 
 ## 10 Quellen
