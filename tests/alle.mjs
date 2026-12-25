@@ -28,10 +28,10 @@ const ENDUNG = ".test.mjs";
 // Die längsten zuerst: So bleibt am Ende nicht eine lange Datei allein übrig,
 // während die anderen Reihen schon fertig sind. (Nur die Reihenfolge – was
 // hier fehlt, läuft danach. Wie lange jede dauert, steht am Ende des Laufs.)
-const LAENGSTE = ["flaechen", "erkennung", "planblatt", "luftbild-echt", "analysebild", "flaechenvorschlaege", "luftbild-nachbau", "hoehen-nachbau", "hoehen", "zauberstab"];
+const LAENGSTE = ["flaechen", "planblatt", "erkennung", "luftbild-echt", "analysebild", "flaechenvorschlaege", "rasenwege", "luftbild-nachbau", "bilanz", "zauberstab", "hoehen", "umriss"];
 
 // Hängt eine Datei, wird sie nach dieser Zeit beendet (die längste braucht
-// allein rund eine Minute).
+// allein anderthalb Minuten).
 const HOECHSTENS_S = Number(process.env.TEST_HOECHSTENS_S) || 600;
 
 const platz = (name) => { const i = LAENGSTE.indexOf(name); return i < 0 ? LAENGSTE.length : i; };

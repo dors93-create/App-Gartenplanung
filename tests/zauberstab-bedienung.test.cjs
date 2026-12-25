@@ -774,13 +774,17 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await page.tippe('#ed-groesser'); await page.waitForFunction(() => !document.querySelector('.zauber-warte')); await page.waitForTimeout(700);
     await page.mouse.click(x, y); await page.waitForFunction(() => !document.querySelector('.zauber-warte')); await page.waitForTimeout(200);
     pruefe('ZD1 … ein späterer Klick an derselben Stelle setzt neu an (wieder die erste Stufe)', (await page.hinweis()) === SOLL.weg.saetze[0] || gleicherSatz(await page.hinweis(), SOLL.weg.saetze[0]), await page.hinweis());
-    // Ein Doppelklick auf „Übernehmen“: Danach rückt ein anderer Knopf an
-    // seine Stelle („Fertig“, „Schließen“) – den trifft der zweite Klick
-    // nicht (siehe DOPPELKLICK_MS in editor.js).
-    await doppelklick(page, '#ed-uebernehmen'); await page.waitForTimeout(600);
+    // Ein Doppelklick auf „Übernehmen“, links am Rand des Knopfs: Dorthin
+    // rückt danach „Schließen“ – das trifft der zweite Klick nicht (siehe
+    // DOPPELKLICK_MS in editor.js). In der Mitte ist danach nichts mehr, da
+    // fiele ein Fehler nicht auf.
+    const knopf = await page.rahmen('#ed-uebernehmen');
+    const amRand = [knopf.l + 10, (knopf.o + knopf.u) / 2];
+    await doppelklick(page, amRand); await page.waitForTimeout(600);
+    const dortJetzt = await page.evaluate((wo) => { const k = document.elementFromPoint(...wo).closest('button'); return k && k.id; }, amRand);
     const g = await page.garten();
     const z = await page.zauber();
-    pruefe('ZD1 Ein Doppelklick auf „Übernehmen“ übernimmt einmal – der Editor bleibt offen, der Zauberstab gewählt („Fertig“ steht da)', !!g && g.objekte.filter((o) => o.typ === 'weg').length === 1 && (await page.sichtbar('#ed-toolbar')) && z.typ === 'weg' && z.segment === 'ed-form-zauber' && z.fertig === 'an', JSON.stringify({ objekte: g && g.objekte.map((o) => o.typ), z }));
+    pruefe('ZD1 Ein Doppelklick auf „Übernehmen“ übernimmt einmal – der Editor bleibt offen, der Zauberstab gewählt („Fertig“ steht da), obwohl dort jetzt „Schließen“ steht', dortJetzt === 'ed-close' && !!g && g.objekte.filter((o) => o.typ === 'weg').length === 1 && (await page.sichtbar('#ed-toolbar')) && z.typ === 'weg' && z.segment === 'ed-form-zauber' && z.fertig === 'an', JSON.stringify({ dortJetzt, objekte: g && g.objekte.map((o) => o.typ), z }));
   });
 
   // =======================================================================
