@@ -429,6 +429,22 @@ try {
 }
 
 // -------------------------------------------------------------------------
+// Punkt 9 der Prüfliste (Zurück wischen): Als Vorschau im Chat läuft die
+// Seite in einem abgeschotteten Rahmen – dort lässt sich die
+// Zurück-Wischgeste nicht prüfen. Dann steht das bei Punkt 9 dabei; auf
+// der Live-Adresse (eigenes Fenster) bleibt der Satz weg.
+// -------------------------------------------------------------------------
+function laeuftImRahmen() {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true; // kein Zugriff auf das äußere Fenster: also in einem Rahmen
+  }
+}
+const wischHinweis = document.getElementById("wisch-im-rahmen");
+if (wischHinweis) wischHinweis.hidden = !laeuftImRahmen();
+
+// -------------------------------------------------------------------------
 // Start
 // -------------------------------------------------------------------------
 baueListe();
