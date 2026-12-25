@@ -319,7 +319,9 @@ Schritte 4 und 5 stehen unten unter „Geplant“.
   Mitnehmen auf ein anderes Gerät); „Garten aus Datei laden“ holt ihn zurück.
 - Was aus dem Speicher oder einer Datei kommt, wird geprüft: Ein beschädigter
   Eintrag blockiert nichts, unlesbare Objekte werden ausgelassen und gemeldet.
-  Schlägt das Speichern fehl, erscheint eine Warnung im Editor.
+  Schlägt das Speichern fehl, erscheint eine Warnung im Editor – erst nach
+  dem Tipp, der speichert: So schiebt sie keinen Knopf unter dem Finger weg
+  (etwa „Fertig“ nach einem eben getippten Namen).
 - Pläne aus der ersten Version (Schlüssel `gruenriss:plan:…`) werden beim
   Start einmalig übernommen; das Original bleibt im Archiv
   (`gruenriss:archiv:…`). Logik und Speicherformat: `src/gaerten.js`.
@@ -769,11 +771,19 @@ Sommerbild – steht direkt darüber.)
   teilen Editor und Blatt (`src/beschriftung.js`) – der Durchmesser heißt
   darum auch im Editor „Ø“.
 - Teilen und Drucken kommen später, als eigener Schritt.
-- Grenzen: Ob die Skizze am iPhone flüssig zoomt und ob Safari dabei die
-  ganze Seite vergrößert, zeigt nur das Gerät (Rückfall bei Ruckeln:
-  `koernung` in `STANDARD`); die Zurück-Wischgeste in Safari ist am Gerät
-  noch nicht geprüft. In sehr großen Gärten, ganz herausgezoomt (unter 3
-  Bildpunkten je Meter), unterscheiden sich Weg und Rasen nur in der Farbe.
+- Grenzen: Damit das Blatt am iPhone nicht ruckelt (Rückmeldung der
+  Nutzerin zur Vorschau: „beim Zoomen und Bewegen extrem verruckelt“),
+  kommt die Skizze ohne SVG-Filter aus: Die Körnung des Papiers ist eine
+  kleine Kachel, die einmal gemalt fest über dem Blatt liegt, und die
+  Farben sind vorab mit dem Papier gemischt (`koernung` in `STANDARD`).
+  Beim Ziehen wird erst neu gezeichnet, wenn der gemalte Rand fast
+  aufgebraucht ist, und beim Antippen erscheint der Steckbrief, bevor neu
+  gezeichnet wird. Ob es am iPhone wirklich flüssig ist und ob Safari
+  dabei die ganze Seite vergrößert, zeigt nur das Gerät (die Testseite
+  `public/planansicht-test.html`); die Zurück-Wischgeste in Safari ist am
+  Gerät noch nicht geprüft. In sehr großen Gärten, ganz herausgezoomt
+  (unter 3 Bildpunkten je Meter), unterscheiden sich Weg und Rasen nur in
+  der Farbe.
   Am Handy hochkant – an fast allen Handys außer den kleinsten, etwa 340
   bis 440 Bildpunkte breit (iPhone 13, iPhone SE der 2./3. Generation,
   viele Android-Handys) – und mit offenen Vorschlägen auch in manchen
@@ -814,7 +824,10 @@ Sommerbild – steht direkt darüber.)
   der App, in genau dieser Fassung (die Tabelle der Zeichenbreiten,
   `src/schriftmasse.js`, passt nur zu ihr) – kein fremder Server.
 - **Lizenzen:** Die vollen Lizenztexte aller fremden Bausteine stehen in
-  `public/lizenzen.txt` (auf der Live-Adresse `…/lizenzen.txt`). Erzeugt wird
+  `public/lizenzen.txt` (auf der Live-Adresse `…/lizenzen.txt`). In der App
+  führt der Link „Lizenzen“ in der Quellenangabe der Karte dorthin (das „ⓘ“
+  unten rechts: „Lizenzen | © Geobasis NRW (DOP)“, in einem neuen Tab;
+  `LIZENZEN_URL` oben in `src/main.js`). Erzeugt wird
   die Datei aus dem echten Bau: `node werkzeuge/lizenzen-erzeugen.mjs` – neu
   ausführen nach jedem neuen Paket oder neuer Fassung (`--pruefen`
   vergleicht nur).
@@ -999,8 +1012,11 @@ public/planansicht-test.html
                         zum Ausprobieren am iPhone – Zoomen, Verschieben,
                         Antippen und die Zurück-Wischgeste in Safari. Eine
                         einzelne Datei aus den Bausteinen der Planansicht;
-                        speichert nichts und fragt keine Dienste an. Kommt
-                        mit dem Einbau der Planansicht wieder weg
+                        speichert nichts und fragt keine Dienste an. Die
+                        Planansicht steckt jetzt auch in der App; die
+                        Testseite bleibt, bis die Rückmeldung der Nutzerin
+                        zum Ruckeln und zur Zurück-Wischgeste da ist, und
+                        kommt dann weg
 CLAUDE.md             Diese Übersicht
 KEGELPEGEL.md         Bedienung und Einrichtung des Olympiade-Punktestands
 MEHRSPIELER.md        Zu zweit im Inselspiel: Code vergeben, beitreten,
@@ -1245,13 +1261,27 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Testseite `tests/planansicht-seite.html` mit erfundenen Gärten in sieben
   Fenstergrößen (Öffnen, Kopf, Steckbriefe, Zoomen und Ziehen, Legende,
   Schließen samt Verlauf, Drehen, dunkles System, Schrift, Zeiten,
-  Etiketten mit Emoji, Bilder mit nachgestellter Farbsehschwäche), Teil B
-  in der App (Liste und Editor-Knopf, Doppeltipp – auch dort, wo auf dem
-  Blatt danach der Plan liegt (iPhone 13 quer) –, eben getippter Name auch
-  bei vollem Speicher, gesperrte Tasten, Baustein nicht ladbar, alter Plan
-  ohne Umriss – die Meldungen auch für Vorlese-Programme –, nur eigene
-  Dateien, Zurück-Geste, Lizenzliste – auch in einer Arbeitskopie, deren
-  node_modules nur eine Verknüpfung ist; das Kataster immer aus dem
+  Etiketten mit Emoji, Bilder mit nachgestellter Farbsehschwäche), dazu, ob
+  das Blatt flüssig bleibt (A17–A19, iPhone 13 mit Pixeldichte 3 und
+  iPhone SE): kein SVG-Filter und kein Mischmodus im Blatt, die Körnung als
+  feste Kachel über dem Plan; beim Zoomen und Ziehen je Bild nur das
+  Verschieben des fertigen Bilds (nach den Zählern des Browsers kein
+  Layout und kein Neuzeichnen); ein üblicher Zug (150 Bildpunkte, langsam
+  wie zügig) und schnelle Wischer zeichnen gar nicht neu, ein langer Zug
+  genau einmal und ohne Streifen ohne Plan; beim Antippen steht der
+  Steckbrief da, bevor neu gezeichnet wird. (Die Zeiten selbst – etwa die
+  längste Pause mit gebremstem Prozessor – prüft der Test nicht, er zählt
+  das Zeichnen; wie es sich am iPhone anfühlt, zeigt nur das Gerät.)
+  Teil B in der App (Liste und Editor-Knopf, Doppeltipp – auch dort, wo
+  auf dem Blatt danach der Plan liegt (iPhone 13 quer) –, eben getippter
+  Name auch bei vollem Speicher – schon der erste Tipp auf „Fertig“
+  wirkt –, gesperrte Tasten, Baustein nicht ladbar, alter Plan ohne
+  Umriss – die Meldungen auch für Vorlese-Programme –, nur eigene Dateien,
+  Zurück-Geste, Lizenzliste – auch in einer Arbeitskopie, deren
+  node_modules nur eine Verknüpfung ist – und der Link „Lizenzen“ in der
+  Quellenangabe der Karte: neuer Tab, seine Adresse liefert genau
+  `public/lizenzen.txt`, und die Quellenangabe verdeckt keinen Knopf der
+  App (iPhone SE, Rechner); das Kataster immer aus dem
   Nachbau). Dazu die Funde der Prüfung des Einbaus: Dauert das Laden, und
   man öffnet inzwischen die Prüf-Karte, zeichnet, schließt den Editor,
   öffnet einen anderen Garten oder tippt in der Liste „Weiter planen“, geht
