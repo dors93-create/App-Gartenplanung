@@ -1,0 +1,652 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wfs:FeatureCollection timeStamp="2026-12-24T21:31:34.540+01:00" numberReturned="26" numberMatched="unknown" xmlns="http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0 https://www.wfs.nrw.de/aaa-suite/schema/AAA-vereinfacht/2.0/schema/ALKIS-vereinfacht.xsd http://www.opengis.net/wfs/2.0 https://www.wfs.nrw.de/aaa-suite/schema/ogc/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 https://www.wfs.nrw.de/aaa-suite/schema/NAS/6.0.1/schema/gml/3.2.1/gml.xsd http://www.isotc211.org/2005/gco https://www.wfs.nrw.de/aaa-suite/schema/NAS/6.0.1/schema/iso/19139/20070417/gco/gco.xsd http://www.isotc211.org/2005/gmd https://www.wfs.nrw.de/aaa-suite/schema/NAS/6.0.1/schema/iso/19139/20070417/gmd/gmd.xsd">
+<wfs:boundedBy>
+<gml:Envelope srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:lowerCorner>399157.72 5756902.575</gml:lowerCorner>
+<gml:upperCorner>399312.566 5757056.378</gml:upperCorner>
+</gml:Envelope>
+</wfs:boundedBy>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZXQBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZXQBL</gml:identifier>
+<oid>DENW49AL00005ZXQBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261024907.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261024907.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399177.278 5757018.177 399180.202 5757018.598 399178.854 5757027.991 399175.929 5757027.573 399177.278 5757018.177</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Sonstiges Bauwerk oder sonstige Einrichtung</gebnutzbez>
+<funktion>Überdachung</funktion>
+<gfkzshh>51009_1610</gfkzshh>
+<gmdschl>05515000</gmdschl>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL0000LDSEBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL0000LDSEBL</gml:identifier>
+<oid>DENW49AL0000LDSEBL</oid>
+<aktualit>2024-08-22Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261041672.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261041672.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399236.241 5757040.254 399233.242 5757039.791 399233.385 5757038.86 399236.385 5757039.323 399236.241 5757040.254</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Sonstiges Bauwerk oder sonstige Einrichtung</gebnutzbez>
+<funktion>Überdachung</funktion>
+<gfkzshh>51009_1610</gfkzshh>
+<gmdschl>05515000</gmdschl>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005YZVBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005YZVBL</gml:identifier>
+<oid>DENW49AL00005YZVBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261179074.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261179074.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399164.725 5756963.806 399163.997 5756963.618 399164.406 5756962.147 399166.728 5756953.381 399165.325 5756953.008 399168.101 5756942.534 399170.021 5756943.043 399172.644 5756933.144 399184.075 5756936.173 399181.393 5756946.294 399183.105 5756946.748 399180.357 5756957.116 399178.644 5756956.661 399175.961 5756966.783 399164.725 5756963.806</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Gebäude für soziale Zwecke</funktion>
+<gfkzshh>31001_3060</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005Z0JBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005Z0JBL</gml:identifier>
+<oid>DENW49AL00005Z0JBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261181044.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261181044.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399191.485 5756974.324 399192.906 5756966.568 399194.676 5756966.893 399195.469 5756966.176 399194.983 5756964.108 399194.147 5756963.955 399194.211 5756963.053 399195.047 5756963.206 399196.243 5756961.396 399195.752 5756960.727 399196.639 5756960.311 399197.178 5756960.971 399199.298 5756960.5 399199.453 5756959.664 399200.297 5756959.77 399200.142 5756960.606 399201.743 5756961.564 399201.765 5756961.446 399202.105 5756961.529 399202.288 5756960.546 399203.319 5756960.738 399203.137 5756961.721 399207.215 5756962.478 399207.397 5756961.495 399208.429 5756961.686 399208.246 5756962.669 399212.342 5756963.328 399212.525 5756962.345 399213.606 5756962.546 399213.423 5756963.529 399217.452 5756964.277 399217.598 5756963.49 399217.991 5756963.563 399218.173 5756962.58 399219.205 5756962.771 399219.023 5756963.754 399225.901 5756965.031 399226.083 5756964.048 399227.115 5756964.24 399226.932 5756965.223 399227.325 5756965.296 399227.179 5756966.082 399231.245 5756966.634 399231.427 5756965.65 399232.49 5756965.949 399232.307 5756966.932 399232.743 5756966.992 399232.666 5756967.392 399233.572 5756967.563 399233.526 5756968.203 399234.337 5756968.788 399235.116 5756968.575 399235.408 5756969.532 399234.587 5756969.837 399234.302 5756971.631 399234.96 5756971.971 399234.809 5756972.989 399237.555 5756973.383 399238.164 5756972.575 399239.104 5756973.17 399238.535 5756974.088 399240.253 5756976.503 399241.305 5756976.269 399241.421 5756977.338 399240.468 5756977.467 399239.977 5756980.386 399240.812 5756981.014 399240.195 5756981.962 399239.257 5756981.616 399236.963 5756983.068 399237.197 5756984.245 399238.579 5756984.466 399237.637 5756989.623 399237.548 5756990.154 399236.855 5756993.976 399235.606 5756993.758 399235.563 5756993.994 399231.771 5756993.303 399231.814 5756993.067 399230.599 5756992.825 399231.373 5756988.558 399230.256 5756988.362 399230.109 5756989.199 399228.401 5756988.798 399228.059 5756988.434 399227.418 5756988.321 399227.591 5756987.336 399223.443 5756986.66 399223.304 5756987.448 399222.968 5756987.338 399222.795 5756988.323 399221.711 5756988.133 399221.884 5756987.148 399215.083 5756985.956 399214.91 5756986.941 399213.826 5756986.751 399213.999 5756985.766 399213.596 5756985.746 399213.734 5756984.958 399209.644 5756984.241 399209.471 5756985.226 399208.436 5756985.045 399208.609 5756984.06 399204.576 5756983.302 399204.404 5756984.287 399203.319 5756984.097 399203.492 5756983.112 399199.451 5756982.404 399199.278 5756983.389 399198.211 5756983.1 399198.375 5756982.165 399197.908 5756981.931 399197.891 5756982.029 399196.211 5756982.344 399196.064 5756983.181 399195.127 5756983.017 399195.274 5756982.18 399193.441 5756981.046 399192.714 5756981.426 399192.269 5756980.707 399192.945 5756980.235 399192.504 5756978.033 399191.671 5756977.946 399191.853 5756977.03 399192.689 5756977.183 399193.836 5756975.364 399193.255 5756974.648 399191.485 5756974.324</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Kirche</funktion>
+<gfkzshh>31001_3041</gfkzshh>
+<name>St. Pantaleon</name>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005Z10BL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005Z10BL</gml:identifier>
+<oid>DENW49AL00005Z10BL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261181176.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261181176.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399244.882 5756955.765 399254.556 5756957.627 399259.35 5756958.55 399259.574 5756958.602 399257.888 5756965.838 399256.239 5756965.519 399255.951 5756967.011 399251.638 5756966.177 399251.666 5756966.031 399249.743 5756965.658 399249.469 5756965.607 399249.437 5756965.77 399248.103 5756965.516 399245.51 5756964.977 399243.211 5756964.574 399244.882 5756955.765</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Gemischt genutztes Gebäude mit Wohnen</funktion>
+<gfkzshh>31001_1100</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005Z11BL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005Z11BL</gml:identifier>
+<oid>DENW49AL00005Z11BL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261181177.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261181177.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399255.758 5756970.364 399255.228 5756972.107 399258.826 5756973.2 399256.114 5756982.126 399245.97 5756979.044 399249.211 5756968.375 399255.758 5756970.364</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Wohngebäude</funktion>
+<gfkzshh>31001_1000</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005Z1OBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005Z1OBL</gml:identifier>
+<oid>DENW49AL00005Z1OBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261181192.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261181192.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399244.882 5756955.765 399236.988 5756954.247 399238.755 5756944.877 399248.511 5756946.687 399250.02 5756938.861 399251.486 5756939.142 399251.685 5756938.094 399252.518 5756933.694 399252.977 5756931.274 399251.503 5756930.994 399252.073 5756927.987 399255.659 5756909.035 399256.222 5756906.061 399259.174 5756906.621 399271.123 5756908.887 399271.97 5756904.427 399285.567 5756907.005 399286.396 5756902.631 399286.397 5756902.575 399312.566 5756907.552 399310.876 5756916.433 399305.991 5756915.504 399305.427 5756918.468 399284.465 5756914.479 399283.621 5756918.915 399270.043 5756916.331 399267.929 5756927.44 399266.764 5756933.566 399267.704 5756933.745 399266.81 5756938.447 399266.064 5756942.366 399264.626 5756942.092 399263.129 5756949.957 399256.283 5756948.654 399254.556 5756957.627 399244.882 5756955.765</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Gemischt genutztes Gebäude mit Wohnen</funktion>
+<gfkzshh>31001_1100</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005Z1eBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005Z1eBL</gml:identifier>
+<oid>DENW49AL00005Z1eBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261181304.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261181304.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399254.55 5756993.62 399263.78 5756998.07 399260.1 5757005.369 399259.93 5757005.283 399259.809 5757005.522 399257.944 5757004.717 399239.707 5756996.127 399242.781 5756988.35 399254.55 5756993.62</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Gebäude für Wirtschaft oder Gewerbe</funktion>
+<gfkzshh>31001_2000</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005Z1fBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005Z1fBL</gml:identifier>
+<oid>DENW49AL00005Z1fBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261181305.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261181305.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399263.78 5756998.07 399254.55 5756993.62 399255.169 5756990.104 399251.87 5756988.458 399251.17 5756989.86 399248.922 5756989.13 399243.149 5756987.418 399245.19 5756982.023 399250.503 5756983.523 399256.181 5756985.126 399256.316 5756984.651 399265.196 5756986.823 399264.886 5756988.211 399264.409 5756990.348 399264.402 5756990.377 399263.509 5756993.368 399263.78 5756998.07</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Wohngebäude</funktion>
+<gfkzshh>31001_1000</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZULBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZULBL</gml:identifier>
+<oid>DENW49AL00005ZULBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261182898.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261182898.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399185.8 5757029.856 399185.879 5757028.973 399186.488 5757022.133 399190.741 5757022.829 399189.493 5757030.46 399185.8 5757029.856</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Bauteil</gebnutzbez>
+<funktion>Durchfahrt im Gebäude</funktion>
+<gmdschl>05515000</gmdschl>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZXABL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZXABL</gml:identifier>
+<oid>DENW49AL00005ZXABL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183254.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183254.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399180.202 5757018.598 399186.719 5757019.537 399186.488 5757022.133 399185.879 5757028.973 399180.903 5757028.284 399178.854 5757027.991 399180.202 5757018.598</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Wohngebäude</funktion>
+<gfkzshh>31001_1000</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZXBBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZXBBL</gml:identifier>
+<oid>DENW49AL00005ZXBBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183255.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183255.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399182.368 5757054.788 399182.743 5757049.87 399183.063 5757045.828 399186.274 5757046.011 399186.109 5757048.98 399186.072 5757048.978 399185.754 5757054.97 399182.368 5757054.788</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Gebäude zum Parken</funktion>
+<gfkzshh>31001_2460</gfkzshh>
+<gmdschl>05515000</gmdschl>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZXCBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZXCBL</gml:identifier>
+<oid>DENW49AL00005ZXCBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183256.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183256.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399187.429 5757011.578 399187.548 5757010.238 399188.643 5757000.79 399189.025 5756997.491 399201.29 5756999.076 399200.958 5757000.443 399199.07 5757008.219 399194.223 5757007.746 399193.476 5757012.201 399187.429 5757011.578</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Wohngebäude</funktion>
+<gfkzshh>31001_1000</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZXDBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZXDBL</gml:identifier>
+<oid>DENW49AL00005ZXDBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183257.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183257.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399185.879 5757028.973 399186.488 5757022.133 399190.741 5757022.829 399209.535 5757025.903 399209.203 5757027.938 399207.784 5757036.611 399188.989 5757033.538 399189.493 5757030.46 399185.8 5757029.856 399185.879 5757028.973</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Wohngebäude</funktion>
+<gfkzshh>31001_1000</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZXKBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZXKBL</gml:identifier>
+<oid>DENW49AL00005ZXKBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183264.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183264.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399203.612 5757001.278 399224.317 5757006.371 399226.547 5757006.92 399222.721 5757022.515 399217.316 5757021.188 399218.17 5757017.709 399200.571 5757013.392 399203.612 5757001.278</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Gemischt genutztes Gebäude mit Wohnen</funktion>
+<gfkzshh>31001_1100</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZXLBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZXLBL</gml:identifier>
+<oid>DENW49AL00005ZXLBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183265.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183265.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399226.386 5757030.971 399227.043 5757027.026 399230.559 5757027.641 399229.589 5757033.297 399226.402 5757032.746 399226.71 5757031.028 399226.386 5757030.971</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Gebäude zum Parken</funktion>
+<gfkzshh>31001_2460</gfkzshh>
+<gmdschl>05515000</gmdschl>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZXMBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZXMBL</gml:identifier>
+<oid>DENW49AL00005ZXMBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183266.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183266.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399207.784 5757036.611 399209.203 5757027.938 399226.386 5757030.971 399226.71 5757031.028 399226.402 5757032.746 399224.942 5757040.868 399207.594 5757037.774 399207.784 5757036.611</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Wohngebäude</funktion>
+<gfkzshh>31001_1000</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZXeBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZXeBL</gml:identifier>
+<oid>DENW49AL00005ZXeBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183280.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183280.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399160.889 5757025.422 399161.393 5757021.105 399161.991 5757015.975 399169.17 5757017.01 399176.942 5757018.129 399177.278 5757018.177 399175.929 5757027.573 399175.596 5757027.525 399160.889 5757025.422</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Gemischt genutztes Gebäude mit Wohnen</funktion>
+<gfkzshh>31001_1100</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZXgBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZXgBL</gml:identifier>
+<oid>DENW49AL00005ZXgBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183281.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183281.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399175.552 5756986.179 399165.23 5756984.835 399166.208 5756976.201 399166.876 5756975.628 399178.398 5756977.212 399178.39 5756977.27 399178.831 5756977.489 399178.189 5756982.618 399179.683 5756982.805 399179.211 5756986.57 399177.721 5756986.384 399177.711 5756986.46 399177.656 5756986.453 399177.21 5756986.397 399175.552 5756986.179</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Gemischt genutztes Gebäude mit Wohnen</funktion>
+<gfkzshh>31001_1100</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZXhBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZXhBL</gml:identifier>
+<oid>DENW49AL00005ZXhBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183282.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183282.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399163.849 5756997.015 399163.721 5756997.001 399165.022 5756985.274 399165.742 5756985.414 399174.103 5756987.178 399174.153 5756986.958 399174.663 5756987.068 399175.403 5756987.237 399175.492 5756986.618 399175.552 5756986.179 399177.21 5756986.397 399177.656 5756986.453 399177.501 5756987.693 399188.183 5756990.051 399187.445 5756997.5 399187.034 5757000.644 399186.858 5757002.37 399186.788 5757002.64 399186.408 5757002.55 399186.418 5757002.49 399179.271 5757000.652 399179.261 5757000.722 399174.193 5756999.405 399174.104 5756999.382 399174.124 5756999.323 399170.446 5756998.414 399169.616 5756998.274 399164.47 5756997.016 399164.45 5756997.106 399163.849 5756997.015</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Wohngebäude</funktion>
+<gfkzshh>31001_1000</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZXiBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZXiBL</gml:identifier>
+<oid>DENW49AL00005ZXiBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183283.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183283.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399161.991 5757015.975 399162.888 5757008.279 399162.982 5757004.661 399163.849 5756997.015 399164.45 5756997.106 399164.47 5756997.016 399169.616 5756998.274 399170.446 5756998.414 399174.124 5756999.323 399174.104 5756999.382 399174.193 5756999.405 399174.024 5757001.192 399170.435 5757004.112 399170.223 5757004.511 399169.985 5757007.33 399169.554 5757012.458 399169.17 5757017.01 399161.991 5757015.975</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Gemischt genutztes Gebäude mit Wohnen</funktion>
+<gfkzshh>31001_1100</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZXkBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZXkBL</gml:identifier>
+<oid>DENW49AL00005ZXkBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183284.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183284.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399173.878 5757055.76 399173.876 5757055.836 399171.471 5757055.917 399165.134 5757056.129 399159.844 5757056.307 399157.72 5757056.378 399157.73 5757056.29 399159.918 5757036.954 399161.822 5757035.452 399176.081 5757037.109 399175.979 5757037.958 399174.692 5757048.865 399173.878 5757055.76</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Gemischt genutztes Gebäude mit Wohnen</funktion>
+<gfkzshh>31001_1100</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZY5BL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZY5BL</gml:identifier>
+<oid>DENW49AL00005ZY5BL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183299.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183299.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399234.136 5757024.131 399233.839 5757024.015 399235.793 5757018.983 399234.361 5757018.427 399236.375 5757013.241 399235.219 5757012.792 399239.316 5757002.65 399239.348 5757002.567 399254.483 5757008.485 399254.298 5757008.96 399256.957 5757010.027 399255 5757014.901 399254.835 5757014.834 399252.321 5757013.825 399250.06 5757019.456 399249.93 5757019.795 399248.383 5757023.839 399248.304 5757023.809 399246.244 5757029.197 399240.392 5757026.96 399239.324 5757026.551 399239.459 5757026.198 399234.136 5757024.131</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Gemischt genutztes Gebäude mit Wohnen</funktion>
+<gfkzshh>31001_1100</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZY7BL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZY7BL</gml:identifier>
+<oid>DENW49AL00005ZY7BL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183401.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183401.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399238.457 5757040.122 399238.868 5757037.32 399239.231 5757034.849 399244.915 5757035.682 399250.612 5757036.517 399249.046 5757047.198 399237.664 5757045.528 399238.457 5757040.122</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Wohngebäude</funktion>
+<gfkzshh>31001_1000</gfkzshh>
+<gmdschl>05515000</gmdschl>
+<lagebeztxt></lagebeztxt>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL00005ZYpBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL00005ZYpBL</gml:identifier>
+<oid>DENW49AL00005ZYpBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261183432.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261183432.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399246.244 5757029.197 399248.304 5757023.809 399248.383 5757023.839 399249.93 5757019.795 399252.438 5757020.803 399252.964 5757019.493 399257.071 5757021.143 399255.658 5757024.788 399254.621 5757027.459 399252.566 5757028.924 399252.361 5757029.069 399250.758 5757030.212 399250.108 5757030.675 399246.244 5757029.197</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Gebäude zum Parken</funktion>
+<gfkzshh>31001_2460</gfkzshh>
+<gmdschl>05515000</gmdschl>
+</GebaeudeBauwerk>
+</wfs:member>
+<wfs:member>
+<GebaeudeBauwerk gml:id="DENW49AL000060htBL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW49AL000060htBL</gml:identifier>
+<oid>DENW49AL000060htBL</oid>
+<aktualit>2023-11-24Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="gebbau.id.261186239.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="gebbau.id.261186239.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>399234.136 5757024.131 399239.459 5757026.198 399239.324 5757026.551 399240.392 5757026.96 399239.439 5757033.42 399239.231 5757034.849 399238.868 5757037.32 399238.457 5757040.122 399236.917 5757039.892 399236.848 5757040.346 399236.241 5757040.254 399236.385 5757039.323 399233.385 5757038.86 399233.242 5757039.791 399232.635 5757039.698 399232.716 5757039.183 399231.192 5757038.94 399231.274 5757038.431 399230.761 5757038.347 399232.171 5757029.871 399232.658 5757029.952 399232.742 5757029.449 399233.239 5757029.531 399234.136 5757024.131</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<gebnutzbez>Gebäude</gebnutzbez>
+<funktion>Wohngebäude</funktion>
+<gfkzshh>31001_1000</gfkzshh>
+<gmdschl>05515000</gmdschl>
+</GebaeudeBauwerk>
+</wfs:member>
+</wfs:FeatureCollection>

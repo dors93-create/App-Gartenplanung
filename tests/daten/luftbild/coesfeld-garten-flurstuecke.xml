@@ -1,0 +1,555 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wfs:FeatureCollection timeStamp="2026-12-24T21:31:33.493+01:00" numberReturned="14" numberMatched="unknown" xmlns="http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0 https://www.wfs.nrw.de/aaa-suite/schema/AAA-vereinfacht/2.0/schema/ALKIS-vereinfacht.xsd http://www.opengis.net/wfs/2.0 https://www.wfs.nrw.de/aaa-suite/schema/ogc/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 https://www.wfs.nrw.de/aaa-suite/schema/NAS/6.0.1/schema/gml/3.2.1/gml.xsd http://www.isotc211.org/2005/gco https://www.wfs.nrw.de/aaa-suite/schema/NAS/6.0.1/schema/iso/19139/20070417/gco/gco.xsd http://www.isotc211.org/2005/gmd https://www.wfs.nrw.de/aaa-suite/schema/NAS/6.0.1/schema/iso/19139/20070417/gmd/gmd.xsd">
+<wfs:boundedBy>
+<gml:Envelope srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:lowerCorner>373327.956 5757184.807</gml:lowerCorner>
+<gml:upperCorner>373528.392 5757439.433</gml:upperCorner>
+</gml:Envelope>
+</wfs:boundedBy>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000BsWUFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000BsWUFL</gml:identifier>
+<idflurst>DENW51AL2000BsWU</idflurst>
+<flstkennz>05516803400043______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>43</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000BsWUFL</oid>
+<aktualit>2024-10-22Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.50222861.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.50222861.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373327.956 5757241.301 373349.12 5757236.239 373370.134 5757231.176 373372.38 5757230.635 373376.837 5757249.055 373332.466 5757259.736 373327.956 5757241.301</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>868.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;868</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000Bu2tFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000Bu2tFL</gml:identifier>
+<idflurst>DENW51AL2000Bu2t</idflurst>
+<flstkennz>05516803400308______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>308</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000Bu2tFL</oid>
+<aktualit>2024-10-22Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.50224426.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.50224426.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373332.466 5757259.736 373376.837 5757249.055 373381.625 5757269.058 373357.462 5757274.641 373350.641 5757276.218 373335.682 5757279.674 373332.832 5757261.231 373332.466 5757259.736</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>941.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;941</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000BxVQFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000BxVQFL</gml:identifier>
+<idflurst>DENW51AL2000BxVQ</idflurst>
+<flstkennz>05516803400052______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>52</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000BxVQFL</oid>
+<aktualit>2024-10-22Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.50227454.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.50227454.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373391.206 5757309.085 373411.458 5757304.213 373418.26 5757302.576 373431.06 5757299.497 373435.013 5757322.664 373394.732 5757329.577 373391.206 5757309.085</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>907.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;907</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000C12AFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000C12AFL</gml:identifier>
+<idflurst>DENW51AL2000C12A</idflurst>
+<flstkennz>05516803400049______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>49</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000C12AFL</oid>
+<aktualit>2024-10-22Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.50230283.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.50230283.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373376.837 5757249.055 373380.708 5757248.117 373400.107 5757243.456 373406.914 5757241.821 373416.672 5757239.477 373421.478 5757259.502 373381.625 5757269.058 373376.837 5757249.055</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>844.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;844</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000C2PXFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000C2PXFL</gml:identifier>
+<idflurst>DENW51AL2000C2PX</idflurst>
+<flstkennz>05516803400051______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>51</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000C2PXFL</oid>
+<aktualit>2024-10-22Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.50231185.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.50231185.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373386.413 5757289.06 373411.573 5757282.967 373416.609 5757281.747 373426.241 5757279.477 373431.06 5757299.497 373418.26 5757302.576 373411.458 5757304.213 373391.206 5757309.085 373386.413 5757289.06</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>844.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;844</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000CEowFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000CEowFL</gml:identifier>
+<idflurst>DENW51AL2000CEow</idflurst>
+<flstkennz>05516803400048______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>48</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000CEowFL</oid>
+<aktualit>2024-10-22Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.50241387.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.50241387.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373372.38 5757230.635 373391.103 5757226.124 373412.244 5757221.031 373416.672 5757239.477 373406.914 5757241.821 373400.107 5757243.456 373380.708 5757248.117 373376.837 5757249.055 373372.38 5757230.635</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>779.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;779</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000CHqLFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000CHqLFL</gml:identifier>
+<idflurst>DENW51AL2000CHqL</idflurst>
+<flstkennz>05516803400050______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>50</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000CHqLFL</oid>
+<aktualit>2024-10-22Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.50243841.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.50243841.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373381.625 5757269.058 373421.478 5757259.502 373426.241 5757279.477 373416.609 5757281.747 373411.573 5757282.967 373386.413 5757289.06 373381.625 5757269.058</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>844.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;844</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000CI4tFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000CI4tFL</gml:identifier>
+<idflurst>DENW51AL2000CI4t</idflurst>
+<flstkennz>05516803400200______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>200</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000CI4tFL</oid>
+<aktualit>2024-10-22Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.50244000.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.50244000.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373335.682 5757279.674 373350.641 5757276.218 373357.462 5757274.641 373381.625 5757269.058 373386.413 5757289.06 373338.732 5757299.408 373335.682 5757279.674</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>972.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;972</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000CIuPFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000CIuPFL</gml:identifier>
+<idflurst>DENW51AL2000CIuP</idflurst>
+<flstkennz>05516803400199______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>199</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000CIuPFL</oid>
+<aktualit>2024-10-22Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.50245250.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.50245250.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373338.732 5757299.408 373386.413 5757289.06 373391.206 5757309.085 373366.515 5757314.114 373341.783 5757319.152 373338.732 5757299.408</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>1008.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;1008</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000BoBVFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000BoBVFL</gml:identifier>
+<idflurst>DENW51AL2000BoBV</idflurst>
+<flstkennz>05516803400063______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>63</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000BoBVFL</oid>
+<aktualit>2026-10-29Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.339050775.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.339050775.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373432.603 5757277.971 373472.233 5757268.449 373474.859 5757283.864 373475.707 5757288.841 373437.406 5757297.962 373432.603 5757277.971</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>825.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;825</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000C121FL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000C121FL</gml:identifier>
+<idflurst>DENW51AL2000C121</idflurst>
+<flstkennz>05516803400065______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>65</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000C121FL</oid>
+<aktualit>2026-10-29Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.339050803.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.339050803.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373422.99 5757237.962 373465.309 5757227.814 373468.331 5757245.55 373468.774 5757248.149 373427.798 5757257.971 373422.99 5757237.962</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>881.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;881</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000CEeiFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000CEeiFL</gml:identifier>
+<idflurst>DENW51AL2000CEei</idflurst>
+<flstkennz>05516803400064______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>64</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000CEeiFL</oid>
+<aktualit>2026-10-29Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.339050838.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.339050838.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373427.798 5757257.971 373468.774 5757248.149 373471.593 5757264.695 373472.233 5757268.449 373432.603 5757277.971 373427.798 5757257.971</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>852.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;852</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000CErMFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000CErMFL</gml:identifier>
+<idflurst>DENW51AL2000CErM</idflurst>
+<flstkennz>05516803400062______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>62</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000CErMFL</oid>
+<aktualit>2026-10-29Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.339050843.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.339050843.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373437.406 5757297.962 373475.707 5757288.841 373478.097 5757303.03 373480.12 5757315.036 373441.469 5757321.59 373437.406 5757297.962</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>990.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Wohnbaufläche;990</tntxt>
+</Flurstueck>
+</wfs:member>
+<wfs:member>
+<Flurstueck gml:id="DENW51AL2000CISjFL">
+<gml:identifier codeSpace="urn:adv:oid:">urn:adv:oid:DENW51AL2000CISjFL</gml:identifier>
+<idflurst>DENW51AL2000CISj</idflurst>
+<flstkennz>05516803400422______</flstkennz>
+<land>Nordrhein-Westfalen</land>
+<landschl>05</landschl>
+<gemarkung>Coesfeld-Stadt</gemarkung>
+<gemaschl>055168</gemaschl>
+<flur>34</flur>
+<flurschl>055168034</flurschl>
+<flstnrzae>422</flstnrzae>
+<regbezirk>Münster</regbezirk>
+<regbezschl>055</regbezschl>
+<kreis>Coesfeld</kreis>
+<kreisschl>05558</kreisschl>
+<gemeinde>Coesfeld</gemeinde>
+<gmdschl>05558012</gmdschl>
+<oid>DENW51AL2000CISjFL</oid>
+<aktualit>2026-10-29Z</aktualit>
+<geometrie>
+<gml:MultiSurface gml:id="flurstueck.id.339050850.geometrie.Geom_0" srsName="urn:ogc:def:crs:EPSG::25832" srsDimension="2">
+<gml:surfaceMember>
+<gml:Polygon gml:id="flurstueck.id.339050850.geometrie.Geom_1">
+<gml:exterior>
+<gml:LinearRing>
+<gml:posList>373401.015 5757187.916 373413.146 5757184.807 373410.949 5757188.324 373418.493 5757219.422 373422.99 5757237.962 373427.798 5757257.971 373432.603 5757277.971 373437.406 5757297.962 373441.469 5757321.59 373444.995 5757342.096 373448.505 5757362.622 373452.003 5757383.098 373453.777 5757393.486 373455.039 5757400.875 373458.542 5757403.444 373460.224 5757403.224 373461.407 5757413.707 373462.646 5757414.475 373464.851 5757415.841 373469.444 5757417.536 373474.104 5757418.715 373477.638 5757419.375 373488.698 5757421.439 373494.808 5757422.58 373500.91 5757423.719 373506.999 5757424.855 373513.079 5757425.99 373524.216 5757428.069 373528.392 5757425.326 373525.347 5757439.433 373522.809 5757434.74 373500.585 5757430.527 373498.879 5757430.203 373473.83 5757425.453 373472.129 5757425.095 373447.473 5757419.903 373446.3 5757419.656 373443.703 5757405.594 373446.142 5757405.177 373448.589 5757401.731 373446.072 5757387.168 373445.559 5757384.202 373442.018 5757363.717 373438.506 5757343.134 373435.013 5757322.664 373431.06 5757299.497 373426.241 5757279.477 373421.478 5757259.502 373416.672 5757239.477 373412.244 5757221.031 373404.795 5757189.999 373401.015 5757187.916</gml:posList>
+</gml:LinearRing>
+</gml:exterior>
+</gml:Polygon>
+</gml:surfaceMember>
+</gml:MultiSurface>
+</geometrie>
+<flaeche>2208.0</flaeche>
+<abwrecht>Kein abweichender Rechtszustand</abwrecht>
+<lagebeztxt></lagebeztxt>
+<tntxt>Straßenverkehr;2179|Wohnbaufläche;29</tntxt>
+</Flurstueck>
+</wfs:member>
+</wfs:FeatureCollection>
