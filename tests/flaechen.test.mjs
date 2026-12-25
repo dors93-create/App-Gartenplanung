@@ -375,6 +375,63 @@ sollwert("Erde, Beet und Teich werden nie vorgeschlagen: kein Vorschlag liegt zu
   const w = rechne("winter");
   pruefe("Winterbild mit Grün (winter, März): nicht „kaum Grün“ – Wege und Plätze werden gesucht", !w.erg.hinweise.includes("kaum-gruen") && w.erg.befestigt.length >= 4, `${w.erg.befestigt.length} befestigt`);
 }
+
+// -------------------------------------------------------------------------
+// Nach der Prüfung von C11: Grün nach Abzug des Dunkelwerts, zwei Gruppen
+// unter der Trennschärfe, der Rückfall im April – und die Falle aus Roxel
+// -------------------------------------------------------------------------
+{
+  // gruenNachAbzug an einzelnen Bildpunkten (Dunkelwerte Rot 10, Infrarot
+  // 21 – gemessen in Roxel)
+  const roh = (r, nir) => ({ mitInfrarot: true, r: Uint8Array.from([r]), nir: Uint8Array.from([nir]), dunkel: { r: 10, nir: 21 } });
+  const D = (x) => F.dunkelFuer(x);
+  const pflasterSchatten = roh(24, 30), rasenSchatten = roh(20, 113), dunkelster = roh(11, 24), sonne = roh(80, 175);
+  pruefe("gruenNachAbzug: Pflaster im tiefen Winterschatten (Rot 24, Infrarot 30: NDVI 0,11, nach Abzug −0,22) ist kein Grün; Rasen im Schatten (Rot 20, Infrarot 113) und in der Sonne schon; ganz am Dunkelwert (Rot 11, Infrarot 24: NDVI 0,37) zu dunkel, um es zu beurteilen", !F.gruenNachAbzug(pflasterSchatten, 0, D(pflasterSchatten)) && F.gruenNachAbzug(rasenSchatten, 0, D(rasenSchatten)) && F.gruenNachAbzug(sonne, 0, D(sonne)) && !F.gruenNachAbzug(dunkelster, 0, D(dunkelster)));
+  // Dunst hebt alle Kanäle um gleich viel – Bildpunkt und Dunkelwert
+  const dunst = (x, d) => ({ ...x, r: x.r.map((v) => v + d), nir: x.nir.map((v) => v + d), dunkel: { r: x.dunkel.r + d, nir: x.dunkel.nir + d } });
+  pruefe("… dasselbe mit 15 Stufen Dunst (der Abstand zum Dunkelwert bleibt): Pflaster im Schatten kein Grün, Rasen im Schatten Grün", !F.gruenNachAbzug(dunst(pflasterSchatten, 15), 0, D(dunst(pflasterSchatten, 15))) && F.gruenNachAbzug(dunst(rasenSchatten, 15), 0, D(dunst(rasenSchatten, 15))));
+  const ohneIR = { mitInfrarot: false, r: Uint8Array.from([24]), nir: null };
+  const hell = { mitInfrarot: true, r: Uint8Array.from([80]), nir: Uint8Array.from([175]), dunkel: { r: 150, nir: 190 } };
+  pruefe("… ohne Infrarot gilt die Regel nicht (dunkelFuer null, immer Grün); ein Dunkelwert über 60 (ein Ausschnitt ohne Schatten) zählt nur bis 60", F.dunkelFuer(ohneIR) === null && F.gruenNachAbzug(ohneIR, 0, null) && F.dunkelFuer(hell).nir === 60 && F.dunkelFuer(hell).r === 60 && F.gruenNachAbzug(hell, 0, F.dunkelFuer(hell)));
+  // Zwei Gruppen unter der Trennschärfe
+  const SW = F.STANDARD.schwelle.ndvi;
+  const gruppen = (unten, oben, anteilOben) => ({ gruppen: { unten, oben, anteilOben } });
+  pruefe("wieGruenUndNichtGruen: Rasen und Pflaster wie in Coesfeld (unten 0,04, oben 0,24, 23 % grün) – ja; eine Gruppe Rasen in zwei Hälften (0,36/0,38) – nein; nichts Grünes wie in Roxel (−0,22/−0,05) – nein; ein winziges Pflasterstück (2 %) – nein", F.wieGruenUndNichtGruen(gruppen(0.04, 0.24, 0.23), SW) && !F.wieGruenUndNichtGruen(gruppen(0.36, 0.38, 0.5), SW) && !F.wieGruenUndNichtGruen(gruppen(-0.22, -0.05, 0.4), SW) && !F.wieGruenUndNichtGruen(gruppen(0.02, 0.37, 0.98), SW) && !F.wieGruenUndNichtGruen({}, SW));
+  // Otsu liefert die Gruppen mit: zwei Gruppen um 0,02 und 0,35
+  const zwei = new Float32Array(1000), alle = new Uint8Array(1000).fill(1);
+  for (let i = 0; i < 1000; i++) zwei[i] = i % 4 ? 0.02 + 0.0001 * (i % 7) : 0.35 + 0.0001 * (i % 5);
+  const o = F.schwelleNachOtsu(zwei, alle);
+  pruefe("schwelleNachOtsu gibt die Mittel der beiden Gruppen und den Anteil der oberen an (0,02 / 0,35 / 25 %)", Math.abs(o.gruppen.unten - 0.02) < 0.01 && Math.abs(o.gruppen.oben - 0.35) < 0.01 && Math.abs(o.gruppen.anteilOben - 0.25) < 0.01, JSON.stringify(o.gruppen));
+  // Der Rückfall im April und Oktober: die Schwelle des Sommers, nicht die
+  // des Winters (kahl – eine Gruppe – mit einem Flugdatum im April)
+  const april = rechne("kahl", {}, { flug: { datum: "2026-04-10" } });
+  const februar = rechne("kahl");
+  pruefe("Rückfall (eine Gruppe, fest): im April und Oktober die Schwelle des Sommers (0,15), im Februar die des Winters (0,07)", april.erg.schwelle.fest && april.erg.schwelle.wert === SW.fest && februar.erg.schwelle.fest && februar.erg.schwelle.wert === SW.festWinter && rechne("kahl", {}, { flug: { datum: "2025-10-20" } }).erg.schwelle.wert === SW.fest, `April ${april.erg.schwelle.wert}, Februar ${februar.erg.schwelle.wert}`);
+}
+{
+  // Die Falle aus Roxel (Winterbild vom Februar), nachgestellt am Fall
+  // „kahl“: Im tiefen Winterschatten fällt Rot fast auf den Dunkelwert, und
+  // der NDVI steigt – hier auf 0,37 (Rot 12, Infrarot 26; Grün 26 und Blau
+  // 40 wie das bläuliche Pflaster im Roxeler Schatten). Davor schützen
+  // zwei Regeln, jede für sich: „kaum Grün → nur in der Sonne“
+  // (kaumGruenNurSonne) und „Grün nach Abzug des Dunkelwerts“
+  // (rasenInfrarot). Ohne beide wird der Schatten Rasen.
+  const e = L.eingabe("kahl");
+  const rgb = { ...e.bild.rgb, rgba: new Uint8ClampedArray(e.bild.rgb.rgba) }, cir = { ...e.bild.cir, rgba: new Uint8ClampedArray(e.bild.cir.rgba) };
+  let zahl = 0;
+  for (let q = 0; q < rgb.rgba.length; q += 4) {
+    if (rgb.rgba[q] + rgb.rgba[q + 1] + rgb.rgba[q + 2] >= 3 * A.HELL_SCHATTEN) continue;
+    rgb.rgba[q] = 12; rgb.rgba[q + 1] = 26; rgb.rgba[q + 2] = 40;
+    cir.rgba[q] = 26; cir.rgba[q + 1] = 12; cir.rgba[q + 2] = 26; // Infrarot-Grün/-Blau = Farb-Rot/-Grün (die Bilder decken sich)
+    zahl++;
+  }
+  const bild = { ...e.bild, rgb, cir, decken: A.deckenSich(rgb, cir) };
+  const r = A.analyseRaster(bild, { gitter: e.gitter, grundstueck: e.grundstueck, gebaeude: e.gebaeude });
+  const lauf = (einstellungen) => F.erkenneFlaechen(r, { jahreszeit: "winter", flug: e.flug, grundstueck: e.grundstueck, gebaeude: e.gebaeude, einstellungen });
+  const flaecheRasen = (erg) => Math.round(erg.rasen.reduce((s, f) => s + f.flaeche, 0));
+  const beide = lauf({}), nurSonne = lauf({ rasenInfrarot: { abzugMin: -2, signalMin: 0 } }), nurAbzug = lauf({ kaumGruenNurSonne: false }), keine = lauf({ kaumGruenNurSonne: false, rasenInfrarot: { abzugMin: -2, signalMin: 0 } });
+  pruefe(`Winterschatten mit hohem NDVI (kahl, ${zahl} Bildpunkte im Schatten auf Rot 12, Grün 26, Blau 40, Infrarot 26): kein Rasen – mit beiden Regeln, mit jeder allein; ohne beide wird der Schatten Rasen`, beide.decken !== false && beide.erg !== null && flaecheRasen(beide) === 0 && flaecheRasen(nurSonne) === 0 && flaecheRasen(nurAbzug) === 0 && flaecheRasen(keine) > 10, `Rasen: beide ${flaecheRasen(beide)} m², nur „Sonne“ ${flaecheRasen(nurSonne)} m², nur „Abzug“ ${flaecheRasen(nurAbzug)} m², keine ${flaecheRasen(keine)} m²`);
+}
 {
   // autoZelt: Auto (Stellplatz) und Zelt (Rasen) nur im Höhenmodell
   const x = rechne("autoZelt");

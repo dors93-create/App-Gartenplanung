@@ -19,8 +19,12 @@
 //      nicht vom Rasen trennen).
 //   2. Boden: deckend, kein Gebäude, niedriger als hochAb.
 //   3. Schwelle je Garten (Verfahren von Otsu über den Boden im ganzen
-//      Ausschnitt: Garten + 15 m Rand).
+//      Ausschnitt: Garten + 15 m Rand) – oder fest, wenn es keine zwei
+//      Gruppen „grün und nicht grün“ gibt (Trennschärfe, zweiGruppen).
 //   4. Klasse je Bildpunkt im Grundstück: Pool, Rasen, Befestigt, unklar.
+//      Grün zählt nur, wenn es auch nach Abzug des Dunkelwerts des Bilds
+//      bleibt (rasenInfrarot); bei „kaum Grün“ nur in der Sonne
+//      (kaumGruenNurSonne).
 //   5. Kronen über dem Rasen: Darunter geht der Rasen weiter.
 //   6. Glätten (Mehrheit in 3 × 3 Bildpunkten).
 //   7. Formen und Löcher (füllen oder teilen).
@@ -109,31 +113,52 @@ export const STANDARD = Object.freeze({
   // grünlose Gras im Februar um 0,04. Daran (und nicht an der Trennschärfe,
   // die bei beiden um 0,45 schwanken kann) erkennt Grünriss „kaum Grün“.
   // festWinter (NEU): dasselbe für Winterbilder (Wintergras NDVI 0,14,
-  // Pflaster 0,01; ohne Infrarot ExG 0,20 und 0,0).
+  // Pflaster 0,01; ohne Infrarot ExG 0,20 und 0,0) – von November bis März
+  // und ohne Flugdatum. Im April und Oktober gilt fest wie im Sommer (C11,
+  // nach der Prüfung): Echter Rasen ist im April so grün wie im Sommer
+  // (Coesfeld: NDVI 0,31), Pflaster liegt mit 0,04 bis 0,10 (das mittlere
+  // Viertel) schon über festWinter – mit 0,07 wurde dort Pflaster Rasen.
+  // obenMin, abstandMin (NEU, C11 nach der Prüfung): zwei Gruppen auch unter
+  // trennschaerfeMin (siehe zweiGruppen) – die obere Gruppe ist im Mittel
+  // mindestens so grün und mindestens abstandMin grüner als die untere.
   schwelle: Object.freeze({
-    ndvi: Object.freeze({ min: 0.05, max: 0.4, fest: 0.15, festWinter: 0.07, gruenMin: 0.08 }),
-    exg: Object.freeze({ min: 0.05, max: 0.3, fest: 0.12, festWinter: 0.1, gruenMin: 0.08 }),
+    ndvi: Object.freeze({ min: 0.05, max: 0.4, fest: 0.15, festWinter: 0.07, gruenMin: 0.08, obenMin: 0.2, abstandMin: 0.15 }),
+    exg: Object.freeze({ min: 0.05, max: 0.3, fest: 0.12, festWinter: 0.1, gruenMin: 0.08, obenMin: 0.2, abstandMin: 0.15 }),
   }),
-  // Trennschärfe (Varianz zwischen den Gruppen / Gesamtvarianz): darunter
-  // gibt es keine zwei klaren Gruppen (grün und nicht grün) – dann gilt die
-  // feste Schwelle. Bauplan: 0,45. Aber schon eine einzige Gruppe (ein
-  // Garten fast nur aus Rasen, Fall „loch“) ergibt bei Otsu rund 0,64 (bei
-  // einer Normalverteilung 2/π) – Otsu teilte dann den Rasen in der Mitte.
-  // Zwei klar getrennte Gruppen liegen in den künstlichen Bildern über 0,8
-  // (gemessen: 0,81 bis 0,98), eine Gruppe darunter (0,47 bis 0,59).
-  // C11: an Coesfeld/Roxel gemessen (vorher 0,75): In echten Bildern sind
-  // beide Gruppen breiter (Mischbildpunkte an jeder Kante, Schatten) – zwei
-  // Gruppen (Rasen und Pflaster, Coesfeld im April, 20 der 22 Ausschnitte um
-  // je ein Flurstück des Blocks) ergeben 0,736 bis 0,842, eine Gruppe
-  // (Roxel im Februar, kein Rasen) 0,689. Mit 0,75 galt in dreien der
-  // Coesfelder Gärten (0,736 bis 0,749) die feste Winterschwelle 0,07 –
-  // obwohl Otsu dort wie bei den Nachbarn 0,165 bis 0,21 fand: Pflaster mit
-  // einem NDVI um 0,1 wurde Rasen, Terrassen und Wege fehlten. 0,72 liegt
-  // zwischen der einen Gruppe (0,689) und den zwei Gruppen (ab 0,736). Die
-  // zwei übrigen Coesfelder Ausschnitte (fast nur Pflaster, 15 und 23 % über
-  // der Otsu-Schwelle; 0,661 und 0,719) behalten die feste Schwelle. Die
-  // künstlichen Fälle ändert das nicht.
+  // Trennschärfe (Varianz zwischen den Gruppen / Gesamtvarianz): ab hier
+  // gibt es zwei klare Gruppen (grün und nicht grün), und die Schwelle nach
+  // Otsu gilt. Bauplan: 0,45. Aber schon eine einzige Gruppe (ein Garten fast
+  // nur aus Rasen, Fall „loch“) ergibt bei Otsu rund 0,64 (bei einer
+  // Normalverteilung 2/π) – Otsu teilte dann den Rasen in der Mitte.
+  // C11: an Coesfeld/Roxel gemessen (vorher 0,75): Zwei Gruppen (Rasen und
+  // Pflaster, Coesfeld im April) ergeben 0,736 bis 0,842, eine Gruppe (Roxel
+  // im Februar, kein Rasen) 0,689. Mit 0,75 galt in drei Coesfelder Gärten
+  // (0,736 bis 0,749) die feste Winterschwelle 0,07, obwohl Otsu 0,165 bis
+  // 0,21 fand: Pflaster mit einem NDVI um 0,1 wurde Rasen.
+  // NACH DER PRÜFUNG: Die Trennschärfe allein trennt „eine Gruppe“ nicht
+  // sicher von „zwei Gruppen“ – sie hängt auch an der Größe der Gruppen und
+  // schwankt schon mit der Helligkeit des Bilds um 0,01 bis 0,04. Gemessen:
+  // eine Gruppe in den künstlichen Bildern 0,38 bis 0,74 (Fall „kahl“ mit 15 %
+  // mehr Licht 0,736; die glockenförmige Gruppe im Einheitstest 0,661),
+  // zwei Gruppen 0,54 bis 0,98 (unter 0,74 nur, wenn eine Gruppe ganz klein
+  // ist: 1 bis 3 % Pflaster in einem Rasen; die Sommerzone im Fall
+  // „kachelgrenze“ 0,741); echt zwei Gruppen ab 0,661 (Coesfeld, Flurstück
+  // 835, fast nur Pflaster), eine 0,689 (Roxel). Ein Coesfelder Garten mit
+  // 10 % mehr Licht fiel so von 0,730 auf 0,717 – und Pflaster wurde Rasen.
+  // Darum gilt Otsu auch darunter, wenn die beiden Gruppen wie „grün und
+  // nicht grün“ aussehen (zweiGruppen) – nur sonst die feste Schwelle.
   trennschaerfeMin: 0.72,
+  // Zwei Gruppen unter trennschaerfeMin (NEU, C11 nach der Prüfung): Otsu
+  // gilt, wenn die obere Gruppe im Mittel grün ist (schwelle.*.obenMin), sie
+  // mindestens schwelle.*.abstandMin grüner ist als die untere und jede
+  // Gruppe mindestens anteilMin des Bodens hat. Gemessen (Mittel der beiden
+  // Gruppen): Coesfeld (April, alle 22 Flurstücke) unten 0,04 bis 0,10,
+  // oben 0,24 bis 0,36, die kleinere Gruppe 15 bis 59 %; eine Gruppe – Roxel
+  // (oben −0,05), „kahl“ (oben höchstens 0,05), „loch“ (Rasen in zwei
+  // Hälften: Abstand höchstens 0,04), die Winterkachel von „kachelgrenze“
+  // (oben höchstens 0,16) – bleibt fest; ebenso ein winziges Pflasterstück
+  // in einem Rasen (1 bis 3 %; Otsu läge dort richtig, fest aber auch).
+  zweiGruppen: Object.freeze({ anteilMin: 0.1 }),
   // Im Winter oder ohne Flugdatum: weniger Grün → „kaum Grün“ (dann keine
   // Wege und Plätze – Entscheidung aus der Bauplan-Prüfung).
   gruenAnteilMin: 0.1,
@@ -153,6 +178,35 @@ export const STANDARD = Object.freeze({
   // Roxel. Coesfeld (April, kein „kaum Grün“) und die künstlichen Bilder
   // ändert sie nicht.
   kaumGruenNurSonne: true,
+  // NEU (C11, nach der Prüfung) – Grün nach Abzug des Dunkelwerts: Ein
+  // Bildpunkt zählt nur dann als „grün im Infrarot“ (Rasen, auch im
+  // Schatten, und der Grün-Anteil für „kaum Grün“), wenn er auch nach Abzug
+  // des Dunkelwerts des Bilds (analysebild.js, dunkelwerte: Streulicht,
+  // Dunst) mehr Infrarot als Rot zurückwirft – der NDVI aus
+  // (NIR − Dunkel-NIR) und (Rot − Dunkel-Rot) mindestens abzugMin – und
+  // beide zusammen mindestens signalMin über dem Dunkelwert liegen (sonst
+  // ist der Bildpunkt zu dunkel, um es zu beurteilen). Der Dunkelwert zählt
+  // höchstens bis dunkelHoechstens: Ein Ausschnitt ohne jeden Schatten
+  // hätte sonst als „Dunkelstes“ den Rasen selbst (echt: Infrarot Coesfeld
+  // 54, Roxel 21; künstlich ohne Schatten bis 144 im Fall „zweiPflaster“).
+  // Grund, an echten Bildern gemessen (Punkte der Wahrheit, Median und
+  // 10–90 %): Nahe am Dunkelwert zeigt der NDVI nur noch das Verhältnis der
+  // Dunkelwerte – in Roxel (Rot 10, Infrarot 21) hat ein Bildpunkt dort
+  // einen NDVI von 0,35, „grüner“ als Rasen. Beschattetes Pflaster in Roxel:
+  // NDVI 0,12 (−0,10 bis 0,34), nach Abzug −0,28 (−0,47 bis 0,07); in
+  // Coesfeld 0,07 und −0,22. Rasen im Schatten in Coesfeld: NDVI 0,43, nach
+  // Abzug 0,72 (0,40 bis 0,98); Rasen in der Sonne 0,31 und 0,38. Der Abzug
+  // ändert sich nicht, wenn Dunst alle Kanäle um gleich viel anhebt – die
+  // feste Schatten-Grenze (hell < 45) dagegen schon: Roxel mit 12 Stufen
+  // Dunst ergab vorher 31 falsche Rasen-Vorschläge (506 m²), weil der
+  // Schatten heller als 45 war und als Sonne zählte (der Grün-Anteil stieg
+  // über 10 %, „kaum Grün“ fiel weg); mit der Regel 0. Ebenso ein Winterbild
+  // mit etwas Rasen (nachgestellt: Roxel ohne „kaum Grün“): vorher 30
+  // falsche Rasen-Vorschläge (461 m²), mit der Regel 3 (20 m², kein Punkt
+  // der Wahrheit darin). Coesfeld und die künstlichen Bilder ändert sie (bis
+  // auf Rundung) nicht. Ohne Infrarot (ExG) gilt sie nicht; den Rasen im
+  // Schatten nach dem Farbbild (schattenExgMin) prüft sie nicht.
+  rasenInfrarot: Object.freeze({ abzugMin: 0.05, signalMin: 10, dunkelHoechstens: 60 }),
   // Weiche Kanten zwischen Rasen und Pflaster zählen nicht zum Pflaster.
   randAbstand: 0.04,
   // Schatten über Rasen: Der NDVI bleibt positiv, wird aber kleiner (das
@@ -264,8 +318,11 @@ export const STANDARD = Object.freeze({
   // Sicherheit (siehe Abschnitt 10): Bezugsweite des Grün-Abstands zur
   // Schwelle, Schatten-Anteil, ab dem sie sinkt. (Den Zuschlag für eine
   // klare Trennung gibt es, wenn die Schwelle aus zwei klaren Gruppen kam –
-  // Trennschärfe ab trennschaerfeMin, also nicht die feste. Vorher hieß das
+  // Otsu, also nicht die feste: Trennschärfe ab trennschaerfeMin oder,
+  // seit der Prüfung von C11, „zwei Gruppen“ (zweiGruppen). Vorher hieß das
   // „ab 0,6“ – auch dann, wenn unter 0,75 schon die feste Schwelle galt.)
+  // An echten Bildern nicht geprüft: Beide (April, Februar) sind kein
+  // Sommerbild, Rasen ist dort ohnehin höchstens 0,55 sicher (offen, C12).
   sicherheit: Object.freeze({ bezug: 0.15, schattenAnteil: 0.3 }),
 });
 
@@ -429,6 +486,7 @@ export function ausschnitt(R, x0, y0, x1, y1) {
     r: kopie(R.r), g: kopie(R.g), b: kopie(R.b), nir: kopie(R.nir), gruen: kopie(R.gruen), gruenQuelle: R.gruenQuelle,
     hell: kopie(R.hell), schatten: kopie(R.schatten), ueberBoden: kopie(R.ueberBoden), imGrund: kopie(R.imGrund),
     gebaeude: kopie(R.gebaeude), gueltig: kopie(R.gueltig), mitInfrarot: R.mitInfrarot, mitHoehen: R.mitHoehen,
+    dunkel: R.dunkel, // die Dunkelwerte des ganzen Bilds (analysebild.js)
     zuUtm: ([x, y]) => [west + x * bp, nord - y * bp],
     zuPixel: ([o, n]) => [(o - west) / bp, (nord - n) / bp],
     versatz: [x0, y0],
@@ -460,7 +518,9 @@ const ringeAus = utmRingeAus;
 // 3. Die Schwelle je Garten
 // -------------------------------------------------------------------------
 // schwelleNachOtsu(werte, maske, { von, bis, faecher }) →
-//   { schwelle, trennschaerfe, n }
+//   { schwelle, trennschaerfe, n, gruppen: { unten, oben, anteilOben } }
+//   (gruppen NEU nach der Prüfung von C11: das Mittel der Werte unter und
+//   über der Schwelle und der Anteil der oberen Gruppe – für zweiGruppen)
 // Verfahren von Otsu: die Schwelle, die die Werte (nur wo maske gesetzt ist)
 // so in zwei Gruppen teilt, dass die Varianz ZWISCHEN den Gruppen am
 // größten ist. trennschaerfe = diese Varianz / Gesamtvarianz (0 … 1): nahe 1
@@ -511,7 +571,31 @@ export function schwelleNachOtsu(werte, maske, { von = -0.3, bis = 0.8, faecher 
   }
   if (erstes < 0) erstes = letztes = 0;
   const trennschaerfe = gesamt > 0 ? best / (n * n) / gesamt : 0;
-  return { schwelle: von + ((erstes + letztes) / 2 + 1) * breite, trennschaerfe, n };
+  // Die beiden Gruppen (unter und über der Schwelle): ihr Mittel (in den
+  // Einheiten der Werte) und der Anteil der oberen Gruppe.
+  let wU = 0, sU = 0;
+  for (let i = 0; i <= erstes; i++) { wU += hist[i]; sU += i * hist[i]; }
+  const mitte = (fach) => von + (fach + 0.5) * breite;
+  const gruppen = { unten: wU ? mitte(sU / wU) : NaN, oben: n - wU ? mitte((summe - sU) / (n - wU)) : NaN, anteilOben: (n - wU) / n };
+  return { schwelle: von + ((erstes + letztes) / 2 + 1) * breite, trennschaerfe, n, gruppen };
+}
+
+// wieGruenUndNichtGruen(otsu, SW, E) → true, wenn die beiden Gruppen, die
+// Otsu gefunden hat, wie „grün und nicht grün“ aussehen: die obere im
+// Mittel mindestens SW.obenMin, mindestens SW.abstandMin grüner als die
+// untere, und jede mit mindestens zweiGruppen.anteilMin des Bodens (siehe
+// STANDARD.zweiGruppen).
+export function wieGruenUndNichtGruen(otsu, SW, E = STANDARD) {
+  const g = otsu && otsu.gruppen;
+  if (!g || !Number.isFinite(g.unten) || !Number.isFinite(g.oben)) return false;
+  const kleiner = Math.min(g.anteilOben, 1 - g.anteilOben);
+  return g.oben >= SW.obenMin && g.oben - g.unten >= SW.abstandMin && kleiner >= E.zweiGruppen.anteilMin;
+}
+
+// Der Monat (1 … 12) eines Flugdatums „JJJJ-MM-TT“ – oder NaN.
+function monatVon(datum) {
+  const m = typeof datum === "string" && /^\d{4}-(\d{2})-\d{2}$/.exec(datum);
+  return m ? Number(m[1]) : NaN;
 }
 
 // Zonen: Stammt das Luftbild aus zwei Flügen (an einer Kachelgrenze: im
@@ -526,17 +610,19 @@ export function schwelleNachOtsu(werte, maske, { von = -0.3, bis = 0.8, faecher 
 // Die Schwelle kommt aus dem ganzen Ausschnitt. (Das hängt nicht an
 // flug.einheitlich – das sagt seit der Prüfung nur noch, ob das GRUNDSTÜCK
 // über Flüge verschiedener Jahreszeit reicht.) Rückgabe: { zone: Uint8Array
-// (je Bildpunkt die Nummer der Zone), liste: [{ kachel, jahreszeit }] } –
-// ohne verschiedene Flüge genau eine Zone.
+// (je Bildpunkt die Nummer der Zone), liste: [{ kachel, jahreszeit, datum }] }
+// – ohne verschiedene Flüge genau eine Zone. (datum: das Flugdatum der Zone,
+// „JJJJ-MM-TT“ oder null – für den Rückfall im April und Oktober.)
 function zonenFuer(R, flug, jahreszeit) {
   const W = R.breite, H = R.hoehe;
   const zone = new Uint8Array(W * H);
   const kacheln = flug && Array.isArray(flug.kacheln) ? flug.kacheln.filter((k) => k && typeof k.kachel === "string") : [];
   const daten = new Set(kacheln.map((k) => k.datum).filter(Boolean));
   if (!flug || daten.size <= 1 || kacheln.length <= 1 || kacheln.length > 250) {
-    return { zone, liste: [{ kachel: null, jahreszeit }] };
+    const datum = flug && typeof flug.datum === "string" ? flug.datum : daten.size === 1 ? [...daten][0] : null;
+    return { zone, liste: [{ kachel: null, jahreszeit, datum }] };
   }
-  const liste = kacheln.map((k) => ({ kachel: k.kachel, jahreszeit: k.datum ? jahreszeitVon(k.datum) : jahreszeit }));
+  const liste = kacheln.map((k) => ({ kachel: k.kachel, jahreszeit: k.datum ? jahreszeitVon(k.datum) : jahreszeit, datum: k.datum || (flug && flug.datum) || null }));
   const nummer = new Map(liste.map((z, i) => [z.kachel, i]));
   const kx = new Int32Array(W), ky = new Int32Array(H);
   for (let i = 0; i < W; i++) kx[i] = Math.floor(R.zuUtm([i + 0.5, 0])[0] / 1000);
@@ -561,9 +647,12 @@ function zonenFuer(R, flug, jahreszeit) {
 // ein Teich; darum steht der Teich dort hinter dem Rasen.)
 // kaum: ob hier „kaum Grün“ gilt (dann ist Schatten nie Rasen, siehe
 // STANDARD.kaumGruenNurSonne).
-function farbKlasseVon(R, k, T, E, exgGlatt, kaum = false) {
+function farbKlasseVon(R, k, T, E, exgGlatt, kaum = false, dunkelwert = null) {
   const r = R.r[k], g = R.g[k], b = R.b[k], gr = R.gruen[k], hell = R.hell[k];
   const mitIR = R.mitInfrarot;
+  // Grün im Infrarot zählt nur, wenn es auch nach Abzug des Dunkelwerts
+  // bleibt (STANDARD.rasenInfrarot; ohne Infrarot ist dunkelwert null) –
+  // gefragt wird das unten nur dort, wo es etwas entscheidet.
   const P = E.pool, Te = E.teich, Er = E.erde;
   const blau = b >= r + P.blauUeberRot && hell >= P.hellMin;
   // Im Schatten ist auch Pflaster bläulich (Blau gut 20 über Rot, NDVI um
@@ -579,9 +668,11 @@ function farbKlasseVon(R, k, T, E, exgGlatt, kaum = false) {
     if (kaum && E.kaumGruenNurSonne) return UNKLAR;
     // Wasser (ohne Infrarot) ist nie Rasen – auch nicht im Schatten.
     const wasser = mitIR && gr <= Te.ndviMax;
-    return gr >= E.schattenFaktor * T || (!wasser && exgGlatt[k] >= E.schattenExgMin) ? RASEN : UNKLAR;
+    return (gr >= E.schattenFaktor * T && gruenNachAbzug(R, k, dunkelwert, E)) || (!wasser && exgGlatt[k] >= E.schattenExgMin) ? RASEN : UNKLAR;
   }
-  if (gr >= T) return RASEN;
+  // Grün im NDVI, aber nach Abzug des Dunkelwerts nicht: zu dunkel, um es
+  // zu beurteilen – weder Rasen noch Pflaster.
+  if (gr >= T) return gruenNachAbzug(R, k, dunkelwert, E) ? RASEN : UNKLAR;
   if (!mitIR && teich) return UNKLAR;
   const max = r > g ? (r > b ? r : b) : g > b ? g : b;
   const min = r < g ? (r < b ? r : b) : g < b ? g : b;
@@ -594,6 +685,31 @@ function farbKlasseVon(R, k, T, E, exgGlatt, kaum = false) {
   if (blau) return BLAU;
   if (gr < T - E.randAbstand) return BEFESTIGT;
   return RANDBAND;
+}
+
+// dunkelFuer(raster, E) → { r, nir } die Dunkelwerte von Rot und Infrarot
+// für die Regel „Grün nach Abzug des Dunkelwerts“ (STANDARD.rasenInfrarot),
+// jeder höchstens dunkelHoechstens – oder null ohne Infrarot (dann gilt die
+// Regel nicht). Fehlt der Dunkelwert (ein Raster von Hand gebaut), zählt er
+// als 0.
+export function dunkelFuer(R, E = STANDARD) {
+  if (!R.mitInfrarot || !R.nir) return null;
+  const max = E.rasenInfrarot.dunkelHoechstens;
+  const wert = (v) => (Number.isFinite(v) ? Math.min(v, max) : 0);
+  return { r: wert(R.dunkel && R.dunkel.r), nir: wert(R.dunkel && R.dunkel.nir) };
+}
+
+// gruenNachAbzug(raster, k, dunkel, E) → true, wenn der Bildpunkt k auch nach
+// Abzug der Dunkelwerte mehr Infrarot als Rot zurückwirft (NDVI daraus
+// mindestens abzugMin) und hell genug ist, um es zu beurteilen (Infrarot
+// und Rot zusammen mindestens signalMin über dem Dunkelwert). Ohne
+// Infrarot (dunkel null): immer true.
+export function gruenNachAbzug(R, k, dunkel, E = STANDARD) {
+  if (!dunkel) return true;
+  const rot = Math.max(0, R.r[k] - dunkel.r), nir = Math.max(0, R.nir[k] - dunkel.nir);
+  const summe = rot + nir;
+  // (Genau am Dunkelwert ist das Verhältnis 0 – dann entscheidet signalMin.)
+  return summe >= E.rasenInfrarot.signalMin && (summe > 0 ? (nir - rot) / summe : 0) >= E.rasenInfrarot.abzugMin;
 }
 
 // klassen(R, schwelleBei, E, kaumBei) → { klasse, farbe, saum }
@@ -616,10 +732,11 @@ function klassen(R, schwelleBei, E, kaumBei) {
   const saum2 = saumBp * saumBp;
   const groesste = maxImUmkreis(R.ueberBoden, W, H, Math.round(E.rampeM / R.bildpunkt));
   const exgGlatt = exgGemittelt(R);
+  const dunkel = dunkelFuer(R, E);
   const farbe = new Uint8Array(N), klasse = new Uint8Array(N), saum = new Uint8Array(N);
   for (let k = 0; k < N; k++) {
     if (!R.imGrund[k]) { farbe[k] = klasse[k] = AUSSEN; continue; }
-    const fk = farbKlasseVon(R, k, schwelleBei[k], E, exgGlatt, kaumBei[k] === 1);
+    const fk = farbKlasseVon(R, k, schwelleBei[k], E, exgGlatt, kaumBei[k] === 1, dunkel);
     farbe[k] = fk;
     const h = R.ueberBoden[k];
     let flach = false;
@@ -1267,8 +1384,12 @@ function sicherheitPool(fuellt, medGruen, mitIR) {
 //                Bildpunkt genau).
 // →
 //   { rasen: [Fund], befestigt: [Fund], pools: [Fund],
-//     schwelle: { wert, trennschaerfe, gruenAnteil, quelle, fest },
+//     schwelle: { wert, trennschaerfe, gruenAnteil, quelle, fest, otsu,
+//                 gruppen: { unten, oben, anteilOben } },
 //     hinweise: [...], zeitMs }
+//   (otsu: die Schwelle nach Otsu, auch wenn die feste gilt; gruppen: das
+//   Mittel der beiden Gruppen und der Anteil der oberen – siehe
+//   STANDARD.zweiGruppen.)
 //   Fund = { typ, ring (UTM, geschlossen, gegen den Uhrzeiger), flaeche (m²),
 //            innen: [ost, nord] (ein Punkt im Innern), sicherheit (0 … 1),
 //            merkmale: [...] }
@@ -1305,29 +1426,35 @@ export function erkenneFlaechen(raster, { jahreszeit = "unbekannt", flug = null,
     if (R.hell[k] < E.teich.hellMax && R.g[k] >= R.b[k] && (R.mitInfrarot ? R.gruen[k] <= E.teich.ndviMax : R.g[k] >= R.r[k] + E.teich.gruenUeberRot && R.gruen[k] < SW.min)) continue; // Teich-artig
     probe[k] = 1 + zone[k];
   }
+  const dunkel = dunkelFuer(R, E);
   const jeZone = zonen.map((z, nr) => {
     const sommer = z.jahreszeit === "sommer";
     const otsu = schwelleNachOtsu(R.gruen, zonen.length > 1 ? probe.map((v) => (v === nr + 1 ? 1 : 0)) : probe);
-    let T = Number.isFinite(otsu.schwelle) ? begrenze(otsu.schwelle, SW.min, SW.max) : sommer ? SW.fest : SW.festWinter;
-    let fest = !Number.isFinite(otsu.schwelle);
-    if (otsu.trennschaerfe < E.trennschaerfeMin) {
-      // Keine zwei klaren Gruppen: die feste Schwelle (Bauplan: im Winter
-      // gleich „kaum Grün“ – aber auch ein Wintergarten ganz aus Rasen hat
-      // nur eine Gruppe; ob es kaum Grün gibt, sagt der Grün-Anteil).
-      T = sommer ? SW.fest : SW.festWinter;
-      fest = true;
-    }
+    // Zwei Gruppen: klar getrennt (Trennschärfe) – oder darunter, aber wie
+    // „grün und nicht grün“ (siehe STANDARD.zweiGruppen). Sonst die feste
+    // Schwelle (Bauplan: im Winter gleich „kaum Grün“ – aber auch ein
+    // Wintergarten ganz aus Rasen hat nur eine Gruppe; ob es kaum Grün gibt,
+    // sagt der Grün-Anteil). Im April und Oktober die des Sommers (siehe
+    // STANDARD.schwelle).
+    const zwei = Number.isFinite(otsu.schwelle) && (otsu.trennschaerfe >= E.trennschaerfeMin || wieGruenUndNichtGruen(otsu, SW, E));
+    const uebergang = [4, 10].includes(monatVon(z.datum));
+    const fest = !zwei;
+    const T = zwei ? begrenze(otsu.schwelle, SW.min, SW.max) : sommer || uebergang ? SW.fest : SW.festWinter;
     let gruenZahl = 0, n = 0, imGrund = 0;
     const gruenAb = Math.max(T, SW.gruenMin);
     for (let k = 0; k < N; k++) {
       if (zone[k] === nr && R.imGrund[k]) imGrund++;
       if (probe[k] !== nr + 1) continue;
       n++;
-      if (R.gruen[k] >= gruenAb) gruenZahl++;
+      // Grün zählt nur, wenn es nach Abzug des Dunkelwerts bleibt
+      // (STANDARD.rasenInfrarot): Sonst machten dunstige Schatten, die
+      // heller als die Schatten-Grenze sind, aus einem Winterbild ohne Rasen
+      // eines „mit Grün“.
+      if (R.gruen[k] >= gruenAb && gruenNachAbzug(R, k, dunkel, E)) gruenZahl++;
     }
     const gruenAnteil = n ? gruenZahl / n : 0;
     const kaumGruen = !sommer && gruenAnteil < E.gruenAnteilMin;
-    return { kachel: z.kachel, jahreszeit: z.jahreszeit, wert: T, trennschaerfe: otsu.trennschaerfe, gruenAnteil, fest, kaumGruen, imGrund };
+    return { kachel: z.kachel, jahreszeit: z.jahreszeit, wert: T, trennschaerfe: otsu.trennschaerfe, gruenAnteil, fest, kaumGruen, imGrund, otsu: otsu.schwelle, gruppen: otsu.gruppen };
   });
   // Die Zone unter der Mitte des Grundstücks ist „die“ Schwelle (wie das
   // Flugdatum der Luftbild-Zeile).
@@ -1341,8 +1468,8 @@ export function erkenneFlaechen(raster, { jahreszeit = "unbekannt", flug = null,
   const imGrundstueck = jeZone.filter((z) => z.imGrund > 0);
   if (imGrundstueck.some((z) => z.fest)) hinweise.push("schwelle-fest");
   if (imGrundstueck.some((z) => z.kaumGruen)) hinweise.push("kaum-gruen");
-  const schwelle = { wert: haupt.wert, trennschaerfe: haupt.trennschaerfe, gruenAnteil: haupt.gruenAnteil, quelle, fest: haupt.fest };
-  if (jeZone.length > 1) schwelle.zonen = jeZone.map(({ kachel, jahreszeit: jz, wert, trennschaerfe, gruenAnteil, fest, kaumGruen: kaum, imGrund }) => ({ kachel, jahreszeit: jz, wert, trennschaerfe, gruenAnteil, fest, kaumGruen: kaum, imGrundstueck: imGrund > 0 }));
+  const schwelle = { wert: haupt.wert, trennschaerfe: haupt.trennschaerfe, gruenAnteil: haupt.gruenAnteil, quelle, fest: haupt.fest, otsu: haupt.otsu, gruppen: haupt.gruppen };
+  if (jeZone.length > 1) schwelle.zonen = jeZone.map(({ kachel, jahreszeit: jz, wert, trennschaerfe, gruenAnteil, fest, kaumGruen: kaum, imGrund, otsu, gruppen }) => ({ kachel, jahreszeit: jz, wert, trennschaerfe, gruenAnteil, fest, kaumGruen: kaum, imGrundstueck: imGrund > 0, otsu, gruppen }));
 
   // Ab hier nur noch im Grundstück und RAND_AUSSCHNITT_M darum (genug für
   // den Saum und die Rampe des Höhenmodells).

@@ -647,5 +647,26 @@ const TGR = rasterVon(TG);
   pruefe("Ablage Höhen mit dem ladeHoehen aus Schritt 2: es bekommt das Abbruch-Signal (Option „signal“); der Abbruch kommt als HoehenFehler „abgebrochen“ an", !!optionen && optionen.signal instanceof AbortSignal && optionen.signal.aborted && e instanceof H.HoehenFehler && e.grund === "abgebrochen" && anfragen === 1, e ? `${e.name} ${e.grund}` : "kein Fehler");
 }
 
+// -------------------------------------------------------------------------
+// Der Dunkelwert (C11, nach der Prüfung)
+// -------------------------------------------------------------------------
+{
+  // 1.000 Bildpunkte: 6 sehr dunkle (Rot 3, Infrarot 9), sonst Rot 100,
+  // Infrarot 150 – dazu 50 nicht deckende Bildpunkte mit Rot 0 (sie zählen
+  // nicht). Das 0,5-%-Quantil ist das Dunkelste, das mehr als 0,5 % der
+  // deckenden Bildpunkte erreichen: hier die 6 dunklen.
+  const n = 1050, r = new Uint8Array(n).fill(100), g = new Uint8Array(n).fill(90), b = new Uint8Array(n).fill(80), nir = new Uint8Array(n).fill(150), gueltig = new Uint8Array(n).fill(1);
+  for (let k = 0; k < 6; k++) { r[k] = 3; g[k] = 5; b[k] = 7; nir[k] = 9; }
+  for (let k = 1000; k < n; k++) { r[k] = 0; nir[k] = 0; gueltig[k] = 0; }
+  const d = A.dunkelwerte(r, g, b, nir, gueltig);
+  const fuenf = A.dunkelwerte(r.map((v, k) => (k === 5 ? 100 : v)), g, b, nir.map((v, k) => (k === 5 ? 150 : v)), gueltig);
+  pruefe("dunkelwerte: das 0,5-%-Quantil je Kanal der deckenden Bildpunkte (6 von 1.000 dunkel: Rot 3, Infrarot 9; mit nur 5 – genau 0,5 % – die übrigen: Rot 100); nicht deckende zählen nicht; ohne Infrarot null", d.r === 3 && d.g === 5 && d.b === 7 && d.nir === 9 && d.zahl === 1000 && fuenf.r === 100 && fuenf.nir === 150 && A.dunkelwerte(r, g, b, null, gueltig).nir === null && A.dunkelwerte(r, g, b, nir, new Uint8Array(n)).r === null, JSON.stringify(d));
+  // Im Raster (für den ganzen Rahmen) – und im Fenster dieselben Werte
+  const e = L.eingabe("testgarten");
+  const rr = A.analyseRaster(e.bild, { gitter: e.gitter, grundstueck: e.grundstueck, gebaeude: e.gebaeude });
+  const f = A.fenster(rr, e.szene.zuUtm([20, 15]), 20);
+  pruefe("analyseRaster: das Raster trägt die Dunkelwerte des ganzen Rahmens (dunkel), ein Fenster dieselben", rr.dunkel && Number.isFinite(rr.dunkel.r) && Number.isFinite(rr.dunkel.nir) && rr.dunkel.zahl === rr.breite * rr.hoehe && f.dunkel === rr.dunkel, JSON.stringify(rr.dunkel));
+}
+
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);
 process.exit(bad ? 1 : 0);

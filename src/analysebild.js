@@ -104,9 +104,59 @@ export const WARTEZEIT_INFO_MS = 15000;
 export const DECKEN = Object.freeze({ toleranz: 2, anteilMin: 0.98, suche: 2 });
 
 // Ein Bildpunkt, dessen Mittel aus Rot, Grün und Blau darunter liegt, gilt
-// als Schatten (Annahme; an echten Bildern nachstellen). Beschattetes
-// Pflaster (Mittel um 60) liegt darüber, beschattete Erde (um 35) darunter.
+// als Schatten. Beschattetes Pflaster (Mittel um 60) liegt darüber,
+// beschattete Erde (um 35) darunter (Annahme aus den künstlichen Bildern).
+// C11 an echten Bildern gemessen (Helligkeit der Punkte der Wahrheit,
+// Median und 10–90 %): Coesfeld (April) Pflaster im Schatten 62 (50–73),
+// Rasen im Schatten 54 (42–84) – über 45, wie angenommen; Roxel (Februar,
+// tiefer Winterschatten) Pflaster im Schatten 39 (27–60) – darunter, nicht
+// „um 60“. Die Grenze bleibt fest: Eine Grenze relativ zum Dunkelwert des
+// Bilds (Coesfeld 40, Roxel 25) machte das beschattete Pflaster in Coesfeld
+// zu „Schatten“ – und Schatten wird nie befestigt. Dass ein beschatteter
+// oder dunstiger Bildpunkt nicht als Rasen durchgeht, regelt stattdessen
+// das Infrarot über dem Dunkelwert (siehe dunkelwerte und STANDARD
+// .rasenInfrarot in flaechen.js).
 export const HELL_SCHATTEN = 45;
+
+// Der Dunkelwert eines Bilds je Kanal: das Quantil DUNKEL_QUANTIL (0,5 %)
+// aller deckenden Bildpunkte – so dunkel ist das Dunkelste im Bild (tiefer
+// Schatten). Er ist nicht 0: Streulicht der Luft (Dunst) und die
+// Bearbeitung beim Land heben jeden Kanal etwas an, und zwar nicht in jedem
+// Kanal gleich. Gemessen (C11): Coesfeld (April) Rot 42, Grün 38, Blau 27,
+// Infrarot 54; Roxel (Februar) Rot 10, Grün 24, Blau 39, Infrarot 21. Wo ein
+// Bildpunkt kaum heller ist als der Dunkelwert, sagt das Verhältnis der
+// Kanäle (der NDVI) nichts mehr – in Roxel hat ein Bildpunkt am Dunkelwert
+// einen NDVI von (21 − 10) / (21 + 10) = 0,35, „grüner“ als Rasen.
+export const DUNKEL_QUANTIL = 0.005;
+
+// dunkelwerte(r, g, b, nir, gueltig) → { r, g, b, nir, zahl }
+// Die Dunkelwerte (siehe DUNKEL_QUANTIL) der deckenden Bildpunkte; nir null
+// ohne Infrarot, alle null ohne einen deckenden Bildpunkt. Über ein
+// Histogramm je Kanal (256 Fächer) – schnell, ohne Sortieren.
+export function dunkelwerte(r, g, b, nir, gueltig, quantil = DUNKEL_QUANTIL) {
+  const hR = new Uint32Array(256), hG = new Uint32Array(256), hB = new Uint32Array(256), hN = nir ? new Uint32Array(256) : null;
+  let zahl = 0;
+  // (Je Kanal ein eigenes Histogramm, ohne Schleife über die Kanäle – so
+  // kostet es auch beim größten Rahmen nur wenige Millisekunden.)
+  for (let k = 0; k < r.length; k++) {
+    if (!gueltig[k]) continue;
+    zahl++;
+    hR[r[k]]++; hG[g[k]]++; hB[b[k]]++;
+  }
+  if (hN) for (let k = 0; k < nir.length; k++) if (gueltig[k]) hN[nir[k]]++;
+  const hist = [hR, hG, hB, hN];
+  const quantilVon = (h) => {
+    if (!h || !zahl) return null;
+    const ziel = quantil * zahl;
+    let summe = 0;
+    for (let v = 0; v < 256; v++) {
+      summe += h[v];
+      if (summe > ziel) return v;
+    }
+    return 255;
+  };
+  return { r: quantilVon(hist[0]), g: quantilVon(hist[1]), b: quantilVon(hist[2]), nir: quantilVon(hist[3]), zahl };
+}
 
 // -------------------------------------------------------------------------
 // 2. Fehler
@@ -576,6 +626,9 @@ export async function ladeAnalysebild(parcels, { dienst, holen, signal, wartezei
 //   gueltig          Uint8Array: 1, wo das Bild deckend ist (mit Infrarot:
 //                    beide Bilder)
 //   mitInfrarot, mitHoehen   ob nir bzw. ueberBoden Werte haben
+//   dunkel           die Dunkelwerte des ganzen Bilds { r, g, b, nir, zahl }
+//                    (siehe dunkelwerte; nir null ohne Infrarot) – auch in
+//                    jedem Fenster und Ausschnitt die des ganzen Bilds
 //   zuUtm([x, y]) → [ost, nord]    Rasterkoordinaten → UTM
 //   zuPixel([ost, nord]) → [x, y]  UTM → Rasterkoordinaten (nicht gerundet)
 // Rasterkoordinaten wie in umriss.js: Bildpunkt (i, j) ist das Quadrat
@@ -644,6 +697,7 @@ export function analyseRaster(bild, { gitter = null, grundstueck = [], gebaeude 
     breite, hoehe, bildpunkt: bp, west, nord,
     r, g, b, nir, gruen, gruenQuelle: mitInfrarot ? "ndvi" : "exg", hell, schatten, ueberBoden,
     imGrund, gebaeude: gebMaske, gueltig, mitInfrarot, mitHoehen, zuUtm, zuPixel,
+    dunkel: dunkelwerte(r, g, b, nir, gueltig),
   };
 }
 
@@ -719,7 +773,7 @@ export function fenster(raster, mitte, seiteM = 60) {
     r: kopie(raster.r), g: kopie(raster.g), b: kopie(raster.b), nir: kopie(raster.nir),
     gruen: kopie(raster.gruen), gruenQuelle: raster.gruenQuelle, hell: kopie(raster.hell), schatten: kopie(raster.schatten),
     ueberBoden: kopie(raster.ueberBoden), imGrund: kopie(raster.imGrund), gebaeude: kopie(raster.gebaeude), gueltig: kopie(raster.gueltig),
-    mitInfrarot: raster.mitInfrarot, mitHoehen: raster.mitHoehen,
+    mitInfrarot: raster.mitInfrarot, mitHoehen: raster.mitHoehen, dunkel: raster.dunkel,
     zuUtm: ([x, y]) => [west + x * bp, nord - y * bp],
     zuPixel: ([o, n]) => [(o - west) / bp, (nord - n) / bp],
     versatz: [x0, y0],

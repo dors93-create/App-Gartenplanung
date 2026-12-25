@@ -431,7 +431,10 @@ await teil("Teil 8c (ohne Flugdatum)", async () => {
   const titel = (l) => l.map((v) => FV.titel(v)).sort();
   pruefe("ohne-datum: flug.datum null in beiden Kacheln – dieselben Flächen wie im Sommer (dasselbe Bild), keine mit Stand (nie das Datum der Höhen, Juni 2024)", k.bild.flug.datum === null && k.bild.flug.kacheln.every((x) => x.datum === null) && gleich(titel(k.offen), titel(sommer)) && k.offen.every((v) => gleich(v.objekt.herkunft, { quelle: "luftbild" }) && FV.standAngabe(v) === ""));
   const rasen = k.offen.filter((v) => v.objekt.typ === "rasen");
-  pruefe("… jeder Rasen einzeln (wie im Winterbild: „winterbild“, höchstens 0,55, Runde 2) mit der ehrlichen Begründung „Grün und flach – das Flugdatum ist unbekannt, …“", rasen.length === 7 && rasen.every((v) => v.merkmale.includes("winterbild") && v.sicherheit <= 0.55 && FV.runde(v) === 2 && FV.begruendung(v) === "Grün und flach – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen.") && FV.ladung(k.offen).runde === 2);
+  // (Seit der Prüfung von C11 sagt ein geteiltes Teil es mit: „Teil einer
+  // größeren Rasenfläche – das Flugdatum ist unbekannt, …“.)
+  const unbekannt = (v) => (v.merkmale.includes("geteilt") ? "Teil einer größeren Rasenfläche – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen." : "Grün und flach – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen.");
+  pruefe("… jeder Rasen einzeln (wie im Winterbild: „winterbild“, höchstens 0,55, Runde 2) mit der ehrlichen Begründung „Grün und flach – das Flugdatum ist unbekannt, …“ (ein Teil: „Teil einer größeren Rasenfläche – das Flugdatum ist unbekannt, …“)", rasen.length === 7 && rasen.every((v) => v.merkmale.includes("winterbild") && v.sicherheit <= 0.55 && FV.runde(v) === 2 && FV.begruendung(v) === unbekannt(v)) && FV.ladung(k.offen).runde === 2);
   let z = { ...FV.neuerZustand(k.bild.flug.datum), offen: k.offen };
   for (const v of k.offen) z = FV.erledige(z, v.id, "stimmt");
   pruefe("… ein neuer Zustand ohne Stand; jede Antwort ohne Stand im Eintrag", !("stand" in z) && z.erledigt.length === 12 && z.erledigt.every((e) => !("stand" in e)));

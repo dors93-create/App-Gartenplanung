@@ -161,6 +161,35 @@ unbequem ist. Hält jemand einen Punkt für falsch beschriftet, gehört das in
 den Bericht der Abstimmung (Bauplan, Abschnitt „C11 – Ergebnis“), nicht in
 die Datei.
 
+### Bekannte Abweichungen (Prüfung vom 25.12.2026)
+
+Zwei Prüfungen haben die Wahrheit gegengelesen – eine davon blind (je Ort
+40 Punkte neu beschriftet, ohne die Klassen vorher anzusehen):
+Übereinstimmung in der Gruppe (Rasen, befestigt, sonst) Coesfeld 29 von
+40, Roxel 32 von 40; auf den sicheren Punkten 15 von 16 und 18 von 19.
+Flächen F03, F04, F06 und der Parkhof stimmen auf 1 bis 2 Bildpunkte, die
+nachgemessenen Wegbreiten auf 0,03 bis 0,1 m. Wo es um Rasen geht, neigt
+die Wahrheit bei tiefem Schatten und an Kanten zu „Rasen“ – jedes Mal bei
+einem unsicheren Punkt. Fraglich (die Datei bleibt, wie sie ist):
+
+| Punkt | Klasse laut Wahrheit | Werte im Bild | eher |
+|---|---|---|---|
+| Coesfeld 6 | Rasen, sicher („Rasenrand unter der Steinkante“) | R 155, G 158, B 140, NIR 212, NDVI 0,16, hell 151 | ein Mischbildpunkt an der Steinkante |
+| Coesfeld 184 | Rasen, unsicher | NDVI 0,10, hell 185 | Kies |
+| Coesfeld 56 | Rasen im Schatten, unsicher | NIR 69, NDVI 0,16 | Pflaster im Schatten (dort NIR um 63, NDVI bis 0,14; Rasen im Schatten NIR 146, NDVI 0,43) |
+| Coesfeld 58 | Rasen im Schatten, unsicher | NIR 67, NDVI 0,14 | ebenso |
+| Coesfeld 149 | Rasen im Schatten, unsicher | Höhenmodell 1,85 m | ein Strauch |
+| Roxel 87, 88, 92, 94 | Rasen im Schatten, unsicher | R 11 bis 20, G 31 bis 34, NIR 26 bis 31 | nicht von Pflaster im Schatten zu unterscheiden |
+| Coesfeld F07 („Beet“) | Fläche, nicht vorschlagen | NDVI 0,19, Höhenmodell 3 bis 5 m | ebenso gut kahle Sträucher |
+
+So berücksichtigen die Prüfungen das (`tests/luftbild-echt.test.mjs`): Die
+Grenzen liegen mit Abstand unter dem Erreichten. Die Punkte 56 und 58
+liegen in befestigten Vorschlägen und drücken dort die Präzision im Garten
+(9 von 13; ohne sie 9 von 11) – die Grenze ist 60 %. Roxel 87 bis 94
+liegen in keinem Vorschlag. Dazu nennt der Test die Zahlen auch nur auf
+den sicheren Punkten und nach der Fläche gewichtet (die Stichprobe ist im
+Garten fünfmal so dicht wie sonst im Block).
+
 ## Prüfsummen der Bildpunkte
 
 Prüfsummen der Bildpunkte (RGBA, Zeile für Zeile von Nordwest), wie das

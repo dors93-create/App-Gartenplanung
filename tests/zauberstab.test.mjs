@@ -534,6 +534,49 @@ const iouForm = (sz, form, wahr) => L.iouMasken(L.maskeAusRingen(sz.r, form.ring
   }
   hinweisOffen(`härteste Kombination ${JSON.stringify(HAERTESTE)}: ${daneben.length ? daneben.join("; ") : "alle Tipps im Sollwert"} (an echten Bildern prüfen, Schritt C11)`);
 }
+// -------------------------------------------------------------------------
+// Der Boden unter einer Krone (C11, nach der Prüfung mit eigener Prüfung)
+// -------------------------------------------------------------------------
+// Ein kleines Raster von Hand: 80 × 80 Bildpunkte (12 m), überall Boden
+// (0 m), im Kreis von 2 m um die Mitte eine Krone von 6 m (nur im
+// Höhenmodell – wie ein kahler Baum im Frühjahrsbild), im Nordosten ein
+// Gebäude von 8 m, ganz im Osten ein Streifen außerhalb des Grundstücks.
+{
+  const W = 80, H = 80, bp = A.BILDPUNKT_M, N = W * H;
+  const mitte = 40;
+  const ueberBoden = new Float32Array(N), imGrund = new Uint8Array(N).fill(1), gebaeude = new Uint8Array(N), gueltig = new Uint8Array(N).fill(1);
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const k = j * W + i, r = Math.hypot(i + 0.5 - mitte, j + 0.5 - mitte) * bp;
+      if (r <= 2) ueberBoden[k] = 6;
+      if (i >= 55 && j < 25) { gebaeude[k] = 1; ueberBoden[k] = 8; }
+      if (i >= 75) imGrund[k] = 0;
+    }
+  }
+  const west = 400000, nord = 5750000;
+  const R = { breite: W, hoehe: H, bildpunkt: bp, west, nord, mitHoehen: true, ueberBoden, imGrund, gebaeude, gueltig,
+    zuUtm: ([x, y]) => [west + x * bp, nord - y * bp], zuPixel: ([o, n]) => [(o - west) / bp, (nord - n) / bp] };
+  const tipp = R.zuUtm([mitte + 0.5, mitte + 0.5]);
+  // hoeheQuantil: das Quantil der Höhen im Kreis – ohne Gebäude und ohne
+  // Bildpunkte außerhalb des Grundstücks, NaN ohne Höhen
+  const q10 = Z.hoeheQuantil(R, mitte, mitte, 4, 0.1), q90 = Z.hoeheQuantil(R, mitte, mitte, 4, 0.9);
+  const amGebaeude = Z.hoeheQuantil(R, 62, 10, 3, 0.9); // dort liegt fast nur das Gebäude
+  const ohneHoehen = Z.hoeheQuantil({ ...R, mitHoehen: false }, mitte, mitte, 4, 0.1);
+  const leer = Z.hoeheQuantil({ ...R, imGrund: new Uint8Array(N) }, mitte, mitte, 4, 0.1);
+  pruefe("hoeheQuantil: 10 % der Höhen in 4 m um die Krone sind Boden (0 m), 90 % die Krone (6 m); Gebäude zählen nicht (am Gebäude 0 statt 8 m); NaN ohne Höhen und ohne Bildpunkt im Grundstück", q10 === 0 && q90 === 6 && amGebaeude === 0 && Number.isNaN(ohneHoehen) && Number.isNaN(leer), `q10 ${q10}, q90 ${q90}, am Gebäude ${amGebaeude}, ohne Höhen ${ohneHoehen}, ohne Grundstück ${leer}`);
+  // pruefeTipp: Unter der Krone gilt für Rasen und Beet das niedrige
+  // Quantil als Boden (die Höhenkante misst von dort), für alle anderen
+  // Typen der Median am Tipp – und der Hinweis „hoch“ bleibt (die Höhe AM
+  // Tipp ist die Krone).
+  const rasen = Z.pruefeTipp(R, tipp, "rasen"), beet = Z.pruefeTipp(R, tipp, "beet"), terrasse = Z.pruefeTipp(R, tipp, "terrasse"), stellplatz = Z.pruefeTipp(R, tipp, "stellplatz");
+  const ohneRegel = Z.pruefeTipp(R, tipp, "rasen", { einstellungen: { bodenWeitAb: Infinity } });
+  pruefe("pruefeTipp unter einer Krone (6 m, nur im Höhenmodell): Boden für Rasen und Beet 0 m (das 10-%-Quantil in 4 m), für Terrasse und Stellplatz 6 m (der Median – die Regel gilt nur für Rasen und Beet); Hinweis „hoch“ bei Rasen; ohne die Regel Boden 6 m", rasen.geht && rasen.boden === 0 && beet.boden === 0 && terrasse.boden === 6 && stellplatz.boden === 6 && rasen.hinweis === "hoch" && rasen.hoehe === 6 && ohneRegel.boden === 6, `Rasen ${rasen.boden}, Beet ${beet.boden}, Terrasse ${terrasse.boden}, Stellplatz ${stellplatz.boden}, ohne Regel ${ohneRegel.boden}; Hinweis ${rasen.hinweis}`);
+  // Unter 2 m (ein Auto, ein Zelt) bleibt es beim Median.
+  const auto = { ...R, ueberBoden: ueberBoden.map((h) => (h === 6 ? 1.5 : h)) };
+  const amAuto = Z.pruefeTipp(auto, tipp, "rasen");
+  pruefe("… steht am Tipp nur etwas unter 2 m (ein Auto, 1,5 m), bleibt der Boden der Median (1,5 m)", amAuto.boden === 1.5, `Boden ${amAuto.boden}`);
+}
+
 // Gründlich: jede Abwandlung einzeln (die härteste Kombination steht oben
 // als HINWEIS – dort gibt es bekannte Grenzen).
 if (GRUENDLICH) {

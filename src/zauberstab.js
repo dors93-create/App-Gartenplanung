@@ -80,7 +80,10 @@ export const STANDARD = Object.freeze({
   // gegen 15 % dunkleren Weg: 46, gegen Rasen: 125). Sind das weniger als
   // bezugAnteilMin des Fensters, war der Tipp ein Ausreißer (ein Ball, eine
   // schmale Kante): Dann gilt der Stoff der Mehrheit im Fenster (siehe
-  // bezugeAm). Annahmen – an echten Bildern nachstellen (C11).
+  // bezugeAm). Annahmen; an echten Bildern (C11) nicht eigens nachgestellt:
+  // Die Flächen der Wahrheit trifft der Zauberstab damit von der Mitte aus
+  // (Pool 0,80, Parkhof 0,87) – wo er überläuft, liegt es am Schatten-
+  // Modell und an fehlenden Rändern (Bauplan 8.6), nicht am Bezug.
   bezugRadius: 20,
   bezugAnteilMin: 1 / 3,
   // Gewichte des Abstands (Bauplan: Farbe 1, Grün 1, Helligkeit 0,35).
@@ -95,8 +98,8 @@ export const STANDARD = Object.freeze({
   // Rauschen: Ein Unterschied zählt erst, soweit er größer ist als
   // rauschenFaktor-mal das Rauschen, das an diesem Bildpunkt zu erwarten ist
   // (siehe rauschenVon). rauschen: die Streuung eines Farbwerts (0–255) im
-  // Luftbild – Annahme, an echten Bildern messen (im künstlichen Bild: 5 vor
-  // der Unschärfe, gut 2 danach). Bei dunklen Bildpunkten (Schatten, Wasser)
+  // Luftbild – Annahme (im künstlichen Bild: 5 vor der Unschärfe, gut 2
+  // danach; an echten Bildern in C11 nicht eigens gemessen). Bei dunklen Bildpunkten (Schatten, Wasser)
   // ist das viel: Beim Pool im Schatten (Infrarot um 6, Rot um 25) schwankt
   // der NDVI um ± 0,13 – das Wasser war in sich so „uneinig“ wie zur
   // Terrasse hin. Ein echter Unterschied (beschattetes Pflaster gegen
@@ -105,7 +108,11 @@ export const STANDARD = Object.freeze({
   rauschenFaktor: 1.5,
   // Schatten (siehe abstandKarte): farbe – die Faktoren, mit denen Schatten
   // R, G, B und Infrarot dämpft (es bleibt das Himmelslicht: blau, wenig
-  // Infrarot; Annahme aus dem Bauplan 3.1, an echten Bildern nachstellen).
+  // Infrarot; Annahme aus dem Bauplan 3.1). C11 an echten Bildern gemessen:
+  // Rasen behält im Schatten gut 60 % seines Infrarots (über dem
+  // Dunkelwert), Pflaster etwa ein Drittel – das passt nicht zu 0,25.
+  // Gemessene Faktoren ließen aber Wege überlaufen (Bauplan 8.4); offen für
+  // C12 (Bauplan 8.6).
   // alphaMin: erst ab diesem Schattenanteil (aus der Helligkeit geschätzt;
   // 0,35 heißt gut 20 % dunkler) – eine gleichmäßig etwas dunklere Fläche
   // ohne Farbverschiebung ist von leichtem Schatten nicht zu unterscheiden,
@@ -126,7 +133,8 @@ export const STANDARD = Object.freeze({
   // misst die Höhenkante. (Was genau am Tipp steht, sperrt nie, siehe
   // zauberstab.)
   hoeheUmkreisM: 1,
-  // NEU (C11) – der Boden unter einer Krone: Liegt der Median am Tipp bei
+  // NEU (C11) – der Boden unter einer Krone (nur für die Typen in
+  // bodenWeitTypen, siehe unten): Liegt der Median am Tipp bei
   // bodenWeitAb (2 m) oder höher, steht dort eine Krone im Höhenmodell. Dann
   // gilt als Boden das Quantil bodenQuantil (10 %) der Höhen in bodenWeitM
   // (4 m) um den Tipp (ohne Gebäude, nur im Grundstück) – wenn es niedriger
@@ -141,9 +149,25 @@ export const STANDARD = Object.freeze({
   // Tipp wird freigegeben). Unter 2 m (Auto, Zelt, der weiche Rand einer
   // Hecke über einem schmalen Weg) bleibt es beim Median – sonst wurde der
   // Fußweg an der Hecke in Roxel schmaler als wahr.
+  // Nach der Prüfung an allen 19 Rasen-Punkten der Wahrheit unter Kronen
+  // im Garten (Höhe am Tipp ab 2 m) und den beiden Tipps oben nachgemessen
+  // (Typ Rasen, ohne → mit der Regel): Überdeckung mit dem wahren Rasen im
+  // Mittel 0,47 → 0,51, Anteil der Form im wahren Rasen 0,73 → 0,80, Fläche
+  // 400 → 361 m², Formen über 600 m² 7 → 3; 10 Tipps besser, 5 schlechter
+  // (um mehr als 0,02 – etwa Punkt 37: 386 m², 0,59 → 96 m², 0,24; ohne
+  // klaren Rand bleibt die Form dann zu klein).
   bodenWeitAb: 2,
   bodenWeitM: 4,
   bodenQuantil: 0.1,
+  // NACH DER PRÜFUNG: nur für diese Typen – Rasen und Beet, für die die
+  // Regel gemessen wurde (unter kahlen Kronen ist der Rasen zu sehen). Bei
+  // befestigten Flächen unter etwas Hohem gab der tiefe Boden den ganzen
+  // damit verbundenen hohen Bereich frei (verwachsene Kronen, Dächer ohne
+  // Eintrag im Kataster): An 9 befestigten Punkten der Wahrheit in Coesfeld
+  // mit Höhe ab 2 m am Tipp sank der Anteil richtiger Punkte in der Form von
+  // 35 auf 23 %, in Roxel (29 Punkte) von 73 auf 70 %; im Hof A (Roxel,
+  // Stellplatz, wahr 106 m²) wuchs die Form von 325 auf 520 m².
+  bodenWeitTypen: Object.freeze(["rasen", "beet"]),
   // Die Höhenkante sperrt nicht auf der weichen Rampe des Höhenmodells vor
   // einer Kante: Wo es niedriger ist als rampeAnteil · die größte Höhe im
   // Umkreis von rampeM, zählt nur die Farbe – wie in flaechen.js (dort ist es
@@ -186,13 +210,20 @@ export const STANDARD = Object.freeze({
   teilMin: 1,
   // Randzugabe (siehe formBei): ein Ring halb gemischter Bildpunkte kommt
   // dazu, wenn er näher an der Fläche liegt als am Nachbarn außen.
-  // C11 (Frage 2 im Bauplan, an Coesfeld/Roxel entschieden): MIT
-  // Randzugabe, für jede Breite. An den 7 sicheren Querlinien der Wahrheit
-  // (Wege 0,9 bis 1,25 m) war die Form mit ihr im Mittel 0,18 m daneben
-  // (im Schnitt 0,03 m zu schmal), ohne sie 0,21 m (0,19 m zu schmal); an den 5
-  // Querlinien ohne Randsteine 0,12 m gegen 0,14 m. Schmale Wege (unter
-  // 1 m) werden mit ihr gut 0,1 m zu breit, ohne sie knapp zu schmal – zu
-  // wenige (4), um eine Grenze nach der Breite zu begründen.
+  // C11 (Frage 2 im Bauplan): Mit diesen Daten NICHT zu entscheiden – der
+  // Unterschied ist kleiner als ein Bildpunkt (0,15 m); die Randzugabe
+  // bleibt vorerst (offen für den Probegarten, C12). Gemessen mit dem
+  // Zauberstab (Typ Weg, Tipp in der Mitte der Querlinie, Breite der ersten
+  // Form entlang der Linie; aneinanderstoßende Teile zählen zusammen) an den
+  // 11 auswertbaren Querlinien der Wahrheit ohne den Weg mit Randsteinen:
+  // mit Randzugabe im Mittel 0,16 m daneben (im Schnitt 0,09 m zu breit),
+  // ohne 0,13 m (0,03 m zu schmal); an den 5 sicheren davon (Plattenweg
+  // 0,91 bis 0,96 m, Fußweg an der Hecke 1,05 bis 1,15 m) mit 0,12 m, ohne
+  // 0,11 m. Unter 1 m (4 Linien) mit +0,16 m, ohne −0,01 m; ab 1 m (7) mit
+  // +0,06 m, ohne −0,04 m. Nur am Weg mit Randsteinen (dort fasst der
+  // Zauberstab das innere Pflaster) liegt „mit“ vorn – jede Verbreiterung
+  // wirkt dort näher. Im künstlichen 0,8-m-Weg: Überdeckung mit 0,84, ohne
+  // 0,94.
   randzugabe: true,
   // Löcher füllen: bis lochMax m² immer (Rauschen, Gully, Kübel); bis
   // hoehenLochMax m², wenn sie nur die Höhenkante gesperrt hat und die Farbe
@@ -224,7 +255,10 @@ const HINWEIS_TYPEN = Object.freeze(["rasen", "beet"]);
 // hoeheAmTipp(raster, i, j, E) → Median der Höhe über dem Boden in
 // hoeheUmkreisM um den Bildpunkt (i, j) – oder NaN, wenn dort keine Höhe
 // bekannt ist. Das ist der BODEN am Tipp: Von ihm aus misst die Höhenkante
-// (siehe zauberstab, „Sperren“). Ein kleiner Gegenstand genau am Tipp (ein
+// (siehe zauberstab, „Sperren“) – außer unter einer Krone bei Rasen und
+// Beet (Median ab bodenWeitAb): Dann gilt das niedrige Quantil der Höhen in
+// bodenWeitM (hoeheQuantil, siehe pruefeTipp und STANDARD.bodenWeitAb).
+// Ein kleiner Gegenstand genau am Tipp (ein
 // Gartentisch, ein Stuhl, ein kleiner Strauch – schmaler als etwa 1 m)
 // ändert den Median nicht; dass er trotzdem nie sperrt, regelt zauberstab
 // (der Gegenstand am Tipp wird freigegeben).
@@ -278,8 +312,9 @@ export function hoeheQuantil(R, i, j, radiusM, q) {
 // tipp: [ost, nord] (UTM). i, j: der Bildpunkt im Raster.
 //   boden  der Median der Höhe in hoeheUmkreisM um den Tipp (m, NaN =
 //          unbekannt) – davon aus misst die Höhenkante; steht am Tipp eine
-//          Krone (Median ab bodenWeitAb), das niedrigere Quantil der Höhen
-//          in bodenWeitM (C11, siehe STANDARD)
+//          Krone (Median ab bodenWeitAb) und ist der Typ Rasen oder Beet
+//          (bodenWeitTypen), das niedrigere Quantil der Höhen in
+//          bodenWeitM (C11, siehe STANDARD)
 //   hoehe  die Höhe AM Tipp: das Größere vom Median in hoeheUmkreisM und
 //          der Höhe des getippten Bildpunkts selbst (m, NaN = unbekannt) –
 //          unter einer Krone also die Krone, nicht der Boden. So zählt auch
@@ -306,7 +341,7 @@ export function pruefeTipp(R, tipp, typ, { einstellungen = {} } = {}) {
   // STANDARD.bodenWeitAb. (Die Höhe AM Tipp für den Hinweis „hoch“ bleibt
   // der Median: Dort steht ja die Krone.)
   let boden = amTipp;
-  if (Number.isFinite(amTipp) && amTipp >= E.bodenWeitAb && E.bodenWeitM > 0) {
+  if (Number.isFinite(amTipp) && amTipp >= E.bodenWeitAb && E.bodenWeitM > 0 && E.bodenWeitTypen.includes(typ)) {
     const weit = hoeheQuantil(R, i, j, E.bodenWeitM, E.bodenQuantil);
     if (Number.isFinite(weit) && weit < amTipp) boden = weit;
   }
@@ -758,9 +793,11 @@ export function zauberstab(raster, tipp, { typ = "rasen", gefuellt = null, einst
   const gebaeudeTyp = istGebaeudeTyp(typ);
 
   // --- Sperren ------------------------------------------------------------
-  // Die Höhenkante misst vom BODEN am Tipp (Median in 1 m Umkreis): Steht dort
-  // ein Auto im Höhenmodell (1,5 m), sperren nur Dinge, die noch 0,6 m höher
-  // sind – Bäume, Häuser.
+  // Die Höhenkante misst vom BODEN am Tipp (Median in 1 m Umkreis; unter
+  // einer Krone bei Rasen und Beet das 10-%-Quantil in 4 m – siehe
+  // pruefeTipp und STANDARD.bodenWeitAb): Steht dort ein Auto im
+  // Höhenmodell (1,5 m), sperren nur Dinge, die noch 0,6 m höher sind –
+  // Bäume, Häuser.
   const hoehenGrenze = Number.isFinite(vorab.boden) ? vorab.boden + E.hoeheSprung : Infinity;
   const ueber = F.ueberBoden, imGrund = F.imGrund, gueltig = F.gueltig, geb = F.gebaeude;
   let hoch = false;

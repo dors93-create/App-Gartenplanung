@@ -199,6 +199,10 @@ const istSommerDatum = (t) => istDatum(t) && istSommer(leseDatum(t));
 // nicht „Winterbild“ (NEU nach der Prüfung). Das Merkmal „winterbild“ (nicht
 // in Runde 1) bekommt ein Rasen trotzdem: Es heißt „kein Sommerbild“.
 const istWinterDatum = (t) => istDatum(t) && !istSommerDatum(t) && (leseDatum(t).monat >= 11 || leseDatum(t).monat <= 3);
+// Der schmalste Weg, den flaechen.js als Weg erkennt (m).
+const WEG_MIN_BREITE_M = FLAECHEN_STANDARD.wegMinBreite;
+// Der Monat eines Datums „JJJJ-MM-TT“ (1 … 12) – oder 0.
+const monatVon = (t) => (istDatum(t) ? leseDatum(t).monat : 0);
 // Runden auf einen Schritt (0,5 m, 0,1 m …) – ohne Rechenreste.
 const aufSchritt = (v, schritt) => Math.round(Math.round(v / schritt + 1e-9) * schritt * 1e6) / 1e6;
 // Nur die bekannten Wörter einer Liste – in der festen Reihenfolge der
@@ -845,8 +849,10 @@ const ganzeZahl = (v) => Math.round(v).toLocaleString("de-DE");
 const flaecheText = (m2) => (m2 >= 10 ? ganzeZahl(m2) : zahl(Math.max(0.5, aufSchritt(m2, 0.5)))) + " m²";
 // Längen ab 10 m auf ganze Meter, darunter auf 0,5 m.
 const laengeText = (m) => (m >= 10 ? ganzeZahl(m) : zahl(Math.max(0.5, aufSchritt(m, 0.5)))) + " m";
-// Breiten auf 0,5 m – nie „0 m“.
-const breiteText = (m) => zahl(Math.max(0.5, aufSchritt(m, 0.5))) + " m";
+// Breiten ab 1 m auf 0,5 m, darunter auf 0,1 m – und nie schmaler als der
+// schmalste Weg, den flaechen.js kennt (wegMinBreite, 0,6 m; vorher hieß
+// ein 0,6 m breiter Weg „rund 0,5 m breit“ – nach der Prüfung von C11).
+const breiteText = (m) => zahl(m >= 0.95 ? aufSchritt(m, 0.5) : Math.max(WEG_MIN_BREITE_M, aufSchritt(m, 0.1))) + " m";
 
 // Breite und Länge eines Wegs (in Metern): das Rechteck mit derselben
 // Fläche und demselben Umfang (umriss.streifenMasse), gemessen in UTM.
@@ -930,9 +936,14 @@ export function begruendung(v) {
   switch (o.typ) {
     case "rasen":
       switch (erstes) {
+        // „geteilt“ steht bei diesen drei mit im Satz („Teil einer größeren
+        // Rasenfläche, …“ – nach der Prüfung von C11: Im April trug jeder
+        // Rasen „winterbild“, und dass er nur ein Teil war, ging unter).
         case "ohne-infrarot":
-          return "Grün im Farbbild und flach – ohne Infrarot, bitte genau prüfen.";
-        case "winterbild":
+          return geteilt
+            ? "Teil einer größeren Rasenfläche, grün im Farbbild – ohne Infrarot, bitte genau prüfen."
+            : "Grün im Farbbild und flach – ohne Infrarot, bitte genau prüfen.";
+        case "winterbild": {
           // Kein Sommerbild – oder das Flugdatum ist unbekannt (dann fehlt der
           // Stand, und „Winterbild“ wäre nicht ehrlich). Im April und Oktober
           // ist es auch kein Winterbild (siehe istWinterDatum).
@@ -940,13 +951,33 @@ export function begruendung(v) {
           // „schwächer grün“ (NDVI um 0,31 wie im Sommer), aber die Bäume
           // sind kahl, und das Höhenmodell ist vom Sommer: Unter den Kronen
           // fehlt der Rasen oft (im Garten 18 von 43 Punkten der Wahrheit,
-          // die Rasen in der Sonne sind). Das sagt die Begründung jetzt.
-          if (!(o.herkunft && istDatum(o.herkunft.stand))) return "Grün und flach – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen.";
-          return istWinterDatum(o.herkunft.stand)
-            ? "Im Winterbild schwächer grün – Rand und Fläche bitte prüfen."
-            : "Nicht aus dem Sommer – unter Bäumen kann Rasen fehlen, Rand bitte prüfen.";
+          // die Rasen in der Sonne sind). Das sagt die Begründung im April.
+          // Für den Oktober gibt es keine Messung (dort tragen die Bäume noch
+          // Laub): Er behält den Satz von vorher.
+          const stand = o.herkunft && o.herkunft.stand;
+          if (!istDatum(stand)) {
+            return geteilt
+              ? "Teil einer größeren Rasenfläche – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen."
+              : "Grün und flach – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen.";
+          }
+          if (istWinterDatum(stand)) {
+            return geteilt
+              ? "Teil einer größeren Rasenfläche, im Winterbild schwächer grün – Rand und Fläche bitte prüfen."
+              : "Im Winterbild schwächer grün – Rand und Fläche bitte prüfen.";
+          }
+          if (monatVon(stand) === 4) {
+            return geteilt
+              ? "Teil einer größeren Rasenfläche, nicht aus dem Sommer – unter Bäumen kann Rasen fehlen, bitte prüfen."
+              : "Nicht aus dem Sommer – unter Bäumen kann Rasen fehlen, Rand und Fläche bitte prüfen.";
+          }
+          return geteilt
+            ? "Teil einer größeren Rasenfläche, nicht aus dem Sommer – Rand und Fläche bitte prüfen."
+            : "Nicht aus dem Sommer – schwächer grün, Rand und Fläche bitte prüfen.";
+        }
         case "gemischt":
-          return "Das Luftbild stammt hier aus zwei Flügen – bitte genau prüfen.";
+          return geteilt
+            ? "Teil einer größeren Rasenfläche – das Luftbild stammt hier aus zwei Flügen, bitte genau prüfen."
+            : "Das Luftbild stammt hier aus zwei Flügen – bitte genau prüfen.";
         // „schatten“ und „unter-baum“ bestimmt flaechen.js für die ganze
         // Rasenfläche, bevor sie geteilt wird – jedes Teil erbt sie. Bei
         // einem Teil spricht der Satz darum von der größeren Fläche (ein
@@ -1077,9 +1108,13 @@ export const LEISTE = Object.freeze({
   // Vorschlag – dann sagt der Hinweis, was zu tun ist, statt „Rasen nur
   // einzeln“ (in Roxel, Winterbild vom Februar ohne Rasen, kommt seit der
   // Abstimmung kein Vorschlag mehr; „Rasen nur einzeln“ hieße dort nichts).
+  // NACH DER PRÜFUNG: keine heißt „kein Rasen-Vorschlag“ (vorher: gar kein
+  // Vorschlag – kam nur ein Pool, sagte die Leiste „Rasen nur einzeln“),
+  // und der Satz nennt den Zauberstab: Der geht auch im Winterbild (Roxel:
+  // der Parkhof im tiefen Schatten mit einer Überdeckung von 0,87).
   kaumGruen: (winter, keine = false) => {
     const vorne = winter ? "Im Winterbild ist kaum Grün zu sehen" : "Im Luftbild ist kaum Grün zu sehen";
-    return keine ? `${vorne} – Rasen und Wege bitte selbst einzeichnen.` : `${vorne} – darum keine Wege und Plätze, Rasen nur einzeln.`;
+    return keine ? `${vorne} – Rasen und Wege bitte mit dem Zauberstab oder selbst einzeichnen.` : `${vorne} – darum keine Wege und Plätze, Rasen nur einzeln.`;
   },
   // Ohne Infrarot gerechnet. fehlt: Das Infrarotbild kam gar nicht (sonst
   // lag es nicht genau über dem Farbbild). ABWEICHUNG: Im Bauplan ein fester
@@ -1179,19 +1214,23 @@ export const tippText = (grund) => (hatEigenes(TIPP_TEXTE, grund) ? TIPP_TEXTE[g
 //             „kaum-gruen“, „ohne-infrarot“ …)
 //   flug      wie ladeAnalysebild ihn liefert (für „Winterbild“ oder nicht)
 //   zahl      so viele neue Vorschläge hat ordne gebracht
+//   rasen     davon Rasen (NEU nach der Prüfung von C11; fehlt die Angabe,
+//             zählt zahl) – bei „kaum Grün“ sagt die Leiste ohne Rasen-
+//             Vorschlag, was zu tun ist
 //   decken    das Ergebnis von deckenSich (grund „kein-infrarot“: das
 //             Infrarotbild fehlte)
 // Rückgabe: ein Text aus LEISTE – oder null, wenn die Statuszeile der
 // Prüf-Karte genügt. Folge: zu groß, ohne Höhen, kaum Grün (erklärt, warum
 // keine Wege kommen – auch wenn gar nichts kam), nichts gefunden, ohne
 // Infrarot.
-export function hinweisNachSuche({ hinweise = [], flug = null, zahl: anzahl = 0, decken = null } = {}) {
+export function hinweisNachSuche({ hinweise = [], flug = null, zahl: anzahl = 0, rasen = undefined, decken = null } = {}) {
   const h = liste(hinweise);
   if (h.includes("zu-gross")) return LEISTE.zuGross;
   if (h.includes("keine-hoehen")) return LEISTE.ohneHoehen;
   if (h.includes("kaum-gruen")) {
     const daten = [flug && flug.datum, ...liste(flug && flug.kacheln).map((k) => k && k.datum)].filter(istDatum);
-    return LEISTE.kaumGruen(daten.some(istWinterDatum), !(anzahl > 0));
+    const rasenZahl = Number.isFinite(rasen) ? rasen : anzahl;
+    return LEISTE.kaumGruen(daten.some(istWinterDatum), !(rasenZahl > 0));
   }
   if (!(anzahl > 0)) return LEISTE.nichtsNeuesImLuftbild;
   if (h.includes("ohne-infrarot")) return LEISTE.ohneInfrarot(!!decken && decken.grund === "kein-infrarot");
@@ -1277,12 +1316,16 @@ function baueLaengsteTexte() {
     // geteilter Rasen im Schatten oder unter Bäumen
     if (typ === "terrasse") merkmalListen.push(["am-haus", "kies"]);
     if (typ === "stellplatz") merkmalListen.push(["an-grenze", "kies"]);
-    if (typ === "rasen") merkmalListen.push(["schatten", "geteilt"], ["unter-baum", "geteilt"]);
+    if (typ === "rasen") merkmalListen.push(["schatten", "geteilt"], ["unter-baum", "geteilt"], ["ohne-infrarot", "geteilt"], ["winterbild", "geteilt"], ["gemischt", "geteilt"]);
     for (const m of merkmalListen) begruendungen.push(begruendung(v(typ, coords, m)));
   }
-  // Rasen „winterbild“ ohne Flugdatum und im April (eigene Texte)
-  begruendungen.push(begruendung({ quelle: "luftbild", merkmale: ["winterbild"], objekt: { typ: "rasen", art: "flaeche", coords: klein, herkunft: { quelle: "luftbild" } } }));
-  begruendungen.push(begruendung({ quelle: "luftbild", merkmale: ["winterbild"], objekt: { typ: "rasen", art: "flaeche", coords: klein, herkunft: { quelle: "luftbild", stand: "2026-04-07" } } }));
+  // Rasen „winterbild“ ohne Flugdatum, im April und im Oktober (eigene
+  // Texte) – je ganz und als Teil
+  for (const stand of [undefined, "2026-04-07", "2025-10-05"]) {
+    for (const m of [["winterbild"], ["winterbild", "geteilt"]]) {
+      begruendungen.push(begruendung({ quelle: "luftbild", merkmale: m, objekt: { typ: "rasen", art: "flaeche", coords: klein, herkunft: stand ? { quelle: "luftbild", stand } : { quelle: "luftbild" } } }));
+    }
+  }
 
   const vorne = Object.keys(STATUS_VORNE);
   return {

@@ -490,7 +490,9 @@ function imTeil(punkt, teil, { garage = false } = {}) {
 // 0,55) – die sichersten Vorschläge sind dann Pool, Stellplatz und Weg.
 const JUNI = 'Stand Juni 2025', MAERZ = 'Stand März 2026';
 const RASEN_TEIL = 'Teil einer größeren Rasenfläche, zum Teil unter Bäumen angenommen. Auch Beet möglich.';
-const WINTERBILD = 'Im Winterbild schwächer grün – Rand und Fläche bitte prüfen.';
+// (Ein geteiltes Teil sagt es seit der Prüfung von C11 mit – vorher ging
+// „geteilt“ hinter „winterbild“ unter.)
+const WINTERBILD = 'Teil einer größeren Rasenfläche, im Winterbild schwächer grün – Rand und Fläche bitte prüfen.';
 const POOL = 'Hellblau und ohne Infrarot – vermutlich Wasser. Auch eine blaue Plane möglich.';
 const STELLPLATZ = 'Nicht grün und flach, an der Grenze. Auch Einfahrt oder Terrasse möglich.';
 const WEG = 'Rund 1 m breit, nicht grün und flach. Auch Beeteinfassung oder Kies möglich.';
