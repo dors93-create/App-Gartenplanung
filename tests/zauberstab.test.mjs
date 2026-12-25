@@ -500,7 +500,11 @@ const iouForm = (sz, form, wahr) => L.iouMasken(L.maskeAusRingen(sz.r, form.ring
   // 0,94 ohne; Sollwert 0,70 hält).
   const sw = fall("schmalweg");
   const swMit = stab(sw, [8, 2.5], "weg"), swOhne = stab(sw, [8, 2.5], "weg", { einstellungen: { randzugabe: false } });
-  hinweisOffen(`Randzugabe beim Weg 0,8 m (schmalweg): mit ${rund(iouMit(sw, [8, 2.5], swMit.form(swMit.start), ["weg"]), 3)}, ohne ${rund(iouMit(sw, [8, 2.5], swOhne.form(swOhne.start), ["weg"]), 3)} – der Weg wird mit ihr etwas zu breit (an echten Bildern prüfen, C11)`);
+  // (C11, Frage 2 entschieden: mit Randzugabe – an den sicheren Querlinien
+  // echter Wege im Mittel 0,18 m daneben, ohne 0,21 m; schmale Wege unter
+  // 1 m werden mit ihr auch dort gut 0,1 m zu breit, siehe
+  // tests/luftbild-echt.test.mjs und den Bauplan.)
+  hinweisOffen(`Randzugabe beim Weg 0,8 m (schmalweg): mit ${rund(iouMit(sw, [8, 2.5], swMit.form(swMit.start), ["weg"]), 3)}, ohne ${rund(iouMit(sw, [8, 2.5], swOhne.form(swOhne.start), ["weg"]), 3)} – der Weg wird mit ihr etwas zu breit (in C11 an echten Wegen entschieden: mit Randzugabe; schmale Wege dort gut 0,1 m zu breit)`);
 }
 {
   // (7) Löcher bis lochMax (4 m²) werden gefüllt: ein Gully (0,5 m × 0,5 m,

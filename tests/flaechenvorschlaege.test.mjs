@@ -400,7 +400,9 @@ await teil("Teil 7 (Texte)", async () => {
   pruefe("… winterbild OHNE Flugdatum (es fehlt): ehrlich „Grün und flach – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen.“", b("rasen", ["winterbild"], undefined, { quelle: "luftbild" }) === "Grün und flach – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen.");
   // (Prüfung: Im April und Oktober sagt die Luftbild-Zeile nichts zum Laub –
   // dann heißt es auch hier nicht „Winterbild“.)
-  pruefe("… winterbild im April oder Oktober: „Nicht aus dem Sommer – schwächer grün, Rand und Fläche bitte prüfen.“ (November bis März: „Im Winterbild …“)", ["2026-04-20", "2026-10-05"].every((d) => b("rasen", ["winterbild"], undefined, { quelle: "luftbild", stand: d }) === "Nicht aus dem Sommer – schwächer grün, Rand und Fläche bitte prüfen.") && ["2026-03-31", "2025-11-01", "2026-01-15"].every((d) => b("rasen", ["winterbild"], undefined, { quelle: "luftbild", stand: d }).startsWith("Im Winterbild")));
+  // (C11: Im April ist der Rasen nicht schwächer grün – aber unter den
+  // kahlen Bäumen fehlt er oft, weil das Höhenmodell vom Sommer ist.)
+  pruefe("… winterbild im April oder Oktober: „Nicht aus dem Sommer – unter Bäumen kann Rasen fehlen, Rand bitte prüfen.“ (November bis März: „Im Winterbild …“)", ["2026-04-20", "2026-10-05"].every((d) => b("rasen", ["winterbild"], undefined, { quelle: "luftbild", stand: d }) === "Nicht aus dem Sommer – unter Bäumen kann Rasen fehlen, Rand bitte prüfen.") && ["2026-03-31", "2025-11-01", "2026-01-15"].every((d) => b("rasen", ["winterbild"], undefined, { quelle: "luftbild", stand: d }).startsWith("Im Winterbild")));
   pruefe("… gemischt: „Das Luftbild stammt hier aus zwei Flügen – bitte genau prüfen.“", b("rasen", ["gemischt"]) === "Das Luftbild stammt hier aus zwei Flügen – bitte genau prüfen.");
   pruefe("… schatten: „Grün und flach, zum Teil im Schatten – der Rand kann abweichen.“", b("rasen", ["schatten"]) === "Grün und flach, zum Teil im Schatten – der Rand kann abweichen.");
   pruefe("… unter-baum: „Grün und flach, unter den Bäumen angenommen. Auch Beet möglich.“", b("rasen", ["unter-baum"]) === "Grün und flach, unter den Bäumen angenommen. Auch Beet möglich.");
@@ -442,7 +444,10 @@ await teil("Teil 7 (Texte)", async () => {
   pruefe("Hinweise: „Suche Rasen und Wege im Luftbild …“ · „Rasen und Wege: nichts Neues im Luftbild gefunden.“ (heißt nichtsNeuesImLuftbild – „nichtsGefunden“ ist in Teil A eine Funktion mit anderer Bedeutung)", t(H.sucheRasen) === "Suche Rasen und Wege im Luftbild …" && t(H.nichtsNeuesImLuftbild) === "Rasen und Wege: nichts Neues im Luftbild gefunden." && !("nichtsGefunden" in H));
   pruefe("… wie in Teil A (gleiche Namen, gleiche Form): offen(n), alleUebernommen(n), allesGeprueft(u, v) – in Teil B mit „Rasen und Wege“ bzw. „Rasenflächen“", t(H.offen(1)) === "Rasen und Wege: 1 Vorschlag ist noch offen – er zählt erst, wenn du ihn bestätigst." && t(H.offen(7)) === "Rasen und Wege: 7 Vorschläge sind noch offen – sie zählen erst, wenn du sie bestätigst." && t(H.alleUebernommen(1)) === "1 Rasenfläche übernommen – „Rückgängig“ nimmt sie zurück." && t(H.alleUebernommen(8)) === "8 Rasenflächen übernommen – „Rückgängig“ nimmt sie zurück." && t(H.allesGeprueft(3, 2)) === "Rasen und Wege geprüft: 3 übernommen, 2 verworfen.");
   pruefe("… kaum Grün: „Im Winterbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln.“ (ohne bekanntes Flugdatum „Im Luftbild ist …“)", t(H.kaumGruen(true)) === "Im Winterbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln." && t(H.kaumGruen(false)) === "Im Luftbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln.");
-  pruefe("… kaum Grün im April oder Oktober: „Im Luftbild …“ (kein Winterbild); im März „Im Winterbild …“", FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug("2026-04-20") }) === H.kaumGruen(false) && FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug("2026-10-05") }) === H.kaumGruen(false) && FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug(WINTER) }) === H.kaumGruen(true));
+  // (C11: In Roxel – Winterbild ohne Rasen – kommt kein Vorschlag mehr;
+  // „Rasen nur einzeln“ hieße dort nichts.)
+  pruefe("… kaum Grün und gar kein Vorschlag: „Im Winterbild ist kaum Grün zu sehen – Rasen und Wege bitte selbst einzeichnen.“ (ohne bekanntes Flugdatum „Im Luftbild ist …“)", t(H.kaumGruen(true, true)) === "Im Winterbild ist kaum Grün zu sehen – Rasen und Wege bitte selbst einzeichnen." && t(H.kaumGruen(false, true)) === "Im Luftbild ist kaum Grün zu sehen – Rasen und Wege bitte selbst einzeichnen.");
+  pruefe("… kaum Grün im April oder Oktober: „Im Luftbild …“ (kein Winterbild); im März „Im Winterbild …“", FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug("2026-04-20"), zahl: 2 }) === H.kaumGruen(false) && FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug("2026-10-05"), zahl: 2 }) === H.kaumGruen(false) && FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug(WINTER), zahl: 2 }) === H.kaumGruen(true) && FV.hinweisNachSuche({ hinweise: ["kaum-gruen"], flug: flug(WINTER) }) === H.kaumGruen(true, true));
   pruefe("… ohne Infrarot: „Das Infrarotbild passt nicht genau zum Farbbild – Rasen nur einzeln prüfen.“ · fehlt es ganz: „Das Infrarotbild ist gerade nicht abrufbar – …“", t(H.ohneInfrarot(false)) === "Das Infrarotbild passt nicht genau zum Farbbild – Rasen nur einzeln prüfen." && t(H.ohneInfrarot(true)) === "Das Infrarotbild ist gerade nicht abrufbar – Rasen nur einzeln prüfen.");
   pruefe("… „Das Luftbild ist gerade nicht abrufbar – Rasen und Wege später über „Automatisch ergänzen“.“ · „Ohne Höhenmodell sucht Grünriss keinen Rasen und keine Wege – später „Automatisch ergänzen“.“", t(H.nichtErreichbar) === "Das Luftbild ist gerade nicht abrufbar – Rasen und Wege später über „Automatisch ergänzen“." && t(H.ohneHoehen) === "Ohne Höhenmodell sucht Grünriss keinen Rasen und keine Wege – später „Automatisch ergänzen“.");
   // (Prüfung: Vorher nannte der Hinweis den Ausschnitt samt Rand in m² –
@@ -475,7 +480,7 @@ await teil("Teil 7 (Texte)", async () => {
   const hs = FV.hinweisNachSuche;
   pruefe("hinweisNachSuche: zu groß · ohne Höhen · kaum Grün (Winterbild / Flugdatum unbekannt) · nichts gefunden · ohne Infrarot (passt nicht / fehlt) · sonst nichts (die Statuszeile genügt)",
     hs({ hinweise: ["zu-gross"] }) === H.zuGross && hs({ hinweise: ["keine-hoehen"] }) === H.ohneHoehen &&
-    hs({ hinweise: ["kaum-gruen"], flug: flug(WINTER), zahl: 1 }) === H.kaumGruen(true) && hs({ hinweise: ["kaum-gruen"], flug: flug(null), zahl: 0 }) === H.kaumGruen(false) &&
+    hs({ hinweise: ["kaum-gruen"], flug: flug(WINTER), zahl: 1 }) === H.kaumGruen(true) && hs({ hinweise: ["kaum-gruen"], flug: flug(null), zahl: 0 }) === H.kaumGruen(false, true) &&
     hs({ hinweise: [], zahl: 0 }) === H.nichtsNeuesImLuftbild && hs({ hinweise: ["ohne-infrarot"], zahl: 0 }) === H.nichtsNeuesImLuftbild &&
     hs({ hinweise: ["ohne-infrarot"], zahl: 3, decken: { decken: false, grund: "abweichung" } }) === H.ohneInfrarot(false) && hs({ hinweise: ["ohne-infrarot"], zahl: 3, decken: { decken: false, grund: "kein-infrarot" } }) === H.ohneInfrarot(true) &&
     hs({ hinweise: ["schwelle-fest"], zahl: 3 }) === null && hs() === H.nichtsNeuesImLuftbild);
@@ -494,10 +499,10 @@ await teil("Teil 7 (Texte)", async () => {
     const merkmalListen = [[], ...FV.MERKMALE_JE_TYP[typ].map((m) => [m]), ...FV.MERKMALE_JE_TYP[typ].flatMap((m, i) => FV.MERKMALE_JE_TYP[typ].slice(i + 1).map((n) => [m, n]))];
     for (const m of merkmalListen) {
       if (typ === "weg") for (const breit of bis(2, 19).map((x) => x / 10)) begr.push(FV.begruendung(vorschlag("weg", 0, 0, 20, breit, m)));
-      else begr.push(FV.begruendung(vorschlag(typ, 0, 0, 5, 5, m)), FV.begruendung({ ...vorschlag(typ, 0, 0, 5, 5, m), objekt: { ...vorschlag(typ, 0, 0, 5, 5).objekt, herkunft: { quelle: "luftbild" } } }));
+      else begr.push(FV.begruendung(vorschlag(typ, 0, 0, 5, 5, m)), FV.begruendung({ ...vorschlag(typ, 0, 0, 5, 5, m), objekt: { ...vorschlag(typ, 0, 0, 5, 5).objekt, herkunft: { quelle: "luftbild" } } }), ...["2026-04-07", WINTER].map((stand) => FV.begruendung({ ...vorschlag(typ, 0, 0, 5, 5, m), objekt: { ...vorschlag(typ, 0, 0, 5, 5).objekt, herkunft: { quelle: "luftbild", stand } } })));
     }
   }
-  const leiste = [...[H.sucheRasen, H.nichtsNeuesImLuftbild, H.nichtErreichbar, H.zuGross, H.ohneHoehen], H.kaumGruen(true), H.kaumGruen(false), H.ohneInfrarot(true), H.ohneInfrarot(false), ...bis(1, 60).flatMap((n) => [H.offen(n), H.allesGeprueft(n, 60 - n)]), ...bis(1, 10).map(H.alleUebernommen)];
+  const leiste = [...[H.sucheRasen, H.nichtsNeuesImLuftbild, H.nichtErreichbar, H.zuGross, H.ohneHoehen], H.kaumGruen(true), H.kaumGruen(false), H.kaumGruen(true, true), H.kaumGruen(false, true), H.ohneInfrarot(true), H.ohneInfrarot(false), ...bis(1, 60).flatMap((n) => [H.offen(n), H.allesGeprueft(n, 60 - n)]), ...bis(1, 10).map(H.alleUebernommen)];
   // Jeder Satz des Zauberstabs: jeder Flächen-Typ, Flächen bis 9.000 m²,
   // bis 999 Teile, jede Lage der Stufe, mit und ohne Rand, „hoch“ bei Rasen
   // und Beet.
@@ -665,7 +670,7 @@ await teil("Teil 9e (viele Platten)", async () => {
 
 await teil("Teil 9f (kaum Grün)", async () => {
   const { offen, erg, e } = kette("kahl");
-  pruefe("kahl (familie im Februar): keine Terrassen, Wege und Stellplätze; der Hinweis „Im Winterbild ist kaum Grün zu sehen – …“", erg.hinweise.includes("kaum-gruen") && offen.every((v) => !["terrasse", "weg", "stellplatz"].includes(v.objekt.typ)) && FV.hinweisNachSuche({ hinweise: erg.hinweise, flug: e.flug, zahl: offen.length, decken: e.bild.decken }) === FV.LEISTE.kaumGruen(true), offen.map((v) => FV.titel(v)).join(" | "));
+  pruefe("kahl (familie im Februar): keine Terrassen, Wege und Stellplätze; der Hinweis „Im Winterbild ist kaum Grün zu sehen – …“", erg.hinweise.includes("kaum-gruen") && offen.every((v) => !["terrasse", "weg", "stellplatz"].includes(v.objekt.typ)) && FV.hinweisNachSuche({ hinweise: erg.hinweise, flug: e.flug, zahl: offen.length, decken: e.bild.decken }) === FV.LEISTE.kaumGruen(true, offen.length === 0), offen.map((v) => FV.titel(v)).join(" | "));
 });
 
 // -------------------------------------------------------------------------

@@ -33,8 +33,12 @@
 // ohne Karte und Oberfläche (Tests: tests/flaechen.test.mjs mit
 // künstlichen Luftbildern aus tests/luftbild-kuenstlich.mjs).
 //
-// Alle Schwellen stehen in STANDARD (unten), jede mit ihrem Grund. Sie sind
-// Annahmen, bis sie an echten Luftbildern nachgestellt sind (Schritt C11).
+// Alle Schwellen stehen in STANDARD (unten), jede mit ihrem Grund. Sie
+// waren Annahmen aus künstlichen Bildern; in C11 (25.12.2026) wurden sie an
+// echten Luftbildern zweier öffentlicher Orte geprüft (Coesfeld im April,
+// Münster-Roxel im Februar, mit von Hand gezeichneter Wahrheit – Daten und
+// Prüfungen: tests/daten/luftbild/, tests/luftbild-echt.test.mjs). Was dabei
+// geändert wurde, trägt im Kommentar „C11“ und die Messung.
 //
 // Koordinaten: Rasterkoordinaten wie in umriss.js (Bildpunkt (i, j) ist das
 // Quadrat [i, i + 1] × [j, j + 1]); die Funde in UTM-Metern (EPSG:25832),
@@ -115,11 +119,40 @@ export const STANDARD = Object.freeze({
   // feste Schwelle. Bauplan: 0,45. Aber schon eine einzige Gruppe (ein
   // Garten fast nur aus Rasen, Fall „loch“) ergibt bei Otsu rund 0,64 (bei
   // einer Normalverteilung 2/π) – Otsu teilte dann den Rasen in der Mitte.
-  // Zwei klar getrennte Gruppen liegen über 0,9 (gemessen: 0,91 bis 0,98).
-  trennschaerfeMin: 0.75,
+  // Zwei klar getrennte Gruppen liegen in den künstlichen Bildern über 0,8
+  // (gemessen: 0,81 bis 0,98), eine Gruppe darunter (0,47 bis 0,59).
+  // C11: an Coesfeld/Roxel gemessen (vorher 0,75): In echten Bildern sind
+  // beide Gruppen breiter (Mischbildpunkte an jeder Kante, Schatten) – zwei
+  // Gruppen (Rasen und Pflaster, Coesfeld im April, 20 der 22 Ausschnitte um
+  // je ein Flurstück des Blocks) ergeben 0,736 bis 0,842, eine Gruppe
+  // (Roxel im Februar, kein Rasen) 0,689. Mit 0,75 galt in dreien der
+  // Coesfelder Gärten (0,736 bis 0,749) die feste Winterschwelle 0,07 –
+  // obwohl Otsu dort wie bei den Nachbarn 0,165 bis 0,21 fand: Pflaster mit
+  // einem NDVI um 0,1 wurde Rasen, Terrassen und Wege fehlten. 0,72 liegt
+  // zwischen der einen Gruppe (0,689) und den zwei Gruppen (ab 0,736). Die
+  // zwei übrigen Coesfelder Ausschnitte (fast nur Pflaster, 15 und 23 % über
+  // der Otsu-Schwelle; 0,661 und 0,719) behalten die feste Schwelle. Die
+  // künstlichen Fälle ändert das nicht.
+  trennschaerfeMin: 0.72,
   // Im Winter oder ohne Flugdatum: weniger Grün → „kaum Grün“ (dann keine
   // Wege und Plätze – Entscheidung aus der Bauplan-Prüfung).
   gruenAnteilMin: 0.1,
+  // NEU (C11) – bei „kaum Grün“ zählt als Rasen nur, was IN DER SONNE auf
+  // flachem Boden grün ist: nicht im Schatten, nicht unter einer Krone und
+  // nicht am Rand von etwas Hohem (Saum, Rampe – siehe oben). Grund, an
+  // Roxel gemessen (Winterbild vom 27.02.2026, kein Rasen zu sehen, nur
+  // 1,2 % des besonnten Bodens grün): Im tiefen Winterschatten misst das
+  // Farbbild in Rot fast nichts mehr (Rot 10 bis 20, Infrarot 20 bis 30) –
+  // der NDVI von beschattetem Pflaster steigt so auf 0,2 bis 0,4 und lag
+  // weit über der Schattenschwelle (0,6 · 0,07). Daraus wurden 41 Rasen-
+  // Vorschläge mit 630 m², alle falsch (52 Punkte der Wahrheit darin, keiner
+  // sicher Rasen). Ebenso machten Kronen- und Saum-Regel aus den Rändern
+  // immergrüner Hecken „Rasen“ (im Winter sind nur Immergrüne grün). Wenn
+  // schon in der Sonne fast nichts grün ist, ist Grünes im Schatten oder an
+  // einer Hecke fast nie Rasen. Mit dieser Regel: 0 Rasen-Vorschläge in
+  // Roxel. Coesfeld (April, kein „kaum Grün“) und die künstlichen Bilder
+  // ändert sie nicht.
+  kaumGruenNurSonne: true,
   // Weiche Kanten zwischen Rasen und Pflaster zählen nicht zum Pflaster.
   randAbstand: 0.04,
   // Schatten über Rasen: Der NDVI bleibt positiv, wird aber kleiner (das
@@ -526,7 +559,9 @@ function zonenFuer(R, flug, jahreszeit) {
 //   → kahle Erde → Befestigt → sonst unklar.
 // (Ohne Infrarot sähe beschatteter Rasen – dunkel und grünlich – aus wie
 // ein Teich; darum steht der Teich dort hinter dem Rasen.)
-function farbKlasseVon(R, k, T, E, exgGlatt) {
+// kaum: ob hier „kaum Grün“ gilt (dann ist Schatten nie Rasen, siehe
+// STANDARD.kaumGruenNurSonne).
+function farbKlasseVon(R, k, T, E, exgGlatt, kaum = false) {
   const r = R.r[k], g = R.g[k], b = R.b[k], gr = R.gruen[k], hell = R.hell[k];
   const mitIR = R.mitInfrarot;
   const P = E.pool, Te = E.teich, Er = E.erde;
@@ -539,6 +574,9 @@ function farbKlasseVon(R, k, T, E, exgGlatt) {
   const teich = hell < Te.hellMax && g >= b && (mitIR ? gr <= Te.ndviMax : g >= r + Te.gruenUeberRot);
   if (mitIR && teich) return UNKLAR;
   if (R.schatten[k]) {
+    // Bei „kaum Grün“ ist Schatten nie Rasen (C11, Roxel: der NDVI täuscht
+    // im tiefen Winterschatten – siehe STANDARD.kaumGruenNurSonne).
+    if (kaum && E.kaumGruenNurSonne) return UNKLAR;
     // Wasser (ohne Infrarot) ist nie Rasen – auch nicht im Schatten.
     const wasser = mitIR && gr <= Te.ndviMax;
     return gr >= E.schattenFaktor * T || (!wasser && exgGlatt[k] >= E.schattenExgMin) ? RASEN : UNKLAR;
@@ -564,7 +602,9 @@ function farbKlasseVon(R, k, T, E, exgGlatt) {
 //   farbe   je Bildpunkt im Grundstück die Klasse nach der Farbe allein
 //   klasse  dieselbe – aber nur, wo der Boden flach ist (niedriger als
 //           bodenMaxHoehe oder im Saum neben etwas Hohem, siehe STANDARD);
-//           sonst unklar. Bei „kaum Grün“ wird Befestigtes unklar.
+//           sonst unklar. Bei „kaum Grün“ wird Befestigtes unklar, und
+//           Rasen gibt es dort nur auf dem flachen Boden selbst – nicht im
+//           Saum oder auf der Rampe (STANDARD.kaumGruenNurSonne).
 //   saum    1, wo der Saum die Höhe aufgehoben hat
 // Außerhalb des Grundstücks: AUSSEN.
 function klassen(R, schwelleBei, E, kaumBei) {
@@ -579,13 +619,16 @@ function klassen(R, schwelleBei, E, kaumBei) {
   const farbe = new Uint8Array(N), klasse = new Uint8Array(N), saum = new Uint8Array(N);
   for (let k = 0; k < N; k++) {
     if (!R.imGrund[k]) { farbe[k] = klasse[k] = AUSSEN; continue; }
-    const fk = farbKlasseVon(R, k, schwelleBei[k], E, exgGlatt);
+    const fk = farbKlasseVon(R, k, schwelleBei[k], E, exgGlatt, kaumBei[k] === 1);
     farbe[k] = fk;
     const h = R.ueberBoden[k];
     let flach = false;
     // (NaN < x und NaN >= x sind falsch: eine unbekannte Höhe bleibt unklar.)
     if (R.gueltig[k] && !R.gebaeude[k]) {
       if (h < E.bodenMaxHoehe) flach = true;
+      // Bei „kaum Grün“ ist Grünes am Rand von etwas Hohem kein Rasen: Im
+      // Winter sind nur Immergrüne grün – dort steht eine Hecke (C11, Roxel).
+      else if (E.kaumGruenNurSonne && kaumBei[k] && fk === RASEN) flach = false;
       else if (h < E.hochAb && nah[k] <= saum2) flach = true; // Saum
       else if (h >= E.hochAb && h < E.rampeAnteil * groesste[k]) flach = true; // Rampe
       if (flach && !(h < E.bodenMaxHoehe)) saum[k] = 1;
@@ -670,11 +713,14 @@ export function maxImUmkreis(werte, W, H, r) {
 // Grundstück) zu krone.randRasen an Rasen grenzt und er mindestens
 // krone.minBreite breit ist. Das Dach eines Gartenhauses (nicht grün) und
 // eine Hecke (niedriger als 2 m, schmal) bleiben, was sie sind.
+// Bei „kaum Grün“ gibt es keine Kronen über Rasen (STANDARD.kaumGruenNurSonne:
+// im Winter ist dort kein Rasen zu sehen, und „grün“ sind nur Immergrüne).
 // Rückgabe: Uint8Array – 1, wo jetzt Rasen unter einer Krone ist.
-function kronenUeberRasen(R, klasse, schwelleBei, E) {
+function kronenUeberRasen(R, klasse, schwelleBei, E, kaumBei = null) {
   const W = R.breite, H = R.hoehe, N = W * H, bp = R.bildpunkt;
   const kandidat = new Uint8Array(N);
   for (let k = 0; k < N; k++) {
+    if (E.kaumGruenNurSonne && kaumBei && kaumBei[k]) continue;
     if (R.imGrund[k] && R.gueltig[k] && !R.gebaeude[k] && klasse[k] !== RASEN && R.ueberBoden[k] >= E.hochAb && R.gruen[k] >= schwelleBei[k] - E.randAbstand) kandidat[k] = 1;
   }
   const g = gebiete(kandidat, W, H);
@@ -1327,7 +1373,7 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
 
   // --- 4.–6. Klassen, Kronen, Glätten ----------------------------------
   const { klasse: roh, farbe } = klassen(R, schwelleBei, E, kaumBei);
-  const unterBaum = kronenUeberRasen(R, roh, schwelleBei, E);
+  const unterBaum = kronenUeberRasen(R, roh, schwelleBei, E, kaumBei);
   for (let k = 0; k < N; k++) if (unterBaum[k]) roh[k] = RASEN;
   const klasse = glaette(roh, R.imGrund, W, H);
   kantenNachziehen(klasse, kaumBei, R.schatten, W, H);

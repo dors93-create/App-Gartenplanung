@@ -44,9 +44,10 @@
 //                  (umriss.js), in UTM, auf das Grundstück zugeschnitten.
 //
 // Nur Rechnen, ohne Karte und Oberfläche (Tests: tests/zauberstab.test.mjs
-// mit künstlichen Luftbildern aus tests/luftbild-kuenstlich.mjs). Alle
-// Schwellen stehen in STANDARD, jede mit Grund – Annahmen, bis sie an echten
-// Luftbildern nachgestellt sind (Schritt C11).
+// mit künstlichen Luftbildern aus tests/luftbild-kuenstlich.mjs; an echten
+// Luftbildern: tests/luftbild-echt.test.mjs). Alle Schwellen stehen in
+// STANDARD, jede mit Grund – Annahmen aus künstlichen Bildern, in C11 an
+// echten Luftbildern geprüft (Änderungen tragen im Kommentar „C11“).
 //
 // Koordinaten: Tipp und Umrisse in UTM-Metern (EPSG:25832), Punkte
 // [ost, nord]; innen Rasterkoordinaten wie in umriss.js.
@@ -125,6 +126,24 @@ export const STANDARD = Object.freeze({
   // misst die Höhenkante. (Was genau am Tipp steht, sperrt nie, siehe
   // zauberstab.)
   hoeheUmkreisM: 1,
+  // NEU (C11) – der Boden unter einer Krone: Liegt der Median am Tipp bei
+  // bodenWeitAb (2 m) oder höher, steht dort eine Krone im Höhenmodell. Dann
+  // gilt als Boden das Quantil bodenQuantil (10 %) der Höhen in bodenWeitM
+  // (4 m) um den Tipp (ohne Gebäude, nur im Grundstück) – wenn es niedriger
+  // ist. Grund, an Coesfeld gemessen: Das Höhenmodell ist vom Sommer (Juni
+  // 2024), das Luftbild vom April 2026 – die Bäume waren kahl, darunter ist
+  // der Rasen zu sehen. Ein Tipp dort hatte den Boden bei 5,6 bis 6,1 m, die
+  // Höhenkante lag also über 6 m: Hecken und Sträucher sperrten nicht mehr,
+  // und der Zauberstab füllte fast das ganze Grundstück (588 bis 709 m²,
+  // der wahre Rasen hat 356 m²). Mit dem Boden aus dem Umkreis: 351 bis
+  // 574 m², die Überdeckung mit dem wahren Rasen 0,52 bis 0,60 statt 0,50
+  // bis 0,58. Die Krone am Tipp selbst sperrt weiter nie (der Gegenstand am
+  // Tipp wird freigegeben). Unter 2 m (Auto, Zelt, der weiche Rand einer
+  // Hecke über einem schmalen Weg) bleibt es beim Median – sonst wurde der
+  // Fußweg an der Hecke in Roxel schmaler als wahr.
+  bodenWeitAb: 2,
+  bodenWeitM: 4,
+  bodenQuantil: 0.1,
   // Die Höhenkante sperrt nicht auf der weichen Rampe des Höhenmodells vor
   // einer Kante: Wo es niedriger ist als rampeAnteil · die größte Höhe im
   // Umkreis von rampeM, zählt nur die Farbe – wie in flaechen.js (dort ist es
@@ -167,6 +186,13 @@ export const STANDARD = Object.freeze({
   teilMin: 1,
   // Randzugabe (siehe formBei): ein Ring halb gemischter Bildpunkte kommt
   // dazu, wenn er näher an der Fläche liegt als am Nachbarn außen.
+  // C11 (Frage 2 im Bauplan, an Coesfeld/Roxel entschieden): MIT
+  // Randzugabe, für jede Breite. An den 7 sicheren Querlinien der Wahrheit
+  // (Wege 0,9 bis 1,25 m) war die Form mit ihr im Mittel 0,18 m daneben
+  // (zu breit um 0,03 m), ohne sie 0,21 m (zu schmal um 0,19 m); an den 5
+  // Querlinien ohne Randsteine 0,12 m gegen 0,14 m. Schmale Wege (unter
+  // 1 m) werden mit ihr gut 0,1 m zu breit, ohne sie knapp zu schmal – zu
+  // wenige (4), um eine Grenze nach der Breite zu begründen.
   randzugabe: true,
   // Löcher füllen: bis lochMax m² immer (Rauschen, Gully, Kübel); bis
   // hoehenLochMax m², wenn sie nur die Höhenkante gesperrt hat und die Farbe
@@ -220,14 +246,43 @@ export function hoeheAmTipp(R, i, j, E = STANDARD) {
   return median(werte);
 }
 
+// hoeheQuantil(raster, i, j, radiusM, q) → das Quantil q der Höhe über dem
+// Boden in einem Kreis von radiusM um den Bildpunkt (i, j) – nur im
+// Grundstück und außerhalb von Gebäuden (ein Dach ist kein Boden), jeder
+// zweite Bildpunkt in jeder Richtung (das genügt für ein Quantil und ist
+// viermal schneller). NaN, wenn dort keine Höhe bekannt ist. Für den Boden
+// unter einer Krone (siehe STANDARD.bodenWeitAb).
+export function hoeheQuantil(R, i, j, radiusM, q) {
+  if (!R.mitHoehen) return NaN;
+  const r = radiusM / R.bildpunkt, rr = Math.ceil(r), werte = [];
+  for (let dy = -rr; dy <= rr; dy += 2) {
+    const y = j + dy;
+    if (y < 0 || y >= R.hoehe) continue;
+    for (let dx = -rr; dx <= rr; dx += 2) {
+      const x = i + dx;
+      if (x < 0 || x >= R.breite || dx * dx + dy * dy > r * r) continue;
+      const k = y * R.breite + x;
+      if (!R.imGrund[k] || R.gebaeude[k]) continue;
+      const h = R.ueberBoden[k];
+      if (Number.isFinite(h)) werte.push(h);
+    }
+  }
+  if (!werte.length) return NaN;
+  werte.sort((a, b) => a - b);
+  return werte[Math.min(werte.length - 1, Math.floor(q * werte.length))];
+}
+
 // pruefeTipp(raster, tipp, typ, { einstellungen }) →
 //   { geht: true, i, j, hoehe, boden, hinweis: null | "hoch" }
 //   { geht: false, grund: "ausserhalb" | "gebaeude" | "keine-daten" | "zu-gross" }
 // tipp: [ost, nord] (UTM). i, j: der Bildpunkt im Raster.
 //   boden  der Median der Höhe in hoeheUmkreisM um den Tipp (m, NaN =
-//          unbekannt) – davon aus misst die Höhenkante
-//   hoehe  die Höhe AM Tipp: das Größere von boden und der Höhe des
-//          getippten Bildpunkts selbst (m, NaN = unbekannt). So zählt auch
+//          unbekannt) – davon aus misst die Höhenkante; steht am Tipp eine
+//          Krone (Median ab bodenWeitAb), das niedrigere Quantil der Höhen
+//          in bodenWeitM (C11, siehe STANDARD)
+//   hoehe  die Höhe AM Tipp: das Größere vom Median in hoeheUmkreisM und
+//          der Höhe des getippten Bildpunkts selbst (m, NaN = unbekannt) –
+//          unter einer Krone also die Krone, nicht der Boden. So zählt auch
 //          ein kleiner Gegenstand genau am Tipp (ein Tisch, ein kleiner
 //          Strauch), den der Median übersieht.
 // Die Höhe lehnt nie ab – sie gibt bei Rasen und Beet nur den Hinweis
@@ -245,9 +300,18 @@ export function pruefeTipp(R, tipp, typ, { einstellungen = {} } = {}) {
   if (!R.imGrund[k]) return { geht: false, grund: "ausserhalb" };
   if (!R.gueltig[k]) return { geht: false, grund: "keine-daten" };
   if (R.gebaeude[k] && !istGebaeudeTyp(typ)) return { geht: false, grund: "gebaeude" };
-  const boden = hoeheAmTipp(R, i, j, E);
+  const amTipp = hoeheAmTipp(R, i, j, E);
+  // Unter einer Krone (im Höhenmodell vom Sommer, im Luftbild vielleicht
+  // kahl) gilt als Boden das niedrigere Quantil aus dem Umkreis – siehe
+  // STANDARD.bodenWeitAb. (Die Höhe AM Tipp für den Hinweis „hoch“ bleibt
+  // der Median: Dort steht ja die Krone.)
+  let boden = amTipp;
+  if (Number.isFinite(amTipp) && amTipp >= E.bodenWeitAb && E.bodenWeitM > 0) {
+    const weit = hoeheQuantil(R, i, j, E.bodenWeitM, E.bodenQuantil);
+    if (Number.isFinite(weit) && weit < amTipp) boden = weit;
+  }
   const eigene = R.mitHoehen ? R.ueberBoden[k] : NaN;
-  const hoehe = Number.isFinite(eigene) ? (Number.isFinite(boden) ? Math.max(boden, eigene) : eigene) : boden;
+  const hoehe = Number.isFinite(eigene) ? (Number.isFinite(amTipp) ? Math.max(amTipp, eigene) : eigene) : amTipp;
   const hinweis = HINWEIS_TYPEN.includes(typ) && hoehe >= E.hinweisHoehe ? "hoch" : null;
   return { geht: true, i, j, hoehe, boden, hinweis };
 }

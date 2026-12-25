@@ -936,10 +936,15 @@ export function begruendung(v) {
           // Kein Sommerbild – oder das Flugdatum ist unbekannt (dann fehlt der
           // Stand, und „Winterbild“ wäre nicht ehrlich). Im April und Oktober
           // ist es auch kein Winterbild (siehe istWinterDatum).
+          // C11 (April, an Coesfeld gemessen): Der Rasen ist dort nicht
+          // „schwächer grün“ (NDVI um 0,31 wie im Sommer), aber die Bäume
+          // sind kahl, und das Höhenmodell ist vom Sommer: Unter den Kronen
+          // fehlt der Rasen oft (im Garten 18 von 43 Punkten der Wahrheit,
+          // die Rasen in der Sonne sind). Das sagt die Begründung jetzt.
           if (!(o.herkunft && istDatum(o.herkunft.stand))) return "Grün und flach – das Flugdatum ist unbekannt, Rand und Fläche bitte prüfen.";
           return istWinterDatum(o.herkunft.stand)
             ? "Im Winterbild schwächer grün – Rand und Fläche bitte prüfen."
-            : "Nicht aus dem Sommer – schwächer grün, Rand und Fläche bitte prüfen.";
+            : "Nicht aus dem Sommer – unter Bäumen kann Rasen fehlen, Rand bitte prüfen.";
         case "gemischt":
           return "Das Luftbild stammt hier aus zwei Flügen – bitte genau prüfen.";
         // „schatten“ und „unter-baum“ bestimmt flaechen.js für die ganze
@@ -1068,11 +1073,14 @@ export const LEISTE = Object.freeze({
   allesGeprueft: (uebernommen, verworfen) => `Rasen und Wege geprüft: ${uebernommen} übernommen, ${verworfen} verworfen.`,
   // Kaum Grün: keine Wege und Plätze, Rasen nur einzeln. winter: Ist es ein
   // Winterbild (November bis März)? Sonst – April, Oktober oder ohne
-  // Flugdatum – „Im Luftbild …“.
-  kaumGruen: (winter) =>
-    winter
-      ? "Im Winterbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln."
-      : "Im Luftbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln.",
+  // Flugdatum – „Im Luftbild …“. keine (NEU, C11): Es kam gar kein
+  // Vorschlag – dann sagt der Hinweis, was zu tun ist, statt „Rasen nur
+  // einzeln“ (in Roxel, Winterbild vom Februar ohne Rasen, kommt seit der
+  // Abstimmung kein Vorschlag mehr; „Rasen nur einzeln“ hieße dort nichts).
+  kaumGruen: (winter, keine = false) => {
+    const vorne = winter ? "Im Winterbild ist kaum Grün zu sehen" : "Im Luftbild ist kaum Grün zu sehen";
+    return keine ? `${vorne} – Rasen und Wege bitte selbst einzeichnen.` : `${vorne} – darum keine Wege und Plätze, Rasen nur einzeln.`;
+  },
   // Ohne Infrarot gerechnet. fehlt: Das Infrarotbild kam gar nicht (sonst
   // lag es nicht genau über dem Farbbild). ABWEICHUNG: Im Bauplan ein fester
   // Text („passt nicht genau“) – kam das Bild gar nicht, wäre er falsch.
@@ -1183,7 +1191,7 @@ export function hinweisNachSuche({ hinweise = [], flug = null, zahl: anzahl = 0,
   if (h.includes("keine-hoehen")) return LEISTE.ohneHoehen;
   if (h.includes("kaum-gruen")) {
     const daten = [flug && flug.datum, ...liste(flug && flug.kacheln).map((k) => k && k.datum)].filter(istDatum);
-    return LEISTE.kaumGruen(daten.some(istWinterDatum));
+    return LEISTE.kaumGruen(daten.some(istWinterDatum), !(anzahl > 0));
   }
   if (!(anzahl > 0)) return LEISTE.nichtsNeuesImLuftbild;
   if (h.includes("ohne-infrarot")) return LEISTE.ohneInfrarot(!!decken && decken.grund === "kein-infrarot");
@@ -1272,8 +1280,9 @@ function baueLaengsteTexte() {
     if (typ === "rasen") merkmalListen.push(["schatten", "geteilt"], ["unter-baum", "geteilt"]);
     for (const m of merkmalListen) begruendungen.push(begruendung(v(typ, coords, m)));
   }
-  // Rasen „winterbild“ ohne Flugdatum (eigener Text)
+  // Rasen „winterbild“ ohne Flugdatum und im April (eigene Texte)
   begruendungen.push(begruendung({ quelle: "luftbild", merkmale: ["winterbild"], objekt: { typ: "rasen", art: "flaeche", coords: klein, herkunft: { quelle: "luftbild" } } }));
+  begruendungen.push(begruendung({ quelle: "luftbild", merkmale: ["winterbild"], objekt: { typ: "rasen", art: "flaeche", coords: klein, herkunft: { quelle: "luftbild", stand: "2026-04-07" } } }));
 
   const vorne = Object.keys(STATUS_VORNE);
   return {
@@ -1288,6 +1297,8 @@ function baueLaengsteTexte() {
       LEISTE.allesGeprueft(N, N),
       LEISTE.kaumGruen(true),
       LEISTE.kaumGruen(false),
+      LEISTE.kaumGruen(true, true),
+      LEISTE.kaumGruen(false, true),
       LEISTE.ohneInfrarot(true),
       LEISTE.ohneInfrarot(false),
       LEISTE.nichtErreichbar,
