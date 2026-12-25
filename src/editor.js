@@ -158,7 +158,7 @@ import { neuerZauberRechner, rechneImHintergrund } from "./hintergrund.js";
 // siehe pruefungMit) …
 import { handAenderungen, pruefungMit } from "./pruefung.js";
 // … und die Prüf-Karte, die an Stelle der Leiste steht.
-import { initVorschlagKarte } from "./vorschlagkarte.js";
+import { initVorschlagKarte, messeFassungen } from "./vorschlagkarte.js";
 // Formen verändern: drehen, Rechtecke aufziehen und ziehen, Ecken entwirren;
 // ob ein Tipp nah an der ersten Ecke eine Fläche schließt.
 import {
@@ -1943,8 +1943,11 @@ export function initEditor(map, optionen = {}) {
   // unter der Leiste, oder man träfe beim Zeichnen den Südzaun nicht, weil
   // dort gerade die Leiste steht.
   // Gemessen wird jeder dieser Zustände mit genau den Knöpfen, die dabei zu
-  // sehen sind, und seinen längsten Hinweisen (siehe aktualisiere); der
-  // größte Wert gilt. Die Knöpfe und Hinweise werden dafür kurz eingeblendet
+  // sehen sind, und seinem höchsten Hinweis (siehe aktualisiere); der
+  // größte Wert gilt. Welcher Hinweis der höchste ist, zeigt eine einzige
+  // Messung für alle zusammen (messeFassungen in vorschlagkarte.js) – jeden
+  // einzeln in die Leiste zu setzen, hieß bei jedem Drehen des Handys
+  // mehrere hundert Mal neu ausmessen (Fund F11 der Abnahme von Schritt 4). Die Knöpfe und Hinweise werden dafür kurz eingeblendet
   // und gleich wieder so gestellt, wie sie waren. Der Browser zeichnet
   // dazwischen nicht – zu sehen ist davon nichts.
   // Rückgabe: { leiste, mitKnoepfen, knoepfeLinks } – der Platz für die
@@ -1963,7 +1966,7 @@ export function initEditor(map, optionen = {}) {
       .filter((t) => TYPEN[t].art === "flaeche" && TYPEN[t].inReihe !== false)
       .reduce((a, b) => (TYPEN[b].name.length > TYPEN[a].name.length ? b : a));
     // Die Zustände: welche Knöpfe zu sehen sind und welche Hinweise dabei
-    // vorkommen (jeder Hinweis wird einzeln gemessen).
+    // vorkommen (gemessen wird mit dem höchsten).
     const zustaende = [
       // Ein Objekt bearbeiten – ohne und mit „Ecke löschen“:
       {
@@ -2095,6 +2098,12 @@ export function initEditor(map, optionen = {}) {
     };
     try {
       if (verlaufKnoepfe) verlaufKnoepfe.style.transform = "";
+      // Wie hoch wäre der Absatz mit jedem dieser Hinweise? (Er ist in allen
+      // Zuständen gleich breit – so breit wie die Leiste.)
+      hint.hidden = false;
+      const saetze = [...new Set(zustaende.flatMap((z) => z.hinweise || []))];
+      const gemessen = messeFassungen(hint, saetze, (text) => (hint.textContent = text));
+      const hoehe = new Map(saetze.map((text, i) => [text, gemessen[i]]));
       zustaende.forEach(({ knoepfe = [], hinweise = [], fertig, pruefkarte, mitB }) => {
         alle.forEach((el) => (el.hidden = pruefkarte ? true : !(knoepfe.includes(el) || immer.includes(el))));
         btnFinish.textContent = fertig || "Fläche fertig";
@@ -2104,10 +2113,8 @@ export function initEditor(map, optionen = {}) {
           vorschlagKarte.missMitLaengstenTexten(miss, { mitB });
           return;
         }
-        hinweise.forEach((text) => {
-          hint.textContent = text;
-          miss();
-        });
+        hint.textContent = hinweise.reduce((a, b) => (hoehe.get(b) > hoehe.get(a) ? b : a));
+        miss();
       });
     } finally {
       alle.forEach((el, i) => (el.hidden = warVersteckt[i]));

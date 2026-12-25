@@ -317,11 +317,27 @@ function innenpunktLngLat(coords) {
 // erledige und die Prüfung mit derselben Funktion.
 // Für etwas anderes als eine Fläche (kommt in Teil B nicht vor): wie
 // ortVon in vorschlaege.js.
+// Den Innenpunkt zu suchen dauert (je Fläche einige Millisekunden), und
+// gefragt wird oft nach derselben Fläche – bei jeder Antwort, für jedes
+// Schild auf der Karte. Darum merkt sich ortVon das Ergebnis je Eckenliste
+// (ORTE; was niemand mehr braucht, räumt der Browser selbst weg). Es ist
+// Zeichen für Zeichen dasselbe wie neu gerechnet – darauf verlässt sich die
+// Prüfung (sie vergleicht Orte genau). Zur Sicherheit steht dabei, mit
+// welchen Ecken gerechnet wurde: Hat jemand die Liste inzwischen verändert,
+// wird neu gerechnet. Herausgegeben wird jedes Mal ein eigener Punkt.
+const ORTE = new WeakMap(); // Eckenliste → { ecken (als Text), ort }
 export function ortVon(objekt) {
   if (!objekt || typeof objekt !== "object") return null;
   if (objekt.art !== "flaeche") return V.ortVon(objekt);
   const coords = geschlossenerRing(objekt.coords);
-  return coords ? innenpunktLngLat(coords) : null;
+  if (!coords) return null;
+  const ecken = coords.join(" ");
+  let gemerkt = ORTE.get(objekt.coords);
+  if (!gemerkt || gemerkt.ecken !== ecken) {
+    gemerkt = { ecken, ort: innenpunktLngLat(coords) };
+    ORTE.set(objekt.coords, gemerkt);
+  }
+  return [gemerkt.ort[0], gemerkt.ort[1]];
 }
 
 // Das Flugdatum an einem Punkt [ost, nord]: das der Luftbild-Kachel, in
@@ -1057,10 +1073,19 @@ export function maskeDarueber(raster, objekte, typ) {
 export function zauberstabObjekte(form, typ, flug, { nachLngLat = utmNachLngLat } = {}) {
   pruefeFlaechenTyp(typ, "zauberstabObjekte");
   const objekte = [];
+  // Den Innenpunkt zu suchen dauert – nötig ist er nur, wenn es darauf
+  // ankommt, in welcher Kachel ein Ring liegt: Tragen alle Kacheln dasselbe
+  // gültige Flugdatum wie der Flug im Ganzen, gilt es überall. (Eine Kachel
+  // ohne Datum zählt als „verschieden“ – ihre Flächen bekommen keinen Stand.)
+  const einDatum = !!flug && istDatum(flug.datum) && liste(flug.kacheln).every((k) => !!k && k.datum === flug.datum);
+  const datumFuer = (ring) => {
+    if (typeof flug === "string" || flug === null || flug === undefined) return flug;
+    return einDatum ? flug.datum : flugdatumBei(flug, innenpunkt(ring));
+  };
   for (const ring of liste(form && form.ringe)) {
     const coords = ringNachLngLat(ring, nachLngLat);
     if (!coords) continue;
-    const datum = typeof flug === "string" || flug === null || flug === undefined ? flug : flugdatumBei(flug, innenpunkt(ring));
+    const datum = datumFuer(ring);
     const herkunft = { quelle: "luftbild" };
     if (istDatum(datum)) herkunft.stand = datum;
     objekte.push({ typ, art: "flaeche", coords, herkunft });
@@ -1411,10 +1436,13 @@ export const LEISTE = Object.freeze({
 // welcher gilt. Jetzt immer ein Satz – mit fester Vorrangregel:
 //   1. keine Form (leer oder unter 0,5 m²)  „Hier ließ sich keine Fläche
 //      umfahren – ein Stück daneben tippen.“
-//   2. etwas Hohes am Tipp (nur Rasen, Beet)  „Rasen, rund 120 m² – laut
-//      Höhenmodell steht hier etwas über 0,5 m hoch: Form bitte prüfen.“
-//   3. kein klarer Rand  „Rasen, rund 120 m² – kein klarer Rand: „Größer“
-//      oder selbst zeichnen.“ (nur die Knöpfe, die gerade gehen)
+//   2. etwas Hohes am Tipp (nur Rasen, Beet)  „Rasen, rund 120 m² – hier
+//      steht etwas über 0,5 m hoch: Form bitte prüfen.“ (laut Höhenmodell)
+//   3. kein klarer Rand  „Rasen, rund 120 m² – Rand unklar: „Größer“ oder
+//      selbst zeichnen.“ (nur die Knöpfe, die gerade gehen)
+//      (2 und 3 gekürzt nach der Abnahme, Fund P0: So passt jeder Satz am
+//      kleinsten Handy, 320 Bildpunkte breit, in zwei Zeilen – mit dreien
+//      schob die Leiste die runden Knöpfe ein Stück über das Grundstück.)
 //   4. geteilt  „Rasen, rund 926 m², in 7 Flächen geteilt, damit sie gut zu
 //      bearbeiten sind.“
 //   5. sonst  „Rasen, rund 120 m² – „Kleiner“, „Größer“ oder „Übernehmen“.“
@@ -1438,10 +1466,10 @@ export function zauberstabHinweis({ typ, form, stufe = 0, stufen = 1, grenzeGefu
   // ohne.
   const auswahl = (teile) => (teile.length === 1 ? teile[0] : `${teile.slice(0, -1).join(", ")} oder ${teile[teile.length - 1]}`);
   const knoepfe = (namen) => namen.filter(Boolean).map((n) => `„${n}“`);
-  if (hinweis === "hoch") return `${kopf} – laut Höhenmodell steht hier etwas über ${zahl(HINWEIS_HOEHE_M)} m hoch: Form bitte prüfen.`;
+  if (hinweis === "hoch") return `${kopf} – hier steht etwas über ${zahl(HINWEIS_HOEHE_M)} m hoch: Form bitte prüfen.`;
   if (!grenzeGefunden) {
     const k = knoepfe([kleiner && KNOEPFE.kleiner, groesser && KNOEPFE.groesser]);
-    return k.length ? `${kopf} – kein klarer Rand: ${auswahl([...k, "selbst zeichnen"])}.` : `${kopf} – kein klarer Rand, bitte prüfen oder selbst zeichnen.`;
+    return k.length ? `${kopf} – Rand unklar: ${auswahl([...k, "selbst zeichnen"])}.` : `${kopf} – Rand unklar, bitte prüfen oder selbst zeichnen.`;
   }
   if (ringe.length > 1) return `${kopf}, in ${ringe.length} Flächen geteilt, damit sie gut zu bearbeiten sind.`;
   return `${kopf} – ${auswahl(knoepfe([kleiner && KNOEPFE.kleiner, groesser && KNOEPFE.groesser, KNOEPFE.uebernehmen]))}.`;

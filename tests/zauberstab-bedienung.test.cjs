@@ -541,7 +541,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await zauberstabWaehlen(page, 'rasen');
     await tippeZauber(page, T.auto);
     const rasen = await page.zauber();
-    pruefe(`ZA2 Mit Typ Rasen auf das Auto getippt: dieselbe Form – mit dem Hinweis „hoch“ (nie eine Sperre): „${SOLL_AUTO.rasenAufAuto.saetze[0]}“`, gleicherSatz(rasen.hinweis, SOLL_AUTO.rasenAufAuto.saetze[0]) && rasen.hinweis.includes('laut Höhenmodell steht hier etwas über 0,5 m hoch') && rasen.uebernehmen === 'an', rasen.hinweis);
+    pruefe(`ZA2 Mit Typ Rasen auf das Auto getippt: dieselbe Form – mit dem Hinweis „hoch“ (nie eine Sperre): „${SOLL_AUTO.rasenAufAuto.saetze[0]}“`, gleicherSatz(rasen.hinweis, SOLL_AUTO.rasenAufAuto.saetze[0]) && rasen.hinweis.includes('hier steht etwas über 0,5 m hoch') && rasen.uebernehmen === 'an', rasen.hinweis);
   });
 
   // =======================================================================
@@ -552,7 +552,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await zauberstabWaehlen(page, 'rasen');
     await tippeZauber(page, T.krone);
     const krone = await page.zauber();
-    pruefe(`ZG1 Unter der Krone des Laubbaums (im Höhenmodell 8 m): EIN Satz mit dem Hinweis „hoch“ – „${SOLL.krone.saetze[SOLL.krone.start]}“`, SOLL.krone.geht && gleicherSatz(krone.hinweis, SOLL.krone.saetze[SOLL.krone.start]) && krone.hinweis.includes('laut Höhenmodell steht hier etwas über 0,5 m hoch: Form bitte prüfen.') && krone.uebernehmen === 'an', krone.hinweis);
+    pruefe(`ZG1 Unter der Krone des Laubbaums (im Höhenmodell 8 m): EIN Satz mit dem Hinweis „hoch“ – „${SOLL.krone.saetze[SOLL.krone.start]}“`, SOLL.krone.geht && gleicherSatz(krone.hinweis, SOLL.krone.saetze[SOLL.krone.start]) && krone.hinweis.includes('hier steht etwas über 0,5 m hoch: Form bitte prüfen.') && krone.uebernehmen === 'an', krone.hinweis);
     // außerhalb des Grundstücks (westlich davon – im Bild, nicht unter der Leiste)
     const [ax, ay] = page.px(...T.aussen);
     const bild = page.viewportSize();
