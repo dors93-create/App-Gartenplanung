@@ -1131,16 +1131,18 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     pruefe('ZT11 Startet kein Worker: Der Zauberstab rechnet auf der Seite – dieselben Sätze wie in Node nachgerechnet (auch „Größer“), „Übernehmen“ legt den Weg in den Plan', (await page.arbeiter()).length === 0 && gleicherSatz(satz, SOLL.weg.saetze[SOLL.weg.start]) && gleicherSatz(groesser, SOLL.weg.saetze[SOLL.weg.start + 1]) && g.objekte.some((o) => o.typ === 'weg'), `${satz} · ${groesser}`);
   });
 
-  await teil(24, '„Plan ansehen“ während der Suche nach Rasen und Wegen (Desktop, Luftbild langsam)', {}, { luftbild: 'langsam' }, async (page) => {
+  await teil(24, '„Plan ansehen“ während der Suche nach Rasen und Wegen (Desktop)', {}, {}, async (page) => {
     await oeffneGarten(page, [ohneTeilA()]);
     pruefe('ZT12 In Ruhe (Garten mit Objekten): „Plan ansehen“ steht da', (await page.zauber()).plan === 'an');
+    page.luft.schranke.zu(); // (das Luftbild kommt erst, wenn der Test nachgesehen hat)
     await page.tippe('#ed-ergaenzen');
     // Bäume und Hecken sind gleich durch (nichts Neues) – Rasen und Wege
-    // warten noch auf das (langsame) Luftbild.
+    // warten noch auf das Luftbild.
     await page.warteAufHinweis(FV.LEISTE.sucheRasen);
     const derweil = await page.zauber();
     const gesperrt = await page.evaluate(() => document.getElementById('ed-ergaenzen').disabled);
     pruefe('ZT12 Solange Rasen und Wege gesucht werden (die Leiste sagt allein „Suche Rasen und Wege im Luftbild …“ – ohne „Nichts Neues gefunden …“ davor): „Plan ansehen“ nicht da, „Automatisch ergänzen“ gesperrt', derweil.plan === null && gesperrt && derweil.hinweis === FV.LEISTE.sucheRasen, JSON.stringify({ hinweis: derweil.hinweis, plan: derweil.plan, gesperrt }));
+    page.luft.schranke.auf();
     await sucheFertig(page, 30000);
     await page.waitForTimeout(600);
     const danach = await page.zauber();
@@ -1179,14 +1181,17 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     pruefe(`ZN1 Zauberstab ohne Höhenmodell, dann holt „Automatisch ergänzen“ die Höhen: Derselbe Tipp unter die Krone kennt sie jetzt – „${soll}“ (vorher blieb er bis „Schließen“ ohne Höhen)`, ohne.uebernehmen === 'an' && !ohne.hinweis.includes('steht etwas über 0,5 m hoch') && gleicherSatz(mit.hinweis, soll) && mit.hinweis.includes('steht etwas über 0,5 m hoch'), JSON.stringify({ ohne: ohne.hinweis, mit: mit.hinweis }));
   });
 
-  await teil(26, '„Schließen“ mit einer Vorschau auf der Karte, während Rasen und Wege fertig warten (Desktop, Luftbild langsam)', {}, { luftbild: 'langsam' }, async (page) => {
+  await teil(26, '„Schließen“ mit einer Vorschau auf der Karte, während Rasen und Wege fertig warten (Desktop)', {}, {}, async (page) => {
     await oeffneGarten(page, [ohneTeilA()]);
-    // Die Suche läuft, der Zauberstab wartet mit ihr auf das (langsame)
-    // Luftbild; getippt wird schon jetzt: So steht die Vorschau, wenn Teil B
-    // fertig ist – sein Ergebnis wartet, bis sie weg ist.
+    // Die Suche läuft, der Zauberstab wartet mit ihr auf das Luftbild (es
+    // kommt erst nach dem Tipp); getippt wird schon jetzt: So steht die
+    // Vorschau, wenn Teil B fertig ist – sein Ergebnis wartet, bis sie weg
+    // ist.
+    page.luft.schranke.zu();
     await page.tippe('#ed-ergaenzen'); await page.waitForTimeout(500);
     await zauberstabWaehlen(page, 'rasen', { warten: false });
     await page.tippeMeter([30, 3]);
+    page.luft.schranke.auf();
     await page.waitForFunction(() => window.__arbeiter.some((a) => a.auftraege.includes('rasenwege') && a.antworten > 0), null, { timeout: 30000 });
     await page.waitForFunction(() => !document.querySelector('.zauber-warte') && document.getElementById('ed-uebernehmen').getClientRects().length > 0, null, { timeout: 15000 });
     await page.waitForTimeout(700);

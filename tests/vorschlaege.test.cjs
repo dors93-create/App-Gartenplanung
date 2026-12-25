@@ -392,9 +392,9 @@ const FREIE_STELLEN = [[2, 2], [18, 11], [34, 20], [14, 4]];
 // Hängt die Nachbauten ein – nach den allgemeinen Sperren aus neueSeite
 // (bei Playwright gilt die zuletzt angelegte passende Regel), den Höhen-
 // Dienst nach dem Luftbild-Dienst (der sonst auch dessen Bilder lieferte).
-// page.kat: { antwort (liefert das GML), warten (ms), schranke (hält die
-// Antwort zurück, siehe geduld.cjs), aus (bricht ab), rahmen (die BBOX jeder
-// Anfrage) } – jederzeit umstellbar. Gescheiterte
+// page.kat: { antwort (liefert das GML), schranke (hält die Antwort zurück,
+// siehe geduld.cjs), aus (bricht ab), rahmen (die BBOX jeder Anfrage) } –
+// jederzeit umstellbar. Gescheiterte
 // Anfragen an Höhenmodell und Kataster (etwa vom Editor abgebrochene)
 // sammelt page.gescheitert.
 async function sucheEinrichten(page, { hoehen = 'fein', luftbild = false } = {}) {
@@ -402,12 +402,11 @@ async function sucheEinrichten(page, { hoehen = 'fein', luftbild = false } = {})
   const luft = luftbild ? await luftbildDienst(page) : null;
   const dienst = N.hoehenNachbau({ modus: hoehen });
   await dienst.anbinden(page);
-  page.kat = { antwort: () => N.katasterGml(), warten: 0, schranke: neueSchranke(), aus: false, rahmen: [] };
+  page.kat = { antwort: () => N.katasterGml(), schranke: neueSchranke(), aus: false, rahmen: [] };
   await page.route('**/www.wfs.nrw.de/**', async (r) => {
     page.netz.kataster++;
     page.kat.rahmen.push(new URL(r.request().url()).searchParams.get('BBOX'));
     const k = page.kat;
-    if (k.warten) await new Promise((w) => setTimeout(w, k.warten));
     await k.schranke.offen();
     try {
       if (k.aus) await r.abort();
@@ -1262,16 +1261,17 @@ function abweichungen(V, offen, erwartet, genau) {
     pruefe('SZ3 … weitergezeichnet: Die dritte Ecke zählt, die Terrasse entsteht; danach „5 Vorschläge sind noch offen – …“ und „Vorschläge prüfen (5)“', p2.dritte === '3 Punkt(e) – weiter tippen oder „Fläche fertig“.' && J(p2.typen) === J(['haus', 'baum', 'terrasse']) && p2.hinweis === V.LEISTE.offen(5) && p2.pruefen === V.KNOEPFE.pruefen(5), J(p2));
 
     // ---- „Schließen“, während das Höhenmodell noch gefragt wird ----
-    dienst.modus = 'langsam'; dienst.verzoegerung = 3000;
     await page.tippe('#ed-close'); await page.waitForTimeout(500);
     await oeffneAusListe(page, 'Zweitgarten');
     let anfragenVorher = dienst.anfragen;
+    dienst.schranke.zu();
     await page.tippe('#ed-auto');
     await warteAufHinweis(page, V.LEISTE.sucheNachKataster(1));
     await page.waitForTimeout(300);
     page.gescheitert.length = 0;
-    await page.tippe('#ed-close');
-    await page.waitForTimeout(3600); // länger, als das Höhenmodell braucht
+    await page.tippe('#ed-close'); await page.waitForTimeout(300);
+    dienst.schranke.auf(); // (jetzt käme die Antwort – es wartet aber niemand mehr auf sie)
+    await page.waitForTimeout(900);
     const g4 = await page.garten('g-zwei');
     pruefe('SZ4 „Schließen“, während das Höhenmodell noch gefragt wird: Die Suche bricht ab – ihre beiden Anfragen auch (Höhenbild und Stand); gespeichert bleibt nur das Haus, keine Vorschläge', J(g4.objekte.map((o) => o.typ)) === J(['haus']) && !('vorschlaege' in g4) && J([...page.gescheitert].sort()) === J(['hoehen net::ERR_ABORTED', 'hoehen net::ERR_ABORTED']) && dienst.anfragen === anfragenVorher + 2, J({ objekte: g4.objekte.map((o) => o.typ), vorschlaege: g4.vorschlaege || null, gescheitert: page.gescheitert }));
     await oeffneAusListe(page, 'Zweitgarten');
@@ -1280,17 +1280,17 @@ function abweichungen(V, offen, erwartet, genau) {
     // … und während noch das Kataster gefragt wird
     await page.tippe('#ed-close'); await page.waitForTimeout(500);
     await oeffneAusListe(page, 'Drittgarten');
-    page.kat.warten = 2000;
+    page.kat.schranke.zu();
     anfragenVorher = dienst.anfragen;
     const vorher6 = await roh(page, 'g-drei');
     page.gescheitert.length = 0;
     await page.tippe('#ed-auto'); await page.waitForTimeout(300);
-    await page.tippe('#ed-close'); await page.waitForTimeout(2600);
-    page.kat.warten = 0;
+    await page.tippe('#ed-close'); await page.waitForTimeout(300);
+    page.kat.schranke.auf();
+    await page.waitForTimeout(900);
     pruefe('SZ6 „Schließen“, während noch das Kataster gefragt wird: Seine Anfrage bricht ab, das Höhenmodell wird gar nicht erst gefragt, der Garten bleibt, wie er war', (await roh(page, 'g-drei')) === vorher6 && dienst.anfragen === anfragenVorher && J(page.gescheitert) === J(['kataster net::ERR_ABORTED']), J({ gescheitert: page.gescheitert, hoehen: dienst.anfragen - anfragenVorher }));
 
     // ---- „Rückgängig“ gleich nach der Suche ----
-    dienst.modus = 'fein';
     await oeffneAusListe(page, 'Drittgarten');
     await page.tippe('#ed-auto'); await page.warteAufSuche(); await page.waitForTimeout(600);
     const k7 = await page.karte();
@@ -1584,18 +1584,21 @@ function abweichungen(V, offen, erwartet, genau) {
   await teil(21, 'Die Suche scheitert, während die Prüf-Karte offen ist: Die Meldung kommt nach „Später“ (Desktop)', {}, async (page) => {
     await sucheEinrichten(page, { hoehen: 'aus' });
     await oeffneGarten(page);
-    page.kat.warten = 2000;
+    page.kat.schranke.zu(); // (das Kataster antwortet erst, wenn die Prüf-Karte offen ist)
     await ergaenze(page); await page.waitForTimeout(300);
     await page.tippe(PRUEFEN); await page.waitForTimeout(500);
     const waehrend = ((await page.karte()) || {}).nummer || null;
+    page.kat.schranke.auf();
     await page.warteAufSuche(); await page.waitForTimeout(300);
     const danach = ((await page.karte()) || {}).nummer || null;
     await antworte(page, SPAETER);
     const p1 = { waehrend, danach, hinweis: await page.hinweis() };
     pruefe('SP1 Höhenmodell nicht erreichbar, während die Prüf-Karte offen ist: Sie bleibt, bis man „Später“ tippt – dann sagt die Leiste „Das Höhenmodell ist gerade nicht erreichbar – bitte später noch einmal.“', p1.waehrend === 'Vorschlag 1' && p1.danach === 'Vorschlag 1' && p1.hinweis === V.LEISTE.hoehenNichtErreichbarErgaenzen, J(p1));
     page.kat.aus = true;
+    page.kat.schranke.zu();
     await ergaenze(page); await page.waitForTimeout(300);
     await page.tippe(PRUEFEN); await page.waitForTimeout(500);
+    page.kat.schranke.auf();
     await page.warteAufSuche(); await page.waitForTimeout(300);
     await antworte(page, SPAETER);
     const h2 = await page.hinweis();
