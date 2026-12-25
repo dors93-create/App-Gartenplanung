@@ -42,6 +42,9 @@
 //   - die Breite von Wegen mit dem Zauberstab
 //   - der Zauberstab unter kahlen Kronen (im Höhenmodell vom Sommer) – an
 //     allen Rasen-Punkten unter Kronen im Garten
+//   - (C12) Autos im Höhenmodell: die Einfahrt F04 gegen den Stand ohne die
+//     Regel, im Block kein neuer Fehlgriff – auch im nachgestellten
+//     Rückfall auf grobe Höhenklassen
 //   - die Rechenzeit in Node, mit Abstand
 // Bekannte Grenzen stehen als „HINWEIS (offen)“ in der Ausgabe.
 // Aufruf: npm test (oder node tests/luftbild-echt.test.mjs)
@@ -55,6 +58,7 @@ const FV = await import(new URL("../src/flaechenvorschlaege.js", import.meta.url
 const Z = await import(new URL("../src/zauberstab.js", import.meta.url).href);
 const U = await import(new URL("../src/umriss.js", import.meta.url).href);
 const A = await import(new URL("../src/analysebild.js", import.meta.url).href);
+const HO = await import(new URL("../src/hoehen.js", import.meta.url).href);
 
 let ok = 0, bad = 0;
 const pruefe = (name, bedingung, detail = "") => { bedingung ? ok++ : bad++; console.log((bedingung ? "OK    " : "FEHLER") + " " + name + (detail ? "  -> " + detail : "")); };
@@ -193,7 +197,7 @@ function rechne(ort, { ab = null, einstellungen = {} } = {}) {
   const bild = ab ? abgewandelt(ort.bild, ab) : ort.bild;
   const R = A.analyseRaster(bild, { gitter: ort.gitter, grundstueck: ort.grundstueck, gebaeude: ort.gebaeude });
   const t1 = performance.now();
-  const erg = F.erkenneFlaechen(R, { jahreszeit: ort.jahreszeit, flug: ort.flug, grundstueck: ort.grundstueck, gebaeude: ort.gebaeude, einstellungen });
+  const erg = F.erkenneFlaechen(R, { jahreszeit: ort.jahreszeit, flug: ort.flug, grundstueck: ort.grundstueck, gebaeude: ort.gebaeude, einstellungen, mitMasken: true });
   const t2 = performance.now();
   const kandidaten = FV.ausFlaechen(erg, { flug: ort.flug, mitInfrarot: R.mitInfrarot });
   const eigene = ort.gebaeudeListe.filter((g) => g.imGrundstueck && g.typ).map((g, i) => ({ id: `geb-${i + 1}`, typ: g.typ, art: "flaeche", coords: g.ring, herkunft: g.herkunft }));
@@ -358,9 +362,11 @@ await teil("Coesfeld-Garten", async () => {
     const w = iou(formAus(vonTyp("rasen")), formAus([...wahr("F03_rasen_garten"), ...wahr("F10_rasen_garten_sued")]));
     return { ok: w >= 0.55, text: `IoU ${rund(w)}` };
   });
-  pruefeSicher("… die Einfahrt (F04, 49 m², sehr dunkel): Überdeckung der befestigten Vorschläge mindestens 0,65", () => {
+  // (C12: 0,75 → 0,83 – das Auto, das im Höhenmodell auf der Einfahrt
+  // steht, zählt jetzt zum Stellplatz; vorher war die Grenze 0,65)
+  pruefeSicher("… die Einfahrt (F04, 49 m², sehr dunkel, darauf ein Auto): Überdeckung der befestigten Vorschläge mindestens 0,78", () => {
     const w = iou(formAus(vonTyp("befestigt").filter((r) => anteilIn(formAus([r]), formAus(wahr("F04_einfahrt_garten"))) > 0.3)), formAus(wahr("F04_einfahrt_garten")));
-    return { ok: w >= 0.65, text: `IoU ${rund(w)}` };
+    return { ok: w >= 0.78, text: `IoU ${rund(w)}` };
   });
   pruefeSicher("… das Beet (F07, nicht vorschlagen) liegt höchstens zu 10 % unter Vorschlägen", () => {
     const w = anteilIn(formAus(wahr("F07_beet_garten")), formAus(RG.vorschlaege.filter((x) => x.ring).map((x) => [x.ring])));
@@ -478,6 +484,60 @@ await teil("Abwandlungen Coesfeld", async () => {
     pruefe(`Coesfeld-Block, ${name}: kein Wohngarten mit der festen Winterschwelle 0,07; Rasen mindestens 55 % mit mindestens 82 % Präzision, Gehölz höchstens 3, Dach höchstens 1; befestigt mindestens 50 % mit mindestens 62 % Präzision (Wohnflurstücke)`, winterFest.length === 0 && okZahlen, `${kurzZahlen(z)} (Wohn: Präzision befestigt ${zw.befRichtig}/${zw.befAlle}); Gehölz ${z.k("gehoelz").rasen}, Dach ${z.k("dach").rasen}; fest ${festZahl} Gärten${winterFest.length ? `, davon mit 0,07: ${winterFest.join(", ")}` : ""}`);
   }
   hinweisOffen("Coesfeld mit 15 % weniger Licht: Weniger befestigte Punkte im Schatten liegen in Vorschlägen (die Grenze für Schatten ist fest, hell unter 45 – und Schatten wird nie befestigt). Eine Grenze relativ zum Dunkelwert des Bilds machte das beschattete Pflaster am Original zu Schatten (im Block 20 → 8 von 26) – darum bleibt sie fest.");
+});
+
+// -------------------------------------------------------------------------
+// 4b. Autos im Höhenmodell (C12)
+// -------------------------------------------------------------------------
+// Das Höhenmodell (Juni 2024) ist fast zwei Jahre älter als das Luftbild
+// (April 2026): Was damals auf einer Einfahrt parkte, ist darin eine
+// Erhebung von gut 1 m. Die Regel (flaechen.js STANDARD.auto) zählt eine
+// Erhebung, die wie ein abgestelltes Auto aussieht, für das Befestigte als
+// Boden. Gegen „vorher“ (einstellungen { auto: null } – genau der Stand vor
+// C12) muss gelten: Die Einfahrt F04 (darauf ein Auto – laut Wahrheit Teil
+// des Stellplatzes) wird besser; im Block liegt kein befestigter Punkt
+// weniger in befestigten Vorschlägen, und neu darin ist kein Punkt, der
+// nicht befestigt ist – außer Autos (sie gehören laut Wahrheit zum
+// Stellplatz). Dasselbe im Rückfall auf grobe Höhenklassen, nachgestellt:
+// jede Zelle des Höhenmodells auf die Mitte ihrer groben Klasse (unter 1 m,
+// 1 bis 1,5 m, 1,5 bis 3 m …), wie hoehen.js sie im Rückfall liefert.
+// Gegenprobe: Am Stand vor C12 scheitern die beiden Prüfungen zu F04 (dort
+// gab es die Regel nicht, F04 blieb 0,75 bzw. 0,77).
+await teil("Autos im Höhenmodell (C12)", async () => {
+  const VORHER = { auto: null };
+  const wahrF04 = (() => { const f = W_COES.flaechen.find((x) => x.id === "F04_einfahrt_garten"); return formAus([[f.ring.map((q) => q.utm)]]); })();
+  const iouF04 = (r) => { const bef = r.vorschlaege.filter((x) => x.ring && FAMILIE[x.typ] === "befestigt").map((x) => [x.ring]); const meine = bef.filter((p) => anteilIn(formAus([p]), wahrF04) > 0.3); return { w: iou(formAus(meine), wahrF04), stuecke: meine.length }; };
+  const grobGitter = (g) => {
+    const werte = new Float32Array(g.werte.length);
+    for (let k = 0; k < werte.length; k++) {
+      const v = Math.round(g.werte[k] * 100) / 100;
+      const s = Number.isFinite(v) ? HO.GROBE_STUFEN.find((st) => v >= st.unten && v < st.oben) || HO.GROBE_STUFEN[HO.GROBE_STUFEN.length - 1] : null;
+      werte[k] = s ? s.mitte : NaN;
+    }
+    return { ...g, werte, genau: "grob" };
+  };
+  const BG = grobGitter(block.gitter);
+  // Je Weg (fein, grob): F04 mit und ohne die Regel; im Block die Punkte
+  for (const [name, mitGitter] of [["fein", (o) => o], ["grob nachgestellt", (o) => ({ ...o, gitter: o.name === "coesfeld-garten" ? grobGitter(o.gitter) : BG })]]) {
+    const G1 = rechne(mitGitter(garten)), G0 = rechne(mitGitter(garten), { einstellungen: VORHER });
+    const f1 = iouF04(G1), f0 = iouF04(G0);
+    pruefeSicher(`Autos im Höhenmodell (${name}): Die Einfahrt F04 wird besser – Überdeckung mindestens 0,05 höher als ohne die Regel und nicht in mehr Stücke`, () => ({ ok: f1.w >= f0.w + 0.05 && f1.stuecke <= f0.stuecke, text: `IoU ${rund(f0.w)} → ${rund(f1.w)}, Stücke ${f0.stuecke} → ${f1.stuecke}, Autos: ${(G1.erg.autos || []).filter((a) => a.auto).map((a) => `${rund(a.kern, 1)} m² (Median ${rund(a.median, 2)} m)`).join(", ") || "keine"}` }));
+    let befMit = 0, befOhne = 0, autos = 0, m2 = 0;
+    const neu = [], weg = [];
+    for (const [id, G] of gaerten) {
+      const r1 = name === "fein" ? G.r : rechne(mitGitter(G.ort)), r0 = rechne(mitGitter(G.ort), { einstellungen: VORHER });
+      autos += (r1.erg.autos || []).filter((a) => a.auto).length;
+      m2 += r1.erg.masken && r1.erg.masken.autos ? r1.erg.masken.autos.reduce((s, v) => s + v, 0) * BP * BP : 0;
+      for (const p of PK_COES.filter((q) => q.flst === id)) {
+        const mit = familienAm(p.utm, r1.vorschlaege).has("befestigt"), ohne = familienAm(p.utm, r0.vorschlaege).has("befestigt");
+        if (istBefestigt(p.klasse)) { if (mit) befMit++; if (ohne) befOhne++; if (ohne && !mit) weg.push(p.nr); }
+        else if (mit && !ohne && p.klasse !== "unklar") neu.push(`${p.nr}${p.sicher ? "" : "?"} ${p.klasse}`);
+      }
+    }
+    pruefe(`… im Block (${name}): kein befestigter Punkt weniger in befestigten Vorschlägen; neu darin nur Autos (laut Wahrheit Teil des Stellplatzes) – kein Dach, Gehölz, Sonstiges, Beet oder Rasen`, weg.length === 0 && befMit >= befOhne && neu.every((x) => / fahrzeug$/.test(x)),
+      `befestigt ${befOhne} → ${befMit} von ${PK_COES.filter((p) => istBefestigt(p.klasse)).length}; neu: ${neu.join(", ") || "keine"}${weg.length ? `; verloren: ${weg.join(", ")}` : ""}; ${autos} Autos, ${Math.round(m2)} m² befestigt durch die Regel`);
+  }
+  hinweisOffen("Autos im Höhenmodell (C12): An echten Orten nur wenige Fälle – in Coesfeld gelten 9 Erhebungen als Auto, von Hand angesehen 7 davon Autos (4 stehen noch da, 3 sind weg) und 2 unklar (ein dunkler Durchgang zwischen zwei Häusern, ein runder dunkler Gegenstand auf einer Einfahrt); auf einem Punkt der Wahrheit liegt nur das Auto auf F04. Das echte Halteset ist der Probegarten. Bekannte Grenzen: Ein Auto, das an Höheres grenzt (eine Krone, ein Carport, der nicht im Kataster steht), bleibt ein Loch; im Rückfall auf grobe Höhenklassen bleibt ein Auto, das noch dasteht und nicht wie Pflaster aussieht, wie vorher.");
 });
 
 // -------------------------------------------------------------------------

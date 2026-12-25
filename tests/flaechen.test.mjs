@@ -12,6 +12,11 @@
 //     Holz, Klinker, Pool (auch in der Terrasse), Erde, Beet und Teich nie
 //   - Schatten, kaum Grün (kein Befestigtes), Auto und Zelt nur im
 //     Höhenmodell (die Höhe sperrt nie), ohne Höhenmodell (nichts), zu groß
+//   - (C12) Autos im Höhenmodell (Fall „einfahrt“): Die Einfahrt geht durch
+//     Autos hindurch – auch vor der Garage, vor dem Haus im Schatten und
+//     durch ein Auto, das noch dasteht; Schuppen, Container und Hecke
+//     bleiben; im Rückfall auf grobe Höhenklassen vorsichtig; ohne
+//     passende Erhebung alles wie vorher
 //   - jeder Umriss: höchstens 24 Ecken, ohne Selbstüberschneidung, nicht in
 //     Gebäuden, nicht außerhalb, zusammen ≥ 97 % der gefundenen Bildpunkte
 //   - das Ergebnis lässt sich so verschneiden, wie die App es tut
@@ -35,6 +40,8 @@ const U = await import(new URL("../src/umriss.js", import.meta.url).href);
 const BI = await import(new URL("../src/bilanz.js", import.meta.url).href);
 const M = await import(new URL("../src/messen.js", import.meta.url).href);
 const L = await import(new URL("./luftbild-kuenstlich.mjs", import.meta.url).href);
+const HO = await import(new URL("../src/hoehen.js", import.meta.url).href);
+const KU = await import(new URL("./kuenstlich.mjs", import.meta.url).href);
 
 let ok = 0, bad = 0;
 const pruefe = (name, bedingung, detail = "") => { bedingung ? ok++ : bad++; console.log((bedingung ? "OK    " : "FEHLER") + " " + name + (detail ? "  -> " + detail : "")); };
@@ -456,7 +463,7 @@ sollwert("Erde, Beet und Teich werden nie vorgeschlagen: kein Vorschlag liegt zu
 // -------------------------------------------------------------------------
 // 5. Umrisse, Gebäude, Grundstück, Format
 // -------------------------------------------------------------------------
-const PRUEF_FAELLE = ["testgarten", "familie", "reihenhaus", "loch", "nachbar", "winter", "kahl", "versatz", "ohneCir", "andererFlug", "autoZelt", "teich", "schmalweg", "kachelgrenze", "viele"];
+const PRUEF_FAELLE = ["testgarten", "familie", "reihenhaus", "loch", "nachbar", "winter", "kahl", "versatz", "ohneCir", "andererFlug", "autoZelt", "teich", "schmalweg", "kachelgrenze", "viele", "einfahrt"];
 {
   const zuViele = [], verboten = [], format = [], deckung = [];
   const TYPEN = ["rasen", "terrasse", "weg", "stellplatz", "pool"];
@@ -722,6 +729,120 @@ function kleineSzene(seite, stoffBei, { rand = 15 } = {}) {
     return Math.max(...alleFunde(x.erg).map((f) => L.anteilIn([f.ring], x.e.gebaeude.map((g) => [g]))));
   });
   pruefe("Ohne genauen Zuschnitt (familie, zwei Abwandlungen): kein Umriss liegt zu mehr als 0,5 % in einem Gebäude – „frei“ beim Vereinfachen", werte.every((v) => v <= 0.005), werte.map((v) => prozent(v)).join(" · "));
+}
+
+// -------------------------------------------------------------------------
+// 10. C12 – Autos im Höhenmodell (Fall „einfahrt“, STANDARD.auto)
+// -------------------------------------------------------------------------
+// Das Höhenmodell ist älter als das Luftbild: Was beim Höhenflug auf der
+// Einfahrt parkte, ist darin eine Erhebung von gut 1 m. Der Fall „einfahrt“
+// (luftbild-kuenstlich.mjs) hat Autos nur im Höhenmodell – (a) direkt vor
+// dem Garagentor, (a2) zwei vor dem Haus, zum großen Teil im Schatten des
+// Hauses (wie im Probegarten) –, (b) ein dunkelblaues Auto, das noch
+// dasteht, (c) einen Schuppen (2,4 m) auf dem Rasen neben der Einfahrt,
+// (c2) einen Container (2,4 m, graues Dach) mitten auf der Terrasse und (d)
+// eine Hecke an der Einfahrt. „vorher“ ist der Stand vor C12: einstellungen
+// { auto: null } schaltet die Regel ab – samt ihrer Höhengrenze für die
+// Loch-Füllung im Befestigten. Gegenprobe: Am Stand vor C12 (5e3e66c)
+// scheitern (a), (a2), (b) und (c2) – dort gab es die Regel nicht, und die
+// Loch-Füllung machte den Container ganz zu Terrasse; die Prüfungen „gilt
+// nicht als Auto“ bei (c) und (d) scheitern, wenn man die Grenze abschaltet,
+// die sie schützt (unten nachgerechnet).
+{
+  const AE = L.AUTOS_EINFAHRT;
+  // Grundfläche eines Autos (4,5 m × 1,8 m) in UTM – in der Szene samt Drehung
+  const autoRing = (e, a) => {
+    const w = (a.winkel * Math.PI) / 180, u = [Math.cos(w), Math.sin(w)], v = [-Math.sin(w), Math.cos(w)];
+    const ecke = (s, q) => e.szene.zuUtm([a.cx + s * u[0] + q * v[0], a.cy + s * u[1] + q * v[1]]);
+    return [ecke(-2.25, -0.9), ecke(2.25, -0.9), ecke(2.25, 0.9), ecke(-2.25, 0.9), ecke(-2.25, -0.9)];
+  };
+  const ziele = (e) => ({
+    a: [autoRing(e, AE.a)], a2: AE.a2.map((a) => autoRing(e, a)), b: [autoRing(e, AE.b)],
+    schuppen: [rechteckUtm(e, 9.5, 25, 12.5, 27.5)], container: [rechteckUtm(e, 4.5, 2.75, 7.5, 5.25)], hecke: [rechteckUtm(e, 19, 16, 20, 28)],
+  });
+  // Welcher Anteil einer Fläche liegt unter befestigten Funden?
+  const befestigtAuf = (x, ringe) => L.anteilMaske(L.maskeAusRingen(x.r, ringe), L.maskeAusRingen(x.r, x.erg.befestigt.map((f) => f.ring)));
+  const VORHER = { einstellungen: { auto: null } };
+  const p = (z) => `${Math.round(100 * z)} %`;
+  // Je Abwandlung: mit der Regel und vorher
+  const lauf = ABW.map((ab) => {
+    const mit = rechne("einfahrt", ab), vorher = rechne("einfahrt", ab, VORHER), Z = ziele(mit.e);
+    const je = (x) => Object.fromEntries(Object.entries(Z).map(([n, ringe]) => [n, befestigtAuf(x, ringe)]));
+    return { ab, mit, Z, m: je(mit), v: je(vorher) };
+  });
+  const zeile = (n) => lauf.map((l) => `${p(l.v[n])} → ${p(l.m[n])}`).join(", ");
+  pruefe(`C12 (a) Auto nur im Höhenmodell direkt vor dem Garagentor – es berührt die Garage, sein Loch ist darum nicht ganz von Pflaster umgeben: mindestens 95 % seiner Grundfläche befestigt (${ABW.length} Abwandlungen, vorher → nachher)`, lauf.every((l) => l.m.a >= 0.95), zeile("a"));
+  pruefe("C12 (a2) zwei Autos nur im Höhenmodell direkt vor dem Haus, zum großen Teil im Schatten des Hauses (wie im Probegarten): mindestens 75 % ihrer Grundflächen befestigt – auch der Schatten darin", lauf.every((l) => l.m.a2 >= 0.75), zeile("a2"));
+  pruefe("C12 (b) ein dunkelblaues Auto, das noch dasteht (Luftbild und Höhenmodell), mitten auf der Einfahrt: mindestens 95 % seiner Grundfläche befestigt, in einem Stellplatz – die Einfahrt geht durch das Auto (so zählt es die Wahrheit von C11)", lauf.every((l) => {
+    const auto = L.maskeAusRingen(l.mit.r, l.Z.b);
+    const meist = l.mit.erg.befestigt.map((f) => ({ f, n: L.anteilMaske(auto, L.maskeAusRingen(l.mit.r, [f.ring])) })).sort((a, b) => b.n - a.n)[0];
+    return l.m.b >= 0.95 && meist && meist.f.typ === "stellplatz";
+  }), zeile("b"));
+  pruefe("C12 (c) ein Schuppen in Autogröße (2,4 m, Flachdach, nicht im Kataster) auf dem Rasen neben der Einfahrt bleibt: höchstens 15 % unter befestigten Funden", lauf.every((l) => l.m.schuppen <= 0.15), zeile("schuppen"));
+  pruefe("C12 (c2) ein Container (2,4 m, graues Dach) mitten auf der Terrasse bleibt: höchstens 20 % unter befestigten Funden (vorher füllte ihn die Loch-Füllung als „Auto“ – sie hatte keine Höhengrenze nach oben)", lauf.every((l) => l.m.container <= 0.2), zeile("container"));
+  pruefe("C12 (d) die Hecke (grün, 1,8 m) an der Einfahrt bleibt: höchstens 5 % unter befestigten Funden", lauf.every((l) => l.m.hecke <= 0.05), zeile("hecke"));
+  // Warum Schuppen, Container und Hecke bleiben: Ihre Erhebung gilt nicht als
+  // Auto – mit Grund. Gegenprobe: ohne die Grenze, die sie schützt, schon.
+  const imRechteck = (e, x0, y0, x1, y1) => (a) => imRing(a.mitte, rechteckUtm(e, x0, y0, x1, y1));
+  const x0 = lauf[0].mit, e0 = x0.e;
+  const amSchuppen = imRechteck(e0, 9, 24.5, 13, 28), anHecke = imRechteck(e0, 18.5, 15.5, 20.5, 28.5);
+  const schuppenKerne = (x0.erg.autos || []).filter(amSchuppen), heckenKerne = (x0.erg.autos || []).filter(anHecke);
+  const ohneHoehe = rechne("einfahrt", {}, { einstellungen: { auto: { hoeheMax: 10, hoeheMedianMax: 10, hochAnteilMax: 1 } } });
+  const ohneForm = rechne("einfahrt", {}, { einstellungen: { auto: { breiteMin: 0, laengeMax: 100, fuellMin: 0, gruenMax: 1 } } });
+  pruefe("C12 … der Schuppen gilt nicht als Auto (zu hoch – über hoeheMax ist er kein Kern, sein Rand eine Flanke: Grund „hoehe“); Gegenprobe ohne die Höhengrenzen: Schuppen und Container würden ganz Pflaster", schuppenKerne.length > 0 && schuppenKerne.every((a) => !a.auto && a.grund === "hoehe") && befestigtAuf(ohneHoehe, ziele(ohneHoehe.e).schuppen) >= 0.9 && befestigtAuf(ohneHoehe, ziele(ohneHoehe.e).container) >= 0.9,
+    `${schuppenKerne.map((a) => `${rund(a.kern, 1)} m² ${a.grund}`).join(", ")}; ohne Höhengrenzen: Schuppen ${p(befestigtAuf(ohneHoehe, ziele(ohneHoehe.e).schuppen))}, Container ${p(befestigtAuf(ohneHoehe, ziele(ohneHoehe.e).container))}`);
+  pruefe("C12 … die Hecke gilt nicht als Auto (zu schmal und zu lang: Grund „form“); Gegenprobe ohne Form- und Grüngrenzen: Dann gälte sie als Auto – nur ihr Grün bliebe (Grünes wird nie umgestellt)", heckenKerne.length > 0 && heckenKerne.every((a) => !a.auto && a.grund === "form") && (ohneForm.erg.autos || []).filter(anHecke).some((a) => a.auto) && befestigtAuf(ohneForm, ziele(ohneForm.e).hecke) <= 0.05,
+    heckenKerne.map((a) => `${rund(a.kern, 1)} m² ${rund(a.laenge, 1)} × ${rund(a.breite, 2)} m ${a.grund}`).join(", "));
+  // Ohne passende Erhebung: alles wie vorher (in allen bisherigen Fällen)
+  const schluessel = (erg) => JSON.stringify([erg.rasen, erg.befestigt, erg.pools].map((l) => l.map((f) => [f.typ, rund(f.flaeche, 3), f.ring.length, f.sicherheit, f.merkmale.join("+")])));
+  const anders = [];
+  let zahl = 0;
+  for (const fall of PRUEF_FAELLE.filter((f) => f !== "einfahrt")) {
+    for (const ab of ["testgarten", "familie", "winter"].includes(fall) ? ABW : [{}]) {
+      zahl++;
+      if (schluessel(rechne(fall, ab).erg) !== schluessel(rechne(fall, ab, VORHER).erg)) anders.push(`${fall} ${JSON.stringify(ab)}`);
+    }
+  }
+  pruefe(`C12: ohne Erhebung, die wie ein Auto aussieht, kommt alles heraus wie vorher – in allen bisherigen Fällen (${zahl} Läufe, auch „autoZelt“: Das Auto dort ist ganz von Pflaster umgeben)`, anders.length === 0, anders.join(", "));
+}
+{
+  // Im Rückfall auf grobe Höhenklassen (genau „grob“: unter 1 m, 1 bis 1,5,
+  // 1,5 bis 3 m …): vorsichtig. Die Autos des Falls stehen im
+  // weichgezeichneten Höhenmodell knapp 1,4 m hoch – Klasse 1 bis 1,5 m:
+  // Die Einfahrt geht durch die verschwundenen Autos (a, a2); Schuppen und
+  // Container (Klasse 1,5 bis 3 m) bleiben. Das dunkelblaue Auto, das noch
+  // dasteht (b), bleibt wie vorher: Unter 1 m kennt der Rückfall keine Höhe –
+  // sein Lack am Rand gehört dann nicht zur Erhebung und zählt am Rand als
+  // „nicht befestigt“. Und ein Auto, das ins Höhenmodell 1,6 m hoch eingeht
+  // (Klasse 1,5 bis 3 m, Mitte 2,25 m – über hoeheMax), bleibt wie vorher
+  // ein Loch: Dort sähe ein Schuppen genauso aus.
+  const e = L.eingabe("einfahrt");
+  const rahmenH = HO.rahmenUm(e.parcels);
+  const roh = L.rohHoehen(e.szene, rahmenH);
+  const grob = KU.alsGitter(roh.werte, rahmenH, { grob: true });
+  // dasselbe, aber das Auto vor der Garage 1,6 m hoch (im Höhenmodell)
+  const hoeher = Float32Array.from(roh.werte);
+  const [ga, gb] = [L.AUTOS_EINFAHRT.a, rahmenH];
+  for (let z = 0; z < roh.zeilen; z++) for (let s = 0; s < roh.spalten; s++) {
+    const [o, n] = [gb.west + (s + 0.5) * 0.5, gb.nord - (z + 0.5) * 0.5];
+    const [x, y] = [o - e.szene.bezug[0], n - e.szene.bezug[1]];
+    if (Math.abs(x - ga.cx) <= 0.6 && Math.abs(y - ga.cy) <= 2) hoeher[z * roh.spalten + s] = Math.max(hoeher[z * roh.spalten + s], 1.6);
+  }
+  const grobHoeher = KU.alsGitter(hoeher, rahmenH, { grob: true });
+  const mitGitter = (gitter, einstellungen = {}) => {
+    const r = A.analyseRaster(e.bild, { gitter, grundstueck: e.grundstueck, gebaeude: e.gebaeude });
+    const erg = F.erkenneFlaechen(r, { jahreszeit: "sommer", flug: e.flug, grundstueck: e.grundstueck, gebaeude: e.gebaeude, einstellungen });
+    const bef = L.maskeAusRingen(r, erg.befestigt.map((f) => f.ring));
+    const auf = (ringe) => L.anteilMaske(L.maskeAusRingen(r, ringe), bef);
+    const aR = (a) => { const w = (a.winkel * Math.PI) / 180, u = [Math.cos(w), Math.sin(w)], v = [-Math.sin(w), Math.cos(w)]; const c = (s, q) => e.szene.zuUtm([a.cx + s * u[0] + q * v[0], a.cy + s * u[1] + q * v[1]]); return [c(-2.25, -0.9), c(2.25, -0.9), c(2.25, 0.9), c(-2.25, 0.9), c(-2.25, -0.9)]; };
+    return { a: auf([aR(L.AUTOS_EINFAHRT.a)]), a2: auf(L.AUTOS_EINFAHRT.a2.map(aR)), b: auf([aR(L.AUTOS_EINFAHRT.b)]), schuppen: auf([rechteckUtm(e, 9.5, 25, 12.5, 27.5)]), container: auf([rechteckUtm(e, 4.5, 2.75, 7.5, 5.25)]) };
+  };
+  const g = mitGitter(grob), gv = mitGitter(grob, { auto: null }), h = mitGitter(grobHoeher), hv = mitGitter(grobHoeher, { auto: null });
+  const p = (z) => `${Math.round(100 * z)} %`;
+  pruefe("C12 im Rückfall auf grobe Höhenklassen: die verschwundenen Autos in der Klasse 1 bis 1,5 m – mindestens 95 % (a) und 70 % (a2) befestigt; Schuppen und Container (Klasse 1,5 bis 3 m) höchstens 15 und 20 %; das Auto, das noch dasteht (b), wie vorher (höchstens 5 Prozentpunkte mehr)", grob.genau === "grob" && g.a >= 0.95 && g.a2 >= 0.7 && g.schuppen <= 0.15 && g.container <= 0.2 && g.b <= gv.b + 0.05,
+    `a ${p(gv.a)} → ${p(g.a)}, a2 ${p(gv.a2)} → ${p(g.a2)}, b ${p(gv.b)} → ${p(g.b)}, Schuppen ${p(g.schuppen)}, Container ${p(gv.container)} → ${p(g.container)}`);
+  pruefe("C12 … ein Auto, das ins Höhenmodell 1,6 m hoch eingeht (grob: Klasse 1,5 bis 3 m), bleibt wie vorher (vorsichtig – dort sähe ein Schuppen genauso aus); die Autos vor dem Haus ändert das nicht", Math.abs(h.a - hv.a) <= 0.02 && h.a < 0.8 && h.a2 >= 0.7,
+    `Auto vor der Garage: vorher ${p(hv.a)}, mit der Regel ${p(h.a)}; die beiden vor dem Haus ${p(h.a2)}`);
 }
 
 // kleine Hilfen für die Geometrie der Prüfungen

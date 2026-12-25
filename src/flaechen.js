@@ -26,6 +26,8 @@
 //      bleibt (rasenInfrarot); bei „kaum Grün“ nur in der Sonne
 //      (kaumGruenNurSonne).
 //   5. Kronen über dem Rasen: Darunter geht der Rasen weiter.
+//   5b. Autos im Höhenmodell (C12): Eine Erhebung, die wie ein abgestelltes
+//      Auto aussieht, zählt für das Befestigte als Boden (autosAlsBoden).
 //   6. Glätten (Mehrheit in 3 × 3 Bildpunkten).
 //   7. Formen und Löcher (füllen oder teilen).
 //   8. Befestigtes zerlegen (Terrasse mit angesetztem Weg) und Typ.
@@ -42,7 +44,8 @@
 // echten Luftbildern zweier öffentlicher Orte geprüft (Coesfeld im April,
 // Münster-Roxel im Februar, mit von Hand gezeichneter Wahrheit – Daten und
 // Prüfungen: tests/daten/luftbild/, tests/luftbild-echt.test.mjs). Was dabei
-// geändert wurde, trägt im Kommentar „C11“ und die Messung.
+// geändert wurde, trägt im Kommentar „C11“ und die Messung; was der
+// Probegarten zeigte (C12), „C12“.
 //
 // Koordinaten: Rasterkoordinaten wie in umriss.js (Bildpunkt (i, j) ist das
 // Quadrat [i, i + 1] × [j, j + 1]); die Funde in UTM-Metern (EPSG:25832),
@@ -324,6 +327,79 @@ export const STANDARD = Object.freeze({
   // An echten Bildern nicht geprüft: Beide (April, Februar) sind kein
   // Sommerbild, Rasen ist dort ohnehin höchstens 0,55 sicher (offen, C12).
   sicherheit: Object.freeze({ bezug: 0.15, schattenAnteil: 0.3 }),
+  // NEU (C12) – Autos im Höhenmodell (Abschnitt 5b, autosAlsBoden): Das
+  // Höhenmodell stammt aus einem Sommerflug, oft zwei Jahre älter als das
+  // Luftbild. Was damals auf der Einfahrt parkte, steht darin als Erhebung
+  // von gut 1 m – die Einfahrt hatte dort ein Loch oder fehlte (im
+  // Probegarten rund 30 m² direkt vor dem Haus, zur Hälfte im Schatten).
+  // Aufgefüllt wurde bisher nur ein Loch, das ganz von Pflaster umgeben ist
+  // und im Luftbild wie Pflaster aussieht (hoehenLochMax). Eine Erhebung,
+  // die wie ein abgestelltes Auto aussieht, zählt darum für das Befestigte
+  // als Boden – die Einfahrt geht durch sie hindurch, auch durch ein Auto,
+  // das noch im Luftbild steht (so zählt es die Wahrheit von C11: Fläche F04,
+  // „Auto auf dem Stellplatz“). Für Rasen gilt das nicht. Was „wie ein Auto“
+  // heißt, ist gemessen an den Erhebungen in allen 23 echten Gärten
+  // (Coesfeld: Garten und 22 Flurstücke des Blocks; Roxel ohne „kaum Grün“
+  // nachgestellt) – die mit befestigtem Rand je von Hand angesehen (Bauplan
+  // 8.11): In Coesfeld gelten 9 als Auto, 7 davon sind sichtbar Autos (4
+  // stehen noch da, 3 sind weg), 2 unklar. Ein Kern ist der Teil einer Erhebung, der nur wegen der Höhe
+  // unklar ist (hochAb bis unter hoeheMax); dazu sein Saum (saumM):
+  //   hoeheMax       darüber gehört nichts zu einem Kern (Dach, Krone,
+  //                  Schuppen) – ein Auto direkt am Haus wächst so nicht mit
+  //                  dem Dachrand zusammen
+  //   hoeheMedianMax so hoch höchstens im Median des Kerns: Autos 1,05 bis
+  //                  1,65 m; ein Container mit grauem Dach 1,95 m, Schuppen,
+  //                  Pavillons und Carport-Dächer 1,85 bis 2,45 m
+  //   hochAnteilMax  höchstens so viel des Rands der Erhebung ist hoeheMax
+  //                  hoch oder höher (ohne Dachüberstände, dachM): Autos 0
+  //                  bis 0,08; ein Kasten zwischen Sträuchern 0,14, Flanken
+  //                  von Kronen und Hecken bis 0,43, der Ring um einen
+  //                  Container (künstlich, 2,4 m) 0,3. Ebenso höchstens so
+  //                  viel eines Lochs im Befestigten, das aufgefüllt wird
+  //                  (siehe hoehenLochMax – sonst steht dort ein Schuppen
+  //                  oder Container)
+  //   dachM          so weit vor einem Gebäude des Katasters ist Hohes sein
+  //                  Dachüberstand: Es zählt am Rand wie das Gebäude
+  //   oeffnenM       die zweite Prüfung: Streifen bis gut 2 · oeffnenM
+  //                  fallen weg (Rand einer Garage, Zaun, schmale Hecke) –
+  //                  so wurde ein Pickup mit angewachsenem Streifen (7,03 m
+  //                  lang) zu einem Auto von 6,04 m × 3,18 m
+  //   oeffnenAnteilMin  … und was dann als Auto gilt, ist mindestens so viel
+  //                  seines Kerns: Öffnen trennt Anhängsel ab, es zerlegt
+  //                  keine langen Streifen in Stücke von Autogröße (der
+  //                  Pickup behielt 92 %; aus einem 16 m langen Streifen an
+  //                  einer Grenze wurde sonst ein „Auto“ aus 27 % davon)
+  //   flaecheMin/-Max  der Kern in m²: Autos 2,0 bis 5,1, zwei nebeneinander
+  //                  oder ein Pickup 12,4 und 13,7 (der Probegarten: bis 30)
+  //   breiteMin, laengeMax, fuellMin  das kleinste Rechteck um den Kern:
+  //                  Autos 1,27 bis 3,75 m breit, 1,95 bis 6,04 m lang, zu
+  //                  0,59 bis 0,90 gefüllt; Streifen an der Grenze 0,84 bis
+  //                  1,97 m breit und bis 16,3 m lang oder zu 0,29 bis 0,50
+  //                  gefüllt
+  //   gruenMax       höchstens so viel des Kerns grün im Luftbild (dieselbe
+  //                  Regel wie beim Rasen, mit Abzug des Dunkelwerts): Autos
+  //                  0 bis 0,05; Hecken und Sträucher 0,15 bis 1
+  //   randBefestigtMin, randWissenMin  so viel des Rands der Erhebung (im
+  //                  Grundstück, ohne Gebäude, nur Nachbarn mit einer
+  //                  Klasse – Unklares wie Schatten sagt nichts) ist
+  //                  befestigt: Autos 0,57 bis 1; ein Schuppen am Rasen
+  //                  0,35, ein Pavillon 0,30. Und so viel des Rands braucht
+  //                  eine Klasse.
+  //   saumM          so weit über erhöhte Bildpunkte (ab bodenMaxHoehe), die
+  //                  weder grün noch schon befestigt sind, reicht der Saum –
+  //                  der weichgezeichnete Rand des Höhenmodells, bei einem
+  //                  Auto, das noch dasteht, auch sein Lack
+  // Ohne passende Erhebung ändert die Regel nichts. Gemessen (Bauplan 8.11):
+  // die Einfahrt F04 in Coesfeld 0,75 → 0,83 (5 → 4 Stücke), im Block 36 →
+  // 37 von 56 befestigten Punkten, kein neuer Punkt auf Dach, Gehölz,
+  // Sonstigem oder Beet. Im Rückfall auf grobe Höhenklassen (genau „grob“:
+  // unter 1 m, 1 bis 1,5 m, 1,5 bis 3 m …) sieht sie nur die Klasse 1 bis
+  // 1,5 m (Mitte 1,25 m) – die nächste (Mitte 2,25 m) liegt über hoeheMax:
+  // Ein Auto ab 1,5 m bleibt dort ein Loch wie vorher, ein Schuppen derselben
+  // Klasse ebenso; was ab 1,5 m daneben steht, gilt als Höheres (vorsichtig –
+  // nachgestellt an Coesfeld: 5 Autos, F04 0,77 → 0,83, kein Fehlgriff).
+  // Bei „kaum Grün“ gilt sie nicht (dort ist nichts befestigt).
+  auto: Object.freeze({ hoeheMax: 2.2, hoeheMedianMax: 1.8, hochAnteilMax: 0.1, dachM: 1.5, oeffnenM: 0.3, oeffnenAnteilMin: 0.5, flaecheMin: 2, flaecheMax: 30, breiteMin: 1.2, laengeMax: 7, fuellMin: 0.55, gruenMax: 0.15, randBefestigtMin: 0.5, randWissenMin: 0.2, saumM: 1.0 }),
 });
 
 // Klassen je Bildpunkt (nur innen). RANDBAND: knapp unter der Schwelle
@@ -872,6 +948,217 @@ function kronenUeberRasen(R, klasse, schwelleBei, E, kaumBei = null) {
 }
 
 // -------------------------------------------------------------------------
+// 5b. Autos im Höhenmodell (C12)
+// -------------------------------------------------------------------------
+// Das Höhenmodell ist älter als das Luftbild: Ein Auto, das beim Höhenflug
+// auf der Einfahrt stand, ist darin eine Erhebung von gut 1 m – und die
+// Einfahrt dort „unklar“ (zu hoch). Sieht eine Erhebung aus wie ein
+// abgestelltes Auto, zählt sie für das Befestigte als Boden: Ihre
+// Bildpunkte werden befestigt (außer Grünem und Pool-artigem), samt ihrem
+// weichgezeichneten Rand – auch im Schatten. Für Rasen gilt das nicht. Die
+// Werte und ihr Grund stehen in STANDARD.auto. Der Reihe nach:
+//   1. Kandidaten: im Grundstück, kein Gebäude, nicht „kaum Grün“, nur
+//      wegen der Höhe unklar (nicht Saum oder Rampe), hochAb bis unter
+//      auto.hoeheMax hoch. Jedes zusammenhängende Gebiet ist ein Kern.
+//   2. Je Kern sein Saum: erhöhte Bildpunkte (ab bodenMaxHoehe, unter
+//      hoeheMax), die weder grün noch schon befestigt sind, bis auto.saumM
+//      weit (Schritt für Schritt über Nachbarn; jeder Bildpunkt gehört zum
+//      Kern, der ihn zuerst erreicht). Kern und Saum sind die Erhebung – bei
+//      einem Auto, das noch dasteht, auch sein Lack am weichen Rand des
+//      Höhenmodells. Befestigtes hält den Saum auf: Dort ist der Boden
+//      schon zu sehen (so liegt der Rand, an dem geprüft wird, auf dem
+//      Pflaster um das Auto – nicht einen Meter weiter im Rasen).
+//   3. Prüfen (pruefeKerne): Höhe, Größe und Form am Kern; Grün am Kern; der
+//      Rand um die ganze Erhebung (dort liegt der Boden, auf dem sie steht).
+//      Ein Kern, der nicht wie ein Auto aussieht, bekommt eine zweite
+//      Prüfung „geöffnet“ (auto.oeffnenM): Schmale Streifen fallen weg –
+//      etwa der Rand einer Garage, an der das Auto stand, ein Zaun oder eine
+//      schmale Hecke daneben –, und jeder Teil, der dann übrig bleibt, wird
+//      für sich geprüft (mit eigenem Saum) – als Auto gilt er nur, wenn er
+//      mindestens auto.oeffnenAnteilMin seines Kerns ist. Gleich alles zu öffnen, ginge
+//      nicht: Echte Autos sind im Höhenmodell oft unregelmäßig und kaum
+//      breiter als 1,2 m – geöffnet blieb von ihnen zu wenig.
+//   4. Die Erhebung eines Autos wird befestigt (Pool-artiges nicht) – auch
+//      Schatten darin: Er wird sonst nie befestigt, aber hier steht fest,
+//      dass ein Auto dort stand, und Grünes bleibt ohnehin draußen.
+// Rückgabe: { umgestellt: Uint8Array (1, wo jetzt befestigt), liste: je
+// geprüftem Kern (ab flaecheMin) { kern (m²), flaeche (m², mit Saum), median, breite,
+// laenge, fuell, gruen, randBefestigt, randHoch, mitte: [ost, nord],
+// geoeffnet, auto, grund } } – grund: der erste Test, an dem er scheiterte
+// ("hoehe", "flaeche", "form", "gruen", "rand") oder null. (roh wird
+// verändert.)
+function autosAlsBoden(R, roh, farbe, saum, kaumBei, E) {
+  const A = E.auto;
+  const W = R.breite, H = R.hoehe, N = W * H, bp = R.bildpunkt;
+  const h = R.ueberBoden;
+  const umgestellt = new Uint8Array(N), liste = [];
+  if (!A) return { umgestellt, liste };
+  // Darf ein Bildpunkt zu einer Erhebung gehören? (NaN-Höhen fallen bei den
+  // Vergleichen heraus.)
+  const erlaubt = (k) => R.imGrund[k] && R.gueltig[k] && !R.gebaeude[k] && !kaumBei[k] && h[k] < A.hoeheMax;
+  // 1. Kandidaten
+  const kandidat = new Uint8Array(N);
+  let zahl = 0;
+  for (let k = 0; k < N; k++) {
+    if (erlaubt(k) && h[k] >= E.hochAb && !saum[k] && roh[k] === UNKLAR) { kandidat[k] = 1; zahl++; }
+  }
+  if (!zahl) return { umgestellt, liste };
+  const schritte = Math.round(A.saumM / bp), minZahl = Math.ceil(A.flaecheMin / (bp * bp));
+  const autoBildpunkt = new Uint8Array(N); // 1 = Erhebung eines Autos
+  // Dach: Hohes (ab hoeheMax) bis dachM vor einem Gebäude des Katasters ist
+  // dessen Dachüberstand – es zählt am Rand einer Erhebung wie das Gebäude
+  // (sonst sähe ein Auto direkt vor dem Haus aus wie die Flanke von etwas
+  // Höherem). Die Abstände zum Haus erst, wenn sie gebraucht werden.
+  let zumHaus = null;
+  const dachBp = A.dachM / bp + 0.5;
+  const wieGebaeude = (q) => R.gebaeude[q] || (h[q] >= A.hoeheMax && (zumHaus || (zumHaus = abstandsQuadrate(R.gebaeude, W, H)))[q] <= dachBp * dachBp);
+  // 2.–3. Die Kerne einer Maske prüfen; gibt die Bildpunkte der Kerne
+  // zurück, die kein Auto sind. Kerne unter flaecheMin bleiben ungeprüft:
+  // Sie sind kein Auto, und Öffnen macht sie nicht größer.
+  // eltern (bei der zweiten Prüfung): die Gebiete der ersten – ein
+  // geöffneter Teil gilt nur, wenn er mindestens oeffnenAnteilMin seines
+  // Kerns ist.
+  let ersteGebiete = null;
+  const pruefeAlle = (maske, geoeffnet, eltern = null) => {
+    const g = gebiete(maske, W, H);
+    const nein = new Uint8Array(N);
+    if (!eltern) ersteGebiete = g;
+    if (!g.zahl) return nein;
+    // Saum: Breitensuche von allen großen Kernen zugleich
+    const region = g.nummer.slice();
+    let rand = [];
+    for (let k = 0; k < N; k++) {
+      if (region[k] < 0) continue;
+      if (g.groesse[region[k]] < minZahl) region[k] = -1;
+      else rand.push(k);
+    }
+    if (!rand.length) return nein;
+    for (let s = 0; s < schritte && rand.length; s++) {
+      const neu = [];
+      for (const p of rand) {
+        const x = p % W;
+        for (const q of [x > 0 ? p - 1 : -1, x + 1 < W ? p + 1 : -1, p - W, p + W]) {
+          if (q < 0 || q >= N || region[q] >= 0 || !erlaubt(q) || !(h[q] >= E.bodenMaxHoehe) || farbe[q] === RASEN || roh[q] === RASEN || roh[q] === BEFESTIGT) continue;
+          region[q] = region[p];
+          neu.push(q);
+        }
+      }
+      rand = neu;
+    }
+    const { start, punkte } = punkteJeGebiet(g);
+    const ergebnisse = pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude, minZahl);
+    for (let n = 0; n < g.zahl; n++) {
+      if (!ergebnisse[n]) continue; // zu klein
+      if (eltern && ergebnisse[n].auto && start[n + 1] - start[n] < A.oeffnenAnteilMin * eltern.groesse[eltern.nummer[punkte[start[n]]]]) {
+        ergebnisse[n].auto = false;
+        ergebnisse[n].grund = "form";
+      }
+      liste.push({ ...ergebnisse[n], geoeffnet });
+      for (let t = start[n]; t < start[n + 1]; t++) if (!ergebnisse[n].auto) nein[punkte[t]] = 1;
+    }
+    for (let k = 0; k < N; k++) if (region[k] >= 0 && ergebnisse[region[k]].auto) autoBildpunkt[k] = 1;
+    return nein;
+  };
+  const abgelehnt = pruefeAlle(kandidat, false);
+  if (A.oeffnenM > 0 && abgelehnt.includes(1)) {
+    // Öffnen wie in zerlegeBefestigt (Abstand zur nächsten Mitte außerhalb
+    // ≈ Abstand zum Rand + ½ Bildpunkt): innen ist, was weiter als oeffnenM
+    // vom Rand entfernt ist; um denselben Betrag wieder erweitert.
+    const r = A.oeffnenM / bp, grenze = (r + 0.5) * (r + 0.5);
+    const nicht = new Uint8Array(N);
+    for (let k = 0; k < N; k++) nicht[k] = abgelehnt[k] ? 0 : 1;
+    const d2 = abstandsQuadrate(nicht, W, H);
+    const innen = new Uint8Array(N);
+    let innenZahl = 0;
+    for (let k = 0; k < N; k++) if (abgelehnt[k] && d2[k] > grenze) { innen[k] = 1; innenZahl++; }
+    if (innenZahl) {
+      const di2 = abstandsQuadrate(innen, W, H);
+      const geoeffnet = new Uint8Array(N);
+      for (let k = 0; k < N; k++) if (abgelehnt[k] && di2[k] <= grenze) geoeffnet[k] = 1;
+      pruefeAlle(geoeffnet, true, ersteGebiete);
+    }
+  }
+  // 4. Umstellen
+  for (let k = 0; k < N; k++) {
+    if (!autoBildpunkt[k] || farbe[k] === RASEN || farbe[k] === POOL) continue;
+    if (roh[k] !== BEFESTIGT) umgestellt[k] = 1;
+    roh[k] = BEFESTIGT;
+  }
+  return { umgestellt, liste };
+}
+
+// pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude,
+// minZahl) → je Kern { kern, flaeche, median, breite, laenge, fuell, gruen,
+//   randBefestigt, randHoch, mitte, auto, grund } – oder null für einen Kern
+//   mit weniger als minZahl Bildpunkten (ungeprüft)
+// Sieht Kern n (seine Bildpunkte: punkte[start[n] … start[n + 1]]; region:
+// je Bildpunkt die Nummer des Kerns, zu dessen Erhebung er gehört) aus wie
+// ein abgestelltes Auto? Die Tests der Reihe nach (STANDARD.auto):
+//   hoehe    der Median des Kerns höchstens hoeheMedianMax – und die
+//            Erhebung grenzt höchstens zu hochAnteilMax an Höheres (ab
+//            hoeheMax): Sonst ist sie die Flanke von etwas Höherem
+//            (Schuppen, Container, Hecke, Krone), bei hoeheMax abgeschnitten
+//            – sie sähe sonst aus wie ein Ring in Autohöhe.
+//   flaeche  der Kern flaecheMin bis flaecheMax groß
+//   form     das kleinste Rechteck um den Kern mindestens breiteMin breit,
+//            höchstens laengeMax lang und zu mindestens fuellMin gefüllt
+//   gruen    höchstens gruenMax des Kerns grün nach der Farbe – dieselbe
+//            Regel wie beim Rasen (mit Abzug des Dunkelwerts)
+//   rand     mindestens randBefestigtMin des Rands der Erhebung befestigt.
+//            Es zählen nur Nachbarn im Grundstück, die kein Gebäude sind
+//            (wieGebaeude: auch nicht sein Dachüberstand, siehe
+//            autosAlsBoden) – und nur die mit einer Klasse (befestigt oder
+//            nicht: Rasen, Erde, Pool …). Was unklar ist – Schatten (er wird
+//            nie befestigt), weitere Erhebungen, zu Dunkles –, sagt nichts
+//            darüber, worauf das Auto steht. Wissen muss der Rand aber genug:
+//            Mindestens randWissenMin seiner Nachbarn brauchen eine Klasse.
+function pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude, minZahl = 0) {
+  const W = R.breite, N = W * R.hoehe, bp = R.bildpunkt, m2 = bp * bp, h = R.ueberBoden;
+  // Der Rand jeder Erhebung (Kern und Saum)
+  const rAlle = new Int32Array(g.zahl), rWissen = new Int32Array(g.zahl), rBef = new Int32Array(g.zahl), rHoch = new Int32Array(g.zahl), groesse = new Int32Array(g.zahl);
+  for (let k = 0; k < N; k++) {
+    const n = region[k];
+    if (n < 0) continue;
+    groesse[n]++;
+    const x = k % W;
+    for (const q of [x > 0 ? k - 1 : -1, x + 1 < W ? k + 1 : -1, k - W, k + W]) {
+      if (q < 0 || q >= N || region[q] === n || !R.imGrund[q] || wieGebaeude(q)) continue;
+      rAlle[n]++;
+      if (h[q] >= A.hoeheMax) rHoch[n]++;
+      if (roh[q] === UNKLAR) continue; // unklar (Schatten, zu hoch, zu dunkel): weiß man nicht
+      rWissen[n]++;
+      if (roh[q] === BEFESTIGT) rBef[n]++;
+    }
+  }
+  const aus = [];
+  for (let n = 0; n < g.zahl; n++) {
+    if (start[n + 1] - start[n] < minZahl) { aus.push(null); continue; } // zu klein: ungeprüft
+    const hoehen = [], mitten = [];
+    let gruen = 0, sx = 0, sy = 0;
+    for (let t = start[n]; t < start[n + 1]; t++) {
+      const k = punkte[t], x = k % W, y = (k - x) / W;
+      hoehen.push(h[k]);
+      mitten.push([x + 0.5, y + 0.5]);
+      sx += x + 0.5; sy += y + 0.5;
+      if (farbe[k] === RASEN) gruen++;
+    }
+    const zahl = start[n + 1] - start[n], kern = zahl * m2, med = median(hoehen);
+    const re = kleinstesRechteck(mitten);
+    const breite = (re.breite + 1) * bp, laenge = (re.laenge + 1) * bp;
+    const fuell = zahl / ((re.breite + 1) * (re.laenge + 1));
+    const anteilGruen = gruen / zahl, randBefestigt = rWissen[n] ? rBef[n] / rWissen[n] : 0, randHoch = rAlle[n] ? rHoch[n] / rAlle[n] : 0;
+    let grund = null;
+    if (!(med <= A.hoeheMedianMax) || randHoch > A.hochAnteilMax) grund = "hoehe";
+    else if (kern < A.flaecheMin || kern > A.flaecheMax) grund = "flaeche";
+    else if (breite < A.breiteMin || laenge > A.laengeMax || fuell < A.fuellMin) grund = "form";
+    else if (anteilGruen > A.gruenMax) grund = "gruen";
+    else if (randBefestigt < A.randBefestigtMin || rWissen[n] < A.randWissenMin * rAlle[n]) grund = "rand";
+    aus.push({ kern, flaeche: groesse[n] * m2, median: med, breite, laenge, fuell, gruen: anteilGruen, randBefestigt, randHoch, mitte: R.zuUtm([sx / zahl, sy / zahl]), auto: !grund, grund });
+  }
+  return aus;
+}
+
+// -------------------------------------------------------------------------
 // 6. Glätten: Mehrheit in 3 × 3 Bildpunkten
 // -------------------------------------------------------------------------
 // Ein Bildpunkt übernimmt die Klasse, die mehr als die Hälfte seiner
@@ -1377,7 +1664,9 @@ function sicherheitPool(fuellt, medGruen, mitIR) {
 //   flug         wie ladeAnalysebild es liefert (für die Schwellen je
 //                Luftbild-Kachel, siehe zonenFuer)
 //   mitMasken    für Tests: dazu die Masken (Rasen, Befestigt, Pool), aus
-//                denen die Umrisse entstanden
+//                denen die Umrisse entstanden, und (C12) die geprüften
+//                Erhebungen der Auto-Regel (erg.autos, siehe autosAlsBoden)
+//                samt der Bildpunkte, die sie befestigt hat (masken.autos)
 //   grundstueck, gebaeude  dieselben Ringe wie für analyseRaster (UTM oder
 //                Objekte mit „ring25832“): für den genauen Zuschnitt. Ohne
 //                sie wird nur im Raster zugeschnitten (auf einen halben
@@ -1499,9 +1788,11 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
   }
 
   // --- 4.–6. Klassen, Kronen, Glätten ----------------------------------
-  const { klasse: roh, farbe } = klassen(R, schwelleBei, E, kaumBei);
+  const { klasse: roh, farbe, saum } = klassen(R, schwelleBei, E, kaumBei);
   const unterBaum = kronenUeberRasen(R, roh, schwelleBei, E, kaumBei);
   for (let k = 0; k < N; k++) if (unterBaum[k]) roh[k] = RASEN;
+  // NEU (C12): Autos im Höhenmodell zählen für das Befestigte als Boden
+  const autos = autosAlsBoden(R, roh, farbe, saum, kaumBei, E);
   const klasse = glaette(roh, R.imGrund, W, H);
   kantenNachziehen(klasse, kaumBei, R.schatten, W, H);
   poolKantenNachziehen(klasse, R, W, H);
@@ -1533,8 +1824,17 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
     // ein Pool in der Terrasse: Er liegt im Plan oben (Rang 3 > 2) – die
     // Terrasse geht darunter durch (Entscheidung aus der Bauplan-Prüfung)
     if (s.anteil((k) => klasse[k] === POOL) >= 0.5) return true;
-    // nur wegen der Höhe unklar, im Luftbild aber Pflaster (Auto, Zelt)
-    return s.flaeche <= E.hoehenLochMax && s.anteil((k) => farbe[k] === BEFESTIGT) >= E.farbAnteilMin && s.median((k) => R.ueberBoden[k]) >= E.hoehenLochHoehe;
+    // nur wegen der Höhe unklar, im Luftbild aber Pflaster (Auto, Zelt) –
+    // und seit C12 höchstens so hoch wie ein Auto: im Median höchstens
+    // auto.hoeheMedianMax, und höchstens auto.hochAnteilMax des Lochs ab
+    // auto.hoeheMax. Ein Schuppen oder Container mit grauem Dach, ganz von
+    // Pflaster umgeben, sieht im Luftbild auch „wie Pflaster“ aus – im Fall
+    // „einfahrt“ wurde der Container (2,4 m) so ganz zu Terrasse (der Median
+    // allein reichte nicht: In der gedrehten Szene lag er mit dem schrägen
+    // Rand des Dachs unter 1,8 m).
+    const hoehe = s.median((k) => R.ueberBoden[k]);
+    const wieAuto = !E.auto || (hoehe <= E.auto.hoeheMedianMax && s.anteil((k) => R.ueberBoden[k] >= E.auto.hoeheMax) <= E.auto.hochAnteilMax);
+    return s.flaeche <= E.hoehenLochMax && s.anteil((k) => farbe[k] === BEFESTIGT) >= E.farbAnteilMin && hoehe >= E.hoehenLochHoehe && wieAuto;
   });
   // --- Pools: kleine Löcher füllen --------------------------------------
   const poolM = new Uint8Array(N);
@@ -1679,6 +1979,9 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
   // Für Tests: die Masken, aus denen die Umrisse entstanden (nach dem Füllen
   // der Löcher), im Ausschnitt Q (mit zuPixel/zuUtm).
   if (mitMasken) erg.masken = { raster: Q, rasen: rasenM, befestigt: befM, pool: poolM };
+  // Für Tests und Messung (C12): die Erhebungen, die wie Autos aussahen oder
+  // geprüft wurden (siehe autosAlsBoden), und wo sie befestigt wurden
+  if (mitMasken) { erg.autos = autos.liste; erg.masken.autos = autos.umgestellt; }
   return erg;
 }
 

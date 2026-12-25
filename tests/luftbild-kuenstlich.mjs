@@ -91,6 +91,15 @@
 //   teich        20 × 20 m Rasen mit Pool und dunklem Teich → Teich nie
 //   zweiPflaster 20 × 20 m: helle Terrasse, daran ein 1,2 m breiter Weg aus
 //                15 % dunklerem Pflaster → Stufen des Zauberstabs
+// Dazu (C12 – Autos im Höhenmodell, flaechen.js STANDARD.auto):
+//   einfahrt     20 × 30 m, Straße im Norden: Einfahrt zur Garage und
+//                Vorplatz vor dem Haus (im Schatten des Hauses), darauf Autos
+//                nur im Höhenmodell (eines vor dem Garagentor, zwei vor dem
+//                Haus) und ein dunkelblaues Auto, das noch dasteht; ein Schuppen
+//                (2,4 m) auf dem Rasen, ein Container (2,4 m, graues Dach)
+//                auf der Terrasse, eine Hecke (1,8 m) an der Einfahrt
+//                → die Einfahrt geht durch die Autos; Schuppen, Container
+//                und Hecke bleiben
 // Die Beete in schmalweg und loch sind bepflanzt und stehen darum auch im
 // Höhenmodell (0,3 bis 0,6 m, Bauplan 3.2).
 //
@@ -182,6 +191,12 @@ export const STOFFE = Object.freeze({
   // Steht hinten, damit die Saaten der übrigen Stoffe gleich bleiben (sie
   // hängen an der Stelle in dieser Liste).
   pflasterDunkel: { farbe: { sommer: [131.75, 129.2, 125.8, 134.3] }, struktur: 3.4, zelle: 0.3, fugen: 0.3 },
+  // (C12) Ein dunkelblaues Auto: Blau gut 50 über Rot – nach der Farbe
+  // „bläulich wie Wasser“, also nie befestigt (so lagen auch Teile echter
+  // Autos in Coesfeld: bis 48 % ihrer Erhebung „bläulich“, Bauplan 8.11),
+  // weniger Infrarot als Rot (NDVI um −0,07 – Lack ist kein Grün),
+  // Helligkeit um 54. Steht hinten (Saaten, siehe oben).
+  auto: { farbe: { sommer: [32, 46, 84, 28] }, struktur: 3, zelle: 0.3 },
 });
 const STOFF_NAMEN = Object.keys(STOFFE);
 const JAHRESZEITEN = ["sommer", "winter", "kahl"];
@@ -236,6 +251,27 @@ function quader({ name, stoff = "flachdach", art = "dach", cx, cy, laenge, breit
     kataster: kataster ? [ring] : [],
   };
 }
+// (C12) Ein Auto (4,5 m × 1,8 m, um „winkel“ Grad gedreht – 0 = lang nach
+// Osten) mit Mitte (cx, cy): im Höhenmodell die Form aus kuenstlich.mjs
+// (K.auto), im Luftbild – wenn imBild – ein dunkles Rechteck aus dem Stoff
+// „auto“ (dunkelblau). Es verdeckt nichts: In der Wahrheit gehört der Boden darunter dazu
+// (ein Auto auf dem Stellplatz ist Stellplatz – wie in der Wahrheit von C11).
+// Ohne imBild steht es nur im Höhenmodell (beim Höhenflug geparkt, jetzt weg).
+function auto({ name = "auto", cx, cy, winkel = 0, hoehe = 1.5, imBild = true, imHoehen = true }) {
+  const profil = K.auto(cx, cy, winkel, hoehe);
+  const a = (winkel * Math.PI) / 180, u = [Math.cos(a), Math.sin(a)], v = [-Math.sin(a), Math.cos(a)];
+  const ecke = (s, t) => [cx + s * u[0] + t * v[0], cy + s * u[1] + t * v[1]];
+  const ring = [ecke(-2.25, -0.9), ecke(2.25, -0.9), ecke(2.25, 0.9), ecke(-2.25, 0.9), ecke(-2.25, -0.9)];
+  return {
+    oben: imBild ? [{ name, stoff: "auto", art: "auto", ring, deckt: false, profil, unten: 0, hoehe }] : [],
+    formen: imHoehen ? [profil] : [],
+    kataster: [],
+    // die Grundfläche (örtliche Meter) – für die Prüfungen
+    ring,
+  };
+}
+export { auto as autoBaustein };
+
 // Ein Weg entlang einer Linie (Breite b): Rechtecke je Abschnitt und runde
 // Knicke, zu einer Fläche vereinigt (örtliche Meter).
 function wegFlaeche(linie, b) {
@@ -263,6 +299,15 @@ function saegezahn(x0, x1, unten, tiefe, oben, periode) {
   ring.push([x1, oben], [x0, oben]);
   return ring;
 }
+
+// (C12) Die Autos im Fall „einfahrt“ (örtliche Meter; Grundfläche 4,5 m ×
+// 1,8 m, winkel 90 = lang nach Norden): (a) und (a2) nur im Höhenmodell,
+// (b) auch im Luftbild.
+export const AUTOS_EINFAHRT = Object.freeze({
+  a: Object.freeze({ cx: 15.5, cy: 17.5, winkel: 90, hoehe: 1.5 }),
+  a2: Object.freeze([Object.freeze({ cx: 8, cy: 19.55, winkel: 90, hoehe: 1.5 }), Object.freeze({ cx: 10.1, cy: 19.55, winkel: 90, hoehe: 1.5 })]),
+  b: Object.freeze({ cx: 15.75, cy: 24.5, winkel: 90, hoehe: 1.5 }),
+});
 
 // Die Fälle (siehe Kopf). Jede Funktion bekommt die Abwandlung und gibt eine
 // Beschreibung in örtlichen Metern zurück.
@@ -450,6 +495,44 @@ const DEFS = {
   // Eine helle Terrasse (5 m × 4 m), daran ein 1,2 m breiter Weg aus
   // demselben, aber 15 % dunkleren Pflaster – für die Stufen des
   // Zauberstabs („Kleiner“ / „Größer“).
+  // (C12) Eine Einfahrt mit Autos im Höhenmodell. Die Straße liegt im
+  // Norden; Haus und Garage stehen in der Mitte des Grundstücks (20 × 30 m).
+  // Davor: die gepflasterte Einfahrt zur Garage (x 12,5–19, y 15–30) und ein
+  // dunkler Vorplatz aus Asphalt vor dem Haus (x 2–12,5, y 17–23) – der
+  // Schatten des Hauses fällt nach Norden auf ihn (dort so dunkel, dass er
+  // nach der Farbe nie befestigt ist). Hinter dem Haus eine Terrasse aus
+  // Pflaster (x 2–12, y 2–7). Beim Höhenflug (Sommer, ein Jahr vor dem
+  // Luftbild) parkten Autos, die heute weg sind – nur im Höhenmodell:
+  //   (a) eines direkt vor dem Garagentor (es berührt die Garage – so ist
+  //       sein Loch nicht ganz von Pflaster umgeben),
+  //   (a2) zwei nebeneinander direkt vor dem Haus, zum großen Teil im
+  //       Schatten des Hauses (zusammen gut 20 m² – wie im Probegarten).
+  // Dazu (b) ein dunkelblaues Auto, das noch dasteht (im Luftbild und im
+  // Höhenmodell), mitten auf der Einfahrt; (c) ein Schuppen in Autogröße
+  // (2,4 m hoch, Flachdach, nicht im Kataster) auf dem Rasen neben der
+  // Einfahrt; (c2) ein ebenso hoher Container mit grauem Dach mitten auf der
+  // Terrasse; (d) eine Hecke (1,8 m) an der Ostgrenze entlang der Einfahrt.
+  // Die Autos stehen in AUTOS_EINFAHRT (örtliche Meter).
+  einfahrt: () => ({
+    bezug: [410100, 5760100],
+    grundstueck: [rechteck(0, 0, 20, 30)],
+    flug: { datum: "2025-06-18" },
+    boden: [
+      boden("strasse", "asphalt", null, { ring: rechteck(-20, 31, 40, 42) }),
+      boden("einfahrt", "pflaster", "stellplatz", { ring: rechteck(12.5, 15, 19, 30) }),
+      boden("vorplatz", "asphalt", "stellplatz", { ring: rechteck(2, 17, 12.5, 23) }),
+      boden("terrasse", "pflaster", "terrasse", { ring: rechteck(2, 2, 12, 7) }),
+    ],
+    objekte: [
+      haus({ x0: 2, y0: 8, breite: 10, tiefe: 9, traufe: 5, first: 8.5 }),
+      quader({ name: "garage", cx: 15.5, cy: 12, laenge: 4, breite: 6, hoehe: 2.6, kataster: true }),
+      auto({ name: "autoB", ...AUTOS_EINFAHRT.b }),
+      quader({ name: "schuppen", cx: 11, cy: 26.25, laenge: 3, breite: 2.5, hoehe: 2.4 }),
+      quader({ name: "container", cx: 6, cy: 4, laenge: 3, breite: 2.5, hoehe: 2.4 }),
+      quader({ name: "hecke", stoff: "hecke", art: "hecke", cx: 19.5, cy: 22, laenge: 1, breite: 12, hoehe: 1.8 }),
+    ],
+    nurHoehen: [AUTOS_EINFAHRT.a, ...AUTOS_EINFAHRT.a2].map((x) => K.auto(x.cx, x.cy, x.winkel, x.hoehe)),
+  }),
   zweiPflaster: () => ({
     bezug: [409100, 5759100],
     grundstueck: [rechteck(0, 0, 20, 20)],
@@ -482,6 +565,7 @@ export const FAELLE = Object.freeze({
   viele: "60 × 60 m Rasen mit 80 Platten 2 × 2 m",
   teich: "20 × 20 m Rasen mit Pool und dunklem Teich",
   zweiPflaster: "20 × 20 m: helle Terrasse, daran ein Weg aus 15 % dunklerem Pflaster",
+  einfahrt: "20 × 30 m (C12): Einfahrt und Vorplatz mit Autos nur im Höhenmodell (vor der Garage, zwei vor dem Haus im Schatten), ein dunkelblaues Auto, Schuppen (Rasen) und Container (Terrasse) 2,4 m, Hecke",
 });
 
 // -------------------------------------------------------------------------
@@ -1022,7 +1106,8 @@ export function wahrheit(sz, rahmen) {
   const klasse = new Uint8Array(W * H);
   for (let z = 0; z < W * H; z++) {
     const o = obenNr[z];
-    if (o >= 0) klasse[z] = { krone: KLASSE.baum, hecke: KLASSE.hecke, dach: KLASSE.gebaeude }[sz.oben[o].art];
+    // (C12) Ein Auto verdeckt nichts: Es zählt der Boden darunter.
+    if (o >= 0 && sz.oben[o].art !== "auto") klasse[z] = { krone: KLASSE.baum, hecke: KLASSE.hecke, dach: KLASSE.gebaeude }[sz.oben[o].art];
     else {
       const typ = sz.boden[bodenNr[z]].typ;
       klasse[z] = typ ? KLASSE[typ] : KLASSE.nicht;
