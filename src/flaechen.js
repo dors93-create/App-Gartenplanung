@@ -1399,7 +1399,23 @@ function sicherheitPool(fuellt, medGruen, mitIR) {
 //   hinweise: "keine-hoehen" (dann nichts), "ohne-infrarot", "kaum-gruen"
 //             (dann keine Wege und Plätze), "schwelle-fest", "zu-gross"
 // -------------------------------------------------------------------------
-export function erkenneFlaechen(raster, { jahreszeit = "unbekannt", flug = null, einstellungen = {}, grundstueck = null, gebaeude = null, mitMasken = false } = {}) {
+// erkenneFlaechenSchritte(raster, { … }) – dasselbe in Schritten
+// (Einbau C8): ein Generator, der nach den Vorbereitungen und nach jeder
+// Familie (Rasen, Befestigtes) kurz anhält („yield“) und am Ende das
+// Ergebnis von erkenneFlaechen zurückgibt. Wer ihn mit Pausen weiterlaufen
+// lässt (setTimeout zwischen den Schritten), lässt die Oberfläche
+// dazwischen arbeiten – der Rückfall, wenn der Web Worker für Rasen und
+// Wege nicht startet (siehe rasenwege.js). Gerechnet wird genau dasselbe;
+// erkenneFlaechen lässt ihn ohne Pausen durchlaufen.
+export function erkenneFlaechen(raster, optionen) {
+  const schritte = erkenneFlaechenSchritte(raster, optionen);
+  for (;;) {
+    const s = schritte.next();
+    if (s.done) return s.value;
+  }
+}
+
+export function* erkenneFlaechenSchritte(raster, { jahreszeit = "unbekannt", flug = null, einstellungen = {}, grundstueck = null, gebaeude = null, mitMasken = false } = {}) {
   const t0 = performance.now();
   const E = mitStandard(STANDARD, einstellungen);
   const R = raster;
@@ -1474,7 +1490,8 @@ export function erkenneFlaechen(raster, { jahreszeit = "unbekannt", flug = null,
   // Ab hier nur noch im Grundstück und RAND_AUSSCHNITT_M darum (genug für
   // den Saum und die Rampe des Höhenmodells).
   const randBp = Math.ceil(RAND_AUSSCHNITT_M / bp);
-  return weiterImAusschnitt(ausschnitt(R, kasten[0] - randBp, kasten[1] - randBp, kasten[2] + randBp, kasten[3] + randBp), {
+  yield "schwelle";
+  return yield* weiterImAusschnitt(ausschnitt(R, kasten[0] - randBp, kasten[1] - randBp, kasten[2] + randBp, kasten[3] + randBp), {
     E, jeZone, zone, R, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken,
   });
 }
@@ -1483,8 +1500,9 @@ export function erkenneFlaechen(raster, { jahreszeit = "unbekannt", flug = null,
 // schauen 1 m weit, dazu Spiel.
 const RAND_AUSSCHNITT_M = 2;
 
-// Schritte 4 bis 11 im Ausschnitt Q (siehe erkenneFlaechen).
-function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken }) {
+// Schritte 4 bis 11 im Ausschnitt Q (siehe erkenneFlaechen) – mit einem
+// Halt („yield“) vor jeder Familie (siehe erkenneFlaechenSchritte).
+function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken }) {
   const R = Q;
   const W = R.breite, H = R.hoehe, N = W * H, bp = R.bildpunkt, m2 = bp * bp;
   const [vx, vy] = R.versatz;
@@ -1542,6 +1560,7 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
   fuelleLoecher(poolM, W, H, bp, (s) => s.flaeche <= E.lochFuellenPool && s.anteil((k) => R.gebaeude[k]) === 0);
 
   const funde = { rasen: [], befestigt: [], pools: [] };
+  yield "klassen";
 
   // --- Rasen: Formen → Umrisse ------------------------------------------
   {
@@ -1580,6 +1599,8 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
       for (const ring of ringe) funde.rasen.push(fund("rasen", ring, sicherheit, geteilt ? [...merkmale, "geteilt"] : merkmale));
     }
   }
+
+  yield "rasen";
 
   // --- 8. Befestigt: zerlegen, Typ, Umrisse -----------------------------
   // (Bei „kaum Grün“ ist dort nichts befestigt – siehe klassen.)
@@ -1653,6 +1674,8 @@ function weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, 
       }
     }
   }
+
+  yield "befestigt";
 
   // --- Pools -------------------------------------------------------------
   {
