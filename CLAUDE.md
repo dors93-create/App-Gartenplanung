@@ -610,6 +610,9 @@ Sommerbild – steht direkt darüber.)
   Tastatur (und für Vorlese-Programme) liegt der Fokus beim Öffnen in der
   Prüf-Karte (auf „Vorschlag 3“), bei „Ändern“ auf „Fertig“ und nach
   „Später“ auf „Vorschläge prüfen“.
+  - Die Maße in der Begründung sind auf 0,5 m gerundet; nur die Breite einer
+    Hecke steht auf Zehntel da („Rund 17,5 m lang und 1,3 m breit, …“) –
+    dieselbe Zahl, die nach „Ändern“ in der Leiste steht.
   - „Stimmt“ legt das Objekt mit seiner Herkunft in den Plan. „Ändern“ legt
     es hinein und wählt es mit seinen Griffen aus (Typ und Name lassen sich
     umstellen): „Fertig“, Esc oder ein Tipp daneben übernimmt es
@@ -943,20 +946,27 @@ Zauberstab:**
   der Zauberstab gewählt ist; erst dann wird er ein eigener Schritt für
   „Rückgängig“. Im gespeicherten Garten steht er schon, während er wartet:
   Lädt die Seite neu (am iPhone tut Safari das oft), sind seine Vorschläge
-  offen statt weg. Der Editor zählt ihn erst, wenn er kommt, und bringt er
-  nichts Neues, wird dafür nichts gespeichert. „Schließen“ mit einer
+  offen statt weg. Der Editor zählt ihn erst, wenn er kommt – oder wenn gar
+  keine Prüfung mehr läuft: Nimmt „Rückgängig“ das Eintreffen von Teil A
+  zurück, während Teil B wartet, steht „Vorschläge prüfen (12)“ da (und
+  „Wiederholen“ bringt Teil A wieder). Bringt Teil B nichts Neues, wird
+  dafür nichts gespeichert. „Schließen“ mit einer
   Vorschau des Zauberstabs auf der Karte verwirft nur die Vorschau, nicht
   Teil B. So nimmt „Rückgängig“ der Reihe nach zurück: die Antworten auf
   Teil B, dann sein Eintreffen (ein Schritt – die Leiste sagt „Die
   Vorschläge für Rasen und Wege sind zurückgenommen – „Wiederholen“ bringt
   sie wieder.“), dann die Antworten auf Teil A. Beantwortet man die danach
-  neu, kommt Teil B von selbst wieder. Kam er durch „Später“, bleibt er nach
+  neu, kommt Teil B von selbst wieder; wiederholt man sie mit „Wiederholen“,
+  bringt ihn das nächste „Wiederholen“ (die Leiste sagt es). Kam er durch „Später“, bleibt er nach
   „Rückgängig“ zurückgenommen – auch nach „Schließen“ und Öffnen. Kommt er
   erst nach dem Zauberstab, beginnt seine Prüfung nicht von selbst: Die
   Leiste sagt „Rasen und Wege: 5 Vorschläge sind noch offen – sie zählen
   erst, wenn du sie bestätigst.“, „Vorschläge prüfen (5)“ beginnt sie.
   Leiste, „Vorschläge prüfen (n)“, Flächenbilanz, „Meine Gärten“ und das
-  Blatt „Plan ansehen“ (mit „Prüfen“) zählen beide Teile.
+  Blatt „Plan ansehen“ (mit „Prüfen“) zählen beide Teile. Hat die Prüfung
+  von Teil A die Karte verschoben (etwa zu einem Nachbarbaum jenseits der
+  Grenze), steht das Grundstück zu Beginn von Teil B wieder so da wie nach
+  dem Öffnen – außer man hat die Karte selbst verschoben.
 - Runden: In Runde 1 stehen nur sichere Rasenflächen – aus einem Sommerbild,
   mit Infrarot, ab 4 m², mit einer Sicherheit ab 0,6 – mit „Alle n
   übernehmen“ (Entscheidung der Nutzerin). Beginnt Teil B gleich nach einer
@@ -1003,14 +1013,20 @@ Zauberstab:**
   jetzt gilt eine Erhebung, die nach Höhe und Größe ein Auto sein kann und
   auf Pflaster steht, als Pflaster, und die Einfahrt kommt als eine Fläche.
   Auf Pflaster steht sie nur, wenn auch ein Stück weiter weg (0,6 bis 1,2 m
-  um sie herum) mindestens ein Fünftel befestigt ist: Ein Auto, ein
-  Anhänger, ein Spielhaus oder ein kleines Gartenhaus mitten auf dem Rasen
-  macht die Regel nicht zur Terrasse. Hecken (so breit, wie sie sind), Zäune
-  und Bäume, die Grünriss schon kennt – aus dem Plan oder gerade aus dem
-  Höhenmodell, auch noch ungeprüft –, sind nie ein Auto (`gehoelzFuerAutos`
-  in `src/flaechenvorschlaege.js`). Nur eine kurze Hecke aus der Suche
-  (unter 5,5 m) zählt dafür erst, wenn sie im Plan steht: Ein Auto an der
-  Grenze sieht im Höhenmodell genauso aus. Grüne Büsche und Hecken und
+  um sie herum) genug befestigt ist: mindestens ein Fünftel – und 35 %, wenn
+  das, was dort steht, im Luftbild selbst aussieht wie Pflaster (der Lack
+  mancher Autos, ein Anhänger, das Dach eines Spiel- oder Gartenhauses). So
+  macht die Regel daraus keine Terrasse, weder mitten auf dem Rasen noch an
+  einem Gartenweg oder einer Terrassenkante; im Zweifel bleibt lieber ein
+  Loch. Ein dunkles Auto auf einem Stellplatz, kaum größer als es selbst,
+  erkennt sie am Rand: Ist er direkt um das Auto fast ganz befestigt (80 %)
+  und die Erhebung mindestens 3,2 m lang, genügt das. Hecken (so breit, wie
+  sie sind), Zäune und Bäume aus dem Plan sind nie ein Auto
+  (`gehoelzFuerAutos` in `src/flaechenvorschlaege.js`). Was die Suche gerade
+  erst im Höhenmodell gefunden hat, zählt dafür auch, das hilft aber selten:
+  bei Hecken nur, wenn sie etwa 5,5 bis 7 m lang sind (kürzere sehen dort
+  aus wie ein Auto an der Grenze, längere hält die Regel ohnehin für keines).
+  Grüne Büsche und Hecken und
   dunkle, kahle Beet-Erde bleiben auch sonst, was sie sind (Grenzen siehe
   unten), und in einem gezeichneten Beet ändert die Regel nichts (Abschnitt
   5b in `src/flaechen.js`, `STANDARD.auto`).
@@ -1129,13 +1145,13 @@ Zauberstab:**
   Grünriss nicht – es urteilt nach Höhe, Größe und dem Boden ringsum.
   Anderes in dieser Größe kann darum auch als Pflaster gelten (ein Trampolin
   am Rand des Hofs, ein Holzstapel oder eine Mauer schräg an der
-  Pflasterkante, ein Auto auf dem Rasen, das mit der langen Seite höchstens
-  rund 0,6 m neben dem Pflaster steht). Ein kahler Strauch oder ein kurzes
-  Heckenstück direkt neben Pflaster kann im Winterbild auf heller Erde oder
-  grauem Mulch samt seinem Beet als Pflaster gelten, solange es weder
-  eingezeichnet ist noch in der Suche als Baum oder längere Hecke gefunden
-  wurde – wer Hecken und Beete vorher einzeichnet, bekommt bessere
-  Vorschläge. Steht ein Auto genau in Nord-Süd- oder Ost-West-Richtung,
+  Pflasterkante, ein Auto auf dem Rasen – vor allem ein dunkelblaues oder
+  rotes –, das mit der langen Seite dicht neben einem Weg steht, im
+  Winterbild manchmal auch ein Spielhaus oder Anhänger direkt am Weg). Ein
+  kahler Strauch oder eine kahle Hecke bis etwa 6 m Länge direkt neben
+  Pflaster kann im Winterbild auf heller Erde oder grauem Mulch samt dem
+  Beet als Pflaster gelten, solange sie nicht eingezeichnet ist – wer Hecken
+  und Beete vorher einzeichnet, bekommt bessere Vorschläge. Steht ein Auto genau in Nord-Süd- oder Ost-West-Richtung,
   bleibt je nach seiner Lage im Raster der Höhen weiter ein Loch. Und ein
   Auto oder Anhänger, der im Luftbild selbst zu sehen ist und frei auf dem
   Rasen steht, kann – auch ohne diese Regel – als kleine Terrasse kommen:
@@ -1144,9 +1160,15 @@ Zauberstab:**
   kleiner Schuppen, ein Container), und ein kahler Strauch über Kies sieht
   im Winterbild aus wie Kies. Umgekehrt bleibt das Loch, wo ein Auto dicht
   an etwas Höherem stand, das nicht im Kataster steht (Carport, Baumkrone,
-  Hecke), oder mehr als zwei Autos dicht nebeneinander; mit dem Standardbild
+  Hecke), oder mehr als zwei Autos dicht nebeneinander – und manchmal bei
+  einem schwarzen Auto auf einem Stellplatz, der kaum größer ist als es
+  selbst; mit dem Standardbild
   der Höhen (grobe Klassen) findet die Regel weniger Autos, und ist kaum
-  Grün zu sehen, ändert sie nichts.
+  Grün zu sehen, ändert sie nichts. Und von einem Rasen, den man mit „Gibt
+  es nicht“ verworfen hat, kann im Winterbild ein Teil noch einmal kommen:
+  Grünriss merkt sich nur einen Punkt je Antwort, und die nächste Suche
+  teilt den Rasen dort manchmal anders auf (noch einmal „Gibt es nicht“,
+  dann ist Ruhe).
 - Bausteine (nur das Rechnen, ohne Karte und Oberfläche – je mit allen
   Schwellen oben in `STANDARD`, der Grund jeder Änderung aus der Abstimmung
   im Kommentar „C11“): `src/analysebild.js` (Bilder holen und prüfen, ob sie
@@ -1557,10 +1579,13 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Kachelgrenzen, im Schatten, Beet und Teich nie; was schon eingezeichnet
   ist – gezeichnete Beete, auch ungenau gezeichnet, im Winter- und im
   Sommerbild –; Autos aus dem Sommerflug: Die Einfahrt kommt als eine Fläche
-  – auch eine enge, mit zwei Autos nebeneinander oder im Hausschatten –,
+  – auch eine enge, mit zwei Autos nebeneinander oder im Hausschatten, und
+  ein Stellplatz, kaum größer als das dunkelblaue Auto darauf –,
   Strauch, Hecke, Schuppen, Pool und kahle Erde bleiben, Autos, Anhänger,
   Spielhaus und Gartenhaus frei auf dem Rasen macht die Regel nicht zu
-  Pflaster (Sommer und Winter, je sechs Lagen), eine bekannte Hecke oder
+  Pflaster (Sommer und Winter, je sechs Lagen), ebenso wenig ein kleines
+  Gartenhaus oder Spielhaus an einem 1 m breiten Weg und ein niedriges
+  Häuschen mit dunklem Dach auf einer Platte, eine bekannte Hecke oder
   Krone ist kein Auto – auch auf heller Erde und grauem Mulch; ist sie nicht
   bekannt, vermerkt der Test den Fehler dort als „HINWEIS (offen)“ –, jede
   Schwelle der Regel hat ihre eigene Prüfung, ohne passende Erhebung ändert
@@ -1841,7 +1866,8 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   offener Nachbarbaum bleibt offen; „von 6“ bleibt; der Fokus folgt der
   Prüf-Karte (Tastatur); „Später“ trifft am Handy auch knapp daneben. Und
   die Hecken in echter Breite (Teil 30): ein Vorschlag so breit wie erkannt,
-  mit gestricheltem Rand, auch am Rand des Bands antippbar; nach „Stimmt“
+  mit gestricheltem Rand, auch am Rand des Bands antippbar (Prüf-Karte und
+  Leiste nennen dieselbe Breite); nach „Stimmt“
   genauso breit im Plan; mit „Ändern“ am Griff eingestellt – ein Schritt für
   „Rückgängig“.
 - `rasenwege` prüft Rasen und Wege in der Suche und Prüfung – ohne Netz, mit
@@ -1877,7 +1903,13 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   „Suche Rasen und Wege …“; nach der letzten Antwort auf Teil A übernimmt
   ein Tipp an derselben Stelle nicht gleich „Alle 7“ (Tipps mit vorgegebenen
   Zeitstempeln; daneben und mit der Tastatur sofort); ohne Infrarot stimmt
-  der Satz auch, wenn alles geprüft ist. Und breite Hecken im Plan (Teil
+  der Satz auch, wenn alles geprüft ist. Dazu die Funde der Endprüfung
+  (Teile 25 bis 28): „Rückgängig“ gleich nach dem Eintreffen von Teil A,
+  während Teil B wartet – Editor, Blatt und Speicher zählen dasselbe,
+  „Wiederholen“ bringt Teil A wieder –; am kleinsten Handy (320 × 568) steht
+  das Grundstück zu Beginn von Teil B wieder ganz im Bild, auch wenn der
+  Nachbarbaum die Karte verschoben hatte (selbst verschoben bleibt sie
+  stehen). Und breite Hecken im Plan (Teil
   24): Rasen und Wege kommen daneben wie sonst, die Rechnung kennt ihre
   wirkliche Breite, und wo sie auf dem übernommenen Rasen liegen, zählt die
   Flächenbilanz nichts doppelt.
