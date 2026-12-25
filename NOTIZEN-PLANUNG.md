@@ -444,3 +444,13 @@ Bewässerung).
   Hecken live sind und die Maschine Luft hat.
 - Geodienste: 7. Versuch 14:12 UTC weiter gesperrt, nächster 20:14 UTC,
   längstens bis 27.12.
+
+## Stand 25.12., 15:55 UTC
+- LIVE (b99a8e0): Hecken in echter Breite mit Griff zum Einstellen, ihre Fläche
+  zählt als Grün. Alle Tests grün (zuzweit wackelte einmal unter Last, allein
+  43 von 43).
+- Schritt 5: Bausteine laufen weiter (wf_aee3adfd-9c3 wieder aufgenommen; S4,
+  dann S6, Prüfungen, Behebung). Die Hol-Seite standort-holen.html wird nur
+  gebaut, nicht veröffentlicht – dafür erst die Nutzerin fragen (F6).
+- Als Nächstes live: Schritt 4 (Rasen, Wege, Zauberstab), dann die gebündelten
+  Fragen zu Handy-Bedienung, Sonne/Boden und Bewässerung.
