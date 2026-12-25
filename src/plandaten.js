@@ -371,6 +371,11 @@ function istEndlich(p) {
 //                          (nicht gezeichnet, aber gezählt)
 //     fehlerhaft           Objekte mit kaputten Zahlen (nicht gezeichnet)
 //     vorschlaegeOffen     noch nicht geprüfte Vorschläge (nicht gezeichnet)
+//                          – aus beiden Feldern des Gartens zusammen: Bäume,
+//                          Hecken und Gartenhäuser aus dem Höhenmodell
+//                          („vorschlaege“, Schritt 2) und Rasen und Wege
+//                          aus dem Luftbild („flaechenvorschlaege“,
+//                          Fahrplan-Schritt 4)
 //     leer                 true, wenn der Garten keine Objekte hat
 //     nachbarhaeuser       Häuser der Nachbarn (nur, wenn mitgegeben)
 //   }
@@ -486,7 +491,9 @@ export function planAusGarten(garten, optionen = {}) {
     });
   });
 
-  const vorschlaege = garten.vorschlaege;
+  // Die offenen Vorschläge eines Felds („vorschlaege“ oder
+  // „flaechenvorschlaege“) – 0, wenn es fehlt oder keine Liste hat.
+  const offeneIn = (feld) => (feld && Array.isArray(feld.offen) ? feld.offen.length : 0);
   return {
     name: typeof garten.name === "string" ? garten.name : "",
     geaendert: Number.isFinite(garten.geaendert) ? garten.geaendert : null,
@@ -508,7 +515,7 @@ export function planAusGarten(garten, optionen = {}) {
     linien: bilanz.linien,
     ausserhalb: alle.length - drin.length,
     fehlerhaft,
-    vorschlaegeOffen: vorschlaege && Array.isArray(vorschlaege.offen) ? vorschlaege.offen.length : 0,
+    vorschlaegeOffen: offeneIn(garten.vorschlaege) + offeneIn(garten.flaechenvorschlaege),
     leer: roh.length === 0,
     nachbarhaeuser,
   };
@@ -628,7 +635,11 @@ const SATZ = {
 
 // Woher ein Objekt stammt – in Worten, mit dem Stand der Daten:
 // „aus dem Kataster (Stand 15.10.2024)“, „aus dem Höhenmodell (Stand
-// 29.06.2024, grobe Höhen)“; ohne Herkunft „selbst eingezeichnet“.
+// 29.06.2024, grobe Höhen)“, „aus dem Luftbild (Stand 05.03.2026)“ (Rasen
+// und Wege aus Fahrplan-Schritt 4 – beim Luftbild ist der Stand das
+// Flugdatum, wie in der Prüf-Karte; ohne Flugdatum, etwa aus dem
+// Zauberstab, nur „aus dem Luftbild“); ohne Herkunft „selbst
+// eingezeichnet“.
 const QUELLE_TEXT = { kataster: "aus dem Kataster", hoehenmodell: "aus dem Höhenmodell", luftbild: "aus dem Luftbild" };
 const datumAusText = (t) => (/^\d{4}-\d{2}-\d{2}$/.test(t || "") ? `${t.slice(8, 10)}.${t.slice(5, 7)}.${t.slice(0, 4)}` : null);
 function herkunftText(h) {
@@ -736,8 +747,9 @@ export function fussVon(plan) {
   return zeilen;
 }
 
-// Der Hinweis auf noch nicht geprüfte Vorschläge (Schritt 2) – oder null,
-// wenn es keine gibt.
+// Der Hinweis auf noch nicht geprüfte Vorschläge (Schritt 2 und – Rasen und
+// Wege – Fahrplan-Schritt 4, zusammen gezählt: vorschlaegeOffen) – oder
+// null, wenn es keine gibt.
 export function hinweisVorschlaege(plan) {
   const n = plan.vorschlaegeOffen || 0;
   if (n <= 0) return null;

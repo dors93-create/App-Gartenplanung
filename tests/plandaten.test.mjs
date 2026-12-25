@@ -230,6 +230,20 @@ abschnitt("P7 Vorschläge");
   pruefe("kein Vorschlag unter den Objekten: genau die 5 Objekte des Gartens, keins mit der Kennung eines Vorschlags", p.objekte.length === 5 && p.objekte.every((o) => ids.has(o.id)) && !p.objekte.some((o) => g.vorschlaege.offen.some((v) => v.id === o.id)), p.objekte.map((o) => o.id).join(", "));
   pruefe("… und die Zahlen wie ohne Vorschläge (die Bilanz bekommt sie nicht zu sehen)", gleich(pd.planAusGarten({ ...g, vorschlaege: undefined }).objekte, p.objekte) && pd.planAusGarten({ ...g, vorschlaege: undefined }).offenQm === p.offenQm);
   pruefe("ein Garten ohne Vorschläge: vorschlaegeOffen = 0", planVon("Probeweg 5 (Beispielgarten)").vorschlaegeOffen === 0);
+  // Fahrplan-Schritt 4: Die Vorschläge für Rasen und Wege aus dem Luftbild
+  // stehen in einem eigenen Feld („flaechenvorschlaege“, Speicherformat 6).
+  // Sie zählen im Hinweis mit – gezeichnet werden auch sie nicht.
+  const O = B.ort(451800, 5744700); // der Ursprung von Probeweg 13
+  const vorschlagB = (nr, typ, ecken, stand = "2026-03-05") => ({ id: `vb-${nr}`, rang: nr, quelle: "luftbild", sicherheit: 0.7, merkmale: [], objekt: { typ, art: "flaeche", coords: O.ring(ecken), herkunft: { quelle: "luftbild", stand } }, ort: O.punkt(ecken[0][0] + 0.5, ecken[0][1] + 0.5) });
+  const mitB = (offenB, mehr = {}) => gaerten.bereinigeGarten({ ...g, flaechenvorschlaege: { stand: "2026-03-05", offen: offenB, erledigt: [] }, ...mehr });
+  const gB = mitB([vorschlagB(1, "rasen", B.R(1, 18, 10, 28)), vorschlagB(2, "weg", B.R(11, 13, 12, 17)), vorschlagB(3, "pool", B.R(14, 18, 17, 21))]);
+  const pB = pd.planAusGarten(gB);
+  pruefe("Vorschläge für Rasen und Wege (flaechenvorschlaege, Fahrplan-Schritt 4) zählen mit: 4 aus dem Höhenmodell + 3 aus dem Luftbild = 7 – „7 Vorschläge noch nicht geprüft – nicht im Plan.“", !!gB && gB.flaechenvorschlaege.offen.length === 3 && pB.vorschlaegeOffen === 7 && pd.hinweisVorschlaege(pB) === "7 Vorschläge noch nicht geprüft – nicht im Plan.", `${gB && gB.flaechenvorschlaege.offen.length} · ${pB.vorschlaegeOffen}: ${pd.hinweisVorschlaege(pB)}`);
+  pruefe("… auch sie kommen nicht aufs Blatt: dieselben Objekte und dieselben Zahlen wie ohne sie", gleich(pB.objekte, p.objekte) && pB.offenQm === p.offenQm && pB.flaeche === p.flaeche && !pB.objekte.some((o) => /^vb-/.test(o.id)));
+  const nurB = pd.planAusGarten(mitB([vorschlagB(1, "rasen", B.R(1, 18, 10, 28))], { vorschlaege: undefined }));
+  pruefe("… nur einer für Rasen und Wege (keiner aus dem Höhenmodell): „1 Vorschlag noch nicht geprüft – nicht im Plan.“", nurB.vorschlaegeOffen === 1 && pd.hinweisVorschlaege(nurB) === "1 Vorschlag noch nicht geprüft – nicht im Plan.", `${nurB.vorschlaegeOffen}: ${pd.hinweisVorschlaege(nurB)}`);
+  const keineB = pd.planAusGarten(mitB([], { vorschlaege: undefined }));
+  pruefe("… alle geprüft (offen leer) und keine aus dem Höhenmodell: kein Hinweis (null); ein Feld ohne Liste „offen“ zählt 0", keineB.vorschlaegeOffen === 0 && pd.hinweisVorschlaege(keineB) === null && pd.planAusGarten({ ...g, vorschlaege: undefined, flaechenvorschlaege: { offen: "x" } }).vorschlaegeOffen === 0 && pd.planAusGarten({ ...g, flaechenvorschlaege: null }).vorschlaegeOffen === 4);
 }
 
 // =========================================================================
@@ -526,6 +540,20 @@ abschnitt("P14 Steckbrief");
   ];
   pruefe("Herkunft: „… (Stand 29.06.2024, grobe Höhen)“, „aus dem Luftbild (Stand 27.02.2026)“, ohne Stand nur „aus dem Kataster“", gleich(herkuenfte, ["aus dem Höhenmodell (Stand 29.06.2024, grobe Höhen)", "aus dem Luftbild (Stand 27.02.2026)", "aus dem Kataster", "aus dem Höhenmodell (grobe Höhen)", "selbst eingezeichnet"]), JSON.stringify(herkuenfte));
   pruefe("ohne Treffer kein Steckbrief (null)", pd.steckbriefVon(null, p) === null);
+  // Objekte aus dem Luftbild (Fahrplan-Schritt 4): ein übernommener
+  // Vorschlag für Rasen und Wege (mit dem Flugdatum) und eine Fläche aus dem
+  // Zauberstab ohne Flugdatum – so, wie sie im Garten stehen (Speicherformat
+  // 6), durch planAusGarten.
+  const O = B.ort(451800, 5744700); // der Ursprung von Probeweg 13
+  const roh = B.vorschlaegeGarten();
+  const gLB = gaerten.bereinigeGarten({ ...roh, objekte: [...roh.objekte, { id: "lb-rasen", typ: "rasen", art: "flaeche", coords: O.ring(B.R(1, 18, 9, 27)), herkunft: { quelle: "luftbild", stand: "2026-03-05" } }, { id: "lb-weg", typ: "weg", art: "flaeche", coords: O.ring(B.R(11, 13, 12, 17)), herkunft: { quelle: "luftbild" } }] });
+  const pLB = pd.planAusGarten(gLB);
+  const qmVon = (id) => bs.fQm(messen.objektFlaeche(gLB.objekte.find((o) => o.id === id)));
+  const sbRasen = pd.steckbriefVon(objektNach(pLB, "lb-rasen"), pLB);
+  const sbWeg = pd.steckbriefVon(objektNach(pLB, "lb-weg"), pLB);
+  pruefe("Objekt aus dem Luftbild (Fahrplan-Schritt 4): „Herkunft: aus dem Luftbild (Stand 05.03.2026)“ – das Flugdatum als Stand, wie bei Kataster und Höhenmodell; die Fläche gemessen wie im Editor; keine Höhe", !!gLB && gleich(sbRasen, { titel: "Rasen", typ: "", zeilen: [["Fläche", qmVon("lb-rasen")], ["Herkunft", "aus dem Luftbild (Stand 05.03.2026)"]] }) && qmVon("lb-rasen") === "72 m²", JSON.stringify(sbRasen));
+  pruefe("… ohne Flugdatum (etwa aus dem Zauberstab) nur „aus dem Luftbild“", gleich(sbWeg, { titel: "Weg", typ: "", zeilen: [["Fläche", qmVon("lb-weg")], ["Herkunft", "aus dem Luftbild"]] }), JSON.stringify(sbWeg));
+  pruefe("… und ihr Etikett wie bei jeder Fläche („Rasen · 72 m²“)", pd.etikettText(objektNach(pLB, "lb-rasen")) === "Rasen · 72 m²", pd.etikettText(objektNach(pLB, "lb-rasen")));
 }
 
 // =========================================================================
