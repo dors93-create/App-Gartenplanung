@@ -71,6 +71,11 @@
 //       schon im gespeicherten Garten – die Vorschau nicht, und im Editor
 //       ändert sich nichts. Bringen sie nichts Neues, wird nichts
 //       gespeichert.
+//   ZM  Was Vorlese-Programme vom Zauberstab hören (Teil 33): jeden seiner
+//       Sätze einmal – „wird geladen …“, „Tippe in die Fläche …“, die
+//       Vorschau, warum ein Tipp nicht ging, „Übernommen. …“ –, aber nicht
+//       den Zwischenstand, solange an einem Tipp gerechnet wird. (Die
+//       übrigen Meldungen der Leiste: Test „zeichnen“, Teile 82 bis 84.)
 //   ZH  Am iPhone SE (320 und 375 Bildpunkte breit): Die Zeile mit den drei
 //       Segmenten passt, „Kleiner“ und „Größer“ stehen dicht nebeneinander,
 //       alle Knöpfe des Zauberstabs in höchstens zwei Reihen, jeder Satz
@@ -1296,6 +1301,67 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await wiederOeffnen(page);
     const g3 = await page.garten();
     pruefe('ZV7 Warten auch Bäume und Hecken (Teil A) noch hinter der Vorschau: Die Vorschläge für Rasen und Wege sind trotzdem gesichert – auch nach dem Neuladen', offen === 12 && offeneB(g3) === 12, JSON.stringify({ offen, nachNeuladen: offeneB(g3) }));
+  });
+
+  // =======================================================================
+  // Teil 33: Was Vorlese-Programme vom Zauberstab hören
+  // -----------------------------------------------------------------------
+  // Der Hinweis der Leiste ist kein Ansagebereich; die Sätze des Zauberstabs
+  // schreibt der Editor zusätzlich nach #ed-ansage (siehe sageAn in
+  // src/editor.js). Früher war davon nichts zu hören.
+  // =======================================================================
+  await teil(33, 'Was Vorlese-Programme vom Zauberstab hören (Desktop, Luftbild langsam)', {}, { luftbild: 'langsam' }, async (page) => {
+    await page.addInitScript(() => {
+      // Mitschreiben, was in den Ansagebereich kommt – auch, was nur einen
+      // Augenblick darin steht.
+      window.__gehoert = [];
+      document.addEventListener('DOMContentLoaded', () => {
+        const bereich = document.getElementById('ed-ansage');
+        const lies = (aenderungen) => aenderungen.forEach((a) => (a.type === 'childList' ? a.addedNodes : [a.target]).forEach((n) => { if (n.textContent) window.__gehoert.push(n.textContent); }));
+        if (bereich) new MutationObserver(lies).observe(bereich, { childList: true, characterData: true, subtree: true });
+      });
+      // Der Rechner im Hintergrund bekommt jeden Auftrag erst nach 0,4 s –
+      // wie an einem langsamen Handy: So lange steht nach einem Tipp „Tippe
+      // in die Fläche …“ (oder „Übernommen. …“) in der Leiste.
+      const Echt = window.Worker;
+      window.Worker = class extends Echt {
+        constructor(...w) { super(...w); const sende = this.postMessage.bind(this); this.postMessage = (daten) => { setTimeout(() => sende(daten), 400); }; }
+      };
+    });
+    // Das Gehörte seit dem letzten Mal (angesagt wird eine Zehntelsekunde
+    // später – darum erst kurz warten).
+    const gehoert = async () => { await page.waitForTimeout(350); return page.evaluate(() => window.__gehoert.splice(0)); };
+    const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    await oeffneGarten(page, [garten(), grosserGarten()]);
+    await gehoert();
+    await zauberstabWaehlen(page, 'weg');
+    const laden = await gehoert();
+    pruefe('ZM1 „Zauberstab“ gewählt: Zu hören ist „Luftbild für den Zauberstab wird geladen …“, dann „Tippe in die Fläche – …“', gleich(laden, [L.zLaedt, L.zStart]), JSON.stringify(laden));
+
+    await tippeZauber(page, T.aussen); const aussen1 = await gehoert();
+    await tippeZauber(page, T.aussen); const aussen2 = await gehoert();
+    await tippeZauber(page, T.haus); const haus = await gehoert();
+    pruefe('ZM2 Warum ein Tipp nicht ging: „Tippe in dein Grundstück.“ – einmal, auch wenn man noch einmal danebentippt –, dann „Hier steht ein Gebäude – …“; solange gerechnet wird, ist nichts zu hören', gleich(aussen1, [L.zAusserhalb]) && gleich(aussen2, []) && gleich(haus, [L.zGebaeude]), JSON.stringify({ aussen1, aussen2, haus }));
+
+    await tippeZauber(page, T.weg); const vorschau = await gehoert(); const satz1 = await page.hinweis();
+    await page.tippe('#ed-groesser'); await page.waitForTimeout(500); const groesser = await gehoert(); const satz2 = await page.hinweis();
+    pruefe('ZM3 Die Vorschau: genau der Satz, der in der Leiste steht – und nach „Größer“ der neue', gleicherSatz(satz1, SOLL.weg.saetze[SOLL.weg.start]) && gleich(vorschau, [satz1]) && satz2 !== satz1 && gleich(groesser, [satz2]), JSON.stringify({ vorschau, groesser }));
+
+    await page.tippe('#ed-uebernehmen'); await page.waitForTimeout(600); const uebernommen = await gehoert();
+    await tippeZauber(page, T.rasen); const naechste = await gehoert(); const satz3 = await page.hinweis();
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(400); const zurueck = await gehoert();
+    pruefe('ZM4 „Übernehmen“: „Übernommen. Tippe in die nächste Fläche – …“; der nächste Tipp sagt gleich seine Vorschau, „Rückgängig“ wieder „Tippe in die Fläche – …“', gleich(uebernommen, [L.zWeiter]) && gleich(naechste, [satz3]) && gleich(zurueck, [L.zStart]), JSON.stringify({ uebernommen, naechste, zurueck }));
+    await page.tippe('#ed-confirm'); await page.waitForTimeout(600); const ende = await gehoert();
+    const danach = await page.evaluate(() => document.getElementById('ed-ansage')?.textContent);
+    pruefe('ZM5 „Fertig“: Der gewöhnliche Hinweis der Leiste ist nicht zu hören, der Bereich ist leer', gleich(ende, []) && danach === '', JSON.stringify({ ende, danach }));
+
+    await oeffneGarten(page, [], 'Großer Garten', 70, 70);
+    await page.tippe('.chip[data-typ="rasen"]'); await page.waitForTimeout(600); await gehoert();
+    // (Ausgegraut mit aria-disabled – darum ein Tipp auf seine Stelle, wie in
+    // Teil 7.)
+    const grau = await page.rahmen('#ed-form-zauber');
+    await page.tippeAuf(grau.l + grau.b / 2, grau.o + grau.h / 2); const gross = await gehoert();
+    pruefe('ZM6 Ein zu großes Grundstück: Ein Tipp auf den ausgegrauten „Zauberstab“ sagt, warum es ihn hier nicht gibt', gleich(gross, [L.zZuGross]), JSON.stringify(gross));
   });
 
   // =======================================================================

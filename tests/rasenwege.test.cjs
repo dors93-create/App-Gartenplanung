@@ -72,6 +72,11 @@
 //   NB  Neuladen mitten in „Ändern“ (Teil A), während Teil B gerade fertig
 //       wurde: Seine Vorschläge sind danach offen (Teil 29; dasselbe mit
 //       einer Vorschau des Zauberstabs: ZV im Test „zauberstab-bedienung“).
+//   VO  Was Vorlese-Programme von Suche und Prüfung hören (Teil 30): jeden
+//       Stand der Suche und das Ende der Prüfung (auch „Später“) einmal aus
+//       #ed-ansage; solange die Prüf-Karte offen ist, spricht nur ihre
+//       Statuszeile. (Die übrigen Meldungen der Leiste: Test „zeichnen“,
+//       Teile 82 bis 84.)
 //
 // Und die Funde der Endprüfung (Teile 25 bis 28):
 //   UZ  „Rückgängig“ gleich nach dem Eintreffen von Teil A, während Teil B
@@ -1328,6 +1333,69 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     const g3 = await page.garten('g-ohne-a');
     const b3 = g3.flaechenvorschlaege;
     pruefe('NB3 „Ändern“ läuft in Teil B (ein Vorschlag von früher), die neue Suche wird fertig: Im gespeicherten Garten stehen die neuen Vorschläge – und die Antwort auf den alten („stimmt“, noch nichts geändert) mit seiner Terrasse im Plan', !!k3 && k3.titel.startsWith('Terrasse') && v3 === 0 && b3.offen.length > 5 && b3.erledigt.length === 1 && b3.erledigt[0].antwort === 'stimmt' && g3.objekte.map((o) => o.typ).join() === 'haus,terrasse', J({ karte: k3 && k3.titel, vorher: v3, offen: b3.offen.length, erledigt: b3.erledigt, objekte: g3.objekte.map((o) => o.typ) }));
+  });
+
+  // =======================================================================
+  // Teil 30: Was Vorlese-Programme von Suche und Prüfung hören
+  // -----------------------------------------------------------------------
+  // Der Hinweis der Leiste ist kein Ansagebereich; was die Suche tut und wie
+  // die Prüfung endet, schreibt der Editor zusätzlich nach #ed-ansage (siehe
+  // sageAn in src/editor.js). Die Prüf-Karte sagt ihre Statuszeile selbst an
+  // (#pk-status, role="status").
+  // =======================================================================
+  await teil(30, 'Was Vorlese-Programme von Suche und Prüfung hören (Desktop, Dienste langsam)', {}, async (page) => {
+    // Mitschreiben, was in den Ansagebereich kommt – auch, was nur einen
+    // Augenblick darin steht.
+    await page.addInitScript(() => {
+      window.__gehoert = [];
+      document.addEventListener('DOMContentLoaded', () => {
+        const bereich = document.getElementById('ed-ansage');
+        const lies = (aenderungen) => aenderungen.forEach((a) => (a.type === 'childList' ? a.addedNodes : [a.target]).forEach((n) => { if (n.textContent) window.__gehoert.push(n.textContent); }));
+        if (bereich) new MutationObserver(lies).observe(bereich, { childList: true, characterData: true, subtree: true });
+      });
+    });
+    // Das Gehörte seit dem letzten Mal (angesagt wird eine Zehntelsekunde
+    // später – darum erst kurz warten).
+    const gehoert = async () => { await page.waitForTimeout(350); return page.evaluate(() => window.__gehoert.splice(0)); };
+    const gleich = (a, b) => J(a) === J(b);
+    await einrichten(page, { hoehen: 'langsam' });
+    page.kat.warten = 700;
+    await oeffneGarten(page, [suchGarten()], 'Suchgarten');
+    const frei = await haltLuftbildAn(page);
+    await gehoert();
+
+    await page.tippe('#ed-auto'); await page.warteAufKarte(/Vorschlag 1/);
+    const suche = await gehoert();
+    pruefe('VO1 „Automatisch erfassen“: Zu hören ist, wie weit die Suche ist – „Erfasse amtliche Gebäude …“, dann „1 Gebäude aus dem Kataster übernommen. Suche jetzt Bäume, …“', gleich(suche, [V.LEISTE.erfasse, V.LEISTE.sucheNachKataster(1)]), J(suche));
+
+    await antworte(page, ALLE); await antworte(page, GIBT_ES_NICHT); await antworte(page, GIBT_ES_NICHT);
+    const waehrend = await gehoert(); const status = (await page.karte()).status;
+    await antworte(page, GIBT_ES_NICHT);
+    const satzA = await page.hinweis(); const endeA = await gehoert();
+    pruefe('VO2 Solange die Prüf-Karte offen ist, sagt nur ihre Statuszeile etwas; ist Teil A durch, ist das zu hören – und dass Rasen und Wege noch gesucht werden', gleich(waehrend, []) && !!status && gleich(endeA, [satzA]) && satzA === zusammen(V.LEISTE.allesGeprueft(3, 3), FV.LEISTE.sucheRasen), J({ waehrend, status, endeA }));
+
+    frei(); await page.warteAufKarte(/Rasen/, 30000); await page.waitForTimeout(400);
+    const beimEintreffen = await gehoert();
+    await page.tippe(SPAETER); await page.waitForTimeout(600); const spaeter = await gehoert();
+    pruefe('VO3 „Später“: „12 Vorschläge sind noch offen – …“ ist zu hören (beim Eintreffen von Teil B sprach nur die Prüf-Karte)', gleich(beimEintreffen, []) && gleich(spaeter, [FV.LEISTE.offen(12)]), J({ beimEintreffen, spaeter }));
+
+    await page.tippe(PRUEFEN); await page.waitForTimeout(700); await antworte(page, ALLE);
+    for (let i = 0; i < 5; i++) await antworte(page, GIBT_ES_NICHT);
+    const satzB = await page.hinweis(); const endeB = await gehoert();
+    pruefe('VO4 Alles beantwortet: Das Ende der Prüfung ist zu hören („Rasen und Wege geprüft: …“)', gleich(endeB, [satzB]) && satzB === FV.LEISTE.allesGeprueft(7, 5), J(endeB));
+
+    // Danach zeigt die Leiste wieder ihren gewöhnlichen Hinweis – der Bereich
+    // ist leer. (Ein Typ gewählt und wieder abgewählt.)
+    await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(600); await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(600);
+    const gewoehnlich = await gehoert();
+    await ergaenze(page); await page.warteAufSuche(30000); const satzC = await page.hinweis(); const nichts = await gehoert();
+    pruefe('VO5 „Automatisch ergänzen“ ohne etwas Neues: „Suche Bäume, …“, „Suche Rasen und Wege …“ und am Ende „Nichts Neues gefunden – …“ – jeder Satz einmal, der gewöhnliche Hinweis davor nicht', gleich(gewoehnlich, []) && nichts[0] === V.LEISTE.sucheErgaenzen && nichts[nichts.length - 1] === V.LEISTE.nichtsNeues && satzC === V.LEISTE.nichtsNeues && new Set(nichts).size === nichts.length && nichts.every((t) => [V.LEISTE.sucheErgaenzen, FV.LEISTE.sucheRasen, V.LEISTE.nichtsNeues].includes(t)), J(nichts));
+
+    // Das Kataster schickt nur eine Fehlerseite: Auch das ist zu hören.
+    page.erlaubt.push(/Die Antwort ist keine Liste von Gebäuden/);
+    page.kat.antwort = () => '<html>Wartung</html>';
+    await ergaenze(page); await page.warteAufSuche(30000); const satzD = await page.hinweis(); const fehler = await gehoert();
+    pruefe('VO6 Das Kataster ist nicht erreichbar: Die Meldung ist zu hören', gleich(fehler, [V.LEISTE.sucheErgaenzen, satzD]) && /Kataster/.test(satzD), J(fehler));
   });
 
   // =======================================================================

@@ -335,6 +335,11 @@ const KNOPF_NAH_PX = 32;
 // Loslassen den Browser nie erreicht.
 const WARNUNG_SPAETESTENS_MS = 2000;
 
+// So viel später (Millisekunden) hören Vorlese-Programme, was die Leiste
+// Wichtiges sagt (siehe sageAn) – kaum merklich, aber lang genug, dass sich
+// mehrere Änderungen gleich hintereinander zu einer Ansage fügen.
+const ANSAGE_NACH_MS = 100;
+
 // Wird ein Griff unter der Maus um so viele Bildpunkte bewegt, ist das ein
 // Ziehen – kein Klick. (So rechnet auch die Karte selbst.) Ein Finger
 // verrutscht beim Tippen leicht ein paar Bildpunkte mehr: Auf einem Gerät,
@@ -617,6 +622,7 @@ export function initEditor(map, optionen = {}) {
   // ausgeblendet – sonst bliebe ihr Abstand als leerer Streifen stehen)
   const aktionenBox = toolbar.querySelector(".toolbar__actions");
   const warnung = document.getElementById("ed-warnung");
+  const ansage = document.getElementById("ed-ansage"); // für Vorlese-Programme (siehe sageAn)
   const suchleiste = document.querySelector(".search");
   const gpPanel = document.getElementById("gp-panel");
   const bilanzElement = document.getElementById("bilanz"); // die Flächenbilanz oben
@@ -853,6 +859,20 @@ export function initEditor(map, optionen = {}) {
     chipBox.append(chip);
     chipEls.push(chip);
   });
+  zeigeGewaehltenTyp(); // (noch keiner)
+
+  // Einen Wahl-Knopf (einen Typ, „Frei zeichnen“, „Rechteck“, „Zauberstab“)
+  // als gewählt zeigen oder nicht: grün für die Augen („is-active“) und
+  // „gedrückt“ für Vorlese-Programme („aria-pressed“) – immer beides zusammen.
+  function zeigeGewaehlt(knopf, gewaehlt) {
+    knopf.classList.toggle("is-active", gewaehlt);
+    knopf.setAttribute("aria-pressed", String(gewaehlt));
+  }
+  // … in der Reihe der Typen: den, der gerade gewählt ist (aktiverTyp) – oder
+  // keinen.
+  function zeigeGewaehltenTyp() {
+    chipEls.forEach((c) => zeigeGewaehlt(c, c.dataset.typ === aktiverTyp));
+  }
 
   // Am Handy passen nicht alle Typen nebeneinander; die Reihe ist dann
   // wischbar. Ein kleiner Pfeil am Rand (siehe style.css) zeigt an, auf
@@ -1294,14 +1314,23 @@ export function initEditor(map, optionen = {}) {
       warnungWartet = true;
       return;
     }
-    warnung.hidden = !speicherFehler;
+    warnungStellen();
   }
   function tippZuEnde() {
     clearTimeout(tippTimer);
     tippLaeuft = false;
     if (!warnungWartet) return;
     warnungWartet = false;
+    warnungStellen();
+  }
+  // (Erscheint sie neu, hören das auch Vorlese-Programme – einmal, nicht bei
+  // jeder weiteren Änderung, und nur, solange der Editor offen ist; siehe
+  // sageAn.)
+  function warnungStellen() {
+    if (warnung.hidden === !speicherFehler) return; // (steht schon richtig)
     warnung.hidden = !speicherFehler;
+    ansageWarnung = speicherFehler && aktiv;
+    ansageStellen();
   }
   document.addEventListener(
     "mousedown",
@@ -1313,6 +1342,60 @@ export function initEditor(map, optionen = {}) {
     true,
   );
   document.addEventListener("mouseup", () => setTimeout(tippZuEnde, 0), true);
+
+  // Ansagen für Vorlese-Programme (VoiceOver am iPhone). Den Hinweis der
+  // Leiste sagen sie nicht von selbst an – zum Glück: Er ändert sich beim
+  // Zeichnen mit jeder Ecke, und zum Ausmessen stehen kurz alle möglichen
+  // Texte in ihm (siehe platzFuerLeiste). Was man aber hören muss, schreibt
+  // der Editor zusätzlich in einen eigenen, unsichtbaren Ansagebereich
+  // (#ed-ansage in index.html, role="status"):
+  //   - die Sätze des Zauberstabs („Rasen, rund 120 m² – …“),
+  //   - was die laufende Suche tut, und was sie am Ende sagt,
+  //   - das Ende der Prüfung (solange sie läuft, sagt die Prüf-Karte ihre
+  //     Statuszeile selbst an),
+  //   - Meldungen, die nur einmal erscheinen: warum ein Tipp nicht zählte,
+  //     „Die letzte Änderung ist zurückgenommen.“, „nicht gespeichert“ …
+  // Nie die gewöhnlichen Hinweise („Tippe auf die Karte …“).
+  //
+  // sageAn(text) bekommt, was davon jetzt in der Leiste steht – oder "", wenn
+  // dort ein gewöhnlicher Hinweis steht: Dann ist der Bereich leer (das hört
+  // man nicht), und dieselbe Meldung wird ein andermal wieder angesagt. Steht
+  // der Text schon da, geschieht nichts. Geschrieben wird erst einen
+  // Augenblick später (ANSAGE_NACH_MS): So zählt, was am Ende eines Tipps in
+  // der Leiste steht, nicht jeder Zwischenstand.
+  let ansageText = ""; // was von der Leiste im Bereich steht (oder gleich)
+  let ansageWarnung = false; // ist „nicht gespeichert“ neu und noch nicht angesagt?
+  let ansageUhr = 0;
+  function sageAn(text) {
+    if (text === ansageText) return;
+    ansageText = text;
+    ansageStellen();
+  }
+  function ansageStellen() {
+    clearTimeout(ansageUhr);
+    ansageUhr = setTimeout(() => {
+      const teile = [ansageText];
+      if (ansageWarnung) teile.unshift(warnung.textContent.replace(/\s+/g, " ").trim());
+      ansageWarnung = false;
+      const neu = teile.filter(Boolean).join(" ");
+      if (ansage.textContent !== neu) ansage.textContent = neu;
+    }, ANSAGE_NACH_MS);
+  }
+  // Der Editor schließt: Es gibt nichts mehr anzusagen.
+  function ansageLeeren() {
+    clearTimeout(ansageUhr);
+    ansageText = "";
+    ansageWarnung = false;
+    ansage.textContent = "";
+  }
+
+  // Eine Meldung sofort in die Leiste schreiben – etwa, warum ein Tipp nicht
+  // zählte. Sie steht bis zur nächsten Aktion da (dann schreibt aktualisiere
+  // wieder den üblichen Hinweis) und wird angesagt.
+  function zeigeMeldung(text) {
+    hint.textContent = text;
+    sageAn(text);
+  }
 
   // Die Vorschläge eines Teils („A“ oder „B“, siehe TEILE) – und ihre
   // offenen. setzeVorschlaege legt einen neuen Stand für einen Teil fest.
@@ -1575,7 +1658,7 @@ export function initEditor(map, optionen = {}) {
     selektiertId = null;
     eckeGewaehlt = null;
     aktiverTyp = z.typ;
-    chipEls.forEach((c) => c.classList.toggle("is-active", c.dataset.typ === aktiverTyp));
+    zeigeGewaehltenTyp();
     zentriereAktivenChip();
     modus = z.modus;
     if (modus === "frei") formModus = "frei";
@@ -3588,7 +3671,7 @@ export function initEditor(map, optionen = {}) {
     if (obj) {
       modus = "bearbeiten";
       aktiverTyp = null;
-      chipEls.forEach((c) => c.classList.remove("is-active"));
+      zeigeGewaehltenTyp();
       griffeZeigen(obj);
       fuelleEigenschaften(obj);
     } else {
@@ -3722,10 +3805,7 @@ export function initEditor(map, optionen = {}) {
     if (zauber) zauberNeuAnsetzen();
 
     aktiverTyp = aktiverTyp === schluessel ? null : schluessel;
-    chipEls.forEach((c) =>
-      c.classList.toggle("is-active", c.dataset.typ === aktiverTyp),
-    );
-
+    zeigeGewaehltenTyp();
     zentriereAktivenChip();
 
     if (!aktiverTyp) {
@@ -3853,9 +3933,9 @@ export function initEditor(map, optionen = {}) {
     // „Plan ansehen“ (Fahrplan-Schritt 3) nur in Ruhe (siehe planInRuhe).
     btnPlan.hidden = !planInRuhe();
 
-    btnFormFrei.classList.toggle("is-active", formModus === "frei");
-    btnFormRechteck.classList.toggle("is-active", formModus === "rechteck");
-    btnFormZauber.classList.toggle("is-active", formModus === "zauberstab");
+    zeigeGewaehlt(btnFormFrei, formModus === "frei");
+    zeigeGewaehlt(btnFormRechteck, formModus === "rechteck");
+    zeigeGewaehlt(btnFormZauber, formModus === "zauberstab");
     // Den Zauberstab gibt es nur, wenn das Grundstück nicht zu groß ist (sonst
     // ausgegraut – ein Tipp sagt, warum) und einen Umriss hat (sonst fehlt er).
     btnFormZauber.hidden = zauberGrund === "kein-grundstueck";
@@ -3871,14 +3951,17 @@ export function initEditor(map, optionen = {}) {
 
     // Wichtig: Welche Knöpfe und Hinweise hier zusammen zu sehen sind, misst
     // auch platzFuerLeiste – wer hier etwas ändert, gleicht es dort an.
+    let ansagen = ""; // was davon Vorlese-Programme hören sollen (siehe sageAn)
     if (modus === "neutral") {
       // Läuft eine Suche, sagt die Leiste, wie weit sie ist („Erfasse
       // amtliche Gebäude …“, „Suche Rasen und Wege im Luftbild …“). Sonst:
       // Sind Vorschläge offen, sagt die Leiste das – sie zählen ja erst,
       // wenn sie bestätigt sind (auch nach „Später“ und beim nächsten
       // Öffnen; siehe offenText).
-      if (suche) hint.textContent = suche.text;
-      else hint.textContent = offenText() || HINWEIS_NEUTRAL;
+      if (suche) {
+        hint.textContent = suche.text;
+        ansagen = suche.text;
+      } else hint.textContent = offenText() || HINWEIS_NEUTRAL;
     } else if (modus === "frei") {
       hint.textContent =
         punkte.length === 0
@@ -3891,6 +3974,10 @@ export function initEditor(map, optionen = {}) {
           : "Gegenüberliegende Ecke antippen.";
     } else if (modus === "zauberstab") {
       hint.textContent = zauberHinweis();
+      // (Rechnet er gerade an einem Tipp, steht so lange „Tippe in die Fläche
+      // …“ da – angesagt wird erst, was dabei herauskommt.)
+      const rechnet = zauberVorschauOderTipp() && !zauberVorschau && !!zauberDaten;
+      ansagen = rechnet ? ansageText : hint.textContent;
     } else if (modus === "linie") {
       hint.textContent =
         punkte.length === 0
@@ -3932,8 +4019,12 @@ export function initEditor(map, optionen = {}) {
     // nächsten Aktion.
     if (einmalHinweis) {
       hint.textContent = einmalHinweis;
+      ansagen = einmalHinweis;
       einmalHinweis = null;
     }
+    // (Während der Prüfung ist der Hinweis nicht zu sehen – die Prüf-Karte
+    // sagt ihre Statuszeile selbst an.)
+    sageAn(imPruefen ? "" : ansagen);
 
     // Beim Zeichnen zoomt ein Doppeltipp die Karte nicht (siehe dort).
     doppeltippZoomAnpassen();
@@ -4320,7 +4411,7 @@ export function initEditor(map, optionen = {}) {
       punkte = [];
       zeichneFortschritt();
       aktiverTyp = null;
-      chipEls.forEach((c) => c.classList.remove("is-active"));
+      zeigeGewaehltenTyp();
       // Mit der Prüfung ist es nicht mehr „gleich nach dem Fertigstellen“
       // einer Zeichnung (siehe rueckgaengig).
       zuletztFertig = null;
@@ -4440,7 +4531,10 @@ export function initEditor(map, optionen = {}) {
     // fertig, während „Automatisch ergänzen“ gesperrt ist und gleich die
     // nächsten Vorschläge kommen (Fund F5 der Abnahme).
     if (basis && suche) basis = hinweiseZusammen(basis, suche.text);
-    einmalHinweis = hinweisB ? hinweiseZusammen(basis || (suche ? suche.text : offenText()), hinweisB) : basis;
+    // (Auch „9 Vorschläge sind noch offen – …“ nach „Später“ ist eine
+    // Meldung: So hören das Ende der Prüfung auch Vorlese-Programme – siehe
+    // sageAn.)
+    einmalHinweis = hinweiseZusammen(basis || (suche ? suche.text : offenText()), hinweisB);
     hinweisNachPruefung = null;
     hinweisB = null;
     // Wartet Teil B jetzt auf nichts mehr (siehe wartenderTeilB), zählt ihn
@@ -4796,12 +4890,12 @@ export function initEditor(map, optionen = {}) {
       }
       if (was === "vorige") {
         if (tippZeit(e.originalEvent) - letzteSetzung > DOPPELKLICK_MS) {
-          hint.textContent = HINWEIS_ZU_NAH_ERSTE_ECKE;
+          zeigeMeldung(HINWEIS_ZU_NAH_ERSTE_ECKE);
         }
         return;
       }
       if (was === "unklar" || abstand <= GLEICHE_STELLE_PX) {
-        hint.textContent = HINWEIS_ZU_NAH_ERSTE_ECKE;
+        zeigeMeldung(HINWEIS_ZU_NAH_ERSTE_ECKE);
         return;
       }
     }
@@ -4817,14 +4911,15 @@ export function initEditor(map, optionen = {}) {
     const zuNah = imZeichenModus() ? zuNahAmVorigen(p, e.originalEvent) : null;
     if (zuNah) {
       if (modus === "baum") {
-        if (zuNah === "doppeltipp") hint.textContent = HINWEIS_DOPPELTIPP_BAUM;
+        if (zuNah === "doppeltipp") zeigeMeldung(HINWEIS_DOPPELTIPP_BAUM);
       } else if (tippZeit(e.originalEvent) - letzteSetzung > DOPPELKLICK_MS) {
-        hint.textContent =
+        zeigeMeldung(
           modus === "rechteck"
             ? HINWEIS_RECHTECK
             : modus === "linie"
               ? HINWEIS_ZU_NAH_PUNKT
-              : HINWEIS_ZU_NAH_ECKE;
+              : HINWEIS_ZU_NAH_ECKE,
+        );
       }
       return;
     }
@@ -4844,7 +4939,7 @@ export function initEditor(map, optionen = {}) {
         const a = map.project(punkte[0]);
         const b = map.project(p);
         if (Math.min(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= GLEICHE_STELLE_PX) {
-          hint.textContent = HINWEIS_RECHTECK;
+          zeigeMeldung(HINWEIS_RECHTECK);
           return;
         }
       }
@@ -5573,14 +5668,13 @@ export function initEditor(map, optionen = {}) {
       const ring = [...ecken, ecken[0]];
       // Liegen alle Ecken auf einer Linie, ist das noch keine Fläche.
       if (objektFlaeche({ art: "flaeche", coords: ring }) < MIN_FLAECHE_QM) {
-        hint.textContent = HINWEIS_AUF_EINER_LINIE;
+        zeigeMeldung(HINWEIS_AUF_EINER_LINIE);
         return;
       }
       neuesObjekt({ id: neueId(), typ: aktiverTyp, art: "flaeche", coords: ring });
       merken();
       if (entwirrt) {
-        hint.textContent =
-          "Die Ecken waren über Kreuz angetippt – sie sind jetzt der Reihe nach verbunden.";
+        zeigeMeldung("Die Ecken waren über Kreuz angetippt – sie sind jetzt der Reihe nach verbunden.");
       }
     }
   }
@@ -5645,7 +5739,7 @@ export function initEditor(map, optionen = {}) {
     punkte = [];
     zeichneFortschritt();
     aktiverTyp = null;
-    chipEls.forEach((c) => c.classList.remove("is-active"));
+    zeigeGewaehltenTyp();
     selektiertId = null;
     griffeWeg();
     modus = "neutral";
@@ -5661,11 +5755,11 @@ export function initEditor(map, optionen = {}) {
   btnRest.addEventListener("click", () => {
     const frei = freieFlaeche(parcelGeom, objekte);
     if (frei === null) {
-      hint.textContent = "Die freie Fläche lässt sich gerade nicht berechnen.";
+      zeigeMeldung("Die freie Fläche lässt sich gerade nicht berechnen.");
       return;
     }
     if (frei.length === 0) {
-      hint.textContent = "Es ist keine freie Fläche mehr übrig.";
+      zeigeMeldung("Es ist keine freie Fläche mehr übrig.");
       return;
     }
     const rest = neuerRestRasen(frei);
@@ -6357,10 +6451,9 @@ export function initEditor(map, optionen = {}) {
     if (!aktiv || !garten || !optionen.beimPlanAnsehen) return;
     const fuerGarten = garten;
     const meldung = await optionen.beimPlanAnsehen({ ...garten, objekte, flaechenvorschlaege: wartenderTeilB() || flaechenvorschlaege }, ereignis);
-    if (meldung && aktiv && garten === fuerGarten) {
-      einmalHinweis = meldung;
-      aktualisiere();
-    }
+    // (Nur schreiben, nicht ansagen: Das hat main.js schon getan – siehe
+    // sagePlanAn dort.)
+    if (meldung && aktiv && garten === fuerGarten) hint.textContent = meldung;
   });
 
   // Kurz nach dem Öffnen zählen auch Klicks auf die Werkzeugleiste noch nicht
@@ -6473,9 +6566,10 @@ export function initEditor(map, optionen = {}) {
     zeichneObjekte();
     zeichneVorschlaege(); // (die Vorschläge stehen nur während der Prüfung da)
     aktualisiereMasse(); // Flächen-Etiketten bleiben sichtbar
-    chipEls.forEach((c) => c.classList.remove("is-active"));
+    zeigeGewaehltenTyp();
     verlaufLoslassen(true); // (falls die runden Knöpfe gerade stehen bleiben)
     toolbar.hidden = true;
+    ansageLeeren();
     bilanzKarte.verberge(); // die Flächenbilanz gehört zum offenen Editor
     if (optionen.luftbild) optionen.luftbild.verberge(); // wieder das aktuelle Luftbild
     if (suchleiste) suchleiste.hidden = false;
@@ -6577,19 +6671,21 @@ export function initEditor(map, optionen = {}) {
       if (suchleiste) suchleiste.hidden = true;
       if (gpPanel) gpPanel.hidden = true;
       toolbar.hidden = false;
-      warnung.hidden = !speicherFehler;
+      warnung.hidden = true;
+      warnungStellen(); // (steht sie noch vom letzten Mal, wird sie auch wieder angesagt)
       aktualisiere();
       aktualisiereChipRand(); // erst jetzt ist die Typ-Reihe sichtbar und messbar
 
       // War ein Teil des gespeicherten Plans nicht lesbar, sagen wir es einmal.
       if (garten && garten.verworfen > 0) {
-        hint.textContent =
+        zeigeMeldung(
           (garten.verworfen === 1
             ? "1 Objekt dieses Plans war"
             : garten.verworfen + " Objekte dieses Plans waren") +
-          " nicht lesbar und wurde" +
-          (garten.verworfen === 1 ? "" : "n") +
-          " ausgelassen.";
+            " nicht lesbar und wurde" +
+            (garten.verworfen === 1 ? "" : "n") +
+            " ausgelassen.",
+        );
         garten.verworfen = 0;
       }
 

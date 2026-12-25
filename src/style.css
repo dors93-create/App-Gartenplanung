@@ -77,8 +77,8 @@ a:not(dialog.planansicht *) {
 }
 
 /* Nur für Vorlese-Programme: unsichtbar, aber nicht ausgeblendet – so wird
-   der Text noch angesagt (etwa #plan-ansage, die Meldungen zu „Plan
-   ansehen“). */
+   der Text noch angesagt (#plan-ansage, die Meldungen zu „Plan ansehen“,
+   und #ed-ansage, die der Leiste im Editor). */
 .nur-vorlesen {
   position: absolute;
   width: 1px;

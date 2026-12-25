@@ -201,11 +201,11 @@
            Grundstück zu groß dafür, ist „Zauberstab“ ausgegraut
            (aria-disabled). -->
       <div id="ed-form" class="seg-group" hidden>
-        <button id="ed-form-frei" class="seg is-active" type="button">
+        <button id="ed-form-frei" class="seg is-active" type="button" aria-pressed="true">
           Frei zeichnen
         </button>
-        <button id="ed-form-rechteck" class="seg" type="button">Rechteck</button>
-        <button id="ed-form-zauber" class="seg" type="button">Zauberstab</button>
+        <button id="ed-form-rechteck" class="seg" type="button" aria-pressed="false">Rechteck</button>
+        <button id="ed-form-zauber" class="seg" type="button" aria-pressed="false">Zauberstab</button>
       </div>
 
       <!-- Typ und Name des ausgewählten Objekts (nur beim Bearbeiten). Zur
@@ -340,6 +340,12 @@
     <!-- Unsichtbar, für Vorlese-Programme: sagt die Meldungen zu „Plan
          ansehen“ an (siehe sagePlanAn in src/main.js). -->
     <p id="plan-ansage" class="nur-vorlesen" role="status"></p>
+    <!-- Ebenso, was man von der Leiste des Editors hören muss: die Sätze des
+         Zauberstabs, was die Suche tut, das Ende der Prüfung und Meldungen
+         wie „nicht gespeichert“ (siehe sageAn in src/editor.js). Bewusst
+         hier und nicht in der Leiste: Dort wird zum Ausmessen ständig Text
+         hin- und hergesetzt. -->
+    <p id="ed-ansage" class="nur-vorlesen" role="status"></p>
 
     <!-- Einstiegspunkt: Vite lädt von hier unseren JavaScript-Code. -->
     <script type="module" src="/src/main.js"></script>

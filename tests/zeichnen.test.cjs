@@ -60,6 +60,17 @@
 //      Maustaste über der Leiste, der Flächenbilanz oder außerhalb des
 //      Fensters losgelassen wird. (Dass danach drankommt, was wartete, und
 //      der Abbruch während „Ändern“: Test „vorschlaege“, Teil 31.)
+//   VL Was Vorlese-Programme hören (Teile 82 bis 84): In den unsichtbaren
+//      Ansagebereich der Leiste (#ed-ansage) kommen nur Meldungen – warum
+//      ein Tipp nicht zählte, „Die letzte Änderung ist zurückgenommen.“,
+//      „nicht gespeichert“ –, nie die gewöhnlichen Hinweise beim Zeichnen
+//      und nie die Texte, mit denen der Editor die Leiste ausmisst (beim
+//      Öffnen und beim Drehen des Handys). Dieselbe Meldung zweimal
+//      hintereinander wird einmal angesagt; nach „Schließen“ ist der Bereich
+//      leer. Welcher Typ und welche Art zu zeichnen gewählt ist, sagt
+//      aria-pressed – auf jedem Weg genau wie das Grün. (Die Sätze des
+//      Zauberstabs: Test „zauberstab-bedienung“, Teil 33; Suche und Prüfung:
+//      Test „rasenwege“, Teil 30.)
 //   Z  Was keine Fläche ergibt, wird nicht angelegt: ein Rechteck aus einer
 //      Linie, eine Fläche aus Ecken auf einer Linie, ein Punkt doppelt.
 //      Ecken, die schnell nacheinander und nah beieinander gesetzt werden,
@@ -5294,6 +5305,215 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       pruefe(`AB7 … ebenso, wenn der Zug noch gar nicht begonnen hatte (${name}): Der Griff bleibt, wo er ist`, !folgt2 && (await beet()) === vorher, JSON.stringify({ folgt2 }));
       await fertig(page);
     }
+  });
+
+  // =======================================================================
+  // Teile 82–84: Was Vorlese-Programme hören
+  // -----------------------------------------------------------------------
+  // Der Hinweis der Leiste ist kein Ansagebereich: Er ändert sich mit jeder
+  // Ecke, und zum Ausmessen stehen kurz alle möglichen Texte in ihm. Was man
+  // hören muss, schreibt der Editor zusätzlich nach #ed-ansage (siehe sageAn
+  // in src/editor.js). Früher war von der Leiste gar nichts zu hören.
+  // =======================================================================
+  // Mitschreiben, was in die Ansagebereiche der Leiste und von „Plan ansehen“
+  // kommt – jeder Text, auch einer, der nur einen Augenblick darin steht.
+  const hoereZu = (page) => page.addInitScript(() => {
+    window.__gehoert = { 'ed-ansage': [], 'plan-ansage': [] };
+    document.addEventListener('DOMContentLoaded', () => {
+      for (const [id, liste] of Object.entries(window.__gehoert)) {
+        const bereich = document.getElementById(id);
+        const lies = (aenderungen) => aenderungen.forEach((a) => (a.type === 'childList' ? a.addedNodes : [a.target]).forEach((n) => { if (n.textContent) liste.push(n.textContent); }));
+        if (bereich) new MutationObserver(lies).observe(bereich, { childList: true, characterData: true, subtree: true });
+      }
+    });
+  });
+  // Das Gehörte seit dem letzten Mal. (Angesagt wird eine Zehntelsekunde
+  // später – darum erst kurz warten.)
+  const gehoert = async (page, id = 'ed-ansage') => { await page.waitForTimeout(300); return page.evaluate((i) => window.__gehoert[i].splice(0), id); };
+  const ansageJetzt = (page) => page.evaluate(() => { const e = document.getElementById('ed-ansage'); return e ? e.textContent : '(kein Ansagebereich)'; });
+  const gleicheListe = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const WARNUNG_VOLL = 'Achtung: Der Plan konnte nicht gespeichert werden – der Speicher des Browsers ist voll oder gesperrt.';
+  const HINWEIS_NICHTS_FREI = 'Es ist keine freie Fläche mehr übrig.';
+  // Ein voller Speicher: Mit window.speicherVoll = true lässt sich kein
+  // Garten mehr speichern.
+  const vollerSpeicher = (page) => page.addInitScript(() => {
+    const echt = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (schluessel, wert) {
+      if (window.speicherVoll && String(schluessel).startsWith('gruenriss:garten:')) throw new DOMException('voll', 'QuotaExceededError');
+      return echt.call(this, schluessel, wert);
+    };
+  });
+
+  await teil(82, 'Was Vorlese-Programme hören (Desktop)', {}, async (page) => {
+    await hoereZu(page); await vollerSpeicher(page);
+    // Die Planansicht lässt sich in diesem Teil nicht laden (für VL6).
+    await page.route('**/src/planansicht.js*', (r) => r.abort());
+    await oeffneGarten(page, ZIEH_GARTEN());
+    const typ = async (name, form) => { await page.tippe(`.chip[data-typ="${name}"]`); await page.waitForTimeout(600); if (form) await page.tippe(`#ed-form-${form}`); await page.waitForTimeout(150); };
+    const abbrechen = async () => { await page.tippe('#ed-cancel'); await page.waitForTimeout(600); };
+
+    // ---- Der gewöhnliche Weg: Ein Dutzend Hinweise, keiner davon ist zu hören ----
+    const bereich = await page.evaluate(() => { const e = document.getElementById('ed-ansage'); if (!e) return null; const r = e.getBoundingClientRect(); return { rolle: e.getAttribute('role'), breit: r.width, hoch: r.height, inDerLeiste: !!e.closest('#ed-toolbar'), ausgeblendet: e.hidden || getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden' }; });
+    pruefe('VL1 Die Leiste hat einen eigenen Ansagebereich für Vorlese-Programme (#ed-ansage, role="status"): unsichtbar, aber nicht ausgeblendet, und nicht in der Leiste selbst', !!bereich && bereich.rolle === 'status' && bereich.breit <= 1 && bereich.hoch <= 1 && !bereich.inDerLeiste && !bereich.ausgeblendet, JSON.stringify(bereich));
+    const hinweise = new Set();
+    const merke = async () => { await page.waitForTimeout(150); hinweise.add(await page.hinweis()); };
+    await merke();
+    await typ('terrasse', 'frei'); await merke();
+    for (const [x, y] of [[24, 8], [34, 8], [34, 14], [24, 14]]) { await page.tippeMeter(x, y); await merke(); }
+    await page.tippe('#ed-finish'); await page.waitForTimeout(600); await merke();
+    const ecke = (await page.ecken())[0]; await page.tippeAuf(ecke.x, ecke.y); await merke();
+    await page.tippe('#ed-ecke-weg'); await page.waitForTimeout(600); await merke();
+    const pfeil = await page.dreh(); await page.mouse.move(pfeil.x, pfeil.y); await page.mouse.down(); await page.mouse.move(pfeil.x + 60, pfeil.y + 30, { steps: 5 }); await merke(); await page.mouse.up();
+    await fertig(page); await page.waitForTimeout(500); await merke();
+    await typ('weg', 'rechteck'); await merke(); await page.tippeMeter(4, 24); await merke(); await abbrechen();
+    await typ('baum'); await merke(); await page.tippeMeter(34, 24); await merke(); await fertig(page); await page.waitForTimeout(500);
+    await typ('hecke'); await merke(); await page.tippeMeter(4, 27); await merke(); await page.waitForTimeout(500); await page.tippeMeter(14, 27); await merke();
+    await page.tippe('#ed-finish'); await page.waitForTimeout(600); await merke(); await fertig(page); await page.waitForTimeout(500);
+    const still = await gehoert(page);
+    pruefe(`VL1 Der gewöhnliche Weg – eine Terrasse (Ecken, eine gelöscht, gedreht), ein Rechteck, ein Baum, eine Hecke: Die Leiste zeigt dabei ${hinweise.size} verschiedene Hinweise, anzusagen ist keiner`, hinweise.size >= 12 && still.length === 0 && (await ansageJetzt(page)) === '', still.join(' | ') || [...hinweise].slice(0, 3).join(' | '));
+
+    // ---- Warum ein Tipp nicht zählte: einmal, nicht bei jedem Tipp ----
+    await typ('beet', 'frei');
+    await page.tippeMeter(24, 22); await page.waitForTimeout(700);
+    await page.tippeMeter(24, 22); const nah1 = await gehoert(page);
+    await page.waitForTimeout(500); await page.tippeMeter(24, 22); const nah2 = await gehoert(page);
+    await page.waitForTimeout(500); await page.tippeMeter(30, 22); const weiter = await gehoert(page); const leer = await ansageJetzt(page);
+    await page.waitForTimeout(500); await page.tippeMeter(30, 22); const nah3 = await gehoert(page);
+    pruefe('VL2 Ein Tipp zu nah an der letzten Ecke: Der Grund ist zu hören – einmal; noch ein solcher Tipp sagt dasselbe nicht noch einmal', gleicheListe(nah1, [HINWEIS_ZU_NAH_ECKE]) && gleicheListe(nah2, []) && (await page.hinweis()) === HINWEIS_ZU_NAH_ECKE, JSON.stringify({ nah1, nah2 }));
+    pruefe('VL2 … nach der nächsten richtigen Ecke ist der Bereich leer (der gewöhnliche Hinweis kommt nicht hinein), und beim nächsten Tipp zu nah ist der Grund wieder zu hören', gleicheListe(weiter, []) && leer === '' && gleicheListe(nah3, [HINWEIS_ZU_NAH_ECKE]), JSON.stringify({ weiter, leer, nah3 }));
+    await abbrechen();
+
+    // ---- Die übrigen Meldungen, die nur einmal erscheinen ----
+    const soll = async (name, text, ablauf) => {
+      await gehoert(page);
+      await ablauf();
+      const da = await gehoert(page);
+      pruefe(`VL3 ${name}: „${text}“ steht in der Leiste und ist zu hören`, (await page.hinweis()) === text && gleicheListe(da, [text]), `gehört: ${da.join(' | ') || 'nichts'} · in der Leiste: ${await page.hinweis()}`);
+    };
+    await soll('Rechteck ohne Fläche', HINWEIS_RECHTECK_SCHRAEG, async () => { await typ('weg', 'rechteck'); await page.tippeMeter(24, 20); await page.waitForTimeout(600); await page.tippeMeter(34, 20); });
+    await abbrechen();
+    await soll('Drei Ecken auf einer Linie, „Fläche fertig“', HINWEIS_AUF_EINER_LINIE, async () => { await typ('beet', 'frei'); const y = Math.round(page.px(28, 27)[1]); for (const x of [23, 28, 33]) { await page.tippeAuf(Math.round(page.px(x, 27)[0]), y); await page.waitForTimeout(500); } await page.tippe('#ed-finish'); });
+    await abbrechen();
+    await soll('Zaun, derselbe Punkt noch einmal', HINWEIS_ZU_NAH_PUNKT, async () => { await typ('zaun'); await page.tippeMeter(3, 24); await page.waitForTimeout(700); await page.tippeMeter(3, 24); });
+    await abbrechen();
+    await soll('Ecken über Kreuz angetippt', HINWEIS_ENTWIRRT, async () => { await typ('beet', 'frei'); for (const [x, y] of [[23, 26], [33, 26], [23, 22], [33, 22]]) { await page.tippeMeter(x, y); await page.waitForTimeout(450); } await page.tippe('#ed-finish'); });
+    await soll('„Rückgängig“ gleich danach', HINWEIS_WIEDER_OFFEN, () => page.tippe('#ed-zurueck'));
+    await abbrechen();
+    await soll('„Rückgängig“', HINWEIS_ZURUECK, () => page.tippe('#ed-zurueck'));
+    await page.waitForTimeout(900);
+    await soll('„Wiederholen“', HINWEIS_WIEDER, () => page.tippe('#ed-vor'));
+
+    // ---- „nicht gespeichert“: einmal, wenn die Warnung erscheint ----
+    await typ('baum'); await gehoert(page);
+    await page.evaluate(() => { window.speicherVoll = true; });
+    await page.tippeMeter(37, 27); const voll1 = await gehoert(page); const warnt = await page.sichtbar('#ed-warnung');
+    await page.waitForTimeout(400); await page.tippeMeter(37, 16); const voll2 = await gehoert(page);
+    await page.evaluate(() => { window.speicherVoll = false; });
+    await page.waitForTimeout(400); await page.tippeMeter(37, 11); const wieder = await gehoert(page); const weg = !(await page.sichtbar('#ed-warnung'));
+    pruefe('VL4 Der Speicher ist voll: „… konnte nicht gespeichert werden …“ ist zu hören, sobald die Warnung erscheint – einmal, nicht bei jedem weiteren Baum; klappt das Speichern wieder, ist nichts zu hören', warnt && weg && gleicheListe(voll1, [WARNUNG_VOLL]) && gleicheListe(voll2, []) && gleicheListe(wieder, []), JSON.stringify({ warnt, voll1, voll2, weg, wieder }));
+    await fertig(page); await page.waitForTimeout(600); await gehoert(page);
+    await page.evaluate(() => { window.speicherVoll = true; });
+    await page.tippe('#ed-zurueck'); const beides = await gehoert(page);
+    pruefe('VL4 Kommt sie zusammen mit einer Meldung („Rückgängig“ bei vollem Speicher), sind beide zu hören – die Warnung zuerst', gleicheListe(beides, [`${WARNUNG_VOLL} ${HINWEIS_ZURUECK}`]), beides.join(' | '));
+
+    // ---- Schließen und wieder öffnen ----
+    await page.waitForTimeout(900);
+    await page.evaluate(() => { document.getElementById('ed-vor').click(); document.getElementById('ed-close').click(); });
+    const zu = await gehoert(page);
+    pruefe('VL5 „Schließen“ gleich nach einer Meldung: Danach ist nichts mehr zu hören, der Bereich ist leer', gleicheListe(zu, []) && (await ansageJetzt(page)) === '' && !(await page.sichtbar('#ed-toolbar')), JSON.stringify(zu));
+    await page.tippe('#gp-aktion'); await page.warteAufEditor(); const wiederAuf = await gehoert(page);
+    pruefe('VL5 Den noch immer nicht gespeicherten Garten wieder geöffnet: Die Warnung steht da und ist wieder zu hören', (await page.sichtbar('#ed-warnung')) && gleicheListe(wiederAuf, [WARNUNG_VOLL]), JSON.stringify(wiederAuf));
+    await page.evaluate(() => { window.speicherVoll = false; });
+
+    // ---- „Plan ansehen“ hat seinen eigenen Ansagebereich ----
+    await gehoert(page, 'plan-ansage'); await page.tippe('#ed-plan');
+    await page.waitForFunction(() => /nicht öffnen/.test(document.getElementById('ed-hint').textContent)); const satz = await page.hinweis();
+    const plan = await gehoert(page, 'plan-ansage'); const leiste = await gehoert(page);
+    pruefe('VL6 „Plan ansehen“ lässt sich nicht laden: Die Meldung steht in der Leiste, zu hören ist sie einmal (aus #plan-ansage), nicht doppelt', plan.filter((t) => t === satz).length === 1 && gleicheListe(leiste, []) && /neu laden/.test(satz), JSON.stringify({ satz, plan, leiste }));
+  });
+
+  await teil(83, 'Was Vorlese-Programme hören: Drehen, Doppeltipp, Restfläche (Handy)', { ...devices['iPhone 13'] }, async (page) => {
+    await hoereZu(page);
+    // Ein Garten mit offenen Vorschlägen: Dann misst der Editor die Leiste
+    // mit allen Texten aus, auch denen der Prüf-Karte.
+    const vorschlaege = { stand: '2024-06-29', genau: 'fein', gesamt: 2, offen: [ruheVorschlag('v1', 1, 32, 10, 3), ruheVorschlag('v2', 2, 24, 6, 2)], erledigt: [] };
+    await oeffneGarten(page, [garten([ruheHaus()], { version: 6, vorschlaege })]);
+    const offen = await page.hinweis(); const beimOeffnen = await gehoert(page);
+    const quer = { width: 750, height: 342 }; const hoch = page.viewportSize();
+    const beimDrehen = [];
+    for (const groesse of [quer, hoch, quer, hoch]) { await page.setViewportSize(groesse); await page.waitForTimeout(700); beimDrehen.push(...(await gehoert(page))); }
+    pruefe('VL7 iPhone 13: Beim Öffnen und bei viermal Drehen misst der Editor die Leiste mit allen möglichen Texten aus – zu hören ist davon nichts (auch der stehende Hinweis „2 Vorschläge sind noch offen – …“ nicht)', gleicheListe(beimOeffnen, []) && gleicheListe(beimDrehen, []) && offen === V.LEISTE.offen(2) && (await page.hinweis()) === offen && (await ansageJetzt(page)) === '', JSON.stringify({ offen, beimOeffnen, beimDrehen }));
+
+    await page.messeGrundstueck();
+    const typ = async (name, form) => { await page.evaluate((n) => document.querySelector(`.chip[data-typ="${n}"]`).scrollIntoView({ inline: 'center', block: 'nearest' }), name); await page.waitForTimeout(300); await page.tippe(`.chip[data-typ="${name}"]`); await page.waitForTimeout(600); if (form) { await page.tippe(`#ed-form-${form}`); await page.waitForTimeout(150); } };
+    await typ('baum'); await gehoert(page);
+    const [bx, by] = page.px(6, 6).map(Math.round);
+    await page.doppeltipp(bx, by); // (genau dieselbe Stelle: ein Baum, ohne Meldung)
+    const genau = await gehoert(page);
+    const [cx, cy] = page.px(20, 4).map(Math.round);
+    await page.touchscreen.tap(cx, cy); await page.waitForTimeout(100); await page.touchscreen.tap(cx + 10, cy); await page.waitForTimeout(400);
+    const daneben = await gehoert(page);
+    pruefe('VL8 iPhone 13: Bäume setzen – ein Doppeltipp knapp daneben: „Doppeltipp – es bleibt bei einem Baum. …“ ist zu hören; ein Doppeltipp genau auf dieselbe Stelle sagt nichts', gleicheListe(genau, []) && gleicheListe(daneben, [HINWEIS_DOPPELTIPP_BAUM]), JSON.stringify({ genau, daneben }));
+    await fertig(page); await page.waitForTimeout(600);
+
+    // Ein schmaler Weg, der vierte Tipp zu nah neben der ersten Ecke (wie H19).
+    await typ('weg', 'frei'); await gehoert(page);
+    const [ax, ay] = page.px(20, 12).map(Math.round);
+    for (const [x, y] of [[ax, ay], [ax + 33, ay], [ax + 33, ay - 7], [ax, ay - 5]]) { await page.touchscreen.tap(x, y); await page.waitForTimeout(650); }
+    const erste = await gehoert(page);
+    pruefe('VL8 … ein Tipp zu nah an der ersten Ecke: „Zu nah an der ersten Ecke – …“ ist zu hören', gleicheListe(erste, [HINWEIS_ZU_NAH_ERSTE_ECKE]), JSON.stringify({ erste, leiste: await page.hinweis() }));
+    await page.tippe('#ed-cancel'); await page.waitForTimeout(600);
+
+    // Das ganze Grundstück ist belegt: „Restfläche als Rasen“ findet nichts.
+    await typ('terrasse', 'rechteck');
+    await page.tippeAuf(...page.px(-1, -1)); await page.waitForTimeout(600); await page.tippeAuf(...page.px(41, 31)); await page.waitForTimeout(600);
+    await fertig(page); await page.waitForTimeout(600);
+    await typ('rasen', 'frei'); await gehoert(page);
+    await page.tippe('#ed-rest'); const nichtsFrei = await gehoert(page);
+    pruefe('VL8 … „Restfläche als Rasen“ ohne freie Fläche: „Es ist keine freie Fläche mehr übrig.“ ist zu hören', gleicheListe(nichtsFrei, [HINWEIS_NICHTS_FREI]), JSON.stringify({ nichtsFrei, leiste: await page.hinweis() }));
+  });
+
+  await teil(84, 'Welcher Typ, welche Art zu zeichnen ist gewählt? (aria-pressed, Desktop)', {}, async (page) => {
+    const vorschlaege = { stand: '2024-06-29', genau: 'fein', gesamt: 2, offen: [ruheVorschlag('v1', 1, 32, 10, 3), ruheVorschlag('v2', 2, 24, 6, 2)], erledigt: [] };
+    await oeffneGarten(page, [garten([ruheHaus()], { version: 6, vorschlaege })]);
+    // Was gewählt aussieht (is-active) – und was Vorlese-Programme als
+    // „gedrückt“ hören (aria-pressed). Bei den drei Arten zu zeichnen zählt
+    // es auch, wenn die Zeile gerade nicht zu sehen ist.
+    const stand = () => page.evaluate(() => {
+      const lies = (sel, name) => { const alle = [...document.querySelectorAll(sel)]; const kurz = (liste) => liste.map((e) => name(e)).join(', '); return { gruen: kurz(alle.filter((e) => e.classList.contains('is-active'))), gedrueckt: kurz(alle.filter((e) => e.getAttribute('aria-pressed') === 'true')), uebrige: alle.filter((e) => !e.classList.contains('is-active')).every((e) => e.getAttribute('aria-pressed') === 'false') }; };
+      return { typ: lies('#ed-chips .chip', (e) => e.dataset.typ), form: lies('#ed-form .seg', (e) => e.textContent.trim()) };
+    });
+    const falsch = []; const wege = [];
+    const schritt = async (weg, typ, form) => {
+      await page.waitForTimeout(600);
+      const s = await stand(); wege.push(weg);
+      const gut = s.typ.gruen === typ && s.typ.gedrueckt === typ && s.typ.uebrige && s.form.gruen === form && s.form.gedrueckt === form && s.form.uebrige;
+      if (!gut) falsch.push(`${weg}: ${JSON.stringify(s)}`);
+    };
+    const [FREI, RECHTECK, ZAUBER] = ['Frei zeichnen', 'Rechteck', 'Zauberstab'];
+    const chip = (name) => page.tippe(`.chip[data-typ="${name}"]`);
+    await schritt('Garten geöffnet', '', FREI);
+    await chip('terrasse'); await schritt('Typ gewählt', 'terrasse', FREI);
+    await chip('terrasse'); await schritt('derselbe Typ noch einmal (abgewählt)', '', FREI);
+    await chip('beet'); await page.waitForTimeout(600); await chip('rasen'); await schritt('ein anderer Typ', 'rasen', FREI);
+    await page.tippe('#ed-form-rechteck'); await schritt('„Rechteck“', 'rasen', RECHTECK);
+    await page.tippe('#ed-form-zauber'); await schritt('„Zauberstab“', 'rasen', ZAUBER);
+    await page.tippe('#ed-form-frei'); await schritt('„Frei zeichnen“', 'rasen', FREI);
+    await page.tippe('#ed-cancel'); await schritt('„Abbrechen“', '', FREI);
+    await chip('hecke'); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await schritt('Esc', '', FREI);
+    await chip('baum'); await page.waitForTimeout(600); await page.tippeMeter(35, 25); await schritt('ein Baum gesetzt (das Werkzeug bleibt gewählt)', 'baum', FREI);
+    await fertig(page); await schritt('„Fertig“', '', FREI);
+    await chip('beet'); await page.waitForTimeout(600);
+    for (const [x, y] of [[20, 20], [28, 20], [28, 26]]) { await page.tippeMeter(x, y); await page.waitForTimeout(450); }
+    await page.tippe('#ed-finish'); await schritt('„Fläche fertig“ (das Beet ist ausgewählt)', '', FREI);
+    await page.tippe('#ed-zurueck'); await schritt('„Rückgängig“ öffnet die Zeichnung wieder', 'beet', FREI);
+    await page.tippe('#ed-cancel'); await page.waitForTimeout(600);
+    await page.tippe('#ed-pruefen'); await page.waitForTimeout(600); await page.tippe('#pk-stimmt'); await page.waitForTimeout(700); await page.tippe('#pk-spaeter'); await page.waitForTimeout(600);
+    await chip('pool'); await schritt('nach „Später“ ein Typ', 'pool', FREI);
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(700); const karte = await page.sichtbar('#ed-pruefkarte'); await page.tippe('#pk-spaeter'); await schritt('„Rückgängig“ hat die Prüf-Karte geöffnet, dann „Später“', '', FREI);
+    await chip('zaun'); await page.waitForTimeout(600); await page.tippe('#ed-close'); await schritt('mit gewähltem Typ geschlossen', '', FREI);
+    await page.tippe('#gp-aktion'); await page.warteAufEditor(); await schritt('wieder geöffnet', '', FREI);
+    pruefe(`VL9 Typen der Reihe und „Frei zeichnen / Rechteck / Zauberstab“: Vorlese-Programme hören „gedrückt“ genau bei dem, der grün ist – auf ${wege.length} Wegen (${wege.slice(1).join('; ')})`, falsch.length === 0 && karte, falsch.slice(0, 3).join(' · ') + (falsch.length > 3 ? ` · … (${falsch.length} Wege)` : ''));
   });
 
   // =======================================================================
