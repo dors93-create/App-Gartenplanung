@@ -23,6 +23,18 @@
 //     Laden), rechnen die Häppchen weiter; meldet er einen Fehler der
 //     Kette, kommt er als Fehler an;
 //   - gitterKurz nimmt vom Höhengitter nur, was das Raster braucht.
+// Dazu der Zauberstab im Hintergrund (Einbau C8 und C9 zusammen):
+//   - zauberTipp und zauberForm (rasenwege.js) rechnen genau, was
+//     zauberstab.js auf dem Raster rechnet – als einfache Daten; das Raster
+//     wird je Gebäude-Satz gemerkt; eine Form zu einem älteren Tipp gibt es
+//     nicht mehr;
+//   - neuerZauberRechner (hintergrund.js) ohne Worker: auf der Seite, nach
+//     dem nächsten Bild – dasselbe Ergebnis; mit dem echten Worker
+//     (rasenwege-worker.js, hier in Node nachgestellt): dasselbe Ergebnis,
+//     Luftbild und Höhen gehen EINMAL hinüber (kopiert), ein Fehler im
+//     Programm kommt als Fehler an, fällt der Worker aus oder antwortet er
+//     nicht, rechnet die Seite (auch „Kleiner“ / „Größer“ danach), beende()
+//     beendet ihn, Wartendes scheitert mit „AbortError“.
 // Aufruf: npm test (oder node tests/rasenwege.test.mjs)
 // =========================================================================
 import { createRequire } from "node:module";
@@ -248,6 +260,190 @@ await teil("Teil 5 (gitterKurz)", async () => {
     if (!(a === b || (Number.isNaN(a) && Number.isNaN(b)))) gleicheHoehen = false;
   }
   pruefe("… das Raster daraus hat dieselben Höhen wie mit dem ganzen Gitter", knapp.mitHoehen && gleicheHoehen);
+});
+
+// -------------------------------------------------------------------------
+// Der Zauberstab im Hintergrund
+// -------------------------------------------------------------------------
+// Wohin getippt wird (örtliche Meter, wie im Browser-Test
+// „zauberstab-bedienung“): mitten in den Rasen südlich von Terrasse und Weg,
+// auf den Weg, ins Haus.
+const TIPP = { rasen: utm([20, 6]), weg: utm([20, 15.1]), haus: utm([8, 20]) };
+const ZAUBER_DATEN = () => ({ bild: SOMMER.e.bild, gitter: RW.gitterKurz(GITTER), grundstueck: [N.GRUNDSTUECK_RING] });
+// Was zauberstab.js direkt auf dem Raster rechnet (wie die App vor dem
+// Einbau in den Worker, Einbau C9).
+const Z = await import(new URL("../src/zauberstab.js", import.meta.url).href);
+function direkt(tipp, typ, objekte = PLAN, gebaeude = [HAUS]) {
+  const raster = A.analyseRaster(SOMMER.e.bild, { gitter: GITTER, grundstueck: [N.GRUNDSTUECK_RING], gebaeude });
+  return Z.zauberstab(raster, tipp, { typ, gefuellt: FV.maskeDarueber(raster, objekte, typ), grundstueck: [N.GRUNDSTUECK_RING], gebaeude });
+}
+const kurzErg = (e) => (e.geht ? { geht: true, stufen: e.stufen, start: e.start, grenzeGefunden: e.grenzeGefunden, hinweis: e.hinweis } : { geht: false, grund: e.grund });
+
+await teil("Teil 6 (Zauberstab: zauberTipp und zauberForm)", async () => {
+  const stand = RW.neuerZauberStand();
+  let ohneDaten = null;
+  try { RW.zauberTipp(stand, { nr: 1, tipp: TIPP.rasen, typ: "rasen", objekte: PLAN, gebaeude: [HAUS] }); } catch (f) { ohneDaten = f; }
+  pruefe("zauberTipp ohne zauberDaten: ein Fehler im Programm (sofort und deutlich)", ohneDaten instanceof Error && /kein Luftbild/.test(ohneDaten.message));
+  RW.zauberDaten(stand, ZAUBER_DATEN());
+  const soll = direkt(TIPP.rasen, "rasen");
+  const ist = RW.zauberTipp(stand, { nr: 1, tipp: TIPP.rasen, typ: "rasen", objekte: PLAN, gebaeude: [HAUS] });
+  pruefe("zauberTipp (Rasen): dieselben Stufen, derselbe Start, dieselbe Grenze und derselbe Hinweis wie zauberstab.js direkt – und die Form der Start-Stufe", ist.geht && gleich({ geht: ist.geht, stufen: ist.stufen, start: ist.start, grenzeGefunden: ist.grenzeGefunden, hinweis: ist.hinweis }, kurzErg(soll)) && gleich(ist.form, soll.form(soll.start)) && ist.nr === 1, `${ist.stufen && ist.stufen.length} Stufen, Start ${ist.start}, ${ist.form && Math.round(ist.form.flaeche)} m²`);
+  pruefe("… nur einfache Daten (so kommt es aus dem Worker)", einfach(ist));
+  const raster1 = stand.raster;
+  const sollWeg = direkt(TIPP.weg, "weg");
+  const weg = RW.zauberTipp(stand, { nr: 2, tipp: TIPP.weg, typ: "weg", objekte: PLAN, gebaeude: [HAUS] });
+  pruefe("Ein zweiter Tipp (Weg) mit denselben Gebäuden: dasselbe Raster (gemerkt), das Ergebnis wie direkt – mit mehreren Stufen", stand.raster === raster1 && weg.stufen.length >= 3 && gleich({ geht: weg.geht, stufen: weg.stufen, start: weg.start, grenzeGefunden: weg.grenzeGefunden, hinweis: weg.hinweis }, kurzErg(sollWeg)), `${weg.stufen && weg.stufen.length} Stufen`);
+  const formen = sollWeg.stufen.map((_, i) => RW.zauberForm(stand, { nr: 2, stufe: i }));
+  pruefe("zauberForm („Kleiner“ / „Größer“): jede Stufe genau wie form(i) von zauberstab.js", formen.every((f, i) => f && gleich(f, sollWeg.form(i))), `${formen.length} Stufen`);
+  pruefe("… eine Form zum älteren Tipp (nr 1) gibt es nicht mehr (null) – die zum neuen schon", RW.zauberForm(stand, { nr: 1, stufe: 0 }) === null && !!RW.zauberForm(stand, { nr: 2, stufe: 0 }));
+  const gartenhaus = rechteck(21, 2, 23, 5);
+  RW.zauberTipp(stand, { nr: 3, tipp: TIPP.rasen, typ: "rasen", objekte: PLAN, gebaeude: [HAUS, gartenhaus] });
+  pruefe("Kommt ein Gebäude dazu (ein eben gezeichnetes Gartenhaus), wird das Raster neu gerechnet", stand.raster !== raster1);
+  const imHaus = RW.zauberTipp(stand, { nr: 4, tipp: TIPP.haus, typ: "rasen", objekte: PLAN, gebaeude: [HAUS] });
+  pruefe("Ein Tipp ins Haus mit Typ Rasen: { geht: false, grund: „gebaeude“ } – wie direkt; danach keine Form mehr", gleich(imHaus, { nr: 4, geht: false, grund: "gebaeude" }) && gleich(kurzErg(direkt(TIPP.haus, "rasen")), { geht: false, grund: "gebaeude" }) && RW.zauberForm(stand, { nr: 4, stufe: 0 }) === null);
+  let falscherTyp = null;
+  try { RW.zauberTipp(stand, { nr: 5, tipp: TIPP.rasen, typ: "hecke", objekte: PLAN, gebaeude: [HAUS] }); } catch (f) { falscherTyp = f; }
+  pruefe("Ein Typ, der keine Fläche ist (Hecke): ein Fehler im Programm", falscherTyp instanceof Error);
+});
+
+// Der echte Worker (rasenwege-worker.js) – in Node nachgestellt: Sein
+// Programm läuft mit einem eigenen „self“ (je Worker ein eigener Stand),
+// Nachrichten werden kopiert wie im Browser (structuredClone). art:
+// "gut", "stirbt" (meldet beim ersten Tipp einen Fehler wie ein
+// abgestürzter Worker), "schweigt" (antwortet nie).
+let workerZaehler = 0;
+const workerProtokoll = [];
+class WorkerInNode {
+  constructor(url, optionen) {
+    this.url = String(url);
+    this.optionen = optionen;
+    this.horcher = { message: [], error: [], messageerror: [] };
+    this.beendet = false;
+    this.nachrichten = [];
+    this.art = WorkerInNode.art;
+    workerProtokoll.push(this);
+    const ich = this;
+    const meinSelf = {
+      addEventListener: (art, f) => { if (art === "message") ich.empfang = f; },
+      postMessage: (daten) => {
+        const kopie = structuredClone(daten);
+        setTimeout(() => { if (!ich.beendet) ich.horcher.message.forEach((f) => f({ data: kopie })); }, 0);
+      },
+    };
+    this.meinSelf = meinSelf;
+    this.bereit = (async () => {
+      globalThis.self = meinSelf;
+      try {
+        await import(new URL(`../src/rasenwege-worker.js?nr=${++workerZaehler}`, import.meta.url).href);
+      } finally {
+        delete globalThis.self;
+      }
+    })();
+  }
+  addEventListener(art, f) { this.horcher[art].push(f); }
+  removeEventListener() {}
+  terminate() { this.beendet = true; }
+  postMessage(daten) {
+    const kopie = structuredClone(daten);
+    this.nachrichten.push(kopie);
+    if (this.art === "schweigt") return;
+    if (this.art === "stirbt" && kopie.art === "zauber-tipp") {
+      setTimeout(() => { if (!this.beendet) this.horcher.error.forEach((f) => f({ message: "Der Worker ist abgestürzt", preventDefault() {} })); }, 0);
+      return;
+    }
+    // (Das Programm des Workers ruft „self.postMessage“ – darum gilt beim
+    // Zustellen sein eigenes self.)
+    this.bereit.then(() => setTimeout(() => {
+      if (this.beendet) return;
+      globalThis.self = this.meinSelf;
+      try {
+        this.empfang({ data: kopie });
+      } finally {
+        delete globalThis.self;
+      }
+    }, 0));
+  }
+}
+
+await teil("Teil 7 (Zauberstab im Hintergrund: neuerZauberRechner)", async () => {
+  // (Am Weg: Er hat mehrere Stufen – so lassen sich auch „Kleiner“ und
+  // „Größer“ prüfen.)
+  const soll = direkt(TIPP.weg, "weg");
+  const auftrag = { nr: 1, tipp: TIPP.weg, typ: "weg", objekte: PLAN, gebaeude: [HAUS] };
+  // Ohne Worker (in Node gibt es keinen): auf der Seite, nach dem nächsten Bild.
+  const r0 = HG.neuerZauberRechner();
+  let vorher = true;
+  const p0 = r0.tipp(ZAUBER_DATEN(), auftrag);
+  const sofort = await Promise.race([p0.then(() => "fertig"), Promise.resolve("wartet")]);
+  const e0 = await p0;
+  vorher = false;
+  pruefe("Ohne Worker: auf der Seite – erst nach dem nächsten Bild (nicht mitten im Tipp), dann dasselbe wie zauberstab.js direkt", sofort === "wartet" && e0.geht && gleich({ geht: e0.geht, stufen: e0.stufen, start: e0.start, grenzeGefunden: e0.grenzeGefunden, hinweis: e0.hinweis }, kurzErg(soll)) && gleich(e0.form, soll.form(soll.start)) && !vorher);
+  const f0 = await r0.form({ nr: 1, stufe: soll.stufen.length - 1 });
+  pruefe("… und „Größer“ bis zur größten Stufe: dieselbe Form wie form(i)", gleich(f0, soll.form(soll.stufen.length - 1)));
+  r0.beende();
+  let abgebrochen = null;
+  try { await r0.tipp(ZAUBER_DATEN(), auftrag); } catch (f) { abgebrochen = f; }
+  pruefe("Nach beende(): ein neuer Auftrag scheitert mit „AbortError“", abgebrochen && abgebrochen.name === "AbortError");
+
+  const echt = globalThis.Worker;
+  const warn = console.warn;
+  globalThis.Worker = WorkerInNode;
+  try {
+    // Mit dem (nachgestellten) Worker
+    WorkerInNode.art = "gut";
+    const r1 = HG.neuerZauberRechner();
+    const w = workerProtokoll[workerProtokoll.length - 1];
+    const daten = ZAUBER_DATEN();
+    await r1.vorbereiten(daten, [HAUS]);
+    const e1 = await r1.tipp(daten, auftrag);
+    const f1 = await r1.form({ nr: 1, stufe: soll.stufen.length - 1 });
+    const e2 = await r1.tipp(daten, { ...auftrag, nr: 2, tipp: TIPP.rasen, typ: "rasen" });
+    const arten = w.nachrichten.map((n) => n.art);
+    pruefe("Mit Worker: als Modul gestartet (rasenwege-worker.js), dasselbe Ergebnis wie direkt – Tipp und „Größer“", /rasenwege-worker\.js/.test(w.url) && w.optionen && w.optionen.type === "module" && gleich({ geht: e1.geht, stufen: e1.stufen, start: e1.start, grenzeGefunden: e1.grenzeGefunden, hinweis: e1.hinweis }, kurzErg(soll)) && gleich(e1.form, soll.form(soll.start)) && gleich(f1, soll.form(soll.stufen.length - 1)) && e2.geht, arten.join(", "));
+    pruefe("… Luftbild und Höhen gehen EINMAL hinüber (zauber-daten), dann nur noch die Tipps; vorbereiten rechnet das Raster vorab", gleich(arten, ["zauber-daten", "zauber-raster", "zauber-tipp", "zauber-form", "zauber-tipp"]), arten.join(", "));
+    pruefe("… kopiert, nicht übergeben: Auf der Seite ist das Luftbild danach noch da (die Ablage braucht es für Rasen und Wege)", daten.bild.rgb.rgba.length === daten.bild.rgb.breite * daten.bild.rgb.hoehe * 4 && w.nachrichten[0].eingabe.bild.rgb.rgba !== daten.bild.rgb.rgba);
+    // Ein Fehler im Programm (Hecke ist keine Fläche) kommt als Fehler an.
+    let fehler = null;
+    try { await r1.tipp(daten, { ...auftrag, nr: 3, typ: "hecke" }); } catch (f) { fehler = f; }
+    pruefe("Ein Fehler beim Rechnen im Worker kommt als Fehler an („Zauberstab: …“) – der Worker bleibt", fehler instanceof Error && /^Zauberstab: /.test(fehler.message) && !w.beendet);
+    const ende = r1.tipp(daten, { ...auftrag, nr: 4 });
+    r1.beende();
+    let ab = null;
+    try { await ende; } catch (f) { ab = f; }
+    pruefe("beende(): Der Worker ist beendet (terminate), ein wartender Tipp scheitert mit „AbortError“", w.beendet && ab && ab.name === "AbortError");
+
+    // Der Worker stürzt beim Tipp ab: Die Seite rechnet – auch danach.
+    WorkerInNode.art = "stirbt";
+    const warnungen = [];
+    console.warn = (...x) => warnungen.push(x.join(" "));
+    const r2 = HG.neuerZauberRechner();
+    const w2 = workerProtokoll[workerProtokoll.length - 1];
+    const e3 = await r2.tipp(daten, auftrag);
+    const f3 = await r2.form({ nr: 1, stufe: soll.stufen.length - 1 });
+    pruefe("Stürzt der Worker ab: Die Seite rechnet den wartenden Tipp – dasselbe Ergebnis, mit einer Warnung; der Worker ist beendet", w2.beendet && e3.geht && gleich(e3.form, soll.form(soll.start)) && warnungen.some((t) => /auf der Seite gerechnet/.test(t)));
+    pruefe("… „Größer“ danach geht weiter (die Seite rechnet den Tipp nach)", gleich(f3, soll.form(soll.stufen.length - 1)));
+    r2.beende();
+
+    // Der Worker antwortet nicht: nach der Wartezeit rechnet die Seite.
+    WorkerInNode.art = "schweigt";
+    const r3 = HG.neuerZauberRechner({ wartezeitMs: 50 });
+    const w3 = workerProtokoll[workerProtokoll.length - 1];
+    const t0 = Date.now();
+    const e4 = await r3.tipp(daten, auftrag);
+    pruefe("Antwortet der Worker nicht (hier nach 50 ms): Die Seite rechnet – dasselbe Ergebnis, der Worker ist beendet", w3.beendet && e4.geht && gleich(e4.form, soll.form(soll.start)) && Date.now() - t0 >= 45, `${Date.now() - t0} ms`);
+    r3.beende();
+    pruefe("Die Wartezeit auf den Worker des Zauberstabs: 20 Sekunden (ein Tipp braucht Zehntelsekunden)", HG.WARTEZEIT_ZAUBER_MS === 20000);
+
+    // Ein Konstruktor, der wirft: gleich auf der Seite.
+    globalThis.Worker = function () { throw new Error("verboten"); };
+    const r4 = HG.neuerZauberRechner();
+    const e5 = await r4.tipp(daten, auftrag);
+    pruefe("Wirft schon das Anlegen des Workers: gleich auf der Seite – dasselbe Ergebnis, mit einer Warnung", e5.geht && gleich(e5.form, soll.form(soll.start)) && warnungen.some((t) => /startet nicht/.test(t)));
+    r4.beende();
+  } finally {
+    globalThis.Worker = echt;
+    console.warn = warn;
+  }
 });
 
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);

@@ -91,14 +91,15 @@ import { HoehenFehler, RAND_M, ladeHoehen, standAlsDatum } from "./hoehen.js";
 import { erkenne } from "./erkennung.js";
 // Die Ablage einer Sitzung (Fahrplan-Schritt 4): Höhen und Luftbild zum
 // Rechnen je Garten nur einmal holen (siehe „Die Ablage der Sitzung“) –
-// und für den Zauberstab das Raster zum Rechnen (analyseRaster), dazu, ob
-// das Grundstück dafür nicht zu groß ist (rahmenFuerBild).
-import { AnalyseFehler, analyseRaster, ladeAnalysebild, neueAblage, rahmenFuerBild, schluesselFuer } from "./analysebild.js";
-// Der Zauberstab (Fahrplan-Schritt 4): das Rechnen (zauberstab.js). Seine
-// Texte und Helfer stehen in flaechenvorschlaege.js (dort alle Texte von
-// „Rasen und Wege“, auch die des Zauberstabs – weiter unten als FV
-// eingebunden).
-import { STANDARD as ZAUBERSTAB_STANDARD, zauberstab } from "./zauberstab.js";
+// und für den Zauberstab, ob das Grundstück nicht zu groß für ihn ist
+// (rahmenFuerBild).
+import { AnalyseFehler, ladeAnalysebild, neueAblage, rahmenFuerBild, schluesselFuer } from "./analysebild.js";
+// Der Zauberstab (Fahrplan-Schritt 4): seine kleinste Fläche (zauberstab.js).
+// Gerechnet wird er im Hintergrund (neuerZauberRechner in hintergrund.js,
+// weiter unten eingebunden); seine Texte und Helfer stehen in
+// flaechenvorschlaege.js (dort alle Texte von „Rasen und Wege“, auch die des
+// Zauberstabs – weiter unten als FV eingebunden).
+import { STANDARD as ZAUBERSTAB_STANDARD } from "./zauberstab.js";
 import { speichereGarten } from "./gaerten.js";
 // Objekt-Typen (Name, Art, Farben) und ihre Stapelfolge („rang“).
 import { TYPEN, gruppeVon, istBekannterTyp, rangVon, typNameVon } from "./typen.js";
@@ -151,7 +152,8 @@ import * as V from "./vorschlaege.js";
 // Hintergrund rechnet (Web Worker, sonst in Häppchen) …
 import * as FV from "./flaechenvorschlaege.js";
 import { gitterKurz } from "./rasenwege.js";
-import { rechneImHintergrund } from "./hintergrund.js";
+// (Im Hintergrund rechnet auch der Zauberstab – neuerZauberRechner.)
+import { neuerZauberRechner, rechneImHintergrund } from "./hintergrund.js";
 // … der Ablauf ihrer Prüfung (nur das Rechnen; je Teil mit seinem Baustein,
 // siehe pruefungMit) …
 import { handAenderungen, pruefungMit } from "./pruefung.js";
@@ -693,11 +695,12 @@ export function initEditor(map, optionen = {}) {
   //                    (der Knopf ist ausgegraut), "kein-grundstueck" (ohne
   //                    Umriss – dann fehlt der Knopf) – oder null: Es gibt ihn.
   //   zauberDaten      Luftbild und Höhen dieser Sitzung für ihn: { bild,
-  //                    gitter } (gitter null ohne Höhenmodell) – oder null.
+  //                    gitter, grundstueck } (gitter null ohne Höhenmodell;
+  //                    siehe zauberDaten in rasenwege.js) – oder null.
   //   zauberLaden      solange beides geladen wird: das Promise darauf.
-  //   zauberRaster     das Raster zum Rechnen (analyseRaster) mit den
-  //                    Gebäuden, für die es gilt: { daten, schluessel,
-  //                    raster } – oder null.
+  //   zauberRechner    rechnet den Zauberstab im Hintergrund (ein Web
+  //                    Worker, siehe neuerZauberRechner in hintergrund.js) –
+  //                    angelegt beim ersten Gebrauch, sonst null.
   //   katasterGebaeude die Gebäude des Katasters, die diese Sitzung kennt
   //                    (aus „Automatisch erfassen / ergänzen“).
   //   zauber           solange er gewählt ist: was er gerade zeigt (siehe
@@ -707,7 +710,7 @@ export function initEditor(map, optionen = {}) {
   let zauberGrund = null;
   let zauberDaten = null;
   let zauberLaden = null;
-  let zauberRaster = null;
+  let zauberRechner = null;
   let katasterGebaeude = [];
   let zauber = null;
   let wartemarke = null;
@@ -3747,6 +3750,10 @@ export function initEditor(map, optionen = {}) {
       // Mit der Prüfung ist es nicht mehr „gleich nach dem Fertigstellen“
       // einer Zeichnung (siehe rueckgaengig).
       zuletztFertig = null;
+      // Lag Teil B bereit (etwa, weil eben noch der Zauberstab gewählt war –
+      // „Rückgängig“ zeigt eine Antwort wieder), wartet er jetzt auf das
+      // Ende dieser Prüfung (siehe teilBWeiter).
+      if (teilBBereit) teilBBereit.wartetAuf = "pruefung";
     }
     if (neuerTeil) {
       if (pruefung) {
@@ -4389,11 +4396,20 @@ export function initEditor(map, optionen = {}) {
   // einschaltet, bekommt es.
   //
   // Die Rückmeldung auf einen Tipp kommt sofort: ein kleiner drehender Ring
-  // an der getippten Stelle (die Wartemarke) – gerechnet wird erst, wenn
-  // der Browser ihn gezeigt hat (am iPhone bis gut 0,1 s je Tipp). Ebenso
+  // an der getippten Stelle (die Wartemarke), solange gerechnet wird. Ebenso
   // bei „Kleiner“ und „Größer“, wenn diese Stufe noch nicht gerechnet ist.
+  // Gerechnet wird im Hintergrund – in einem Web Worker, der sich Luftbild
+  // und Raster für die Sitzung merkt (neuerZauberRechner in hintergrund.js;
+  // das Rechnen selbst in rasenwege.js): So hängt die Seite dabei nicht
+  // (gemessen mit 4-fach gedrosseltem Prozessor rechnete ein Tipp auf der
+  // Seite bis 0,4 s, und so lange nahm sie nichts an). Startet kein Worker,
+  // rechnet die Seite selbst, nachdem sie die Wartemarke gezeigt hat.
   // Was von außen kommt (die Antwort des Katasters, Ergebnisse einer
   // Suche), wartet, solange eine Vorschau zu sehen ist (siehe wennFrei).
+  // Rasen und Wege aus der Suche (Teil B) warten sogar, solange der
+  // Zauberstab gewählt ist, und kommen erst danach als eigener Schritt für
+  // „Rückgängig“ (siehe teilBWeiter): Sonst nähme das nächste „Rückgängig“
+  // sie statt der letzten übernommenen Fläche weg.
   //
   // Solange der Zauberstab gewählt ist (modus "zauberstab"), hält „zauber“
   // fest, was er zeigt:
@@ -4401,13 +4417,14 @@ export function initEditor(map, optionen = {}) {
   //               einer verworfenen Vorschau) zählt nicht mehr
   //   tipp        wohin zuletzt getippt wurde ([lng, lat]) – null, solange
   //               keine Vorschau da ist oder gerechnet wird
-  //   erg         das Ergebnis von zauberstab.js zu diesem Tipp (Stufen,
-  //               form(i)) – oder null
+  //   erg         das Ergebnis des Zauberstabs zu diesem Tipp ({ stufen,
+  //               start, grenzeGefunden, hinweis } – siehe zauberTipp in
+  //               rasenwege.js) – oder null
   //   typ, flug   für welchen Typ gerechnet wurde, die Flugdaten des
   //               Luftbilds (für die Herkunft)
   //   stufe       die gewählte Stufe (0 = die kleinste)
-  //   form        die gezeigte Form (erg.form(formStufe))
-  //   gerechnet   die Stufen, deren Form schon gerechnet ist
+  //   form        die gezeigte Form (die der Stufe formStufe)
+  //   formen      die Formen, die schon gerechnet sind: Stufe → Form
   //   meldung     ein Satz an Stelle der Vorschau (ein abgelehnter Tipp:
   //               „Tippe in dein Grundstück.“ …) – oder null
   //   uebernommen wie oft in diesem Gebrauch übernommen wurde
@@ -4481,7 +4498,7 @@ export function initEditor(map, optionen = {}) {
       stufe: 0,
       form: null,
       formStufe: 0,
-      gerechnet: new Set(),
+      formen: new Map(),
       meldung: null,
       uebernommen: 0,
     };
@@ -4491,16 +4508,23 @@ export function initEditor(map, optionen = {}) {
       optionen.luftbild.pruefungBeginnt({ sommerbild: false });
     }
     // Luftbild und Höhen gleich holen – bis zum ersten Tipp sind sie oft
-    // schon da. Kommen sie, ohne dass schon getippt wurde, wird gleich das
-    // Raster gerechnet (dann ist der erste Tipp schneller), und die Leiste
-    // sagt „Tippe in die Fläche …“; kommen sie nicht, sagt sie das. (Wurde
-    // inzwischen getippt, kümmert sich die Rechnung zu diesem Tipp darum.)
+    // schon da. Kommen sie, ohne dass schon getippt wurde, rechnet der
+    // Hintergrund gleich das Raster (dann ist der erste Tipp schneller), und
+    // die Leiste sagt „Tippe in die Fläche …“; kommen sie nicht, sagt sie
+    // das. (Wurde inzwischen getippt, kümmert sich die Rechnung zu diesem
+    // Tipp darum.)
     if (zauberDaten) return;
     const z = zauber;
     zauberDatenLaden().then(
       (daten) => {
         if (!aktiv || zauber !== z || z.tipp) return;
-        zauberRasterFuer(daten, zauberGebaeude());
+        zauberRechnerDerSitzung()
+          .vorbereiten(daten, zauberGebaeude())
+          .catch((fehler) => {
+            // (Ein Abbruch – der Editor ist zu – ist still; sonst ein Fehler
+            // im Programm: Er zeigt sich am ersten Tipp wieder.)
+            if (aktiv && fehler && fehler.name !== "AbortError") console.error(fehler);
+          });
         aktualisiere();
       },
       (fehler) => {
@@ -4517,6 +4541,16 @@ export function initEditor(map, optionen = {}) {
     // hat die Luftbild-Zeile schon übernommen –, bleibt die Zeile, wie sie
     // ist.)
     if (optionen.luftbild && !pruefung) optionen.luftbild.pruefungEndet();
+    // Kamen Rasen und Wege aus der Suche, während der Zauberstab gewählt war
+    // (siehe teilBWeiter)? Dann kommen sie jetzt in den Plan – gleich nach
+    // diesem Wechsel des Werkzeugs (nicht mitten in aktualisiere).
+    if (teilBBereit && teilBBereit.wartetAuf === "zauberstab") {
+      setTimeout(() => {
+        if (aktiv && teilBBereit && teilBBereit.wartetAuf === "zauberstab" && modus !== "zauberstab" && !pruefung) {
+          teilBWeiter({ nachDemZauberstab: true });
+        }
+      }, 0);
+    }
   }
 
   // Alles vom Zauberstab vergessen – beim Öffnen eines Gartens, beim
@@ -4527,8 +4561,17 @@ export function initEditor(map, optionen = {}) {
     zauber = null;
     zauberDaten = null;
     zauberLaden = null;
-    zauberRaster = null;
+    // (Der Worker des Zauberstabs endet – mit ihm Luftbild und Raster.)
+    if (zauberRechner) zauberRechner.beende();
+    zauberRechner = null;
     katasterGebaeude = [];
+  }
+
+  // Der Rechner des Zauberstabs für diese Sitzung (siehe zauberRechner) –
+  // beim ersten Gebrauch angelegt.
+  function zauberRechnerDerSitzung() {
+    if (!zauberRechner) zauberRechner = neuerZauberRechner();
+    return zauberRechner;
   }
 
   // Die Vorschau verwerfen – auch einen Tipp, an dem noch gerechnet wird –
@@ -4541,7 +4584,7 @@ export function initEditor(map, optionen = {}) {
       zauber.tipp = null;
       zauber.erg = null;
       zauber.form = null;
-      zauber.gerechnet = new Set();
+      zauber.formen = new Map();
     }
     wartemarkeWeg();
     zeichneZauber();
@@ -4572,18 +4615,14 @@ export function initEditor(map, optionen = {}) {
     zauberRechnen(z, z.nr);
   }
 
-  // Die Vorschau zu einem Tipp rechnen – sobald Luftbild und Höhen da sind
-  // und der Browser die Wartemarke gezeigt hat. Gilt der Tipp bis dahin
-  // nicht mehr (neu angesetzt, Zauberstab beendet, Editor geschlossen),
-  // geschieht nichts.
+  // Die Vorschau zu einem Tipp rechnen – sobald Luftbild und Höhen da sind.
+  // Gilt der Tipp bis dahin nicht mehr (neu angesetzt, Zauberstab beendet,
+  // Editor geschlossen), geschieht nichts.
   function zauberRechnen(z, nr) {
     const gilt = () => aktiv && zauber === z && z.nr === nr;
     zauberDatenLaden().then(
       (daten) => {
-        if (!gilt()) return;
-        nachDemZeichnen(() => {
-          if (gilt()) zauberVorschauRechnen(z, daten);
-        });
+        if (gilt()) zauberVorschauRechnen(z, daten);
       },
       (fehler) => {
         if (gilt()) zauberLadeFehler(z, fehler);
@@ -4591,43 +4630,50 @@ export function initEditor(map, optionen = {}) {
     );
   }
 
-  // Erst nachdem der Browser gezeichnet hat (so ist die Wartemarke schon zu
-  // sehen): Ein Bild wird gezeichnet, gleich danach kommt „aufgabe“ dran.
-  function nachDemZeichnen(aufgabe) {
-    requestAnimationFrame(() => setTimeout(aufgabe, 0));
+  // Der Zauberstab selbst (zauberstab.js, gerechnet im Hintergrund – siehe
+  // zauberRechner) – für den Tipp in „z“, mit dem gewählten Typ, den
+  // Gebäuden von jetzt und dem, was im Plan darüber liegt. Lehnt er den Tipp
+  // ab (außerhalb des Grundstücks, in einem Gebäude, ohne Daten, keine
+  // Fläche zu umfahren), sagt die Leiste warum (tippText); sonst zeigt die
+  // Karte die erste Stufe. Kam, während gerechnet wurde, ein Gebäude dazu
+  // (die Antwort des Katasters auf eine Suche), wird mit ihm neu gerechnet.
+  function zauberVorschauRechnen(z, daten) {
+    const typ = aktiverTyp;
+    const nr = z.nr;
+    const gebaeude = zauberGebaeude();
+    const gilt = () => aktiv && zauber === z && z.nr === nr;
+    zauberRechnerDerSitzung()
+      .tipp(daten, { nr, tipp: nachUtm(z.tipp), typ, objekte, gebaeude })
+      .then(
+        (erg) => {
+          if (!gilt()) return;
+          if (JSON.stringify(zauberGebaeude()) !== JSON.stringify(gebaeude)) {
+            zauberVorschauRechnen(z, daten);
+            return;
+          }
+          zauberVorschauZeigen(z, erg, typ, daten);
+        },
+        (fehler) => {
+          if (!gilt()) return;
+          // Ein Fehler im Programm: Er soll auffallen – und die Wartemarke
+          // darf sich nicht ewig drehen.
+          console.error(fehler);
+          zauberVorschauZeigen(z, { geht: false, grund: "keine-flaeche" }, typ, daten);
+        },
+      );
   }
 
-  // Der Zauberstab selbst (zauberstab.js) – für den Tipp in „z“, mit dem
-  // gewählten Typ, den Gebäuden von jetzt und dem, was im Plan darüber
-  // liegt. Lehnt er den Tipp ab (außerhalb des Grundstücks, in einem
-  // Gebäude, ohne Daten, keine Fläche zu umfahren), sagt die Leiste warum
-  // (tippText); sonst zeigt die Karte die erste Stufe.
-  function zauberVorschauRechnen(z, daten) {
-    let erg;
-    const typ = aktiverTyp;
-    try {
-      const gebaeude = zauberGebaeude();
-      const raster = zauberRasterFuer(daten, gebaeude);
-      erg = zauberstab(raster, nachUtm(z.tipp), {
-        typ,
-        gefuellt: FV.maskeDarueber(raster, objekte, typ),
-        grundstueck: flurstueckRinge(),
-        gebaeude,
-      });
-      if (erg.geht) {
-        z.erg = erg;
-        z.typ = typ;
-        z.flug = daten.bild.flug;
-        z.stufe = erg.start;
-        z.form = erg.form(erg.start);
-        z.formStufe = erg.start;
-        z.gerechnet = new Set([erg.start]);
-      }
-    } catch (fehler) {
-      // Ein Fehler im Programm: Er soll auffallen – und die Wartemarke darf
-      // sich nicht ewig drehen.
-      console.error(fehler);
-      erg = { geht: false, grund: "keine-flaeche" };
+  // Das Ergebnis eines Tipps zeigen: die erste Stufe als Vorschau – oder,
+  // ging es nicht, an ihrer Stelle den Grund in der Leiste.
+  function zauberVorschauZeigen(z, erg, typ, daten) {
+    if (erg.geht) {
+      z.erg = { stufen: erg.stufen, start: erg.start, grenzeGefunden: erg.grenzeGefunden, hinweis: erg.hinweis };
+      z.typ = typ;
+      z.flug = daten.bild.flug;
+      z.stufe = erg.start;
+      z.form = erg.form;
+      z.formStufe = erg.start;
+      z.formen = new Map([[erg.start, erg.form]]);
     }
     wartemarkeWeg();
     if (!erg.geht) {
@@ -4658,12 +4704,15 @@ export function initEditor(map, optionen = {}) {
   }
 
   // Luftbild und Höhen für den Zauberstab – aus der Ablage der Sitzung (je
-  // Garten nur einmal geholt, siehe dort). Rückgabe: Promise auf { bild,
-  // gitter } (gitter null, wenn das Höhenmodell nicht erreichbar ist: Dann
-  // rechnet der Zauberstab ohne Höhenkante). Kommt das Luftbild nicht, wird
-  // das Promise mit dem Fehler abgewiesen (AnalyseFehler
-  // „nicht-erreichbar“ …) – gemerkt wird nur, was ankam: Der nächste
-  // Versuch fragt neu.
+  // Garten nur einmal geholt, siehe dort; die Suche nach Rasen und Wegen
+  // nimmt dieselben). Rückgabe: Promise auf { bild, gitter, grundstueck }
+  // (gitter: das Nötige aus dem Höhengitter, gitterKurz – null, wenn das
+  // Höhenmodell nicht erreichbar ist: Dann rechnet der Zauberstab ohne
+  // Höhenkante; grundstueck: die Flurstücke als Ringe in UTM) – so, wie der
+  // Rechner im Hintergrund sie braucht (zauberDaten in rasenwege.js). Kommt
+  // das Luftbild nicht, wird das Promise mit dem Fehler abgewiesen
+  // (AnalyseFehler „nicht-erreichbar“ …) – gemerkt wird nur, was ankam: Der
+  // nächste Versuch fragt neu.
   function zauberDatenLaden() {
     if (zauberDaten) return Promise.resolve(zauberDaten);
     if (zauberLaden) return zauberLaden;
@@ -4680,7 +4729,7 @@ export function initEditor(map, optionen = {}) {
       }),
     ]).then(([bild, gitter]) => {
       if (ablage !== fuer) throw new AnalyseFehler("abgebrochen", "Der Editor zeigt inzwischen einen anderen Garten.");
-      zauberDaten = { bild, gitter };
+      zauberDaten = { bild, gitter: gitterKurz(gitter), grundstueck: flurstueckRinge() };
       return zauberDaten;
     });
     zauberLaden = lauf;
@@ -4703,18 +4752,6 @@ export function initEditor(map, optionen = {}) {
       .filter((g) => g && !g.unterirdisch && Array.isArray(g.ring25832))
       .map((g) => g.ring25832);
     return [...ausKataster, ...FV.gebaeudeAusPlan(objekte)];
-  }
-
-  // Das Raster zum Rechnen (analyseRaster in analysebild.js) – gemerkt,
-  // solange Luftbild und Gebäude dieselben sind. Kommt ein Gebäude dazu
-  // (etwa ein eben gezeichnetes Gartenhaus), wird es neu gerechnet.
-  function zauberRasterFuer(daten, gebaeude) {
-    const schluessel = JSON.stringify(gebaeude);
-    if (!zauberRaster || zauberRaster.daten !== daten || zauberRaster.schluessel !== schluessel) {
-      const raster = analyseRaster(daten.bild, { gitter: daten.gitter, grundstueck: flurstueckRinge(), gebaeude });
-      zauberRaster = { daten, schluessel, raster };
-    }
-    return zauberRaster.raster;
   }
 
   // Die Wartemarke an einer Stelle zeigen ([lng, lat]) – bzw. wegnehmen.
@@ -4750,36 +4787,57 @@ export function initEditor(map, optionen = {}) {
   }
 
   // „Kleiner“ und „Größer“: die nächste Stufe zeigen. Ist ihre Form noch
-  // nicht gerechnet, kommt erst die Wartemarke (siehe oben).
+  // nicht gerechnet, kommt erst die Wartemarke, und der Hintergrund rechnet
+  // sie (siehe zauberRechner). Kommt sie nicht (ein Fehler im Programm),
+  // bleibt die bisherige Stufe.
   function zauberStufeWechseln(schritt) {
     if (!zauberVorschauOffen()) return;
     const z = zauber;
     const neu = z.stufe + schritt;
     if (neu < 0 || neu >= z.erg.stufen.length) return;
     z.stufe = neu;
-    const zeigen = () => {
-      if (zauber !== z || !z.erg || z.stufe !== neu) return; // (inzwischen neu angesetzt oder weitergetippt)
-      try {
-        z.form = z.erg.form(neu);
-      } catch (fehler) {
-        console.error(fehler); // (ein Fehler im Programm – er soll auffallen)
-      }
+    const nr = z.nr;
+    // (Gilt das noch – oder wurde inzwischen neu angesetzt, weitergetippt,
+    // eine andere Stufe gewählt?)
+    const gilt = () => aktiv && zauber === z && z.nr === nr && !!z.erg && z.stufe === neu;
+    const zeigen = (form) => {
+      z.form = form;
       z.formStufe = neu;
-      z.gerechnet.add(neu);
       wartemarkeWeg();
       zeichneZauber();
       aktualisiere();
     };
-    if (z.gerechnet.has(neu)) {
-      zeigen();
+    if (z.formen.has(neu)) {
+      zeigen(z.formen.get(neu));
       return;
     }
     zeigeWartemarke(z.tipp);
     aktualisiere();
-    const nr = z.nr;
-    nachDemZeichnen(() => {
-      if (z.nr === nr) zeigen();
-    });
+    const zurueck = () => {
+      z.stufe = z.formStufe;
+      wartemarkeWeg();
+      aktualisiere();
+    };
+    zauberRechnerDerSitzung()
+      .form({ nr, stufe: neu })
+      .then(
+        (form) => {
+          // (Für denselben Tipp gemerkt, auch wenn inzwischen eine andere
+          // Stufe gewählt ist.)
+          if (form && aktiv && zauber === z && z.nr === nr) z.formen.set(neu, form);
+          if (!gilt()) return;
+          if (form) zeigen(form);
+          else {
+            console.error("Zauberstab: Die Form dieser Stufe kam nicht.");
+            zurueck();
+          }
+        },
+        (fehler) => {
+          if (!gilt()) return;
+          console.error(fehler); // (ein Fehler im Programm – er soll auffallen)
+          zurueck();
+        },
+      );
   }
   btnKleiner.addEventListener("click", () => zauberStufeWechseln(-1));
   btnGroesser.addEventListener("click", () => zauberStufeWechseln(1));
@@ -5428,10 +5486,32 @@ export function initEditor(map, optionen = {}) {
   // beim Rechnen (als Text) – oder { erg: null, fehlerHinweis } (das
   // Luftbild kam nicht, das Grundstück ist zu groß …; der Hinweis aus
   // flaechenvorschlaege.js, null bei einem Abbruch oder Fehler im
-  // Programm). Damit ist die Suche zu Ende.
+  // Programm). Damit ist die Suche zu Ende; wie es weitergeht, steht in
+  // teilBWeiter.
+  function teilBAngekommen(bereit) {
+    const s = suche;
+    suche = null;
+    // (Der Satz zu Teil A geht mit: Kommt danach keine Prüfung, steht er am
+    // Ende vorn – siehe teilBWeiter. „wartetAuf“: worauf Teil B gerade
+    // wartet – siehe dort.)
+    teilBBereit = { ...bereit, hinweisA: (s && s.hinweisA) || null, wartetAuf: null };
+    teilBWeiter();
+  }
+
+  // Was mit dem bereitliegenden Teil B (teilBBereit) jetzt geschieht – gleich,
+  // wenn er ankommt (teilBAngekommen), und noch einmal, wenn der Zauberstab
+  // endet, auf den er gewartet hat (zauberstabEndet):
   //   - Läuft gerade die Prüfung von Teil A (mit offenen Vorschlägen),
-  //     wartet Teil B (teilBBereit) – bis Teil A durch ist, „Später“ oder
-  //     „Schließen“; erst dann wird er ein eigener Schritt für „Rückgängig“.
+  //     wartet Teil B (wartetAuf "pruefung") – bis Teil A durch ist,
+  //     „Später“ oder „Schließen“; erst dann wird er ein eigener Schritt für
+  //     „Rückgängig“.
+  //   - Ist der Zauberstab gewählt, wartet er ebenso (wartetAuf
+  //     "zauberstab"), bis man ihn beendet (oder „Schließen“): Wer mit dem
+  //     Zauberstab eine Fläche nach der anderen übernimmt, dem nähme das
+  //     nächste „Rückgängig“ sonst die Vorschläge statt der letzten Fläche
+  //     weg (Einbau C8 und C9 zusammen). Danach kommt er als eigener Schritt
+  //     – ohne dass gleich seine Prüfung beginnt (nachDemZauberstab): Die
+  //     Leiste sagt, was offen ist, „Vorschläge prüfen (n)“ beginnt sie.
   //   - Sonst kommt er gleich in den Plan (teilBEintragen). Ohne Werkzeug
   //     und ohne offene Vorschläge von Teil A beginnt dann gleich seine
   //     Prüfung; sonst sagt die Leiste einmal, was los ist – der Satz zu
@@ -5439,11 +5519,16 @@ export function initEditor(map, optionen = {}) {
   //     und dahinter der zu Rasen und Wegen (hinweiseZusammen).
   //   - Lief die Prüfung früherer Vorschläge von Teil B, geht sie mit den
   //     neuen weiter – von vorn.
-  function teilBAngekommen(bereit) {
-    const s = suche;
-    suche = null;
-    teilBBereit = bereit;
+  function teilBWeiter({ nachDemZauberstab = false } = {}) {
+    const b = teilBBereit;
+    if (!b) return;
     if (pruefung && pruefung.teil === "A" && offenVon("A").length > 0) {
+      b.wartetAuf = "pruefung";
+      aktualisiere();
+      return;
+    }
+    if (modus === "zauberstab") {
+      b.wartetAuf = "zauberstab";
       aktualisiere();
       return;
     }
@@ -5458,12 +5543,12 @@ export function initEditor(map, optionen = {}) {
       else pruefungBeenden();
       return;
     }
-    if (modus === "neutral" && offenB.length > 0 && offenVon("A").length === 0) {
+    if (!nachDemZauberstab && modus === "neutral" && offenB.length > 0 && offenVon("A").length === 0) {
       // (hinweisB kommt am Ende dieser Prüfung, siehe pruefungBeenden.)
       pruefungBeginnen();
       return;
     }
-    einmalHinweis = hinweiseZusammen(offenText() || (s && s.hinweisA) || null, hinweisB);
+    einmalHinweis = hinweiseZusammen(offenText() || b.hinweisA || null, hinweisB);
     hinweisB = null;
     aktualisiere();
   }

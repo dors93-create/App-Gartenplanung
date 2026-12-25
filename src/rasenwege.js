@@ -30,11 +30,16 @@
 //                            Er hält nach jedem Baustein und zwischen den
 //                            Familien der Flächen (Rasen, Befestigtes,
 //                            Pools) kurz an – der Rückfall in Häppchen
+//
+// Dazu, ganz unten, das Rechnen hinter einem Tipp mit dem Zauberstab
+// (zauberstab.js): Auch er rechnet im Web Worker, damit die Seite beim
+// Tippen nicht hängt (siehe „Der Zauberstab“ unten und hintergrund.js).
 // =========================================================================
 
 import { analyseRaster, jahreszeitVon } from "./analysebild.js";
 import { erkenneFlaechenSchritte } from "./flaechen.js";
-import { ausFlaechen, ordne } from "./flaechenvorschlaege.js";
+import { ausFlaechen, maskeDarueber, ordne } from "./flaechenvorschlaege.js";
+import { zauberstab } from "./zauberstab.js";
 
 // -------------------------------------------------------------------------
 // Die Eingabe
@@ -140,4 +145,98 @@ export function rechne(eingabe) {
     const s = schritte.next();
     if (s.done) return s.value;
   }
+}
+
+// -------------------------------------------------------------------------
+// Der Zauberstab (Fahrplan-Schritt 4) – das Rechnen hinter einem Tipp
+// -------------------------------------------------------------------------
+// Der Zauberstab (zauberstab.js) fährt den Rand einer Fläche im Luftbild
+// nach – auf dem Raster des Gartens (analyseRaster). Ein Tipp braucht dafür
+// am Rechner Zehntelsekunden; gemessen mit 4-fach gedrosseltem Prozessor
+// (so langsam wie ein älteres Handy) hing die Seite dabei bis 0,26 s, im
+// Format des iPhone SE bis 0,41 s (Einbau C9). Darum rechnet auch er im Web
+// Worker (rasenwege-worker.js) – startet keiner, auf der Seite (siehe
+// neuerZauberRechner in hintergrund.js).
+//
+// Was er sich zwischen den Tipps merkt, steht in einem „Stand“ – im Worker
+// oder (im Rückfall) auf der Seite: das Luftbild mit den Höhen, das Raster
+// dazu und das Ergebnis des letzten Tipps (für „Kleiner“ und „Größer“).
+//   neuerZauberStand()             → ein leerer Stand
+//   zauberDaten(stand, daten)      merkt sich die Daten der Sitzung:
+//                                  { bild, gitter, grundstueck } – das
+//                                  Luftbild (ladeAnalysebild), das
+//                                  Höhengitter (gitterKurz; null ohne
+//                                  Höhenmodell: dann ohne Höhenkante) und
+//                                  die Flurstücke als Ringe in UTM
+//   zauberRaster(stand, gebaeude)  rechnet das Raster schon vorab (dann ist
+//                                  der erste Tipp schneller)
+//   zauberTipp(stand, auftrag)     der Tipp: { nr, tipp, typ, objekte,
+//                                  gebaeude } – nr zählt die Tipps, tipp ist
+//                                  [ost, nord] (UTM), typ der gewählte
+//                                  Flächen-Typ, objekte der Plan (für das,
+//                                  was darüber liegt: maskeDarueber),
+//                                  gebaeude alle Gebäude als Ringe in UTM
+//                                  (die des Katasters und die des Plans).
+//                                  Rückgabe: { nr, geht: true, stufen,
+//                                  start, grenzeGefunden, hoehe, hinweis,
+//                                  form } (form: die Form der ersten Stufe)
+//                                  – oder { nr, geht: false, grund }.
+//   zauberForm(stand, { nr, stufe }) → die Form dieser Stufe zum Tipp „nr“
+//                                  – oder null, wenn das nicht mehr der
+//                                  letzte Tipp ist.
+// Das Raster gilt für die Gebäude, mit denen es gerechnet wurde: Kommt ein
+// Gebäude dazu (etwa ein eben gezeichnetes Gartenhaus), wird es neu
+// gerechnet. Alles, was hinein- und herausgeht, sind einfache Daten – so
+// kommt es durch postMessage.
+export function neuerZauberStand() {
+  return { daten: null, schluessel: null, raster: null, nr: null, erg: null };
+}
+
+export function zauberDaten(stand, daten) {
+  if (!daten || !daten.bild || !daten.bild.rgb) throw new Error("rasenwege.js: Der Zauberstab braucht ein Luftbild.");
+  stand.daten = { bild: daten.bild, gitter: daten.gitter || null, grundstueck: daten.grundstueck || [] };
+  stand.schluessel = null;
+  stand.raster = null;
+  stand.nr = null;
+  stand.erg = null;
+  return true;
+}
+
+export function zauberRaster(stand, gebaeude = []) {
+  if (!stand.daten) throw new Error("rasenwege.js: Der Zauberstab hat noch kein Luftbild (zauberDaten).");
+  const schluessel = JSON.stringify(gebaeude);
+  if (!stand.raster || stand.schluessel !== schluessel) {
+    const { bild, gitter, grundstueck } = stand.daten;
+    stand.raster = analyseRaster(bild, { gitter, grundstueck, gebaeude });
+    stand.schluessel = schluessel;
+  }
+  return stand.raster;
+}
+
+export function zauberTipp(stand, { nr = null, tipp, typ, objekte = [], gebaeude = [] } = {}) {
+  const raster = zauberRaster(stand, gebaeude);
+  const erg = zauberstab(raster, tipp, {
+    typ,
+    gefuellt: maskeDarueber(raster, objekte, typ),
+    grundstueck: stand.daten.grundstueck,
+    gebaeude,
+  });
+  stand.nr = erg.geht ? nr : null;
+  stand.erg = erg.geht ? erg : null;
+  if (!erg.geht) return { nr, geht: false, grund: erg.grund };
+  return {
+    nr,
+    geht: true,
+    stufen: erg.stufen,
+    start: erg.start,
+    grenzeGefunden: erg.grenzeGefunden,
+    hoehe: erg.hoehe,
+    hinweis: erg.hinweis,
+    form: erg.form(erg.start),
+  };
+}
+
+export function zauberForm(stand, { nr = null, stufe } = {}) {
+  if (!stand.erg || stand.nr !== nr) return null;
+  return stand.erg.form(stufe);
 }
