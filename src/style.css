@@ -753,6 +753,78 @@ body {
   color: var(--text);
   box-shadow: var(--shadow-soft);
 }
+/* „Zauberstab“ ist ausgegraut, wenn das Grundstück zu groß dafür ist
+   (aria-disabled statt disabled: So kommt ein Tipp noch an, und die Leiste
+   sagt, warum es nicht geht – siehe „Der Zauberstab“ in editor.js). */
+.seg[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+/* Am kleinsten Handy (bis 374 Bildpunkte breit) sind die drei Segmente
+   „Frei zeichnen | Rechteck | Zauberstab“ mit dem üblichen Rand zu breit
+   für die Leiste – dort sind sie schmaler. Gemessen bei 320 Bildpunkten
+   (272 Bildpunkte Platz): mit 14 Bildpunkten Rand je Seite 298 breit, mit
+   10 noch 273 – dann bricht „Frei zeichnen“ in zwei Zeilen um; mit 8 sind
+   es 261, und alles steht einzeilig (der Test „zauberstab-bedienung“ prüft
+   das). */
+@media (max-width: 374px) {
+  .seg {
+    padding: 7px 8px;
+  }
+}
+
+/* „Kleiner“ und „Größer“ beim Zauberstab: zwei schmale Knöpfe dicht
+   nebeneinander, wie ein Paar – so passen alle Knöpfe des Zauberstabs
+   („Kleiner“, „Größer“, „Übernehmen“, „Abbrechen“, „Schließen“) auch am
+   kleinsten Handy in zwei Reihen. Am Anfang oder Ende der Stufen ist einer
+   von beiden ausgegraut, ebenso „Übernehmen“ ohne Fläche. */
+.toolbar__stufen {
+  display: inline-flex;
+  gap: 2px;
+}
+.toolbar__stufen .btn {
+  padding: 10px 12px;
+}
+.toolbar__stufen .btn:first-child {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+.toolbar__stufen .btn:last-child {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.toolbar__stufen .btn:disabled,
+#ed-uebernehmen:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Der Zauberstab lädt das Luftbild oder rechnet: ein kleiner Ring an der
+   getippten Stelle, der sich dreht – so kommt die Rückmeldung auf den Tipp
+   sofort, auch wenn das Rechnen einen Augenblick dauert. Er nimmt keine
+   Tipps an (die gelten der Karte). Gedreht wird nur der innere Ring: Die
+   Karte setzt den äußeren (den Marker) selbst an seine Stelle. */
+.zauber-warte {
+  pointer-events: none;
+}
+.zauber-warte__ring {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-top-color: var(--accent);
+  box-shadow: var(--shadow-soft);
+  animation: zauber-drehen 0.8s linear infinite;
+}
+@keyframes zauber-drehen {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zauber-warte__ring {
+    animation: none;
+  }
+}
 
 /* 10. Bearbeitungs-Griffe (ziehbare Punkte) -------------------------------- */
 /* Reihenfolge übereinander (von oben): Ecken, Radius und Dreh-Griff – dann
