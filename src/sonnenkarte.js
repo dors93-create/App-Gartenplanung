@@ -165,18 +165,19 @@ export const STANDARD = {
 // parcels sind überall die Flurstücke des Gartens mit „ring25832“
 // ([[ost, nord], …] in Metern, geschlossen).
 
-// Das Rechteck um alle Flurstücke
+// Das Rechteck um alle Flurstücke. In einem alten Plan kann der Umriss noch
+// fehlen. Fehlt er auch nur bei einem Flurstück, wird nicht gerechnet: Sonst
+// fehlte still ein Teil des Gartens (so hält es auch plandaten.js).
 function umrissVon(parcels) {
+  const ringe = (parcels || []).map(({ ring25832 }) => ring25832 || []);
+  if (!ringe.length || ringe.some((ring) => !ring.length)) throw new SonnenFehler("kein-grundstueck", "Für die Sonne fehlt der Umriss des Grundstücks.");
   const r = { west: Infinity, sued: Infinity, ost: -Infinity, nord: -Infinity };
-  for (const { ring25832 } of parcels || []) {
-    for (const [ost, nord] of ring25832 || []) {
-      r.west = Math.min(r.west, ost);
-      r.ost = Math.max(r.ost, ost);
-      r.sued = Math.min(r.sued, nord);
-      r.nord = Math.max(r.nord, nord);
-    }
+  for (const [ost, nord] of ringe.flat()) {
+    r.west = Math.min(r.west, ost);
+    r.ost = Math.max(r.ost, ost);
+    r.sued = Math.min(r.sued, nord);
+    r.nord = Math.max(r.nord, nord);
   }
-  if (!(r.west < r.ost && r.sued < r.nord)) throw new SonnenFehler("kein-grundstueck", "Für die Sonne fehlt der Umriss des Grundstücks.");
   return r;
 }
 
@@ -713,7 +714,8 @@ function glaetten(klassen, { spalten, ziele }, mindestens) {
 //   band          je Monat { monat, stunden, stufe }
 
 // Eine angetippte Stelle. punkt: [Ost, Nord] in Metern (UTM).
-// Rückgabe: null – dort ist ein Haus oder gar kein Grundstück – oder
+// Rückgabe: null – dort ist ein Haus (auch der Rand seines Dachs) oder gar kein
+// Grundstück – oder
 //   { stunden, stufe, andere, tageszeit, letzteSonne, band, unterKrone }
 // Es zählt das Mittel der 3 × 3 Zellen um den Tipp, aus dem Ergebnis selbst,
 // nicht aus den geglätteten Stufen (L). Neben einer Hecke oder einem hohen

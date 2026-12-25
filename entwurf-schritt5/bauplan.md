@@ -1557,6 +1557,173 @@ wirken unter Bäumen stärker als alles am Verfahren):
   höchstens 66 MB, gemessen 62 MB – Raster 14 MB auf der Seite und 14 MB als
   Kopie, im Worker 13 MB zum Rechnen, Ergebnis 25 MB (geschätzt waren 55–60).
 
+### 9.4 S4 – `src/sonnenkarte.js`
+
+Messungen: Skripte und Ausgaben in `werkstatt5/bau/karte/` (nicht im
+Projekt). „Gegen die Wahrheit“ heißt hier strenger als in 9.2: Die künstliche
+Szene kennt jede Höhe genau, die wahre Unterkante jeder Krone und was wo
+steht; Grünriss sieht nur, was es auch in der App sieht – gerundete
+Oberkanten, die Umrisse der Gebäude und den Plan.
+
+**Schnittstelle** (gegen 2.4):
+
+- Der Weg: `randFuer` → (Höhen und Gebäude holen; `brauchtNaheGebaeude` sagt,
+  ob es die zweite Anfrage braucht) → `bereiteRaster` → `ortVon`, `tageFuer`
+  → `starteRechnung` (9.3) → `auswerten`, `stelle`, `objektSonne`; für F5
+  `lichtZurZeit` (9.2) → `uhrzeitStufen`.
+- `raster` trägt auch `west` und `nord` (so findet `stelle` einen Punkt).
+- `hinweise` mit Angaben sind Objekte, so wie `standorttexte.js` sie nimmt:
+  `{ art: "rand-gekuerzt", rand }` (Meter, die es wirklich sind) und
+  `{ art: "ohne-hoehe", typ, name, hoehe }` (je Gebäude eines).
+- **`"keine-hoehen"` ist ein Fehler** (`SonnenFehler`), kein Hinweis: Ohne
+  eine einzige Höhe im Grundstück sähe die Lücke aus wie ein Rasen ohne jeden
+  Schatten. Neu ist `"kein-grundstueck"` – auch, wenn der Umriss nur bei einem
+  von mehreren Flurstücken fehlt (wie in `plandaten.js`). Alle Gründe stehen
+  an einer Stelle, in `sonnenlauf.js`.
+- `ortVon` nennt die `nordAbweichung` auch `drehung` – so nimmt `sonne.js`
+  den Ort, wie er ist. `tageFuer(ort, { ziele, jahr })` ohne `s`: Was es
+  braucht, steht in `sonne.js`.
+- `stelle` ohne `tageszeit.art`: Den Satz macht `standorttexte.js` aus den
+  drei Zahlen. `mittagssonneAbH` und `mittagsSchattenUnterH` stehen darum nur
+  dort.
+- `uhrzeitStufen(licht, raster)` → je Zelle 0 (Sonne), 1 (Schatten) oder 255,
+  geglättet – dieselbe Form wie `klassen`, S7 kann beide gleich zeichnen.
+- Neu: `datenSchluessel(parcels, rand)` und `ergebnisSchluessel(…)` für den
+  Zwischenspeicher (T1) – Text ohne Prüfsumme. Der erste gilt dem Ausschnitt
+  (gleicher Rahmen, gleiche Antwort), der zweite allem, was in
+  `bereiteRaster` hineingeht, und dem Jahr: Ein neues Beet ändert ihn nicht,
+  ein Gartenhaus oder eine breitere Hecke schon.
+
+**Regeln, die der Bau genauer gefasst hat** (Festlegungen G, H, L, T6). Die
+Werte stehen in `STANDARD`. Mit den ersten Werten des Bauplans ergibt
+`bereiteRaster` in 39 Gärten Zelle für Zelle dasselbe wie die zweite, einfache
+Fassung `rasterNachPlan` (S2) – nur die Unterkante einer Krone neben einem
+höheren Dach liegt anders (richtiger).
+
+| Regel | zuerst | jetzt | Grund |
+|---|---|---|---|
+| `hoechstwertFensterZellen` (T6) | 5 | 13 | Am Rand großer Kronen sah das kleine Fenster den Wipfel nicht (9.2). Es zählen nur Baumhöhen, nicht das Dach daneben. |
+| `kronenRandM` | – | 0,5 | Der verwischte Rand einer Krone (1–3 m hoch, eine Zelle breit) gehört zu ihr – sonst steht um jeden Obstbaum eine Mauer. 1 m brächte an den Szenen nichts mehr und verschluckte echte Sträucher. |
+| `heckeLaengeJeBreite` | – | 3 | Hecke an der Form: schmal **und** dreimal so lang wie breit. Sonst wird jeder kleine Baum ein dichter Block mit einer sonnigen Stelle obendrauf. |
+| `saumOhneStufeAnteil` | – | 0,6 | Dachrand ist auch, was 60 % so hoch ist wie das Dach daneben. Mit „ab 3 m“ allein lag um Garagen und flache Anbauten noch ein heller Rand (ganzer Coesfelder Block: 250 → 30 auffällig helle Stellen). |
+| `planHeckeBreiteM` | 1 | 0,8 | So breit zeichnet die App eine Hecke ohne Angabe (`HECKE_BREITE_M`); mit Angabe gilt `breite`. Schmaler als eine Zelle wird sie nicht – sonst bekäme sie Lücken. |
+| Hecke des Plans unter einem Baum | massiv, so hoch wie der Baum | Krone, die dort bis zum Boden reicht | Ragt über ihrer Linie mehr als das Anderthalbfache ihrer Höhe auf (oder über 6,5 m), sieht das Höhenmodell den Baum, nicht die Hecke. Ø 3,7 statt 9,8 min. |
+| `glasHoechstensM` | – | 4 | Ragt über dem Gewächshaus mehr auf, ist es ein Baum. Auch der Rand des Glasdachs (bis 1 m daneben) wirft keinen Schatten. |
+| Ziel ohne Kataster | oben auf allem | unter allem ab 3 m am Boden | Sonst zählte ohne Kataster die Sonne auf Dächern und Wipfeln. |
+| `tippHoeheM` | – | 0,5 | Beim Antippen zählen nur Zellen, die etwa gleich hoch liegen – am Fuß einer Hecke nicht die Sonne oben auf ihr. |
+| `uhrzeitSonneAb` (F5) | – | 0,75 | Auch ein kahler Baum (halbes Licht) wirft einen Schatten – ohne sähe es aus, als hätte Grünriss ihn vergessen. |
+
+Was die Regeln für Kronen und Hecken bringen – Mittel aus zwölf Gärten (die
+der Genauigkeit unten, nur statt Neubau und Gewächshaus zweimal ein Garten mit
+zwölf kleinen Bäumen: dort 11 statt 48 min), Gartenjahr, 6 Stichtage:
+
+| | Ø daneben | Richtung | andere Stufe |
+|---|---|---|---|
+| wie jetzt | 6,7 min | −1,4 min | 2,0 % |
+| Fenster 5 × 5 | 9,8 min | −5,3 min | 2,7 % |
+| ohne Kronenrand | 12,9 min | −8,5 min | 3,1 % |
+| jeder schmale Bereich eine Hecke | 12,9 min | −3,2 min | 2,5 % |
+| alles drei wie zuerst geplant | 16,8 min | −7,9 min | 3,4 % |
+
+Die **Länge** einer Hecke ist die größte Ausdehnung in irgendeiner Richtung
+(alle 15°), ihre Breite die Fläche geteilt durch sie – so zählt auch eine
+Hecke über Eck. (Die Diagonale des umschließenden Rechtecks machte jeden
+dritten kleinen Baum mit unregelmäßiger Krone zur Hecke: 83 statt 118 von 120
+richtig.)
+
+Kleine Festlegungen: „Letzte Sonne“ eines Beets ist 0, wenn sie weniger als
+die Hälfte seiner Stellen erreicht; die „andere Lesart“ folgt derselben
+70-%-Regel wie die Stufe; ist ein Beet so schmal, dass keine Zellmitte in ihm
+liegt, zählen die Zellen, durch die es läuft. Geglättet wird, bis kein Fleck
+unter 1 m² mehr übrig ist; zusammen hängt, was Seite an Seite liegt.
+
+**Genauigkeit:** Die Sollwerte aus 4.3 sind eingehalten (Nordabweichung an
+sieben Orten auf 0,00001° genau). Für den ganzen Weg gab es dort keinen; er
+steht jetzt im Test – im Mittel der zwölf Gärten höchstens 7 min und 2,5 %.
+Gemessen (Gartenjahr, 6 Stichtage):
+
+| Garten | Ø daneben | Richtung | andere Stufe |
+|---|---|---|---|
+| Siedlung Süd, ungedreht / 30° | 8,8 / 9,3 min | −2,4 / +1,2 | 2,1 / 3,1 % |
+| Siedlung Nord, ungedreht / 30° | 12,4 / 12,7 min | −7,7 / −3,9 | 7,0 / 6,9 % |
+| Baum, Obstbaum, Hecke, Beet, Garage, Dachüberstand, Neubau | 1,9–3,2 min | | 0–0,3 % |
+| Gewächshaus | 0,0 min | | 0 % |
+| **Mittel aus 12 Gärten** | **5,1 min** | | **1,7 %** |
+| Siedlung Süd, grobe Höhenklassen | 35,7 min | −33,7 | 5,0 % |
+| ein Haus fehlt im Kataster | 2,4 min | +2,3 | 0 %, größte Stelle 53 min |
+| Kataster nicht erreichbar | 113,5 min | −108,6 | 20,9 % |
+
+Im Nordgarten kommt der größte Teil aus den Bäumen: Ihre Kronen beginnen dort
+in Wahrheit bei 15 bis 40 % der Höhe, Grünriss nimmt überall 25 % an. Wäre das
+so, blieben 5,1 bzw. 6,9 min. Genauer geht es nicht – die Unterkante sieht das
+Höhenmodell nicht.
+
+Dazu gegen reine Geometrie, ohne jedes Raster: rund um einen Block an acht
+Stellen höchstens 4 min daneben (einzelne Monate 15 min), ein Beet im Winkel
+zweier Häuser Mittel, Spanne und Anteile auf 0,1 h bzw. 2 %. Auf der offenen
+Wiese liegt jeder Monat höchstens 7 min neben der Tageslänge aus dem Lehrbuch,
+alle zusammen 2 min.
+
+**Echte Höhen (Coesfeld):** 2.696 Ziele; sonnig 369 m², halbschattig 129 m²,
+schattig 176 m²; geglättet werden 49 Zellen. 55 der 59 Bäume, die
+`erkennung.js` in dem Block findet, sind auch hier Kronen – die übrigen vier
+stehen in schmalen Streifen zwischen Häusern und an einer Hausecke.
+
+**Rechenzeit** (Median, `nice -n 19`, nebenher Last 10 auf 4 Kernen):
+
+| Garten | Ziele | Raster | Rechnung | Stufen, geglättet | ein Tipp | Rasen über alles | Uhrzeit (F5) | Sollwert 4.4 |
+|---|---|---|---|---|---|---|---|---|
+| 18 × 35 m | 2.088 | 15–42 ms | 0,11 s | 3 ms | 0,1 ms | 4 ms | 1 ms | 0,6 s |
+| Coesfeld | 2.696 | 11 ms | 0,25 s | 2 ms | 0,1 ms | 5 ms | 1 ms | 0,8 s |
+| 100 × 100 m | 39.346 | 32 ms | 1,0 s | 25 ms | 0,7 ms | 62 ms | 8 ms | 2 s |
+| 170 × 170 m, 8 Tage | 99.620 | 86 ms | 1,5 s | 58 ms | 1,4 ms | 0,2 s | 41 ms | 3 s |
+| 380 × 380 m, 8 Tage | 507.387 | 0,3 s | 9,1 s | 0,3 s | 6 ms | 0,9 s | 0,2 s | 13 s |
+
+Dazu 2 bis 7 ms für die Sonnenstände (`tageFuer`). Für `auswerten` samt
+Glätten waren in einem üblichen Garten 100 ms erlaubt – darin noch die Umrisse
+aus S7.
+
+**Tests:** `tests/sonnenkarte.test.mjs`, 144 Prüfungen, knapp 20 s; 148
+Gegenproben, alle rot. (Im ersten Lauf blieben fünf grün: Die Prüfungen dazu
+sind jetzt schärfer, zwei überflüssige Bedingungen fielen weg.)
+
+**Bekannte Grenzen:**
+
+- Ein Haus oder Anbau ab 3 m, das im Kataster fehlt, gilt als Baum.
+- Hecken und Bäume, die nur im Plan stehen (frisch gepflanzt, nicht im
+  Höhenmodell), werfen keinen Schatten.
+- Ein schmaler, langer Streifen junger Bäume gilt als Hecke und ist damit
+  dicht.
+- Ragt eine Krone über ein Gebäude oder bis 1 m an seine Wand, gilt sie dort
+  als Teil des Gebäudes: dicht bis zum Wipfel. Rund um ein Gartenhaus unter
+  einem Baum ist es dadurch etwas zu schattig (bis 9 m weit Ø 22 min im
+  Gartenjahr, knapp 1 Stunde im April); über den ganzen Coesfelder Block
+  gemittelt macht es 0,8 min aus, im Frühling 3,5 min. Darum keine weitere
+  Regel.
+
+**Beim Einbau zu beachten:**
+
+- `heckenBreite`, `istHecke` und `HECKE_BREITE_M` stehen auf dem Live-Zweig in
+  `typen.js` – dieselbe Regel. Die eigenen Zeilen in `sonnenkarte.js` (dort
+  mit „BEIM EINBAU“ markiert) fallen dann weg.
+- **Zwei Formen des Stands:** `bereiteRaster` und `ergebnisSchluessel` nehmen
+  `gitter.stand`, wie `leseStand` ihn liefert; die Texte wollen das Datum
+  (`standAlsDatum(gitter.stand)`).
+- Ein `HoehenFehler` „nicht-erreichbar“ muss für `fehlerText` zu
+  `"keine-hoehen"` werden – sonst sagt die App „bitte die Seite neu laden“.
+- Gemerkt werden Antworten nur, wenn sie ankamen: War das Kataster nicht
+  erreichbar (`null`), beim nächsten Mal wieder fragen.
+- Die Texte passen: In der Werkstatt liefen echte Ergebnisse aus sechs Gärten
+  durch `standorttexte.js` (Strang B); dessen Vergleich der `STANDARD`-Werte
+  mit `sonne.js` und `sonnenkarte.js` besteht. Zwei Sätze besser anders:
+  - „Grobe Höhen: … im Mittel etwa 10 Minuten“ – gemessen sind es im kleinen
+    Garten 36 min, meist zu schattig („oft etwa eine halbe Stunde, eher zu
+    wenig Sonne“).
+  - „Im Sommer Sonne bis etwa 20 Uhr“ – gemeint ist die letzte Sonne des Tages,
+    dazwischen kann Schatten sein („Im Sommer letzte Sonne gegen 20 Uhr“).
+- An echten Bäumen ansehen (P14, P16): `kronenRandM` und das größere Fenster –
+  in Coesfeld ändern sie viel.
+
 ---
 
 ## 10 Quellen

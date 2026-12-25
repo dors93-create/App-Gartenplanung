@@ -83,7 +83,9 @@ const rechteck = (west, sued, b, t) => ({ id: `erfunden-${west}`, ring25832: [[w
   const krumm = [rechteck(400000.4, 5700000.7, 380, 100)], passt = (r) => grundVon(() => H.rahmenUm(krumm, r)) === "kein Fehler";
   pruefe("Rand: so gemessen, wie hoehen.js den Ausschnitt wirklich macht (auf ganze Meter gerundet)", N.randFuer(krumm).rand === 59 && passt(59) && !passt(60));
   pruefe("Rand: Über 470 m je Seite ist das Grundstück zu groß", grundVon(() => rand(400000, 5700000, 471, 20)) === "zu-gross" && grundVon(() => rand(400000, 5700000, 20, 600)) === "zu-gross");
-  pruefe("Fehlt der Umriss des Grundstücks, sagt der Fehler das", [[], null, [{ id: "alt" }], [{ id: "leer", ring25832: [] }]].every((parcels) => grundVon(() => N.randFuer(parcels)) === "kein-grundstueck" && grundVon(() => N.ortVon(parcels)) === "kein-grundstueck"));
+  // … auch wenn er nur bei einem von zwei Flurstücken fehlt (ring25832 ist
+  // dann null, siehe gaerten.js): Sonst fehlte still ein Teil des Gartens.
+  pruefe("Fehlt der Umriss des Grundstücks oder eines Teils davon, sagt der Fehler das", [[], null, [{ id: "alt" }], [{ id: "leer", ring25832: [] }], [rechteck(400000, 5700000, 18, 35), { id: "alt", ring25832: null }]].every((parcels) => grundVon(() => N.randFuer(parcels)) === "kein-grundstueck" && grundVon(() => N.ortVon(parcels)) === "kein-grundstueck"));
 }
 {
   // Die Nordabweichung kennt die Kartografie als „Meridiankonvergenz“: Sie
