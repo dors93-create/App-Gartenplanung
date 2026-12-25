@@ -69,6 +69,12 @@ import { zauberstab } from "./zauberstab.js";
 //                gerechnet wird, steht nicht darin: Das regelt danach ordne
 //                mit dem Plan von dann (teilBEintragen in editor.js).
 //                Fehlt es, wird gerechnet wie ohne Plan.
+//   gehoelz      Hecken, Zäune und Bäume in UTM, aus dem Plan und aus der
+//                Suche im Höhenmodell (gehoelzFuerAutos aus
+//                flaechenvorschlaege.js). Es geht unverändert weiter an
+//                erkenneFlaechen: Was darunter liegt, gilt nie als
+//                abgestelltes Auto (flaechen.js, Abschnitt 5b). Fehlt es,
+//                wird gerechnet wie ohne.
 //
 // Das Ergebnis:
 //   offen        die neuen Vorschläge, nummeriert (ordne)
@@ -98,7 +104,7 @@ export function gitterKurz(gitter) {
 // Die Kette in Schritten. Ein Generator: Jedes „yield“ ist ein Halt, an dem
 // der Aufrufer eine Pause machen darf; das Ergebnis kommt mit „return“.
 export function* rechneSchritte(eingabe) {
-  const { bild, gitter, grundstueck = [], gebaeude = [], objekte = [], erledigt = [], bekannt = null } = eingabe || {};
+  const { bild, gitter, grundstueck = [], gebaeude = [], objekte = [], erledigt = [], bekannt = null, gehoelz = null } = eingabe || {};
   if (!bild || !bild.rgb) throw new Error("rasenwege.js: Ohne Luftbild gibt es nichts zu rechnen.");
   const flug = bild.flug || { datum: null, kacheln: [], einheitlich: true };
   // Gemessen wird nur die Zeit des Rechnens – nicht die Pausen dazwischen.
@@ -119,7 +125,7 @@ export function* rechneSchritte(eingabe) {
 
   // 2. Die Flächen – mit einem Halt zwischen den Familien (siehe
   //    erkenneFlaechenSchritte in flaechen.js)
-  const schritte = erkenneFlaechenSchritte(raster, { jahreszeit: jahreszeitVon(flug.datum), flug, grundstueck, gebaeude, bekannt });
+  const schritte = erkenneFlaechenSchritte(raster, { jahreszeit: jahreszeitVon(flug.datum), flug, grundstueck, gebaeude, bekannt, gehoelz });
   let erg;
   for (;;) {
     const s = schritte.next();

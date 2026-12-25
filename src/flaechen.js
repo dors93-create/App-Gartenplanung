@@ -425,6 +425,38 @@ export const STANDARD = Object.freeze({
   //                  befestigt: Autos 0,57 bis 1; ein Schuppen am Rasen
   //                  0,35, ein Pavillon 0,30. Und so viel des Rands braucht
   //                  eine Klasse.
+  //   umfeldVonM, umfeldBisM, umfeldBefestigtMin, umfeldWissenMin  (Fund der
+  //                  Abnahme-Prüfung, A0) dasselbe noch einmal im Abstand:
+  //                  Von den Bildpunkten umfeldVonM bis umfeldBisM um die
+  //                  Erhebung (im Grundstück, ohne Gebäude, nur mit Klasse)
+  //                  sind mindestens umfeldBefestigtMin befestigt. Der Rand
+  //                  allein genügt nicht: Das Höhenmodell ist
+  //                  weichgezeichnet – am Fuß liegt ein Gegenstand schon
+  //                  unter 0,3 m, und sein eigener Lack, sein Holz oder sein
+  //                  graues Dach sieht dort aus wie Pflaster. So wurden Auto,
+  //                  Anhänger, Spielhaus und kleines Gartenhaus mitten auf
+  //                  dem Rasen eine „Terrasse“. Gemessen: 121 Erhebungen
+  //                  frei auf dem Rasen (künstlich, Sommer und Winter) 0 bis
+  //                  0,09; alle 9 echten in Coesfeld, die als Auto gelten,
+  //                  0,41 bis 1, die 4 in Roxel (tiefer Schatten) 0,37 bis
+  //                  0,90; 1.253 künstliche Autos in 2,5 bis 6 m breiten
+  //                  Einfahrten zwischen Haus oder Garage und Beet oder
+  //                  Rasen (auch zwei nebeneinander, auch im Hausschatten)
+  //                  0,41 bis 1. Näher am Gegenstand (0,3 bis 0,9 m) trennt
+  //                  es schlechter: auf dem Rasen bis 0,33.
+  //                  Unklares (Schatten, weitere Erhebungen) zählt nicht mit.
+  //                  Ist fast alles unklar (weniger als umfeldWissenMin mit
+  //                  Klasse), gilt die Erhebung vorsichtig nicht als Auto –
+  //                  bei den Autos oben sind es mindestens 0,08
+  //   gehoelzMax     (Abnahme-Prüfung, A1) höchstens so viel des Kerns liegt
+  //                  unter einer Hecke oder Krone, die schon bekannt ist
+  //                  (Option „gehoelz“: Funde der Höhen-Suche und der Plan).
+  //                  Gemessen (künstlich): Heckenstücke 1,4 bis 2 m breit
+  //                  unter ihrer eigenen Linie 0,46 bis 1 – auch, wenn die
+  //                  Linie 0,3 m neben der Mitte liegt und nur 0,8 m breit
+  //                  zählt –, Autos 0,1 bis 0,6 m neben einer Hecke oder
+  //                  einem Zaun 0 bis 0,06; an den echten Orten höchstens
+  //                  0,11 (ein Auto am Rand einer Krone)
   //   saumM          so weit über erhöhte Bildpunkte (ab bodenMaxHoehe), die
   //                  weder grün noch schon befestigt sind, reicht der Saum –
   //                  der weichgezeichnete Rand des Höhenmodells, bei einem
@@ -442,7 +474,7 @@ export const STANDARD = Object.freeze({
   // Klasse ebenso; was ab 1,5 m daneben steht, gilt als Höheres (vorsichtig –
   // nachgestellt an Coesfeld: 5 Autos, F04 0,77 → 0,83, kein Fehlgriff).
   // Bei „kaum Grün“ gilt sie nicht (dort ist nichts befestigt).
-  auto: Object.freeze({ hoeheMax: 2.2, hoeheMedianMax: 1.8, hochAnteilMax: 0.1, dachM: 1.5, oeffnenM: 0.3, oeffnenAnteilMin: 0.5, flaecheMin: 2, flaecheMax: 30, breiteMin: 1.2, laengeMax: 7, fuellMin: 0.55, gruenMax: 0.15, erdeMax: 0.1, randBefestigtMin: 0.5, randWissenMin: 0.2, saumM: 1.0 }),
+  auto: Object.freeze({ hoeheMax: 2.2, hoeheMedianMax: 1.8, hochAnteilMax: 0.1, dachM: 1.5, oeffnenM: 0.3, oeffnenAnteilMin: 0.5, flaecheMin: 2, flaecheMax: 30, breiteMin: 1.2, laengeMax: 7, fuellMin: 0.55, gruenMax: 0.15, erdeMax: 0.1, randBefestigtMin: 0.5, randWissenMin: 0.2, umfeldVonM: 0.6, umfeldBisM: 1.2, umfeldBefestigtMin: 0.2, umfeldWissenMin: 0.05, gehoelzMax: 0.3, saumM: 1.0 }),
 });
 
 // Klassen je Bildpunkt (nur innen). RANDBAND: knapp unter der Schwelle
@@ -1011,8 +1043,9 @@ function kronenUeberRasen(R, klasse, schwelleBei, E, kaumBei = null) {
 //      Höhenmodells. Befestigtes hält den Saum auf: Dort ist der Boden
 //      schon zu sehen (so liegt der Rand, an dem geprüft wird, auf dem
 //      Pflaster um das Auto – nicht einen Meter weiter im Rasen).
-//   3. Prüfen (pruefeKerne): Höhe, Größe und Form am Kern; Grün am Kern; der
-//      Rand um die ganze Erhebung (dort liegt der Boden, auf dem sie steht).
+//   3. Prüfen (pruefeKerne): Höhe, Größe und Form am Kern; Grün am Kern;
+//      bekanntes Gehölz darüber; der Rand um die ganze Erhebung (dort liegt
+//      der Boden, auf dem sie steht) und, etwas weiter weg, ihr Umfeld.
 //      Ein Kern, der nicht wie ein Auto aussieht, bekommt eine zweite
 //      Prüfung „geöffnet“ (auto.oeffnenM): Schmale Streifen fallen weg –
 //      etwa der Rand einer Garage, an der das Auto stand, ein Zaun oder eine
@@ -1028,9 +1061,10 @@ function kronenUeberRasen(R, klasse, schwelleBei, E, kaumBei = null) {
 // geprüftem Kern (ab flaecheMin) { kern (m²), flaeche (m², mit Saum), median, breite,
 // laenge, fuell, gruen, randBefestigt, randHoch, mitte: [ost, nord],
 // geoeffnet, auto, grund } } – grund: der erste Test, an dem er scheiterte
-// ("hoehe", "flaeche", "form", "gruen", "rand") oder null. (roh wird
-// verändert.)
-function autosAlsBoden(R, roh, farbe, saum, kaumBei, E) {
+// ("hoehe", "flaeche", "form", "gruen", "erde", "gehoelz", "rand", "umfeld")
+// oder null. (roh wird verändert.)
+// gehoelz: die Option „gehoelz“, gelesen von pruefeGehoelz (oder null).
+function autosAlsBoden(R, roh, farbe, saum, kaumBei, E, gehoelz = null) {
   const A = E.auto;
   const W = R.breite, H = R.hoehe, N = W * H, bp = R.bildpunkt;
   const h = R.ueberBoden;
@@ -1046,6 +1080,7 @@ function autosAlsBoden(R, roh, farbe, saum, kaumBei, E) {
     if (erlaubt(k) && h[k] >= E.hochAb && !saum[k] && roh[k] === UNKLAR) { kandidat[k] = 1; zahl++; }
   }
   if (!zahl) return { umgestellt, liste };
+  const gehoelzM = gehoelzMaske(R, gehoelz);
   const schritte = Math.round(A.saumM / bp), minZahl = Math.ceil(A.flaecheMin / (bp * bp));
   const autoBildpunkt = new Uint8Array(N); // 1 = Erhebung eines Autos
   // Dach: Hohes (ab hoeheMax) bis dachM vor einem Gebäude des Katasters ist
@@ -1091,7 +1126,7 @@ function autosAlsBoden(R, roh, farbe, saum, kaumBei, E) {
       rand = neu;
     }
     const { start, punkte } = punkteJeGebiet(g);
-    const ergebnisse = pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude, minZahl);
+    const ergebnisse = pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude, minZahl, gehoelzM);
     for (let n = 0; n < g.zahl; n++) {
       if (!ergebnisse[n]) continue; // zu klein
       if (eltern && ergebnisse[n].auto && start[n + 1] - start[n] < A.oeffnenAnteilMin * eltern.groesse[eltern.nummer[punkte[start[n]]]]) {
@@ -1133,10 +1168,54 @@ function autosAlsBoden(R, roh, farbe, saum, kaumBei, E) {
   return { umgestellt, liste };
 }
 
+// pruefeGehoelz(gehoelz) → { linien, kreise } oder null (nichts angegeben)
+// Liest die Option „gehoelz“: Hecken und Zäune als Linien { punkte: [[ost,
+// nord], …], breite (m) }, Kronen als Kreise { mitte: [ost, nord], radius
+// (m) } – in UTM, wie gehoelzFuerAutos (flaechenvorschlaege.js) sie liefert.
+// Unbrauchbares ist ein Fehler im Programm und fällt gleich auf (wie bei
+// „bekannt“): Länge und Breite statt UTM bliebe sonst still ohne Wirkung.
+function pruefeGehoelz(gehoelz) {
+  if (gehoelz === null || gehoelz === undefined) return null;
+  const { linien = [], kreise = [] } = gehoelz;
+  const istUtm = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Math.abs(p[0]) > 1000 && Math.abs(p[1]) > 1000;
+  const gut = Array.isArray(linien) && Array.isArray(kreise)
+    && linien.every((l) => l && Array.isArray(l.punkte) && l.punkte.length >= 2 && l.punkte.every(istUtm) && l.breite > 0)
+    && kreise.every((k) => k && istUtm(k.mitte) && k.radius > 0);
+  if (!gut) throw new Error("flaechen.js: „gehoelz“ ist { linien: [{ punkte, breite }], kreise: [{ mitte, radius }] } in UTM (EPSG:25832) – gehoelzFuerAutos in flaechenvorschlaege.js rechnet es aus dem Plan und den Funden der Höhen-Suche.");
+  return linien.length || kreise.length ? { linien, kreise } : null;
+}
+
+// Die Bildpunkte unter dem bekannten Gehölz (je Linie ein Band, je Krone ein
+// Kreis) – oder null ohne Gehölz.
+function gehoelzMaske(R, gehoelz) {
+  if (!gehoelz) return null;
+  const W = R.breite, H = R.hoehe, bp = R.bildpunkt;
+  const maske = new Uint8Array(W * H);
+  // Alles, was höchstens r Bildpunkte neben der Strecke a – b liegt (bei
+  // einem Kreis ist die Strecke ein Punkt)
+  const male = (a, b, r) => {
+    const [ax, ay] = R.zuPixel(a), [bx, by] = R.zuPixel(b);
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const x1 = Math.min(W - 1, Math.floor(Math.max(ax, bx) + r)), y1 = Math.min(H - 1, Math.floor(Math.max(ay, by) + r));
+    for (let y = Math.max(0, Math.floor(Math.min(ay, by) - r)); y <= y1; y++) {
+      for (let x = Math.max(0, Math.floor(Math.min(ax, bx) - r)); x <= x1; x++) {
+        const px = x + 0.5 - ax, py = y + 0.5 - ay;
+        const t = l2 > 0 ? Math.max(0, Math.min(1, (px * dx + py * dy) / l2)) : 0;
+        const ex = px - t * dx, ey = py - t * dy;
+        if (ex * ex + ey * ey <= r * r) maske[y * W + x] = 1;
+      }
+    }
+  };
+  for (const l of gehoelz.linien) for (let i = 1; i < l.punkte.length; i++) male(l.punkte[i - 1], l.punkte[i], l.breite / 2 / bp);
+  for (const k of gehoelz.kreise) male(k.mitte, k.mitte, k.radius / bp);
+  return maske;
+}
+
 // pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude,
-// minZahl) → je Kern { kern, flaeche, median, breite, laenge, fuell, gruen,
-//   randBefestigt, randHoch, mitte, auto, grund } – oder null für einen Kern
-//   mit weniger als minZahl Bildpunkten (ungeprüft)
+// minZahl, gehoelzM) → je Kern { kern, flaeche, median, breite, laenge,
+//   fuell, gruen, erde, unterGehoelz, randBefestigt, randHoch,
+//   umfeldBefestigt, umfeldWissen, mitte, auto, grund } – oder null für einen
+//   Kern mit weniger als minZahl Bildpunkten (ungeprüft)
 // Sieht Kern n (seine Bildpunkte: punkte[start[n] … start[n + 1]]; region:
 // je Bildpunkt die Nummer des Kerns, zu dessen Erhebung er gehört) aus wie
 // ein abgestelltes Auto? Die Tests der Reihe nach (STANDARD.auto):
@@ -1158,7 +1237,15 @@ function autosAlsBoden(R, roh, farbe, saum, kaumBei, E) {
 //            nie befestigt), weitere Erhebungen, zu Dunkles –, sagt nichts
 //            darüber, worauf das Auto steht. Wissen muss der Rand aber genug:
 //            Mindestens randWissenMin seiner Nachbarn brauchen eine Klasse.
-function pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude, minZahl = 0) {
+//   umfeld   dasselbe in einem Ring umfeldVonM bis umfeldBisM um die
+//            Erhebung: mindestens umfeldBefestigtMin befestigt (nach dem
+//            Stand vor dem Umstellen; gezählt wie am Rand). Gerechnet wird
+//            das nur für Kerne, die alles andere bestehen (sonst sind
+//            umfeldBefestigt und umfeldWissen null).
+// Nach „erde“ steht noch
+//   gehoelz  höchstens gehoelzMax des Kerns unter bekanntem Gehölz (gehoelzM,
+//            siehe gehoelzMaske; null: der Test entfällt).
+function pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude, minZahl = 0, gehoelzM = null) {
   const W = R.breite, N = W * R.hoehe, bp = R.bildpunkt, m2 = bp * bp, h = R.ueberBoden;
   // Der Rand jeder Erhebung (Kern und Saum)
   const rAlle = new Int32Array(g.zahl), rWissen = new Int32Array(g.zahl), rBef = new Int32Array(g.zahl), rHoch = new Int32Array(g.zahl), groesse = new Int32Array(g.zahl);
@@ -1176,17 +1263,40 @@ function pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude, mi
       if (roh[q] === BEFESTIGT) rBef[n]++;
     }
   }
+  // Das Umfeld der Erhebung n (siehe oben) → { befestigt, wissen }. Der Saum
+  // reicht höchstens saumM über den Kern hinaus: Ein Ausschnitt um den Kern
+  // genügt für die Abstände.
+  const umfeld = (n) => {
+    const bis = A.umfeldBisM / bp, von = A.umfeldVonM / bp, rand = Math.ceil((A.saumM + A.umfeldBisM) / bp) + 1;
+    const x0 = Math.max(0, g.kasten[4 * n] - rand), y0 = Math.max(0, g.kasten[4 * n + 1] - rand);
+    const w = Math.min(W - 1, g.kasten[4 * n + 2] + rand) - x0 + 1, hh = Math.min(R.hoehe - 1, g.kasten[4 * n + 3] + rand) - y0 + 1;
+    const selbst = new Uint8Array(w * hh);
+    for (let i = 0; i < selbst.length; i++) selbst[i] = region[(y0 + Math.floor(i / w)) * W + x0 + (i % w)] === n ? 1 : 0;
+    const d2 = abstandsQuadrate(selbst, w, hh);
+    let alle = 0, wissen = 0, bef = 0;
+    for (let i = 0; i < selbst.length; i++) {
+      if (!(d2[i] > von * von && d2[i] <= bis * bis)) continue;
+      const q = (y0 + Math.floor(i / w)) * W + x0 + (i % w);
+      if (!R.imGrund[q] || wieGebaeude(q)) continue;
+      alle++;
+      if (roh[q] === UNKLAR) continue;
+      wissen++;
+      if (roh[q] === BEFESTIGT) bef++;
+    }
+    return { befestigt: wissen ? bef / wissen : 0, wissen: alle ? wissen / alle : 0 };
+  };
   const aus = [];
   for (let n = 0; n < g.zahl; n++) {
     if (start[n + 1] - start[n] < minZahl) { aus.push(null); continue; } // zu klein: ungeprüft
     const hoehen = [], mitten = [];
-    let gruen = 0, sx = 0, sy = 0, sonne = 0, erde = 0;
+    let gruen = 0, sx = 0, sy = 0, sonne = 0, erde = 0, gehoelz = 0;
     for (let t = start[n]; t < start[n + 1]; t++) {
       const k = punkte[t], x = k % W, y = (k - x) / W;
       hoehen.push(h[k]);
       mitten.push([x + 0.5, y + 0.5]);
       sx += x + 0.5; sy += y + 0.5;
       if (farbe[k] === RASEN) gruen++;
+      if (gehoelzM && gehoelzM[k]) gehoelz++;
       // Erde nur am besonnten Teil (im Schatten ist nie etwas „Erde“)
       if (!R.schatten[k]) { sonne++; if (farbe[k] === ERDE) erde++; }
     }
@@ -1195,14 +1305,20 @@ function pruefeKerne(g, start, punkte, region, R, roh, farbe, A, wieGebaeude, mi
     const breite = (re.breite + 1) * bp, laenge = (re.laenge + 1) * bp;
     const fuell = zahl / ((re.breite + 1) * (re.laenge + 1));
     const anteilGruen = gruen / zahl, anteilErde = sonne ? erde / sonne : 0, randBefestigt = rWissen[n] ? rBef[n] / rWissen[n] : 0, randHoch = rAlle[n] ? rHoch[n] / rAlle[n] : 0;
-    let grund = null;
+    const unterGehoelz = gehoelz / zahl;
+    let grund = null, U = null;
     if (!(med <= A.hoeheMedianMax) || randHoch > A.hochAnteilMax) grund = "hoehe";
     else if (kern < A.flaecheMin || kern > A.flaecheMax) grund = "flaeche";
     else if (breite < A.breiteMin || laenge > A.laengeMax || fuell < A.fuellMin) grund = "form";
     else if (anteilGruen > A.gruenMax) grund = "gruen";
     else if (anteilErde > A.erdeMax) grund = "erde";
+    else if (unterGehoelz > A.gehoelzMax) grund = "gehoelz";
     else if (randBefestigt < A.randBefestigtMin || rWissen[n] < A.randWissenMin * rAlle[n]) grund = "rand";
-    aus.push({ kern, flaeche: groesse[n] * m2, median: med, breite, laenge, fuell, gruen: anteilGruen, erde: anteilErde, randBefestigt, randHoch, mitte: R.zuUtm([sx / zahl, sy / zahl]), auto: !grund, grund });
+    else {
+      U = umfeld(n);
+      if (U.befestigt < A.umfeldBefestigtMin || U.wissen < A.umfeldWissenMin) grund = "umfeld";
+    }
+    aus.push({ kern, flaeche: groesse[n] * m2, median: med, breite, laenge, fuell, gruen: anteilGruen, erde: anteilErde, unterGehoelz, randBefestigt, randHoch, umfeldBefestigt: U ? U.befestigt : null, umfeldWissen: U ? U.wissen : null, mitte: R.zuUtm([sx / zahl, sy / zahl]), auto: !grund, grund });
   }
   return aus;
 }
@@ -2043,7 +2159,7 @@ function sicherheitPool(fuellt, medGruen, mitIR) {
 // 11. erkenneFlaechen
 // -------------------------------------------------------------------------
 // erkenneFlaechen(raster, { jahreszeit, einstellungen, flug, grundstueck,
-//                           gebaeude, bekannt, mitMasken })
+//                           gebaeude, bekannt, gehoelz, mitMasken })
 //   raster       aus analysebild.analyseRaster
 //   jahreszeit   "sommer" (Flugdatum Mai bis September), "winter" (sonst)
 //                oder "unbekannt" (kein Flugdatum – zählt wie Winter)
@@ -2065,6 +2181,12 @@ function sicherheitPool(fuellt, medGruen, mitIR) {
 //                eigenen Regeln (Abschnitt 7b; aus dem Plan: bekanntAusPlan
 //                in flaechenvorschlaege.js). Standard leer – dann genau wie
 //                vorher. Die Schwelle verschiebt sich dadurch nie.
+//   gehoelz      { linien: [{ punkte, breite }], kreise: [{ mitte, radius }] }
+//                in UTM: Hecken, Zäune und Bäume, die schon bekannt sind (die
+//                Funde der Höhen-Suche und der Plan; aus gehoelzFuerAutos in
+//                flaechenvorschlaege.js). Eine Erhebung, die überwiegend
+//                darunter liegt, gilt nie als abgestelltes Auto (Abschnitt
+//                5b). Standard: keine – sonst ändert die Option nichts.
 // →
 //   { rasen: [Fund], befestigt: [Fund], pools: [Fund],
 //     schwelle: { wert, trennschaerfe, gruenAnteil, quelle, fest, otsu,
@@ -2098,12 +2220,13 @@ export function erkenneFlaechen(raster, optionen) {
   }
 }
 
-export function* erkenneFlaechenSchritte(raster, { jahreszeit = "unbekannt", flug = null, einstellungen = {}, grundstueck = null, gebaeude = null, mitMasken = false, bekannt = null } = {}) {
+export function* erkenneFlaechenSchritte(raster, { jahreszeit = "unbekannt", flug = null, einstellungen = {}, grundstueck = null, gebaeude = null, mitMasken = false, bekannt = null, gehoelz = null } = {}) {
   const t0 = performance.now();
   const E = mitStandard(STANDARD, einstellungen);
   // (C12) gleich am Anfang gelesen: Ein Fehler im Programm fällt so auch
   // dann auf, wenn gar nicht gerechnet wird (zu groß, ohne Höhen).
   const bekannteRinge = pruefeBekannt(bekannt);
+  const gehoelzUtm = pruefeGehoelz(gehoelz);
   const R = raster;
   const N = R.breite * R.hoehe, bp = R.bildpunkt;
   const quelle = R.gruenQuelle === "ndvi" ? "ndvi" : "exg";
@@ -2178,7 +2301,7 @@ export function* erkenneFlaechenSchritte(raster, { jahreszeit = "unbekannt", flu
   const randBp = Math.ceil(RAND_AUSSCHNITT_M / bp);
   yield "schwelle";
   return yield* weiterImAusschnitt(ausschnitt(R, kasten[0] - randBp, kasten[1] - randBp, kasten[2] + randBp, kasten[3] + randBp), {
-    E, jeZone, zone, R, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken, bekannteRinge,
+    E, jeZone, zone, R, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken, bekannteRinge, gehoelz: gehoelzUtm,
   });
 }
 
@@ -2188,7 +2311,7 @@ const RAND_AUSSCHNITT_M = 2;
 
 // Schritte 4 bis 11 im Ausschnitt Q (siehe erkenneFlaechen) – mit einem
 // Halt („yield“) vor jeder Familie (siehe erkenneFlaechenSchritte).
-function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken, bekannteRinge }) {
+function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken, bekannteRinge, gehoelz }) {
   const R = Q;
   const W = R.breite, H = R.hoehe, N = W * H, bp = R.bildpunkt, m2 = bp * bp;
   const [vx, vy] = R.versatz;
@@ -2207,7 +2330,7 @@ function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle,
   const unterBaum = kronenUeberRasen(R, roh, schwelleBei, E, kaumBei);
   for (let k = 0; k < N; k++) if (unterBaum[k]) roh[k] = RASEN;
   // NEU (C12): Autos im Höhenmodell zählen für das Befestigte als Boden
-  const autos = autosAlsBoden(R, roh, farbe, saum, kaumBei, E);
+  const autos = autosAlsBoden(R, roh, farbe, saum, kaumBei, E, gehoelz);
   const klasse = glaette(roh, R.imGrund, W, H);
   kantenNachziehen(klasse, kaumBei, R.schatten, W, H);
   poolKantenNachziehen(klasse, R, W, H);

@@ -5262,6 +5262,8 @@ export function initEditor(map, optionen = {}) {
     let funde = 0;
     let stand = null;
     let genau = null;
+    // Was das Höhenmodell an Bäumen und Hecken zeigt – für Teil B (unten)
+    let ausHoehen = [];
     if (gitter) {
       const ergebnis = erkenne({
         gitter,
@@ -5289,7 +5291,7 @@ export function initEditor(map, optionen = {}) {
       }
       stand = standAlsDatum(gitter.stand);
       genau = gitter.genau;
-      const ausHoehen = ausErkennung(ergebnis, { stand, genau });
+      ausHoehen = ausErkennung(ergebnis, { stand, genau });
       funde = ausHoehen.length;
       kandidaten.push(...ausHoehen);
     }
@@ -5336,6 +5338,9 @@ export function initEditor(map, optionen = {}) {
           // erkannt: der Plan dieses Augenblicks – beim Erfassen samt den
           // eben übernommenen Gebäuden (siehe rasenwege.js, „bekannt“).
           bekannt: FV.bekanntAusPlan(objekte),
+          // Hecken und Bäume aus dem Plan und aus der Suche im Höhenmodell
+          // (auch die noch ungeprüften) sind keine abgestellten Autos.
+          gehoelz: FV.gehoelzFuerAutos(objekte, ausHoehen),
         },
         { signal: s.abbruchB.signal },
       );
