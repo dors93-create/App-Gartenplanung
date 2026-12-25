@@ -792,8 +792,11 @@ export function fenster(raster, mitte, seiteM = 60) {
 // (Festlegung J im Bauplan):
 //   - Eine laufende Anfrage wird geteilt: Wer dasselbe noch einmal will,
 //     wartet auf dieselbe Antwort.
-//   - Was ankommt, wird gemerkt – ein Fehler nicht: Der nächste Versuch
-//     fragt neu.
+//   - Was vollständig ankommt, wird gemerkt – ein Fehler nicht: Der
+//     nächste Versuch fragt neu. Kam die Antwort nur halb (das Luftbild ohne
+//     Infrarot oder ohne Flugdatum, die Höhen nur in groben Klassen …, siehe
+//     LUECKENHAFT), gilt sie für alle, die gerade darauf warten; gemerkt
+//     wird sie nicht.
 //   - Bricht ein Wartender ab (sein signal), endet nur sein Warten (mit
 //     „abgebrochen“). Erst wenn niemand mehr wartet, wird die Anfrage selbst
 //     abgebrochen.
@@ -822,6 +825,20 @@ export function fenster(raster, mitte, seiteM = 60) {
 export const schluesselFuer = (parcels) =>
   (parcels || []).map((p) => String(p && p.id)).sort().join("|");
 
+// Fehlt etwas in dem, was ankam? Beim Luftbild: das Infrarotbild oder das
+// Flugdatum. Bei den Höhen: Es sind nur die groben Klassen des
+// Standardbilds, ihr Stand fehlt, oder es ist keine einzige Höhe dabei (ein
+// ganz durchsichtiges Bild). Damit wird in diesem Versuch gerechnet, so gut
+// es geht – die Ablage merkt es sich aber nicht: Die Leiste rät ja zu einem
+// zweiten „Automatisch ergänzen“, und das muss dann neu fragen (vorher blieb
+// es bis „Schließen“ bei der halben Antwort – Fund der Abnahme von Schritt
+// 4). Fehlt etwas dauerhaft (etwa das Flugdatum), fragt also jeder
+// Knopfdruck neu.
+const LUECKENHAFT = {
+  bild: (b) => b.cir === null || (!!b.flug && !b.flug.datum),
+  hoehen: (g) => g.genau === "grob" || g.stand === null || (!!g.werte && !g.werte.some(Number.isFinite)),
+};
+
 export function neueAblage({ laden = ladeAnalysebild, ladeHoehen = ladeHoehenVomDienst, dienste = {}, holen = null } = {}) {
   let generation = 0;
   const gaerten = new Map(); // schluessel → { bild: Platz, hoehen: Platz }; Platz = { wert, lauf }
@@ -849,7 +866,7 @@ export function neueAblage({ laden = ladeAnalysebild, ladeHoehen = ladeHoehenVom
         .then(
           (wert) => {
             if (p.lauf === lauf) p.lauf = null;
-            if (meineGeneration === generation && !abbruch.signal.aborted) p.wert = wert;
+            if (meineGeneration === generation && !abbruch.signal.aborted && !LUECKENHAFT[art](wert)) p.wert = wert;
             if (abbruch.signal.aborted) throw abgebrochen();
             return wert;
           },

@@ -649,8 +649,18 @@ export function initEditor(map, optionen = {}) {
   // „Schließen“ (Bauplan C8). Erst dann wird er EIN eigener Schritt für
   // „Rückgängig“: Sonst läge sein Schritt zwischen den Antworten auf Teil A,
   // und das nächste „Rückgängig“ nähme Teil B statt der letzten Antwort weg.
+  // Im gespeicherten Garten steht er aber schon (siehe fuehreNach): Lädt die
+  // Seite inzwischen neu, sind seine Vorschläge danach offen – nicht weg.
   // Aufbau siehe teilBAngekommen – oder null.
   let teilBBereit = null;
+  // Der zuletzt eingetragene Teil B: { b, vorher } – b: das Ergebnis, wie es
+  // bereitlag (siehe teilBAngekommen), vorher: die Vorschläge für Rasen und
+  // Wege davor (als Text). Nimmt „Rückgängig“ erst sein Eintreffen und dann
+  // die letzte Antwort auf Teil A zurück, liegt er damit wieder bereit und
+  // kommt nach der neuen Antwort von selbst (siehe stelleHer). Gemerkt nur,
+  // wenn Teil A beim Eintragen schon durch war: Kam er durch „Später“,
+  // bleibt ein zurückgenommener Teil B zurückgenommen. Sonst null.
+  let teilBZuletzt = null;
   // Was die Leiste zu Rasen und Wegen noch sagen soll, sobald die Prüfung
   // endet (etwa „Das Luftbild ist gerade nicht abrufbar – …“ oder „Im
   // Winterbild ist kaum Grün zu sehen – …“) – oder null (siehe
@@ -697,6 +707,10 @@ export function initEditor(map, optionen = {}) {
   //   zauberDaten      Luftbild und Höhen dieser Sitzung für ihn: { bild,
   //                    gitter, grundstueck } (gitter null ohne Höhenmodell;
   //                    siehe zauberDaten in rasenwege.js) – oder null.
+  //   zauberHoehen     das ganze Höhengitter, aus dem zauberDaten.gitter
+  //                    stammt (null ohne Höhenmodell) – daran erkennt
+  //                    zauberstabBeginnt, ob die Ablage inzwischen andere
+  //                    Höhen hat.
   //   zauberLaden      solange beides geladen wird: das Promise darauf.
   //   zauberRechner    rechnet den Zauberstab im Hintergrund (ein Web
   //                    Worker, siehe neuerZauberRechner in hintergrund.js) –
@@ -709,6 +723,7 @@ export function initEditor(map, optionen = {}) {
   //                    solange geladen oder gerechnet wird (oder null).
   let zauberGrund = null;
   let zauberDaten = null;
+  let zauberHoehen = null;
   let zauberLaden = null;
   let zauberRechner = null;
   let katasterGebaeude = [];
@@ -1052,6 +1067,12 @@ export function initEditor(map, optionen = {}) {
   //   2. Der Plan wird gespeichert – samt den Vorschlägen (offen und
   //      beantwortet), wenn in diesem Garten schon gesucht wurde: die von
   //      Teil A und die für Rasen und Wege (Teil B), je in ihrem Feld.
+  //      Liegt Teil B fertig bereit und wartet noch (teilBBereit), steht er
+  //      im Garten schon so, wie er jetzt in den Plan käme (teilBStand):
+  //      Lädt die Seite neu – am iPhone tut Safari das oft –, sind seine
+  //      Vorschläge offen statt still weg (Fund der Abnahme von Schritt 4).
+  //      Im Editor ändert das nichts: Prüf-Karte, Zähler und Verlauf kennen
+  //      ihn erst, wenn er wirklich eingetragen wird.
   //   3. Die Flächenbilanz oben wird neu gerechnet und angezeigt. Offene
   //      Vorschläge zählen darin nicht mit (eine Zeile sagt das – sie zählt
   //      die offenen beider Teile).
@@ -1061,7 +1082,10 @@ export function initEditor(map, optionen = {}) {
       garten.objekte = objekte;
       if (vorschlaege) garten.vorschlaege = vorschlaegeZumSpeichern("A");
       else delete garten.vorschlaege;
-      if (flaechenvorschlaege) garten.flaechenvorschlaege = vorschlaegeZumSpeichern("B");
+      // (Der wartende Teil B – aber nur, wenn er etwas ändert, siehe oben.)
+      const wartend = teilBBereit && teilBBereit.erg ? teilBStand(teilBBereit).neu : null;
+      if (wartend) garten.flaechenvorschlaege = wartend;
+      else if (flaechenvorschlaege) garten.flaechenvorschlaege = vorschlaegeZumSpeichern("B");
       else delete garten.flaechenvorschlaege;
       if (mitSpeichern) {
         // Klappt das Speichern nicht (Speicher des Browsers voll oder
@@ -1245,7 +1269,8 @@ export function initEditor(map, optionen = {}) {
   // ist auch jede Antwort der Prüfung ein Schritt, und das Eintreffen von
   // Rasen und Wegen ebenso). Das ist einfach und sicher: Beim Zurücknehmen
   // wird nichts „zurückgerechnet“, sondern der frühere Plan wieder
-  // eingesetzt.
+  // eingesetzt. (Ein wartender Teil B – teilBBereit – gehört nicht dazu, auch
+  // wenn er im gespeicherten Garten schon steht, siehe fuehreNach.)
   const planAlsText = () => JSON.stringify({ objekte, vorschlaege, flaechenvorschlaege });
 
   // Wird gerade gezeichnet und sind schon Punkte gesetzt? Dann nimmt
@@ -1270,9 +1295,31 @@ export function initEditor(map, optionen = {}) {
       const alt = o.art === "kreis" && vorher.find((v) => v.id === o.id && v.art === "kreis");
       if (alt && alt.radius !== o.radius) baumRadius = o.radius;
     });
+    // Ist das Eintreffen von Teil B zurückgenommen und Teil A wieder offen,
+    // liegt Teil B wieder bereit: Er kommt nach der neuen Antwort wie beim
+    // ersten Mal (vorher war er dann still verloren – Fund der Abnahme von
+    // Schritt 4). Ist Teil A wieder durch („Wiederholen“) oder selbst
+    // zurückgenommen, nicht – dann bringt „Wiederholen“ ihn. (Liegt schon
+    // das Ergebnis einer neueren Suche bereit, bleibt es dabei.)
+    if (teilBZuletzt && (!teilBBereit || teilBBereit === teilBZuletzt.b)) {
+      const zurueck = teilBZuletzt.vorher === JSON.stringify(flaechenvorschlaege);
+      teilBBereit = zurueck && offenVon("A").length > 0 ? teilBZuletzt.b : null;
+    }
     fuehreNach(true); // speichern und Flächenbilanz nachführen
     letzterStand = planAlsText();
     einmalHinweis = meldung;
+    // Hat „Rückgängig“ das Eintreffen von Rasen und Wegen zurückgenommen?
+    // Daran zu erkennen: Vorher waren Vorschläge von Teil B offen, jetzt ist
+    // keiner mehr da – und an den Objekten hat sich nichts geändert. Das
+    // sagt die Leiste mit einem eigenen Satz: Sonst verschwänden zwölf
+    // Vorschläge ohne ein Wort (Fund der Abnahme von Schritt 4). Was sie
+    // sonst noch zu Rasen und Wegen sagen wollte (hinweisB, etwa „… Rasen
+    // nur einzeln prüfen“), gilt damit nicht mehr.
+    const offenVorherB = vorschlaegeVorher.B ? vorschlaegeVorher.B.offen.length : 0;
+    if (wie === "rueckgaengig" && offenVorherB > 0 && offenVon("B").length === 0 && JSON.stringify(vorher) === JSON.stringify(s.objekte)) {
+      einmalHinweis = FV.LEISTE.zurueckgenommen;
+      hinweisB = null;
+    }
     if (!nachVerlaufInDerPruefung(vorschlaegeVorher, wie)) nachPlanwechsel();
   }
 
@@ -4092,7 +4139,10 @@ export function initEditor(map, optionen = {}) {
     const P = TEILE[teil].P;
     const id = P.inDerLadung(offen, pruefung.gezeigt) ? pruefung.gezeigt : P.ersterDerLadung(offen);
     if (!id) {
-      pruefungBeenden(null, { ausDemVerlauf: true });
+      // (Was die Leiste zu „Rückgängig“ oder „Wiederholen“ sagt – siehe
+      // stelleHer –, bleibt stehen. Läuft noch eine Suche, geht deren Text
+      // vor.)
+      pruefungBeenden(suche ? null : einmalHinweis, { ausDemVerlauf: true });
       return true;
     }
     const v = offen.find((x) => x.id === id);
@@ -4513,6 +4563,17 @@ export function initEditor(map, optionen = {}) {
     // die Leiste sagt „Tippe in die Fläche …“; kommen sie nicht, sagt sie
     // das. (Wurde inzwischen getippt, kümmert sich die Rechnung zu diesem
     // Tipp darum.)
+    //
+    // Hat eine Suche inzwischen etwas geholt, das beim letzten Gebrauch noch
+    // fehlte (die Höhen, das Infrarotbild), nimmt der Zauberstab es: Sonst
+    // bliebe er bis „Schließen“ ohne Höhenkante (Fund der Abnahme von
+    // Schritt 4). In der Ablage liegt nur Vollständiges (siehe neueAblage in
+    // analysebild.js) – und ist es dasselbe wie beim letzten Mal, bleibt es
+    // dabei.
+    const da = ablageVorhanden();
+    const andersBild = !!da && !!da.bild && !!zauberDaten && da.bild !== zauberDaten.bild;
+    const andereHoehen = !!da && !!da.hoehen && da.hoehen !== zauberHoehen;
+    if (andersBild || andereHoehen) zauberDaten = null;
     if (zauberDaten) return;
     const z = zauber;
     zauberDatenLaden().then(
@@ -4560,6 +4621,7 @@ export function initEditor(map, optionen = {}) {
     zauberVorschauWeg();
     zauber = null;
     zauberDaten = null;
+    zauberHoehen = null;
     zauberLaden = null;
     // (Der Worker des Zauberstabs endet – mit ihm Luftbild und Raster.)
     if (zauberRechner) zauberRechner.beende();
@@ -4712,7 +4774,9 @@ export function initEditor(map, optionen = {}) {
   // Rechner im Hintergrund sie braucht (zauberDaten in rasenwege.js). Kommt
   // das Luftbild nicht, wird das Promise mit dem Fehler abgewiesen
   // (AnalyseFehler „nicht-erreichbar“ …) – gemerkt wird nur, was ankam: Der
-  // nächste Versuch fragt neu.
+  // nächste Versuch fragt neu. (Fehlten die Höhen oder das Infrarotbild,
+  // nimmt der Zauberstab sie, sobald eine Suche sie geholt hat – siehe
+  // zauberstabBeginnt.)
   function zauberDatenLaden() {
     if (zauberDaten) return Promise.resolve(zauberDaten);
     if (zauberLaden) return zauberLaden;
@@ -4729,6 +4793,7 @@ export function initEditor(map, optionen = {}) {
       }),
     ]).then(([bild, gitter]) => {
       if (ablage !== fuer) throw new AnalyseFehler("abgebrochen", "Der Editor zeigt inzwischen einen anderen Garten.");
+      zauberHoehen = gitter;
       zauberDaten = { bild, gitter: gitterKurz(gitter), grundstueck: flurstueckRinge() };
       return zauberDaten;
     });
@@ -5125,6 +5190,7 @@ export function initEditor(map, optionen = {}) {
     nameUebernehmen(); // (ein eben getippter Name ist ein eigener Schritt)
     hinweisNachPruefung = null; // (eine ältere Meldung gilt nicht mehr)
     hinweisB = null; // (ebenso eine ältere zu Rasen und Wegen)
+    teilBZuletzt = null; // (… und deren Ergebnis: Jetzt kommt ein neues)
     const s = {
       nr: ++sucheNr,
       art,
@@ -5523,16 +5589,22 @@ export function initEditor(map, optionen = {}) {
   //     und dahinter der zu Rasen und Wegen (hinweiseZusammen).
   //   - Lief die Prüfung früherer Vorschläge von Teil B, geht sie mit den
   //     neuen weiter – von vorn.
+  // Solange er wartet, steht er schon im gespeicherten Garten (siehe
+  // fuehreNach). Gespeichert wird dafür beim Beginn des Wartens nur, wenn er
+  // etwas ändert: Sonst käme ein leerer Garten in „Meine Gärten“, oder ein
+  // unveränderter bekäme ein neues Datum.
   function teilBWeiter({ nachDemZauberstab = false } = {}) {
     const b = teilBBereit;
     if (!b) return;
     if (pruefung && pruefung.teil === "A" && offenVon("A").length > 0) {
       b.wartetAuf = "pruefung";
+      if (b.erg && teilBStand(b).neu) fuehreNach(true);
       aktualisiere();
       return;
     }
     if (modus === "zauberstab") {
       b.wartetAuf = "zauberstab";
+      if (b.erg && teilBStand(b).neu) fuehreNach(true);
       aktualisiere();
       return;
     }
@@ -5566,8 +5638,10 @@ export function initEditor(map, optionen = {}) {
   // was inzwischen im Plan liegt. War vorher nichts offen und ist jetzt
   // nichts zu prüfen, ändert sich nichts (und nichts wird gespeichert). Was
   // die Leiste zu Rasen und Wegen sagen soll, steht danach in hinweisB
-  // (siehe hinweisNachSuche in flaechenvorschlaege.js). Rückgabe: true, wenn
-  // sich die Vorschläge von Teil B geändert haben.
+  // (siehe hinweisNachSuche in flaechenvorschlaege.js). War Teil A schon
+  // durch, merkt sich teilBZuletzt das Ergebnis für „Rückgängig“ (siehe
+  // stelleHer). Rückgabe: true, wenn sich die Vorschläge von Teil B geändert
+  // haben.
   function teilBEintragen() {
     const b = teilBBereit;
     teilBBereit = null;
@@ -5579,10 +5653,7 @@ export function initEditor(map, optionen = {}) {
       hinweisB = b.fehlerHinweis === FV.LEISTE.nichtErreichbar && objekte.length === 0 ? FV.LEISTE.nichtErreichbarLeer : b.fehlerHinweis || null;
       return false;
     }
-    const alt = flaechenvorschlaege;
-    const erledigt = alt ? alt.erledigt : [];
-    const gleich = b.planText === JSON.stringify(objekte) && b.erledigtText === JSON.stringify(erledigt);
-    const offen = gleich ? b.erg.offen : FV.ordne(b.erg.kandidaten, { objekte, erledigt });
+    const { offen, neu } = teilBStand(b);
     hinweisB = FV.hinweisNachSuche({
       hinweise: b.erg.hinweise,
       flug: b.erg.flug,
@@ -5590,16 +5661,33 @@ export function initEditor(map, optionen = {}) {
       rasen: offen.filter((v) => v.objekt.typ === "rasen").length,
       decken: b.erg.decken,
     });
-    if (offen.length === 0 && !(alt && alt.offen.length > 0)) return false;
+    if (!neu) return false;
+    const vorher = JSON.stringify(flaechenvorschlaege);
+    flaechenvorschlaege = neu;
+    pruefStart.B = neu.erledigt.length;
+    speichere({ uebernommen: true });
+    teilBZuletzt = offenVon("A").length === 0 ? { b, vorher } : null;
+    return true;
+  }
+
+  // Was aus dem bereitliegenden Teil B „b“ (mit Ergebnis) würde, käme er
+  // jetzt in den Plan – ohne etwas zu ändern: { offen, neu }. offen: seine
+  // Vorschläge, mit dem Plan und den Antworten von jetzt geordnet; neu: der
+  // ganze neue Stand der Vorschläge für Rasen und Wege – oder null, wenn
+  // sich nichts änderte. (Gebraucht beim Eintragen und beim Speichern,
+  // solange er wartet – siehe teilBEintragen und fuehreNach.)
+  function teilBStand(b) {
+    const alt = flaechenvorschlaege;
+    const erledigt = alt ? alt.erledigt : [];
+    const gleich = b.planText === JSON.stringify(objekte) && b.erledigtText === JSON.stringify(erledigt);
+    const offen = gleich ? b.erg.offen : FV.ordne(b.erg.kandidaten, { objekte, erledigt });
+    if (offen.length === 0 && !(alt && alt.offen.length > 0)) return { offen, neu: null };
     // Der Stand ist das Flugdatum des Luftbilds (fehlt es, fehlt er – nie
     // das Datum der Höhen); dazu, wie viele die Suche brachte („gesamt“,
     // die Zahl hinter „von“).
     const neu = { ...FV.neuerZustand(b.erg.flug && b.erg.flug.datum), offen, erledigt: [...erledigt] };
     if (offen.length) neu.gesamt = offen.length;
-    flaechenvorschlaege = neu;
-    pruefStart.B = erledigt.length;
-    speichere({ uebernommen: true });
-    return true;
+    return { offen, neu };
   }
 
   btnClose.addEventListener("click", () => beenden());
@@ -5608,7 +5696,9 @@ export function initEditor(map, optionen = {}) {
   // Erst einen eben getippten Namen übernehmen (wie beim Schließen), dann
   // den Plan so weitergeben, wie er gerade im Editor ist – auch wenn das
   // Speichern zuletzt nicht geklappt hat (siehe speicherFehler): Dann ist der
-  // Plan im Editor neuer als der im Speicher. main.js lädt die Planansicht
+  // Plan im Editor neuer als der im Speicher. (Ebenso die Vorschläge für
+  // Rasen und Wege: Im gespeicherten Garten stehen auch solche, die noch
+  // warten – das Blatt zählt wie der Editor.) main.js lädt die Planansicht
   // und öffnet das Blatt (siehe zeigePlanFuer); dauert das Laden, sagt es das
   // hier in der Leiste („Plan wird geladen …“, siehe zeigeHinweis). Geht es
   // nicht, kommt eine Meldung zurück – sie steht dann einmal in der Leiste,
@@ -5620,7 +5710,7 @@ export function initEditor(map, optionen = {}) {
     nameUebernehmen();
     if (!aktiv || !garten || !optionen.beimPlanAnsehen) return;
     const fuerGarten = garten;
-    const meldung = await optionen.beimPlanAnsehen({ ...garten, objekte }, ereignis);
+    const meldung = await optionen.beimPlanAnsehen({ ...garten, objekte, flaechenvorschlaege }, ereignis);
     if (meldung && aktiv && garten === fuerGarten) {
       einmalHinweis = meldung;
       aktualisiere();
@@ -5682,6 +5772,13 @@ export function initEditor(map, optionen = {}) {
   // -----------------------------------------------------------------------
   function beenden() {
     nameUebernehmen();
+    // Eine Vorschau des Zauberstabs verfällt. Was schon da ist und nur noch
+    // auf ihr Ende wartete (Rasen und Wege, die Antwort des Katasters …),
+    // kommt jetzt an die Reihe (siehe wennFrei) – bevor die Suche abbricht:
+    // Danach gälte es nicht mehr und wäre verloren (Fund der Abnahme von
+    // Schritt 4).
+    zauberVorschauWeg();
+    wartendeErledigen();
     // Läuft noch eine Suche („Automatisch erfassen“ / „… ergänzen“), bricht
     // sie ab – nichts von ihr kommt danach noch in den Plan.
     sucheAbbrechen();
@@ -5777,6 +5874,7 @@ export function initEditor(map, optionen = {}) {
       // Ebenso die für Rasen und Wege (Teil B, Fahrplan-Schritt 4).
       flaechenvorschlaege = garten && garten.flaechenvorschlaege ? JSON.parse(JSON.stringify(garten.flaechenvorschlaege)) : null;
       teilBBereit = null;
+      teilBZuletzt = null;
       hinweisB = null;
       pruefung = null;
       aenderung = null;
@@ -5911,7 +6009,7 @@ export function initEditor(map, optionen = {}) {
     // einen anderen Garten geöffnet) – dann geht das Blatt nicht mehr auf.
     planFuerBlatt(id) {
       if (!aktiv || !garten || garten.id !== id || !planInRuhe()) return null;
-      return { ...garten, objekte };
+      return { ...garten, objekte, flaechenvorschlaege };
     },
 
     // Eine kurze Meldung von außen in der Leiste: „Plan wird geladen …“,
@@ -5940,6 +6038,7 @@ export function initEditor(map, optionen = {}) {
       vorschlaege = null;
       flaechenvorschlaege = null;
       teilBBereit = null;
+      teilBZuletzt = null;
       hinweisB = null;
       pruefung = null;
       aenderung = null;

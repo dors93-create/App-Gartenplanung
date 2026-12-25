@@ -1347,6 +1347,10 @@ export const LEISTE = Object.freeze({
       : `${n} Rasenflächen übernommen – „Rückgängig“ nimmt sie zurück.`,
   // … und alles geprüft (geänderte zählen als übernommen, wie in Teil A).
   allesGeprueft: (uebernommen, verworfen) => `Rasen und Wege geprüft: ${uebernommen} übernommen, ${verworfen} verworfen.`,
+  // „Rückgängig“ hat das Eintreffen von Rasen und Wegen zurückgenommen (ein
+  // eigener Schritt, siehe stelleHer in editor.js): Sonst verschwänden die
+  // Vorschläge ohne ein Wort. (NEU nach der Abnahme.)
+  zurueckgenommen: "Die Vorschläge für Rasen und Wege sind zurückgenommen – „Wiederholen“ bringt sie wieder.",
   // Kaum Grün: keine Wege und Plätze, Rasen nur einzeln. winter: Ist es ein
   // Winterbild (November bis März)? Sonst – April, Oktober oder ohne
   // Flugdatum – „Im Luftbild …“. keine (NEU, C11): Es kam gar kein
@@ -1587,6 +1591,7 @@ function baueLaengsteTexte() {
       LEISTE.alleUebernommen(1),
       LEISTE.alleUebernommen(STANDARD.ladungMax),
       LEISTE.allesGeprueft(N, N),
+      LEISTE.zurueckgenommen,
       LEISTE.kaumGruen(true),
       LEISTE.kaumGruen(false),
       LEISTE.kaumGruen(true, true),
