@@ -18,10 +18,10 @@ Weitere ein eigener **Fahrplan** in fünf Schritten. Vier davon sind umgesetzt.
 Landes als Karte über den ganzen Bildschirm. Man tippt eine Adresse in NRW ein,
 wählt einen Vorschlag, und die Karte fliegt dorthin.
 
-**Schritt 2 – Grundstück auswählen.** Man tippt auf sein Grundstück. Die Grenzen
-kommen aus dem Kataster, dem amtlichen Verzeichnis der Grundstücke und Gebäude.
-Besteht es dort aus mehreren Stücken („Flurstücken“), tippt man auf jedes. Alles
-außerhalb wird weiß; dazu stehen die Seitenlängen in Metern und die Fläche in m².
+**Schritt 2 – Grundstück auswählen.** Man tippt auf sein Grundstück – besteht es
+aus mehreren Stücken („Flurstücken“), auf jedes. Die Grenzen kommen aus dem
+Kataster, dem amtlichen Verzeichnis der Grundstücke und Gebäude. Alles außerhalb
+wird weiß; dazu stehen die Seitenlängen in Metern und die Fläche in m².
 → [karte-und-grundstueck.md](docs/karte-und-grundstueck.md) (auch zu Schritt 1)
 
 **Schritt 3a – Garten zeichnen (der Editor).** Man trägt ein, was da ist: Haus,
@@ -34,11 +34,11 @@ Grundstück bebaut, befestigt, Wasser, grün oder noch offen ist. → [editor.md
 Gerät. Beim nächsten Start steht er in der Liste „Meine Gärten“. Als Datei
 gesichert, lässt er sich auf ein anderes Gerät mitnehmen. → [gaerten.md](docs/gaerten.md)
 
-**Fahrplan-Schritt 1 – Gebäude, Flugdatum, Sommerbild.** „Automatisch erfassen“
-holt die amtlichen Gebäude in den Garten, jedes mit seiner Art (Haus, Garage,
-Gartenhaus …). Die Flächenbilanz sagt, von wann das Luftbild ist. Stammt es
-nicht aus dem Sommer, legt der Knopf „Sommerbild“ die jüngste Sommeraufnahme
-aus dem Archiv darüber. → [gebaeude-und-luftbild.md](docs/gebaeude-und-luftbild.md)
+**Fahrplan-Schritt 1 – Gebäude, Flugdatum, Sommerbild.** Der Knopf „Automatisch
+erfassen“ holt die amtlichen Gebäude in den Garten, jedes mit seiner Art (Haus,
+Garage, Gartenhaus …). Die Flächenbilanz sagt, von wann das Luftbild ist. Stammt
+es nicht aus dem Sommer, legt „Sommerbild“ die jüngste Sommeraufnahme aus dem
+Archiv darüber. → [gebaeude-und-luftbild.md](docs/gebaeude-und-luftbild.md)
 
 **Fahrplan-Schritt 2 – Bäume, Hecken, Gartenhäuser.** Danach sucht „Automatisch
 erfassen“ im Höhenmodell des Landes – es sagt, wie hoch etwas über dem Boden
@@ -109,9 +109,9 @@ was überall gilt.
 - **Alle Texte einer Sache stehen an einer Stelle:** die Suche und die Prüfung in
   `src/vorschlaege.js`, Rasen, Wege und Zauberstab in
   `src/flaechenvorschlaege.js`, „Plan ansehen“ in `src/plandaten.js`.
-- **Neue lange Texte für Leiste und Prüf-Karte gehören auch in `LAENGSTE_TEXTE`**
-  am Ende ihrer Datei. Damit misst der Editor, wie viel Platz sie brauchen, bevor
-  er das Grundstück einpasst.
+- **Neue lange Texte gehören auch in `LAENGSTE_TEXTE`** am Ende ihrer Datei – wenn
+  sie in der Leiste unten oder in der Prüf-Karte stehen. Damit misst der Editor,
+  wie viel Platz sie brauchen, bevor er das Grundstück einpasst.
 - **Schwellen der Erkennung und Maße des Blatts** stehen oben in ihrer Datei unter
   `STANDARD`, der Grund einer Änderung daneben im Kommentar.
 - **Luftbild und Höhen holt der Editor nur einmal,** bis man ihn schließt. Suche
@@ -142,6 +142,8 @@ was überall gilt.
 - Reines JavaScript (kein Framework), damit der Code leicht lesbar bleibt.
 
 ## Projektstruktur
+
+Eine Zeile je Datei. Mehr zu jeder steht in `docs/`, in der Datei ihres Bereichs.
 
 ```
 index.html                 Grundgerüst: Karte, Leisten, Prüf-Karte, Blatt „Plan ansehen“
@@ -216,9 +218,9 @@ Automatisierung_dors93.md  Fallbeschreibung: wie das Inselspiel entstanden ist
 
 ## Veröffentlichung
 
-Jeder Push (das Hochladen von Änderungen) auf den Live-Branch wird per GitHub
-Actions automatisch gebaut und auf GitHub Pages veröffentlicht
-(`.github/workflows/deploy.yml`). Live-Adresse:
+Jeder Push (das Hochladen von Änderungen) auf den Live-Branch, den
+veröffentlichten Zweig, wird per GitHub Actions automatisch gebaut und auf
+GitHub Pages veröffentlicht (`.github/workflows/deploy.yml`). Live-Adresse:
 `https://dors93-create.github.io/App-Gartenplanung/`.
 
 Arbeitsweise (so vereinbart am 24.11.2026): Änderungen entstehen auf einem
@@ -245,8 +247,8 @@ npm run test:browser -- gaerten        # nur einen davon (die Namen stehen unten
   (Obergeschoss in 3D). Was jeder prüft: → [tests.md](docs/tests.md)
 - Sie brauchen Playwright mit Chromium, einen ferngesteuerten Browser (in den
   Claude-Sitzungen vorinstalliert, bewusst nicht in `package.json`).
-- Nur das Kataster wird echt gefragt, mit wenigen Anfragen. Für die anderen
-  Dienste antworten Nachbauten – auch fürs Kataster, wenn es nicht antwortet.
+- Nur das Kataster wird echt gefragt, mit wenigen Anfragen. Antwortet es nicht,
+  springt ein Nachbau ein. Alle anderen Dienste sind nachgestellt oder gesperrt.
 - Neue Funktionen bekommen eigene Prüfungen; ein Fehler, der einmal gefunden
   wurde, bekommt eine Prüfung, damit er nicht zurückkommt.
 - Ein Seitenfehler oder ein unerwartetes Browser-Fenster lässt den Test
