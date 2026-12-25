@@ -21,7 +21,8 @@
 //   … nachher.json --vorher vorher.json
 //       dasselbe, die Tabelle zeigt „vorher → jetzt“
 //   … tests/daten/handy-grundlinie.json --grundlinie
-//       nur die vier Rechner-Fenster, nur die Rahmen (für den Vergleich)
+//       nur die vier Rechner-Fenster, nur die Rahmen (für den Vergleich) –
+//       der Editor in jedem Zustand und alles, was davor kommt
 //   … zweite.json --grundlinie --vergleiche tests/daten/handy-grundlinie.json
 //       misst sie noch einmal und meldet jede Abweichung über 1 Bildpunkt
 //       (dann endet das Skript mit dem Fehlercode 1)
@@ -1019,9 +1020,11 @@ async function messeVorDemEditor(browser, geraet, wunsch) {
   await page.keyboard.type('Beispielweg 5'); await page.waitForSelector('.results__item'); await ruhe(page, 300);
   await miss('suche-treffer', 'fünf Treffer', { tastatur: geraet.tastatur });
   // … oder die Seite wird niedriger (andere Browser)
-  await page.setViewportSize({ width: geraet.b, height: geraet.h - geraet.tastatur }); await ruhe(page, 300);
-  await miss('suche-treffer-niedrig', 'fünf Treffer, die Seite ist um die Tastatur niedriger');
-  await page.setViewportSize({ width: geraet.b, height: geraet.h }); await ruhe(page, 300);
+  if (geraet.tastatur) {
+    await page.setViewportSize({ width: geraet.b, height: geraet.h - geraet.tastatur }); await ruhe(page, 300);
+    await miss('suche-treffer-niedrig', 'fünf Treffer, die Seite ist um die Tastatur niedriger');
+    await page.setViewportSize({ width: geraet.b, height: geraet.h }); await ruhe(page, 300);
+  }
 
   // Die Grundstückswahl
   await page.tippe('.results__item');
@@ -1113,21 +1116,25 @@ function umbrochen(teile, breite = 150) {
 
 // Überblick: eine Zeile je Gerät
 function ueberblick(geraete, saetze) {
-  const kopf = ['Gerät', 'Fenster', 'Grundstück 40 × 30', 'verdeckt in Ruhe', 'am meisten verdeckt', 'Griffe verdeckt', 'nicht herstellbar', 'mit gekürzten Texten', 'Leiste hoch', '„Rückgängig“ bei x / y', '„Wiederholen“', '„Plan ansehen“'];
+  const kopf = ['Gerät', 'Fenster', 'Grundstück 40 × 30', 'verdeckt in Ruhe', 'am meisten verdeckt', 'Bilanz umgeschaltet', 'Griffe verdeckt', 'nicht herstellbar', 'mit gekürzten Texten', 'Leiste hoch', '„Rückgängig“ bei x / y', '„Wiederholen“', '„Plan ansehen“'];
   const zeilen = geraete.map((d) => {
     const alle = saetze.filter((s) => s.geraet === d.kurz), da = alle.filter((s) => !s.nichtErreichbar), breit = alle.filter((s) => s.garten === 'breit');
     if (!alle.length) return null;
     const ruhe = breit.find((s) => s.zustand === 'ruhe'), eine = ruhe || alle[0], summe = (f) => da.reduce((n, s) => n + f(s.masse), 0);
-    const schlimm = breit.filter((s) => !s.nichtErreichbar).reduce((a, s) => (!a || s.masse.grundstueck.verdeckt > a.masse.grundstueck.verdeckt ? s : a), null);
+    // Der schlimmste Zustand – ohne die umgeschaltete Bilanz: Aufgeklappt deckt
+    // sie am Handy fast alles zu, das steht in einer eigenen Spalte
+    const bilanz = breit.find((s) => s.zustand === 'bilanz-umgeschaltet');
+    const schlimm = breit.filter((s) => !s.nichtErreichbar && s !== bilanz).reduce((a, s) => (!a || s.masse.grundstueck.verdeckt > a.masse.grundstueck.verdeckt ? s : a), null);
     const lagen = (name) => { const r = breit.map((s) => s.masse.rahmen[name]).filter(Boolean); return `${spanne(r.map((x) => x[0]))} / ${spanne(r.map((x) => x[1]))}`; };
     return [d.kurz, `${d.b} × ${d.h}`, `${ganz(eine.masse.grundstueck.breite)} × ${ganz(eine.masse.grundstueck.hoehe)}`, ruhe ? zahl(ruhe.masse.grundstueck.verdeckt) + ' %' : '–',
-      schlimm && schlimm.masse.grundstueck.verdeckt ? `${zahl(schlimm.masse.grundstueck.verdeckt)} % (${schlimm.zustand})` : '–',
+      schlimm && schlimm.masse.grundstueck.verdeckt ? `${zahl(schlimm.masse.grundstueck.verdeckt)} % (${schlimm.zustand})` : '–', bilanz ? zahl(bilanz.masse.grundstueck.verdeckt) + ' %' : '–',
       `${summe((m) => m.griffe.verdeckt)} von ${summe((m) => m.griffe.gesamt)}`, `${alle.length - da.length} von ${alle.length}`, `${da.filter((s) => s.masse.abgeschnitten.length).length} von ${da.length}`,
       spanne(breit.map((s) => s.masse.rahmen.leiste).filter(Boolean).map((r) => r[3])), lagen('zurueck'), lagen('vor'), lagen('plan')];
   }).filter(Boolean);
   return ['ÜBERBLICK (Editor)', spalten([kopf, ...zeilen]), '',
-    'Grundstück, „verdeckt“, Leiste und Knöpfe: im Garten „breit“ (von … bis … über alle seine Zustände). Griffe, „nicht herstellbar“',
-    '(Zustände, in die man auf diesem Gerät nicht kommt) und gekürzte Texte: in allen Gärten.', ''];
+    'Grundstück, „verdeckt“, Leiste und Knöpfe: im Garten „breit“ (von … bis … über alle seine Zustände). „Bilanz umgeschaltet“: so viel ist',
+    'verdeckt, wenn man sie am Handy auf- bzw. am Rechner zuklappt. Griffe, „nicht herstellbar“ (Zustände, in die man auf diesem Gerät nicht',
+    'kommt) und gekürzte Texte: in allen Gärten.', ''];
 }
 
 // Ein Gerät: jeder Zustand eine Zeile, darunter, was genau nicht stimmt
@@ -1197,12 +1204,18 @@ function tabelle(ergebnis, vorher) {
 // -------------------------------------------------------------------------
 // Nur die Rahmen, je Fenster und Zustand eine Zeile – so zeigt ein Vergleich
 // in Git genau, was sich geändert hat.
+// („davor“: Liste, Suche, Grundstückswahl und Rückfrage – vor dem Editor)
 const RAHMEN = ['leiste', 'bilanz', 'zurueck', 'vor', 'plan', 'zoom', 'quelle', 'grundstueck'];
+const RAHMEN_DAVOR = ['suchfeld', 'hinweis', 'gaertenKnopf', 'gaerten', 'gaertenListe', 'treffer', 'bedienfeld', 'rueckfrage'];
 function alsGrundlinie(ergebnis) {
   const fenster = {};
-  for (const s of ergebnis.messungen) (fenster[s.geraet] = fenster[s.geraet] || {})[`${s.garten}/${s.zustand}`] = Object.fromEntries(RAHMEN.map((name) => [name, s.masse.rahmen[name]]));
+  for (const s of ergebnis.messungen) {
+    if (!s.masse) continue; // (nicht herstellbar – der Vergleich meldet ihn als „nicht gemessen“)
+    const davor = s.garten === '–';
+    (fenster[s.geraet] = fenster[s.geraet] || {})[`${davor ? 'davor' : s.garten}/${s.zustand}`] = Object.fromEntries((davor ? RAHMEN_DAVOR : RAHMEN).map((name) => [name, s.masse.rahmen[name]]));
+  }
   return {
-    was: 'Rechner-Grundlinie der Handy-Bedienung: Rahmen [links, oben, Breite, Höhe] in Bildpunkten je Fenster und Garten/Zustand, null = nicht zu sehen. Erfundene Gärten. Erzeugt mit werkzeuge/handy-messen.cjs --grundlinie (dort steht, wie man sie vergleicht).',
+    was: 'Rechner-Grundlinie der Handy-Bedienung: Rahmen [links, oben, Breite, Höhe] in Bildpunkten je Fenster und Garten/Zustand („davor“ = vor dem Editor), null = nicht zu sehen. Erfundene Gärten. Erzeugt mit werkzeuge/handy-messen.cjs --grundlinie (dort steht, wie man sie vergleicht).',
     groessen: Object.fromEntries(GERAETE.filter((d) => fenster[d.kurz]).map((d) => [d.kurz, [d.b, d.h]])),
     fenster,
   };
@@ -1225,7 +1238,7 @@ function vergleicheGrundlinie(soll, ist, toleranz = TOLERANZ_GRUNDLINIE) {
     for (const [name, rahmen] of Object.entries(zustaende)) {
       const jetzt = ist.fenster[kurz][name];
       if (!jetzt) { funde.push(`${kurz} ${name}: nicht gemessen`); continue; }
-      for (const teil of RAHMEN) {
+      for (const teil of Object.keys(rahmen)) {
         const a = rahmen[teil], b = jetzt[teil];
         if (!a !== !b) { funde.push(`${kurz} ${name}, ${teil}: ${a ? 'war da, fehlt jetzt' : 'war nicht da, steht jetzt da'}`); continue; }
         if (!a) continue;
@@ -1269,7 +1282,7 @@ async function haupt() {
   } catch { /* ohne Git */ }
 
   // Die Arbeit in Stücken: je Gerät und Garten eines, dazu je Handy eines für
-  // alles, was vor dem Editor kommt
+  // alles, was vor dem Editor kommt (am Rechner nur für die Grundlinie)
   const stuecke = [];
   for (const geraet of geraete) {
     if (wunsch.teil !== 'davor') for (const g of GAERTEN) {
@@ -1277,7 +1290,7 @@ async function haupt() {
       const zustaende = ZUSTAENDE[g.kurz].filter((z) => (!wunsch.zustaende || wunsch.zustaende.includes(z)) && (geraet.handy || !z.endsWith('gedreht')));
       if (zustaende.length) stuecke.push({ name: `${geraet.kurz} ${g.kurz}`, tun: (browser) => messeGarten(browser, geraet, g, zustaende, wunsch) });
     }
-    if (wunsch.teil !== 'editor' && !wunsch.grundlinie && !wunsch.gaerten && !wunsch.zustaende && geraet.handy) stuecke.push({ name: `${geraet.kurz} vor dem Editor`, tun: (browser) => messeVorDemEditor(browser, geraet, wunsch) });
+    if (wunsch.teil !== 'editor' && !wunsch.gaerten && !wunsch.zustaende && (geraet.handy || wunsch.grundlinie)) stuecke.push({ name: `${geraet.kurz} vor dem Editor`, tun: (browser) => messeVorDemEditor(browser, geraet, wunsch) });
   }
 
   const anfang = Date.now(), sekunden = () => Math.round((Date.now() - anfang) / 1000);
