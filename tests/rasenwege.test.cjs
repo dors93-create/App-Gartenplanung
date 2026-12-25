@@ -131,6 +131,13 @@ const gleichBekannt = (a, b) => {
   return namen.every((n) => a[n].length === b[n].length && a[n].every((r, i) => r.length === b[n][i].length && r.every((p, k) => Math.hypot(p[0] - b[n][i][k][0], p[1] - b[n][i][k][1]) < 0.001)));
 };
 
+// Ist zweimal dasselbe Gehölz gemeint (Linien mit Breite, Kreise mit Radius,
+// in UTM) – auf 1 cm, die Reihenfolge ist egal?
+const gleichGehoelz = (a, b) => {
+  const zahlen = (g) => [...g.linien.map((l) => [l.breite, ...l.punkte.flat()]), ...g.kreise.map((k) => [k.radius, ...k.mitte])].map((z) => z.map((v) => v.toFixed(2)).join(' ')).sort();
+  return !!a && !!b && a.linien.length === b.linien.length && a.kreise.length === b.kreise.length && J(zahlen(a)) === J(zahlen(b));
+};
+
 // Nachgestellte Antworten des Archivs (das Sommerbild) und einfarbige
 // Kacheln: Rot das aktuelle Luftbild, Blau das Sommerbild (wie in den Tests
 // „zeichnen“ und „vorschlaege“).
@@ -196,7 +203,7 @@ async function neueSeite(browser, optionen = {}, { ohneWorker = false } = {}) {
         // Wie lange das Kopieren der Eingabe (Luftbild, Höhen …) beim
         // Versand auf der Seite dauert.
         const sende = this.postMessage.bind(this);
-        this.postMessage = (daten) => { const t = performance.now(); sende(daten); info.versandMs = performance.now() - t; if (daten.eingabe && daten.eingabe.bekannt) info.bekannt = daten.eingabe.bekannt; };
+        this.postMessage = (daten) => { const t = performance.now(); sende(daten); info.versandMs = performance.now() - t; if (daten.eingabe && daten.eingabe.bekannt) info.bekannt = daten.eingabe.bekannt; if (daten.eingabe && daten.eingabe.gehoelz) info.gehoelz = daten.eingabe.gehoelz; };
       }
     };
   }, ohneWorker);
@@ -244,11 +251,14 @@ async function neueSeite(browser, optionen = {}, { ohneWorker = false } = {}) {
   page.warteAufKarte = (muster, ms = 20000) => page.waitForFunction((m) => { const k = document.getElementById('ed-pruefkarte'); return !!k && k.getClientRects().length > 0 && new RegExp(m).test(document.getElementById('pk-status').textContent + ' ' + document.getElementById('pk-nummer').textContent + ' ' + document.getElementById('pk-typ').textContent); }, muster.source, { timeout: ms });
   // Ist Teil B im Hintergrund gerechnet (die erste Antwort eines Workers)?
   page.warteAufWorker = (ms = 25000) => page.waitForFunction(() => window.__arbeiter.some((a) => a.antwort !== null), null, { timeout: ms });
-  page.arbeiter = () => page.evaluate(() => window.__arbeiter.map(({ bekannt, ...a }) => a));
+  page.arbeiter = () => page.evaluate(() => window.__arbeiter.map(({ bekannt, gehoelz, ...a }) => a));
   // Was der letzten Rechnung für Rasen und Wege im Worker als „schon
   // eingezeichnet“ mitgegeben wurde (C12: „bekannt“, vier Listen von Ringen
   // in UTM – siehe BK); null, wenn nichts.
   page.bekannt = () => page.evaluate(() => { const mit = window.__arbeiter.filter((a) => a.bekannt); return mit.length ? mit[mit.length - 1].bekannt : null; });
+  // … und welches Gehölz (Hecken, Zäune, Bäume in UTM – sie gelten nicht als
+  // abgestelltes Auto); null, wenn keines.
+  page.gehoelz = () => page.evaluate(() => { const mit = window.__arbeiter.filter((a) => a.gehoelz); return mit.length ? mit[mit.length - 1].gehoelz : null; });
   page.verlauf = () => page.evaluate(() => ['ed-zurueck', 'ed-vor'].map((id) => { const e = document.getElementById(id); return e.getClientRects().length && !e.disabled ? 'an' : 'aus'; }).join('/'));
   return page;
 }
@@ -380,6 +390,11 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     // steht – der Garten war beim Öffnen leer.
     const b0 = await page.bekannt();
     pruefe('AB3a … dem Worker geht mit, was schon eingezeichnet ist („bekannt“): das eben aus dem Kataster übernommene Haus – für Rasen, Befestigtes und Pool, kein Beet; genau bekanntAusPlan des Plans', g0.objekte.length === 1 && g0.objekte[0].typ === 'haus' && gleichBekannt(b0, FV.bekanntAusPlan(g0.objekte)) && b0.rasen.length === 1 && b0.befestigt.length === 1 && b0.pool.length === 1 && b0.beete.length === 0, J({ objekte: g0.objekte.map((o) => o.typ), bekannt: b0 && Object.fromEntries(Object.entries(b0).map(([n, r]) => [n, r.length])) }));
+    // (C12, nach der Abnahme) … und was Teil A gerade an Bäumen und Hecken
+    // gefunden hat – noch ehe es geprüft ist.
+    const geh = await page.gehoelz();
+    const sollGeh = FV.gehoelzFuerAutos(g0.objekte, g0.vorschlaege.offen);
+    pruefe('AB3b … und die Bäume und Hecken aus Teil A, noch ungeprüft („gehoelz“ – sie gelten nicht als abgestelltes Auto): genau gehoelzFuerAutos von Plan und Funden', !!geh && gleichGehoelz(geh, sollGeh) && geh.kreise.length === g0.vorschlaege.offen.filter((v) => ['baum', 'nachbarbaum'].includes(v.objekt.typ)).length && geh.kreise.length >= 3 && geh.linien.length === 1, J({ geh, sollGeh }));
     await teilAAntworten(page);
     const k1 = await page.karte();
     const g1 = await page.garten();

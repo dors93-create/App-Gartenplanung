@@ -17,6 +17,8 @@
 //     Häppchen: Ein gezeichnetes Beet aus kahler Erde wird im Winterbild
 //     kein „Weg“, der Stellplatz daneben wächst nicht hinein, und der Rasen
 //     endet an ihm; ohne „bekannt“ geschieht genau das (Gegenprobe);
+//   - (C12, nach der Abnahme) bekanntes Gehölz („gehoelz“) kommt ebenso bis
+//     zu erkenneFlaechen: Eine kahle Hecke gilt nicht als abgestelltes Auto;
 //   - rechneImHintergrund ohne Worker (hier in Node gibt es keinen): in
 //     Häppchen – dazwischen kommt anderes an die Reihe (setTimeout), das
 //     Ergebnis ist dasselbe; ein Abbruch vorher und mittendrin endet mit
@@ -220,6 +222,26 @@ await teil("Teil 2b (was schon eingezeichnet ist)", async () => {
   pruefe("… falsch angegeben (eine Liste für alles statt je Familie): ein Fehler im Programm – sofort, statt still anders zu rechnen", wirft instanceof Error && /bekannt/.test(wirft.message), wirft && wirft.message);
 });
 
+// (C12, nach der Abnahme) Der Hof aus luftbild-kuenstlich.mjs im Winter, die
+// Beete aus heller Erde: das kahle Heckenstück an der Westgrenze sieht aus
+// wie ein abgestelltes Auto.
+let MIT_HECKE = null;
+await teil("Teil 2 (bekanntes Gehölz)", async () => {
+  const x = L.eingabe("hof", { flug: { datum: "2026-03-05" }, beetstoff: "beeterde", drehung: 17 });
+  const nr = (p) => proj4("EPSG:25832", "EPSG:4326", x.szene.zuUtm(p));
+  const plan = [{ id: "h", typ: "hecke", art: "linie", coords: [nr([0.8, 22.5]), nr([0.8, 27.5])], breite: 1.6 }];
+  const e = { bild: { ...x.bild, flug: { ...x.flug, ersatz: false } }, gitter: x.gitter, grundstueck: x.grundstueck, gebaeude: x.gebaeude, objekte: [], erledigt: [], gehoelz: FV.gehoelzFuerAutos(plan, []) };
+  const hecke = L.HOF.hecke.map((p) => x.szene.zuUtm(p));
+  const mit = RW.rechne(e), ohne = RW.rechne({ ...e, gehoelz: null });
+  const { gehoelz, ...fehlt } = e;
+  const m2 = (r) => m2In(befestigt(r.kandidaten), hecke);
+  pruefe("„gehoelz“ kommt bis zu erkenneFlaechen: Mit der gezeichneten Hecke bleibt das kahle Heckenstück (8 m²) wie ohne die Auto-Regel (weniger als die Hälfte unter Befestigtem), ohne sie wird es fast ganz Stellplatz (Gegenprobe); fehlt das Feld, ist es dasselbe wie null", m2(mit) < 4 && m2(ohne) > 7 && gleich(RW.rechne(fehlt).kandidaten, ohne.kandidaten), `mit ${zahl(m2(mit))} m², ohne ${zahl(m2(ohne))} m²`);
+  let f = null;
+  try { RW.rechne({ ...e, gehoelz: { linien: [{ punkte: plan[0].coords, breite: 1 }], kreise: [] } }); } catch (g) { f = g; }
+  pruefe("… falsch angegeben (Länge/Breite statt UTM): ein Fehler im Programm – sofort", f instanceof Error && /gehoelz/.test(f.message), f && f.message);
+  MIT_HECKE = { e, r: mit };
+});
+
 await teil("Teil 3 (im Hintergrund – ohne Worker: Häppchen)", async () => {
   const { e, r } = SOMMER;
   pruefe("In Node gibt es keinen Web Worker (globalThis.Worker) – rechneImHintergrund rechnet hier in Häppchen", typeof globalThis.Worker !== "function");
@@ -301,6 +323,12 @@ await teil("Teil 4 (mit einem nachgestellten Worker)", async () => {
     const da = wB.kopie.eingabe.bekannt;
     pruefe("Mit Worker (C12): „bekannt“ kommt unverändert an – alle vier Listen (Rasen: Haus, Beet, Terrasse · Befestigtes: Haus · Pool: Haus · Beete: das Beet)", gleich(da, eB.bekannt) && da !== eB.bekannt && gleich([da.rasen.length, da.befestigt.length, da.pool.length, da.beete.length], [3, 1, 1, 1]), JSON.stringify(Object.fromEntries(Object.entries(da || {}).map(([k, v]) => [k, v.length]))));
     pruefe("… Worker und Häppchen rechnen damit dasselbe wie rechne – nichts Befestigtes und kein Rasen im gezeichneten Beet", gleich(ohneId(beetWorker.offen), ohneId(rB.offen)) && gleich(ohneId(beetHaeppchen.offen), ohneId(rB.offen)) && gleich(beetWorker.kandidaten, beetHaeppchen.kandidaten) && m2In(beetWorker.offen, BEET) <= 0.5 && wB.beendet);
+    // (C12, nach der Abnahme) … und das bekannte Gehölz
+    const { e: eH, r: rH } = MIT_HECKE;
+    const heckeWorker = await HG.rechneImHintergrund(eH);
+    const wH = protokoll.pop();
+    const heckeHaeppchen = await HG.rechneImHintergrund(eH, { mitWorker: false });
+    pruefe("Mit Worker: „gehoelz“ kommt unverändert an; Worker und Häppchen rechnen damit dasselbe wie rechne", gleich(wH.kopie.eingabe.gehoelz, eH.gehoelz) && eH.gehoelz.linien.length === 1 && gleich(ohneId(heckeWorker.offen), ohneId(rH.offen)) && gleich(ohneId(heckeHaeppchen.offen), ohneId(rH.offen)));
     // Abbruch: terminate
     NachgestellterWorker.art = "haengt";
     const ab = new AbortController();

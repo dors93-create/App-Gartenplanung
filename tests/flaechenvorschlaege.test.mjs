@@ -135,10 +135,10 @@ await teil("Teil 1 (Angebot)", async () => {
   pruefe("Gleiche Schnittstelle wie vorschlaege.js (Festlegung D): dieselben Namen für Ordnen, Runden, Antworten und Texte", wieTeilA.every((n) => typeof FV[n] === "function" && typeof V[n] === "function") && werteWieTeilA.every((n) => FV[n] && V[n]), wieTeilA.filter((n) => typeof FV[n] !== "function").join(", "));
   // (Seit der Prüfung dazu: ortVon, LADUNG_MAX und OFFEN_MAX wie in Teil A –
   // die Prüfung aus Schritt 2 braucht sie –, gebaeudeAusPlan und
-  // zauberstabHinweis; seit C12 bekanntAusPlan.)
-  const funktionen = [...wieTeilA, "ausFlaechen", "neuerZustand", "vorpruefeTipp", "maskeDarueber", "zauberstabObjekte", "tippText", "hinweisNachSuche", "standKurz", "ortVon", "gebaeudeAusPlan", "zauberstabHinweis", "bekanntAusPlan"];
+  // zauberstabHinweis; seit C12 bekanntAusPlan und gehoelzFuerAutos.)
+  const funktionen = [...wieTeilA, "ausFlaechen", "neuerZustand", "vorpruefeTipp", "maskeDarueber", "zauberstabObjekte", "tippText", "hinweisNachSuche", "standKurz", "ortVon", "gebaeudeAusPlan", "zauberstabHinweis", "bekanntAusPlan", "gehoelzFuerAutos"];
   const werte = [...werteWieTeilA, "STANDARD", "TEIL_NAME", "TYPEN_B", "FAMILIE", "MERKMALE_B", "LADUNG_MAX", "OFFEN_MAX"];
-  pruefe("… und dazu genau diese (Bauplan 2.5): ausFlaechen, neuerZustand, vorpruefeTipp, maskeDarueber, zauberstabObjekte, tippText, hinweisNachSuche, standKurz, gebaeudeAusPlan, zauberstabHinweis, bekanntAusPlan (C12) – und wie in Teil A ortVon, LADUNG_MAX, OFFEN_MAX", funktionen.every((n) => typeof FV[n] === "function") && gleich(Object.keys(FV).sort(), [...funktionen, ...werte].sort()), Object.keys(FV).sort().join(", "));
+  pruefe("… und dazu genau diese (Bauplan 2.5): ausFlaechen, neuerZustand, vorpruefeTipp, maskeDarueber, zauberstabObjekte, tippText, hinweisNachSuche, standKurz, gebaeudeAusPlan, zauberstabHinweis, bekanntAusPlan (C12), gehoelzFuerAutos (nach der Abnahme) – und wie in Teil A ortVon, LADUNG_MAX, OFFEN_MAX", funktionen.every((n) => typeof FV[n] === "function") && gleich(Object.keys(FV).sort(), [...funktionen, ...werte].sort()), Object.keys(FV).sort().join(", "));
   const S = FV.STANDARD;
   pruefe("STANDARD – die Entscheidungen der Nutzerin: F1 alleUebernehmenRasen true, F2 befestigtVorschlagen true, F4 teilBSommerbild false", S.alleUebernehmenRasen === true && S.befestigtVorschlagen === true && S.teilBSommerbild === false);
   pruefe("… sicherAbRasen 0,6 (wie SICHER_AB in Teil A), höchstens 60 je Garten, Ladung 10 (wie Teil A), bedeckt ab 0,5, einzeln höchstens 0,55 (Festlegung F); eingefroren", S.sicherAbRasen === 0.6 && S.sicherAbRasen === V.SICHER_AB && S.offenMax === 60 && S.ladungMax === 10 && S.ladungMax === V.LADUNG_MAX && S.bedecktMax === 0.5 && S.einzelnHoechstens === 0.55 && Object.isFrozen(S));
@@ -962,6 +962,37 @@ await teil("Teil 11a (C12: bekanntAusPlan)", async () => {
   pruefe("… erkenneFlaechen nimmt das Ergebnis so, wie es ist (Option „bekannt“)", (() => { const { e, r } = kleinerGarten(); try { F.erkenneFlaechen(r, { jahreszeit: "sommer", grundstueck: e.grundstueck, gebaeude: e.gebaeude, bekannt: FV.bekanntAusPlan(plan) }); return true; } catch (fehler) { return String(fehler); } })() === true);
 });
 
+// (Noch Teil 11a, nach der Abnahme von C12) Was als Hecke, Zaun oder Baum
+// bekannt ist, ist kein abgestelltes Auto: die Option „gehoelz“.
+await teil("Teil 11a (C12, nach der Abnahme: gehoelzFuerAutos)", async () => {
+  const nah = (q, x, y) => Math.hypot(q[0] - utm(x, y)[0], q[1] - utm(x, y)[1]) < 0.01;
+  const hecke = (a, b, mehr = {}) => ({ ...planLinie("hecke", a, b), ...mehr });
+  const plan = [
+    hecke([0, 20], [10, 20], { breite: 1.6 }), hecke([0, 25], [3, 25]), planLinie("zaun", [0, 30], [10, 30]), planBaum(5, 10, 3),
+    { ...planBaum(20, 10, 4), typ: "nachbarbaum" }, planFlaeche("beet", 0, 0, 4, 4), planFlaeche("haus", 10, 0, 14, 4),
+    null, {}, { typ: "hecke", art: "linie", coords: [P(1, 1)] }, { typ: "hecke", art: "linie", coords: "x" }, { typ: "baum", art: "kreis", center: null, radius: 2 }, { typ: "baum", art: "kreis", center: P(1, 1), radius: 0 },
+  ];
+  const g = FV.gehoelzFuerAutos(plan, []);
+  pruefe("gehoelzFuerAutos: aus dem Plan jede Hecke, jeder Zaun und jeder Baum (auch der Nachbarbaum) in UTM – keine Flächen, nichts Unbrauchbares", gleich(Object.keys(g).sort(), ["kreise", "linien"]) && g.linien.length === 3 && g.kreise.length === 2 && nah(g.linien[0].punkte[0], 0, 20) && nah(g.linien[0].punkte[1], 10, 20) && nah(g.kreise[0].mitte, 5, 10) && g.kreise[0].radius === 3 && g.kreise[1].radius === 4, JSON.stringify(g));
+  pruefe("… eine Hecke mit ihrer Breite (1,6 m), ohne Angabe 0,8 m – auch eine kurze; ein Zaun 0,8 m", gleich(g.linien.map((l) => l.breite), [1.6, 0.8, 0.8]));
+  pruefe("… eine unbrauchbare Breite (0, negativ, keine Zahl) zählt wie keine", [0, -1, "2", NaN, null].every((breite) => FV.gehoelzFuerAutos([hecke([0, 0], [10, 0], { breite })]).linien[0].breite === 0.8));
+  // Die Funde der Höhen-Suche, so wie der Editor sie hat (ausErkennung)
+  const funde = V.ausErkennung({
+    hecken: [
+      { linie: [utm(0, 40), utm(8, 40)], laenge: 8, hoehe: 1.8, breite: 1.4, seite: "innen", sicherheit: 0.7, merkmale: [] },
+      { linie: [utm(0, 45), utm(3.2, 45)], laenge: 3.2, hoehe: 1.5, breite: 1.8, seite: "innen", sicherheit: 0.45, merkmale: [] },
+    ],
+    baeume: [{ mitte: utm(30, 30), radius: 2.5, hoehe: 7, sicherheit: 0.8, merkmale: [] }], gebaeude: [], nachbarbaeume: [],
+  }, { stand: "2024-06-01", genau: "fein" });
+  const f = FV.gehoelzFuerAutos([], funde);
+  pruefe("… aus der Suche im Höhenmodell (Kandidaten von ausErkennung, noch ungeprüft): der Baum und die lange Hecke mit ihrer Breite", funde.length === 3 && f.kreise.length === 1 && nah(f.kreise[0].mitte, 30, 30) && f.linien.length === 1 && nah(f.linien[0].punkte[1], 8, 40) && f.linien[0].breite === 1.4, JSON.stringify(f));
+  const kurz = funde.find((k) => k.objekt.art === "linie" && nah(FV.gehoelzFuerAutos([k.objekt]).linien[0].punkte[0], 0, 45));
+  pruefe("… eine kurze „Hecke“ der Suche (3,2 m) zählt nicht – an der Grenze kann das selbst ein Auto sein; steht sie im Plan (bestätigt), zählt sie", f.linien.every((l) => !nah(l.punkte[0], 0, 45)) && !!kurz && FV.gehoelzFuerAutos([kurz.objekt], [kurz]).linien.length === 1);
+  const leer = { linien: [], kreise: [] };
+  pruefe("… ohne Plan und ohne Funde: leere Listen", [FV.gehoelzFuerAutos(null, null), FV.gehoelzFuerAutos(undefined), FV.gehoelzFuerAutos([], [null, {}])].every((x) => gleich(x, leer)));
+  const { e, r } = kleinerGarten();
+  pruefe("… erkenneFlaechen nimmt das Ergebnis so, wie es ist (Option „gehoelz“)", (() => { try { F.erkenneFlaechen(r, { jahreszeit: "sommer", grundstueck: e.grundstueck, gebaeude: e.gebaeude, gehoelz: FV.gehoelzFuerAutos(plan, funde) }); return true; } catch { return false; } })());
+});
 await teil("Teil 11b (C12: die Kette mit dem gezeichneten Beet)", async () => {
   // Der Fall „gezeichnetesBeet“ (luftbild-kuenstlich.mjs): Rasen im März, ein
   // Pflanzstreifen aus kahler Erde entlang zweier Grenzen (sieht aus wie

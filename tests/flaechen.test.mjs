@@ -1319,6 +1319,11 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
     kerne(ohneErde, "strauch").some((a) => a.auto) && auf(ohneErde, "strauch") >= auf(winter0.mit, "strauch") + 0.2,
     `${p(auf(winter0.mit, "strauch"))} → ${p(auf(ohneErde, "strauch"))}`);
 
+  // (Diese Prüfungen gelten für dunkle Erde. Auf heller Erde und auf grauem
+  // Mulch, die von oben fast wie Pflaster aussehen, greift erdeMax nicht –
+  // siehe Abschnitt 12d: Dort hilft nur, was über das Gehölz schon bekannt
+  // ist.)
+
   // Fund 2 – nur im Höhenmodell (Sommerflug), im Luftbild Pflaster
   pruefe("C12 nach der Prüfung (Fund 2): ein aufgespannter Sonnenschirm (Terrasse) und ein Transporter (Hof), nur im Höhenmodell, im Luftbild Pflaster – die Loch-Füllung füllt sie ganz (die Höhe sperrt nie): mindestens 95 % unter dem Befestigten (mit der Höhengrenze von C12 waren es 1 bis 19 %; 8 Läufe)",
     laeufe.every((l) => auf(l.mit, "schirm") >= 0.95 && auf(l.mit, "transporter") >= 0.95),
@@ -1447,6 +1452,112 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
 }
 
 // -------------------------------------------------------------------------
+// 12d. C12 nach der Abnahme – ringsum Pflaster (A0) und Gehölz (A1)
+// -------------------------------------------------------------------------
+//   A0  Ein Gegenstand mitten auf dem Rasen (Auto, Anhänger, Spielhaus,
+//       kleines Gartenhaus) galt als Auto auf Pflaster und wurde
+//       „Terrasse“: Der schmale Saum um ihn herum zeigt Mischfarben aus ihm
+//       selbst, die wie Pflaster aussehen. Jetzt muss auch weiter draußen
+//       (umfeldVonM bis umfeldBisM) Befestigtes liegen.
+//   A1  Auf heller Beet-Erde und auf grauem Mulch schützt erdeMax eine kahle
+//       Hecke oder einen kahlen Strauch nicht. Was über Hecken und Bäume
+//       schon bekannt ist (Option „gehoelz“), gilt nie als Auto.
+{
+  const WINTER = { flug: { datum: "2026-03-05" } };
+  const OHNE = { einstellungen: { auto: null } };
+  const p = (z) => `${Math.round(100 * z)} %`;
+  const auf = (x, ring) => L.anteilMaske(L.maskeAusRingen(x.erg.masken.raster, [ring.map((q) => x.e.szene.zuUtm(q))]), x.erg.masken.befestigt);
+  const kerneIn = (x, ring) => { const u = ring.map((q) => x.e.szene.zuUtm(q)); return x.erg.autos.filter((a) => imRing(a.mitte, u)); };
+  // Alle Abwandlungen, Sommer und Winter; dazu zwei Drehungen mehr
+  const DREHUNGEN = [...KOMBI, { saat: 5, drehung: 30 }, { saat: 6, drehung: -23, hell: 0.1 }];
+  const laeufe = [false, true].flatMap((winter) => DREHUNGEN.map((ab) => (winter ? { ...ab, ...WINTER } : ab)));
+  const text = (erg) => JSON.stringify([erg.rasen, erg.befestigt, erg.pools, erg.schwelle, erg.hinweise]);
+  const kurz = (ab) => `${ab.flug ? "Winter" : "Sommer"} ${ab.drehung || 0}°`;
+
+  // A0 – frei auf dem Rasen
+  const dinge = L.AUF_RASEN.map(([name, , cx, cy, l, b]) => [name, [[cx - l / 2, cy - b / 2], [cx + l / 2, cy - b / 2], [cx + l / 2, cy + b / 2], [cx - l / 2, cy + b / 2], [cx - l / 2, cy - b / 2]]]);
+  const mehr = [], gefunden = [], alsAuto = [], schonVorher = new Set(), ohneUmfeld = new Set();
+  let umfeldGruende = 0, groessterRing = 0;
+  for (const ab of laeufe) {
+    const mit = rechne("aufRasen", ab), vorher = rechne("aufRasen", ab, OHNE);
+    const gegen = rechne("aufRasen", ab, { einstellungen: { auto: { umfeldBefestigtMin: 0, umfeldWissenMin: 0 } } });
+    if (mit.erg.befestigt.length > vorher.erg.befestigt.length) gefunden.push(kurz(ab));
+    if (mit.erg.befestigt.length) schonVorher.add(kurz(ab));
+    for (const a of mit.erg.autos) {
+      if (a.auto) alsAuto.push(kurz(ab));
+      if (a.grund === "umfeld") { umfeldGruende++; groessterRing = Math.max(groessterRing, a.umfeldBefestigt); }
+    }
+    for (const [name, ring] of dinge) {
+      if (auf(mit, ring) > auf(vorher, ring) + 0.02) mehr.push(`${name} ${kurz(ab)}: ${p(auf(vorher, ring))} → ${p(auf(mit, ring))}`);
+      if (auf(gegen, ring) >= 0.9 && auf(vorher, ring) <= 0.5) ohneUmfeld.add(name);
+    }
+  }
+  pruefe(`C12 nach der Abnahme (A0): rotes, weißes und graues Auto, Anhänger, Spielhaus (1,8 m) und Gartenhaus (2,2 m) frei auf dem Rasen – keines gilt als Auto auf Pflaster, keines kommt durch die Regel unter das Befestigte, und sie bringt keinen befestigten Fund dazu (${laeufe.length} Läufe: Sommer und Winter, je 6 Lagen)`,
+    alsAuto.length === 0 && mehr.length === 0 && gefunden.length === 0, [...alsAuto, ...mehr, ...gefunden].join("; "));
+  const schraeg = [false, true].flatMap((winter) => [17, 30, -23, 72].map((drehung) => ({ drehung, ...(winter ? WINTER : {}) })));
+  pruefe("C12 … schräg zum Raster (17°, 30°, −23°, 72°; Sommer und Winter) gibt es dort gar keinen befestigten Fund", schraeg.every((ab) => rechne("aufRasen", ab).erg.befestigt.length === 0), schraeg.map((ab) => `${kurz(ab)}: ${rechne("aufRasen", ab).erg.befestigt.length}`).join(", "));
+  pruefe("C12 … es liegt am Umfeld (Grund „umfeld“: im Ring 0,6 bis 1,2 m um sie höchstens ein Zehntel befestigt, verlangt ist ein Fünftel); Gegenprobe ohne diesen Test: Jeder der sechs Gegenstände wird in mindestens einer Lage Pflaster (mindestens 90 %, vorher höchstens 50 %)",
+    umfeldGruende >= 40 && groessterRing <= 0.1 && F.STANDARD.auto.umfeldBefestigtMin === 0.2 && ohneUmfeld.size === dinge.length, `${umfeldGruende} Erhebungen, größter Ringwert ${rund(groessterRing)}; Gegenprobe: ${[...ohneUmfeld].join(", ")}`);
+  if (schonVorher.size) hinweisOffen(`Steht ein Auto oder Anhänger im Luftbild frei auf dem Rasen und genau in einer Richtung des Rasters (0° oder 45°), kommt es oft als kleine „Terrasse“ – auch ganz ohne die Auto-Regel (seine Farbe ist die von Befestigtem): ${[...schonVorher].join(", ")}`);
+
+  // … und die Autos auf engen Einfahrten bleiben Autos
+  const eng = laeufe.filter((ab) => ab.drehung).map((ab) => ({ ab, mit: rechne("einfahrtEng", ab), vorher: rechne("einfahrtEng", ab, OHNE) }));
+  const ohneTest = eng.map((l) => rechne("einfahrtEng", l.ab, { einstellungen: { auto: { umfeldBefestigtMin: 0, umfeldWissenMin: 0 } } }));
+  const jeLauf = (n) => eng.map((l) => auf(l.mit, L.AUTOS_ENG[n]));
+  const ringe = eng.flatMap((l) => l.mit.erg.autos.filter((a) => a.auto).map((a) => a.umfeldBefestigt));
+  pruefe("C12 … Autos auf engen Einfahrten bleiben Autos: Auf 2,5 m Breite neben einer Garage, zu zweit nebeneinander auf 4,6 m und im Schatten eines 6 m hohen Hauses nimmt der neue Test keines heraus (dasselbe wie ohne ihn); ihr Umfeld ist mindestens zu einem Drittel befestigt, verlangt ist ein Fünftel (8 Läufe, schräg zum Raster)",
+    eng.every((l, i) => text(l.mit.erg) === text(ohneTest[i].erg) && l.mit.erg.autos.every((a) => a.grund !== "umfeld")) && Math.min(...ringe) >= 0.33 && ringe.length >= 2 * eng.length, `kleinster Ringwert ${rund(Math.min(...ringe))}, ${ringe.length} Autos`);
+  // (Das Auto auf der schmalsten Einfahrt hängt bei 17° mit dem Rand des
+  // Garagendachs zusammen und bleibt dort ein Loch – Grund „form“, schon
+  // vor der Abnahme so.)
+  pruefe("C12 … und sie werden Pflaster (mindestens 90 %): die zwei nebeneinander und das im Schatten in allen 8 Läufen, das auf der schmalsten Einfahrt in mindestens 6 (vorher keines der drei freien über 60 %)",
+    ["zweiWest", "zweiOst", "schatten"].every((n) => jeLauf(n).every((z) => z >= 0.9)) && jeLauf("schmal").filter((z) => z >= 0.9).length >= 6 && eng.every((l) => ["schmal", "zweiWest", "zweiOst"].every((n) => auf(l.vorher, L.AUTOS_ENG[n]) <= 0.6)),
+    Object.keys(L.AUTOS_ENG).map((n) => `${n} ${jeLauf(n).map(p).join(", ")}`).join("; "));
+  // Weiß man vom Ring fast nichts (umfeldWissenMin), ist es kein Auto
+  const blind = rechne("einfahrtEng", eng[0].ab, { einstellungen: { auto: { umfeldWissenMin: 1.01 } } });
+  pruefe("C12 … hat vom Umfeld zu wenig eine Klasse (umfeldWissenMin – hier zur Probe über alles gesetzt), gilt nichts als Auto: im Zweifel bleibt es wie ohne die Regel", blind.erg.autos.every((a) => !a.auto) && blind.erg.autos.some((a) => a.grund === "umfeld"), blind.erg.autos.map((a) => a.grund).join(", "));
+
+  // A1 – Strauch und Heckenstück im Winter auf Boden, der von oben fast wie
+  // Pflaster aussieht: helle Beet-Erde und grauer Mulch
+  const gehoelzVon = (e) => ({
+    linien: [{ punkte: [[0.8, 22.5], [0.8, 27.5]].map((q) => e.szene.zuUtm(q)), breite: 1.6 }],
+    kreise: [{ mitte: e.szene.zuUtm([7, 35.5]), radius: 1.5 }],
+  });
+  const H = [];
+  for (const beetstoff of ["beeterde", "mulchGrau"]) for (const ab0 of KOMBI) {
+    const ab = { ...ab0, ...WINTER, beetstoff };
+    const { e } = bild("hof", ab);
+    H.push({ name: `${beetstoff} ${ab.drehung || 0}°`, ohneRegel: rechne("hof", ab, OHNE), ohne: rechne("hof", ab), mit: rechne("hof", ab, { gehoelz: gehoelzVon(e) }) });
+  }
+  const zeile = (name) => H.map((l) => `${l.name}: ${p(auf(l.ohneRegel, L.HOF[name]))} → ohne ${p(auf(l.ohne, L.HOF[name]))}, mit ${p(auf(l.mit, L.HOF[name]))}`).join("; ");
+  pruefe("C12 nach der Abnahme (A1): kahler Strauch und kahles Heckenstück auf heller Beet-Erde und grauem Mulch (Winter, 4 Abwandlungen, auch gedreht) – mit der Option „gehoelz“ (Hecke als Band, Strauch als Kreis) gelten sie nie als Auto, Strauch, sein Beet und Hecke kommen heraus wie ohne die Auto-Regel; das Heckenstück mit Grund „gehoelz“",
+    H.every((l) => ["strauch", "strauchbeet", "hecke"].every((n) => Math.abs(auf(l.mit, L.HOF[n]) - auf(l.ohneRegel, L.HOF[n])) <= 0.02) && kerneIn(l.mit, L.HOF.hecke).some((a) => a.grund === "gehoelz") && [...kerneIn(l.mit, L.HOF.hecke), ...kerneIn(l.mit, L.HOF.strauch)].every((a) => !a.auto)),
+    `Hecke ${zeile("hecke")}`);
+  pruefe("C12 … Gegenprobe ohne die Option: Dort gilt das Heckenstück als Auto und wird Pflaster (mindestens 90 %, vorher höchstens 50 %)",
+    H.every((l) => kerneIn(l.ohne, L.HOF.hecke).some((a) => a.auto) && auf(l.ohne, L.HOF.hecke) >= 0.9 && auf(l.ohneRegel, L.HOF.hecke) <= 0.5), "");
+  hinweisOffen("Kennt weder der Plan noch die Suche im Höhenmodell das Gehölz (Option „gehoelz“ leer), wird ein kahler Strauch oder ein kurzes Heckenstück neben Pflaster im Winterbild auf heller Beet-Erde oder grauem Mulch zu Pflaster – kein geprüftes Merkmal (Unruhe, Kuppelform, Infrarot, Farbe gegen das Pflaster ringsum) trennt sie sauber von echten Autos");
+
+  // Die Autos im Hof bleiben Autos – auch dicht neben bekanntem Gehölz, und
+  // eine Hecke, die nur neben ihnen läuft, nimmt ihnen nichts
+  const neben = [{}, WINTER, { ...KOMBI[2] }].map((ab) => {
+    const { e } = bild("hof", ab);
+    // Hecke 0,8 m breit, Kante 0,1 m neben dem Auto am Beet (x 30,1 bis 31,9)
+    const gehoelz = { linien: [{ punkte: [[32.4, 29], [32.4, 37]].map((q) => e.szene.zuUtm(q)), breite: 0.8 }], kreise: [{ mitte: e.szene.zuUtm([27.1, 9]), radius: 2.2 }] };
+    return rechne("hof", ab, { gehoelz });
+  });
+  pruefe("C12 … ein Auto dicht neben einer bekannten Hecke (0,1 m Luft) und eines am Rand einer bekannten Krone bleiben Autos und werden Pflaster (mindestens 95 %)", neben.every((x) => auf(x, L.HOF.autoAmBeet) >= 0.95 && auf(x, L.HOF.autoAmPool) >= 0.95), neben.map((x) => `${p(auf(x, L.HOF.autoAmBeet))} / ${p(auf(x, L.HOF.autoAmPool))}`).join(", "));
+
+  // Fehlt die Option oder ist sie leer: genau wie ohne; Unbrauchbares fällt auf
+  const { e: eH, r: rH } = bild("hof", WINTER);
+  const grund = { jahreszeit: F.jahreszeitVon(eH.flug.datum), flug: eH.flug, grundstueck: eH.grundstueck, gebaeude: eH.gebaeude };
+  const nackt = text(rechne("hof", WINTER).erg);
+  pruefe("C12 … fehlt „gehoelz“ oder ist es leer, kommt genau dasselbe heraus", [null, {}, { linien: [], kreise: [] }].every((gehoelz) => text(F.erkenneFlaechen(rH, { ...grund, gehoelz })) === nackt));
+  const falsch = [{ linien: [{ punkte: [[7.1, 51.9], [7.2, 51.9]], breite: 1 }] }, { kreise: [{ mitte: [7.1, 51.9], radius: 2 }] }, { linien: [{ punkte: gehoelzVon(eH).linien[0].punkte }] }, { kreise: [{ mitte: gehoelzVon(eH).kreise[0].mitte, radius: 0 }] }, { linien: "x" }];
+  const meldungen = falsch.map((gehoelz) => { try { F.erkenneFlaechen(rH, { ...grund, gehoelz }); return null; } catch (f) { return f.message; } });
+  pruefe("C12 … Länge/Breite statt UTM, eine Linie ohne Breite, ein Kreis ohne Radius oder etwas ganz anderes: ein Fehler mit klarer Meldung, kein stilles Rechnen", meldungen.every((m) => m && /gehoelz/.test(m)), meldungen.join(" | "));
+}
+
+// -------------------------------------------------------------------------
 // 13. Autos im Höhenmodell und gezeichnete Beete zusammen (Einbau)
 // -------------------------------------------------------------------------
 // Zwei Regeln treffen sich: Die Auto-Regel macht aus einer Erhebung Pflaster,
@@ -1505,8 +1616,10 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
     for (const ab of [{}, WINTER, { ...KOMBI[2] }]) {
       const { e, r } = bild(fall, ab);
       const beet = fall === "hof" ? [L.HOF.beet.map((q) => e.szene.zuUtm(q))] : [rechteckUtm(e, 9, 18, 11, 22)];
-      for (const bekannt of [null, { rasen: beet, beete: beet }]) {
-        const opt = { jahreszeit: F.jahreszeitVon(e.flug.datum), flug: e.flug, grundstueck: e.grundstueck, gebaeude: e.gebaeude, mitMasken: true, bekannt };
+      // (A1) dazu bekanntes Gehölz: eine Hecke über dem Heckenstück des Hofs
+      const gehoelz = { linien: [{ punkte: [[0.8, 22.5], [0.8, 27.5]].map((q) => e.szene.zuUtm(q)), breite: 1.6 }], kreise: [{ mitte: e.szene.zuUtm([7, 35.5]), radius: 1.5 }] };
+      for (const [bekannt, geh] of [[null, null], [{ rasen: beet, beete: beet }, null], [null, gehoelz]]) {
+        const opt = { jahreszeit: F.jahreszeitVon(e.flug.datum), flug: e.flug, grundstueck: e.grundstueck, gebaeude: e.gebaeude, mitMasken: true, bekannt, gehoelz: geh };
         const g = F.erkenneFlaechenSchritte(r, opt);
         let s = g.next(), halte = 0;
         while (!s.done) { halte++; s = g.next(); }
@@ -1514,11 +1627,11 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
         const ganz = F.erkenneFlaechen(r, opt);
         zahl++;
         if (ganz.autos.some((a) => a.auto)) mitAuto++;
-        if (halte < 4 || text(s.value) !== text(ganz)) schrittAnders.push(`${fall} ${JSON.stringify(ab)} ${bekannt ? "mit Beet" : "ohne"}`);
+        if (halte < 4 || text(s.value) !== text(ganz)) schrittAnders.push(`${fall} ${JSON.stringify(ab)} ${bekannt ? "mit Beet" : geh ? "mit Gehölz" : "ohne"}`);
       }
     }
   }
-  pruefe(`Einbau: erkenneFlaechenSchritte rechnet mit Autos im Höhenmodell genau dasselbe wie erkenneFlaechen – ohne und mit gezeichnetem Beet, samt Masken und Auto-Liste (${zahl} Läufe, in ${mitAuto} gilt etwas als Auto)`, schrittAnders.length === 0 && mitAuto === zahl, schrittAnders.join("; "));
+  pruefe(`Einbau: erkenneFlaechenSchritte rechnet mit Autos im Höhenmodell genau dasselbe wie erkenneFlaechen – ohne und mit gezeichnetem Beet, mit bekanntem Gehölz, samt Masken und Auto-Liste (${zahl} Läufe, in ${mitAuto} gilt etwas als Auto)`, schrittAnders.length === 0 && mitAuto === zahl, schrittAnders.join("; "));
 
   // Ohne passende Erhebung ändert die Auto-Regel auch mit gezeichnetem Plan
   // nichts (ohne Plan: Abschnitt 12) – die Fälle mit Beeten, und die
