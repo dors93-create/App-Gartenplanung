@@ -1,30 +1,37 @@
 # Schritt 5 – Proben am iPhone (Hol-Seite)
 
-Stand 25.12.2026 · Die Kartendienste des Landes (`www.wms.nrw.de`,
-`www.wfs.nrw.de`) sperren Claudes Arbeitsumgebung; an deinem iPhone gehen
-sie. Was sich nur am echten Dienst klären lässt – ob der Browser
-die Antwort lesen darf (CORS), wie die Antwort aussieht, was an einem Ort
-herauskommt, wie lange es dauert –, prüft darum wie bei Schritt 4 eine
-kleine **Hol-Seite** (Bauplan S6).
+Stand 25.12.2026, nach der Prüfung überarbeitet · Die Kartendienste des
+Landes (`www.wms.nrw.de`, `www.wfs.nrw.de`) sperren Claudes
+Arbeitsumgebung; an deinem iPhone gehen sie. Was sich nur am echten
+Dienst klären lässt – ob der Browser die Antwort lesen darf (CORS), wie
+die Antwort aussieht, was an einem Ort herauskommt, wie lange es dauert –,
+prüft darum wie bei Schritt 4 eine kleine **Hol-Seite** (Bauplan S6).
 
 ---
 
 ## So läuft es
 
-- Die Hol-Seite (`public/standort-holen.html`, vorübergehend) liegt erst
-  nach deiner Zustimmung auf der Live-Adresse und kommt nach der
-  Auswertung wieder weg. Am Gartenplaner selbst ändert sie nichts.
+- Die Hol-Seite (`public/standort-holen.html`, vorübergehend) kommt erst
+  nach deinem Okay auf die Live-Adresse (Frage F6) und nach der Auswertung
+  wieder weg. Am Gartenplaner selbst ändert sie nichts.
 - Du öffnest sie in Safari, tippst **„Proben starten“** und danach
-  **„Datei sichern“** und hängst die Datei im Chat an. Für einige Proben
-  steht dort ein zweiter Knopf **„Mit Mobilfunk wiederholen“** (WLAN aus).
+  **„Datei sichern“** und hängst die Datei im Chat an. Ein Durchgang
+  dauert etwa **2 bis 4 Minuten** im WLAN, rund **70 Anfragen** mit
+  zusammen etwa **3 MB** (geschätzt; das meiste ist das größte Höhenbild
+  in P2 und die Gebäude der Innenstadt in P4). Bitte währenddessen auf der
+  Seite bleiben; sie hält den Bildschirm wach (wie bei Schritt 4). Die
+  Seite zeigt den Fortschritt und hält jedes Ergebnis sofort fest: Bricht
+  der Durchgang ab, sichert „Datei sichern“ alles bis dahin.
+- Ein zweiter Knopf **„Mit Mobilfunk wiederholen“** (WLAN aus) wiederholt
+  nur P1, P4 und P7 (1) – etwa 0,5 MB (P17).
 - Sie stellt **genau die Anfragen der App** (gebaut aus denselben
   Bausteinen, Bauplan S1–S5), speichert nichts, lädt nichts hoch und
   fragt nur bei `www.wms.nrw.de` und `www.wfs.nrw.de` an (bei der
   freiwilligen Probe P12 auch `www.wcs.nrw.de`).
 - **Nur öffentliche Orte:** der Coesfelder Prüf-Wohnblock (aus den Tests
   von Schritt 2 und 4), der Ortskern von Münster-Roxel (aus Schritt 4)
-  und einige öffentliche Stellen (Platz, Park, Feldweg, Parkplatz) –
-  ihre Punkte legt der Bau der Hol-Seite fest, nie ein Wohnhaus.
+  und einige öffentliche Stellen (Platz, Park, Feldweg, Parkplatz, eine
+  Mauer) – ihre Punkte legt der Bau der Hol-Seite fest, nie ein Wohnhaus.
 - **Dein eigener Garten** ist freiwillig (P15) und kommt wie bei Schritt 4
   in eine getrennte Datei – nur Koordinaten, ohne Name, Adresse und
   Kennzeichen. Seine Daten bleiben in der Sitzung und kommen nie ins
@@ -32,6 +39,9 @@ kleine **Hol-Seite** (Bauplan S6).
 - Je Anfrage hält die Seite fest: Status, Art der Antwort
   (Content-Type), ob der Browser lesen durfte (CORS), Größe, Dauer und –
   bei Text – den vollständigen Text.
+- **Ein Durchgang reicht:** Alles, was die Hol-Seite braucht, steht vorher
+  fest (auch die Nachbarpunkte von P9). Nur die Testseite P19 kommt
+  später, wenn der Sonnenplan gebaut ist.
 
 **Reihenfolge:** zuerst P6 (darf der Browser die Bodenkarte überhaupt
 lesen?), dann die Muss-Proben, dann der Rest.
@@ -40,13 +50,13 @@ lesen?), dann die Muss-Proben, dann der Rest.
 |---|---|---|
 | P1 | Höhen mit 60 m Rand | Muss |
 | P2 | größter Rahmen (500 m) | Soll |
-| P3 | Stand der Höhen an den Ecken eines großen Rahmens | Soll |
-| P4 | Gebäude mit 60 m Rand | Muss |
+| P3 | Flugdatum der Höhen: großer Rahmen und andere Landesteile | Muss |
+| P4 | Gebäude mit 60 m Rand, Obergrenze 500 | Muss |
 | P5 | Rechenzeit der Sonne am iPhone | Muss |
 | P6 | Bodenkarte: Selbstauskunft und CORS | Muss (zuerst) |
 | P7 | Bodenkarte: Auskunft an sechs öffentlichen Punkten | Muss |
 | P8 | Bodenkarte in dicht bebauter Innenstadt | Soll |
-| P9 | Bodenkarte an einer Grenze zweier Einheiten | Soll |
+| P9 | Bodenkarte: Nachbarpunkte in 75 m | Soll |
 | P10 | Bodenkarte als Bild und Legende | Soll |
 | P11 | Bodenkarte: Fehlerbild | Soll |
 | P12 | Geländemodell für Hanglagen | Kann |
@@ -55,6 +65,8 @@ lesen?), dann die Muss-Proben, dann der Rest.
 | P15 | Boden im eigenen Garten und eigene Proben | Kann (freiwillig) |
 | P16 | Kronenansatz eigener Bäume | Kann (freiwillig) |
 | P17 | Dauer im Mobilfunk | Soll |
+| P18 | Mauer und Zaun im Höhenmodell | Soll |
+| P19 | Testseite: Sonnenplan flüssig am iPhone (nach S7) | Soll |
 
 ---
 
@@ -85,38 +97,62 @@ lesen?), dann die Muss-Proben, dann der Rest.
   wie lange sie dauert (Grenze 20 s) und wie groß sie ist (geschätzt
   0,6 MB).
 
-### P3 Stand der Höhen in einem großen Rahmen (Soll)
+### P3 Flugdatum der Höhen (Muss)
 
-- **Anfrage:** GetFeatureInfo auf `nw_ndom_info` an den vier Ecken und
-  der Mitte des 500-m-Rahmens aus P2.
+- **Anfrage:** GetFeatureInfo auf `nw_ndom_info` (wie `standAdresse`) an
+  den vier Ecken und der Mitte des 500-m-Rahmens aus P2 – und an je einem
+  öffentlichen Ort in vier anderen Landesteilen außerhalb des
+  Münsterlands (Rheinland, Bergisches Land, Sauerland, Ostwestfalen; die
+  Punkte legt der Bau der Hol-Seite fest).
+- **Festhalten:** je Ort Kachelname, „Aufnahmedatum bDOM“ und
+  „Aufnahmedatum DGM“.
 - **Wir lernen:** ob in einem Rahmen verschiedene Flugdaten
-  zusammenkommen – dann nennt die Legende mehrere Stände oder den
-  ältesten.
+  zusammenkommen (dann nennt die Legende den ältesten Stand) – und vor
+  allem, ob es Höhen aus einem **Frühjahrsflug** gibt (Monat des bDOM
+  außerhalb von Mai bis September). Bisher ist nur Juni 2024 gesehen, alles
+  im Münsterland. Das Land fliegt im 2-Jahres-Takt abwechselnd im Frühjahr
+  und im Sommer; ob das Höhenmodell auch aus Frühjahrsflügen fortgeführt
+  wird, ist nirgends beschrieben (Bauplan, Risiko „Höhen ohne Laub“).
 
-### P4 Gebäude mit 60 m Rand (Muss)
+### P4 Gebäude mit 60 m Rand, Obergrenze 500 (Muss)
 
 - **Anfrage:** WFS GetFeature `ave:GebaeudeBauwerk`, `COUNT=500`, genau
   wie `holeGebaeude` in `src/bestand.js` – Dienst
-  `https://www.wfs.nrw.de/geobasis/wfs_nw_alkis_vereinfacht`.
+  `https://www.wfs.nrw.de/geobasis/wfs_nw_alkis_vereinfacht`. Kommen 500
+  Einträge oder mehr, dazu dieselbe Anfrage mit 15 m Rand (so macht es die
+  App, Bauplan G). Einmal die Selbstauskunft des WFS (GetCapabilities).
 - **Orte:** der Coesfelder Block mit 60 m Rand; ein öffentlicher Platz in
   einer dicht bebauten Großstadt-Innenstadt mit 60 m Rand.
-- **Festhalten:** Zahl der gelesenen Gebäude-Teile, ob genau 500 kamen,
-  Größe, Dauer.
+- **Festhalten:** Zahl der `wfs:member`, `numberReturned`,
+  `numberMatched`, Zahl der gelesenen Teilflächen, Größe, Dauer; aus der
+  Selbstauskunft, ob der Dienst Blättern kann (`ImplementsResultPaging`,
+  `STARTINDEX`) und nach Abstand sortieren kann (`SORTBY`).
 - **Wir lernen:** ob die Obergrenze von 500 in der Innenstadt erreicht
-  wird (Bauplan, Festlegung G) und wie groß die Antwort ist (geschätzt
-  50–300 KB).
+  wird, ob die Anfrage mit 15 m Rand dann reicht und wie groß die Antwort
+  ist (gemessen in Schritt 4: etwa 1 KB je Gebäude).
 
 ### P5 Rechenzeit der Sonne am iPhone (Muss)
 
 - **Ohne neue Anfrage:** Die Seite rechnet mit den Höhen aus P1 und den
   Gebäuden aus P4 die Sonne für Flurstück 13 des Coesfelder Blocks – 16
-  Stichtage, 15-min-Takt – einmal im Web Worker und einmal ohne; dazu ohne
-  Netz den künstlichen Fall „riesig“ (Rahmen 500 m, 8 Stichtage).
+  Stichtage, 15-min-Takt, Verfahren wie in der App (Bauplan F) – einmal im
+  Web Worker und einmal ohne; dazu ohne Netz die künstlichen Fälle „groß“
+  (100.000 Ziele, 8 Stichtage) und „riesig“ (Rahmen 500 m, 8 Stichtage).
 - **Festhalten:** Millisekunden je Stichtag und gesamt, ob der Worker
   startete, Safari-Fassung (aus der Kennung des Browsers), ob die Seite
   dabei hing.
 - **Wir lernen:** den echten Faktor iPhone zu Node (geschätzt 1,3) und ob
   die Sollwerte im Bauplan (Abschnitt 4.4) halten.
+
+### P18 Mauer und Zaun im Höhenmodell (Soll)
+
+- **Anfrage:** wie P1, kleiner Rahmen (40 × 40 m) an zwei öffentlichen
+  Orten mit bekannter Höhe: eine Mauer (etwa eine Friedhofs- oder
+  Parkmauer) und eine Lärmschutzwand oder ein hoher Zaun.
+- **Wir lernen:** wie hoch schmale Mauern und Wände im Höhenmodell
+  erscheinen – ob sie fehlen, zu niedrig oder richtig sind. Davon hängt
+  ab, ob Grünriss Zäune später mit einer angenommenen Höhe einrechnen
+  muss (Bauplan G, Risiko „Zäune und Mauern fehlen“).
 
 ---
 
@@ -134,18 +170,21 @@ den Pfad `/gd/` nirgends dokumentiert.
   Ebenen (Name, Titel, abfragbar ja/nein), die Koordinatensysteme
   (EPSG:25832?), die Formate von GetFeatureInfo, Angaben zu Gebühren,
   Zugriff und Namensnennung, ein Datenstand.
-- **Wir lernen:** ob der Boden im Browser überhaupt geht (sonst Frage F5
+- **Wir lernen:** ob der Boden im Browser überhaupt geht (sonst Frage F4
   → nur die Anleitung), die Ebenennamen und Formate für `boden.js`, den
   gewünschten Wortlaut des Quellenvermerks.
 
 ### P7 Auskunft an sechs öffentlichen Punkten (Muss)
 
 - **Anfrage:** GetFeatureInfo in EPSG:25832 (BBOX ± 50 m, 101 × 101
-  Bildpunkte, I = J = 50, wie `infoAdresse` in `src/luftbild.js`), je
-  Punkt mit `INFO_FORMAT` `text/xml`, `application/vnd.ogc.gml`,
-  `text/html`, `text/plain` (und `application/json`, falls P6 es nennt);
-  einmal mit allen abfragbaren Ebenen in einer Anfrage, einmal je
-  Auswertung einzeln.
+  Bildpunkte, I = J = 50, wie `infoAdresse` in `src/luftbild.js`).
+  - **Punkt 1** ausführlich: je `INFO_FORMAT` `text/xml`,
+    `application/vnd.ogc.gml`, `text/html`, `text/plain` (und
+    `application/json`, falls P6 es nennt) einmal mit allen abfragbaren
+    Ebenen; dazu je Auswertung (Bodenart, Wasser, Grundwasser, Staunässe,
+    Versickerung, Feuchte, Grabbarkeit, Verdichtung, schutzwürdig) einmal
+    einzeln im besten Format – zusammen etwa 15 Anfragen.
+  - **Punkte 2–6:** je eine Anfrage, alle Ebenen, bestes Format.
 - **Orte:** (1) Coesfelder Block, (2) Ortskern Münster-Roxel, (3) ein
   öffentlicher Platz in einer dicht bebauten Großstadt-Innenstadt, (4) ein
   öffentlicher Feldweg am Ortsrand (Acker), (5) ein öffentlicher Park in
@@ -164,20 +203,20 @@ den Pfad `/gd/` nirgends dokumentiert.
 - **Wir lernen:** wann der Satz „Für diese Stelle hat die Bodenkarte keine
   Angaben“ erscheinen muss.
 
-### P9 Grenze zweier Einheiten (Soll)
+### P9 Nachbarpunkte in 75 m (Soll)
 
-- **Anfrage:** GetFeatureInfo an der Mitte und den vier Ecken eines
-  erfundenen Rechtecks von 30 × 40 m auf öffentlichem Gelände, wo laut
-  Kartenbild (P10) zwei Einheiten aneinanderstoßen.
-- **Wir lernen:** ob die fünf Anfragen zwei Böden zeigen (Bauplan T3).
+- **Anfrage:** an jedem der sechs Punkte aus P7 zusätzlich vier
+  Nachbarpunkte in 75 m Abstand (Norden, Osten, Süden, Westen) – genau
+  wie die App (Bauplan T3); bestes Format, 24 Anfragen.
+- **Wir lernen:** wie oft in 75 m ein anderer Boden liegt – also wie oft
+  die Karte „In der Nähe liegt auch: …“ zeigen würde.
 
 ### P10 Bild und Legende (Soll)
 
 - **Anfrage:** GetMap einer Ebene (Bodenart) für den Rahmen des
   Coesfelder Blocks mit 15 m Rand, dazu GetLegendGraphic.
 - **Wir lernen:** ob über einem Grundstück wirklich nur eine Farbe liegt
-  (dann bleibt es bei „keine Einfärbung im Plan“) und wo sich eine Stelle
-  für P9 findet.
+  (dann bleibt es bei „keine Einfärbung im Plan“).
 
 ### P11 Fehlerbild (Soll)
 
@@ -189,7 +228,7 @@ den Pfad `/gd/` nirgends dokumentiert.
 
 ---
 
-## Teil C – freiwillig und später
+## Teil C – freiwillig, später und unterwegs
 
 ### P12 Geländemodell für Hanglagen (Kann)
 
@@ -204,27 +243,28 @@ den Pfad `/gd/` nirgends dokumentiert.
 
 ### P13 Infrarot: immergrün oder kahl? (Kann)
 
-- **Ohne neue Anfrage-Art:** das Infrarotbild aus Schritt 4 an einem
+- **Anfrage:** das Infrarotbild aus Schritt 4 (Anfrage wie dort) an einem
   öffentlichen Ort mit bekannten Nadelbäumen (Park, Friedhof) im aktuellen
   Frühjahrsflug.
 - **Wir lernen:** ob Kronen, die im Frühjahr grün sind (Infrarot), sich
-  als immergrün erkennen lassen – für einen späteren Ausbau von F4.
+  als immergrün erkennen lassen – für später (Nadelbäume, Festlegung I).
 
 ### P14 Fotos im eigenen Garten (Kann, freiwillig)
 
-- An einem sonnigen Tag zwischen März und Oktober um 10, 13 und 16 Uhr je
-  ein Foto von denselben Standorten; dazu kurz notieren, welche Beete und
-  welcher Teil des Rasens in der Sonne liegen.
-- **Wir lernen:** ob „Schatten um … Uhr“ (F6) zu deinem Garten passt
+- An einem sonnigen Tag zwischen März und Oktober um 10, 13, 16 und
+  19 Uhr je ein Foto von denselben Standorten; dazu kurz notieren, welche
+  Beete und welcher Teil des Rasens in der Sonne liegen.
+- **Wir lernen:** ob „Schatten um … Uhr“ (F5) zu deinem Garten passt
   (Ziel, Annahme: höchstens 15–30 min daneben). Die Fotos bleiben in der
   Sitzung.
 
 ### P15 Boden im eigenen Garten (Kann, freiwillig)
 
-- Die Auskunft der Bodenkarte an Mitte und Ecken deines Gartens (getrennte
-  Datei, nur Koordinaten), dazu deine eigenen Proben: Fingerprobe (Sand,
-  Lehm, Ton?), Sickertest (wie viele Zentimeter sinkt das Wasser in
-  15 Minuten?), Spatenprobe, steht nach Regen Wasser?
+- Die Auskunft der Bodenkarte an der Mitte deines Gartens und den vier
+  Nachbarpunkten (getrennte Datei, nur Koordinaten), dazu deine eigenen
+  Proben: Fingerprobe (Sand, Lehm, Ton?), Sickertest (wie viele
+  Zentimeter sinkt das Wasser in 15 Minuten?), Spatenprobe, steht nach
+  Regen Wasser?
 - **Wir lernen:** wie gut „Boden der Gegend“ zu einem echten Garten passt.
 
 ### P16 Kronenansatz eigener Bäume (Kann, freiwillig)
@@ -236,6 +276,18 @@ den Pfad `/gd/` nirgends dokumentiert.
 
 ### P17 Dauer im Mobilfunk (Soll)
 
-- P1, P4 und P7 (1) einmal mit Mobilfunk wiederholen.
+- P1, P4 und P7 (1) einmal mit Mobilfunk wiederholen (zweiter Knopf,
+  etwa 0,5 MB).
 - **Wir lernen:** ob die Zeitgrenzen der App (Höhen 20 s, Gebäude 20 s,
   Boden 10 s) unterwegs reichen.
+
+### P19 Testseite: Sonnenplan flüssig am iPhone (Soll, nach S7, vor S13)
+
+- **Ohne Anfrage an Dienste:** eine Testseite wie
+  `public/planansicht-test.html` (`public/sonnenplan-test.html`,
+  vorübergehend) mit erfundenen Gärten im Thema Sonne: klein, groß, mit
+  vielen kleinen Stufen-Inseln, je in „Skizze“ und „Sauber“.
+- Du zoomst, verschiebst und tippst – wie bei der Testseite von Schritt 3.
+- **Wir lernen:** ob das Blatt mit den Stufenflächen und Schraffuren am
+  iPhone flüssig bleibt. In Schritt 3 fiel das Ruckeln erst an deinem
+  iPhone auf, nicht in den Tests am Rechner.

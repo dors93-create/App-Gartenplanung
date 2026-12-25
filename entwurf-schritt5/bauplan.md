@@ -1,50 +1,67 @@
 # Bauplan Schritt 5 – Sonnenkarte und Boden
 
-Stand 25.12.2026 · Vorbereitung, noch kein Einbau · Grundlage: `CLAUDE.md`
-und der Live-Stand (feb7390, Fahrplan-Schritte 1–3 live), der Einbau von
-Schritt 4 (Zweig `arbeit-schritt4-einbau`, Format 6), die vier Recherchen
-in `werkstatt5/` (Sonne, Boden, Nutzen und Darstellung, Einbau) und ein
-eigener Rechenversuch (`werkstatt5/entwurf/`, Ergebnis in Abschnitt 8).
-Für die Nutzerin: `entwurf.md` und `fragen.md`; für ihr iPhone:
-`proben.md`.
+Stand 25.12.2026, nach der Prüfung überarbeitet · Vorbereitung, noch kein
+Einbau · Grundlage: `CLAUDE.md` und der Live-Stand (feb7390,
+Fahrplan-Schritte 1–3 live), der Einbau von Schritt 4 (Zweig
+`arbeit-schritt4-einbau`, Format 6), die vier Recherchen in `werkstatt5/`
+(Sonne, Boden, Nutzen und Darstellung, Einbau), ein eigener Rechenversuch
+(`werkstatt5/entwurf/`), zwei Prüfungen (`werkstatt5/pruefung-rechnen/`,
+`werkstatt5/pruefung-nutzen/`) und die Nachmessungen beim Einarbeiten
+ihrer Funde (`werkstatt5/einarbeitung/`, Abschnitt 8.8). Für die
+Nutzerin: `entwurf.md` und `fragen.md`; für ihr iPhone: `proben.md`.
 
 ---
 
 ## 0 Kurz gesagt
 
-- **Was:** In „Plan ansehen“ ein Umschalter **Bestand · Sonne · Boden**.
+- **Was:** In „Plan ansehen“ eine Themenwahl **Bestand · Sonne · Boden**
+  (unten links, an Stelle von „Skizze | Sauber“, das in die Legende rückt).
   - **Sonne:** Für jede 0,5-m-Zelle des Grundstücks die Stunden direkter
     Sonne an einem klaren Tag, gemittelt über einen Zeitraum (beim Öffnen
     das **Gartenjahr** April–September; dazu Frühling, Sommer, Herbst), in
     drei Stufen **sonnig ≥ 6 h · halbschattig 3–6 h · schattig < 3 h**.
-    Ein Tipp gibt die Karte „Stelle“, ein Tipp auf ein Etikett den
-    Steckbrief mit „Sonne“, „Übers Jahr“ (Band März–Oktober) und
-    „Tageszeit“. Am Nordpfeil der Sonnenbogen. Wahlweise Schatten um 10,
-    13 und 16 Uhr (F6).
+    Ein Tipp gibt die Karte „Stelle“ (mit „Liegt in: … ›“ zum Steckbrief),
+    ein Tipp auf ein Etikett den Steckbrief mit „Sonne“, „Übers Jahr“
+    (Band März–Oktober) und „Tageszeit“ (morgens bis 11 Uhr, mittags
+    11–15 Uhr, nachmittags ab 15 Uhr, dazu „im Sommer Sonne bis etwa …
+    Uhr“). Weicht der Hochsommer vom Gartenjahr ab, steht das dabei. Am
+    Nordpfeil der Sonnenbogen. Wahlweise Schatten um 10, 13, 16 und 19 Uhr
+    (F5).
   - **Boden:** eine Karte „Boden der Gegend“ aus der Bodenkarte NRW
-    1 : 50.000 (IS BK 50, GetFeatureInfo), in Alltagssprache, mit dem
-    Satz zu ihren Grenzen, der Anleitung zur Fingerprobe und dem
-    Quellenvermerk nach dl-de/by-2-0. Keine eingefärbte Bodenfläche.
+    1 : 50.000 (IS BK 50, GetFeatureInfo) an der Mitte des Grundstücks und
+    vier Nachbarpunkten in 75 m, in Alltagssprache, mit dem Satz zu ihren
+    Grenzen, der Anleitung zur Fingerprobe und dem Quellenvermerk nach
+    dl-de/by-2-0. Keine eingefärbte Bodenfläche.
 - **Woraus:** nDOM wie in Schritt 2, aber mit **60 m Rand**
-  (`ladeHoehen(…, { rand: 60 })`); Gebäude des Katasters mit demselben Rand
-  (`holeGebaeude(…, { rand: 60 })`), damit Dächer keine Kronen sind;
-  Sonnenstand nach NOAA (eigene Formeln); Schatten mit dem
-  Streifenverfahren **B2** (Kronen ab 3 m mit 25 % Stammraum, Licht durch
-  Laub 3 %, kahl 50 %), **nur auf den Linien durchs Grundstück**;
-  **16 Stichtage** (8. und 23. jedes Monats März–Oktober), 15-min-Takt,
-  Sonne ab 5°, Azimut um die **Nordabweichung** des Messnetzes gedreht.
-- **Rechenzeit (gemessen, Node):** üblicher Garten mit 60 m Rand 0,20 s,
-  100 × 100 m 0,91 s – am iPhone geschätzt 0,3 s bzw. 1,2 s, im Web Worker.
+  (`ladeHoehen(…, { rand: 60 })`); Gebäude des Katasters mit demselben
+  Rand (`holeGebaeude(…, { rand: 60 })`; ab 500 Einträgen zusätzlich mit
+  15 m), damit Dächer keine Kronen sind; Gebäude, Gewächshäuser und Hecken
+  des Plans; Sonnenstand nach NOAA (eigene Formeln); Schatten mit dem
+  Streifenverfahren **B2 nachgeschärft** (Kronenfenster je Zielhöhe,
+  Hindernisse ab ihrer nahen Kante – Festlegung F), **nur auf den Linien
+  durchs Grundstück**; Kronen ab 3 m mit 25 % Stammraum, Licht durch Laub
+  3 %, kahl 50 %; Hecken immer massiv; **16 Stichtage** (8. und 23. jedes
+  Monats März–Oktober, bis 40.000 Ziele), 15-min-Takt, Sonne ab 5°,
+  Azimut um die **Nordabweichung** des Messnetzes gedreht.
+- **Genauigkeit (gemessen, 8.8):** Verfahren gegen einen Strahl je Ziel
+  im Gartenjahr Ø 4,7–5,1 min (erfundene Siedlung) bzw. 9,3 min (echte
+  Coesfelder Höhen), 1,6–3,1 % andere Stufe; Takt und Stichtage zusammen
+  Ø 2,8–3,1 min, 0,7–1,4 %.
+- **Rechenzeit (gemessen, Node, unter Last):** üblicher Garten mit 60 m
+  Rand 0,32 s, 100 × 100 m 0,91 s – am iPhone geschätzt 0,4 s bzw. 1,2 s,
+  im Web Worker.
 - **Gespeichert wird nichts** (Empfehlung T1): Die Planansicht bleibt „nur
-  zum Ansehen“, das Speicherformat bleibt bei 6 (Schritt 4). Sonne und
-  Boden werden je Sitzung gerechnet bzw. geholt und im Arbeitsspeicher
-  gemerkt.
+  zum Ansehen“, das Speicherformat bleibt bei 6 (Schritt 4). Höhen und
+  Gebäude werden je Seitenladen einmal geholt und im Arbeitsspeicher
+  gemerkt; gerechnet wird bei jedem Öffnen von „Sonne“ neu, wenn sich der
+  Plan geändert hat.
 - **Jetzt:** nur neue Dateien **S1–S6** (Rechnen, Texte, Tests, die Datei
   der Hol-Seite) – ohne jede Anfrage an Dienste des Landes. **Später:**
-  Einbau **S7–S10**, erst nach dem Einbau von Schritt 4 (beide ändern
-  `editor.js`, `main.js`, `plandaten.js`; die Umrisse der Stufen brauchen
-  `src/umriss.js` aus Schritt 4). **Danach:** Proben am iPhone (S11),
-  Probegarten (S12), Veröffentlichen (S13).
+  Skizzen je Lage (S7a), Einbau **S7–S10**, erst nach dem Einbau von
+  Schritt 4 (beide ändern `main.js` und `plandaten.js`; die Umrisse der
+  Stufen brauchen `src/umriss.js` aus Schritt 4; `editor.js` bleibt
+  unverändert). **Danach:** Proben am iPhone (S11), Probegarten (S12),
+  Veröffentlichen (S13).
 - Alle einstellbaren Werte stehen in `STANDARD` der jeweiligen Datei,
   jeder mit Grund im Kommentar.
 
@@ -56,41 +73,69 @@ Für die Nutzerin: `entwurf.md` und `fragen.md`; für ihr iPhone:
 
 | | Frage | Empfehlung | Folge im Bau (Empfehlung) | Folge der anderen Antworten |
 |---|---|---|---|---|
-| F1 | Wo zuerst? | in „Plan ansehen“ (Sonnenplan und Steckbrief) | S7–S8 in `planblatt.js`, `plandaten.js`, `planansicht.js`; der Editor bleibt unverändert | b/c: Schicht im Editor (Knopf in der Luftbild-Zeile, Luftbild entsättigt über `raster-saturation`, Stufen als eigene MapLibre-Quelle, Regeln mit Sommerbild, Prüfung und Teil B aus Schritt 4) – braucht einen eigenen Entwurf, erst nach der Überarbeitung der Handy-Bedienung |
-| F2 | Zeitraum zuerst? | Gartenjahr April–September, dazu Frühling, Sommer, Herbst | `STANDARD.zeitraeume`, `zeitraumBeimOeffnen: "gartenjahr"` | b: nur „sommer“; c: acht Monatsknöpfe (Platz am iPhone SE messen, eher Wischleiste) |
+| F1 | Wo zuerst? | in „Plan ansehen“ (Sonnenplan und Steckbrief) | S7–S8 in `planblatt.js`, `plandaten.js`, `planansicht.js`; Themenwahl unten links, „Skizze \| Sauber“ in der Legende (Festlegung Y); der Editor bleibt unverändert | b/c: Schicht im Editor (Knopf in der Luftbild-Zeile, Luftbild entsättigt über `raster-saturation`, Stufen als eigene MapLibre-Quelle, Regeln mit Sommerbild, Prüfung und Teil B aus Schritt 4) – braucht einen eigenen Entwurf, erst nach der Überarbeitung der Handy-Bedienung |
+| F2 | Zeitraum beim Öffnen? | Gartenjahr April–September; beim Antippen die andere Lesart, wenn ihre Stufe abweicht | `STANDARD.zeitraumBeimOeffnen: "gartenjahr"`, `STANDARD.andereLesart` | b: `zeitraumBeimOeffnen: "sommer"` (die andere Lesart bleibt); c: acht Monate im Menü (Band zeigt sie schon) |
 | F3 | Stufen? | drei, 6 h / 3 h | `STANDARD.stufen` mit `abH` 6 / 3 / 0 (2.4) | b: vier Stufen 6 / 4 / 2 h – eine vierte Datenfarbe, Palette neu prüfen (Z12 und Abschnitt 8.6) |
-| F4 | Laubbäume im Frühling? | kahl bis 30.04., ab 01.05. belaubt | `STANDARD.laub = { ab: [5, 1], bis: [10, 31], tauBelaubt: 0.03, tauKahl: 0.5 }` | b: `tauKahl: 0.03` (immer belaubt); gemessen: Frühling Ø 91 min, 44 % andere Stufe (8.4) |
-| F5 | Bodenkarte zeigen? | ja, „Boden der Gegend“ + Fingerprobe; eigene Probe später | `boden.js` liest nur, nichts wird gespeichert | b: Format 7 (`standort.boden.eigene`), Formular, Speicherweg über den Öffner der Planansicht (Editor bzw. Liste – sonst zwei Schreiber); c: kein Dienst, nur Anleitung (Proben P6–P11 entfallen) |
-| F6 | Schatten zu Uhrzeiten? | ja, 10 · 13 · 16 Uhr, heute (Nov.–Feb.: 15.03.) | `STANDARD.uhrzeiten = [10, 13, 16]`; je Knopf ein Sonnenstand im Worker | b: entfällt; c: Schieber (eigener Entwurf, nicht empfohlen) |
+| F4 | Bodenkarte zeigen? | ja, „Boden der Gegend“ + Fingerprobe; eigene Probe später | `boden.js` liest nur, nichts wird gespeichert | b: Format 7 (`standort.boden.eigene`), Formular, Speicherweg über den Öffner der Planansicht (Editor bzw. Liste – sonst zwei Schreiber); c: kein Dienst, nur Anleitung (Proben P6–P11 entfallen). a und b nur, wenn P6 CORS zeigt – sonst c |
+| F5 | Schatten zu Uhrzeiten? | ja, 10 · 13 · 16 · 19 Uhr, heute (Nov.–Feb.: 15.03.); 19 Uhr nur, solange die Sonne dann ≥ 5° steht (bei 51,5° N vom 28.03. bis 18.09.) | `STANDARD.uhrzeiten = [10, 13, 16, 19]`; je Knopf ein Sonnenstand, auf der Seite gerechnet | b: entfällt; c: Schieber (eigener Entwurf, nicht empfohlen) |
+| F6 | Hol-Seite auf die Live-Adresse? | ja, vorübergehend wie bei Schritt 4 | S6 bauen, nach Zustimmung veröffentlichen, nach S11 entfernen | b: erst nach dem Einbau von Schritt 4; c: Boden bleibt offen (F4 c), Zeiten bleiben geschätzt |
+
+Die frühere Frage zum Laub im Frühling ist jetzt Festlegung I (bis Ende
+April kahl). Die Nutzerin kann sie in ihrer Antwort umstoßen
+(`tauKahl: 0.03` – immer belaubt).
 
 ### 1.2 Offene technische Entscheidungen (mit Empfehlung)
 
-- **T1 – Ergebnis speichern?** (a) **Nein** – je Sitzung im
-  Arbeitsspeicher, Schlüssel: Kennungen der Flurstücke + Fassung von
-  `STANDARD` (**Empfehlung**); (b) die Umrisse der Stufen am Garten
+- **T1 – Ergebnis speichern?** (a) **Nein** (**Empfehlung**): Gemerkt wird
+  je Seitenladen nur das Heruntergeladene – Höhengitter, Stand und
+  Gebäude, Schlüssel: Kennungen der Flurstücke + Rand. Raster und
+  Ergebnis werden neu gerechnet, sobald sich etwas ändert, das sie
+  bestimmt: Schlüssel des Ergebnisses = Schlüssel der Daten + Fassung von
+  `STANDARD` + Prüfsumme der Umrisse von Gebäuden, Gewächshäusern und
+  Hecken des Plans (zeichnet man im Editor ein Gartenhaus ein, stimmt die
+  Sonne beim nächsten „Sonne“). (b) die Umrisse der Stufen am Garten
   speichern (Format 7, je Garten etwa 10–90 KB; offline sofort da);
   (c) das Höhenbild speichern (50–150 KB, als Text ein Drittel mehr).
   Grund für (a): Die Planansicht speichert bewusst nichts (Schritt 3);
   die Rechnung ist schnell; das Ergebnis passt immer zu den aktuellen
-  Einstellungen; kein Konflikt mit Format 6 aus Schritt 4. Preis: Beim
-  ersten „Sonne“ je Sitzung braucht es Netz (0,1–0,3 MB).
+  Einstellungen; kein Konflikt mit Format 6 aus Schritt 4. Preis: Ohne
+  Netz keine Sonne, und jedes erste „Sonne“ nach einem Neuladen braucht
+  Netz (0,1–0,3 MB; Safari lädt Seiten im Hintergrund oft neu). Steht so
+  im Entwurf (3 und 5); die Nutzerin wird nicht eigens gefragt (höchstens
+  sechs Fragen) – (b) lässt sich später ohne andere Folgen nachrüsten.
 - **T2 – Boden wann holen?** (a) beim ersten Tipp auf „Boden“ je
-  Sitzung (**Empfehlung**); (b) mit „Automatisch erfassen“ und am Garten
-  speichern (Format 7).
-- **T3 – Boden an wie vielen Punkten?** (a) Mitte und die vier Ecken des
-  Rechtecks um das Grundstück, 1 m nach innen gerückt – fünf Anfragen
-  parallel (**Empfehlung**: zwei Einheiten im Garten werden erkannt);
-  (b) nur die Mitte.
-- **T4 – Stufen zeichnen:** (a) Flächen aus Umrissen (`flaechenFormen`
-  und `vereinfache` aus `umriss.js`), in „Skizze“ mit eigenem
-  Schraffurwinkel je Stufe, in „Sauber“ zu 55 % deckend (**Empfehlung**:
-  scharfe Kanten, Kennung ohne Farbe, Regel aus Z12); (b) Rasterbild
-  (Canvas → `<image>`), billiger, aber kantig oder verschwommen und ohne
-  Schraffur.
-- **T5 – Große Grundstücke:** (a) bis 100.000 Ziel-Zellen (2,5 ha)
-  16 Stichtage, darüber 8 (je Monat der 15.); der Rahmen höchstens
-  500 m je Seite (der Rand wird gekürzt, mindestens 15 m, mit Hinweis),
-  sonst „zu groß“ (**Empfehlung**); (b) feste Obergrenze 250 × 250 m.
+  Seitenladen (**Empfehlung**); (b) mit „Automatisch erfassen“ und am
+  Garten speichern (Format 7).
+- **T3 – Boden an wie vielen Punkten?** (a) an der Mitte des Grundstücks
+  und vier Nachbarpunkten in 75 m (Norden, Osten, Süden, Westen) – fünf
+  Anfragen parallel (**Empfehlung**). Liegt an einem Nachbarpunkt eine
+  andere Einheit: „In der Nähe (etwa 75 m) liegt auch: …“. Nie „zwei
+  Böden in deinem Garten“: Die Grenzen einer Karte 1 : 50.000 sind nur
+  auf etwa 0,5–1 mm der Karte genau, also 25–50 m (Faustregel, Annahme;
+  Bodengrenzen sind zudem oft fließend) – Punkte im Garten selbst können
+  keine echte Grenze zeigen (Festlegung R). (b) nur die Mitte.
+- **T4 – Stufen zeichnen:** (a) Flächen aus Umrissen, **gestapelt und
+  deckend** (**Empfehlung**): unten R1 = alle Ziele in der Farbe
+  „sonnig“, darüber R2 = halbschattig ∪ schattig, darüber R3 = schattig;
+  jede Fläche einmal mit `flaechenFormen` und `vereinfache` aus
+  `umriss.js` (Toleranz 0,6 Zellen). Die Farben werden vorab mit dem
+  Papier gemischt (55 % Deckkraft als deckende Farbe, wie `malPapier` in
+  `planblatt.js`), nicht halbdurchsichtig gezeichnet. So gibt es weder
+  Lücken noch dunklere Überlappungen: Einzeln vereinfachte Stufen gaben in
+  Coesfeld F13 39 Überlappungen (4,3 m²) und 58 Lücken (8,4 m²) auf etwa
+  263 m Grenze (Prüfung, nachgerechnet). In „Skizze“ zusätzlich je Stufe
+  eine eigene Schraffur (die untere verschwindet unter der deckenden
+  oberen). Die Flächen in m² kommen aus den Zellen, nicht aus den
+  Umrissen. (b) Rasterbild (Canvas → `<image>`), billiger, aber kantig
+  oder verschwommen und ohne Schraffur.
+- **T5 – Große Grundstücke:** (a) bis **40.000 Ziel-Zellen** (1 ha)
+  16 Stichtage, darüber 8 (je Monat der 15.); der Rahmen höchstens 500 m
+  je Seite (der Rand wird gekürzt, mindestens 15 m, mit Hinweis), sonst
+  „zu groß“ (**Empfehlung**). Gemessen (8.8, Node): 39.346 Ziele mit 16
+  Stichtagen 0,91 s, 99.842 Ziele mit 8 Stichtagen 1,44 s, 508.004 Ziele
+  (Rahmen 500 m) mit 8 Stichtagen 6,75 s – am iPhone geschätzt 1,2 s,
+  1,9 s und 8,8 s. Ab einer geschätzten Sekunde zeigt die Planansicht den
+  Fortschritt. (b) feste Obergrenze 250 × 250 m.
 - **T6 – Kronen-Unterkante:** (a) 25 % des örtlichen Höchstwerts
   (Fenster 5 × 5 Zellen = 2,5 m) (**Empfehlung**: am Kronenrand nicht zu
   tief); (b) 25 % der Zellhöhe; (c) aus der Baumhöhe von `erkennung.js`
@@ -106,19 +151,23 @@ Für die Nutzerin: `entwurf.md` und `fragen.md`; für ihr iPhone:
   Stufe (8.5); das Verfahren aus F ist schnell genug.
 - **B – Rand 60 m, Sonne zählt ab 5° Höhe.** Recherche „Sonne“: mit 15 m
   Rand erscheint ein Siedlungsgarten im Mittel 16–45 min zu sonnig, mit
-  60 m und 5° bleiben 4–9 min. Sonne unter 5° ist schwach und kommt im
-  Siedlungsgebiet selten durch. Das Höhenbild bleibt klein (üblicher
-  Garten etwa 51 KB, 100-m-Garten etwa 115 KB – geschätzt aus der
-  Dichte des Coesfelder Bilds).
-- **C – 15-min-Takt**, je Schritt der Stand in der Mitte. Recherche: im
-  Mittel 6–7 min Fehler, 0,1–0,6 % andere Stufe; 30 min (Vorgabe von UMEP)
-  gäbe 12–19 min.
+  60 m und 5° bleiben 4–9 min (in der Prüfung bestätigt). Sonne unter 5°
+  ist schwach und kommt im Siedlungsgebiet selten durch. Das Höhenbild
+  bleibt klein (üblicher Garten etwa 51 KB, 100-m-Garten etwa 115 KB –
+  geschätzt aus der Dichte des Coesfelder Bilds).
+- **C – 15-min-Takt**, je Schritt der Stand in der Mitte. Gemessen mit B2
+  nachgeschärft (8.8): Takt und Stichtage zusammen gegen jeden 2. Tag mit
+  5-min-Takt im Gartenjahr Ø 2,8–3,1 min, 0,7–1,4 % andere Stufe. 30 min
+  (Vorgabe von UMEP) gäbe laut Recherche etwa doppelt so viel Fehler aus
+  dem Takt.
 - **D – Stichtage: der 8. und der 23. jedes Monats März–Oktober (16
   Tage).** Gemessen (8.2): Gartenjahr gegen jeden 2. Tag im Mittel
   2,6–3,0 min, die Monate 6–8 min, der Herbst 4,6–7,1 min. Nur der 15.:
   Monate 10–14 min, Herbst 10–13 min und bis 5,6 % andere Stufe; der 21.
   ist schlechter als der 15. Drei Tage je Monat brächten wenig mehr
-  (Monate 4–6 min) für 50 % mehr Zeit.
+  (Monate 4–6 min) für 50 % mehr Zeit. Mit dem nachgeschärften Verfahren
+  liegen Verfahren (5–9 min) und Takt/Stichtage (3 min) in derselben
+  Größenordnung – an Takt und Stichtagen zu sparen lohnt nicht.
 - **E – Nordabweichung:** Das Raster liegt im Messnetz (UTM, „Gitter-
   Nord“), der Sonnenstand gilt für geografisch Nord. Azimut im Messnetz =
   Azimut + Abweichung an der Mitte des Grundstücks (dieselbe Rechnung wie
@@ -126,38 +175,110 @@ Für die Nutzerin: `entwurf.md` und `fragen.md`; für ihr iPhone:
   1,44°, Höxter −0,30°). Gemessen (8.3): ohne die Drehung im Mittel
   5–7 min daneben, 1–2,4 % andere Stufe, um 10 Uhr 2–3 % der Zellen mit
   falschem Schatten – bei null Kosten.
-- **F – Verfahren B2 „nur Linien durchs Grundstück“:** eine Fahrt je
-  Sonnenstand über die digitalen Linien zur Sonne (Höchstwert der
-  massiven Hindernisse sinkt je Schritt um Weg · tan(Höhe); Kronen werfen
-  „Schattenfenster“ als Zähler je Linie), aber nur über die Linien, die
-  das Rechteck der Ziele berühren, und je Linie nur bis hinter die letzte
-  Ziel-Zelle. Gemessen (8.1): in allen Zielen genau gleich wie über das
-  ganze Raster, 3- bis 6,5-mal schneller. Recherche: B2 liegt im Mittel
-  3,6 min neben dem Strahl je Zelle.
-- **G – Zellarten** (je Zelle, aus nDOM und Kataster):
+- **F – Verfahren „B2 nachgeschärft“, nur auf Linien durchs Grundstück:**
+  eine Fahrt je Sonnenstand über die digitalen Linien zur Sonne (der
+  Höchstwert der massiven Hindernisse sinkt je Schritt um
+  `fall` = Weg · tan(Höhe); Kronen werfen „Schattenfenster“ als Zähler je
+  Linie), aber nur über die Linien, die das Rechteck der Ziele berühren,
+  und je Linie nur bis hinter die letzte Ziel-Zelle. Zwei Korrekturen aus
+  der Prüfung:
+  - **K1 – Kronenfenster je Zielhöhe:** Die Fenster gelten für einen
+    Zielpunkt 0,1 m über dem Boden. Für ein Ziel mit Zielpunkt z0 (Beet,
+    Hecke, Strauch – Festlegung H) liegt das Fenster um (z0 − 0,1) / fall
+    Schritte näher; der Zähler wird darum an der Stelle
+    s + round((z0 − 0,1) / fall) gelesen (Zählerstand plus die schon
+    eingetragenen Änderungen bis dorthin – nur Kronen in Richtung Sonne,
+    die schon eingetragen sind, zählen). Die Vorausschau reicht höchstens
+    (`zielZmax` − 0,1) / fall Schritte, so weit wird der Zähler je Linie
+    geleert.
+  - **K2 – Hindernis ab der nahen Kante:** Ein Strahl tritt an der nahen
+    Kante in eine Zelle ein, nicht in ihrer Mitte. Massive Zellen zählen
+    darum mit Höhe + fall/2, Kronenfenster reichen je Seite einen halben
+    Schritt weiter. Ohne K2 ist B2 fast überall zu sonnig.
+  Gemessen (8.8, gegen einen Strahl je Ziel mit 0,1 m Schritt, gleiche
+  Stände): im Gartenjahr Siedlung Ø 4,7 bzw. 5,1 min (vorher 14,9 bzw.
+  15,8), echte Coesfelder Höhen Ø 9,3 min (vorher 26,1), andere Stufe
+  1,6–3,1 % (vorher 3,3–7,9 %), Richtung fast null (vorher bis +15 min);
+  erhöhte Ziele in Coesfeld Ø 13,7 min (vorher 51,6). Verworfen: „dicke
+  Linie“ (je Schritt beide Zellen beiderseits der Linie) – zu schattig
+  (Coesfeld Ø 17,9 min, Richtung −9,8; mit K2 Ø 39,1 min); zwei Linien je
+  Zelle – nur etwa 10 % besser für die doppelte Zeit. Kosten von K1 + K2:
+  das 1,1- bis 2-fache von B2 (unter Last gemessen; in S2 schlank halten,
+  Ziel höchstens 1,5-fach). „Nur Linien“ liefert in allen Zielen dasselbe
+  wie das ganze Raster (für B2 gemessen in 8.1; in S2 als Prüfung).
+- **G – Zellarten** (je Zelle, aus nDOM, Kataster und Plan):
   - **Gebäude:** Zelle im Umriss eines Gebäudes des Katasters, um 1 m
     erweitert (Dachüberstand), oder eines Gebäudes des Plans (Gruppe
-    „bebaut“) – **massiv**. Unterirdisches (Tiefgarage) zählt nicht.
-  - **Krone:** ab 3 m, kein Gebäude – Licht geht zum Anteil τ durch,
-    Unterkante 25 % des örtlichen Höchstwerts (T6). Stammraum laut UMEP
-    (25 % der Höhe, im Code geprüft – Recherche „Sonne“).
-  - **Dicht:** 1–3 m, kein Gebäude (Hecke, Strauch, Auto, Schuppen ohne
-    Eintrag) – massiv. Eine Thuja- oder Hainbuchenhecke lässt auch ohne
-    Laub kaum Sonne durch (Annahme).
+    „bebaut“ ohne Gewächshaus) – **massiv**. Unterirdisches (Tiefgarage)
+    zählt nicht. **Fehlt das Gebäude im Höhenmodell** (höchste Zelle im
+    Umriss ohne Saum unter 1,5 m – meist ein Neubau nach dem Flug; auch
+    eine Lücke im Datenbestand), rechnet Grünriss mit einer angenommenen
+    Höhe – Haus 7 m, alle anderen Typen 2,5 m – und sagt es
+    (`"ohne-hoehe"`). Annahme 7 m: Mittel aus Traufe 5–6,5 m und First
+    8,5–10,5 m eines Einfamilienhauses (wie die Siedlung der Recherche);
+    das vereinfachte Kataster nennt keine Geschosse.
+  - **Gewächshaus** (Typ `gewaechshaus` des Plans): Glas – **nicht
+    massiv**, wirft keinen Schatten (Höhe dort 0), seine Zellen sind Ziele
+    mit Zielpunkt 0,1 m über dem Boden. Carport und Überdachung bleiben
+    massiv und ohne Stufe.
+  - **Hecke: immer massiv, gleich wie hoch.** Zellen einer Hecke des Plans
+    (Linie `hecke`, halbe Breite beiderseits der Linie – `breite` des
+    Objekts, sonst 1 m) und Kronen-Bereiche, die nirgends breiter als
+    3,5 m sind (größter Abstand zum Rand des zusammenhängenden Bereichs
+    höchstens 1,75 m – dieselbe Breite wie die Heckenregel in
+    `erkennung.js`). Gemessen (Prüfung, nachgerechnet): Eine 4 m hohe,
+    1,2 m breite Hecke als „Krone“ gäbe 1 m daneben im Gartenjahr 10,5
+    statt 7,4 h, im April 11,0 statt 7,0 h. Ein junger schmaler Baum wird
+    so auch massiv (etwas zu viel Schatten) – in Kauf genommen.
+  - **Krone:** ab 3 m, kein Gebäude, keine Hecke – Licht geht zum Anteil τ
+    durch, Unterkante 25 % des örtlichen Höchstwerts (T6). Stammraum laut
+    UMEP (25 % der Höhe, im Code geprüft – Recherche „Sonne“).
+  - **Dicht:** 1–3 m, kein Gebäude (Strauch, Auto, Schuppen ohne Eintrag)
+    – massiv.
   - **Boden:** unter 1 m.
-  - Fehlt das Kataster (Dienst aus), sind alle Zellen ab 1 m massiv
-    (unter Bäumen eher zu schattig – Hinweis). Liefert es genau 500
-    Gebäude (die Obergrenze der Anfrage), gilt das außerhalb von 15 m um
-    das Grundstück ebenso (Hinweis).
+  - **Zäune des Plans** zählen nicht: Ob ein Zaun blickdicht ist, weiß der
+    Plan nicht (Maschendraht wirft kaum Schatten, Sichtschutz viel). Hat
+    der Plan Zäune, steht ein Hinweis da (`"zaeune"`). Später mit Höhe und
+    „blickdicht“ am Objekt – nach Probe P18 (wie hoch erscheinen Mauern
+    und Wände im nDOM?).
+  - **Kataster aus** (Dienst nicht erreichbar): alle Zellen ab 1 m massiv
+    (unter Bäumen eher zu schattig – Hinweis `"ohne-gebaeude"`).
+  - **Kataster mit 500 Einträgen oder mehr:** Die Antwort kann bei
+    `COUNT=500` abgeschnitten sein – in der Reihenfolge des Dienstes, nicht
+    nach Abstand (Annahme: WFS 2.0 ohne `SORTBY`), also womöglich auch im
+    Grundstück selbst. `holeGebaeude` liefert je Teilfläche einen Eintrag
+    (mehr Einträge als Treffer); „≥ 500 Einträge“ erkennt eine
+    abgeschnittene Antwort darum sicher (höchstens ein Fehlalarm, nie ein
+    übersehener Fall) – `bestand.js` muss dafür nichts melden. Dann fragt
+    die Planansicht zusätzlich mit 15 m Rand (wie Schritt 2) und nimmt
+    diese Gebäude als vollständig für das Grundstück samt 15 m; weiter
+    draußen gilt alles ab 1 m als massiv (`"gebaeude-unvollstaendig"`).
+    Hat auch die zweite Antwort ≥ 500 Einträge: wie „Kataster aus“. Probe
+    P4 klärt, ob der Dienst blättern kann (`STARTINDEX`) – dann ginge es
+    später auch ohne die zweite Anfrage.
 - **H – Zielpunkt:** unter einer Krone 0,1 m über dem Boden; sonst 0,1 m
-  über der Oberfläche. Ziele sind die Zellen, deren Mitte in einem der
-  Flurstücke liegt und in keinem Gebäude (Kataster ohne Saum, Plan). So
-  steht ein hohes Staudenbeet oder eine Hecke nicht im eigenen Schatten
-  (im ersten Versuch an echten Höhen standen 1–3 m hohe Zellen so
-  „immer im Schatten“ – Abschnitt 8.4).
-- **I – Laub nach Datum** (F4): belaubt vom 01.05. bis 31.10. (DWD-Mittel
-  1991–2020 für Deutschland: Vollfrühling 26.04., Blattfall der Stieleiche
-  05.11. – Annahme für NRW). Immergrüne werden nicht unterschieden.
+  über der Oberfläche (Gewächshaus: über dem Boden). Ziele sind die
+  Zellen, deren Mitte in einem der Flurstücke liegt – nicht in einem
+  Gebäude (Kataster ohne Saum, Plan) und nicht im Saum mit 3 m und mehr
+  (das ist Dach: sonst entstünde ein heller Rand um die Häuser, auch im
+  Norden – in Coesfeld 108 von 2.870 Zielen, Ø 7,8 h). So steht ein hohes
+  Staudenbeet oder eine Hecke nicht im eigenen Schatten (im ersten Versuch
+  an echten Höhen standen 1–3 m hohe Zellen so „immer im Schatten“ –
+  Abschnitt 8.4); K1 sorgt dafür, dass Kronenschatten auch diese erhöhten
+  Ziele richtig trifft.
+- **I – Laub nach Datum** (bisher Frage F4): belaubt vom 01.05. bis 31.10.
+  (DWD-Mittel 1991–2020 für Deutschland: Vollfrühling 26.04., Blattfall
+  der Stieleiche 05.11. – Annahme für NRW). Hecken sind immer massiv (G);
+  einzelne Nadelbäume werden nicht unterschieden (Hinweis). **Flugmonat
+  prüfen:** Die Rechnung setzt belaubte Kronen im nDOM voraus. Liegt der
+  Monat von „Aufnahmedatum bDOM“ (liest `leseStand` schon) außerhalb von
+  Mai bis September, sind die Kronen vermutlich ohne Laub erfasst
+  (niedriger, lückiger) – unter Bäumen käme zu viel Sonne heraus: Hinweis
+  `"fruehjahrsflug"`, gerechnet wird trotzdem. Bisher gesehen nur Juni
+  2024 (drei Kacheln im Münsterland); das Land fliegt im 2-Jahres-Turnus
+  abwechselnd im Frühjahr und im Sommer, das bDOM50 wird im 2-Jahres-Turnus
+  fortgeführt. Ob auch aus Frühjahrsflügen, ist nirgends beschrieben –
+  Probe P3; bei Geobasis NRW nachfragen (Aufgabe für S11).
 - **J – Klarer Himmel, nur direkte Sonne.** Licht durch eine Krone zählt
   mit τ × Dauer (einmal je Strahl, wie UMEP). Keine Streustrahlung, kein
   Wetter. Überall steht „an einem klaren Tag“.
@@ -170,23 +291,34 @@ Für die Nutzerin: `entwurf.md` und `fragen.md`; für ihr iPhone:
   einer geglätteten Insel kann ihre Stufe von der Farbe abweichen – bei
   unter 1 m² nur bei sehr starkem Hineinzoomen sichtbar.
 - **M – Zeit:** intern Weltzeit (UTC, `Date.UTC`); Uhrzeiten für die
-  Anzeige über `Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin" })`
-  (kennt MEZ und MESZ); für F6 wird die Ortszeit über den Versatz der
-  Zeitzone an jenem Tag in UTC umgerechnet.
+  Anzeige und die Abschnitte der Tageszeit (W) über
+  `Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin" })` (kennt MEZ
+  und MESZ); für F5 wird die Ortszeit über den Versatz der Zeitzone an
+  jenem Tag in UTC umgerechnet.
 - **N – Web Worker:** Die Fahrten laufen in einem Modul-Worker (Safari ab
   15; Vite baut ihn mit `new Worker(new URL("./sonnenrechner.js",
-  import.meta.url), { type: "module" })`). Die Raster gehen als
-  übertragbare `ArrayBuffer` hinein. Klappt der Worker nicht, rechnet
-  dieselbe Funktion in Häppchen je Stichtag auf der Seite (`setTimeout`
-  dazwischen). Abbruch: `terminate()`.
+  import.meta.url), { type: "module" })`). **Hinein gehen Kopien**
+  (`slice()`) von `h`, `unten`, `krone`, `zielZ` und `ziele`, als
+  übertragbare Puffer; das Raster selbst bleibt im Hauptprogramm, wo es
+  `auswerten`, `stelle`, `objektSonne`, die Uhrzeiten und der Rückfall
+  weiter brauchen (übertragene Puffer wären dort danach leer). Das
+  Ergebnis kommt als übertragene Puffer zurück. Klappt der Worker nicht,
+  rechnet dieselbe Funktion auf der Seite in Häppchen von höchstens etwa
+  50 ms (Zahl der Stände je Häppchen aus der Zellzahl; beim größten
+  Rahmen 2–3 Stände, sonst blockierte ein Stichtag 0,6–0,8 s am Stück),
+  `setTimeout` dazwischen. Die Uhrzeiten (F5) rechnet `lichtZurZeit`
+  immer auf der Seite (ein Sonnenstand: üblicher Garten unter 1 ms,
+  größter Rahmen etwa 20 ms). Abbruch: `terminate()` bzw. Ende der
+  Häppchen.
 - **O – Gespeichert wird nichts** (T1). Der Zwischenspeicher lebt in der
   Seite, bis sie neu lädt; „‹ Zurück“ bricht Laufendes ab.
 - **P – Datenfarben „Palette A“:** sonnig `#f4c542`, halbschattig
-  `#8fa7bf`, schattig `#2f4b7c`; in „Sauber“ zu 55 % deckend, in „Skizze“
-  zusätzlich Schraffur mit eigenem Winkel (45°, 135°, Kreuz 0°/90°).
-  Objekte im Thema Sonne nur als Umriss (die Stufenfarben ähneln dem
-  Blau von Pool und „Bebaut“). Nur gemeinsam und geprüft ändern
-  (Abschnitt 8.6).
+  `#8fa7bf`, schattig `#2f4b7c`; in „Sauber“ als deckende Mischung mit dem
+  Papier (55 %), in „Skizze“ ebenso, zusätzlich Schraffur mit eigenem
+  Winkel (45°, 135°, Kreuz 0°/90°). Objekte im Thema Sonne nur als Umriss
+  (die Stufenfarben ähneln dem Blau von Pool und „Bebaut“). Nur gemeinsam
+  und geprüft ändern (Abschnitt 8.6). Der Sonnenbogen am Nordpfeil ist
+  neutral grau – Datenfarben nur für die Stufen.
 - **Q – Alle Texte** von Sonne und Boden in einer Datei,
   `src/standorttexte.js`, samt `LAENGSTE_TEXTE` für die Platzmessung (wie
   `vorschlaege.js`).
@@ -194,20 +326,73 @@ Für die Nutzerin: `entwurf.md` und `fragen.md`; für ihr iPhone:
   Auskunft lesen; Unbekanntes wörtlich zeigen („So steht es in der Karte:
   …“); Adresse (`BK50_WMS_URL`) oben in `main.js`, Ebenennamen und Format
   in `STANDARD` von `boden.js` (der Dienst wurde laut Meldung des Landes
-  schon einmal neu aufgesetzt).
+  schon einmal neu aufgesetzt). Keine Aussage über Grenzen im Garten (T3).
 - **S – Quellenangaben:** Boden **Pflicht** (dl-de/by-2-0, Abschnitt 3.6);
   Höhen und Kataster (dl-de/zero) freiwillig in der Legende genannt.
-- **U – Antippen im Thema Sonne:** ein Tipp auf ein Etikett öffnet den
+- **U – Antippen im Thema Sonne:** Ein Tipp auf ein Etikett öffnet den
   Steckbrief des Objekts (mit den Sonnen-Zeilen); jeder andere Tipp im
-  Grundstück öffnet die Karte „Stelle“ (mit „Liegt in: …“, wenn die
-  Stelle in einem Objekt liegt) – sonst bekäme man auf einem großen Rasen
-  nie die Sonne der Stelle unter dem Finger. Ein Tipp außerhalb schließt
-  die Karte. Im Thema Boden gilt das Antippen wie im Bestand.
+  Grundstück öffnet die Karte „Stelle“ – sonst bekäme man auf einem großen
+  Rasen nie die Sonne der Stelle unter dem Finger. Liegt die Stelle in
+  einem Objekt, ist die letzte Zeile der Karte ein Knopf (44 px hoch)
+  „Liegt in: Kräuterbeet ›“, der den Steckbrief öffnet: Am iPhone haben
+  viele Objekte kein Etikett (nur wo Platz ist), und ein Etikett trifft
+  man nur auf der Schrift oder bis 6 px daneben (`ETIKETT_TREFFER_PX`).
+  Ein Tipp außerhalb schließt die Karte. Im Thema Boden gilt das Antippen
+  wie im Bestand.
 - **V – Nachladen:** Die Bausteine von Schritt 5 (`sonne.js`,
   `schatten.js`, `sonnenkarte.js`, `standorttexte.js`, `boden.js`, der
   Worker) kommen erst beim ersten Tipp auf „Sonne“ bzw. „Boden“
   (`import()`), so wie die Planansicht selbst erst beim ersten „Plan
   ansehen“ – „Plan ansehen“ und der Start der App werden nicht langsamer.
+- **W – Tageszeit nach der Uhr:** drei Abschnitte in Ortszeit (MEZ/MESZ,
+  die Uhr an der Wand): **morgens bis 11 Uhr, mittags 11–15 Uhr,
+  nachmittags ab 15 Uhr**. Nicht „vor/nach dem wahren Mittag“: Der liegt
+  von April bis Oktober um 13:07–13:41 Uhr (Höxter bis Aachen) –
+  „vormittags“ schlösse die kräftigste Mittagssonne ein. Beispiel
+  (nachgerechnet): 4 m östlich eines 8 m hohen Hauses Sonne am 21.06. von
+  05:59 bis 15:18 Uhr, 81 % vor dem wahren Mittag, davon 4,0 h zwischen 11
+  und 15 Uhr – die alte Regel hätte „vor allem vormittags“ gesagt.
+  Ratgeber machen Halbschatten gerade an der fehlenden Mittagssonne fest
+  (11–15 Uhr). Ein Abschnitt „hat Sonne“ ab 1 h; „Mittagssonne“ ab 2 h,
+  „mittags Schatten“ unter 1 h. Der Satz nennt nur die Abschnitte mit
+  Sonne („Sonne morgens und mittags“, „Sonne morgens und nachmittags,
+  nicht mittags“) – kurz genug für eine Zeile am iPhone SE (gemessen: der
+  längere Satz „Sonne morgens und mittags, ab etwa 15 Uhr Schatten“ braucht
+  317 px bei 13 px Schrift, die Karte bietet 280 px); was „morgens“,
+  „mittags“ und „nachmittags“ heißt, steht in der Legende. Dazu **„Im
+  Sommer Sonne bis etwa … Uhr“**:
+  je Ziel die letzte Minute mit direkter Sonne (Licht 1, nicht durch eine
+  Krone) an den Stichtagen im Juni und Juli, gemittelt, auf halbe Stunden
+  gerundet – für die Frage nach der Abendsonne am Sitzplatz.
+- **X – Stunden als Text:** ganze Stunden („rund 4 Stunden“); liegt der
+  Wert knapp unter einer Stufengrenze (5,5 bis unter 6 h, 2,5 bis unter
+  3 h), heißt es „knapp 6 Stunden“ bzw. „knapp 3 Stunden“ – sonst stünde
+  „rund 6 Stunden“ neben „halbschattig“ (in Coesfeld F13 an 7,3 % der
+  Stellen, Prüfung, nachgerechnet). Dieselbe Regel für Spannen („3 bis
+  knapp 6 Stunden“). Unter 1 h: „kaum direkte Sonne“.
+- **Y – Platz am Handy:** Die Themenwahl ist **ein** Knopf unten links
+  („Sonne ▾“, 44 px hoch) mit kleinem Menü – an Stelle von „Skizze |
+  Sauber“, das in die Legende-Karte rückt (für alle Themen). Der Zeitraum
+  ist ein Knopf rechts oben („Gartenjahr ▾“) mit Menü: die vier Zeiträume
+  und darunter die Uhrzeiten aus F5. Die drei Stufen stehen als schmale
+  Legende im Kopf („■ sonnig ■ halbschattig ■ schattig“, die Stunden in
+  der Legende-Karte): gemessen 201 px bei 12 px Schrift – neben „‹ Zurück“
+  bleiben am iPhone SE hochkant nur etwa 198 px, darum dort eine eigene
+  Zeile von etwa 20 px über die ganze Breite unter dem Kopf; breiter an
+  Stelle der Zeile „640 m² · 17 % noch offen“. Gemessen außerdem: Knopf
+  „Gartenjahr ▾“ 108 × 44 px, „Sonne ▾“ 80 × 44 px. Die
+  Karte „Stelle“ ist am iPhone SE hochkant höchstens etwa 200 px hoch
+  (Titel, Stufe, andere Lesart nur wenn abweichend, Tageszeit, Abendsonne,
+  Band, Knopf „Liegt in“, Fußzeile – üblich 165–185 px),
+  der Plan rückt die angetippte Stelle darüber (wie heute beim
+  Steckbrief); sichtbar bleiben mindestens 180 px Plan. Quer stehen
+  Themen- und Zeitraum-Knopf in der linken Spalte (170 px breit)
+  untereinander. Grund (Prüfung, gemessen mit Geist 14 px und 44-px-Knöpfen
+  wie in `planansicht.css`): vier Zeitraum-Knöpfe als Umschalter 356 px
+  (mit „Jahr“ 317 px), als Pillen 376 px; am iPhone SE stehen 300 px zur
+  Verfügung; der Themen-Umschalter braucht 241 px und passt weder neben
+  „Skizze | Sauber“ noch quer in die linke Spalte. Vor S8 eine Skizze je
+  Lage (S7a).
 
 ---
 
@@ -244,10 +429,15 @@ Für die Nutzerin: `entwurf.md` und `fragen.md`; für ihr iPhone:
 | `monate` | `[3, 4, 5, 6, 7, 8, 9, 10]` | Band März–Oktober; Winter ohne Belang für die Pflanzenwahl (Dezember: 1 m Höhe wirft 3,7 m Schatten) |
 | `tageJeMonat` | `[8, 23]` | Festlegung D |
 | `tageJeMonatGross` | `[15]` | T5 |
-| `grossAbZiele` | 100.000 | T5 (2,5 ha) |
+| `grossAbZiele` | 40.000 | T5 (1 ha; gemessen 8.8) |
 | `zeitraeume` | `{ gartenjahr: [4,5,6,7,8,9], fruehling: [3,4], sommer: [6,7], herbst: [9,10] }` | F2 |
 | `zeitraumBeimOeffnen` | `"gartenjahr"` | F2 |
-| `laub` | `{ ab: [5, 1], bis: [10, 31], tauBelaubt: 0.03, tauKahl: 0.5 }` | F4; Konarska u. a. 2014: 1,3–5,3 % belaubt, 40–52 % kahl; UMEP 3 % |
+| `andereLesart` | `{ gartenjahr: "sommer", sommer: "gartenjahr" }` | F2: beim Antippen nennen, wenn ihre Stufe abweicht |
+| `tageszeitGrenzen` | `[11, 15]` (Uhr, Ortszeit) | Festlegung W |
+| `abendMonate` | `[6, 7]` | Festlegung W („im Sommer Sonne bis etwa … Uhr“) |
+| `laub` | `{ ab: [5, 1], bis: [10, 31], tauBelaubt: 0.03, tauKahl: 0.5 }` | Festlegung I; Konarska u. a. 2014: 1,3–5,3 % belaubt, 40–52 % kahl; UMEP 3 % |
+| `flugMonateBelaubt` | `[5, 9]` | Festlegung I (Hinweis „Frühjahrsflug“ außerhalb) |
+| `uhrzeiten` | `[10, 13, 16, 19]` | F5 |
 | `zeitzone` | `"Europe/Berlin"` | Festlegung M |
 | `bezugsjahr` | `null` (= das laufende Jahr) | Tests geben ein Jahr vor |
 
@@ -258,17 +448,22 @@ Funktionen:
   `werkstatt5/sonne/versuche/sonne-lib.mjs` geprüft: höchstens 0,010° Höhe
   und 0,013° Azimut neben astronomy-engine, 0,5 µs je Stand).
 - `staendeDesTages({ jahr, monat, tag }, { breite, laenge, drehung = 0, schrittMin, minHoehe })`
-  → `[{ zeit, azimut, azimutGitter, hoehe, dauerH, vormittags }]` – je
-  Schritt die Mitte; nur Stände ab `minHoehe`; `azimutGitter = azimut +
-  drehung`; `vormittags` = vor dem wahren Mittag (`azimut < 180`).
+  → `[{ zeit, azimut, azimutGitter, hoehe, dauerH, abschnitt, minuteOrt }]`
+  – je Schritt die Mitte; nur Stände ab `minHoehe`; `azimutGitter =
+  azimut + drehung`; `abschnitt` 0 = morgens, 1 = mittags, 2 = nachmittags
+  (Festlegung W, Ortszeit); `minuteOrt` = Minute des Tages in Ortszeit.
 - `stichtage({ jahr, monate, tageJeMonat })` → `[{ jahr, monat, tag, gewicht }]`
   (`gewicht` = Anteil am Monat, `1 / tageJeMonat.length`).
 - `tauAm({ monat, tag }, laub)` → τ.
 - `aufUndUntergang({ jahr, monat, tag }, { breite, laenge })` →
   `{ auf: { zeit, azimut }, unter: { zeit, azimut } }` (Sonnenmitte bei
-  −0,833°).
+  −0,833° geometrisch; bei 51,5° N, 7,5° O am 21.06.2027 etwa
+  05:12:35 / 21:51:00 MESZ, am 21.12.2027 08:33:05 / 16:22:50 MEZ –
+  nachgerechnet mit den NOAA-Formeln).
 - `sonnenbogen({ breite, laenge, jahr })` → `{ juni: { auf, unter }, dezember: { auf, unter } }`
   (Azimut am 21.06. und 21.12.; bei 51,5° N etwa 49°/311° und 129°/231°).
+- `uhrzeitMoeglich({ jahr, monat, tag }, stunde, ort)` → `true`, wenn die
+  Sonne dann mindestens `minHoehe` hoch steht (für 19 Uhr in F5).
 - `ortszeit(zeitMs)` → `"13:15"`; `zeitAusOrtszeit({ jahr, monat, tag }, stunde, minute = 0)`
   → UTC-Millisekunden (über den Versatz von `Europe/Berlin` an jenem Tag).
 
@@ -279,52 +474,69 @@ Nur Typed Arrays und Zahlen – kein DOM, kein proj4 (läuft so im Worker).
 ```
 Raster = {
   spalten, zeilen, zelle: 0.5,
-  h:      Float32Array,   // Oberkante über dem Boden in m (keine Daten → 0)
-  unten:  Float32Array,   // Unterkante der Krone in m (0 bei massiven Zellen)
-  krone:  Uint8Array,     // 1 = Krone (Licht zu τ), 0 = massiv bzw. Boden
-  zielZ:  Float32Array,   // Höhe des Zielpunkts über dem Boden (Festlegung H)
-  ziele:  Int32Array,     // Zellnummern der Ziele, aufsteigend
-  box:    { x0, x1, y0, y1 }   // Rechteck der Ziele in Zellen
+  h:        Float32Array,   // Oberkante über dem Boden in m (keine Daten → 0)
+  unten:    Float32Array,   // Unterkante der Krone in m (0 bei massiven Zellen)
+  krone:    Uint8Array,     // 1 = Krone (Licht zu τ), 0 = massiv bzw. Boden
+  zielZ:    Float32Array,   // Höhe des Zielpunkts über dem Boden (Festlegung H)
+  zielZmax: Number,         // größter Zielpunkt eines Ziels (≤ 3,1 m) – Vorausschau K1
+  ziele:    Int32Array,     // Zellnummern der Ziele, aufsteigend
+  box:      { x0, x1, y0, y1 }   // Rechteck der Ziele in Zellen
 }
-Tag = { monat, tag, gewicht, tau, staende: [{ azimutGitter, hoehe, dauerH, vormittags }] }
+Tag = { monat, tag, gewicht, tau, staende: [{ azimutGitter, hoehe, dauerH, abschnitt, minuteOrt }] }
 ```
 
 - `lichtFuerStand(raster, stand, tau, { licht, zaehler })` → `Float32Array`
   je Zelle (1 Sonne, τ durch eine Krone, 0 Schatten) – gültig für alle
-  Zellen auf den gerechneten Linien, also für alle Ziele (Festlegung F).
-  Vorlage: `lichtB2Box` in `werkstatt5/entwurf/versuch.mjs` (aus
-  `lichtStreifenStamm` der Recherche, um das Rechteck erweitert).
-  Fehlerquelle aus der Recherche als Prüfung: Der Boden unter einer Krone
-  liegt in ihrem eigenen Fenster (sonst Ausreißer bis 10 h am Kronenrand).
-- `rechneTage(raster, tage, { melde, monate })` →
-  `{ monate, minuten: Uint16Array, vormittags: Uint16Array, unterKrone: Uint8Array }`
-  – je Monat und Ziel die Minuten direkter Sonne je Tag (Mittel seiner
-  Stichtage), gesamt und vor dem wahren Mittag; Index `m · ziele.length +
-  i`; `unterKrone` je Ziel (1 = Zielpunkt unter einer Krone). `melde(i, n)`
+  Zellen auf den gerechneten Linien, also für alle Ziele. Verfahren „B2
+  nachgeschärft“ mit K1 und K2 (Festlegung F). Vorlage: `lichtB2n` in
+  `werkstatt5/einarbeitung/verfahren.mjs` (in allen Zielen gleich wie die
+  ausführliche Fassung `lichtVariante` dort). Prüfungen: Der Boden unter
+  einer Krone liegt in ihrem eigenen Fenster (sonst Ausreißer bis 10 h am
+  Kronenrand); ein erhöhtes Ziel im Kronenschatten gegen den Bezug mit
+  `zielZ` (K1); die Schattenspitze eines Quaders nicht kürzer als
+  h / tan(Höhe) − 1 Zelle (K2).
+- `rechneTage(raster, tage, { melde })` →
+  `{ monate, minuten, morgens, mittags, letzteSonne, unterKrone }` –
+  `minuten`, `morgens`, `mittags`: `Uint16Array` je Monat und Ziel (Index
+  `m · ziele.length + i`), die Minuten direkter Sonne je Tag (Mittel der
+  Stichtage des Monats), gesamt bzw. in den Abschnitten der Tageszeit
+  (nachmittags = gesamt − morgens − mittags); `letzteSonne`: `Uint16Array`
+  je Ziel, Minute des Tages in Ortszeit, Mittel über die Stichtage in
+  `abendMonate` (0 = keine direkte Sonne ab 15 Uhr); `unterKrone`:
+  `Uint8Array` je Ziel (1 = Zielpunkt unter einer Krone). `melde(i, n)`
   nach jedem Stichtag (Fortschritt).
 - `lichtZurZeit(raster, stand, tau)` → `Uint8Array` je Ziel (0–255) – für
-  F6.
+  F5, auf der Seite gerechnet.
 - Der Bezug „ein Strahl je Zelle“ (Verfahren A) steht nur in den Tests
   (`tests/sonne-bezug.mjs`), nicht in `src/`.
 
-Speicher (1 Mio. Zellen, Rahmen 500 m): Raster samt Puffer knapp 20 MB, Ergebnis bei
-500.000 Zielen und 8 Monaten 16 MB – nur bei riesigen Grundstücken;
-üblich unter 1 MB.
+Speicher beim größten Rahmen (1 Mio. Zellen, 500.000 Ziele, 8 Monate):
+Raster im Hauptprogramm knapp 20 MB, Kopie für den Worker etwa 15 MB,
+Ergebnis etwa 25 MB (drei Werte je Monat und Ziel) – zusammen etwa
+55–60 MB (Annahme, in S3 messen). Üblich unter 2 MB.
 
 ### 2.3 `src/sonnenrechner.js` (S3) – der Worker
 
 - `bearbeite(nachricht, posten)` (für Tests in Node ausgeführt) und
   `self.onmessage = (e) => bearbeite(e.data, (n, transfer) => self.postMessage(n, transfer))`.
 - Nachrichten:
-  - hinein `{ art: "rechne", raster, tage }` (Raster-Puffer übertragen) →
+  - hinein `{ art: "rechne", raster, tage }` – `raster` mit **Kopien**
+    (`slice()`) von `h`, `unten`, `krone`, `zielZ`, `ziele`, deren Puffer
+    übertragen werden; das Raster des Hauptprogramms bleibt unberührt
+    (Festlegung N) →
     heraus `{ art: "fortschritt", fertig, von }` je Stichtag, dann
-    `{ art: "ergebnis", monate, minuten, vormittags, unterKrone }`;
-  - hinein `{ art: "uhrzeit", stand, tau }` → `{ art: "licht", licht }`
-    (das Raster bleibt im Worker, bis er beendet wird);
+    `{ art: "ergebnis", monate, minuten, morgens, mittags, letzteSonne, unterKrone }`
+    (Puffer übertragen);
   - bei einem Fehler `{ art: "fehler", text }`.
+  Die Uhrzeiten (F5) laufen nicht im Worker (Festlegung N).
 - `src/sonnenlauf.js` (S8, Browser): `starteRechnung(raster, tage, { onFortschritt, signal })`
-  → `Promise<Ergebnis>`; legt den Worker an, fällt bei einem Fehler auf
-  `rechneTage` in Häppchen zurück, beendet ihn bei `signal`.
+  → `Promise<Ergebnis>`; legt die Kopien an und den Worker; fällt bei einem
+  Fehler auf `rechneTage` in Häppchen (≤ 50 ms) mit dem unberührten Raster
+  zurück; beendet den Worker bzw. die Häppchen bei `signal`.
+- Prüfung (S3 in Node, S8 im Browser): Der Worker wirft nach der Übergabe
+  einen Fehler → der Rückfall liefert dasselbe Ergebnis wie `rechneTage`,
+  und alle Puffer des Rasters im Hauptprogramm haben danach noch ihre
+  Länge (`byteLength` wie vorher).
 
 ### 2.4 `src/sonnenkarte.js` (S4, Umrisse in S7) – Garten → Raster → Stufen
 
@@ -333,19 +545,24 @@ Speicher (1 Mio. Zellen, Rahmen 500 m): Raster samt Puffer knapp 20 MB, Ergebnis
 | `randM` / `randMinM` | 60 / 15 | Festlegung B; T5 |
 | `maxRahmenSeiteM` | 500 | `MAX_SEITE_ZELLEN · ZELLE_M` aus `hoehen.js` |
 | `kroneAbM` / `dichtAbM` | 3 / 1 | Festlegung G (Bäume ab 3 m wie in `erkennung.js`) |
+| `heckeMaxBreiteM` | 3,5 | Festlegung G (wie die Heckenregel in `erkennung.js`) |
+| `planHeckeBreiteM` | 1 | Festlegung G (Hecke des Plans ohne `breite`) |
 | `stammAnteil` | 0,25 | Festlegung G; gemessen 15 %/40 %: 3,9/8,6 % andere Stufe (8.4) |
 | `hoechstwertFensterZellen` | 5 | T6 |
 | `gebaeudeSaumM` | 1 | Festlegung G |
+| `saumOhneStufeAbM` | 3 | Festlegung H |
+| `fehltImHoehenmodellUnterM` | 1,5 | Festlegung G |
+| `angenommeneHoeheM` | `{ haus: 7, sonst: 2.5 }` | Festlegung G (Annahme) |
 | `zielUeberM` | 0,1 | Festlegung H |
 | `stufen` | `[{ name: "sonnig", abH: 6 }, { name: "halbschattig", abH: 3 }, { name: "schattig", abH: 0 }]` | F3 |
 | `glaettenMinZellen` | 4 | Festlegung L |
 | `tippFensterZellen` | 3 | Festlegung L |
 | `spanneQuantile` / `spanneAbH` | [0,1, 0,9] / 2 | eine „Spanne“ nur, wenn das 10- und 90-%-Quantil mindestens 2 h auseinander liegen |
 | `stufeMehrheit` | 0,7 | eine Stufe für ein Objekt, wenn sie 70 % seiner Zellen hat – sonst „2 bis 7 Stunden – je nach Stelle“ |
-| `tageszeitAnteil` | 2/3 | „vor allem vormittags“, wenn mindestens zwei Drittel der Sonne vor dem wahren Mittag kommen |
+| `abschnittAbH` / `mittagssonneAbH` / `mittagsSchattenUnterH` | 1 / 2 / 1 | Festlegung W |
 | `rasenKnappH` | 4 | Recherche „Nutzen“: unter rund 4 h wird Rasen lückig (UMD, Clemson) |
 | `fruchtgemueseAbH` | 6 | Recherche „Nutzen“: Fruchtgemüse 6–8 h und mehr (Iowa State, Almanac) |
-| `kataster500` | 500 | Obergrenze der Anfrage in `bestand.js` (`COUNT=500`) |
+| `katasterGrenze` | 500 | Festlegung G (`COUNT=500` in `bestand.js`) |
 
 Funktionen:
 
@@ -354,71 +571,100 @@ Funktionen:
   `SonnenFehler("zu-gross")`.
 - `ortVon(parcels)` → `{ mitteUtm, breite, laenge, nordAbweichung }`
   (proj4 wie `messen.js`; Festlegung E).
-- `bereiteRaster(gitter, parcels, gebaeude, planObjekte, s)` →
+- `brauchtNaheGebaeude(gebaeude, s)` → `true` bei ≥ `katasterGrenze`
+  Einträgen (Festlegung G; dann `holeGebaeude(…, { rand: 15 })`).
+- `bereiteRaster(gitter, parcels, gebaeude, { gebaeudeNah, planObjekte, stand }, s)` →
   `{ raster, hinweise }` – `gitter` aus `ladeHoehen`, `gebaeude` aus
-  `holeGebaeude` (`null` = Kataster aus), `planObjekte` die Objekte des
-  Gartens (Gebäude des Plans, Gruppe „bebaut“). Zellarten (G), Unterkante
-  (T6), Zielpunkte (H), Ziele, Rechteck. `hinweise` aus `"grob"`
-  (`gitter.genau`), `"ohne-gebaeude"`, `"gebaeude-unvollstaendig"`,
-  `"rand-gekuerzt"`, `"keine-hoehen"` (kein Ziel mit Daten).
+  `holeGebaeude` mit 60 m (`null` = Kataster aus), `gebaeudeNah` aus der
+  zweiten Anfrage mit 15 m (nur nach `brauchtNaheGebaeude`),
+  `planObjekte` die Objekte des Gartens (Gebäude, Gewächshäuser, Hecken,
+  Zäune), `stand` aus `leseStand` (Flugmonat). Zellarten (G), Unterkante
+  (T6), Hecken, Zielpunkte (H), Ziele, Rechteck, `zielZmax`. `hinweise`
+  aus `"grob"` (`gitter.genau`), `"ohne-gebaeude"`,
+  `"gebaeude-unvollstaendig"`, `"rand-gekuerzt"`, `"keine-hoehen"` (kein
+  Ziel mit Daten), `"fruehjahrsflug"`, `"ohne-hoehe"` (mit Typ bzw. Name
+  und angenommener Höhe), `"zaeune"`.
 - `tageFuer(ort, { jahr, ziele }, s)` → `Tag[]` für `rechneTage`
-  (Stichtage nach T5, τ nach I, Stände mit `azimutGitter`).
+  (Stichtage nach T5, τ nach I, Stände mit `azimutGitter`, `abschnitt`,
+  `minuteOrt`).
 - `auswerten(ergebnis, raster, zeitraum, s)` → `{ stunden: Float32Array je
   Ziel, klassen: Uint8Array je Zelle (255 = keine), flaechen: { sonnig,
   halbschattig, schattig } in m² }` – dann `glaetten`.
-- `klassenFormen(klassen, raster)` → `[{ stufe, ringe }]` in UTM – mit
-  `flaechenFormen` und `vereinfache` (Toleranz 0,6 Zellen) aus
-  `umriss.js` (**S7**, erst wenn Schritt 4 im Live-Zweig ist; gemessen
-  in der Recherche „Einbau“: ein Grundstück von 844 m² 17 ms, 25 Formen,
-  608 Ecken, 11,9 KB).
+- `klassenFormen(klassen, raster)` → `[{ stufe, ringe }]` in UTM,
+  **gestapelt** (T4): R1 alle Ziele, R2 halbschattig ∪ schattig,
+  R3 schattig – je einmal mit `flaechenFormen` und `vereinfache`
+  (Toleranz 0,6 Zellen) aus `umriss.js` (**S7**, erst wenn Schritt 4 im
+  Live-Zweig ist; gemessen in der Recherche „Einbau“: ein Grundstück von
+  844 m² 17 ms, 25 Formen, 608 Ecken, 11,9 KB).
 - `stelle(ergebnis, raster, punktUtm, zeitraum)` → `null` (außerhalb, im
-  Gebäude) oder `{ stunden, stufe, tageszeit: "vormittags" | "nachmittags" | "beides" | "kaum", band: [{ monat, stunden, stufe }], unterKrone }`.
+  Gebäude) oder `{ stunden, stufe, andere: { zeitraum, stufe } | null,
+  tageszeit: { morgens, mittags, nachmittags, art }, letzteSonne, band:
+  [{ monat, stunden, stufe }], unterKrone }` – `art` einer der Sätze aus
+  2.5 (W).
 - `objektSonne(ergebnis, raster, objekt, zeitraum)` → `null` (Linie,
-  Gebäude, keine Ziele) oder `{ mittel, unten, oben, stufe | null, anteile, band, tageszeit, anteilUnterKrone, anteilUnterH(rasenKnappH) }`.
-- `uhrzeitStufen(licht, raster)` → Masken „Sonne“/„Schatten“ für F6.
+  Gebäude, keine Ziele) oder `{ mittel, unten, oben, stufe | null, andere,
+  anteile, band, tageszeit, letzteSonne, anteilUnterKrone,
+  anteilUnterH(rasenKnappH) }`.
+- `uhrzeitStufen(licht, raster)` → Masken „Sonne“/„Schatten“ für F5.
 
 ### 2.5 `src/standorttexte.js` (S5) – alle Texte
 
 Gruppen (Vorschläge wörtlich; die Prüfung vergleicht Zeichen für
 Zeichen):
 
-- `THEMEN`: „Bestand“, „Sonne“, „Boden“; Kopf „Sonnenplan · 640 m²“,
-  „Boden · 640 m²“.
+- `THEMEN`: „Bestand“, „Sonne“, „Boden“ (Menü des Themen-Knopfs, Y); Kopf
+  „Sonnenplan“ bzw. „Boden“ mit dem Namen des Gartens.
 - `ZEITRAEUME`: „Gartenjahr“ / „April bis September“, „Frühling“ / „März
   und April“, „Sommer“ / „Juni und Juli“, „Herbst“ / „September und
-  Oktober“.
+  Oktober“; Uhrzeiten „Schatten heute um 10 Uhr“ … „19 Uhr“, im Winter
+  „Schatten Mitte März um 10 Uhr“.
 - `LEGENDE`: „sonnig – ab 6 Std.“, „halbschattig – 3 bis 6 Std.“,
   „schattig – unter 3 Std.“; „Direkte Sonne an einem klaren Tag, Mittel
-  April bis September.“; „Laubbäume ab Mai mit Laub, vorher kahl.“;
-  „Gebäude: keine Angabe.“; „Höhen: Geobasis NRW, Stand Juni 2024 ·
-  Gebäude: Kataster“.
+  April bis September.“; „Gezählt werden Stunden, nicht die Kraft der
+  Sonne.“; „Morgens = bis 11 Uhr, mittags = 11 bis 15 Uhr, nachmittags =
+  ab 15 Uhr.“; „Laubbäume ab Mai mit Laub, vorher
+  kahl. Hecken immer dicht.“; „Gebäude: keine Angabe.“; „Höhen: Geobasis
+  NRW, Stand Juni 2024 · Gebäude: Kataster“; Stil „Skizze | Sauber“ (Y).
 - `LADEN`: „Höhen werden geladen …“, „Gebäude werden geladen …“, „Sonne
   wird berechnet … 40 %“.
 - `HINWEISE`: grob – „Grobe Höhen: Der Dienst lieferte nur Höhenklassen –
   die Stunden sind ungenauer (im Mittel etwa 10 Minuten).“; ohne Gebäude –
   „Ohne die Gebäude des Katasters gerechnet: Unter Bäumen zeigt der Plan
   eher zu viel Schatten.“; unvollständig – „Sehr viele Gebäude in der
-  Nähe: Weiter weg rechnet Grünriss alles Hohe als massiv.“; Rand gekürzt
-  – „Großes Grundstück: Schatten von weiter als {m} m fehlen.“; Hang –
-  „Gerechnet wie auf ebenem Grund – am Hang stimmen die Stunden weniger
-  genau.“; Stand – „Höhen: Stand {Monat Jahr} – Bäume sind seitdem
-  gewachsen, manche vielleicht gefällt.“; immergrün (F4 a) – „Nadelbäume
-  und Thuja werfen auch im Frühling vollen Schatten – das unterscheidet
-  Grünriss noch nicht.“
+  Nähe: Weiter als 15 m vom Grundstück rechnet Grünriss alles Hohe als
+  massiv.“; Rand gekürzt – „Großes Grundstück: Schatten von weiter als
+  {m} m fehlen.“; Hang – „Gerechnet wie auf ebenem Grund – am Hang
+  stimmen die Stunden weniger genau.“; Stand – „Höhen: Stand {Monat Jahr}
+  – Bäume sind seitdem gewachsen, manche vielleicht gefällt.“;
+  Frühjahrsflug – „Höhen aus einem Frühjahrsflug ({Monat Jahr}): Die
+  Bäume sind ohne Laub erfasst – ihr Schatten ist eher zu schwach.“; ohne
+  Höhe – „{Haus} fehlt im Höhenmodell (wohl neu gebaut) – sein Schatten
+  ist mit angenommenen {7} m gerechnet.“; Zäune – „Zäune zählen noch
+  nicht mit – Grünriss weiß nicht, ob sie blickdicht sind.“; Nadelbäume –
+  „Einzelne Nadelbäume werfen auch im Frühling vollen Schatten – das
+  erkennt Grünriss noch nicht.“
 - `FEHLER`: keine Höhen – „Das Höhenmodell ist gerade nicht erreichbar –
   die Sonne lässt sich jetzt nicht berechnen. Bitte später noch
-  einmal.“; ohne Netz – „Für die Sonne braucht Grünriss einmal das
-  Höhenmodell des Landes – gerade gibt es keine Verbindung.“; zu groß –
-  „Für so ein großes Grundstück rechnet Grünriss keine Sonnenkarte
-  (höchstens 469 m je Seite).“ (wie die Suche in Schritt 2: Rahmen 500 m,
-  Rand mindestens 15 m, Rundung auf ganze Meter); Rechnen – „Die Sonne ließ sich nicht
+  einmal.“; ohne Netz – „Für die Sonne braucht Grünriss das Höhenmodell
+  des Landes – gerade gibt es keine Verbindung.“; zu groß – „Für so ein
+  großes Grundstück rechnet Grünriss keine Sonnenkarte (höchstens 469 m
+  je Seite).“ (wie die Suche in Schritt 2: Rahmen 500 m, Rand mindestens
+  15 m, Rundung auf ganze Meter); Rechnen – „Die Sonne ließ sich nicht
   berechnen – bitte die Seite neu laden.“
-- `STELLE`: „Hier: rund 4 Stunden Sonne am Tag“ (unter 1 h: „Hier: kaum
-  direkte Sonne (unter 1 Stunde)“; 1 h: „rund 1 Stunde“), „halbschattig ·
-  April bis September“, „Sonne vor allem vormittags“ / „… vor allem
-  nachmittags“ / „Sonne vormittags und nachmittags“, „Unter einer
-  Baumkrone“, „Liegt in: Kräuterbeet“, „Klarer Tag gerechnet · Höhen:
-  Stand Juni 2024“.
+- `stundenText(h)` (X): „rund 4 Stunden“, „knapp 6 Stunden“, „knapp 3
+  Stunden“, „rund 1 Stunde“, unter 1 h „kaum direkte Sonne (unter 1
+  Stunde)“; Spannen „3 bis knapp 6 Stunden“.
+- `STELLE`: „Hier: rund 4 Stunden Sonne am Tag“; „halbschattig · April
+  bis September“, bei abweichender anderer Lesart „· im Hochsommer
+  sonnig“ bzw. „· übers Gartenjahr halbschattig“ (eigene Zeile „Im
+  Hochsommer (Juni, Juli): sonnig“, wenn sie nicht mehr in die Zeile
+  passt); Tageszeit (W): „Sonne morgens, mittags und nachmittags“, „Sonne
+  morgens und mittags“, „Sonne mittags und nachmittags“, „Sonne morgens
+  und nachmittags, nicht mittags“, „Sonne nur morgens“, „Sonne nur
+  mittags“, „Sonne nur nachmittags“; „Im Sommer Sonne bis etwa 20 Uhr“
+  (nur, wenn nach 15 Uhr Sonne ist); „Unter einer Baumkrone“;
+  Knopf „Liegt in: Kräuterbeet ›“; „Klarer Tag gerechnet · Höhen: Stand
+  Juni 2024“.
 - **Monatssatz** (`bandSatz(band)`): gleiche Stufen in Folge zusammen,
   drei und mehr Monate „Mai bis September“, zwei „März und April“, einer
   „im Oktober“; Beispiel „März und April sonnig, Mai bis September
@@ -426,30 +672,35 @@ Zeichen):
   sonnig“.
 - `STECKBRIEF`: Zeilen „Sonne“ („sonnig – rund 8 Stunden am Tag (April
   bis September)“, „je nach Stelle 7 bis 9 Stunden“; gemischt „2 bis 7
-  Stunden – je nach Stelle“, „meist halbschattig“), „Übers Jahr“ (Band +
-  Satz), „Tageszeit“; Hinweise Rasen („Für Rasen knapp: Unter rund 4
-  Stunden wird er lückig und moosig – hier auf etwa einem Drittel der
-  Fläche.“), Beet („Genug Sonne für Fruchtgemüse wie Tomaten – es braucht
-  meist 6 Stunden und mehr.“), Krone („Unter der Krone der Walnuss – der
-  Boden bleibt dort trockener.“).
+  Stunden – je nach Stelle“, „meist halbschattig“; andere Lesart „im
+  Hochsommer sonnig“), „Übers Jahr“ (Band + Satz), „Tageszeit“ (Satz aus
+  W, dazu „im Sommer bis etwa 20 Uhr“); Hinweise Rasen („Für Rasen knapp:
+  Unter rund 4 Stunden wird er lückig und moosig – hier auf etwa einem
+  Drittel der Fläche.“), Beet („Genug Sonne für Fruchtgemüse wie Tomaten
+  – es braucht meist 6 Stunden und mehr.“), Krone („Unter der Krone der
+  Walnuss – der Boden bleibt dort trockener.“).
 - `BODEN`: Kopf „Boden der Gegend“ / „laut Bodenkarte“; Bodenart je Gruppe
   (Sand, lehmiger Sand, Schluff, Lehm, Ton, Moor – Sätze aus der
   Recherche „Boden“ 5.2); Wasser in Litern („Bis in 90 cm Tiefe kann der
-  Boden etwa 110 Liter Wasser je Quadratmeter für die Pflanzen halten.“
-  und die drei Stufen wenig/mittel/viel aus der nFK-Klasse); Grundwasser
-  (Stufen 1–5, 0); Staunässe (1–2, 3, 4–5); ökologische Feuchte;
-  Versickerung (geeignet, bedingt, ungeeignet + Grund); Grabbarkeit,
-  Verdichtung, schutzwürdig (sobald die Klassennamen gelesen sind);
-  Grenzen-Satz; Weißfläche; zwei Einheiten; Fehler; „pH-Wert und
-  Nährstoffe stehen in keiner Karte – das sagt nur eine Bodenprobe
-  (Labor der Landwirtschaftskammer NRW, rund 35 €).“; Altlasten-Satz;
-  Quellenvermerk kurz und lang (3.6).
+  Boden etwa 110 Liter Wasser je Quadratmeter für die Pflanzen halten.
+  Rasen wurzelt meist nur 10 bis 20 cm tief, Gemüse 30 bis 60 cm – sie
+  erreichen nur einen Teil davon.“ – Wurzeltiefen sind Faustwerte,
+  Annahme, vor S9 an einer Quelle prüfen; dazu die drei Stufen
+  wenig/mittel/viel aus der nFK-Klasse); Grundwasser (Stufen 1–5, 0);
+  Staunässe (1–2, 3, 4–5); ökologische Feuchte; Versickerung (geeignet,
+  bedingt, ungeeignet + Grund); Grabbarkeit, Verdichtung, schutzwürdig
+  (sobald die Klassennamen gelesen sind); Grenzen-Satz; Nachbarn („In der
+  Nähe (etwa 75 m) liegt auch: Lehm – …“); Weißfläche; Fehler; Alter
+  („Die Kartierung ist oft Jahrzehnte alt.“); „pH-Wert und Nährstoffe
+  stehen in keiner Karte – das sagt nur eine Bodenprobe (Labor der
+  Landwirtschaftskammer NRW, rund 35 €).“; Altlasten-Satz; Quellenvermerk
+  kurz und lang (3.6).
 - `FINGERPROBE`: drei Schritte (walnussgroße, feuchte Probe – reiben –
   rollen) und die vier Ergebnisse (knirscht → Sand, mehlig → Schluff,
   bleistiftdicke Wurst → Lehm, glänzt und klebt → Ton); Quelle LfL
   Bayern (VDLUFA).
-- `LAENGSTE_TEXTE` je Karte (Stelle, Steckbrief-Zeilen, Boden) für die
-  Messung am iPhone SE.
+- `LAENGSTE_TEXTE` je Karte (Stelle, Steckbrief-Zeilen, Boden, Menüs) für
+  die Messung am iPhone SE.
 
 ### 2.6 `src/boden.js` (S5, Lesen der Antwort in S9)
 
@@ -459,13 +710,17 @@ Zeichen):
 | `ebenen` | nach Probe P6/P7 (Platzhalter) | welche QUERY_LAYERS die ganze Auskunft liefern |
 | `infoFormat` | nach Probe P7 (Kandidaten `text/xml`, `application/vnd.ogc.gml`, `text/html`, `text/plain`) | |
 | `wartezeitMs` | 10.000 | Auskunft klein (geschätzt 2–30 KB); wie der Stand der Höhen eher kurz |
-| `eckenEinrueckenM` | 1 | T3 |
+| `nachbarAbstandM` | 75 | T3 |
 
 - `bodenAdresse(punkt, { dienst, ebenen, format, anzahl = 5 })` – wie
   `infoAdresse` in `luftbild.js` (BBOX ± 50 m, 101 × 101, I = J = 50),
   aber mit wählbarem Format und mehreren Ebenen.
+- `bodenPunkte(parcels, s)` → Mitte des Grundstücks (Schwerpunkt, liegt
+  er außerhalb: der Punkt im Grundstück, der ihm am nächsten ist) und vier
+  Nachbarpunkte in `nachbarAbstandM`.
 - `holeBoden(parcels, { dienst, holen, signal, wartezeit })` →
-  `{ mitte, ecken, zweiEinheiten, abgerufen }` oder `BodenFehler`. Eine
+  `{ mitte, nachbarn, andere, abgerufen }` oder `BodenFehler` – `andere`:
+  die Einheiten der Nachbarpunkte, die anders sind als die der Mitte. Eine
   Fehlermeldung des Dienstes mit Status 200 (ServiceException) gilt als
   „nicht erreichbar“ (wie beim Kataster).
 - `leseAuskunft(text, typ)` → `{ einheit, symbol, weissflaeche, bodenart:
@@ -488,14 +743,14 @@ Zeichen):
 | Datei | Änderung |
 |---|---|
 | `plandaten.js` | `planAusGarten(garten, { sonne })`: Stufen-Umrisse in Blattmeter (dieselbe Umrechnung wie die Objekte, Norden oben); `steckbriefVon(treffer, plan, { sonne })` hängt die Sonnen-Zeilen an – neue Zeilenart Band (`["Übers Jahr", { band }]`); `stelleVon(plan, punkt)`; `legendeVon` im Thema Sonne; `STANDARD.themen`, `STANDARD.sonne` (Deckkraft, Schraffurwinkel) |
-| `planblatt.js` | `zeichnePlan(plan, { thema })`: Stufenflächen unter den Objekten, Objekte nur als Umriss, Sonnenbogen am Nordpfeil; `SONNE_STUFEN` (Datenfarben) und ihre Legenden-Symbole. Schraffur als einfaches Muster statt rough.js-Füllung, wenn das Zeichnen sonst langsamer würde (Zählung wie A17–A19) |
-| `planansicht.js` / `.css` | Umschalter im Kopf, Zeitraum-Knöpfe, Laden mit Fortschritt (`sonnenlauf.js`), Abbruch beim Schließen (`signal` + `terminate`), Karten „Stelle“ und „Boden“, Band im Steckbrief, Uhrzeit-Knöpfe (F6); Esc und Zurück schließen der Reihe nach auch die neuen Karten; Platz bei 320 px messen (vier Zeitraum-Knöpfe ≈ 290 px – sonst „Jahr“ statt „Gartenjahr“) |
-| `main.js` | `BK50_WMS_URL = "https://www.wms.nrw.de/gd/bk050"`; `NDOM_WMS_URL` und `BK50_WMS_URL` als Option `dienste` an die Planansicht |
-| `editor.js` | „Plan ansehen“ gibt `dienste` mit – sonst nichts |
-| `hoehen.js`, `bestand.js` | nichts (`ladeHoehen` und `holeGebaeude` nehmen schon `rand`); `holeGebaeude` braucht `ringLngLat` – die Planansicht rechnet ihn aus `ring25832` |
-| `gaerten.js` | nichts (T1, F5 a); bei F5 b Format 7 |
+| `planblatt.js` | `zeichnePlan(plan, { thema })`: Stufenflächen gestapelt und deckend (T4) unter den Objekten, Objekte nur als Umriss, Sonnenbogen (grau) am Nordpfeil; `SONNE_STUFEN` (Datenfarben, vorab mit dem Papier gemischt) und ihre Legenden-Symbole. Schraffur als einfaches Muster statt rough.js-Füllung, wenn das Zeichnen sonst langsamer würde (Zählung wie A17–A19, dazu P19 am iPhone) |
+| `planansicht.js` / `.css` | Themen-Knopf mit Menü unten links, „Skizze \| Sauber“ in die Legende-Karte, Zeitraum-Knopf mit Menü (Zeiträume, Uhrzeiten F5), Stufen-Legende im Kopf (Y), Laden mit Fortschritt (`sonnenlauf.js`), Abbruch beim Schließen (`signal` + `terminate`), Karten „Stelle“ (mit Knopf „Liegt in“) und „Boden“, Band im Steckbrief; Esc und Zurück schließen der Reihe nach auch die neuen Karten und Menüs; Platz bei 320 px und quer messen |
+| `main.js` | `BK50_WMS_URL = "https://www.wms.nrw.de/gd/bk050"`; `NDOM_WMS_URL` und `BK50_WMS_URL` als Option `dienste` an `oeffnePlan` – in `zeigePlanFuer`, das für die Liste wie für den Editor öffnet (`beimPlanAnsehen` → `zeigePlanFuer`) |
+| `editor.js` | nichts (`oeffnePlan` wird nur in `main.js` aufgerufen) |
+| `hoehen.js`, `bestand.js` | nichts (`ladeHoehen` und `holeGebaeude` nehmen schon `rand`; `leseStand` liefert den Flugmonat; die Regel „≥ 500 Einträge“ steckt im Aufrufer); `holeGebaeude` braucht `ringLngLat` – die Planansicht rechnet ihn aus `ring25832` |
+| `gaerten.js` | nichts (T1, F4 a); bei F4 b Format 7 |
 | `CLAUDE.md` | Stand, Projektstruktur, Tests |
-| Tests | neu `tests/standort.test.cjs` (in `browser.cjs` eintragen); `planblatt.test.mjs` (Z12 um die drei Stufen, Rechenzeit des Themas Sonne), `plandaten.test.mjs` (Steckbrief-Zeilen, Stelle) |
+| Tests | neu `tests/standort.test.cjs` (in `browser.cjs` eintragen); `planblatt.test.mjs` (Z12 um die drei Stufen, Stapel ohne Lücken, Rechenzeit des Themas Sonne), `plandaten.test.mjs` (Steckbrief-Zeilen, Stelle); die Planansicht-Tests von Schritt 3 an die neue Lage von „Skizze \| Sauber“ anpassen |
 
 ---
 
@@ -514,6 +769,12 @@ Zeichen):
 - Zwei Anfragen mit verschiedenem Rahmen liefern in den gemeinsamen
   Zellen dieselben Höhen (Recherche „Einbau“: 14.880 von 14.880 Zellen
   gleich) – der Rahmen mit 60 m passt also zu dem mit 15 m aus Schritt 2.
+- **Flugmonat:** Der Stand („Aufnahmedatum bDOM“) sagt auch, ob die
+  Kronen belaubt erfasst sind (Festlegung I). Bisher nur Juni 2024
+  gesehen (Coesfeld, Hiltrup, Roxel); das bDOM50 wird im 2-Jahres-Turnus
+  fortgeführt, geflogen wird abwechselnd im Frühjahr und im Sommer – ob
+  das nDOM auch aus Frühjahrsflügen kommt, klärt Probe P3. Das Alter der
+  Höhen ist darum eher zwei bis vier Jahre (Annahme), nicht zwei bis drei.
 - Rückfall auf grobe Klassen: gerechnet wird trotzdem, mit Hinweis
   (Recherche: im Mittel 9–11 min zu sonnig, bis 0,9 % andere Stufe).
 - Ohne Daten im Grundstück (Lücke im Bestand): `"keine-hoehen"`.
@@ -522,8 +783,14 @@ Zeichen):
 
 - `holeGebaeude(parcels, { rand, signal })` – eine WFS-Anfrage
   `ave:GebaeudeBauwerk`, `COUNT=500`, 20 s Wartezeit (wie heute).
-- Größe: geschätzt 1–3 KB je Gebäude, also 50–300 KB (Annahme – Probe P4).
-- Genau 500 Antworten: als „unvollständig“ behandeln (Festlegung G).
+- Größe: gemessen 0,95–1,22 KB je Gebäude (drei echte Antworten aus
+  Schritt 4, `tests/daten/luftbild/*-gebaeude.xml` auf
+  `arbeit-schritt4-einbau`) – üblich geschätzt 0,05–0,15 MB, die
+  Obergrenze von 500 Gebäuden etwa 0,6 MB. Die echten Antworten melden `numberMatched=
+  "unknown"`.
+- **500 Einträge oder mehr:** zweite Anfrage mit 15 m Rand (Festlegung G).
+  Probe P4 klärt, wie oft die Grenze erreicht wird und ob der Dienst
+  blättern (`STARTINDEX`) oder sortieren (`SORTBY`) kann.
 - Unterirdische Gebäude zählen nicht; Bauteile schon (sie liegen im Umriss
   ihres Gebäudes).
 
@@ -533,11 +800,12 @@ Zeichen):
   1.3.0, GetFeatureInfo; „bk050“, nicht „bk50“). Laut Spatineo 42 Ebenen,
   u. a. „Bodenart nach KA5 und Gruppe nach GD NRW“, „Staunässe“,
   „Grundwasser“, „Versickerungseignung“, „GBK – Bewertung“. Ein WFS zur
-  BK50 ist nicht belegt, eine OGC API auch nicht.
+  BK50 ist nicht belegt, eine OGC API auch nicht (nur ein Download als
+  Atom-Feed).
 - **Anfrage:** GetFeatureInfo in EPSG:25832, BBOX ± 50 m um den Punkt,
   101 × 101 Bildpunkte, I = J = 50, `INFO_FORMAT` und `QUERY_LAYERS` nach
-  Probe P6/P7, `FEATURE_COUNT` bis 5. Fünf Anfragen je Garten (T3),
-  parallel, je geschätzt 2–30 KB.
+  Probe P6/P7, `FEATURE_COUNT` bis 5. Fünf Anfragen je Garten (Mitte und
+  vier Nachbarpunkte in 75 m, T3), parallel, je geschätzt 2–30 KB.
 - **Inhalt laut Doku:** je Fläche eine „Auskunftsseite mit einer
   Klartextausgabe“ mit über 15 Angaben (Bodeneinheit, Bodentyp,
   Bodenartengruppe des Oberbodens, Staunässe, Grundwasser,
@@ -548,15 +816,17 @@ Zeichen):
   vor S9 am Original zu prüfen – besonders die Dauer der Nassphase je
   Staunässestufe, die Klassen von Grabbarkeit und Verdichtung und der
   Widerspruch 86 zu 173 cm/d bei der Versickerung.
-- **Grenzen:** Mindestfläche 40 mm² auf der Karte ≈ 10 ha; große
-  Siedlungsbereiche „können kaum kartiert“ werden (Weißflächen, Einheit
-  mit „X“; Legende „XG4 überbaute Flächen“); „kann punktuelle und
-  objektbezogene Untersuchungen nicht ersetzen“. Den Kartierstand je
-  Fläche nennt die Karte nicht – die App zeigt „abgerufen am …“.
+- **Grenzen:** Mindestfläche 40 mm² auf der Karte ≈ 10 ha; Grenzen auf
+  etwa 25–50 m genau (Faustregel, Annahme); große Siedlungsbereiche
+  „können kaum kartiert“ werden (Weißflächen, Einheit mit „X“; Legende
+  „XG4 überbaute Flächen“); „kann punktuelle und objektbezogene
+  Untersuchungen nicht ersetzen“. Den Kartierstand je Fläche nennt die
+  Karte nicht; die Kartierung ist oft Jahrzehnte alt – die App nennt die
+  Quelle und „abgerufen am …“.
 - **CORS** für den Pfad `/gd/` ist nirgends dokumentiert (der Pfad
   `/geobasis/` erlaubt Browserzugriff) – Probe P6. Ohne CORS geht der
   Boden im Browser nicht (GitHub Pages hat keinen eigenen Server, der
-  vermitteln könnte); dann Rückfall F5 c (nur Anleitung).
+  vermitteln könnte); dann Rückfall F4 c (nur Anleitung).
 
 ### 3.4 Geländemodell (nur Probe, nicht in Schritt 5)
 
@@ -597,79 +867,104 @@ wird in Probe P6 aus der Selbstauskunft des Dienstes gelesen.
 - Nur Node, ES-Modul, ohne Zufall von außen (feste Saat). Eine Szene hat
   die **Wahrheit in 3D** – je Zelle Oberkante, wahre Unterkante der Krone,
   Art – und daraus die **Sicht des nDOM** (nur die Oberkante, mit den
-  Stufen aus `hoehen.js`, fein oder grob) samt Umrissen „im Kataster“.
+  Stufen aus `hoehen.js`, fein oder grob) samt Umrissen „im Kataster“ und
+  Objekten „im Plan“.
 - Formen: Haus mit Satteldach, Quader, Mauer, Baum (Kuppel- oder
-  Kegelkrone mit wahrer Unterkante), Hecke, Baumreihe; Optionen
-  `hoehenStufen` (keine/fein/grob), `drehung` (Szene gedreht),
-  `gelaende` (Hang – nur zum Festhalten des bekannten Fehlers),
-  `ohneKataster` (Liste der Gebäude ohne Umriss).
+  Kegelkrone mit wahrer Unterkante), Hecke (auch über 3 m), Baumreihe,
+  Beet (0,3–0,8 m), Gewächshaus; Optionen `hoehenStufen`
+  (keine/fein/grob), `drehung` (Szene gedreht), `gelaende` (Hang – nur zum
+  Festhalten des bekannten Fehlers), `ohneKataster` (Liste der Gebäude
+  ohne Umriss), `ohneHoehe` (Gebäude im Kataster, aber nicht im nDOM –
+  Neubau).
 - `eingabe(name, abwandlung)` → `{ gitter (Form von hoehen.js), parcels,
-  gebaeude (Form von holeGebaeude), ort, wahr }` – so prüft der Test den
-  ganzen Weg `bereiteRaster → rechneTage → auswerten` gegen den Bezug.
-- Bezug: `strahl(wahr, ziel, stand, { schritt: 0,1 })` (Verfahren A mit
-  der wahren Unterkante) und `sonnenstundenBezug(wahr, ziele, tage, {
-  schrittMin: 1 })`. Vorlage: `lichtStrahl` der Recherche.
+  gebaeude (Form von holeGebaeude), planObjekte, stand, ort, wahr }` – so
+  prüft der Test den ganzen Weg `bereiteRaster → rechneTage → auswerten`
+  gegen den Bezug.
+- Bezug: `strahl(raster, ziel, stand, { schritt: 0,1 })` (Verfahren A auf
+  demselben Raster, Kronen- und Massiv-Prüfung mit `zielZ`) und
+  `sonnenstundenBezug(raster, ziele, tage)`. Vorlage: `strahlA` in
+  `werkstatt5/einarbeitung/verfahren.mjs`. Für die Wahrheit in 3D (Wirkung
+  der Annahmen wie Stammraum) zusätzlich `strahl(wahr, …)`.
 
 ### 4.2 Fälle
 
 | Fall | Grundstück | Inhalt | prüft vor allem |
 |---|---|---|---|
 | `frei` | 40 × 30 m | nichts | Stunden = Summe der Stände über 5° (exakt) |
-| `quader` | 40 × 30 m | Quader 10 × 10 × 6 m in der Mitte | Schattenspitze h/tan(Höhe) ± 1 Zelle, Richtung im Messnetz (mit Drehung) |
+| `quader` | 40 × 30 m | Quader 10 × 10 × 6 m in der Mitte | Schattenspitze h/tan(Höhe) ± 1 Zelle, nicht kürzer (K2), Richtung im Messnetz (mit Drehung) |
 | `mauer` | 40 × 30 m | Ost–West-Mauer 2 m an der Südgrenze | Stunden je Abstand gegen den Bezug |
 | `baum` | 40 × 30 m | Laubbaum 12 m, Krone r 4 m, wahre Unterkante 3 m | tiefe Sonne kommt unter der Krone durch (15°: Licht unter der Kronenmitte, 60°: keins); Boden unter der Krone im eigenen Fenster |
+| `beet-im-kronenschatten` | 40 × 30 m | Laubbaum 12 m, nördlich davon ein Beet 0,6 m und eine Hecke 2 m | erhöhte Ziele gegen den Bezug mit `zielZ` (K1) |
 | `obstbaum` | 20 × 20 m | 5 m, Unterkante 1,2 m | kleine Krone, Stammraum |
-| `siedlung-sued`, `siedlung-nord` | 18 × 35 m, Rand 100 m | die Siedlung der Recherche (Häuser, Garagen, Bäume, Hecken, Straßenbäume) | B2 gegen den Bezug, Stichtage, Rand |
+| `hohe-hecke` | 30 × 30 m | Thuja 4 m hoch, 1,2 m breit, einmal im Plan, einmal nur im nDOM | massiv (gleich wie eine 4-m-Mauer), kein Stammraum, kein Licht im April |
+| `siedlung-sued`, `siedlung-nord` | 18 × 35 m, Rand 100 m | die Siedlung der Recherche (Häuser, Garagen, Bäume, Hecken, Straßenbäume) | B2 nachgeschärft gegen den Bezug, Stichtage, Rand |
 | `rand` | 40 × 30 m | Baumreihe 20 m in 45 m Abstand östlich | mit 60 m Rand drin; mit 15 m fehlt sie (dokumentiert) |
-| `gross` | 100 × 100 m + 60 m | Probegarten der Recherche | Rechenzeit |
+| `gross` | 100 × 100 m + 60 m | Probegarten der Recherche | Rechenzeit (16 Stichtage, knapp unter 40.000 Zielen) |
+| `sehr-gross` | 170 × 170 m + 60 m | Siedlung, rund 100.000 Ziele | Rechenzeit mit 8 Stichtagen (T5) |
 | `riesig` | 380 × 380 m + 60 m | Siedlung bis an den Rand | Rechenzeit mit 8 Stichtagen, Speicher, T5 |
 | `grob` | wie `siedlung-sued` | grobe Höhenklassen | Hinweis, Abweichung |
 | `kataster-fehlt` | 40 × 30 m | Nachbarhaus 9 m ohne Umriss im Kataster | wird Krone (bekannte Grenze, `HINWEIS`); mit Kataster aus → massiv |
+| `neubau` | 40 × 30 m | Haus im Kataster, im nDOM ohne Höhe | angenommene Höhe 7 m, Hinweis `"ohne-hoehe"` |
+| `gewaechshaus` | 20 × 20 m | Gewächshaus 2,5 m im Plan | Ziele mit Stufe, kein Schatten daneben |
+| `saum` | 40 × 30 m | Haus mit Dachüberstand 0,8 m | keine Ziele im Saum ab 3 m, kein heller Rand im Norden |
+| `kataster-500` | 40 × 30 m | Nachbau mit 500 Einträgen | zweite Anfrage mit 15 m, Hinweis `"gebaeude-unvollstaendig"`; Gebäude im Grundstück massiv |
 | `nordabweichung` | Pfahl 0,5 × 0,5 × 10 m bei Aachen (2,26°) und Höxter (−0,30°) | | Schatten am wahren Mittag zeigt im Raster auf Azimut = Abweichung (± 0,5°) |
 | `kante` | Ziele am Rand des Rasters | | „nur Linien“ = „ganzes Raster“ |
 | `hang` | Südhang 10 % | | bekannter Fehler, nur `HINWEIS` (keine Korrektur) |
 
 Abwandlungen (gegen Überanpassung): Szene gedreht 0°, 17°, 45°; Breite
 50,4° (Eifel), 51,5° und 52,5° N (Nordrand); Stufen fein und grob. Jeder
-Sollwert gilt in jeder Abwandlung.
+Sollwert gilt in jeder Abwandlung (gemessen ist bisher nur ohne Drehung
+bei 51,5° N – in S2 nachmessen und die Sollwerte, wenn nötig, mit Grund
+anpassen).
 
 ### 4.3 Sollwerte – Genauigkeit
 
 | Baustein | Prüfung | Sollwert |
 |---|---|---|
-| `sonne.js` | SPA-Prüffall (NREL) | Zenit und Azimut je ± 0,01° (Recherche: 0,0007° bzw. 0,0023° daneben) |
+| `sonne.js` | SPA-Prüffall (NREL) | Zenit und Azimut je ± 0,01° (Recherche: 0,0007° bzw. 0,0023° daneben; Prüfung: −0,0030° ohne Druckkorrektur) |
 | | Tabelle aus astronomy-engine (2027, alle 3 Tage, 10-min-Takt, über 2°; einmal erzeugt, als `tests/daten/sonne/vergleich.json`) | Höhe ≤ 0,02°, Azimut ≤ 0,03° |
-| | Auf- und Untergang bei 51,5° N, 7,5° O (Tabelle der Recherche: 21.06. 05:14 / 21:51 MESZ …) | ± 2 min |
+| | Auf- und Untergang bei 51,5° N, 7,5° O, Sonnenmitte bei −0,833° – Tabelle mit derselben Festlegung aus astronomy-engine erzeugt (die Tabelle der Recherche nannte die Aufgänge 1–1,5 min zu spät; NOAA-Formeln: 21.06.2027 05:12:35 / 21:51:00 MESZ) | ± 1 min |
 | | Ortszeit an den Umstellungen der Sommerzeit 2027 (28.03., 31.10.) | exakt |
+| | Abschnitte der Tageszeit, 19 Uhr möglich (28.03.–18.09. bei 51,5° N) | exakt |
 | `schatten.js` | `frei` | Stunden = Summe der Dauer über 5°, exakt |
-| | `quader` | Schattenspitze ± 1 Zelle, Richtung ± 2° |
+| | `quader` | Schattenspitze ± 1 Zelle (nicht kürzer), Richtung ± 2° |
 | | „nur Linien“ gegen „ganzes Raster“ | in allen Zielen exakt gleich |
-| | B2 gegen Bezug A (gleiche Stände, wahre Unterkante = 25 %) in `siedlung-*` | Ø ≤ 5 min, andere Stufe ≤ 1 % |
-| | ganze Kette (16 Stichtage, 15 min) gegen Bezug (jeder 2. Tag, 1-min-Takt), Gartenjahr | Ø ≤ 12 min, andere Stufe ≤ 2 % (geschätzt aus 8.2 und der Recherche: Verfahren 3,6 + Takt 6–7 + Stichtage 3 min) |
+| | B2 nachgeschärft gegen Bezug A (gleiche Stände, 6 Stichtage) in `siedlung-*`, Gartenjahr | Ø ≤ 7 min, Richtung ± 2 min, andere Stufe ≤ 3 % (gemessen 4,7–5,1 min, −0,5 bis +0,2, 1,6–2,1 %) |
+| | dasselbe an den Coesfelder Höhen (Flurstück 13), Gartenjahr | Ø ≤ 12 min, Richtung ± 4 min, andere Stufe ≤ 4 %; erhöhte Ziele Ø ≤ 16 min (gemessen 9,3 min, −2,8, 3,1 %; erhöhte 13,7 min) |
+| | `beet-im-kronenschatten` | erhöhte Ziele gegen den Bezug Ø ≤ 5 min (Siedlung gemessen 2,1–3,4 min; B2 wie zuerst geplant an echten Höhen 52 min) |
+| | Takt und Stichtage: 16 Stichtage und 15 min gegen jeden 2. Tag und 5 min (B2 nachgeschärft auf beiden Seiten), `siedlung-sued` und Coesfeld | Gartenjahr Ø ≤ 5 min, andere Stufe ≤ 2 %; Herbst Ø ≤ 9 min, ≤ 5 %; einzelne Monate (Band) Ø ≤ 10 min (gemessen 2,8–3,1 min, 0,7–1,4 %; Herbst 4,9–6,7 min, 2,6–3,7 %; Monate 6,4–7,6 min) |
 | | `baum` | Licht unter der Kronenmitte bei 15° Sonnenhöhe, keins bei 60° |
 | | `grob` gegen fein | Ø ≤ 15 min (Recherche 9–11 min) |
 | `sonnenkarte.js` | Nordabweichung gegen proj4 | ± 0,05° |
-| | Zellarten | Haus mit Umriss massiv, ohne Umriss Krone, Hecke 1,8 m dicht, Auto 1,5 m dicht, Rasen Boden |
-| | Ziele | keine Zelle in einem Gebäude des Katasters oder des Plans; alle Zellen mit Mitte im Grundstück sonst |
-| | `stelle`, `objektSonne` | gegen Hand-Rechnung an `frei` und `quader`; Spanne nur ab 2 h; Stufe nur ab 70 % |
+| | Zellarten | Haus mit Umriss massiv, ohne Umriss Krone, Haus ohne Höhe mit 7 m, Hecke 1,8 m und 4 m massiv, Auto 1,5 m dicht, Gewächshaus kein Hindernis, Rasen Boden |
+| | Ziele | keine Zelle in einem Gebäude des Katasters oder des Plans, keine im Saum ab 3 m; Gewächshaus-Zellen sind Ziele; alle Zellen mit Mitte im Grundstück sonst |
+| | `stelle`, `objektSonne` | gegen Hand-Rechnung an `frei` und `quader`; Spanne nur ab 2 h; Stufe nur ab 70 %; Abschnitte und „Sonne bis“ an einem Pfahl östlich bzw. westlich des Ziels |
 | | Glätten | keine Insel unter 4 Zellen, Flächensumme gleich |
-| `standorttexte.js` | alle Texte | wörtlich; Einzahl/Mehrzahl; Monatssatz an 8 Mustern |
-| `boden.js` | Adresse, Einordnen | Zeichen für Zeichen; jede nFK-Klasse, jede GW- und SW-Stufe |
+| | Stapel (`klassenFormen`, S7) | jede Ziel-Zelle liegt in R1; Flächen aus Zellen gleich der Summe der Stufen |
+| `standorttexte.js` | alle Texte | wörtlich; Einzahl/Mehrzahl; Monatssatz an 8 Mustern; `stundenText` an den Grenzen (5,49 → „rund 5“, 5,5 → „knapp 6“, 5,99 → „knapp 6“, 6,0 → „rund 6“, 2,5 → „knapp 3“, 0,9 → „kaum“); jeder Tageszeit-Satz |
+| `boden.js` | Adresse, Punkte, Einordnen | Zeichen für Zeichen; Nachbarpunkte in 75 m; jede nFK-Klasse, jede GW- und SW-Stufe |
 
 ### 4.4 Sollwerte – Rechenzeit
 
-Node 22, Median aus 3 nach einem Vorlauf, Maschine wie in 8.1; Sollwerte
-mit Abstand zum Gemessenen (Last durch andere Tests).
+Node 22, `nice -n 19`, Maschine wie in 8.1, gemessen unter Last 4–6 auf
+4 Kernen (nebenher Browser-Tests anderer Abläufe; Median aus 5 bzw. bei
+den großen Fällen Minimum aus 2–3); Sollwerte mit Abstand zum Gemessenen.
 
-| Fall | gemessen (8.1) | Sollwert Node | iPhone (geschätzt × 1,3, Spanne × 1,1–1,9 aus Schritt 4) |
-|---|---|---|---|
-| Garten 18 × 35 m + 60 m, 16 Stichtage | 0,20 s | ≤ 0,5 s | 0,3 s (0,2–0,4 s) |
-| Garten 40 × 30 m + 60 m, 16 Stichtage | 0,25 s | ≤ 0,6 s | 0,3 s (0,3–0,5 s) |
-| 100 × 100 m + 60 m, 16 Stichtage | 0,91 s | ≤ 2 s | 1,2 s (1,0–1,7 s) |
-| 380 × 380 m + 60 m, 8 Stichtage (T5) | 4,7 s | ≤ 10 s | 6 s (5–9 s), mit Fortschritt |
-| Coesfeld Flurstück 13 (echt), 8 Stichtage | 0,16 s | ≤ 0,5 s (16 Stichtage) | – |
-| ein Sonnenstand (F6), üblicher Garten | ≈ 0,25 ms (0,20 s / 811 Stände) | ≤ 20 ms | |
-| `auswerten` + `glaetten` + `klassenFormen`, üblicher Garten | Umrisse 17 ms (Recherche „Einbau“) | ≤ 100 ms | |
+| Fall | Ziele | gemessen (8.8): B2 wie geplant → nachgeschärft | Sollwert Node | iPhone (geschätzt × 1,3, Spanne × 1,1–1,9 aus Schritt 4) |
+|---|---|---|---|---|
+| Garten 18 × 35 m + 60 m, 16 Stichtage | 2.088 | 0,18 → 0,32 s | ≤ 0,6 s | 0,4 s (0,35–0,6 s) |
+| Coesfeld Flurstück 13 (echt), 16 Stichtage | 2.762 | 0,22 → 0,43 s | ≤ 0,8 s | 0,6 s (0,5–0,8 s) |
+| 100 × 100 m + 60 m, 16 Stichtage | 39.346 | 0,83 → 0,91 s | ≤ 2 s | 1,2 s (1,0–1,7 s), mit Fortschritt |
+| 170 × 170 m + 60 m, 8 Stichtage (T5) | 99.842 | 0,99 → 1,44 s | ≤ 3 s | 1,9 s (1,6–2,7 s), mit Fortschritt |
+| 380 × 380 m + 60 m, 8 Stichtage (T5) | 508.004 | 5,04 → 6,75 s | ≤ 13 s | 8,8 s (7,4–12,8 s), mit Fortschritt |
+| ein Sonnenstand (F5), üblicher Garten | | ≈ 0,4 ms (0,32 s / 811 Stände) | ≤ 20 ms | |
+| ein Sonnenstand (F5), größter Rahmen | | ≈ 18 ms (14,8 s / 811 Stände) | ≤ 60 ms | |
+| `auswerten` + `glaetten` + `klassenFormen`, üblicher Garten | | Umrisse 17 ms (Recherche „Einbau“) | ≤ 100 ms | |
+
+Zum Vergleich mit 16 Stichtagen: 130 × 130 m (58.595 Ziele) 1,73 → 2,66 s,
+170 × 170 m 2,03 → 2,78 s, 380 × 380 m 11,7 → 14,8 s – darum ab 40.000
+Zielen 8 Stichtage.
 
 Dazu im Browser (S10, iPhone-Format): Vom Tipp auf „Sonne“ bis zum Plan
 höchstens 3 s mit den Nachbauten (ohne Netz-Wartezeit); die Oberfläche
@@ -685,7 +980,9 @@ misst Probe P5.
   Vergleiche, nicht für absolute Stunden.
 - Nach P1: der Coesfelder Block mit 60 m Rand (öffentlicher Ort) unter
   `tests/daten/sonne/`, mit Quelle und Prüfsumme wie in `tests/daten/hoehen/`.
-- Nach P7: Antworten der Bodenkarte an öffentlichen Punkten unter
+- Nach P3: die Stand-Antworten der anderen Landesteile (Flugmonate) unter
+  `tests/daten/sonne/`.
+- Nach P7/P9: Antworten der Bodenkarte an öffentlichen Punkten unter
   `tests/daten/boden/`.
 
 ### 4.6 Nachbau der Dienste
@@ -698,12 +995,13 @@ misst Probe P5.
   in `tests/hoehen-nachbau.test.mjs`. `ERWARTET` der Vorschläge bleibt in
   allen anderen Betriebsarten unverändert. Ein Rahmen mit 60 m Rand
   (160 × 150 m → 640 × 600 Bildpunkte) liegt unter der Grenze des
-  Nachbaus (5.000).
+  Nachbaus (5.000). Neu auch ein Stand mit Frühjahrsflug (Hinweis) und
+  `katasterGml({ viele: true })` mit 500 Einträgen (zweite Anfrage).
 - **`tests/boden-nachbau.cjs`** (S9, nach P7): beantwortet GetFeatureInfo
   auf `bk050` im Format der Probe; Betriebsarten `fein` (lehmiger Sand,
   nFK mittel, GW-Stufe 4, keine Staunässe, frisch, Versickerung bedingt),
-  `weissflaeche`, `zwei` (eine Ecke anders), `fehler` (ServiceException
-  mit Status 200), `aus`, `langsam`; `ERWARTET` (Texte).
+  `weissflaeche`, `nachbar` (ein Nachbarpunkt anders), `fehler`
+  (ServiceException mit Status 200), `aus`, `langsam`; `ERWARTET` (Texte).
 - **Kataster:** wie in Schritt 4 aus `katasterGml` des Höhen-Nachbaus.
 
 ---
@@ -716,24 +1014,27 @@ Zweig `arbeit-schritt5` (Basis Live-Stand), Sicherung nach jeder Stufe auf
 `claude/wip-schritt5`.
 
 - **S1** – `src/sonne.js`, `tests/sonne.test.mjs`,
-  `tests/daten/sonne/vergleich.json` (einmal mit astronomy-engine in der
-  Werkstatt erzeugt – das Paket kommt nicht ins Projekt; Herkunft in
-  `tests/daten/sonne/QUELLE.md`).
-- **S2** – `src/schatten.js`, `tests/sonne-kuenstlich.mjs`,
+  `tests/daten/sonne/vergleich.json` und die Tabelle der Auf- und
+  Untergänge (einmal mit astronomy-engine in der Werkstatt erzeugt – das
+  Paket kommt nicht ins Projekt; Herkunft in `tests/daten/sonne/QUELLE.md`).
+- **S2** – `src/schatten.js` (B2 nachgeschärft), `tests/sonne-kuenstlich.mjs`,
   `tests/sonne-bezug.mjs`, `tests/schatten.test.mjs` (Fälle 4.2, Sollwerte
-  4.3/4.4).
+  4.3/4.4). Zuerst die Abwandlungen (Drehung, Breite, grob) nachmessen.
 - **S3** – `src/sonnenrechner.js` mit `bearbeite` (in Node geprüft:
-  Nachrichten, Fortschritt, Ergebnis gleich `rechneTage`).
+  Nachrichten, Fortschritt, Ergebnis gleich `rechneTage`, Kopien statt
+  Übergabe, Rückfall nach einem Fehler gleich).
 - **S4** – `src/sonnenkarte.js` ohne `klassenFormen`,
   `tests/sonnenkarte.test.mjs` (auch mit den Coesfelder Daten).
-- **S5** – `src/standorttexte.js`, `src/boden.js` (Adresse, Einordnen,
-  Texte; `leseAuskunft` erst in S9), `tests/standorttexte.test.mjs`,
-  `tests/boden.test.mjs`.
+- **S5** – `src/standorttexte.js`, `src/boden.js` (Adresse, Punkte,
+  Einordnen, Texte; `leseAuskunft` erst in S9),
+  `tests/standorttexte.test.mjs`, `tests/boden.test.mjs`.
 - **S6** – Hol-Seite für Schritt 5 (`public/standort-holen.html`,
   vorübergehend; gebündelt wie die Hol-Seite von Schritt 4 aus `sonne.js`,
-  `schatten.js`, `sonnenkarte.js`, `hoehen.js`, `bestand.js`-Teil): Proben
-  P1–P12 aus `proben.md`. **Auf die Live-Adresse erst mit Zustimmung der
-  Nutzerin** (wie bei Schritt 4); sie berührt keine Datei der App.
+  `schatten.js`, `sonnenkarte.js`, `hoehen.js`, `bestand.js`-Teil,
+  `boden.js`): Proben P1–P13, P17 und P18 aus `proben.md` – mit
+  Fortschritt, Zwischenständen und wachem Bildschirm; Umfang wie dort
+  beschrieben (etwa 70 Anfragen, rund 3 MB). **Auf die Live-Adresse erst
+  mit Zustimmung der Nutzerin** (F6); sie berührt keine Datei der App.
 
 Danach: zwei Prüfungen parallel (Rechnen; Texte und Boden), Funde beheben.
 
@@ -741,39 +1042,57 @@ Danach: zwei Prüfungen parallel (Rechnen; Texte und Boden), Funde beheben.
 
 (Schritt 4 ändert `editor.js`, `main.js`, `gaerten.js`, `plandaten.js` und
 bringt `umriss.js`; Schritt 5 ändert `plandaten.js`, `planblatt.js`,
-`planansicht.js`, `main.js`, `editor.js`.)
+`planansicht.js`, `main.js` – gemeinsam also `main.js` und `plandaten.js`.)
 
-- **S7 Stufen auf dem Blatt:** `klassenFormen` mit `umriss.js`;
-  `planblatt.js` Thema Sonne (Flächen, Umrisse der Objekte, Sonnenbogen,
-  Legenden-Symbole); `plandaten.js` (Steckbrief-Zeilen, Stelle, Legende);
-  Prüfungen (Z12 um die Stufen erweitert, Etiketten über den Flächen,
-  Rechenzeit, kein SVG-Filter und kein Mischmodus wie A17–A19).
-- **S8 Bedienung:** `planansicht.js` – Umschalter, Zeitraum, Laden
-  (`randFuer`, dann `ladeHoehen` und `holeGebaeude` parallel), Worker
-  (`sonnenlauf.js`), Fortschritt, Zwischenspeicher je Sitzung, Abbruch,
-  Karten „Stelle“ und Steckbrief, F6; `main.js` und `editor.js` geben
-  `dienste` mit; `hoehen-nachbau.cjs` Betriebsart `weit`.
+- **S7a Skizzen je Lage** (vor S8, zur Abstimmung mit der Nutzerin):
+  iPhone SE und iPhone 13, hochkant und quer, mit 44-px-Knöpfen –
+  Themen-Knopf, Zeitraum-Knopf mit Menü, Kopf mit Stufen-Legende, Karte
+  „Stelle“, Legende-Karte mit „Skizze | Sauber“ (Festlegung Y).
+- **S7 Stufen auf dem Blatt:** `klassenFormen` (gestapelt) mit
+  `umriss.js`; `planblatt.js` Thema Sonne (Flächen, Umrisse der Objekte,
+  Sonnenbogen, Legenden-Symbole); `plandaten.js` (Steckbrief-Zeilen,
+  Stelle, Legende); Prüfungen (Z12 um die Stufen erweitert, Stapel ohne
+  Lücken, Etiketten über den Flächen, Rechenzeit, kein SVG-Filter und
+  kein Mischmodus wie A17–A19).
+- **S7b Testseite für P19:** `public/sonnenplan-test.html` (erfundene
+  Gärten im Thema Sonne, keine Anfragen), vorübergehend auf die
+  Live-Adresse nur mit Zustimmung der Nutzerin.
+- **S8 Bedienung:** `planansicht.js` – Themen-Knopf, Zeitraum-Knopf,
+  Laden (`randFuer`, dann `ladeHoehen` und `holeGebaeude` parallel, bei
+  ≥ 500 Einträgen die zweite Anfrage), Worker (`sonnenlauf.js`),
+  Fortschritt, Zwischenspeicher je Seitenladen (T1), Abbruch, Karten
+  „Stelle“ und Steckbrief, F5; `main.js` gibt `dienste` mit (über
+  `zeigePlanFuer`, für Liste und Editor); `hoehen-nachbau.cjs`
+  Betriebsart `weit`.
 - **S9 Boden** (nach P6–P10): `leseAuskunft` mit den echten Antworten,
   Karte „Boden“, Quellenvermerk, `boden-nachbau.cjs`.
 - **S10 Browser-Tests und Doku:** `tests/standort.test.cjs` – Desktop,
   iPhone SE (320 × 568) und iPhone 13, hochkant und quer: Sonne aus der
-  Liste und aus dem Editor, Zeitraum-Knöpfe, Tippen (Stelle, Etikett →
-  Steckbrief mit Band), Legende, Sonnenbogen, F6, Fehler (Höhen aus,
-  Kataster aus, grob, zu groß, langsam → Fortschritt), Schließen während
-  des Rechnens (Abbruch, kein Fehler danach), Neuladen, ohne Netz; Boden
-  (normal, Weißfläche, zwei Einheiten, Fehler, Quellenvermerk); „Bestand“
-  unverändert (die Tests der Planansicht bleiben grün). `CLAUDE.md`.
+  Liste und aus dem Editor, Themen- und Zeitraum-Menü (44 px, nichts ragt
+  heraus), Tippen (Stelle, „Liegt in“ → Steckbrief, Etikett → Steckbrief
+  mit Band), sichtbare Planfläche bei offener Karte „Stelle“ mindestens
+  180 px (iPhone SE hochkant), Legende mit „Skizze | Sauber“, Sonnenbogen,
+  F5 (auch 19 Uhr nur im Sommerhalbjahr), Fehler (Höhen aus, Kataster
+  aus, 500 Einträge, grob, Frühjahrsflug, Gebäude ohne Höhe, zu groß,
+  langsam → Fortschritt), Worker scheitert → Rückfall gleich, Schließen
+  während des Rechnens (Abbruch, kein Fehler danach), Neuladen, ohne Netz;
+  Boden (normal, Weißfläche, Nachbar anders, Fehler, Quellenvermerk);
+  „Bestand“ unverändert (die Tests der Planansicht bleiben grün, bis auf
+  die neue Lage von „Skizze | Sauber“). `CLAUDE.md`.
 
 ### Danach
 
 - **S11 Proben auswerten** (Hol-Seite): Werte in `STANDARD` nachstellen
   (Grund im Kommentar „P…“), echte Antworten öffentlicher Orte als
-  Prüfdaten; die Hol-Seite wieder entfernen.
-- **S12 Probegarten der Nutzerin** (freiwillig): Fotos um 10, 13 und
-  16 Uhr gegen F6, Fingerprobe gegen die Karte. Nur allgemeine Änderungen
+  Prüfdaten; die Hol-Seite wieder entfernen. Bei Geobasis NRW nachfragen,
+  ob das nDOM auch aus Frühjahrsflügen fortgeführt wird (wenn P3 es nicht
+  klärt).
+- **S12 Probegarten der Nutzerin** (freiwillig): Fotos um 10, 13, 16 und
+  19 Uhr gegen F5, Fingerprobe gegen die Karte. Nur allgemeine Änderungen
   ins Projekt, beschrieben ohne ihre Adresse.
 - **S13 Veröffentlichen:** `npm test` und alle Browser-Tests grün, S11
-  erledigt, dann in den Live-Zweig (Arbeitsweise in `CLAUDE.md`).
+  und P19 erledigt, die Testseite wieder entfernt, dann in den Live-Zweig
+  (Arbeitsweise in `CLAUDE.md`).
 
 ---
 
@@ -781,21 +1100,27 @@ bringt `umriss.js`; Schritt 5 ändert `plandaten.js`, `planblatt.js`,
 
 | Risiko | Folge | Gegenmittel |
 |---|---|---|
-| Bodenkarte ohne CORS-Freigabe | kein Boden im Browser | Probe P6 zuerst; Rückfall F5 c (nur Anleitung); kein eigener Vermittler (GitHub Pages) |
+| Bodenkarte ohne CORS-Freigabe | kein Boden im Browser | Probe P6 zuerst; Rückfall F4 c (nur Anleitung); kein eigener Vermittler (GitHub Pages) |
 | Antwortformat der Bodenkarte unbekannt oder geändert (Dienst neu aufgesetzt) | Texte fehlen oder falsch | `leseAuskunft` erst nach P7, mit echten Antworten als Prüfdaten; Unbekanntes wörtlich; Ebenen zentral; Fehlermeldung mit Status 200 = nicht erreichbar |
 | Klassentabellen nur aus Auszügen | falsche Grenzen in Texten | vor S9 am Original prüfen (Abschnitt 3.3) |
-| Kataster mit 60 m Rand trifft 500 | Häuser als Kronen mit Stammraum → zu sonnig | Festlegung G (außerhalb 15 m massiv), Probe P4 |
+| **Höhen aus einem Frühjahrsflug** (Bäume ohne Laub im nDOM) | Kronen niedrig und lückig → unter Bäumen viel zu viel Sonne; Laubregel (I) passt nicht | Flugmonat prüfen und Hinweis (I); Probe P3 in anderen Landesteilen; bei Geobasis NRW nachfragen (S11) |
+| Kataster mit 60 m Rand trifft 500 | auch Gebäude im Grundstück können fehlen → Dach als Krone → zu sonnig | Festlegung G: ab 500 Einträgen zweite Anfrage mit 15 m; Probe P4 (auch Blättern) |
 | Gebäude fehlen im Kataster (Neubau) | Haus als Krone → tiefe Sonne „unter dem Haus durch“ | Hinweis zum Stand; Fall `kataster-fehlt` als bekannte Grenze; später Form der Krone prüfen (Dach flach, eckig – wie `erkennung.js`) |
+| Gebäude fehlen im nDOM (Neubau nach dem Flug) | ohne Gegenmittel kein Schatten | angenommene Höhe und Hinweis (G); Fall `neubau` |
+| Zäune und Mauern fehlen im nDOM oder sind zu niedrig; Zäune des Plans zählen nicht | schmale Gärten zu sonnig (Nordgarten-Beispiel der Recherche: zwei 1,8-m-Zäune halbieren die Sonne, 9,1 → 4,5 h) | Hinweis bei Zäunen im Plan; im Entwurf genannt; Probe P18; später Höhe und „blickdicht“ am Zaun |
+| Hohe Hecken als Krone | Sonne unter und durch die Hecke | Festlegung G: Hecken immer massiv; Fall `hohe-hecke` |
 | Stammraum nur angenommen | 4–9 % andere Stufe (8.4) | Hinweis; später je Baum einstellbar |
-| Laub, immergrüne Bäume | Frühling bis 44 % andere Stufe (8.4) | F4, Hinweis; später NDVI aus Schritt 4 (Probe P13) |
-| nDOM älter als der Garten | gefällte Bäume werfen Schatten, Neubauten fehlen | Stand nennen; später mit den Objekten des Plans rechnen |
-| Hang | Ø 8–23 min (5 %), 15–45 min (10 %), 21–61 min (15 %) – Recherche „Sonne“ | Hinweis (T7); DGM nach P12 |
+| Laub, immergrüne Bäume | Frühling bis 44 % andere Stufe (8.4) | Festlegung I, Hinweis; Hecken immer massiv; später NDVI aus Schritt 4 (Probe P13) |
+| nDOM älter als der Garten (zwei bis vier Jahre) | gefällte Bäume werfen Schatten | Stand nennen; später mit den Objekten des Plans rechnen |
+| Hang | ab 5° gerechnet Ø 6–12 min (5 %), 11–23 min (10 %), 16–39 min (15 %); ab 0° wären es 8–23, 15–45, 21–61 min (Prüfung, nachgerechnet; 20.03. und 21.06.) | Hinweis (T7); DGM nach P12 |
+| „Vormittags“ als „ohne Mittagssonne“ missverstanden | falsche Pflanzen (Hortensie in voller Mittagssonne) | Festlegung W: Abschnitte nach der Uhr, „mittags Schatten“/„Mittagssonne“ ausdrücklich |
+| Stunden widersprechen der Stufe („rund 6 Stunden · halbschattig“) | Vertrauen in die Karte sinkt | Festlegung X („knapp 6“), Prüfung in `standorttexte.test.mjs` |
 | Rechenzeit am iPhone nur geschätzt (× 1,3) | Warten | Worker, Fortschritt, T5; Probe P5 misst |
-| Speicher bei riesigen Grundstücken (≈ 35 MB) | ältere iPhones | T5; nur eine Rechnung gleichzeitig; nach dem Schließen frei |
-| Datenmenge mobil (0,1–0,3 MB, riesig bis ≈ 1 MB) | Volumen | nur auf Knopfdruck, je Sitzung einmal |
-| Platz am iPhone SE (Umschalter, vier Zeitraum-Knöpfe, Band) | Umbrüche, verdeckter Plan | messen; kürzere Beschriftung; Einpassen rechnet mit dem höheren Kopf |
-| Schraffuren machen das Blatt am iPhone träge | Ruckeln (wie D7) | einfache Muster statt rough.js-Füllung, Zählung wie A17–A19 |
-| Helle Stufe auf Papier (Kontrast 1,56 : 1) | Grenze zum Papier schwach | kräftige Grundstücksgrenze, Schraffur, Text in Legende und Karten (8.6) |
+| Speicher bei riesigen Grundstücken (≈ 55–60 MB) | ältere iPhones | T5; nur eine Rechnung gleichzeitig; nach dem Schließen frei; in S3 messen |
+| Datenmenge mobil (0,1–0,3 MB, riesig bis ≈ 1,5 MB) | Volumen | nur auf Knopfdruck, je Seitenladen einmal |
+| Platz am iPhone SE (Thema, Zeitraum, Uhrzeiten, Band, Karte „Stelle“) | Umbrüche, verdeckter Plan | Festlegung Y (Menüs statt Umschalter, Legende im Kopf, knappe Karte); Skizzen je Lage (S7a); Mindest-Planfläche in S10 |
+| Schraffuren machen das Blatt am iPhone träge | Ruckeln (wie D7) | einfache Muster statt rough.js-Füllung, Zählung wie A17–A19; Testseite P19 am iPhone der Nutzerin |
+| Helle Stufe auf Papier (bei 55 % Kontrast 1,28 : 1 in „Sauber“, 1,22 : 1 in „Skizze“) | Grenze zum Papier schwach | kräftige Grundstücksgrenze, Schraffur, Text in Legende und Karten; Farbabstand bleibt ΔE00 16–21 (8.6) |
 | Stunden als Wetter missverstanden | falsche Erwartung | überall „an einem klaren Tag“ |
 | Versickerung als Rechtsauskunft gelesen | Ärger | nur „Sickertest machen und bei der Stadt fragen“ |
 | Einbau gleichzeitig mit Schritt 4 | Konflikte | nacheinander (Abschnitt 5) |
@@ -805,31 +1130,38 @@ bringt `umriss.js`; Schritt 5 ändert `plandaten.js`, `planblatt.js`,
 ## 7 Was bewusst nicht in Schritt 5 kommt
 
 - Die Sonne als Schicht im Editor (F1) und ein Schieber für jede Uhrzeit
-  (F6 c).
+  (F5 c).
 - Winter-Monate (November bis Februar).
 - „Absonnig“ (Himmelsanteil): mit 16 Richtungen 2,1 s für 38.886 Zellen,
   am iPhone etwa 2,7 s – zu langsam; ein schnelleres Verfahren fehlt.
 - Korrektur am Hang (Geländemodell) – nur der Hinweis (T7).
-- Mit den Objekten des Plans rechnen („Was wäre, wenn hier ein Baum
-  stünde?“), gefällte Bäume aus den Antworten der Prüfung tilgen (ein
-  „Gibt es nicht“ kann auch ein Haus gewesen sein, das als Baum erkannt
-  wurde – das würde echten Schatten löschen).
+- Mit den Objekten des Plans als Schattenwerfer rechnen („Was wäre, wenn
+  hier ein Baum stünde?“) – außer Gebäuden, Gewächshäusern und Hecken
+  (G); Zäune mit Höhe und „blickdicht“; gefällte Bäume aus den Antworten
+  der Prüfung tilgen (ein „Gibt es nicht“ kann auch ein Haus gewesen sein,
+  das als Baum erkannt wurde – das würde echten Schatten löschen).
 - Immergrüne Bäume erkennen, Stammraum je Baum einstellen.
-- Die eigene Bodenprobe speichern (F5 a), Laborwerte, Sickertest-Rechner.
+- Je Stelle die Ursache des Schattens nennen („im Schatten der Walnuss“).
+- Die eigene Bodenprobe speichern (F4 a), Laborwerte, Sickertest-Rechner.
 - BK 5 (nur Acker und Wald kartiert), kommunale Bodenfunktionskarten,
   Altlasten-Karten.
 - Klima, Frosttage, Winterhärtezone (mit den Pflanzen).
 - Pflanzenvorschläge und Bewässerung (spätere Schritte; Sonne und nFK sind
   die Grundlage).
-- Abendsonne für die Terrasse („Sonne im Sommer bis etwa 20 Uhr“),
-  Einstrahlung in kWh, Streulicht.
+- Einstrahlung in kWh, Streulicht, die Kraft der Sonne je Stunde.
 - Ein gröberer Außenring als eigene Anfrage (spart nur Daten: Recherche
   0,2–1,0 min Fehler; nicht nötig bei 0,1–0,3 MB).
 - Speichern der Ergebnisse (T1), Teilen und Drucken der Sonne.
 
 ---
 
-## 8 Rechenversuch (Werkstatt „entwurf“, 25.12.2026)
+## 8 Rechenversuche
+
+8.1–8.7: erster Versuch (Werkstatt „entwurf“) mit B2, wie zuerst
+geplant. Die Zahlen zu Stichtagen, Nordabweichung, 1-m-Zellen und den
+Annahmen an echten Höhen gelten weiter; Genauigkeit und Zeiten des
+Verfahrens sind durch die Nachschärfung in 8.8 überholt. 8.9 nennt die
+Zahlen der Prüfungen, die beim Einarbeiten nachgerechnet wurden.
 
 Skript `werkstatt5/entwurf/versuch.mjs` (nicht im Projekt), Node 22 mit
 `nice -n 19` auf 4 Kernen bei Last um 2,2 (nebenher liefen Browser-Tests).
@@ -840,7 +1172,7 @@ Recherche (gleiche Saat), der 100-m-Probegarten der Recherche und die
 echten Coesfelder Höhen aus `tests/daten/`. Ausgaben:
 `werkstatt5/entwurf/ergebnis-*.txt`.
 
-### 8.1 Rechenzeit
+### 8.1 Rechenzeit (B2 wie zuerst geplant)
 
 Sonne ab 5°, 15-min-Takt, B2 mit 25 % Stammraum; je Fall Median aus 3.
 
@@ -855,7 +1187,9 @@ Sonne ab 5°, 15-min-Takt, B2 mit 25 % Stammraum; je Fall Median aus 3.
   Werte** (größte Abweichung 0,000 min) und ist 3- bis 6,5-mal schneller.
 - Je Zelle und Stand 17–20 ns (unter Last bis 32 ns) – wie in der
   Recherche „Einbau“ (13–20 ns).
-- Daraus T5: Bis 100.000 Ziele 16 Stichtage (≤ 1 s), darüber 8.
+- Die hier gezogene Grenze „bis 100.000 Ziele 16 Stichtage (≤ 1 s)“ war
+  zu hoch: Die Zeit wächst mit den Zellen auf den Linien, bei 100.000
+  Zielen waren es schon mit B2 gut 3 s (Prüfung). Neu: T5 und 8.8.
 
 ### 8.2 Stichtage
 
@@ -883,7 +1217,8 @@ Schatten um 10 Uhr am 15.05.: 2,3–2,6 % der Zellen anders.
 204 × 204 Zellen, Nordabweichung 1,45°, 2.870 Ziele; Kronen (ab 3 m,
 außerhalb der Gebäude + 1 m) 9.702 Zellen, dicht (1–3 m) 6.067. Der
 Rand ist hier klein (siehe 4.5) – die Vergleiche gelten, die absoluten
-Stunden nicht.
+Stunden nicht. (Noch mit B2 wie zuerst geplant und ohne die Saum-Regel
+aus H gerechnet.)
 
 - Rechenzeit 8 Stichtage: ganzes Bild 416 ms, nur Linien 155 ms.
 - Gartenjahr mit Zellarten (B2): Ø 6,3 h · sonnig 58 %, halbschattig
@@ -895,14 +1230,14 @@ Stunden nicht.
 - Stammraum 15 % / 40 % statt 25 %: Ø 10 / 16 min, 3,9 / 8,6 % andere
   Stufe.
 - Immer belaubt statt April kahl: Gartenjahr Ø 15 min, 5,1 %; **Frühling
-  Ø 91 min, 44,2 % andere Stufe** (Grund für F4).
+  Ø 91 min, 44,2 % andere Stufe** (Grund für Festlegung I).
 - Band je Stufe (Mittel der Zellen, h): sonnig M 5,9 · A 8,3 · M 9,1 ·
   J 9,8 · J 9,5 · A 8,2 · S 6,0 · O 3,3; halbschattig 4,0 · 5,6 · 4,6 ·
   5,3 · 5,0 · 4,0 · 2,7 · 1,4; schattig 2,9 · 3,8 · 1,3 · 1,6 · 1,5 · 1,1 ·
   0,9 · 0,5. (Im April wird es unter den kahlen Kronen heller als im Mai.)
-- Tageszeit (ab 1 h Sonne): vor allem vormittags 25 %, vor allem
-  nachmittags 21 %, beides 50 %, unter 1 h 4 % – alle drei Sätze kommen
-  vor.
+- Tageszeit nach der alten Regel (vor/nach dem wahren Mittag, ab 1 h
+  Sonne): vor allem vormittags 25 %, vor allem nachmittags 21 %, beides
+  50 %, unter 1 h 4 % – ersetzt durch Festlegung W.
 - **Gefunden und behoben im Versuch:** Mit dem Zielpunkt der Recherche
   (unter 1 m auf der Oberfläche, darüber am Boden) standen alle 1–3 m
   hohen Zellen (Hecken, Sträucher, hohe Stauden, Autos) im eigenen
@@ -920,22 +1255,98 @@ Höchstwert je 2 × 2 Zellen, Siedlungsgärten: Ø 36 min daneben, 9,8 % bzw.
   Papier bei 55 % Deckkraft 14,1 (Sauber) bzw. 14,5 (Skizze), über blassem
   Luftbild 16,0; dunkle Schrift auf „schattig“ bei 55 %: Kontrast 5,8 : 1.
   Helligkeit fällt in allen Sichten von sonnig zu schattig (L* 82/67/32).
+- „Sonnig“ gegen das Papier (Prüfung, nachgerechnet): volles Gelb
+  1,56 : 1; bei 55 % auf dem Papier nur 1,28 : 1 („Sauber“) bzw. 1,22 : 1
+  („Skizze“); Farbabstand ΔE00 20,5 bzw. 16,8, unter Farbsehschwäche
+  16,0–21,0 bzw. 12,9–17,3 (Tritanopie auf Skizzenpapier am kleinsten) –
+  unterscheidbar, aber schwach. Gegen das Grau der Gebäude ΔE00 18–24.
 - Prüfung des Skills „dataviz“: Farbsehschwäche-Abstand (OKLab) 21,3,
   normal 23,0 – bestanden. Als Rangfolge: Helligkeit fällt durchgehend,
   Schritte groß genug – bestanden; „ein Farbton“ (warm → kühl, 173°) und
-  „helle Stufe hebt sich vom Papier ab“ (1,56 : 1, verlangt 2 : 1) nicht
-  bestanden. Beides bewusst: Gelb = Sonne, Blau = Schatten ist sofort
-  verständlich; Ausgleich durch kräftige Grundstücksgrenze, Schraffur je
-  Stufe in „Skizze“ und Text in Legende, Karte und Steckbrief (die Stufe
-  hängt nie an der Farbe allein). In S7 mit Bildern unter
-  nachgestellter Farbsehschwäche prüfen (wie Teil A der Planansicht).
+  „helle Stufe hebt sich vom Papier ab“ (verlangt 2 : 1) nicht bestanden.
+  Beides bewusst: Gelb = Sonne, Blau = Schatten ist sofort verständlich;
+  Ausgleich durch kräftige Grundstücksgrenze, Schraffur je Stufe in
+  „Skizze“ und Text in Legende, Karte und Steckbrief (die Stufe hängt nie
+  an der Farbe allein). In S7 mit Bildern unter nachgestellter
+  Farbsehschwäche prüfen (wie Teil A der Planansicht), mit 55 % auf beiden
+  Papieren.
 
-### 8.7 Was der Versuch nicht zeigt
+### 8.7 Was die Versuche nicht zeigen
 
 - Zeiten am iPhone (nur Node; Faktor 1,3 aus Schritt 4) – Probe P5.
 - Wie gut die Annahmen zu echten Gärten passen (Stammraum, Laub) – nur
   der Probegarten und Fotos (P14) zeigen es.
 - Absolute Stunden an echten Daten mit 60 m Rand – erst nach P1.
+- Die Abwandlungen (Drehung, andere Breiten, grob) für B2 nachgeschärft –
+  in S2.
+
+### 8.8 Nachschärfung nach der Prüfung (Werkstatt „einarbeitung“)
+
+Skripte in `werkstatt5/einarbeitung/` (`szenen.mjs`, `verfahren.mjs`,
+`vergleich*.mjs`, `zeit*.mjs`, `kette.mjs`, Ausgaben `ergebnis-*.txt`),
+Node 22, `nice -n 19`, Last 4–6 auf 4 Kernen. Alle Szenen nach den
+Festlegungen G und H aufgebaut (aus der Sicht des nDOM und den Umrissen
+der Gebäude; Saum ab 3 m ohne Stufe). Bezug A: ein Strahl je Ziel, 0,1 m
+Schritt, Kronen- und Massiv-Prüfung mit `zielZ`, dieselben Stände (15.
+April–September, 15-min-Takt, ab 5°).
+
+**Genauigkeit im Gartenjahr** (Ø Abweichung, Richtung, andere Stufe):
+
+| Szene | Ziele | B2 wie geplant | B2 nachgeschärft (K1 + K2) |
+|---|---|---|---|
+| Siedlung, Südgarten | 2.088 | 14,9 min (+12,6), 3,3 % | **4,7 min (−0,5), 1,6 %** |
+| Siedlung, Nordgarten | 2.088 | 15,8 min (+15,0), 5,8 % | **5,1 min (+0,2), 2,1 %** |
+| Coesfeld F13 (echte Höhen) | 2.762 | 26,1 min (+6,2), 7,9 % | **9,3 min (−2,8), 3,1 %** |
+| Probegarten 100 × 100 m (ohne Saum-Regel) | 39.346 | 3,6 min (+3,1), 0,4 % | **1,9 min (+0,3), 0,2 %** |
+
+- Erhöhte Ziele (Zielpunkt ab 0,6 m): Coesfeld (689) 51,6 min (−24,2),
+  12,0 % → 13,7 min (−4,6), 4,5 %; Siedlung (84) 26,6 bzw. 22,1 min →
+  2,1 bzw. 3,4 min.
+- Frühling und Sommer in Coesfeld (nachgeschärft): 11,0 min, 5,8 % bzw.
+  13,2 min, 3,6 % (vorher 21,9 / 8,5 % bzw. 29,9 / 7,0 %).
+- Nur K1 (ohne K2) macht B2 einseitig zu sonnig (Coesfeld 22,7 min,
+  +22,5); erst K2 nimmt die Richtung heraus.
+- Verworfen: dicke Linie (Coesfeld 17,9 min, −9,8; mit K2 39,1 min,
+  −39,1), zwei Linien je Zelle (8,8 statt 9,6 min bei doppelter Zeit).
+- `lichtB2n` (schlanke Fassung) ist in allen Zielen gleich der
+  ausführlichen Fassung (0 Abweichungen).
+
+**Takt und Stichtage** (16 Stichtage, 15 min gegen jeden 2. Tag, 5 min,
+beide nachgeschärft): Gartenjahr Ø 2,8–3,1 min, 0,7–1,4 %; Frühling
+3,7–5,4 min; Sommer 4,3–5,1 min; Herbst 4,9–6,7 min, 2,6–3,7 %; einzelne
+Monate Ø 6,4–7,6 min (Siedlung Süd/Nord, Coesfeld).
+
+**Rechenzeit** (B2 wie geplant → nachgeschärft): siehe Tabelle 4.4; das
+1,1- bis 2-fache, am teuersten in kleinen Gärten mit vielen erhöhten
+Zielen (die Vorausschau von K1 und das Leeren des Zählers um sie).
+
+### 8.9 Nachgerechnete Zahlen der Prüfungen
+
+- Hang (Sonne ab 5°, 20.03. und 21.06.): 5 % → Ø 6–12 min, 10 % → 11–23
+  min, 15 % → 16–39 min (die Recherche rechnete ab 0°: 8–23, 15–45,
+  21–61 min).
+- F2-Beispiel (lange Wand, Sonne ab 5°, Stichtage 8./23.): 2 m nördlich
+  eines 8 m hohen Hauses Gartenjahr 4,5 h (halbschattig), Juni/Juli 7,2 h
+  (sonnig) – nur morgens und ab 15 Uhr, mittags 0 h; Band März–Oktober
+  0,0 · 2,4 · 5,7 · 7,6 · 6,8 · 3,8 · 0,5 · 0,0. Das alte Beispiel (5 m,
+  Mitte Juni 9,2 h, Gartenjahr 4,5 h) galt nur mit zwei 1,8-m-Zäunen 3 m
+  links und rechts; ohne sie Mitte Juni 15,1 h, Gartenjahr 9,1 h (beides
+  sonnig).
+- Wahrer Mittag April–Oktober: Aachen 13:21–13:41, Coesfeld 13:16–13:36,
+  Höxter 13:07–13:28 Uhr (MESZ).
+- 19 Uhr Ortszeit mit Sonne ≥ 5° bei 51,5° N, 7,5° O: 28.03.–18.09.
+- Hohe Hecke (4 m, 1,2 m breit): siehe G.
+- Saum ab 3 m in Coesfeld F13: 108 von 2.870 Zielen, Ø 7,8 h, davon 74
+  sonnig.
+- Einzeln vereinfachte Stufen in Coesfeld F13: 39 Überlappungen (4,3 m²),
+  58 Lücken (8,4 m²) auf etwa 263 m Grenze.
+- Rundung: „rund 6 Stunden“ bei halbschattig 111 von 2.870 Stellen
+  (3,9 %), „rund 3 Stunden“ bei schattig 99 (3,4 %).
+- Auf- und Untergang (NOAA, Sonnenmitte −0,833°, 51,5° N, 7,5° O): 20.03.
+  06:33:30 / 18:42:35, 21.06. 05:12:35 / 21:51:00, 21.12. 08:33:05 /
+  16:22:50.
+- Kataster: 0,95–1,22 KB je Gebäude, `numberMatched="unknown"`.
+- Kontrast und Farbabstand der hellen Stufe: siehe 8.6.
 
 ---
 
@@ -946,32 +1357,55 @@ Höchstwert je 2 × 2 Zellen, Siedlungsgärten: Ø 36 min daneben, 9,8 % bzw.
   `werkstatt5/boden/notizen.txt`, `werkstatt5/nutzen-darstellung/`
   (Rechnung, Farben, Skizze), `werkstatt5/einbau/` (Rechenzeit an echten
   Höhen, Rand, Kette bis zu den Umrissen, gleiche Höhen in zwei
-  Rahmen); eigener Versuch `werkstatt5/entwurf/`.
+  Rahmen); eigener Versuch `werkstatt5/entwurf/`; Prüfungen
+  `werkstatt5/pruefung-rechnen/`, `werkstatt5/pruefung-nutzen/`;
+  Nachmessungen `werkstatt5/einarbeitung/`.
 - Code (nur gelesen): `src/hoehen.js` (`ladeHoehen`, `rahmenUm`,
-  `MAX_SEITE_ZELLEN`, Stufen), `src/bestand.js` (`holeGebaeude`,
-  `COUNT=500`), `src/luftbild.js` (`infoAdresse`), `src/plandaten.js`
-  (`nordWinkelAn`, `steckbriefVon`, `STANDARD`), `src/planblatt.js`
-  (`PLAN_TYPEN`), `tests/planblatt.test.mjs` (Z12),
+  `MAX_SEITE_ZELLEN`, Stufen, `leseStand`), `src/bestand.js`
+  (`holeGebaeude`, `leseGebaeude` – je Außenring ein Eintrag –,
+  `COUNT=500`), `src/luftbild.js` (`infoAdresse`), `src/main.js`
+  (`zeigePlanFuer`), `src/plandaten.js` (`nordWinkelAn`, `steckbriefVon`,
+  `STANDARD`), `src/planblatt.js` (`PLAN_TYPEN`, `malPapier`),
+  `src/planansicht.js` (`ETIKETT_TREFFER_PX`, `oeffnePlan`),
+  `src/typen.js` (Gewächshaus in „bebaut“), `src/erkennung.js`
+  (Heckenregel), `tests/planblatt.test.mjs` (Z12),
   `tests/hoehen-nachbau.cjs`; Schritt 4: `src/analysebild.js`
-  (`neueAblage`), `src/umriss.js`, `src/gaerten.js` (Format 6) auf
-  `arbeit-schritt4-einbau`.
+  (`neueAblage`), `src/umriss.js`, `src/gaerten.js` (Format 6),
+  `tests/daten/luftbild/*-gebaeude.xml` auf `arbeit-schritt4-einbau`.
 - NOAA Solar Calculation: https://gml.noaa.gov/grad/solcalc/calcdetails.html,
   https://gml.noaa.gov/grad/solcalc/solareqns.PDF
 - NREL SPA (Prüffall): https://midcdmz.nrel.gov/spa
 - astronomy-engine (MIT, Bezug): https://www.npmjs.com/package/astronomy-engine
-- UMEP (Durchlässigkeit 3 %, Laub Tag 97–300, Stammraum 25 %):
+- UMEP Schattenrechner (Durchlässigkeit 3 %, Stammraum 25 %, Takt 30 min):
   https://github.com/UMEP-dev/UMEP-processing/blob/main/processor/shadow_generator_algorithm.py
+- SOLWEIG (Laub Tag 97–300, `LEAF_START`/`LEAF_END`):
+  https://github.com/UMEP-dev/UMEP-processing/blob/main/processor/solweig_algorithm.py
 - Konarska u. a. 2014, Theor Appl Climatol 117:363–376 (Abstract):
   https://peeref.com/zh/works/15950991
 - Lindberg & Grimmond 2011: https://link.springer.com/doi/10.1007/s00704-010-0382-8
 - Phänologie (DWD-Mittel): https://www.wetterdienst.de/Deutschlandwetter/Thema_des_Tages/5363/phaenologie-und-temperatursummen
 - Modul-Worker in Safari: https://caniuse.com/mdn-api_worker_worker_ecmascript_modules
-- Stufen für Gärtner: https://www.rhs.org.uk/garden-design/shade-gardening,
-  https://extension.psu.edu/planting-in-sun-or-shade,
-  https://chicagobotanic.org/plant-information/sunlight-hours,
-  https://www.gartenjournal.net/halbschatten
+- Übertragene Puffer sind beim Absender danach leer („detached“):
+  https://html.spec.whatwg.org/multipage/structured-data.html#transferable-objects
+- Stufen für Gärtner: https://www.rhs.org.uk/garden-design/shade-gardening
+  („at midsummer“, laut Suchauszug – die Seite war aus der
+  Arbeitsumgebung nicht abrufbar), https://extension.psu.edu/planting-in-sun-or-shade,
+  https://chicagobotanic.org/plant-information/sunlight-hours
+- Halbschatten in deutschen Ratgebern (Spannen „bis etwa 4 h“, „3 bis 6 h“,
+  „4 bis 6 h“; Mittagssonne 11–15 Uhr meiden; laut Suchauszügen):
+  https://www.gartenjournal.net/halbschatten,
+  https://utopia.de/ratgeber/halbschatten-was-bedeutet-das-fuer-garten-und-zimmerpflanzen_319108/,
+  https://www.obi.at/magazin/garten/gartengestaltung/halbschatten-und-schattenpflanzen,
+  https://www.oekotest.de/bauen-wohnen/Schattige-Beete-Welche-Blumen-und-Kraeuter-darin-gut-wachsen_14673_1.html,
+  https://www.selbst.de/balkonpflanzen-halbschattig-57808.html
 - Rasen und Gemüse (Recherche „Nutzen“): https://almanac.com/shade-garden-and-plant-shade-definitions,
   https://fieldreport.caes.uga.edu/publications/C1032-4/drawing-a-landscape-plan-site-analysis
+- Bildflug NRW (2-Jahres-Turnus, Frühjahrs- und Sommerbefliegung im
+  Wechsel): https://www.bezreg-koeln.nrw.de/system/files/media/document/file/geobasis_lusat_konzept_bildflug-kooperation_in_nrw.pdf,
+  https://www.bezreg-koeln.nrw.de/system/files/media/document/file/geobasis_lusat_infoveranstaltung_bildfluege_in_nrw.pdf;
+  bDOM als Entzerrungsgrundlage: https://www.bezreg-koeln.nrw.de/system/files/media/document/file/geobasis_lusat_hist_dop_nutzerinfo_hist_dop_faq.pdf;
+  bDOM50 im 2-Jahres-Turnus fortgeführt (Metadaten):
+  https://ckan.open.nrw.de/dataset/7b5646e2-82cf-47ec-ba5f-91b2e1bb86be
 - IS BK 50, WMS (open.nrw):
   https://ckan.open.nrw.de/dataset/is-bk-50-bodenkarte-von-nrw-1-50-000-datensatz-geo-nrw/resource/33c4e9ff-dc44-4f38-95c0-8f4ecda425f9
 - GDI-DE-Metadaten des WMS: https://gdk.gdi-de.org/geonetwork/srv/api/records/3E7CC528-6560-4BBE-AAB0-7DE2417EF993
