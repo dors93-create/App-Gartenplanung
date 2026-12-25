@@ -144,21 +144,25 @@ steht unten unter „Geplant“.
   der zweite Klick eines Doppelklicks nicht; ein Doppelklick auf einen Typ
   wählt ihn (statt ihn gleich wieder abzuwählen). Zweimal derselbe Knopf –
   etwa „Rückgängig“ – zählt zweimal: Ändert die Leiste nach einem Tipp auf
-  „Rückgängig“ oder „Wiederholen“ ihre Höhe, bleiben die beiden runden Knöpfe
-  einen Moment (0,8 s) stehen, wo sie waren, und gleiten erst dann an ihren
-  Platz. Tippt man in diesem Moment woanders hin (ein Objekt, einen Typ) oder
-  dreht das Handy, stehen sie sofort wieder direkt über der Leiste – sie
-  schweben nie mitten über der Karte, und ein Tipp dorthin gilt dem, was auf
-  der Karte liegt. Gleiten sie dabei unter einen Finger, der noch aufliegt
-  (oder eine gedrückte Maustaste), nehmen sie diesen Tipp nicht an – er gilt
-  der Karte –, gleich danach aber wieder jeden, auch direkt nach einem Zug
-  über die Karte (auch einem ganz kurzen, auch nah an den Knöpfen). Liegt
-  ein Finger auf einem der beiden Knöpfe, bleiben sie,
-  bis er abhebt – auch wenn sie gerade losgleiten wollten. Auch die Pfeile
-  am Rand der Typen-Reihe zählen jeden Tipp. Ein
-  Doppelklick auf einen Griff zoomt die Karte nicht (und hebt die Wahl einer
-  eben angetippten Ecke nicht gleich wieder auf). Als Doppelklick gilt ein
-  zweiter Klick binnen 0,5 s und höchstens 12 Bildpunkte neben dem ersten.
+  „Rückgängig“ oder „Wiederholen“ ihre Höhe, bleiben die beiden runden
+  Knöpfe einen Moment (0,8 s) stehen, wo sie waren, und gleiten erst dann an
+  ihren Platz. Tippt man in diesem Moment woanders hin (ein Objekt, einen
+  Typ) oder dreht das Handy, stehen sie sofort wieder direkt über der Leiste
+  – sie schweben nie mitten über der Karte, und ein Tipp dorthin gilt dem,
+  was auf der Karte liegt. Gleiten sie dabei unter einen Finger, der noch
+  aufliegt (oder eine gedrückte Maustaste), nehmen sie diesen Tipp nicht an
+  – er gilt der Karte –, gleich danach aber wieder jeden, auch direkt nach
+  einem Zug über die Karte (auch einem ganz kurzen, auch nah an den
+  Knöpfen). Liegt ein Finger auf einem der beiden Knöpfe, bleiben sie, bis
+  er abhebt – auch wenn sie gerade losgleiten wollten. Auch die Pfeile am
+  Rand der Typen-Reihe zählen jeden Tipp. Ein Doppelklick auf einen Griff
+  zoomt die Karte nicht (und hebt die Wahl einer eben angetippten Ecke nicht
+  gleich wieder auf). Als Doppelklick gilt ein zweiter Klick binnen 0,5 s
+  und höchstens 12 Bildpunkte neben dem ersten. Am iPhone soll ein
+  Doppeltipp auf einen Knopf, ein Auswahlfeld oder einen Link nicht die
+  ganze Seite vergrößern (`touch-action: manipulation` in `style.css`; am
+  Gerät noch nicht geprüft); die Karte und das Blatt „Plan ansehen“ regeln
+  das selbst.
 - Bearbeiten: Objekt antippen → ziehbare Griffe als native MapLibre-Marker:
   Ecken verschieben (ein Rechteck bleibt dabei ein Rechteck), an den kleinen
   Punkten zwischen zwei Ecken eine neue Ecke herausziehen, eine Ecke antippen
@@ -718,14 +722,16 @@ Sommerbild – steht direkt darüber.)
   Antworten bleiben.
 - Alle Texte der Suche und der Prüfung stehen an einer Stelle:
   `src/vorschlaege.js` (KNOEPFE, LEISTE, status, titel, begruendung,
-  bilanzZeile, listenZeile für „Meine Gärten“). Mit ihren längsten
-  Fassungen (`LAENGSTE_TEXTE`) misst der
-  Editor die Leiste aus, bevor er das Grundstück einpasst – solange
-  Vorschläge offen sind, auch die Prüf-Karte (`platzFuerLeiste`). Den
-  Ablauf der Prüfung rechnet `src/pruefung.js` (ohne Karte/Oberfläche), die
-  Prüf-Karte zeigt `src/vorschlagkarte.js`, die Anbindung steht in
-  `src/editor.js` (sucheBeginnen, sucheAusfuehren, vorschlaegeEintragen,
-  pruefungZeigen).
+  bilanzZeile, listenZeile für „Meine Gärten“). Mit ihren längsten Fassungen
+  (`LAENGSTE_TEXTE`) misst der Editor die Leiste aus, bevor er das
+  Grundstück einpasst – solange Vorschläge offen sind, auch die Prüf-Karte
+  (`platzFuerLeiste`). Dafür stehen alle Texte einmal kurz unsichtbar
+  nebeneinander (`messeFassungen` in `vorschlagkarte.js`): Der Browser
+  rechnet die Anordnung so beim Drehen des Handys rund 20- bis 30-mal aus
+  statt mehrere hundert Mal. Den Ablauf der Prüfung rechnet
+  `src/pruefung.js` (ohne Karte/Oberfläche), die Prüf-Karte zeigt
+  `src/vorschlagkarte.js`, die Anbindung steht in `src/editor.js`
+  (sucheBeginnen, sucheAusfuehren, vorschlaegeEintragen, pruefungZeigen).
 - Noch offen, am kleinsten Handy (iPhone SE): Quer wird eine lange
   Begründung nach zwei Zeilen mit „…“ abgeschnitten (eine dritte Zeile
   machte die knappe Leiste höher), und die Leiste verdeckt quer den Süden
@@ -858,12 +864,11 @@ Sommerbild – steht direkt darüber.)
   `planansicht.css`): Der Browser malte sonst die Etiketten des Editors bei
   jedem Bild mit – je Etikett eine Ebene, im großen Testgarten 305 –, und
   aus dem Editor kam das Zoomen und Ziehen schlechter mit als auf der
-  Testseite. Ob es am iPhone wirklich flüssig ist und ob Safari
-  dabei die ganze Seite vergrößert, zeigt nur das Gerät (die Testseite
-  `public/planansicht-test.html`); die Zurück-Wischgeste in Safari ist am
-  Gerät noch nicht geprüft. In sehr großen Gärten, ganz herausgezoomt
-  (unter 3 Bildpunkten je Meter), unterscheiden sich Weg und Rasen nur in
-  der Farbe.
+  Testseite `tests/planansicht-seite.html`. Dass das Zoomen am iPhone jetzt
+  flüssig geht, hat die Nutzerin bestätigt; ob die Zurück-Wischgeste in
+  Safari das Blatt schließt, ist am Gerät noch nicht geprüft. In sehr großen
+  Gärten, ganz herausgezoomt (unter 3 Bildpunkten je Meter), unterscheiden
+  sich Weg und Rasen nur in der Farbe.
   Am Handy hochkant – an fast allen Handys außer den kleinsten, etwa 340
   bis 440 Bildpunkte breit (iPhone 13, iPhone SE der 2./3. Generation,
   viele Android-Handys) – und mit offenen Vorschlägen auch in manchen
@@ -908,16 +913,26 @@ Zauberstab:**
   Sitzung, `neueAblage` in `src/analysebild.js`): Bäume und Hecken, Rasen
   und Wege und der Zauberstab teilen sie – je eine Anfrage, auch wenn alle
   drei gleichzeitig laden; ein zweites „Automatisch ergänzen“ im selben
-  Editor fragt nichts noch einmal. Das Flugdatum, das die Zeile in der
-  Flächenbilanz schon kennt, wird nicht noch einmal gefragt. „Schließen“
-  (ebenso das Öffnen eines anderen Gartens) räumt die Ablage weg.
+  Editor holt sie nicht noch einmal (nur das Kataster wird jedes Mal
+  gefragt). Gemerkt wird aber nur Vollständiges: Fehlten das Infrarotbild
+  oder das Flugdatum, kamen die Höhen nur grob, ohne Stand oder ganz leer,
+  gilt das für diesen Versuch, und der nächste fragt neu – der Rat der
+  Leiste „später „Automatisch ergänzen““ hilft also auch ohne „Schließen“.
+  Der Zauberstab nimmt, was eine Suche so nachgeholt hat. Das Flugdatum, das
+  die Zeile in der Flächenbilanz schon kennt, wird nicht noch einmal
+  gefragt. „Schließen“ (ebenso das Öffnen eines anderen Gartens) räumt die
+  Ablage weg.
 - Der Ablauf der Suche: Nach dem Kataster laden Höhen und Luftbild
   gleichzeitig. Bäume und Hecken beginnen, sobald die Höhen da sind – sie
   warten nie auf das Luftbild. Rasen und Wege werden danach gerechnet, im
   Hintergrund (in einem Web Worker; startet keiner, rechnet die Seite in
   Häppchen): Die Seite bleibt dabei bedienbar. Solange sagt die Leiste
-  „Suche Rasen und Wege im Luftbild …“, und beide Knöpfe der Suche
-  bleiben gesperrt.
+  „Suche Rasen und Wege im Luftbild …“ – auch, wenn Bäume und Hecken
+  inzwischen alle beantwortet sind („Alle Vorschläge geprüft: 6 übernommen,
+  0 verworfen. Suche Rasen und Wege im Luftbild …“) –, und beide Knöpfe der
+  Suche bleiben gesperrt und sehen auch so aus (blass). „Nichts Neues
+  gefunden …“ und „… nichts zu finden – jetzt selbst einzeichnen.“ stehen
+  nie davor: Das sagt die Leiste erst, wenn beide Teile fertig sind.
 - Geprüft wird in derselben Prüf-Karte, erst Teil A, dann Teil B – auch,
   wenn Teil A nichts hat; nach „Später“ beim nächsten Mal wieder A vor B.
   Die Statuszeile nennt den Teil: „Rasen und Wege: 12 Vorschläge – zählen
@@ -926,22 +941,33 @@ Zauberstab:**
   Vorschläge“). Kommt Teil B, während Teil A geprüft wird, wartet er, bis
   Teil A durch ist (oder bis „Später“ oder „Schließen“) – ebenso, solange
   der Zauberstab gewählt ist; erst dann wird er ein eigener Schritt für
-  „Rückgängig“. So nimmt „Rückgängig“ der Reihe nach zurück: die Antworten
-  auf Teil B, dann sein Eintreffen (ein Schritt), dann die Antworten auf
-  Teil A. Kommt er erst nach dem Zauberstab, beginnt seine Prüfung nicht
-  von selbst: Die Leiste sagt „Rasen und Wege: 5 Vorschläge sind noch
-  offen – sie zählen erst, wenn du sie bestätigst.“, „Vorschläge prüfen
-  (5)“ beginnt sie. Leiste, „Vorschläge prüfen (n)“, Flächenbilanz,
-  „Meine Gärten“ und das Blatt „Plan ansehen“ (mit „Prüfen“) zählen beide
-  Teile.
-- Runden: In Runde 1 stehen nur sichere Rasenflächen – aus einem
-  Sommerbild, mit Infrarot, ab 4 m², mit einer Sicherheit ab 0,6 – mit
-  „Alle n übernehmen“ (Entscheidung der Nutzerin). Terrassen, Wege,
-  Stellplätze und Pools kommen immer einzeln in Runde 2, nie über „Alle
-  übernehmen“. In Runde 2 zuerst die übrigen Rasen-Stücke, die Stücke
-  eines Rasens nebeneinander (der Rasen mit dem sichersten Stück zuerst),
-  dann Befestigtes und Pools nach Sicherheit. Höchstens 60 Vorschläge je
-  Garten, in Ladungen zu 10.
+  „Rückgängig“. Im gespeicherten Garten steht er schon, während er wartet:
+  Lädt die Seite neu (am iPhone tut Safari das oft), sind seine Vorschläge
+  offen statt weg. Der Editor zählt ihn erst, wenn er kommt, und bringt er
+  nichts Neues, wird dafür nichts gespeichert. „Schließen“ mit einer
+  Vorschau des Zauberstabs auf der Karte verwirft nur die Vorschau, nicht
+  Teil B. So nimmt „Rückgängig“ der Reihe nach zurück: die Antworten auf
+  Teil B, dann sein Eintreffen (ein Schritt – die Leiste sagt „Die
+  Vorschläge für Rasen und Wege sind zurückgenommen – „Wiederholen“ bringt
+  sie wieder.“), dann die Antworten auf Teil A. Beantwortet man die danach
+  neu, kommt Teil B von selbst wieder. Kam er durch „Später“, bleibt er nach
+  „Rückgängig“ zurückgenommen – auch nach „Schließen“ und Öffnen. Kommt er
+  erst nach dem Zauberstab, beginnt seine Prüfung nicht von selbst: Die
+  Leiste sagt „Rasen und Wege: 5 Vorschläge sind noch offen – sie zählen
+  erst, wenn du sie bestätigst.“, „Vorschläge prüfen (5)“ beginnt sie.
+  Leiste, „Vorschläge prüfen (n)“, Flächenbilanz, „Meine Gärten“ und das
+  Blatt „Plan ansehen“ (mit „Prüfen“) zählen beide Teile.
+- Runden: In Runde 1 stehen nur sichere Rasenflächen – aus einem Sommerbild,
+  mit Infrarot, ab 4 m², mit einer Sicherheit ab 0,6 – mit „Alle n
+  übernehmen“ (Entscheidung der Nutzerin). Beginnt Teil B gleich nach einer
+  Antwort auf Teil A, liegt dieser Knopf am Handy oft dort, wo eben noch
+  „Stimmt“ war: Ein Tipp an derselben Stelle (höchstens 12 Bildpunkte
+  daneben) zählt dort erst 1 s nach dem letzten; Tipps an anderer Stelle und
+  die Tastatur zählen sofort. Terrassen, Wege, Stellplätze und Pools kommen
+  immer einzeln in Runde 2, nie über „Alle übernehmen“. In Runde 2 zuerst
+  die übrigen Rasen-Stücke, die Stücke eines Rasens nebeneinander (der Rasen
+  mit dem sichersten Stück zuerst), dann Befestigtes und Pools nach
+  Sicherheit. Höchstens 60 Vorschläge je Garten, in Ladungen zu 10.
 - Rasen in Stücken (Entscheidung der Nutzerin): Ein Objekt des Plans hat
   keine Löcher. Ein Rasen um Beete, Terrasse, Weg oder Pool herum kommt
   darum in Stücken – jedes ein eigener Vorschlag und ein eigenes Objekt
@@ -973,12 +999,21 @@ Zauberstab:**
 - Autos aus dem Sommerflug: Das Höhenmodell stammt aus einem anderen Flug
   als das Luftbild. Was damals auf der Einfahrt stand – meist ein Auto –,
   ist darin eine Erhebung, auch wenn das Luftbild dort nur Pflaster zeigt.
-  Früher bekam der Stellplatz an der Stelle ein Loch oder zerfiel in
-  Stücke; jetzt gilt eine Erhebung, die nach Höhe und Größe ein Auto sein
-  kann und auf Pflaster steht, als Pflaster, und die Einfahrt kommt als
-  eine Fläche. Büsche, Hecken und kahle Beet-Erde bleiben, was sie sind,
-  und in einem gezeichneten Beet ändert die Regel nichts (Abschnitt 5b in
-  `src/flaechen.js`, `STANDARD.auto`).
+  Früher bekam der Stellplatz an der Stelle ein Loch oder zerfiel in Stücke;
+  jetzt gilt eine Erhebung, die nach Höhe und Größe ein Auto sein kann und
+  auf Pflaster steht, als Pflaster, und die Einfahrt kommt als eine Fläche.
+  Auf Pflaster steht sie nur, wenn auch ein Stück weiter weg (0,6 bis 1,2 m
+  um sie herum) mindestens ein Fünftel befestigt ist: Ein Auto, ein
+  Anhänger, ein Spielhaus oder ein kleines Gartenhaus mitten auf dem Rasen
+  macht die Regel nicht zur Terrasse. Hecken (so breit, wie sie sind), Zäune
+  und Bäume, die Grünriss schon kennt – aus dem Plan oder gerade aus dem
+  Höhenmodell, auch noch ungeprüft –, sind nie ein Auto (`gehoelzFuerAutos`
+  in `src/flaechenvorschlaege.js`). Nur eine kurze Hecke aus der Suche
+  (unter 5,5 m) zählt dafür erst, wenn sie im Plan steht: Ein Auto an der
+  Grenze sieht im Höhenmodell genauso aus. Grüne Büsche und Hecken und
+  dunkle, kahle Beet-Erde bleiben auch sonst, was sie sind (Grenzen siehe
+  unten), und in einem gezeichneten Beet ändert die Regel nichts (Abschnitt
+  5b in `src/flaechen.js`, `STANDARD.auto`).
 - Die Begründungen sagen ehrlich, was es auch sein könnte: „Nicht grün und
   flach, am Haus. Auch Kies, kahle Erde oder Schatten möglich.“, „Hellblau
   und ohne Infrarot – vermutlich Wasser. Auch eine blaue Plane möglich.“,
@@ -1012,105 +1047,121 @@ Zauberstab:**
   in der Sonne grün ist; kommt gar kein Vorschlag, sagt die Leiste „Im
   Winterbild ist kaum Grün zu sehen – Rasen und Wege bitte mit dem
   Zauberstab oder selbst einzeichnen.“.
-- Meldungen, je hinter dem Satz zu Bäumen und Hecken: „Das Luftbild ist
-  gerade nicht abrufbar – Rasen und Wege später über „Automatisch
-  ergänzen“.“ (Teil A läuft normal), „Für so ein großes Grundstück sucht
-  Grünriss keinen Rasen und keine Wege (bis etwa 65 × 65 m).“, „Das
-  Infrarotbild ist gerade nicht abrufbar – Rasen nur einzeln prüfen.“;
-  nichts Neues: „Rasen und Wege: nichts Neues im Luftbild gefunden.“ (sagen
-  beide Teile, dass nichts Neues kam, steht nur „Nichts Neues gefunden –
-  alles ist schon im Plan oder geprüft.“ da).
-  Alle Texte von Teil B und vom Zauberstab stehen in
-  `src/flaechenvorschlaege.js` (KNOEPFE, LEISTE, status, titel,
-  begruendung, zauberstabHinweis, tippText, LAENGSTE_TEXTE).
-- Der **Zauberstab**: Bei einer Fläche (etwa „Terrasse“) hat die Zeile
-  jetzt drei Teile, „Frei zeichnen | Rechteck | Zauberstab“. Mit dem
-  Zauberstab in die Fläche tippen: Gleich steht ein kleiner drehender Ring
-  an der Stelle, dann zeigt die Karte die umfahrene Fläche gestrichelt
-  in den Farben des Typs, und die Leiste sagt EINEN Satz dazu
-  („Terrasse, rund 18 m² – „Größer“ oder „Übernehmen“.“). „Kleiner“ und
-  „Größer“ (dicht nebeneinander) zeigen die nächste Stufe, „Übernehmen“
-  legt die Fläche in den Plan – in Stücken bis 24 Ecken, alle zusammen
-  ein Schritt für „Rückgängig“, mit der Herkunft aus dem Luftbild; sie
-  zählt wie selbst gezeichnet. Das Werkzeug bleibt gewählt wie beim
-  Setzen von Bäumen: Ein neuer Tipp setzt neu an, „Fertig“ (vorher das
-  rote „Abbrechen“) oder Esc beenden es; „Rückgängig“ nimmt zuerst eine
-  Vorschau zurück. Die Tasten + und − zoomen weiter die Karte, ein
-  Doppeltipp zoomt nicht und setzt nicht zweimal an, ein Doppelklick auf
-  „Übernehmen“ übernimmt einmal.
+- Meldungen: „Das Luftbild ist gerade nicht abrufbar – Rasen und Wege später
+  über „Automatisch ergänzen“.“ (Teil A läuft normal), „Für so ein großes
+  Grundstück sucht Grünriss keinen Rasen und keine Wege (bis etwa 65 × 65
+  m).“, „Das Infrarotbild ist gerade nicht abrufbar – darum kommen
+  Rasenflächen nur einzeln.“ (bzw. „Das Infrarotbild passt nicht genau zum
+  Farbbild – …“); nichts Neues: „Rasen und Wege: nichts Neues im Luftbild
+  gefunden.“ (sagen beide Teile, dass nichts Neues kam, steht nur „Nichts
+  Neues gefunden – alles ist schon im Plan oder geprüft.“ da). Der Satz zu
+  Bäumen und Hecken steht nur dann davor, wenn beide zusammen nicht länger
+  sind als der längste einzelne Satz von Teil A (`hinweiseZusammen` in
+  `editor.js`) – sonst steht nur der zu Rasen und Wegen da: Das Einpassen
+  hält für jeden möglichen Hinweis Platz frei, und mit den doppelten Sätzen
+  wurde das Grundstück am Handy kleiner. Alle Texte von Teil B und vom
+  Zauberstab stehen in `src/flaechenvorschlaege.js` (KNOEPFE, LEISTE,
+  status, titel, begruendung, zauberstabHinweis, tippText, LAENGSTE_TEXTE).
+- Der **Zauberstab**: Bei einer Fläche (etwa „Terrasse“) hat die Zeile jetzt
+  drei Teile, „Frei zeichnen | Rechteck | Zauberstab“. Mit dem Zauberstab in
+  die Fläche tippen: Gleich steht ein kleiner drehender Ring an der Stelle,
+  dann zeigt die Karte die umfahrene Fläche gestrichelt in den Farben des
+  Typs, und die Leiste sagt EINEN Satz dazu („Terrasse, rund 18 m² –
+  „Größer“ oder „Übernehmen“.“). „Kleiner“ und „Größer“ (dicht
+  nebeneinander) zeigen die nächste Stufe, „Übernehmen“ legt die Fläche in
+  den Plan – in Stücken bis 24 Ecken, alle zusammen ein Schritt für
+  „Rückgängig“, mit der Herkunft aus dem Luftbild; sie zählt wie selbst
+  gezeichnet. Danach sagt die Leiste „Übernommen. Tippe in die nächste
+  Fläche – oder „Fertig“.“. Was schon eingezeichnet ist (zu mehr als 90 %
+  unter Flächen desselben Typs, je Stück geprüft; der Rest-Rasen zählt nicht
+  mit), wird nicht noch einmal angelegt – bleibt nichts übrig: „Diese Fläche
+  ist schon eingezeichnet.“ Das Werkzeug bleibt gewählt wie beim Setzen von
+  Bäumen: Ein neuer Tipp setzt neu an, „Fertig“ (vorher das rote
+  „Abbrechen“) oder Esc beenden es; „Rückgängig“ nimmt zuerst eine Vorschau
+  zurück. Die Tasten + und − zoomen weiter die Karte, ein Doppeltipp zoomt
+  nicht und setzt nicht zweimal an, ein Doppelklick auf „Übernehmen“
+  übernimmt einmal.
 - Der Zauberstab im Einzelnen: Beim ersten Gebrauch lädt er Luftbild und
   Höhen („Luftbild für den Zauberstab wird geladen …“ – aus der Ablage,
   dieselben wie die Suche); ohne Höhenmodell geht er auch, dann ohne
   Höhenkante. Er rechnet in einem Fenster von 60 × 60 m um den Tipp, im
-  Hintergrund (derselbe Web Worker wie Rasen und Wege; gemessen mit
-  4-fach gedrosseltem Prozessor hing die Seite je Tipp sonst bis 0,4 s).
-  Gesperrt sind Gebäude – die des Katasters (auch die der Nachbarn) und
-  die des Plans, auch ein eben von Hand gezeichnetes Gartenhaus („Hier
-  steht ein Gebäude – für Gebäude einen Gebäude-Typ wählen.“) – und alles
-  außerhalb des Grundstücks („Tippe in dein Grundstück.“). Was am Tipp
-  hoch steht (ein Auto, ein Zelt im Höhenmodell), sperrt nie; bei Rasen
-  und Beet sagt die Leiste dann „… – laut Höhenmodell steht hier etwas über
-  0,5 m hoch: Form bitte prüfen.“. Was im Plan über dem Typ liegt (ein Beet
-  im Rasen, ein Pool in der Terrasse), wird nicht ausgespart. Die Karte
-  zeigt dabei das aktuelle Luftbild (wie bei Rasen und Wegen). Für ein zu
-  großes Grundstück ist „Zauberstab“ ausgegraut, ein Tipp darauf sagt
-  warum. Solange er gewählt ist, stehen „Restfläche als Rasen“ und „Plan
-  ansehen“ nicht da; in der Prüf-Karte (auch bei „Ändern“) ist er nicht
-  wählbar. Was von außen kommt, wartet, solange eine Vorschau zu sehen ist
-  (Rasen und Wege sogar, solange er gewählt ist – siehe oben). Am
-  kleinsten Handy (320 Bildpunkte breit) ragen mit seinem längsten Satz
-  die runden Knöpfe ein Stück in die Südost-Ecke des Grundstücks – beim
-  Bearbeiten ist es dort schon genauso (kommt mit der Überarbeitung der
-  Handy-Bedienung; der Test `zauberstab-bedienung` vermerkt es als
-  „HINWEIS (offen)“).
+  Hintergrund (derselbe Web Worker wie Rasen und Wege; gemessen mit 4-fach
+  gedrosseltem Prozessor hing die Seite je Tipp sonst bis 0,4 s). Gesperrt
+  sind Gebäude – die des Katasters (auch die der Nachbarn) und die des
+  Plans, auch ein eben von Hand gezeichnetes Gartenhaus („Hier steht ein
+  Gebäude – für Gebäude einen Gebäude-Typ wählen.“) – und alles außerhalb
+  des Grundstücks („Tippe in dein Grundstück.“). Was am Tipp hoch steht (ein
+  Auto, ein Zelt im Höhenmodell), sperrt nie; bei Rasen und Beet sagt die
+  Leiste dann „… – hier steht etwas über 0,5 m hoch: Form bitte prüfen.“.
+  Was im Plan über dem Typ liegt (ein Beet im Rasen, ein Pool in der
+  Terrasse), wird nicht ausgespart. Die Karte zeigt dabei das aktuelle
+  Luftbild (wie bei Rasen und Wegen). Für ein zu großes Grundstück ist
+  „Zauberstab“ ausgegraut, ein Tipp darauf sagt warum. Solange er gewählt
+  ist, stehen „Restfläche als Rasen“ und „Plan ansehen“ nicht da; in der
+  Prüf-Karte (auch bei „Ändern“) ist er nicht wählbar. Was von außen kommt,
+  wartet, solange eine Vorschau zu sehen ist (Rasen und Wege sogar, solange
+  er gewählt ist – siehe oben). Jeder seiner Sätze passt auch am kleinsten
+  Handy (320 Bildpunkte breit) in zwei Zeilen; mit dem längsten ragen die
+  runden Knöpfe dort noch 4 Bildpunkte in die Südost-Ecke des Grundstücks –
+  beim Bearbeiten ist es dort schon genauso (kommt mit der Überarbeitung der
+  Handy-Bedienung; der Test `zauberstab-bedienung` vermerkt es als „HINWEIS
+  (offen)“).
 - Ehrliche Grenzen (abgestimmt an echten Luftbildern zweier öffentlicher
   Orte – Coesfeld im April, Münster-Roxel im Februar –, ein Sommerbild war
-  nicht dabei): Im Frühjahrsbild
-  fehlt Rasen unter kahlen Bäumen teils – das Höhenmodell ist vom Sommer
-  und zeigt dort noch die Kronen (in einem Coesfelder Garten fehlten 18
-  von 43 Rasen-Punkten in der Sonne). Der Zauberstab läuft an manchen
-  Wegen und schmalen Rasenstreifen über (dann „Kleiner“ oder selbst
-  zeichnen). Ein abgedeckter Pool – oder einer, dessen Wasser im Infrarot
-  nicht dunkel genug ist – wird nicht gefunden; der Zauberstab umfährt
-  ihn. Ein dunkler Teich kann als Pflaster erscheinen; ein Dach, das weder
-  im Kataster noch im Höhenmodell steht (Gewächshaus, Vordach), oder ein
-  Auto kann als Terrasse oder Stellplatz vorgeschlagen werden – darum ist
-  Befestigtes immer einzeln zu prüfen. Im Winterbild bleiben Wege und
-  Plätze ohne Vorschlag, wenn kaum Grün zu sehen ist. Ein kahles Beet, das
-  nicht eingezeichnet ist, kann im Winter- und Frühjahrsbild als Weg oder
-  Terrasse vorgeschlagen werden, und ein Rasen kann hineinreichen – wer
-  seine Beete vorher einzeichnet, bekommt bessere Vorschläge. Sehen Erde
-  und Belag gleich aus (ein Holzsteg an brauner Erde), gilt die gezeichnete
-  Kante; ein deutlich zu schmal gezeichnetes Beet kann am Rasen einen
-  schmalen „Weg“ übrig lassen; ein Weg mitten durch ein Beet, das als eine
-  Fläche gezeichnet ist, kommt im Winterbild nicht. Autos aus dem
-  Sommerflug: Ob dort ein Auto stand, sieht Grünriss nicht – es urteilt
-  nach Höhe, Größe und dem Boden ringsum. Anderes in dieser Größe
-  kann darum auch als Pflaster gelten (ein Trampolin am Rand des Hofs,
-  ein Holzstapel oder eine Mauer schräg an der Pflasterkante). Wie bisher
-  überdeckt eine Pflasterfläche auch, was ganz von ihr umgeben ist und
-  nicht im Kataster steht (ein kleiner Schuppen, ein Container), und ein
-  kahler Strauch über Kies sieht im Winterbild aus wie Kies. Umgekehrt
-  bleibt das Loch, wo ein Auto dicht an etwas Höherem stand, das nicht im
-  Kataster steht (Carport, Baumkrone, Hecke), oder mehr als zwei Autos
-  dicht nebeneinander; mit dem Standardbild der Höhen (grobe Klassen)
-  findet die Regel weniger Autos, und ist kaum Grün zu sehen, ändert sie
-  nichts.
+  nicht dabei): Im Frühjahrsbild fehlt Rasen unter kahlen Bäumen teils – das
+  Höhenmodell ist vom Sommer und zeigt dort noch die Kronen (in einem
+  Coesfelder Garten fehlten 18 von 43 Rasen-Punkten in der Sonne). Der
+  Zauberstab läuft an manchen Wegen und schmalen Rasenstreifen über (dann
+  „Kleiner“ oder selbst zeichnen). Ein abgedeckter Pool – oder einer, dessen
+  Wasser im Infrarot nicht dunkel genug ist – wird nicht gefunden; der
+  Zauberstab umfährt ihn. Ein dunkler Teich kann als Pflaster erscheinen;
+  ein Dach, das weder im Kataster noch im Höhenmodell steht (Gewächshaus,
+  Vordach), oder ein Auto kann als Terrasse oder Stellplatz vorgeschlagen
+  werden – darum ist Befestigtes immer einzeln zu prüfen. Im Winterbild
+  bleiben Wege und Plätze ohne Vorschlag, wenn kaum Grün zu sehen ist. Ein
+  kahles Beet, das nicht eingezeichnet ist, kann im Winter- und
+  Frühjahrsbild als Weg oder Terrasse vorgeschlagen werden, und ein Rasen
+  kann hineinreichen. Sehen Erde und Belag gleich aus (ein Holzsteg an
+  brauner Erde), gilt die gezeichnete Kante; ein deutlich zu schmal
+  gezeichnetes Beet kann am Rasen einen schmalen „Weg“ übrig lassen; ein Weg
+  mitten durch ein Beet, das als eine Fläche gezeichnet ist, kommt im
+  Winterbild nicht. Autos aus dem Sommerflug: Ob dort ein Auto stand, sieht
+  Grünriss nicht – es urteilt nach Höhe, Größe und dem Boden ringsum.
+  Anderes in dieser Größe kann darum auch als Pflaster gelten (ein Trampolin
+  am Rand des Hofs, ein Holzstapel oder eine Mauer schräg an der
+  Pflasterkante, ein Auto auf dem Rasen, das mit der langen Seite höchstens
+  rund 0,6 m neben dem Pflaster steht). Ein kahler Strauch oder ein kurzes
+  Heckenstück direkt neben Pflaster kann im Winterbild auf heller Erde oder
+  grauem Mulch samt seinem Beet als Pflaster gelten, solange es weder
+  eingezeichnet ist noch in der Suche als Baum oder längere Hecke gefunden
+  wurde – wer Hecken und Beete vorher einzeichnet, bekommt bessere
+  Vorschläge. Steht ein Auto genau in Nord-Süd- oder Ost-West-Richtung,
+  bleibt je nach seiner Lage im Raster der Höhen weiter ein Loch. Und ein
+  Auto oder Anhänger, der im Luftbild selbst zu sehen ist und frei auf dem
+  Rasen steht, kann – auch ohne diese Regel – als kleine Terrasse kommen:
+  Sein Lack sieht aus wie Pflaster. Wie bisher überdeckt eine Pflasterfläche
+  auch, was ganz von ihr umgeben ist und nicht im Kataster steht (ein
+  kleiner Schuppen, ein Container), und ein kahler Strauch über Kies sieht
+  im Winterbild aus wie Kies. Umgekehrt bleibt das Loch, wo ein Auto dicht
+  an etwas Höherem stand, das nicht im Kataster steht (Carport, Baumkrone,
+  Hecke), oder mehr als zwei Autos dicht nebeneinander; mit dem Standardbild
+  der Höhen (grobe Klassen) findet die Regel weniger Autos, und ist kaum
+  Grün zu sehen, ändert sie nichts.
 - Bausteine (nur das Rechnen, ohne Karte und Oberfläche – je mit allen
-  Schwellen oben in `STANDARD`, der Grund jeder Änderung aus der
-  Abstimmung im Kommentar „C11“): `src/analysebild.js` (Bilder holen und
-  prüfen, ob sie sich decken; das Raster mit Grünmaß und Höhe je
-  Bildpunkt; die Ablage der Sitzung), `src/flaechen.js` (Rasen,
-  Befestigtes, Pools), `src/umriss.js` (Umrisse: nachfahren, vereinfachen,
-  teilen), `src/zauberstab.js`, `src/flaechenvorschlaege.js` (Vorschläge,
-  Runden, Antworten, was schon eingezeichnet ist – `bekanntAusPlan` – und
-  alle Texte; dieselben Namen wie `vorschlaege.js`, so zeigt die Prüf-Karte
-  beide Teile),
-  `src/rasenwege.js` (die Kette für Rasen und Wege und das Rechnen hinter
-  einem Tipp des Zauberstabs), `src/rasenwege-worker.js` (der Web
-  Worker) und `src/hintergrund.js` (startet ihn – und rechnet auf der
-  Seite, wenn keiner startet). Den Ablauf der Prüfung rechnet
-  `src/pruefung.js` jetzt je Teil mit dessen Baustein (`pruefungMit`).
+  Schwellen oben in `STANDARD`, der Grund jeder Änderung aus der Abstimmung
+  im Kommentar „C11“): `src/analysebild.js` (Bilder holen und prüfen, ob sie
+  sich decken; das Raster mit Grünmaß und Höhe je Bildpunkt; die Ablage der
+  Sitzung), `src/flaechen.js` (Rasen, Befestigtes, Pools), `src/umriss.js`
+  (Umrisse: nachfahren, vereinfachen, teilen), `src/zauberstab.js`,
+  `src/flaechenvorschlaege.js` (Vorschläge, Runden, Antworten, was schon
+  eingezeichnet ist – `bekanntAusPlan` –, welche Hecken und Bäume keine
+  Autos sind – `gehoelzFuerAutos` – und alle Texte; dieselben Namen wie
+  `vorschlaege.js`, so zeigt die Prüf-Karte beide Teile), `src/rasenwege.js`
+  (die Kette für Rasen und Wege und das Rechnen hinter einem Tipp des
+  Zauberstabs), `src/rasenwege-worker.js` (der Web Worker) und
+  `src/hintergrund.js` (startet ihn – und rechnet auf der Seite, wenn keiner
+  startet). Den Ablauf der Prüfung rechnet `src/pruefung.js` jetzt je Teil
+  mit dessen Baustein (`pruefungMit`).
 
 **Geplant (jeweils als eigener, späterer Schritt des Fahrplans):**
 
@@ -1359,19 +1410,6 @@ public/luftbild-holen.html
                         Garten (aus „Meine Gärten“ oder aus der Datei von
                         „Als Datei sichern“), ohne Name und Adresse – als
                         Datei zum Abstimmen; wird danach wieder entfernt
-public/planansicht-test.html
-                        Vorübergehende Testseite für Fahrplan-Schritt 3
-                        (Planansicht): der Bestandsplan an erfundenen Gärten
-                        zum Ausprobieren am iPhone – Zoomen, Verschieben,
-                        Antippen und die Zurück-Wischgeste in Safari. Eine
-                        einzelne Datei aus den Bausteinen der Planansicht;
-                        speichert nichts und fragt keine Dienste an. Die
-                        Planansicht steckt jetzt auch in der App; die
-                        Testseite bleibt, bis die Rückmeldung der Nutzerin
-                        zum Ruckeln und zur Zurück-Wischgeste da ist, und
-                        kommt dann weg. (Sie trägt die Bausteine im Stand
-                        der Rückmeldung D7 – die späteren Behebungen am
-                        Blatt, etwa beim Doppeltipp, stecken nur in der App.)
 CLAUDE.md             Diese Übersicht
 KEGELPEGEL.md         Bedienung und Einrichtung des Olympiade-Punktestands
 MEHRSPIELER.md        Zu zweit im Inselspiel: Code vergeben, beitreten,
@@ -1509,40 +1547,48 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
 - Die Bausteine von Fahrplan-Schritt 4 prüft `npm test` ohne Netz – an
   künstlichen Luftbildern mit bekannter Wahrheit
   (`tests/luftbild-kuenstlich.mjs`, dazu Abwandlungen: Helligkeit, Grün,
-  Drehung, Unschärfe) und an echten: `umriss.test.mjs` (Umrisse
-  nachfahren, vereinfachen, teilen – höchstens 24 Ecken),
-  `analysebild.test.mjs` (Rahmen auf dem 0,15-m-Gitter, Grenze von
-  400.000 Bildpunkten, Anfragen, Flugdatum je Kachel, ob sich Farb- und
-  Infrarotbild decken, Laden mit Fehlern, Zeitgrenze und Abbruch, die
-  Ablage – einmal je Garten), `flaechen.test.mjs` (Rasen, Befestigtes und
-  Pools – im Sommer und Winter, ohne Infrarot, an Kachelgrenzen, im
-  Schatten, Beet und Teich nie; was schon eingezeichnet ist – gezeichnete
-  Beete, auch ungenau gezeichnet, im Winter- und im Sommerbild –; Autos
-  aus dem Sommerflug: Die Einfahrt kommt als eine Fläche, Strauch, Hecke,
-  Schuppen, Pool und kahle Erde bleiben, jede Schwelle der Regel hat ihre
-  eigene Prüfung, ohne passende Erhebung ändert die Regel nichts, und ein
-  gezeichnetes Beet neben einem Auto bleibt Beet; in Schritten kommt
-  dasselbe heraus wie am Stück; Rechenzeit), `zauberstab.test.mjs`
-  (Flutung und Stufen, Sperren – die Höhe sperrt nie –, „Kleiner“ und
-  „Größer“ ohne neue Flutung, Rechenzeit),
+  Drehung, Unschärfe) und an echten: `umriss.test.mjs` (Umrisse nachfahren,
+  vereinfachen, teilen – höchstens 24 Ecken), `analysebild.test.mjs` (Rahmen
+  auf dem 0,15-m-Gitter, Grenze von 400.000 Bildpunkten, Anfragen, Flugdatum
+  je Kachel, ob sich Farb- und Infrarotbild decken, Laden mit Fehlern,
+  Zeitgrenze und Abbruch, die Ablage – einmal je Garten, halbe Antworten
+  werden geteilt, aber nicht gemerkt), `flaechen.test.mjs` (Rasen,
+  Befestigtes und Pools – im Sommer und Winter, ohne Infrarot, an
+  Kachelgrenzen, im Schatten, Beet und Teich nie; was schon eingezeichnet
+  ist – gezeichnete Beete, auch ungenau gezeichnet, im Winter- und im
+  Sommerbild –; Autos aus dem Sommerflug: Die Einfahrt kommt als eine Fläche
+  – auch eine enge, mit zwei Autos nebeneinander oder im Hausschatten –,
+  Strauch, Hecke, Schuppen, Pool und kahle Erde bleiben, Autos, Anhänger,
+  Spielhaus und Gartenhaus frei auf dem Rasen macht die Regel nicht zu
+  Pflaster (Sommer und Winter, je sechs Lagen), eine bekannte Hecke oder
+  Krone ist kein Auto – auch auf heller Erde und grauem Mulch; ist sie nicht
+  bekannt, vermerkt der Test den Fehler dort als „HINWEIS (offen)“ –, jede
+  Schwelle der Regel hat ihre eigene Prüfung, ohne passende Erhebung ändert
+  die Regel nichts, und ein gezeichnetes Beet neben einem Auto bleibt Beet;
+  in Schritten kommt dasselbe heraus wie am Stück; Rechenzeit),
+  `zauberstab.test.mjs` (Flutung und Stufen, Sperren – die Höhe sperrt nie
+  –, „Kleiner“ und „Größer“ ohne neue Flutung, Rechenzeit),
   `flaechenvorschlaege.test.mjs` (Runden – Befestigtes nie in Runde 1 –,
   „schon im Plan“, welche Flächen des Plans die Suche kennt
-  (`bekanntAusPlan`), Antworten, alle Texte wörtlich, die längsten Texte),
-  `luftbildzeile.test.mjs` (Flugdaten je Kachel, das aktuelle Luftbild
-  für Rasen und Wege und den Zauberstab), `rasenwege.test.mjs` (die Kette
-  auf einmal und in Häppchen, im Worker – auch der Zauberstab, mit dem
-  echten Worker in Node nachgestellt –, Abbruch, Rückfall; der Plan geht
-  mit: Ein gezeichnetes Beet am Rand wird im Winterbild kein „Weg“, der
-  Rasen endet an ihm) und
-  `luftbild-echt.test.mjs`: die echten Luftbilder zweier öffentlicher
-  Orte (ein Wohnblock in Coesfeld im April, Münster-Roxel im Februar,
+  (`bekanntAusPlan`), was der Zauberstab nicht noch einmal anlegt
+  (`schonEingezeichnet`), welche Hecken, Zäune und Bäume aus Plan und
+  Höhenmodell keine Autos sind (`gehoelzFuerAutos` – jede Hecke so breit,
+  wie sie ist), Antworten, alle Texte wörtlich, die längsten Texte),
+  `luftbildzeile.test.mjs` (Flugdaten je Kachel, das aktuelle Luftbild für
+  Rasen und Wege und den Zauberstab), `rasenwege.test.mjs` (die Kette auf
+  einmal und in Häppchen, im Worker – auch der Zauberstab, mit dem echten
+  Worker in Node nachgestellt –, Abbruch, Rückfall; der Plan geht mit: Ein
+  gezeichnetes Beet am Rand wird im Winterbild kein „Weg“, der Rasen endet
+  an ihm, eine gezeichnete kahle Hecke wird kein Stellplatz) und
+  `luftbild-echt.test.mjs`: die echten Luftbilder zweier öffentlicher Orte
+  (ein Wohnblock in Coesfeld im April, Münster-Roxel im Februar,
   `tests/daten/luftbild/`, Datenlizenz Deutschland – Zero) mit von Hand
-  gezeichneter Wahrheit – wie viel Rasen und Befestigtes gefunden wird,
-  was nicht vorgeschlagen werden darf, der Zauberstab an Wegen und
-  Rasen, dazu Abwandlungen der echten Bilder (Helligkeit, Infrarot,
-  Dunst). Was dort noch nicht stimmt, vermerkt er als „HINWEIS (offen)“.
-  `speicher.test.mjs` prüft das Speicherformat 6 (das Feld
-  `flaechenvorschlaege`, die Versionen 2 bis 6).
+  gezeichneter Wahrheit – wie viel Rasen und Befestigtes gefunden wird, was
+  nicht vorgeschlagen werden darf, der Zauberstab an Wegen und Rasen, dazu
+  Abwandlungen der echten Bilder (Helligkeit, Infrarot, Dunst). Was dort
+  noch nicht stimmt, vermerkt er als „HINWEIS (offen)“. `speicher.test.mjs`
+  prüft das Speicherformat 6 (das Feld `flaechenvorschlaege`, die Versionen
+  2 bis 6).
 - Die Bausteine der Planansicht prüft `npm test` ohne Browser:
   `plandaten.test.mjs` (dieselben Zahlen wie die Flächenbilanz, der Garten
   bleibt unverändert, Norden, Antippen wie im Editor, alle Texte,
@@ -1580,69 +1626,67 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   weg von NRW öffnet sich trotzdem; die Karte am Handy hochkant und quer und
   in verschiedenen Fenstergrößen – das Grundstück liegt nach dem Öffnen neben
   oder unter ihr, nie von ihr verdeckt; die amtliche Fläche.
-- `zeichnen` prüft die Werkzeuge des Editors – ohne Netz, an einem erfundenen
-  Grundstück (40 m × 30 m, einmal auch 30 m × 30 m, 7 m × 30 m und
-  12 m × 30 m), das als Garten im Speicher liegt: Rückgängig und Wiederholen
-  (Knöpfe und Tastatur, auch zweimal schnell, während die Leiste ihre Höhe
-  ändert; wer danach gleich woanders hintippt oder das Handy dreht, findet
-  die runden Knöpfe gleich wieder über der Leiste; ein Tipp oder Klick mit
-  etwas Dauer dort, wohin sie gerade gleiten, gilt der Karte; eine dabei
-  festgehaltene Pille zieht ihr Objekt genau mit; nach einem Zug über die
-  Karte – mit Finger oder Maus, auch einem ganz kurzen, auch nah an den
-  Knöpfen – zählt ein Tipp auf
-  „Rückgängig“ gleich wieder; ein Finger, der auf „Rückgängig“ liegt, während die Knöpfe
-  losgleiten wollen, behält den Knopf unter sich), Bäume
-  nacheinander (die Größe des nächsten Baums auch nach „Rückgängig“), Drehen
-  (ein kleiner Zug dreht wenig – auch nachdem Leiste oder Flächenbilanz ihre
-  Höhe geändert haben), Rechtecke (auch auf gedrehter Karte), neue Ecken und
-  Ecken löschen, über Kreuz Gezeichnetes (auch aus Gärten von früher), Typ
-  und Name (ein Name geht nicht verloren, wenn das Feld nicht verlassen wird
-  – auch nicht beim Neuladen oder Wechsel in eine andere App; lange Namen
-  gekürzt, auch mit Emojis, Flaggen und Hautfarben; Enter und Esc im
-  Namensfeld, auch am Tablet mit Tastatur), Zaun und Hecke (auch mit neuem
-  Typ oder langem Namen genau verschieben); Bäume in enger Reihe, zügig
-  getippt und mit Doppeltipp (knapp daneben: mit Hinweis), kleine Fingerzüge
-  an ihren Griffen, ein Tipp mit leicht verrutschtem Finger (an Ecke und
-  Rand-Griff); Ecken löschen ohne Versehen (zweites Entf, Doppelklick,
-  festgehaltene Taste); Doppelklicks aus Gewohnheit auf Knöpfe, auf die
-  Pfeile der Typen-Reihe und auf Griffe (die Karte zoomt nicht); eine Fläche
-  an ihrer ersten Ecke schließen (am Handy auch knapp daneben, auch bei
-  einer L-förmigen Terrasse, einem Haus mit Versatz, einem kleinen Beet und
-  einem Eckbeet – auch an seiner spitzen Ecke begonnen –, einem runden Teich
-  und einem Beet mit sanftem Knick, dort auch mit der Maus genau auf den
-  Punkt, auch am kleinsten Handy – fehlt dagegen noch eine Ecke nah an der
-  ersten, ist ein Tipp knapp daneben diese Ecke: bei einem schmalen Weg,
-  gerade, mit schrägem Ende, in L- oder U-Form und bei einer L-Terrasse
-  oder einem Haus, an ihrem Absatz begonnen, auch mit einem Zwischenpunkt
-  auf einer Seite, ebenso die andere Ecke einer Nische im Haus oder eines
-  Abzweigs am Weg; am kleinsten Handy ganz nah daneben, bei einer leicht
-  geknickten Seite oder bei einem Trapez-Beet ein Hinweis statt einer
-  stillen falschen Form; ein Doppeltipp auf eine Ecke nah an der ersten
-  schließt nichts; ein Rasen an einer schiefen Grenze, ein Trapez-Rasen,
-  ein Beet am geknickten Zaun und ein Rasen mit sanftem Knick an der
-  letzten Ecke schließen auch mit einem Tipp schräg daneben, mit der Maus
-  schon mit einem Klick auf den Rand des Punkts; ein Eckbeet, am rechten
-  Winkel begonnen, bekommt bei einem Tipp außen einen Hinweis statt einer
-  Phantom-Ecke; „Rückgängig“ gleich nach dem Fertigstellen öffnet Fläche
-  und Linie wieder); Formen ohne
-  Fläche und Tipps zu nah an der vorigen Ecke (mit Hinweis); was ein Tipp
-  neben einer Linie wählt; „Automatisch erfassen“, während schon gezeichnet
-  wird (die Antwort des Katasters ist dabei nachgestellt – eine Garage mit
-  ihrer Herkunft und dem Etikett „Garage · 80 m²“, ein Bauteil, das
-  wegbleibt –, ohne Gebäude und ohne Funde im Höhenmodell – nachgestellt,
-  ganz flach – wird nichts gespeichert; ist das Kataster nicht
-  erreichbar, sagt die Leiste das, gespeichert wird nichts, und ein zweiter
-  Versuch geht; ein Anbau am eigenen Haus wird ein Haus, ein Schuppen am
-  Haus des Nachbarn bleibt ein Gartenhaus); die Etiketten von Gebäuden
-  nennen den Typ nur, wo Platz ist (am Handy – iPhone SE und iPhone 13 –
-  zeigt eine Garage am Haus nur ihre Zahl, eine frei stehende den Typ,
-  nichts überdeckt sich; nach dem Hineinzoomen bekommt auch die Garage am
-  Haus den Typ zurück, ihre Pille trägt ihn immer; am Desktop nach dem
-  Herauszoomen nur die Zahl, nach dem Drehen der Karte wieder mit Typ; die
-  Etiketten des Grundstücks und die Seitenlängen des angetippten Hauses
-  zählen dafür nicht; ein Gebäude mit Namen zeigt immer „Name · Fläche“,
-  auch dicht am Haus und auf seiner Pille); die
-  Zeile mit dem Flugdatum des Luftbilds und der Knopf
+- `zeichnen` prüft die Werkzeuge des Editors – ohne Netz, an einem
+  erfundenen Grundstück (40 m × 30 m, einmal auch 30 m × 30 m, 7 m × 30 m
+  und 12 m × 30 m), das als Garten im Speicher liegt: Rückgängig und
+  Wiederholen (Knöpfe und Tastatur, auch zweimal schnell, während die Leiste
+  ihre Höhe ändert; wer danach gleich woanders hintippt oder das Handy
+  dreht, findet die runden Knöpfe gleich wieder über der Leiste; ein Tipp
+  oder Klick mit etwas Dauer dort, wohin sie gerade gleiten, gilt der Karte;
+  eine dabei festgehaltene Pille zieht ihr Objekt genau mit; nach einem Zug
+  über die Karte – mit Finger oder Maus, auch einem ganz kurzen, auch nah an
+  den Knöpfen – zählt ein Tipp auf „Rückgängig“ gleich wieder; ein Finger,
+  der auf „Rückgängig“ liegt, während die Knöpfe losgleiten wollen, behält
+  den Knopf unter sich), Bäume nacheinander (die Größe des nächsten Baums
+  auch nach „Rückgängig“), Drehen (ein kleiner Zug dreht wenig – auch
+  nachdem Leiste oder Flächenbilanz ihre Höhe geändert haben), Rechtecke
+  (auch auf gedrehter Karte), neue Ecken und Ecken löschen, über Kreuz
+  Gezeichnetes (auch aus Gärten von früher), Typ und Name (ein Name geht
+  nicht verloren, wenn das Feld nicht verlassen wird – auch nicht beim
+  Neuladen oder Wechsel in eine andere App; lange Namen gekürzt, auch mit
+  Emojis, Flaggen und Hautfarben; Enter und Esc im Namensfeld, auch am
+  Tablet mit Tastatur), Zaun und Hecke (auch mit neuem Typ oder langem Namen
+  genau verschieben); Bäume in enger Reihe, zügig getippt und mit Doppeltipp
+  (knapp daneben: mit Hinweis), kleine Fingerzüge an ihren Griffen, ein Tipp
+  mit leicht verrutschtem Finger (an Ecke und Rand-Griff); Ecken löschen
+  ohne Versehen (zweites Entf, Doppelklick, festgehaltene Taste);
+  Doppelklicks aus Gewohnheit auf Knöpfe, auf die Pfeile der Typen-Reihe und
+  auf Griffe (die Karte zoomt nicht); eine Fläche an ihrer ersten Ecke
+  schließen (am Handy auch knapp daneben, auch bei einer L-förmigen
+  Terrasse, einem Haus mit Versatz, einem kleinen Beet und einem Eckbeet –
+  auch an seiner spitzen Ecke begonnen –, einem runden Teich und einem Beet
+  mit sanftem Knick, dort auch mit der Maus genau auf den Punkt, auch am
+  kleinsten Handy – fehlt dagegen noch eine Ecke nah an der ersten, ist ein
+  Tipp knapp daneben diese Ecke: bei einem schmalen Weg, gerade, mit
+  schrägem Ende, in L- oder U-Form und bei einer L-Terrasse oder einem Haus,
+  an ihrem Absatz begonnen, auch mit einem Zwischenpunkt auf einer Seite,
+  ebenso die andere Ecke einer Nische im Haus oder eines Abzweigs am Weg; am
+  kleinsten Handy ganz nah daneben, bei einer leicht geknickten Seite oder
+  bei einem Trapez-Beet ein Hinweis statt einer stillen falschen Form; ein
+  Doppeltipp auf eine Ecke nah an der ersten schließt nichts; ein Rasen an
+  einer schiefen Grenze, ein Trapez-Rasen, ein Beet am geknickten Zaun und
+  ein Rasen mit sanftem Knick an der letzten Ecke schließen auch mit einem
+  Tipp schräg daneben, mit der Maus schon mit einem Klick auf den Rand des
+  Punkts; ein Eckbeet, am rechten Winkel begonnen, bekommt bei einem Tipp
+  außen einen Hinweis statt einer Phantom-Ecke; „Rückgängig“ gleich nach dem
+  Fertigstellen öffnet Fläche und Linie wieder); Formen ohne Fläche und
+  Tipps zu nah an der vorigen Ecke (mit Hinweis); was ein Tipp neben einer
+  Linie wählt; „Automatisch erfassen“, während schon gezeichnet wird (die
+  Antwort des Katasters ist dabei nachgestellt – eine Garage mit ihrer
+  Herkunft und dem Etikett „Garage · 80 m²“, ein Bauteil, das wegbleibt –,
+  ohne Gebäude und ohne Funde im Höhenmodell – nachgestellt, ganz flach –
+  wird nichts gespeichert; ist das Kataster nicht erreichbar, sagt die
+  Leiste das, gespeichert wird nichts, und ein zweiter Versuch geht; ein
+  Anbau am eigenen Haus wird ein Haus, ein Schuppen am Haus des Nachbarn
+  bleibt ein Gartenhaus); die Etiketten von Gebäuden nennen den Typ nur, wo
+  Platz ist (am Handy – iPhone SE und iPhone 13 – zeigt eine Garage am Haus
+  nur ihre Zahl, eine frei stehende den Typ, nichts überdeckt sich; nach dem
+  Hineinzoomen bekommt auch die Garage am Haus den Typ zurück, ihre Pille
+  trägt ihn immer; am Desktop nach dem Herauszoomen nur die Zahl, nach dem
+  Drehen der Karte wieder mit Typ; die Etiketten des Grundstücks und die
+  Seitenlängen des angetippten Hauses zählen dafür nicht; ein Gebäude mit
+  Namen zeigt immer „Name · Fläche“, auch dicht am Haus und auf seiner
+  Pille); die Zeile mit dem Flugdatum des Luftbilds und der Knopf
   „Sommerbild“ (die Antworten des Luftbild-Dienstes sind nachgestellt, die
   Kacheln einfarbig, so dass ein Bildschirmfoto zeigt, welches Bild die
   Karte zeigt: Datum und Laub, an und aus – auch, solange die Kacheln des
@@ -1672,22 +1716,26 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   (Teile 66 bis 70, auch am iPhone SE der 3. Generation: der Knopf hinter
   „Schließen“, beim Einpassen zählt die Leiste – auch mit ihrem längsten
   Hinweis; ihre Höhe nach dem Bauplan von Fahrplan-Schritt 3 – wo sie eine
-  Reihe höher wird, sagt es „HINWEIS (Bauplan 6.4)“, und am kleinsten
-  Handy quer, wo sie den Süden verdeckt, „HINWEIS (offen)“ mit ihrer Höhe
-  mit und ohne den Knopf); Hecken in echter Breite (Teile 71 bis 79, ihre
-  Breite aus dem Bildschirmfoto gemessen, am Desktop bei drei Zoomstufen, am
-  iPhone SE und 13 bei zwei: auch ohne Angabe und in Gärten von früher, der
-  Zaun bleibt dünn; ein Tipp auf den Rand des Bands und knapp daneben; der
-  Griff für die Breite mit Maus und Finger, auch auf gedrehter und gekippter
-  Karte und an jedem Rand des Grundstücks; ein Schritt für „Rückgängig“, die
-  nächste Hecke gleich breit, Hecke ↔ Zaun; ein Zaun, ein Baum (auch einer,
-  der etwas breiter ist als die Hecke) oder ein Beet im Band bleibt
-  antippbar – ein Gartenhaus, das nur ein Stück darunter liegt, nimmt ihr
-  den Tipp nicht weg; die Etiketten neben dem Band – auch
-  nicht auf dem einer anderen Hecke –, die Leiste nicht
-  höher); am
-  Handy Größen, Lage und Eingabe, die höhere Leiste beim
-  Bearbeiten, die aufgeklappte Flächenbilanz – und das Drehen des Handys.
+  Reihe höher wird, sagt es „HINWEIS (Bauplan 6.4)“, und am kleinsten Handy
+  quer, wo sie den Süden verdeckt, „HINWEIS (offen)“ mit ihrer Höhe mit und
+  ohne den Knopf); das Grundstück bleibt so groß zu sehen wie vor
+  Fahrplan-Schritt 4 (Teile 90 bis 92: acht Handy-Größen und der Rechner, 40
+  m und 12 m breit, ohne und mit offenen Vorschlägen – gemessen gegen die
+  Maße von damals –, und jeder Hinweis, den die Leiste nach einer Suche
+  zeigen kann, hat Platz; beim Drehen des Handys höchstens 100 Layouts des
+  Browsers, gezählt statt gestoppt); Hecken in echter Breite (Teile 71 bis
+  79, ihre Breite aus dem Bildschirmfoto gemessen, am Desktop bei drei
+  Zoomstufen, am iPhone SE und 13 bei zwei: auch ohne Angabe und in Gärten
+  von früher, der Zaun bleibt dünn; ein Tipp auf den Rand des Bands und
+  knapp daneben; der Griff für die Breite mit Maus und Finger, auch auf
+  gedrehter und gekippter Karte und an jedem Rand des Grundstücks; ein
+  Schritt für „Rückgängig“, die nächste Hecke gleich breit, Hecke ↔ Zaun;
+  ein Zaun, ein Baum (auch einer, der etwas breiter ist als die Hecke) oder
+  ein Beet im Band bleibt antippbar – ein Gartenhaus, das nur ein Stück
+  darunter liegt, nimmt ihr den Tipp nicht weg; die Etiketten neben dem Band
+  – auch nicht auf dem einer anderen Hecke –, die Leiste nicht höher); am
+  Handy Größen, Lage und Eingabe, die höhere Leiste beim Bearbeiten, die
+  aufgeklappte Flächenbilanz – und das Drehen des Handys.
 - `planansicht` prüft das Blatt „Plan ansehen“ ohne Netz – Teil A an der
   Testseite `tests/planansicht-seite.html` mit erfundenen Gärten in sieben
   Fenstergrößen (Öffnen, Kopf, Steckbriefe, Zoomen und Ziehen, Legende,
@@ -1738,96 +1786,123 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Editor Bildpunkt für Bildpunkt wie vorher da.
 - `vorschlaege` prüft die Prüfung der Vorschläge – ohne Netz, am erfundenen
   Grundstück von `zeichnen` (40 m × 30 m), das als Garten mit offenen
-  Vorschlägen im Speicher liegt (Desktop und iPhone SE, hochkant und
-  quer): die Hinweise in Leiste und Flächenbilanz (offene Vorschläge zählen
-  nicht mit), die Prüf-Karte mit genau den Texten aus `vorschlaege.js`,
+  Vorschlägen im Speicher liegt (Desktop und iPhone SE, hochkant und quer):
+  die Hinweise in Leiste und Flächenbilanz (offene Vorschläge zählen nicht
+  mit), die Prüf-Karte mit genau den Texten aus `vorschlaege.js`,
   gestrichelte und nummerierte Vorschläge auf der Karte, „Stimmt“ (mit
-  Herkunft), „Gibt es nicht“, „Überspringen“, „Später“ (auch Esc, auch
-  nach dem Neuladen), ein Tipp auf Schild oder Krone (auch mit dem
-  Finger), ein Doppelklick auf „Stimmt“, Runde 1 und 2 in Ladungen zu
-  höchstens 10, „Alle n übernehmen“ als ein Schritt, der Hinweis am Ende;
-  „Ändern“ (Griffe, ein Schritt mit allem Ziehen, ein winziger Zug am Griff
-  beendet es nicht, „Löschen“, Rückgängig mitten darin) – und die beiden
-  Fallen aus dem ersten Bau: Eine kleine Korrektur lässt den überlappenden
-  Nachbarbaum nicht verschwinden, und kommt die Antwort des Katasters
-  während eines Zugs oder während „Ändern“, setzt „Rückgängig“ nichts auf
-  eine Zwischenlage; was von Hand gezeichnet ist, macht Vorschläge
-  überflüssig; das Sommerbild während der Prüfung (die Antworten des
-  Luftbild-Dienstes sind nachgestellt, die Kacheln einfarbig: von selbst
-  an und wieder aus, selbst ein- oder ausgeschaltet, mit Laub keins, das
-  Flugdatum kommt spät, die Prüfung endet, während das Archiv noch sucht);
-  ein Vorschlag, der aus dem Bild ragt, rückt herein, ohne die übrigen
-  Schilder unter die Leiste zu schieben; am iPhone SE passt die Karte
-  (jede Knopfreihe eine Zeile, nichts ragt heraus, kein leerer Streifen,
-  jede Begründung hochkant ganz, die runden Knöpfe frei, das Grundstück
-  nicht verdeckt) – quer vermerkt der Test eine abgeschnittene Begründung
-  als „HINWEIS (offen)“. Dazu die Suche selbst – „Automatisch erfassen“
-  und „Automatisch ergänzen“ mit dem nachgestellten Höhen-Dienst
-  `tests/hoehen-nachbau.cjs` (seine Szene steht auf demselben Grundstück;
-  geprüft in `npm test`) und nachgestelltem Kataster: was die Leiste
-  währenddessen sagt (der Knopf gesperrt), dass die Prüfung von selbst
-  beginnt – mit genau den Vorschlägen, die der Nachbau verspricht (Nummern,
-  Runden, Texte, Lage), gefragt mit 15 m Rand –, Antworten, Neuladen, dass
-  „Automatisch ergänzen“ nur Neues vorschlägt (auch die Garage aus dem
-  Kataster) und sonst „Nichts Neues gefunden …“ sagt, ein Doppelklick auf
-  „Automatisch erfassen“, Höhenmodell oder Kataster nicht erreichbar, ein
-  Grundstück zu groß für die Höhen, Zeichnen während der Suche (die
-  Zeichnung bleibt, ein dabei gesetzter Baum kommt nicht als Vorschlag;
-  kommen die Vorschläge, während eine Ecke gezogen wird, warten sie bis zum
-  Loslassen und sind ein eigener Schritt), „Schließen“ bricht die Suche
-  samt ihren Anfragen ab, „Rückgängig“ und „Wiederholen“ danach, der
-  Rückfall auf grobe Höhenklassen, das
-  Sommerbild, und am iPhone SE die Leiste mit den längsten Hinweisen der
-  Suche (das Grundstück bleibt frei), die Prüf-Karte und „Alle 3
-  übernehmen“ mit dem Finger. Dazu je eine Prüfung für die Funde der
-  Prüfung von Fahrplan-Schritt 2: „Rückgängig“ gleich nach „Vorschläge
-  prüfen“ öffnet keine Zeichnung unter der Prüf-Karte; ein Doppeltipp auf
-  ein Schild zoomt nicht (Desktop, iPhone 13); Schilder am Bildrand stehen
-  ganz im Bild, und nach dem Drehen des Handys rückt die Karte den
-  Vorschlag wieder herein (iPhone SE und 13 – am iPhone SE quer bleibt
-  über der hohen Leiste kaum Platz, das vermerkt der Test als „HINWEIS
-  (offen)“); scheitert die Suche bei offener Prüf-Karte, kommt die Meldung
-  nach „Später“; Neuladen mitten in „Ändern“; ein Höhenbild ohne Daten und
-  eine Antwort des Katasters ohne Liste von Gebäuden gelten wie „nicht
-  erreichbar“; „7 Vorschläge offen“ in „Meine Gärten“; ein offener
-  Nachbarbaum bleibt offen; „von 6“ bleibt; der Fokus folgt der
+  Herkunft), „Gibt es nicht“, „Überspringen“, „Später“ (auch Esc, auch nach
+  dem Neuladen), ein Tipp auf Schild oder Krone (auch mit dem Finger), ein
+  Doppelklick auf „Stimmt“, Runde 1 und 2 in Ladungen zu höchstens 10, „Alle
+  n übernehmen“ als ein Schritt, der Hinweis am Ende; „Ändern“ (Griffe, ein
+  Schritt mit allem Ziehen, ein winziger Zug am Griff beendet es nicht,
+  „Löschen“, Rückgängig mitten darin) – und die beiden Fallen aus dem ersten
+  Bau: Eine kleine Korrektur lässt den überlappenden Nachbarbaum nicht
+  verschwinden, und kommt die Antwort des Katasters während eines Zugs oder
+  während „Ändern“, setzt „Rückgängig“ nichts auf eine Zwischenlage; was von
+  Hand gezeichnet ist, macht Vorschläge überflüssig; das Sommerbild während
+  der Prüfung (die Antworten des Luftbild-Dienstes sind nachgestellt, die
+  Kacheln einfarbig: von selbst an und wieder aus, selbst ein- oder
+  ausgeschaltet, mit Laub keins, das Flugdatum kommt spät, die Prüfung
+  endet, während das Archiv noch sucht); ein Vorschlag, der aus dem Bild
+  ragt, rückt herein, ohne die übrigen Schilder unter die Leiste zu
+  schieben; am iPhone SE passt die Karte (jede Knopfreihe eine Zeile, nichts
+  ragt heraus, kein leerer Streifen, jede Begründung hochkant ganz, die
+  runden Knöpfe frei, das Grundstück nicht verdeckt) – quer vermerkt der
+  Test eine abgeschnittene Begründung als „HINWEIS (offen)“. Dazu die Suche
+  selbst – „Automatisch erfassen“ und „Automatisch ergänzen“ mit dem
+  nachgestellten Höhen-Dienst `tests/hoehen-nachbau.cjs` (seine Szene steht
+  auf demselben Grundstück; geprüft in `npm test`) und nachgestelltem
+  Kataster: was die Leiste währenddessen sagt (der Knopf gesperrt), dass die
+  Prüfung von selbst beginnt – mit genau den Vorschlägen, die der Nachbau
+  verspricht (Nummern, Runden, Texte, Lage), gefragt mit 15 m Rand –,
+  Antworten, Neuladen, dass „Automatisch ergänzen“ nur Neues vorschlägt
+  (auch die Garage aus dem Kataster) und sonst „Nichts Neues gefunden …“
+  sagt, ein Doppelklick auf „Automatisch erfassen“, Höhenmodell oder
+  Kataster nicht erreichbar, ein Grundstück zu groß für die Höhen, Zeichnen
+  während der Suche (die Zeichnung bleibt, ein dabei gesetzter Baum kommt
+  nicht als Vorschlag; kommen die Vorschläge, während eine Ecke gezogen
+  wird, warten sie bis zum Loslassen und sind ein eigener Schritt),
+  „Schließen“ bricht die Suche samt ihren Anfragen ab, „Rückgängig“ und
+  „Wiederholen“ danach, der Rückfall auf grobe Höhenklassen, das Sommerbild,
+  und am iPhone SE die Leiste mit den längsten Hinweisen der Suche (das
+  Grundstück bleibt frei), die Prüf-Karte und „Alle 3 übernehmen“ mit dem
+  Finger. Dazu je eine Prüfung für die Funde der Prüfung von
+  Fahrplan-Schritt 2: „Rückgängig“ gleich nach „Vorschläge prüfen“ öffnet
+  keine Zeichnung unter der Prüf-Karte; ein Doppeltipp auf ein Schild zoomt
+  nicht (Desktop, iPhone 13); Schilder am Bildrand stehen ganz im Bild, und
+  nach dem Drehen des Handys rückt die Karte den Vorschlag wieder herein
+  (iPhone SE und 13 – am iPhone SE quer bleibt über der hohen Leiste kaum
+  Platz, das vermerkt der Test als „HINWEIS (offen)“); scheitert die Suche
+  bei offener Prüf-Karte, kommt die Meldung nach „Später“; Neuladen mitten
+  in „Ändern“; ein Höhenbild ohne Daten und eine Antwort des Katasters ohne
+  Liste von Gebäuden gelten wie „nicht erreichbar“ (liefert der Dienst
+  danach wieder Höhen, bringt das nächste „Automatisch ergänzen“ im selben
+  Editor die Vorschläge); „7 Vorschläge offen“ in „Meine Gärten“; ein
+  offener Nachbarbaum bleibt offen; „von 6“ bleibt; der Fokus folgt der
   Prüf-Karte (Tastatur); „Später“ trifft am Handy auch knapp daneben. Und
   die Hecken in echter Breite (Teil 30): ein Vorschlag so breit wie erkannt,
   mit gestricheltem Rand, auch am Rand des Bands antippbar; nach „Stimmt“
   genauso breit im Plan; mit „Ändern“ am Griff eingestellt – ein Schritt für
   „Rückgängig“.
-- `rasenwege` prüft Rasen und Wege in der Suche und Prüfung – ohne Netz,
-  mit den Nachbauten von Luftbild, Höhenmodell und Kataster, am Grundstück
-  von `zeichnen` (Desktop und iPhone SE): der ganze Ablauf A → B (Teil B
-  wartet, solange Teil A geprüft wird; Runde 1 mit „Alle 7 übernehmen“,
-  jedes Rasen-Stück ein eigenes Objekt; Pool, Stellplatz, Weg und
-  Terrassen einzeln), „Rückgängig“ je Teil (auch, wenn Teil B ankommt,
-  während Teil A schon beantwortet wird), Neuladen, „Automatisch
-  ergänzen“ danach, Winterbild (Teil A mit Sommerbild, Teil B auf dem
-  aktuellen Luftbild – auch wenn das Sommerbild von Hand an war), ein
-  spätes Flugdatum, ohne Infrarot, Luftbild-Dienst aus, ein zu großes
-  Grundstück, die Rechnung im Web Worker (die Seite bleibt mit 4-fach
-  gedrosseltem Prozessor bedienbar; „Schließen“ beendet ihn), „Meine
-  Gärten“ und „Prüfen“ auf dem Blatt „Plan ansehen“, am iPhone SE die
-  kurze Statuszeile. Dazu, was schon eingezeichnet ist: im Winterbild ein
-  gezeichnetes Beet aus kahler Erde neben dem Stellplatz und die
-  gezeichnete Terrasse – „Automatisch ergänzen“ schlägt nichts davon noch
-  einmal vor, Stellplatz und Rasen enden am Beet, mit Web Worker wie ohne
-  (in Häppchen); beim Erfassen geht das eben übernommene Haus mit.
+- `rasenwege` prüft Rasen und Wege in der Suche und Prüfung – ohne Netz, mit
+  den Nachbauten von Luftbild, Höhenmodell und Kataster, am Grundstück von
+  `zeichnen` (Desktop und iPhone SE): der ganze Ablauf A → B (Teil B wartet,
+  solange Teil A geprüft wird; Runde 1 mit „Alle 7 übernehmen“, jedes
+  Rasen-Stück ein eigenes Objekt; Pool, Stellplatz, Weg und Terrassen
+  einzeln), „Rückgängig“ je Teil (auch, wenn Teil B ankommt, während Teil A
+  schon beantwortet wird), Neuladen, „Automatisch ergänzen“ danach,
+  Winterbild (Teil A mit Sommerbild, Teil B auf dem aktuellen Luftbild –
+  auch wenn das Sommerbild von Hand an war), ein spätes Flugdatum, ohne
+  Infrarot, Luftbild-Dienst aus, ein zu großes Grundstück (in diesen drei
+  Fällen steht nur der Satz zu Rasen und Wegen in der Leiste – mit dem zu
+  Bäumen und Hecken davor wäre er zu lang), die Rechnung im Web Worker (die
+  Seite bleibt mit 4-fach gedrosseltem Prozessor bedienbar; „Schließen“
+  beendet ihn), „Meine Gärten“ und „Prüfen“ auf dem Blatt „Plan ansehen“, am
+  iPhone SE die kurze Statuszeile. Dazu, was schon eingezeichnet ist: im
+  Winterbild ein gezeichnetes Beet aus kahler Erde neben dem Stellplatz und
+  die gezeichnete Terrasse – „Automatisch ergänzen“ schlägt nichts davon
+  noch einmal vor, Stellplatz und Rasen enden am Beet, mit Web Worker wie
+  ohne (in Häppchen); beim Erfassen geht das eben übernommene Haus mit. Dazu
+  die Funde der Abnahme (Teile 15 bis 23): Neu geladen, während Teil B
+  fertig wartet (auch mit gewähltem Zauberstab), sind seine Vorschläge
+  offen, ohne neues Luftbild – und bringt er nichts Neues, wird nichts
+  gespeichert; über die Grenze A/B zurück und neu geantwortet, kommt Teil B
+  wieder, nach „Später“ zurückgenommen bleibt er weg, „Plan ansehen“ zählt
+  derweil wie der Editor; nach einem Versuch ohne Infrarotbild fragt der
+  nächste neu; „Restfläche als Rasen“ und eine selbst gezeichnete Terrasse
+  machen Vorschläge überflüssig, „Rückgängig“ bringt sie wieder; Neuladen
+  mitten in „Ändern“ in Teil B. Ist Teil A beantwortet, während Rasen und
+  Wege noch gesucht werden, sagt die Leiste das, und die Knöpfe der Suche
+  sehen gesperrt aus (iPhone 13); „Nichts Neues gefunden …“ steht nie vor
+  „Suche Rasen und Wege …“; nach der letzten Antwort auf Teil A übernimmt
+  ein Tipp an derselben Stelle nicht gleich „Alle 7“ (Tipps mit vorgegebenen
+  Zeitstempeln; daneben und mit der Tastatur sofort); ohne Infrarot stimmt
+  der Satz auch, wenn alles geprüft ist. Und breite Hecken im Plan (Teil
+  24): Rasen und Wege kommen daneben wie sonst, die Rechnung kennt ihre
+  wirkliche Breite, und wo sie auf dem übernommenen Rasen liegen, zählt die
+  Flächenbilanz nichts doppelt.
 - `zauberstab-bedienung` prüft den Zauberstab – ohne Netz, mit denselben
   Nachbauten (Desktop, iPhone SE mit 320 und 375 Bildpunkten, ein Fenster
-  von 520 × 700): die Zeile mit drei Teilen, Vorschau, „Übernehmen“ als
-  ein Schritt, Kleiner und Größer, ein Auto im Höhenmodell, der Hinweis
-  „hoch“, Gebäude (auch von Hand gezeichnet und nur im Kataster),
-  außerhalb, keine Fläche, ein zu großes Grundstück, Laden (langsam, nicht
-  erreichbar, ohne Höhen), Esc und Abbrechen, Doppeltipp und Doppelklick,
-  das aktuelle Luftbild, was von außen kommt, wartet auf das Ende der
-  Vorschau, die Leiste am iPhone SE. Dazu das Zusammenspiel mit Rasen und
-  Wegen: Teil B wartet, solange der Zauberstab gewählt ist, und kommt nach
-  „Fertig“ als eigener Schritt; Suche und Zauberstab teilen Luftbild und
-  Höhen (je eine Anfrage); kein Zauberstab in der Prüf-Karte; das
-  Sommerbild mit Teil A, Teil B und Zauberstab; der Zauberstab rechnet im
-  Web Worker – ohne ihn auf der Seite.
+  von 520 × 700): die Zeile mit drei Teilen, Vorschau, „Übernehmen“ als ein
+  Schritt, Kleiner und Größer, ein Auto im Höhenmodell, der Hinweis „hoch“,
+  Gebäude (auch von Hand gezeichnet und nur im Kataster), außerhalb, keine
+  Fläche, ein zu großes Grundstück, Laden (langsam, nicht erreichbar, ohne
+  Höhen), Esc und Abbrechen, Doppeltipp und Doppelklick, das aktuelle
+  Luftbild, was von außen kommt, wartet auf das Ende der Vorschau, die
+  Leiste am iPhone SE (jeder Satz in höchstens zwei Zeilen, auch bei 320
+  Bildpunkten). Dazu das Zusammenspiel mit Rasen und Wegen: Teil B wartet,
+  solange der Zauberstab gewählt ist, und kommt nach „Fertig“ als eigener
+  Schritt; Suche und Zauberstab teilen Luftbild und Höhen (je eine Anfrage);
+  kein Zauberstab in der Prüf-Karte; das Sommerbild mit Teil A, Teil B und
+  Zauberstab; der Zauberstab rechnet im Web Worker – ohne ihn auf der Seite.
+  Dazu die Funde der Abnahme (Teile 25 bis 30): Kamen die Höhen erst mit
+  einer späteren Suche, nimmt der Zauberstab sie; „Schließen“ verliert den
+  fertigen Teil B nicht – mit einer Vorschau auf der Karte wie ohne; der
+  Satz nach „Übernehmen“, dieselbe Fläche nicht doppelt (mit einem anderen
+  Typ oder unter einem Beet geht sie weiter), von einem Rasen in Stücken nur
+  das fehlende Stück; `touch-action` an Knöpfen, Auswahlfeld und Link, die
+  Reihe der Typen lässt sich weiter mit dem Finger ziehen, gesperrte Knöpfe
+  (auch „Ecke löschen“) sind blass.
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
   gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, weder
   Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche
@@ -1874,6 +1949,9 @@ Vorschau davon: `npm run preview`.
   auseinanderhält – nur gemeinsam und geprüft ändern. Text trägt nie eine
   dieser Farben.
 - **Sanfte Schatten statt harter Rahmen,** dezent abgerundete Ecken.
+- **Gesperrte Knöpfe sehen gesperrt aus:** Eine Regel für `.btn:disabled` in
+  `style.css` macht sie blass; ein grüner Hauptknopf wird dabei grau, damit
+  seine Schrift lesbar bleibt.
 - **Mobile-first:** funktioniert sauber auf Handy und Desktop.
 - Farben, Schatten und Radien stehen als CSS-Variablen oben in `src/style.css`.
 

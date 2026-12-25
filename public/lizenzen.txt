@@ -1357,7 +1357,7 @@ aus node_modules/maplibre-gl/dist/maplibre-gl.js:
 
 ------------------------------------------------------------------------------
 
-aus public/luftbild-holen.html, public/planansicht-test.html:
+aus public/luftbild-holen.html:
 
 /*! *****************************************************************************
     Copyright (c) Microsoft Corporation. All rights reserved.
@@ -1389,19 +1389,6 @@ aus public/luftbild-holen.html:
 
 ------------------------------------------------------------------------------
 
-aus public/planansicht-test.html:
-
-/**
- * splaytree v3.1.2
- * Fast Splay tree for Node and browser
- *
- * @author Alexander Milevski &lt;info@w8r.name&gt;
- * @license MIT
- * @preserve
- */
-
-------------------------------------------------------------------------------
-
 aus public/vendor/three-r170.min.js:
 
 /*! three.js r170 (Auszug: Kern, OrbitControls, RoundedBoxGeometry) | MIT-Lizenz | Copyright 2010-2024 three.js authors | https://threejs.org */
@@ -1419,7 +1406,7 @@ aus public/vendor/three-r170.min.js:
 
 ==============================================================================
 Apache-Lizenz 2.0
-voller Text zum Vermerk aus public/luftbild-holen.html, public/planansicht-test.html
+voller Text zum Vermerk aus public/luftbild-holen.html
 ==============================================================================
 
                                  Apache License

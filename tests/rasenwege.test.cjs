@@ -50,6 +50,10 @@
 //       geprüft ist (Teil 23).
 //   UE  Übergang von Teil A zu Teil B am Handy: Der nächste Tipp an derselben
 //       Stelle trifft nicht gleich „Alle 7 übernehmen“ (Teil 22).
+//   HB  Eine breite Hecke an der Grenze (Hecken in echter Breite, Teil 24):
+//       Rasen und Wege kommen wie sonst, der Rechnung geht ihre wirkliche
+//       Breite mit, und in der Flächenbilanz zählt sie neben dem
+//       übernommenen Rasen nur einmal als Grün.
 //
 // Dazu die Funde der Abnahme von Schritt 4 (Teile 15 bis 19):
 //   NL  Die Seite wird neu geladen, während Teil A geprüft wird und Teil B
@@ -1269,6 +1273,47 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     const n2 = await allesVerwerfen();
     const h2 = await page.hinweis();
     pruefe('LS7 … ebenso, wenn es nicht genau zum Farbbild passt', n2 > 0 && h2 === `Das Infrarotbild passt nicht genau zum Farbbild – darum kommen Rasenflächen nur einzeln.`, h2);
+  });
+
+  // =======================================================================
+  // Teil 24: Eine breite Hecke steht schon im Plan (Desktop)
+  // =======================================================================
+  // Die Hecke der Szene an der Ostgrenze, 1,6 m breit, und eine zweite an der
+  // Südgrenze, 3 m breit. Das Luftbild des Nachbaus zeigt unter beiden Grün –
+  // der vorgeschlagene Rasen reicht also unter sie.
+  await teil(24, 'Breite Hecken im Plan: Rasen und Wege daneben, die Flächenbilanz zählt nichts doppelt (Desktop)', {}, async (page) => {
+    await einrichten(page);
+    const he = HN.SZENE.hecke;
+    const OST = { id: 'hecke-ost', typ: 'hecke', art: 'linie', breite: 1.6, coords: [lngLat([he.x, he.y0]), lngLat([he.x, he.y1])] };
+    const SUED = { id: 'hecke-sued', typ: 'hecke', art: 'linie', breite: 3, coords: [lngLat([8, 1.5]), lngLat([30, 1.5])] };
+    await oeffneGarten(page, [ohneTeilA({ id: 'g-hecken', name: 'Garten mit Hecken', objekte: [kopie(HAUS), OST, SUED] })], 'Garten mit Hecken');
+    await ergaenze(page); await page.warteAufKarte(/Rasen und Wege/);
+    const geh = await page.gehoelz();
+    const breiten = geh ? geh.linien.map((l) => l.breite).sort() : [];
+    pruefe('HB1 „Automatisch ergänzen“ mit zwei breiten Hecken im Plan (1,6 m und 3 m): Der Rechnung geht ihre wirkliche Breite mit („gehoelz“ – sie sind nie ein abgestelltes Auto)', breiten.includes(1.6) && breiten.includes(3), J(breiten));
+    const g0 = await page.garten('g-hecken');
+    const titel = g0.flaechenvorschlaege.offen.map((v) => FV.titel(v));
+    pruefe('HB2 … dieselben 12 Vorschläge wie ohne die Hecken – eine breite Hecke am Rand stört Rasen und Wege nicht', J(titel) === J(ES.map((e) => e.titel)), J(titel));
+    await antworte(page, ALLE); await antworte(page, SPAETER);
+    const g = await page.garten('g-hecken');
+    // Was ist Grün? Der übernommene Rasen und die beiden Bänder zusammen,
+    // jede Stelle einmal – nachgezählt auf einem feinen, krummen Gitter (die
+    // Kanten des Rasens liegen oft genau auf vollen 0,1 m), ohne Haus.
+    const S = 0.0731;
+    const rasen = g.objekte.filter((o) => o.typ === 'rasen').map((o) => o.coords.map(oertlich));
+    const haus = HAUS.coords.map(oertlich);
+    const imBand = ([x, y]) => [OST, SUED].some((o) => { const [a, b] = o.coords.map(oertlich); const l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2; const t0 = Math.min(1, Math.max(0, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / l2)); return Math.hypot(x - a[0] - t0 * (b[0] - a[0]), y - a[1] - t0 * (b[1] - a[1])) <= o.breite / 2; });
+    let gruen = 0, doppelt = 0;
+    for (let x = S / 2; x < BREITE; x += S) for (let y = S / 2; y < TIEFE; y += S) {
+      if (imRing([x, y], haus)) continue;
+      const r = rasen.some((k) => imRing([x, y], k)), b = imBand([x, y]);
+      if (r || b) gruen += S * S;
+      if (r && b) doppelt += S * S;
+    }
+    const werte = await page.evaluate(() => [...document.querySelectorAll('#bilanz-liste .bilanz__zeile')].filter((z) => z.getClientRects().length).map((z) => ({ gruppe: z.dataset.gruppe, qm: Number(z.querySelector('.bilanz__qm').textContent.replace(/[^0-9]/g, '')), prozent: Number(z.querySelector('.bilanz__prozent').textContent.replace(/[^0-9]/g, '')) })));
+    const angezeigt = (werte.find((z) => z.gruppe === 'gruen') || {}).qm;
+    pruefe('HB3 „Alle 7 übernehmen“: In der Flächenbilanz zählt „Grün“ Rasen und Hecken zusammen, wo beide liegen nur einmal (auf 2 m² nachgezählt); die Zeilen ergeben 1.200 m² und 100 %', Math.abs(angezeigt - gruen) <= 2 && doppelt > 20 && werte.reduce((s, z) => s + z.qm, 0) === BREITE * TIEFE && werte.reduce((s, z) => s + z.prozent, 0) === 100, J({ angezeigt, gruen: Math.round(gruen * 10) / 10, doppelt: Math.round(doppelt * 10) / 10, werte }));
+    await page.screenshot({ path: 'rw24-breite-hecken.png' });
   });
 
   const bad = ergebnisse.filter((e) => !e.ok);

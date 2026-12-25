@@ -1032,6 +1032,11 @@ await teil("Teil 11a (C12, nach der Abnahme: gehoelzFuerAutos)", async () => {
   pruefe("gehoelzFuerAutos: aus dem Plan jede Hecke, jeder Zaun und jeder Baum (auch der Nachbarbaum) in UTM – keine Flächen, nichts Unbrauchbares", gleich(Object.keys(g).sort(), ["kreise", "linien"]) && g.linien.length === 3 && g.kreise.length === 2 && nah(g.linien[0].punkte[0], 0, 20) && nah(g.linien[0].punkte[1], 10, 20) && nah(g.kreise[0].mitte, 5, 10) && g.kreise[0].radius === 3 && g.kreise[1].radius === 4, JSON.stringify(g));
   pruefe("… eine Hecke mit ihrer Breite (1,6 m), ohne Angabe 0,8 m – auch eine kurze; ein Zaun 0,8 m", gleich(g.linien.map((l) => l.breite), [1.6, 0.8, 0.8]));
   pruefe("… eine unbrauchbare Breite (0, negativ, keine Zahl) zählt wie keine", [0, -1, "2", NaN, null].every((breite) => FV.gehoelzFuerAutos([hecke([0, 0], [10, 0], { breite })]).linien[0].breite === 0.8));
+  // (Beim Einmischen der Hecken in echter Breite:) dieselbe Breite wie auf der
+  // Karte und in der Flächenbilanz.
+  const breiten = [0.3, 0.8, 1.6, 3.5];
+  pruefe("… genau die Breite, mit der die Hecke auf der Karte und in der Flächenbilanz steht (heckenBreite in typen.js)", breiten.every((breite) => { const h = hecke([0, 0], [10, 0], { breite }); return FV.gehoelzFuerAutos([h]).linien[0].breite === T.heckenBreite(h); }), JSON.stringify(breiten.map((breite) => FV.gehoelzFuerAutos([hecke([0, 0], [10, 0], { breite })]).linien[0].breite)));
+  pruefe("… ein Zaun bleibt bei 0,8 m, auch wenn aus einer breiten Hecke ein Zaun wurde", FV.gehoelzFuerAutos([{ ...planLinie("zaun", [0, 0], [10, 0]), breite: 2 }]).linien[0].breite === 0.8);
   // Die Funde der Höhen-Suche, so wie der Editor sie hat (ausErkennung)
   const funde = V.ausErkennung({
     hecken: [

@@ -653,7 +653,9 @@ function schonErledigt(objekt, erledigt) {
 //     Terrasse in einem grob gezeichneten Rasen bleibt ein Vorschlag).
 //   - Bäume (Kreise): Unter der Krone geht der Rasen weiter.
 //   - der Rest-Rasen (er passt sich an und zählt nie als eingezeichnet).
-//   - Linien (Zaun, Hecke – ohne Fläche) und unbekannte Typen.
+//   - Linien und unbekannte Typen. Ein Zaun hat keine Fläche; eine Hecke hat
+//     zwar ihr Band, aber der Rasen darf darunter durchgehen – sie ist wie er
+//     „Grün“, und die Flächenbilanz zählt dort nichts doppelt (bilanz.js).
 const GEBAEUDE_IM_PLAN = FLAECHEN_TYPEN.filter((t) => TYPEN[t].gruppe === "bebaut");
 const BEKANNT_FUER = Object.freeze({
   rasen: Object.freeze(FLAECHEN_TYPEN.filter((t) => TYPEN[t].rang > TYPEN.rasen.rang)),
