@@ -1101,7 +1101,11 @@ function abweichungen(V, offen, erwartet, genau) {
     const funde14 = abweichungen(V, g14.vorschlaege.offen, erwartetErgaenzt, g14.vorschlaege.genau);
     pruefe('SU14 „Automatisch ergänzen“: Während gesucht wird, sagt die Leiste „Suche Bäume, Hecken und Gartenhäuser – und Gebäude im Kataster …“, der Knopf ist gesperrt', w14.hinweis === V.LEISTE.sucheErgaenzen && !!w14.knoepfe.ergaenzen && !w14.knoepfe.ergaenzen.an, J(w14));
     pruefe('SU15 … dann beginnt die Prüfung – nur mit der Garage aus dem Kataster („Garage laut Kataster“, Stand Okt. 2024) und dem, was noch niemand beantwortet hat (Nachbarbaum, Häuschen); nichts, was schon im Plan steckt (Haus, Baum, Hecke, Grenzbaum) oder verworfen ist (der kleinere Baum)', funde14.length === 0 && !!k14 && k14.nummer === 'Vorschlag 1' && k14.titel === 'Garage laut Kataster' && k14.stand === 'Stand Okt. 2024' && k14.begruendung === N.ERWARTET.ergaenzen[0].begruendung && k14.status === V.status('start', { gesamt: 3 }) && k14.alle === null, funde14.join(' | ') || J({ k14, offen: g14.vorschlaege.offen.map((v) => v.rang + ' ' + V.titel(v)) }));
-    pruefe('SU15 … die Antworten von vorher bleiben gemerkt (4); gefragt wurden Kataster (mit Rand) und Höhenmodell noch einmal', g14.vorschlaege.erledigt.length === 4 && page.kat.rahmen.length === 2 && page.kat.rahmen[1] === RAHMEN_MIT_RAND + ',urn:ogc:def:crs:EPSG::25832' && dienst.anfragen === anfragenVorher + 2, J({ erledigt: g14.vorschlaege.erledigt.length, kataster: page.kat.rahmen.length, hoehen: dienst.anfragen - anfragenVorher }));
+    // (Die Seite wurde seit der ersten Suche neu geladen – SU12 –, das ist
+    // eine neue Sitzung des Editors: Ihre Ablage kennt die Höhen noch nicht.
+    // Im selben Editor fragt eine zweite Suche das Höhenmodell nicht noch
+    // einmal – siehe SU18.)
+    pruefe('SU15 … die Antworten von vorher bleiben gemerkt (4); gefragt wurden Kataster (mit Rand) und Höhenmodell noch einmal (nach dem Neuladen eine neue Sitzung)', g14.vorschlaege.erledigt.length === 4 && page.kat.rahmen.length === 2 && page.kat.rahmen[1] === RAHMEN_MIT_RAND + ',urn:ogc:def:crs:EPSG::25832' && dienst.anfragen === anfragenVorher + 2, J({ erledigt: g14.vorschlaege.erledigt.length, kataster: page.kat.rahmen.length, hoehen: dienst.anfragen - anfragenVorher }));
     await antworte(page, STIMMT);
     const g16 = await page.garten('g-suche');
     const garage = g16.objekte.find((o) => o.typ === 'garage');
@@ -1111,10 +1115,23 @@ function abweichungen(V, offen, erwartet, genau) {
     const p17 = { karte: await page.karte(), hinweis: await page.hinweis(), pruefen: await page.sichtbar(PRUEFEN), knoepfe: await page.suchKnoepfe() };
     pruefe('SU17 Alles geprüft: „Alle Vorschläge geprüft: 1 übernommen, 2 verworfen.“ (gezählt seit dieser Suche) – „Automatisch ergänzen“ steht wieder da', p17.karte === null && p17.hinweis === V.LEISTE.allesGeprueft(1, 2) && !p17.pruefen && !!p17.knoepfe.ergaenzen && p17.knoepfe.ergaenzen.an, J(p17));
     const vorher18 = await roh(page, 'g-suche');
+    const anfragen18 = dienst.anfragen, kataster18 = page.kat.rahmen.length;
     await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(400);
     const p18 = { hinweis: await page.hinweis(), karte: await page.karte(), gleich: (await roh(page, 'g-suche')) === vorher18 };
     pruefe('SU18 Noch einmal „Automatisch ergänzen“: „Nichts Neues gefunden – alles ist schon im Plan oder geprüft.“ – keine Prüf-Karte, der Garten bleibt Zeichen für Zeichen, wie er war', p18.hinweis === V.LEISTE.nichtsNeues && p18.karte === null && p18.gleich, J(p18));
+    // Seit Fahrplan-Schritt 4 holt die Suche die Höhen über die Ablage der
+    // Sitzung (editor.js): im selben Editor nur einmal.
+    const p18b = { hoehen: dienst.anfragen - anfragen18, kataster: page.kat.rahmen.length - kataster18 };
+    pruefe('SU18 … dabei fragt sie das Kataster noch einmal, das Höhenmodell nicht: Seine Höhen hat diese Sitzung schon (Ablage der Sitzung)', p18b.hoehen === 0 && p18b.kataster === 1, J(p18b));
     await page.screenshot({ path: 'v10-ergaenzen.png' });
+    // Die Ablage lebt eine Sitzung: Nach „Schließen“ und erneutem Öffnen
+    // fragt „Automatisch ergänzen“ das Höhenmodell wieder (Bild und Stand).
+    const anfragen19 = dienst.anfragen;
+    await page.tippe('#ed-close'); await page.waitForTimeout(500);
+    await oeffneAusListe(page, 'Suchgarten');
+    await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(400);
+    const p19 = { hoehen: dienst.anfragen - anfragen19, arten: dienst.liste.slice(anfragen19).map((a) => a.art).sort(), hinweis: await page.hinweis() };
+    pruefe('SU19 Editor geschlossen und denselben Garten wieder geöffnet: Die Ablage der Sitzung ist geleert – „Automatisch ergänzen“ fragt das Höhenmodell neu (Höhenbild und Stand) und findet wieder nichts Neues', p19.hoehen === 2 && J(p19.arten) === J(['karte-fein', 'stand']) && p19.hinweis === V.LEISTE.nichtsNeues, J(p19));
   });
 
   // =======================================================================

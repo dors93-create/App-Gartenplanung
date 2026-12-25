@@ -104,6 +104,15 @@ const dopArchivKacheln = (jahrgang) =>
 // Daten), im Rückfall drei.
 const NDOM_WMS_URL = "https://www.wms.nrw.de/geobasis/wms_nw_ndom";
 
+// Das aktuelle Luftbild als Bild zum Rechnen (Fahrplan-Schritt 4: Rasen und
+// Wege, Zauberstab – siehe analysebild.js): derselbe Dienst wie oben
+// (wms_nw_dop), aber als eigener Ausschnitt um das Grundstück – Farbbild
+// „nw_dop_rgb“ und Infrarotbild „nw_dop_cir“ als PNG in EPSG:25832 (0,15 m
+// je Bildpunkt), dazu das Flugdatum je Luftbild-Kachel. Gefragt wird nur auf
+// Knopfdruck und je Sitzung des Editors höchstens einmal (gemessen 1 bis
+// 2 MB je Garten).
+const DOP_ANALYSE_URL = "https://www.wms.nrw.de/geobasis/wms_nw_dop";
+
 // Startansicht: Überblick über NRW (Längengrad, Breitengrad) und Zoomstufe.
 const NRW_CENTER = [7.55, 51.45];
 const NRW_ZOOM = 7;
@@ -251,11 +260,13 @@ const luftbildZeile = initLuftbildZeile(map, {
 // Objekt-Editor (Schritt 3a) einrichten. Wird er geschlossen, kann sich die
 // Liste „Meine Gärten“ geändert haben (neuer Garten, neues Änderungsdatum).
 // Für „Automatisch erfassen“ und „Automatisch ergänzen“ bekommt er die
-// Adresse des Höhenmodells. „Plan ansehen“ in seiner Leiste öffnet das Blatt
-// mit dem Bestandsplan (siehe zeigePlanFuer).
+// Adresse des Höhenmodells – und die des Luftbilds zum Rechnen (Rasen und
+// Wege, Zauberstab: Fahrplan-Schritt 4). „Plan ansehen“ in seiner Leiste
+// öffnet das Blatt mit dem Bestandsplan (siehe zeigePlanFuer).
 const editor = initEditor(map, {
   luftbild: luftbildZeile,
   hoehenDienst: NDOM_WMS_URL,
+  luftbildDienst: DOP_ANALYSE_URL,
   beimPlanAnsehen: (garten, klick) => zeigePlanFuer(garten, "editor", klick),
   beimSchliessen: () => {
     eingepasst = null; // (siehe passeKarteEin)

@@ -78,6 +78,9 @@ import polygonClipping from "polygon-clipping";
 import { holeGebaeude } from "./bestand.js";
 import { HoehenFehler, RAND_M, ladeHoehen, standAlsDatum } from "./hoehen.js";
 import { erkenne } from "./erkennung.js";
+// Die Ablage einer Sitzung (Fahrplan-Schritt 4): Höhen und Luftbild zum
+// Rechnen je Garten nur einmal holen (siehe „Die Ablage der Sitzung“).
+import { AnalyseFehler, ladeAnalysebild, neueAblage, schluesselFuer } from "./analysebild.js";
 import { speichereGarten } from "./gaerten.js";
 // Objekt-Typen (Name, Art, Farben) und ihre Stapelfolge („rang“).
 import { TYPEN, gruppeVon, istBekannterTyp, rangVon, typNameVon } from "./typen.js";
@@ -405,6 +408,9 @@ const GRIFFE = ".ed-griff, .ed-zwischen, .ed-dreh";
 // „optionen.luftbild“ ist die Luftbild-Zeile der Flächenbilanz (siehe
 // luftbildzeile.js): Der Editor zeigt sie beim Öffnen und nimmt sie beim
 // Schließen zurück.
+// „optionen.hoehenDienst“ und „optionen.luftbildDienst“ sind die Adressen
+// des Höhenmodells und des Luftbilds zum Rechnen (NDOM_WMS_URL und
+// DOP_ANALYSE_URL in main.js) – für die Ablage der Sitzung (siehe dort).
 // „optionen.beimPlanAnsehen(garten, klick)“ öffnet das Blatt mit dem
 // Bestandsplan (Fahrplan-Schritt 3, siehe zeigePlanFuer in main.js) und
 // gibt eine Meldung zurück, wenn das nicht geht (sonst null); „klick“ ist
@@ -562,6 +568,9 @@ export function initEditor(map, optionen = {}) {
   // Suchen: Eine Antwort, die zu einer älteren gehört, zählt nicht mehr.
   let suche = null;
   let sucheNr = 0;
+  // Die Ablage dieser Sitzung (Höhen und Luftbild des Gartens, siehe „Die
+  // Ablage der Sitzung“) – null, solange der Editor zu ist.
+  let ablage = null;
 
   // Die Knöpfe der automatischen Bestandsaufnahme – beschriftet mit den
   // Texten aus vorschlaege.js („Automatisch ergänzen“ am Rechner mit einem
@@ -4053,13 +4062,82 @@ export function initEditor(map, optionen = {}) {
   });
 
   // -----------------------------------------------------------------------
+  // Die Ablage der Sitzung: Höhen und Luftbild (Fahrplan-Schritt 4)
+  // -----------------------------------------------------------------------
+  // Was der Editor für den offenen Garten beim Land holt – das Höhenmodell
+  // (Bäume, Hecken und Gartenhäuser, Schritt 2) und das Luftbild zum Rechnen
+  // (Farb- und Infrarotbild für Rasen und Wege und den Zauberstab,
+  // Fahrplan-Schritt 4) –, liegt in einer Ablage (neueAblage in
+  // analysebild.js): Jedes kommt je Garten nur EINMAL. Eine laufende Anfrage
+  // wird geteilt, was ankam, gemerkt – ein Fehler nicht (der nächste Versuch
+  // fragt neu). So brauchen die Suche der Bäume und Hecken, die Suche nach
+  // Rasen und Wegen und der Zauberstab je eine Anfrage, und ein zweites
+  // „Automatisch ergänzen“ im selben Editor fragt das Höhenmodell nicht noch
+  // einmal.
+  // Die Ablage lebt genau eine Sitzung: Das Öffnen eines Gartens (starten)
+  // legt sie an, „Schließen“ und leeren() räumen sie weg – samt allem, was
+  // noch unterwegs ist (die Bilder brauchen einige MB Speicher).
+  //   hoehenDerSitzung(signal)    → Promise auf das Höhengitter (wie
+  //                                 ladeHoehen in hoehen.js, mit 15 m Rand).
+  //                                 Fehler wie dort (HoehenFehler mit Grund
+  //                                 „zu-gross“, „nicht-erreichbar“ …); bricht
+  //                                 „signal“ ab oder wird die Ablage geleert:
+  //                                 HoehenFehler „abgebrochen“ (still zu
+  //                                 behandeln – es ist kein Fehler).
+  //   luftbildDerSitzung(signal)  → Promise auf das Analysebild (wie
+  //                                 ladeAnalysebild in analysebild.js). Die
+  //                                 Flugdaten, die die Luftbild-Zeile schon
+  //                                 kennt, gehen als „bekannteDaten“ mit –
+  //                                 diese Kacheln fragt die Analyse nicht
+  //                                 noch einmal. Fehler: AnalyseFehler
+  //                                 („zu-gross“, „nicht-erreichbar“,
+  //                                 „abgebrochen“ …).
+  //   ablageVorhanden()           → { bild, hoehen } (was schon da ist, je
+  //                                 null) – oder null, wenn noch nichts da
+  //                                 ist.
+  // „signal“: ein AbortSignal des Aufrufers. Brechen alle ab, die auf eine
+  // Anfrage warten, bricht die Ablage die Anfrage selbst ab.
+  // (Die Höhen holt schon die Suche der Bäume und Hecken über die Ablage;
+  // luftbildDerSitzung und ablageVorhanden sind für Rasen und Wege und den
+  // Zauberstab da – Einbau C8 und C9.)
+  function ablageAnlegen() {
+    ablageLeeren();
+    ablage = neueAblage({
+      laden: (parcels, angaben) =>
+        ladeAnalysebild(parcels, {
+          ...angaben,
+          bekannteDaten: optionen.luftbild ? optionen.luftbild.flugdaten() : null,
+        }),
+      ladeHoehen,
+      dienste: { luftbild: optionen.luftbildDienst, hoehen: optionen.hoehenDienst },
+    });
+  }
+  function ablageLeeren() {
+    if (ablage) ablage.leere();
+    ablage = null;
+  }
+  // Der Schlüssel des Gartens in der Ablage: die Kennungen seiner Flurstücke.
+  const ablageSchluessel = () => schluesselFuer(parcelsData);
+  function hoehenDerSitzung(signal) {
+    if (!ablage) return Promise.reject(new HoehenFehler("abgebrochen", "Der Editor ist geschlossen."));
+    return ablage.hoehen(ablageSchluessel(), parcelsData, { signal });
+  }
+  function luftbildDerSitzung(signal) {
+    if (!ablage) return Promise.reject(new AnalyseFehler("abgebrochen", "Der Editor ist geschlossen."));
+    return ablage.bild(ablageSchluessel(), parcelsData, { signal });
+  }
+  const ablageVorhanden = () => (ablage ? ablage.vorhanden(ablageSchluessel()) : null);
+
+  // -----------------------------------------------------------------------
   // Die automatische Bestandsaufnahme: „Automatisch erfassen“ (im leeren
   // Plan) und „Automatisch ergänzen“ (im Plan mit Objekten)
   // -----------------------------------------------------------------------
   // Beide fragen zuerst das Kataster nach ALLEN Gebäuden im Rahmen um das
   // Grundstück – mit 15 m Rand, also auch nach denen der Nachbarn (bestand.js,
   // holeGebaeude) –, dann das Höhenmodell mit demselben Rand (hoehen.js,
-  // ladeHoehen). Darin erkennt erkennung.js Bäume, Hecken und Gartenhäuser;
+  // ladeHoehen – über die Ablage der Sitzung, siehe oben: Was diese Sitzung
+  // schon geholt hat, kommt aus ihr). Darin erkennt erkennung.js Bäume,
+  // Hecken und Gartenhäuser;
   // die Gebäude braucht sie dafür (ein Dach sähe sonst aus wie eine
   // Baumkrone). Aus den Funden macht vorschlaege.js Vorschläge (ausErkennung)
   // und ordnet sie (ordne): Was schon im Plan steckt oder schon beantwortet
@@ -4171,14 +4249,23 @@ export function initEditor(map, optionen = {}) {
       });
     }
 
-    // 2. Das Höhenmodell – mit demselben Rand. Ist das Grundstück zu groß
-    //    dafür, kommen beim Ergänzen trotzdem die Gebäude des Katasters.
+    // 2. Das Höhenmodell – mit demselben Rand, über die Ablage der Sitzung
+    //    (hat diese Sitzung die Höhen schon geholt, kommen sie von dort –
+    //    siehe „Die Ablage der Sitzung“). Ist das Grundstück zu groß dafür,
+    //    kommen beim Ergänzen trotzdem die Gebäude des Katasters.
     let gitter = null;
     let zuGross = false;
     try {
-      gitter = await ladeHoehen(parcelsData, { dienst: optionen.hoehenDienst, rand: RAND_M, signal });
+      gitter = await hoehenDerSitzung(signal);
     } catch (fehler) {
       if (!gilt()) return;
+      // Abgebrochen, obwohl die Suche noch gilt (die Ablage wurde geleert):
+      // kein Fehler – still, ohne Meldung. (Beim Schließen kommt das nicht
+      // vor: Dort endet die Suche vorher, siehe beenden.)
+      if (fehler instanceof HoehenFehler && fehler.grund === "abgebrochen") {
+        danach(() => sucheEnde(null));
+        return;
+      }
       if (fehler instanceof HoehenFehler && fehler.grund === "zu-gross") {
         zuGross = true;
       } else {
@@ -4429,6 +4516,9 @@ export function initEditor(map, optionen = {}) {
     // Läuft noch eine Suche („Automatisch erfassen“ / „… ergänzen“), bricht
     // sie ab – nichts von ihr kommt danach noch in den Plan.
     sucheAbbrechen();
+    // Die Ablage der Sitzung (Höhen, Luftbild) wird geleert – was noch
+    // unterwegs ist, bricht ab (siehe „Die Ablage der Sitzung“).
+    ablageLeeren();
     // Läuft gerade „Ändern“, gilt das Objekt als übernommen (wie mit
     // „Fertig“); die Prüfung ist vorbei, die Vorschläge bleiben offen.
     if (aenderung) aenderungAbschliessen();
@@ -4481,6 +4571,9 @@ export function initEditor(map, optionen = {}) {
       if (geoeffneterGarten !== garten) speicherFehler = false;
       garten = geoeffneterGarten;
       parcelsData = parcels || []; // für die automatische Gebäude-Erfassung
+      // Eine neue Ablage für diese Sitzung (siehe „Die Ablage der Sitzung“):
+      // Höhen und Luftbild dieses Gartens werden höchstens einmal geholt.
+      ablageAnlegen();
 
       // Grundstücksfläche (Vereinigung aller gewählten Flurstücke) merken –
       // Grundlage für den Rest-Rasen und die Flächenbilanz.
@@ -4646,6 +4739,7 @@ export function initEditor(map, optionen = {}) {
 
     leeren() {
       sucheAbbrechen();
+      ablageLeeren();
       garten = null;
       speicherFehler = false;
       warnung.hidden = true;
