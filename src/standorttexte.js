@@ -26,7 +26,7 @@
 //                 { stunden, andere, tageszeit, letzteSonne, band, unterKrone }
 //   objektSonne   ein ganzes Beet, ein Rasen, der Boden unter einem Baum:
 //                 { mittel, unten, oben, stufe, anteile, andere, tageszeit,
-//                   letzteSonne, band, anteilUnterKrone, anteilUnterH }
+//                   letzteSonne, band, anteilUnterKrone, anteilUnterH, neu }
 //   darin:
 //     stunden, mittel     Stunden direkte Sonne am Tag, Mittel des Zeitraums
 //     unten, oben         an fast allen Stellen liegt sie zwischen diesen
@@ -44,6 +44,7 @@
 //     unterKrone, anteilUnterKrone   unter einer Baumkrone? welcher Anteil?
 //     anteilUnterH        welcher Anteil der Fläche hat weniger als 4 Stunden
 //                         (STANDARD.rasenKnappH)?
+//     neu                 ein Baum, den das Höhenmodell nicht kennt?
 // =========================================================================
 
 import { fMeter, fQm, kurzName } from "./beschriftung.js";
@@ -70,7 +71,8 @@ export const STANDARD = {
   ...AUS_SONNENKARTE,
   // Unter einer Stunde heißt es „kaum direkte Sonne“ (X).
   kaumUnterH: 1,
-  // Hat eine Fläche mehrere Stufen: „meist halbschattig“ erst ab der Hälfte,
+  // Hat eine Fläche mehrere Stufen: „meist halbschattig“ bei mehr als der
+  // Hälfte (und nur, wenn auch das Mittel dort liegt, siehe stufenMischung),
   // sonst „teils sonnig, teils halbschattig“. Dabei zählt nur, was mehr als
   // einen Rand ausmacht. (Über 10 % muss es sein: So viel lässt die Spanne an
   // jedem Ende weg – sonst stünde dort eine Stufe, die in „3 bis 5 Stunden“
@@ -337,8 +339,9 @@ export function liegtText(objekt) {
 //   liegtIn     „Liegt in: Kräuterbeet ›“
 //   fuss        „Klarer Tag gerechnet · Höhen: Stand Juni 2024“
 // Die Stufe bestimmt hier dieselbe Zahl, aus der auch die Stunden werden – so
-// passen beide immer zusammen. Ohne Stelle (null: ein Tipp in ein Gebäude oder
-// neben das Grundstück) gibt es keine Karte: null.
+// passen beide immer zusammen. Ohne Stelle (null: ein Tipp in ein Gebäude, in
+// eine Lücke im Höhenmodell oder neben das Grundstück) gibt es keine Karte:
+// null.
 export function stelleKarte(stelle, { zeitraum = STANDARD.zeitraumBeimOeffnen, objekt = null, stand = null } = {}, s = STANDARD) {
   if (!stelle) return null;
   const { stunden, andere, tageszeit, letzteSonne, unterKrone } = stelle;
@@ -372,6 +375,7 @@ export const STECKBRIEF = {
   sonneDarunter: "Sonne darunter",
   jahr: "Übers Jahr",
   tageszeit: "Tageszeit",
+  neuerBaum: "Das Höhenmodell kennt diesen Baum nicht (vielleicht neu gepflanzt) – sein Schatten ist nicht mitgerechnet.",
 };
 
 // Die Zeile „Sonne“:
@@ -405,20 +409,28 @@ export function sonneText(sonne, zeitraum, s = STANDARD) {
     return `${stufe} – ${amTag(mittel)}${spanne}${zusatz}`;
   }
   if (!istEineZahl(unten, oben, s)) {
-    return `${spannenText(unten, oben, s)} – je nach Stelle, ${stufenMischung(anteile, s)} (${monate})${zusatz}`;
+    return `${spannenText(unten, oben, s)} – je nach Stelle, ${stufenMischung(sonne, s)} (${monate})${zusatz}`;
   }
   const [hell, dunkel] = [stufeVon(oben, s), stufeVon(unten, s)];
   return hell === dunkel ? `${hell} – ${amTag(oben)}${zusatz}` : `${amTag(oben)}, teils ${hell}, teils ${dunkel}${zusatz}`;
 }
 
-// Mehrere Stufen auf einer Fläche: „meist halbschattig“, wenn eine mindestens
-// die Hälfte hat – sonst wäre „meist“ falsch: „teils sonnig, teils
-// halbschattig“.
-function stufenMischung(anteile, s) {
+// Mehrere Stufen auf einer Fläche: „meist halbschattig“, wenn mehr als die
+// Hälfte diese Stufe hat und auch das Mittel dort liegt – sonst „teils sonnig,
+// teils halbschattig“.
+// Das Mittel zählt mit, weil das Band der Monate darunter nach ihm geht: Liegt
+// ein Beet gut zur Hälfte mit 6 Stunden in der Sonne und sonst im tiefen
+// Schatten, kommt es im Mittel auf 4. „Meist sonnig“ stünde dann über einem
+// Band, das in keinem Monat „sonnig“ sagt.
+function stufenMischung({ mittel, unten, oben, anteile }, s) {
+  const imMittel = stufeVon(mittel, s);
+  if (anteile[imMittel] > s.meistAbAnteil) return `meist ${imMittel}`;
   const namen = s.stufen.map((stufe) => stufe.name);
-  const meist = namen.find((name) => anteile[name] >= s.meistAbAnteil);
-  if (meist) return `meist ${meist}`;
-  return namen.filter((name) => anteile[name] >= s.teilsAbAnteil).map((name) => `teils ${name}`).join(", ");
+  let genannt = namen.filter((name) => anteile[name] >= s.teilsAbAnteil);
+  // Macht daneben keine andere mehr als einen Rand aus, gelten die Stufen an
+  // den beiden Enden der Spanne.
+  if (genannt.length < 2) genannt = namen.filter((name) => [oben, unten].some((stunden) => stufeVon(stunden, s) === name));
+  return genannt.length > 1 ? genannt.map((name) => `teils ${name}`).join(", ") : `meist ${genannt[0]}`;
 }
 
 // Die Zeile „Tageszeit“: „Sonne morgens, mittags und nachmittags; im Sommer
@@ -492,14 +504,19 @@ function kronenText(namen) {
 //   stand       Datum der Höhen
 //   baeume      Namen der eingezeichneten Bäume über dem Objekt (nur die mit
 //               Namen)
+//
+// Einen neuen Baum kennt das Höhenmodell noch nicht: Gerechnet ist, wie viel
+// Sonne dort ohne ihn ist. Darum heißt es dann nicht „Sonne darunter“, und ein
+// Satz sagt, warum.
 export function steckbriefZeilen(sonne, objekt, { zeitraum = STANDARD.zeitraumBeimOeffnen, stand = null, baeume = [] } = {}, s = STANDARD) {
   if (!sonne) return [];
   const zeilen = [
-    [objekt.art === "kreis" ? STECKBRIEF.sonneDarunter : STECKBRIEF.sonne, sonneText(sonne, zeitraum, s)],
+    [objekt.art === "kreis" && !sonne.neu ? STECKBRIEF.sonneDarunter : STECKBRIEF.sonne, sonneText(sonne, zeitraum, s)],
     [STECKBRIEF.jahr, { band: sonne.band, satz: bandSatz(sonne.band, s) }],
   ];
   const tageszeit = tageszeitZeile(sonne, s);
   if (tageszeit) zeilen.push([STECKBRIEF.tageszeit, tageszeit]);
+  if (sonne.neu) zeilen.push(["", STECKBRIEF.neuerBaum]);
   for (const satz of objektHinweise(sonne, objekt, { zeitraum, baeume }, s)) zeilen.push(["", satz]);
   zeilen.push(["", fussText(stand)]);
   return zeilen;
@@ -510,7 +527,9 @@ export function steckbriefZeilen(sonne, objekt, { zeitraum = STANDARD.zeitraumBe
 // -------------------------------------------------------------------------
 export const LEGENDE = {
   direkt: (zeitraum, s = STANDARD) => `Direkte Sonne an einem klaren Tag, Mittel ${monateVon(zeitraum, s)}.`,
-  stunden: "Gezählt werden Stunden, nicht die Kraft der Sonne.",
+  // (Unter 5° zählt sie nicht: minHoehe in sonne.js.)
+  stunden: ({ minHoehe } = STANDARD) =>
+    `Gezählt werden Stunden, nicht die Kraft der Sonne.${minHoehe > 0 ? " Ganz flache Sonne kurz nach Aufgang und vor Untergang zählt nicht mit." : ""}`,
   tageszeit: ([bis, ab] = STANDARD.tageszeitGrenzen) =>
     `Morgens = bis ${bis} Uhr, mittags = ${bis} bis ${ab} Uhr, nachmittags = ab ${ab} Uhr.`,
   // (Wer immer mit Laub rechnen möchte, setzt in sonne.js beide Werte gleich.)
@@ -544,13 +563,22 @@ export const LADEN = {
 // immer da.
 export const HINWEISE = {
   grob: () => "Grobe Höhen: Der Dienst lieferte nur Höhenklassen – die Stunden liegen oft etwa eine halbe Stunde daneben, meist zu schattig.",
-  "ohne-gebaeude": () => "Ohne die Gebäude des Katasters gerechnet: Unter Bäumen zeigt der Plan eher zu viel Schatten.",
+  // (Bäume, die dort stehen; ein Gebäude des Katasters bekäme eine angenommene
+  // Höhe.)
+  "hoehen-luecke": ({ imGarten }) =>
+    imGarten
+      ? "Im Höhenmodell fehlt ein Stück deines Gartens: Die Stelle bleibt im Plan ohne Farbe, und Bäume dort werfen keinen Schatten."
+      : "Im Höhenmodell fehlt ein Stück der Umgebung: Bäume dort werfen im Plan keinen Schatten.",
+  // Ohne die Gebäude könnte jeder Baum ein Haus sein, und alles Hohe gilt als
+  // massiv – auch vor dem Mai, wenn durch kahle Kronen viel Sonne kommt.
+  "ohne-gebaeude": () =>
+    "Ohne die Gebäude des Katasters gerechnet: Unter und neben Bäumen zeigt der Plan zu viel Schatten, vor allem im Frühling. Häuser, die nicht eingezeichnet sind, erscheinen als schattige Fläche.",
   "gebaeude-unvollstaendig": (angaben, s) =>
-    `Sehr viele Gebäude in der Nähe: Weiter als ${s.randMinM} m vom Grundstück rechnet Grünriss alles Hohe als massiv.`,
+    `Sehr viele Gebäude in der Nähe: Weiter als ${s.randMinM} m vom Grundstück rechnet Grünriss alles Hohe als massiv – Bäume dort werfen eher zu viel Schatten.`,
   "ohne-hoehe": ({ gebaeude }, s) => ohneHoeheText(gebaeude, s),
+  "neue-pflanzen": () => "Bäume und Hecken, die das Höhenmodell nicht kennt (etwa neu gepflanzte), werfen im Plan keinen Schatten.",
   "rand-gekuerzt": ({ rand }) => `Großes Grundstück: Schatten von weiter als ${Math.floor(rand)} m fehlen.`,
-  fruehjahrsflug: ({ stand }) =>
-    `Höhen aus einem Frühjahrsflug (${standKurz(stand)}): Die Bäume sind ohne Laub erfasst – ihr Schatten ist eher zu schwach.`,
+  "ohne-laub": ({ stand }) => `Höhen wohl ohne Laub gemessen (${standKurz(stand)}) – der Schatten der Bäume ist eher zu schwach.`,
   zaeune: () => "Zäune zählen noch nicht mit – Grünriss weiß nicht, ob sie blickdicht sind.",
   hang: () => "Gerechnet wie auf ebenem Grund – am Hang stimmen die Stunden weniger genau.",
   nadelbaeume: () => "Einzelne Nadelbäume werfen auch im Frühling vollen Schatten – das erkennt Grünriss noch nicht.",
@@ -578,7 +606,9 @@ function ohneHoeheText(gebaeude, s) {
 // Alle Hinweise eines Plans als Sätze, in fester Reihenfolge.
 //   hinweise   aus bereiteRaster (sonnenkarte.js): Namen wie "grob" – oder
 //              Objekte mit Angaben dazu, { art: "ohne-hoehe", typ, name,
-//              hoehe } (je Gebäude eines), { art: "rand-gekuerzt", rand }
+//              hoehe } (je Gebäude eines), { art: "rand-gekuerzt", rand },
+//              { art: "hoehen-luecke", imGarten }; dazu "neue-pflanzen" aus
+//              neuePflanzen
 //   stand      Datum der Höhen, rand: der gekürzte Rand in m
 // Ein Name, den Grünriss hier nicht kennt, wird übergangen; "keine-hoehen" ist
 // ein Fehler (siehe fehlerText), kein Hinweis.
@@ -598,16 +628,18 @@ export function hinweisTexte(hinweise = [], { stand = null, rand = null } = {}, 
 }
 
 // Alle Sätze unter der Legende im Thema „Sonne“, in dieser Reihenfolge: was
-// gezeigt wird, was dabei gilt, die Hinweise, die Quelle.
+// gezeigt wird, was dabei gilt, die Hinweise, die Quelle. (Fehlt das Kataster,
+// kann ein Haus doch eine Farbe haben – der Hinweis dazu sagt es.)
 export function legendeSaetze({ zeitraum = STANDARD.zeitraumBeimOeffnen, hinweise = [], stand = null, rand = null } = {}, s = STANDARD) {
+  const kataster = !hinweise.some((h) => h === "ohne-gebaeude" || h.art === "ohne-gebaeude");
   return [
     LEGENDE.direkt(zeitraum, s),
-    LEGENDE.stunden,
+    LEGENDE.stunden(s),
     LEGENDE.tageszeit(s.tageszeitGrenzen),
     LEGENDE.laub(s.laub),
-    LEGENDE.gebaeude,
+    ...(kataster ? [LEGENDE.gebaeude] : []),
     ...hinweisTexte(hinweise, { stand, rand }, s),
-    LEGENDE.quelle(stand, { kataster: !hinweise.some((h) => h === "ohne-gebaeude" || h.art === "ohne-gebaeude") }),
+    LEGENDE.quelle(stand, { kataster }),
   ];
 }
 
@@ -616,15 +648,14 @@ export function legendeSaetze({ zeitraum = STANDARD.zeitraumBeimOeffnen, hinweis
 // auf ganze Meter – 469 m, wie bei der Suche nach Bäumen (vorschlaege.js).
 const GROESSTE_SEITE_M = STANDARD.maxRahmenSeiteM - 2 * STANDARD.randMinM - 1;
 
-// Kein Höhenbild – oder eines ohne eine einzige Höhe für das Grundstück.
-const KEINE_HOEHEN = "Das Höhenmodell ist gerade nicht erreichbar – die Sonne lässt sich jetzt nicht berechnen. Bitte später noch einmal.";
-
 // Was schiefgehen kann. Links der „grund“ aus HoehenFehler (hoehen.js),
 // SonnenFehler (sonnenlauf.js) und BodenFehler (boden.js).
 export const FEHLER = {
   sonne: {
-    "nicht-erreichbar": KEINE_HOEHEN,
-    "keine-hoehen": KEINE_HOEHEN,
+    "nicht-erreichbar": "Das Höhenmodell ist gerade nicht erreichbar – die Sonne lässt sich jetzt nicht berechnen. Bitte später noch einmal.",
+    // (Das Bild kam an, aber mindestens der Hälfte des Grundstücks fehlen die
+    // Höhen.)
+    "keine-hoehen": "Für dein Grundstück liefert das Höhenmodell gerade zu wenige Höhen – die Sonne lässt sich nicht berechnen. Bitte später noch einmal.",
     "ohne-netz": "Für die Sonne braucht Grünriss das Höhenmodell des Landes – gerade gibt es keine Verbindung.",
     "zu-gross": `Für so ein großes Grundstück rechnet Grünriss keine Sonnenkarte (höchstens ${GROESSTE_SEITE_M} m je Seite).`,
     rechnen: "Die Sonne ließ sich nicht berechnen – bitte die Seite neu laden.",
@@ -666,17 +697,21 @@ export const BODEN = {
   unterzeile: "laut Bodenkarte",
 
   // Die Bodenart im Oberboden: name (Überschrift), kurz (in einer
-  // Aufzählung), satz
+  // Aufzählung), satz – und satzNass für einen Boden, der die meiste Zeit
+  // feucht bis nass ist (istNass, weiter unten): Dort trocknet auch Sand nicht
+  // schnell aus, und niemand muss öfter gießen.
   bodenart: {
     sand: {
       name: "Sand",
       kurz: "Sand",
       satz: "leicht und locker. Er trocknet schnell aus und hält wenig Nährstoffe. Öfter gießen, jeweils weniger (was zu viel ist, versickert ungenutzt); Kompost und Mulch helfen. Wird im Frühjahr früh warm.",
+      satzNass: "leicht und locker. Er hält wenig Nährstoffe; Kompost hilft.",
     },
     lehmsand: {
       name: "Lehmiger Sand",
       kurz: "lehmiger Sand",
       satz: "gut zu bearbeiten, hält etwas mehr Wasser als reiner Sand, trocknet im Sommer aber schnell aus.",
+      satzNass: "gut zu bearbeiten, hält etwas mehr Wasser als reiner Sand.",
     },
     schluff: {
       name: "Schluffiger Boden, oft Löss",
@@ -692,6 +727,7 @@ export const BODEN = {
       name: "Toniger, schwerer Boden",
       kurz: "toniger Boden",
       satz: "speichert viel Wasser, gibt es aber zäh ab. Nass klebrig, trocken hart und rissig; wird im Frühjahr spät warm. Seltener, dafür reichlich gießen; Kompost lockert ihn mit der Zeit.",
+      satzNass: "speichert viel Wasser, gibt es aber zäh ab. Nass klebrig, trocken hart und rissig; wird im Frühjahr spät warm. Kompost lockert ihn mit der Zeit.",
     },
     moor: {
       name: "Moorboden",
@@ -702,8 +738,8 @@ export const BODEN = {
 
   // Wie viel Wasser er hält
   wasser: {
-    wenig: { kurz: "wenig", satz: "Speichert wenig Wasser – im Sommer wird es schnell knapp. Öfter gießen, mulchen." },
-    mittel: { kurz: "mittel", satz: "Speichert mittelmäßig viel Wasser – in längeren Trockenzeiten gießen." },
+    wenig: { kurz: "wenig", satz: "Speichert wenig Wasser – im Sommer wird es schnell knapp. Öfter gießen, mulchen.", satzNass: "Speichert selbst wenig Wasser." },
+    mittel: { kurz: "mittel", satz: "Speichert mittelmäßig viel Wasser – in längeren Trockenzeiten gießen.", satzNass: "Speichert mittelmäßig viel Wasser." },
     viel: { kurz: "viel", satz: "Speichert viel Wasser – Pflanzen kommen lange ohne Gießen aus; Bäume und Sträucher besonders." },
   },
 
@@ -713,7 +749,7 @@ export const BODEN = {
     0: { kurz: "tiefer als 2 m", satz: "Kein Grundwasser in Reichweite der Wurzeln (tiefer als 2 m)." },
     5: { kurz: "tiefer als 2 m", satz: "Kein Grundwasser in Reichweite der Wurzeln (tiefer als 2 m)." },
     4: { kurz: "tief, etwa 1,3 bis 2 m", satz: "Grundwasser tief, etwa 1,3 bis 2 m – nur tief wurzelnde Bäume erreichen es. Im Winter und nach viel Regen steht es höher." },
-    3: { kurz: "etwa 0,8 bis 1,3 m tief", satz: "Grundwasser in etwa 0,8 bis 1,3 m Tiefe – Bäume und Sträucher erreichen es; der Boden bleibt länger feucht. Im Winter und nach viel Regen steht es höher." },
+    3: { kurz: "etwa 0,8 bis 1,3 m tief", satz: "Grundwasser in etwa 0,8 bis 1,3 m Tiefe – Bäume und Sträucher erreichen es; in der Tiefe bleibt der Boden länger feucht. Im Winter und nach viel Regen steht es höher." },
     // „2A“ liegt zwischen 2 und 3 (6 bis 10 dm – aus der Bodenkarte 1 : 5.000)
     "2A": { kurz: "etwa 0,6 bis 1 m tief", satz: "Grundwasser in etwa 0,6 bis 1 m Tiefe – im Winter oft nass; Bäume und Sträucher erreichen es." },
     2: { kurz: "hoch, etwa 0,4 bis 0,8 m", satz: "Grundwasser hoch, etwa 0,4 bis 0,8 m – im Winter oft nass. Ungünstig für Pflanzen, die keine nassen Füße mögen." },
@@ -732,7 +768,14 @@ export const BODEN = {
     frisch: { kurz: "frisch", satz: "Frischer Boden – weder trocken noch nass. Das mögen die meisten Gartenpflanzen." },
     wechselfeucht: { kurz: "wechselfeucht", satz: "Wechselfeucht – im Winter nass, im Sommer oft trocken. Pflanzen wählen, die beides vertragen." },
     staunass: { kurz: "staunass", satz: "Staunass – oft lange nass über einer dichten Schicht." },
-    feucht: { kurz: "feucht", satz: "Feucht durch Grundwasser – gut für Pflanzen, die feuchten Boden lieben." },
+    // (Woher die Nässe kommt, steht nur da, wenn die Karte auch Grundwasser in
+    // Reichweite nennt – sonst kann es ebenso gut Staunässe sein.)
+    feucht: {
+      kurz: "feucht",
+      satz: "Feuchter Boden – gut für Pflanzen, die das mögen.",
+      satzGrundwasser: "Feucht durch Grundwasser – gut für Pflanzen, die feuchten Boden lieben.",
+    },
+    nass: { kurz: "nass", satz: "Nasser Boden – nur für Pflanzen, die nasse Füße vertragen." },
   },
 
   // Regenwasser versickern lassen. Nie als Auskunft über Recht oder
@@ -747,7 +790,7 @@ export const BODEN = {
       satz: "Regenwasser versickert eher langsam – eine Mulde braucht viel Platz. Vorher Sickertest machen und bei der Stadt fragen.",
     },
     ungeeignet: {
-      kurz: "versickert schlecht",
+      kurz: "zum Versickern ungeeignet",
       satz: (grund) => `Zum Versickern laut Karte ungeeignet${grund ? ` – ${grund}` : ""}. Regenwasser besser sammeln (Tonne, Zisterne).`,
     },
   },
@@ -781,6 +824,7 @@ export const BODEN = {
     staunaesse: "Staunässe",
     feuchte: "Feuchte",
     versickerung: "Regenwasser",
+    versickerungGrund: "Regenwasser, Grund",
     grabbarkeit: "Graben",
     verdichtung: "Verdichtung",
     schutzwuerdig: "Schutzwürdig",
@@ -855,7 +899,7 @@ export function bodenKarte(ergebnis, { dienst } = {}) {
     titel: BODEN.titel,
     unterzeile: BODEN.unterzeile,
     satz: hatAngaben ? "" : weissflaeche ? BODEN.weissflaeche : BODEN.keineAngabe,
-    bodenart: art ? { name: art.name, satz: gross(art.satz) } : null,
+    bodenart: art ? { name: art.name, satz: gross(satzVon(art, hier)) } : null,
     zeilen,
     nebenan,
     // Wie grob die Karte ist, steht überall dabei, wo sie etwas sagt.
@@ -866,14 +910,25 @@ export function bodenKarte(ergebnis, { dienst } = {}) {
   };
 }
 
+// Ist der Boden die meiste Zeit feucht bis nass (e: aus einordnen)? Dann gelten
+// die Sätze ohne Austrocknen und Gießen – sonst stünde „Öfter gießen“ neben „ein
+// feuchter bis nasser Boden“.
+const istNass = ({ grundwasser, staunaesse, feuchte }) =>
+  ["1", "2", "2A"].includes(grundwasser) || staunaesse === "stark" || ["feucht", "nass", "staunass"].includes(feuchte);
+const satzVon = ({ satz, satzNass }, e) => (istNass(e) && satzNass) || satz;
+
 // Die Zeilen der Karte – in fester Folge; was Grünriss nicht kennt, wörtlich.
 function bodenZeilen(auskunft, e) {
   const zeilen = [];
   const dazu = (feld, kurz, satz) => zeilen.push({ feld, name: BODEN.zeilen[feld], kurz, satz });
-  if (e.wasserStufe) dazu("wasser", ...wasserTexte(auskunft, e.wasserStufe));
+  if (e.wasserStufe) dazu("wasser", ...wasserTexte(auskunft, e));
   if (e.grundwasser) dazu("grundwasser", BODEN.grundwasser[e.grundwasser].kurz, BODEN.grundwasser[e.grundwasser].satz);
   if (e.staunaesse) dazu("staunaesse", BODEN.staunaesse[e.staunaesse].kurz, BODEN.staunaesse[e.staunaesse].satz);
-  if (e.feuchte) dazu("feuchte", BODEN.feuchte[e.feuchte].kurz, BODEN.feuchte[e.feuchte].satz);
+  if (e.feuchte) {
+    const { kurz, satz, satzGrundwasser } = BODEN.feuchte[e.feuchte];
+    const vomGrundwasser = ["1", "2", "2A", "3"].includes(e.grundwasser);
+    dazu("feuchte", kurz, (vomGrundwasser && satzGrundwasser) || satz);
+  }
   if (e.versickerung) {
     const { kurz, satz } = BODEN.versickerung[e.versickerung.klasse];
     dazu("versickerung", kurz, typeof satz === "function" ? satz(BODEN.versickerungGrund[e.versickerung.grund]) : satz);
@@ -885,8 +940,9 @@ function bodenZeilen(auskunft, e) {
 // Wasser: „mittel – etwa 110 Liter je m² bis 90 cm Tiefe“ und der Satz dazu.
 // Dass Rasen und Gemüse nur an einen Teil davon kommen, stimmt nur, wenn der
 // Wurzelraum tiefer ist, als sie wurzeln.
-function wasserTexte({ nfk, wurzelraumDm }, stufe) {
-  const { kurz, satz } = BODEN.wasser[stufe];
+function wasserTexte({ nfk, wurzelraumDm }, e) {
+  const { kurz } = BODEN.wasser[e.wasserStufe];
+  const satz = satzVon(BODEN.wasser[e.wasserStufe], e);
   const mm = nfk && nfk.mm; // 1 mm = 1 Liter je m²
   if (!(mm > 0)) return [kurz, satz];
   const liter = mm < 10 ? Math.round(mm) : Math.round(mm / 10) * 10;
@@ -909,16 +965,25 @@ function gekuerzt(wert) {
 //   „In der Nähe (etwa 75 m) liegen auch: Lehm und Moorboden.“
 //   „In der Nähe (etwa 75 m) liegt auch: lehmiger Sand mit höherem
 //   Grundwasser.“ – dieselbe Bodenart, nur nasser
+//   „In der Nähe (etwa 75 m) liegt auch: „kiesiger Sand“.“ – wörtlich, was
+//   Grünriss nicht kennt
 // Unterscheidet sich nebenan nichts, was Grünriss nennt: "". Hat die Karte im
-// Garten selbst keine Angaben (hatAngaben: false), fehlt das „auch“.
+// Garten selbst keine Angaben (hatAngaben: false), fehlt das „auch“. Eine
+// Weißfläche nebenan ist nicht kartiert – was dort in der Antwort steht, sagt
+// nichts über den Boden.
 function nebenanText(hier, andere, hatAngaben) {
-  const funde = new Map(); // Text → Schlüssel der Bodenart (jeder Text einmal)
+  const funde = new Map(); // Text → Eintrag, wenn es dazu einen ganzen Satz gibt (jeder Text einmal)
   for (const auskunft of andere) {
     const dort = einordnen(auskunft);
-    if (!dort.bodenartGruppe) continue;
+    if (dort.weissflaeche) continue;
+    if (!dort.bodenartGruppe) {
+      const woertlich = unbekannteBodenart(dort);
+      if (woertlich && woertlich !== unbekannteBodenart(hier)) funde.set(`„${woertlich}“`, null);
+      continue;
+    }
     const { kurz } = BODEN.bodenart[dort.bodenartGruppe];
     if (dort.bodenartGruppe !== hier.bodenartGruppe) {
-      funde.set(kurz, dort.bodenartGruppe);
+      funde.set(kurz, dort);
       continue;
     }
     const mit = [
@@ -928,11 +993,16 @@ function nebenanText(hier, andere, hatAngaben) {
     if (mit.length) funde.set(`${kurz} mit ${mit.join(" und ")}`, null);
   }
   if (!funde.size) return "";
-  const [[text, gruppe]] = funde;
+  const [[text, dort]] = funde;
   const vorn = `In der Nähe (etwa ${BODEN_STANDARD.nachbarAbstandM} m) ${funde.size > 1 ? "liegen" : "liegt"}${hatAngaben ? " auch" : ""}: `;
   if (funde.size > 1) return `${vorn}${aufzaehlung([...funde.keys()])}.`;
-  return gruppe ? `${vorn}${BODEN.bodenart[gruppe].name} – ${BODEN.bodenart[gruppe].satz}` : `${vorn}${text}.`;
+  if (!dort) return `${vorn}${text}.`;
+  const art = BODEN.bodenart[dort.bodenartGruppe];
+  return `${vorn}${art.name} – ${satzVon(art, dort)}`;
 }
+// Die Bodenart in den Worten der Karte, wenn Grünriss sie nicht kennt – sonst "".
+const unbekannteBodenart = (e) => gekuerzt((e.unbekannt.find(([feld]) => feld === "bodenart") || ["", ""])[1]);
+
 // Von nass nach trocken – so lässt sich vergleichen, wo mehr Wasser steht.
 // (Grundwasser 0 und 5 heißen für den Garten dasselbe.)
 const GRUNDWASSER_TIEFER = { 1: 1, 2: 2, "2A": 3, 3: 4, 4: 5, 5: 6, 0: 6 };
@@ -1010,6 +1080,7 @@ function baueLaengsteTexte() {
   const rasen = { art: "flaeche", typ: "rasen" };
   const beet = { art: "flaeche", typ: "beet" };
   const hinweise = [
+    STECKBRIEF.neuerBaum,
     ...[...BRUECHE.map(([bruch]) => bruch), 0.9, 1].flatMap((anteilUnterH) => objektHinweise({ anteilUnterH }, rasen, { zeitraum })),
     ...objektHinweise({ stufe: stufen[0], mittel: S.fruchtgemueseAbH }, beet, { zeitraum }),
     ...[[], [name], [name, name]].flatMap((baeume) => objektHinweise({ anteilUnterKrone: 0.5 }, beet, { zeitraum, baeume })),
@@ -1018,15 +1089,19 @@ function baueLaengsteTexte() {
   // Oktober sonnig, im März und August halbschattig, im Juli schattig“.)
   const jahr = [1, 0, 0, 0, 2, 1, 0, 0].map((i, monat) => ({ monat: monat + 3, stufe: stufen[i] }));
 
-  // Boden: je Klasse der Karte eine Auskunft – so kommt jeder Satz einmal vor
+  // Boden: je Klasse der Karte eine Auskunft – so kommt jeder Satz und jeder
+  // Name einer Zeile einmal vor. „breit“: eine Angabe, die Grünriss nicht
+  // kennt, so lang es geht.
+  const breit = "M".repeat(S.woertlichMax);
   const auskuenfte = [
     ...["Ss", "Sl3", "Uu", "Ls3", "Tt", "Hn"].map((kuerzel) => ({ einheit: kuerzel, bodenart: { kuerzel } })),
     ...[20, 100, 200].map((mm) => ({ nfk: { mm }, wurzelraumDm: 11 })),
     ...["0", "1", "2", "2A", "3", "4", "5"].map((stufe) => ({ grundwasser: { stufe }, staunaesse: { stufe } })),
-    ...["trocken", "frisch", "wechselfeucht", "staunass", "feucht"].map((feuchte) => ({ feuchte })),
+    ...["trocken", "frisch", "wechselfeucht", "staunass", "feucht", "nass"].map((feuchte) => ({ feuchte })),
+    { feuchte: "feucht", grundwasser: { stufe: "1" } },
     ...["geeignet", "bedingt geeignet", "ungeeignet"].map((klasse) => ({ versickerung: { klasse } })),
-    ...["Grundwasser", "Staunässe", "Festgestein", "durchlässig"].map((grund) => ({ versickerung: { klasse: "ungeeignet", grund } })),
-    { grabbarkeit: "M".repeat(S.woertlichMax) },
+    ...["Grundwasser", "Staunässe", "Festgestein", "gering durchlässig", breit].map((grund) => ({ versickerung: { klasse: "ungeeignet", grund } })),
+    { bodenart: { text: breit }, grabbarkeit: breit, verdichtung: breit, schutzwuerdig: breit },
     { weissflaeche: true },
     null,
   ];
@@ -1035,6 +1110,7 @@ function baueLaengsteTexte() {
     ...auskuenfte.map((auskunft) => ({ mitte: auskunft, andere: [] })),
     ...auskuenfte.slice(1, 6).map((nebenan) => ({ mitte, andere: [nebenan] })),
     { mitte, andere: auskuenfte.slice(1, 6) },
+    { mitte, andere: [{ bodenart: { text: breit } }] },
   ].map((ergebnis) => bodenKarte({ ...ergebnis, abgerufen: "2026-12-25" }, { dienst: "https://www.wms.nrw.de/gd/bk050" }));
 
   return {
@@ -1064,8 +1140,8 @@ function baueLaengsteTexte() {
     legende: einmal([
       ...stufenZeilen(),
       ...zeitraeume.flatMap((z) => legendeSaetze({ zeitraum: z })),
-      ...staende.flatMap((stand, i) => legendeSaetze({ stand, hinweise: i < 4 ? ["fruehjahrsflug"] : [] })),
-      ...legendeSaetze({ hinweise: ["grob", "ohne-gebaeude", "gebaeude-unvollstaendig", "rand-gekuerzt", "zaeune", { art: "ohne-hoehe", name, hoehe: S.angenommeneHoeheM.sonst }], rand: 59 }),
+      ...staende.flatMap((stand, i) => legendeSaetze({ stand, hinweise: i < 4 || i > 9 ? ["ohne-laub"] : [] })),
+      ...legendeSaetze({ hinweise: ["grob", { art: "hoehen-luecke", imGarten: true }, "ohne-gebaeude", "gebaeude-unvollstaendig", "neue-pflanzen", "rand-gekuerzt", "zaeune", { art: "ohne-hoehe", name, hoehe: S.angenommeneHoeheM.sonst }], rand: 59 }),
       ...legendeSaetze({ hinweise: Array(10).fill({ art: "ohne-hoehe" }) }),
     ]),
     laden: [LADEN.hoehen, LADEN.gebaeude, LADEN.sonne(1, 1), LADEN.boden],

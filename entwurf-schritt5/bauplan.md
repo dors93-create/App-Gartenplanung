@@ -210,13 +210,16 @@ April kahl). Die Nutzerin kann sie in ihrer Antwort umstoßen
   - **Gebäude:** Zelle im Umriss eines Gebäudes des Katasters, um 1 m
     erweitert (Dachüberstand), oder eines Gebäudes des Plans (Gruppe
     „bebaut“ ohne Gewächshaus) – **massiv**. Unterirdisches (Tiefgarage)
-    zählt nicht. **Fehlt das Gebäude im Höhenmodell** (höchste Zelle im
-    Umriss ohne Saum unter 1,5 m – meist ein Neubau nach dem Flug; auch
-    eine Lücke im Datenbestand), rechnet Grünriss mit einer angenommenen
-    Höhe – Haus 7 m, alle anderen Typen 2,5 m – und sagt es
-    (`"ohne-hoehe"`). Annahme 7 m: Mittel aus Traufe 5–6,5 m und First
-    8,5–10,5 m eines Einfamilienhauses (wie die Siedlung der Recherche);
-    das vereinfachte Kataster nennt keine Geschosse.
+    zählt nicht. **Fehlt das Gebäude im Höhenmodell** (weniger als die
+    Hälfte seines Umrisses, ohne Saum, ist dort 1,5 m hoch – meist ein
+    Neubau nach dem Flug; auch eine Lücke im Datenbestand), rechnet Grünriss
+    mit einer angenommenen Höhe – Haus 7 m, alle anderen Typen 2,5 m, wo
+    mehr steht, bleibt das – und sagt es (`"ohne-hoehe"`). (Bis 9.8 zählte
+    die höchste Zelle: Dann galt ein Neubau schon wegen eines Strauchs oder
+    Autos auf dem Bauplatz als vorhanden, ein Carport wegen der Dachkante
+    des Hauses.) Annahme 7 m: Mittel aus Traufe 5–6,5 m und First 8,5–10,5 m
+    eines Einfamilienhauses (wie die Siedlung der Recherche); das
+    vereinfachte Kataster nennt keine Geschosse.
   - **Gewächshaus** (Typ `gewaechshaus` des Plans): Glas – **nicht
     massiv**, wirft keinen Schatten (Höhe dort 0), seine Zellen sind Ziele
     mit Zielpunkt 0,1 m über dem Boden. Carport und Überdachung bleiben
@@ -269,12 +272,13 @@ April kahl). Die Nutzerin kann sie in ihrer Antwort umstoßen
 - **I – Laub nach Datum** (bisher Frage F4): belaubt vom 01.05. bis 31.10.
   (DWD-Mittel 1991–2020 für Deutschland: Vollfrühling 26.04., Blattfall
   der Stieleiche 05.11. – Annahme für NRW). Hecken sind immer massiv (G);
-  einzelne Nadelbäume werden nicht unterschieden (Hinweis). **Flugmonat
-  prüfen:** Die Rechnung setzt belaubte Kronen im nDOM voraus. Liegt der
-  Monat von „Aufnahmedatum bDOM“ (liest `leseStand` schon) außerhalb von
-  Mai bis September, sind die Kronen vermutlich ohne Laub erfasst
-  (niedriger, lückiger) – unter Bäumen käme zu viel Sonne heraus: Hinweis
-  `"fruehjahrsflug"`, gerechnet wird trotzdem. Bisher gesehen nur Juni
+  einzelne Nadelbäume werden nicht unterschieden (Hinweis). **Flugdatum
+  prüfen:** Die Rechnung setzt belaubte Kronen im nDOM voraus. Liegt das
+  „Aufnahmedatum bDOM“ (liest `leseStand` schon) außerhalb derselben Zeit
+  (vor dem 1. Mai oder nach dem 31. Oktober), sind die Kronen vermutlich
+  ohne Laub erfasst (niedriger, lückiger) – unter Bäumen käme zu viel Sonne
+  heraus: Hinweis `"ohne-laub"` (bis 9.8 `"fruehjahrsflug"`, auch im
+  Oktober und November), gerechnet wird trotzdem. Bisher gesehen nur Juni
   2024 (drei Kacheln im Münsterland); das Land fliegt im 2-Jahres-Turnus
   abwechselnd im Frühjahr und im Sommer, das bDOM50 wird im 2-Jahres-Turnus
   fortgeführt. Ob auch aus Frühjahrsflügen, ist nirgends beschrieben –
@@ -412,8 +416,8 @@ April kahl). Die Nutzerin kann sie in ihrer Antwort umstoßen
   zur Sonne im Raster: `dx = sin(azimutGitter)` (Osten +),
   `dy = −cos(azimutGitter)` (Zeilen wachsen nach Süden).
 - **Fehler** mit Grund (wie `HoehenFehler`): `SonnenFehler` mit
-  `"kein-grundstueck"`, `"zu-gross"`, `"keine-hoehen"` (Höhen nicht
-  erreichbar oder ohne Daten im Grundstück), `"abgebrochen"`,
+  `"kein-grundstueck"`, `"zu-gross"`, `"keine-hoehen"` (für mindestens die
+  Hälfte des Grundstücks fehlen die Höhen, 9.8), `"abgebrochen"`,
   `"rechnen"` (Worker gescheitert und Rückfall auch); `BodenFehler` mit
   `"nicht-erreichbar"`, `"antwort"` (unlesbar), `"abgebrochen"`.
 - In S1–S6 werden bestehende Dateien **nicht** geändert – Ausnahme
@@ -436,7 +440,6 @@ April kahl). Die Nutzerin kann sie in ihrer Antwort umstoßen
 | `tageszeitGrenzen` | `[11, 15]` (Uhr, Ortszeit) | Festlegung W |
 | `abendMonate` | `[6, 7]` | Festlegung W („im Sommer Sonne bis etwa … Uhr“) |
 | `laub` | `{ ab: [5, 1], bis: [10, 31], tauBelaubt: 0.03, tauKahl: 0.5 }` | Festlegung I; Konarska u. a. 2014: 1,3–5,3 % belaubt, 40–52 % kahl; UMEP 3 % |
-| `flugMonateBelaubt` | `[5, 9]` | Festlegung I (Hinweis „Frühjahrsflug“ außerhalb) |
 | `uhrzeiten` | `[10, 13, 16, 19]` | F5 |
 | `zeitzone` | `"Europe/Berlin"` | Festlegung M |
 | `bezugsjahr` | `null` (= das laufende Jahr) | Tests geben ein Jahr vor |
@@ -454,7 +457,8 @@ Funktionen:
   (Festlegung W, Ortszeit); `minuteOrt` = Minute des Tages in Ortszeit.
 - `stichtage({ jahr, monate, tageJeMonat })` → `[{ jahr, monat, tag, gewicht }]`
   (`gewicht` = Anteil am Monat, `1 / tageJeMonat.length`).
-- `tauAm({ monat, tag }, laub)` → τ.
+- `istBelaubt({ monat, tag }, laub)` → `true` in der Zeit mit Laub (auch für
+  das Flugdatum, Festlegung I); `tauAm({ monat, tag }, laub)` → τ.
 - `aufUndUntergang({ jahr, monat, tag }, { breite, laenge })` →
   `{ auf: { zeit, azimut }, unter: { zeit, azimut } }` (Sonnenmitte bei
   −0,833° geometrisch; bei 51,5° N, 7,5° O am 21.06.2027 etwa
@@ -551,7 +555,7 @@ Ergebnis etwa 25 MB (drei Werte je Monat und Ziel) – zusammen etwa
 | `hoechstwertFensterZellen` | 5 | T6 |
 | `gebaeudeSaumM` | 1 | Festlegung G |
 | `saumOhneStufeAbM` | 3 | Festlegung H |
-| `fehltImHoehenmodellUnterM` | 1,5 | Festlegung G |
+| `fehltImHoehenmodellUnterM` / `fehltImHoehenmodellAnteil` | 1,5 / 0,5 | Festlegung G |
 | `angenommeneHoeheM` | `{ haus: 7, sonst: 2.5 }` | Festlegung G (Annahme) |
 | `zielUeberM` | 0,1 | Festlegung H |
 | `stufen` | `[{ name: "sonnig", abH: 6 }, { name: "halbschattig", abH: 3 }, { name: "schattig", abH: 0 }]` | F3 |
@@ -580,10 +584,12 @@ Funktionen:
   `planObjekte` die Objekte des Gartens (Gebäude, Gewächshäuser, Hecken,
   Zäune), `stand` aus `leseStand` (Flugmonat). Zellarten (G), Unterkante
   (T6), Hecken, Zielpunkte (H), Ziele, Rechteck, `zielZmax`. `hinweise`
-  aus `"grob"` (`gitter.genau`), `"ohne-gebaeude"`,
-  `"gebaeude-unvollstaendig"`, `"rand-gekuerzt"`, `"keine-hoehen"` (kein
-  Ziel mit Daten), `"fruehjahrsflug"`, `"ohne-hoehe"` (mit Typ bzw. Name
-  und angenommener Höhe), `"zaeune"`.
+  aus `"grob"` (`gitter.genau`), `"hoehen-luecke"` (9.8), `"ohne-gebaeude"`,
+  `"gebaeude-unvollstaendig"`, `"rand-gekuerzt"`, `"ohne-laub"`,
+  `"ohne-hoehe"` (mit Typ bzw. Name und angenommener Höhe), `"zaeune"`.
+- `neuePflanzen(raster, planObjekte)` → `["neue-pflanzen"]`, wenn ein Baum
+  oder eine Hecke des Plans im Höhenmodell fehlt (9.8) – eine eigene
+  Funktion, weil ein neuer Baum an der Rechnung nichts ändert.
 - `tageFuer(ort, { jahr, ziele }, s)` → `Tag[]` für `rechneTage`
   (Stichtage nach T5, τ nach I, Stände mit `azimutGitter`, `abschnitt`,
   `minuteOrt`).
@@ -610,7 +616,7 @@ Funktionen:
 ### 2.5 `src/standorttexte.js` (S5) – alle Texte
 
 Gruppen (Vorschläge wörtlich; die Prüfung vergleicht Zeichen für
-Zeichen):
+Zeichen – was sich beim Bau geändert hat, steht in 9.5, 9.6 und 9.8):
 
 - `THEMEN`: „Bestand“, „Sonne“, „Boden“ (Menü des Themen-Knopfs, Y); Kopf
   „Sonnenplan“ bzw. „Boden“ mit dem Namen des Gartens.
@@ -737,6 +743,9 @@ Zeichen):
   Staunässe-Schlüssel, Feuchte, Versickerung.
 - `weissflaeche`: Einheit mit „X“ nach der Blattnummer oder Legende „XG4“
   (laut EIN.pdf/Einheit.htm) – genaue Form nach Probe P8.
+- Seit 9.8: das Format in der Adresse verschlüsselt, Antworten in UTF-8 oder
+  ISO-8859-1, „nass“ als eigene Feuchte, ein unbekannter Grund beim
+  Versickern steht unter `unbekannt`.
 
 ### 2.7 Was der Einbau (S7–S10) an bestehenden Dateien ändert
 
@@ -777,7 +786,9 @@ Zeichen):
   Höhen ist darum eher zwei bis vier Jahre (Annahme), nicht zwei bis drei.
 - Rückfall auf grobe Klassen: gerechnet wird trotzdem, mit Hinweis
   (Recherche: im Mittel 9–11 min zu sonnig, bis 0,9 % andere Stufe).
-- Ohne Daten im Grundstück (Lücke im Bestand): `"keine-hoehen"`.
+- Lücken im Bestand (etwa an der Landesgrenze): Fehlt mindestens die Hälfte
+  des Grundstücks, `"keine-hoehen"`; kleinere Lücken ab 3 × 3 Zellen
+  bekommen keine Stufe und den Hinweis `"hoehen-luecke"` (9.8).
 
 ### 3.2 Gebäude (Kataster) mit 60 m Rand
 
@@ -875,7 +886,9 @@ wird in Probe P6 aus der Selbstauskunft des Dienstes gelesen.
   (keine/fein/grob), `drehung` (Szene gedreht), `gelaende` (Hang – nur zum
   Festhalten des bekannten Fehlers), `ohneKataster` (Liste der Gebäude
   ohne Umriss), `ohneHoehe` (Gebäude im Kataster, aber nicht im nDOM –
-  Neubau).
+  Neubau). Seit 9.8 dazu `proben` (die Höhe einer Zelle ist das Mittel aus
+  mehreren Punkten, nicht der Wert genau in ihrer Mitte) und `weich`
+  (weichgezeichnet) – so unscharf ist ein echtes Höhenmodell.
 - `eingabe(name, abwandlung)` → `{ gitter (Form von hoehen.js), parcels,
   gebaeude (Form von holeGebaeude), planObjekte, stand, ort, wahr }` – so
   prüft der Test den ganzen Weg `bereiteRaster → rechneTage → auswerten`
@@ -936,7 +949,8 @@ anpassen).
 | | Takt und Stichtage: 16 Stichtage und 15 min gegen jeden 2. Tag und 5 min (B2 nachgeschärft auf beiden Seiten), `siedlung-sued` und Coesfeld | Gartenjahr Ø ≤ 5 min, andere Stufe ≤ 2 %; Herbst Ø ≤ 9 min, ≤ 5 %; einzelne Monate (Band) Ø ≤ 10 min (gemessen 2,8–3,1 min, 0,7–1,4 %; Herbst 4,9–6,7 min, 2,6–3,7 %; Monate 6,4–7,6 min) |
 | | `baum` | Licht unter der Kronenmitte bei 15° Sonnenhöhe, keins bei 60° |
 | | `grob` gegen fein | Ø ≤ 15 min (Recherche 9–11 min) |
-| `sonnenkarte.js` | Nordabweichung gegen proj4 | ± 0,05° |
+| `sonnenkarte.js` | der ganze Weg gegen die Wahrheit, 12 Gärten (9.4, 9.8) | Höhe genau in der Zellmitte: Ø ≤ 7 min, ≤ 2,5 %; so unscharf wie im echten Höhenmodell: Ø ≤ 15 min und 4 % (Zellmittel) bzw. ≤ 23 min und 5 % (dazu 0,25 m weich) |
+| | Nordabweichung gegen proj4 | ± 0,05° |
 | | Zellarten | Haus mit Umriss massiv, ohne Umriss Krone, Haus ohne Höhe mit 7 m, Hecke 1,8 m und 4 m massiv, Auto 1,5 m dicht, Gewächshaus kein Hindernis, Rasen Boden |
 | | Ziele | keine Zelle in einem Gebäude des Katasters oder des Plans, keine im Saum ab 3 m; Gewächshaus-Zellen sind Ziele; alle Zellen mit Mitte im Grundstück sonst |
 | | `stelle`, `objektSonne` | gegen Hand-Rechnung an `frei` und `quader`; Spanne nur ab 2 h; Stufe nur ab 70 %; Abschnitte und „Sonne bis“ an einem Pfahl östlich bzw. westlich des Ziels |
@@ -1069,16 +1083,16 @@ bringt `umriss.js`; Schritt 5 ändert `plandaten.js`, `planblatt.js`,
 - **S10 Browser-Tests und Doku:** `tests/standort.test.cjs` – Desktop,
   iPhone SE (320 × 568) und iPhone 13, hochkant und quer: Sonne aus der
   Liste und aus dem Editor, Themen- und Zeitraum-Menü (44 px, nichts ragt
-  heraus), Tippen (Stelle, „Liegt in“ → Steckbrief, Etikett → Steckbrief
-  mit Band), sichtbare Planfläche bei offener Karte „Stelle“ mindestens
-  180 px (iPhone SE hochkant), Legende mit „Skizze | Sauber“, Sonnenbogen,
-  F5 (auch 19 Uhr nur im Sommerhalbjahr), Fehler (Höhen aus, Kataster
-  aus, 500 Einträge, grob, Frühjahrsflug, Gebäude ohne Höhe, zu groß,
-  langsam → Fortschritt), Worker scheitert → Rückfall gleich, Schließen
-  während des Rechnens (Abbruch, kein Fehler danach), Neuladen, ohne Netz;
-  Boden (normal, Weißfläche, Nachbar anders, Fehler, Quellenvermerk);
-  „Bestand“ unverändert (die Tests der Planansicht bleiben grün, bis auf
-  die neue Lage von „Skizze | Sauber“). `CLAUDE.md`.
+  heraus), Tippen (Stelle, „Liegt in“ → Steckbrief, Etikett → Steckbrief mit
+  Band), sichtbare Planfläche bei offener Karte „Stelle“ mindestens 180 px
+  (iPhone SE hochkant), Legende mit „Skizze | Sauber“, Sonnenbogen, F5 (auch
+  19 Uhr nur im Sommerhalbjahr), Fehler (Höhen aus, Kataster aus, 500
+  Einträge, grob, ohne Laub geflogen, Lücke in den Höhen, Gebäude ohne Höhe,
+  neuer Baum im Plan, zu groß, langsam → Fortschritt), Worker scheitert →
+  Rückfall gleich, Schließen während des Rechnens (Abbruch, kein Fehler
+  danach), Neuladen, ohne Netz; Boden (normal, Weißfläche, Nachbar anders,
+  Fehler, Quellenvermerk); „Bestand“ unverändert (die Tests der Planansicht
+  bleiben grün, bis auf die neue Lage von „Skizze | Sauber“). `CLAUDE.md`.
 
 ### Danach
 
@@ -1107,6 +1121,8 @@ bringt `umriss.js`; Schritt 5 ändert `plandaten.js`, `planblatt.js`,
 | Kataster mit 60 m Rand trifft 500 | auch Gebäude im Grundstück können fehlen → Dach als Krone → zu sonnig | Festlegung G: ab 500 Einträgen zweite Anfrage mit 15 m; Probe P4 (auch Blättern) |
 | Gebäude fehlen im Kataster (Neubau) | Haus als Krone → tiefe Sonne „unter dem Haus durch“ | Hinweis zum Stand; Fall `kataster-fehlt` als bekannte Grenze; später Form der Krone prüfen (Dach flach, eckig – wie `erkennung.js`) |
 | Gebäude fehlen im nDOM (Neubau nach dem Flug) | ohne Gegenmittel kein Schatten | angenommene Höhe und Hinweis (G); Fall `neubau` |
+| Neu gepflanzte Bäume und Hecken fehlen im nDOM | unter ihnen steht „sonnig – rund 14 Stunden“ | Hinweis `"neue-pflanzen"`, im Steckbrief ein Satz dazu (9.8); mit ihnen rechnen erst „Was wäre, wenn“ (7) |
+| Das nDOM ist unschärfer als die künstlichen Szenen | im Mittel 15–25 statt 5 min daneben, gleich hinter schmalen Hecken 1–2,5 h zu sonnig | gemessen und genannt (9.8); wie unscharf es wirklich ist, zeigen P1 und P18 |
 | Zäune und Mauern fehlen im nDOM oder sind zu niedrig; Zäune des Plans zählen nicht | schmale Gärten zu sonnig (Nordgarten-Beispiel der Recherche: zwei 1,8-m-Zäune halbieren die Sonne, 9,1 → 4,5 h) | Hinweis bei Zäunen im Plan; im Entwurf genannt; Probe P18; später Höhe und „blickdicht“ am Zaun |
 | Hohe Hecken als Krone | Sonne unter und durch die Hecke | Festlegung G: Hecken immer massiv; Fall `hohe-hecke` |
 | Stammraum nur angenommen | 4–9 % andere Stufe (8.4) | Hinweis; später je Baum einstellbar |
@@ -1463,7 +1479,10 @@ davon kommt nicht vom Verfahren, sondern aus T6 (siehe unten); allein durch
 das 0,5-m-Raster sind es Ø 7–9 min, −1 bis −6 min. Am meisten macht das
 Raster dicht hinter schmalen Hecken und Mauern aus: Ihre Dicke rundet es auf
 halbe Meter (0,8 m → 1 m), bis 2 m dahinter bis gut eine Stunde daneben – das
-kann kein Verfahren auf diesem Raster besser.
+kann kein Verfahren auf diesem Raster besser. (So weit bei Höhen genau aus der
+Mitte jeder Zelle. Im echten Höhenmodell ist jede Zelle ein Mittel, eine
+schmale Hecke darum zu niedrig: Dahinter ist es dann 1 bis 2,5 Stunden zu
+sonnig – 9.8.)
 
 **Sollwerte (4.3, 4.4), angepasst:**
 
@@ -1577,10 +1596,10 @@ Oberkanten, die Umrisse der Gebäude und den Plan.
   `{ art: "rand-gekuerzt", rand }` (Meter, die es wirklich sind) und
   `{ art: "ohne-hoehe", typ, name, hoehe }` (je Gebäude eines).
 - **`"keine-hoehen"` ist ein Fehler** (`SonnenFehler`), kein Hinweis: Ohne
-  eine einzige Höhe im Grundstück sähe die Lücke aus wie ein Rasen ohne jeden
-  Schatten. Neu ist `"kein-grundstueck"` – auch, wenn der Umriss nur bei einem
-  von mehreren Flurstücken fehlt (wie in `plandaten.js`). Alle Gründe stehen
-  an einer Stelle, in `sonnenlauf.js`.
+  Höhen im Grundstück (seit 9.8: ab der Hälfte) sähe die Lücke aus wie ein
+  Rasen ohne jeden Schatten. Neu ist `"kein-grundstueck"` – auch, wenn der
+  Umriss nur bei einem von mehreren Flurstücken fehlt (wie in
+  `plandaten.js`). Alle Gründe stehen an einer Stelle, in `sonnenlauf.js`.
 - `ortVon` nennt die `nordAbweichung` auch `drehung` – so nimmt `sonne.js`
   den Ort, wie er ist. `tageFuer(ort, { ziele, jahr })` ohne `s`: Was es
   braucht, steht in `sonne.js`.
@@ -1609,10 +1628,13 @@ höheren Dach liegt anders (richtiger).
 | `saumOhneStufeAnteil` | – | 0,6 | Dachrand ist auch, was 60 % so hoch ist wie das Dach daneben. Mit „ab 3 m“ allein lag um Garagen und flache Anbauten noch ein heller Rand (ganzer Coesfelder Block: 250 → 30 auffällig helle Stellen). |
 | `planHeckeBreiteM` | 1 | 0,8 | So breit zeichnet die App eine Hecke ohne Angabe (`HECKE_BREITE_M`); mit Angabe gilt `breite`. Schmaler als eine Zelle wird sie nicht – sonst bekäme sie Lücken. |
 | Hecke des Plans unter einem Baum | massiv, so hoch wie der Baum | Krone, die dort bis zum Boden reicht | Ragt über ihrer Linie mehr als das Anderthalbfache ihrer Höhe auf (oder über 6,5 m), sieht das Höhenmodell den Baum, nicht die Hecke. Ø 3,7 statt 9,8 min. |
-| `glasHoechstensM` | – | 4 | Ragt über dem Gewächshaus mehr auf, ist es ein Baum. Auch der Rand des Glasdachs (bis 1 m daneben) wirft keinen Schatten. |
+| `glasHoechstensM`, `glasRandM` | – | 4 / 0,5 | Ragt über dem Gewächshaus mehr auf, ist es ein Baum. Auch der Rand des Glasdachs (seit 9.8 eine Zelle, zuerst 1 m) wirft keinen Schatten. |
 | Ziel ohne Kataster | oben auf allem | unter allem ab 3 m am Boden | Sonst zählte ohne Kataster die Sonne auf Dächern und Wipfeln. |
 | `tippHoeheM` | – | 0,5 | Beim Antippen zählen nur Zellen, die etwa gleich hoch liegen – am Fuß einer Hecke nicht die Sonne oben auf ihr. |
 | `uhrzeitSonneAb` (F5) | – | 0,75 | Auch ein kahler Baum (halbes Licht) wirft einen Schatten – ohne sähe es aus, als hätte Grünriss ihn vergessen. |
+
+(Dazu kamen mit 9.8: der Ausläufer der Krone unter 1 m, die Hecke an einem
+Baum, Lücken in den Höhen, neue Bäume und Hecken.)
 
 Was die Regeln für Kronen und Hecken bringen – Mittel aus zwölf Gärten (die
 der Genauigkeit unten, nur statt Neubau und Gewächshaus zweimal ein Garten mit
@@ -1638,12 +1660,14 @@ die Hälfte seiner Stellen erreicht; die „andere Lesart“ folgt derselben
 liegt, zählen die Zellen, durch die es läuft. Geglättet wird, bis kein Fleck
 unter 1 m² mehr übrig ist; zusammen hängt, was Seite an Seite liegt.
 
-**Genauigkeit:** Die Sollwerte aus 4.3 für `sonnenkarte.js` sind eingehalten
-(Nordabweichung an sieben Orten auf 0,00001° genau). **Nicht** eingehalten ist
-der erste Wert für grobe Höhen (15 min): Seit 9.2 gelten dafür 45 min, hier
-sind es 36. Für den ganzen Weg gab es in 4.3 keinen Sollwert; er steht jetzt im
-Test – im Mittel der zwölf Gärten höchstens 7 min und 2,5 %. Gemessen
-(Gartenjahr, 6 Stichtage):
+**Genauigkeit** (für Höhen genau aus der Mitte jeder Zelle – so scharf ist
+kein echtes Höhenmodell; dort eher Ø 15 bis 25 min, siehe 9.8): Die
+Sollwerte aus 4.3 für `sonnenkarte.js` sind eingehalten (Nordabweichung an
+sieben Orten auf 0,00001° genau). **Nicht** eingehalten ist der erste Wert
+für grobe Höhen (15 min): Seit 9.2 gelten dafür 45 min, hier sind es 36. Für
+den ganzen Weg gab es in 4.3 keinen Sollwert; er steht jetzt im Test – im
+Mittel der zwölf Gärten höchstens 7 min und 2,5 %. Gemessen (Gartenjahr, 6
+Stichtage):
 
 | Garten | Ø daneben | Richtung | andere Stufe |
 |---|---|---|---|
@@ -1690,9 +1714,10 @@ zusammen: 3 ms im kleinen Garten, 16 ms bei 100 × 100 m – beim größten aber
 rund 0,16 s je Uhrzeit, fast alles davon Glätten. Ruckelt der Regler dort, erst
 nach dem Loslassen glätten.
 
-**Tests:** `tests/sonnenkarte.test.mjs`, 144 Prüfungen, knapp 20 s; 148
-Gegenproben, alle rot. (Im ersten Lauf blieben fünf grün: Die Prüfungen dazu
-sind jetzt schärfer, zwei überflüssige Bedingungen fielen weg.)
+**Tests:** `tests/sonnenkarte.test.mjs`, 144 Prüfungen (seit 9.8: 164),
+knapp 20 s; 148 Gegenproben, alle rot. (Im ersten Lauf blieben fünf grün:
+Die Prüfungen dazu sind jetzt schärfer, zwei überflüssige Bedingungen fielen
+weg.)
 
 **Bekannte Grenzen:**
 
@@ -1700,7 +1725,7 @@ sind jetzt schärfer, zwei überflüssige Bedingungen fielen weg.)
 - Ein Innenhof gilt als Teil des Hauses und bekommt keine Stufe: `bestand.js`
   liest nur die äußeren Umrisse.
 - Hecken und Bäume, die nur im Plan stehen (frisch gepflanzt, nicht im
-  Höhenmodell), werfen keinen Schatten.
+  Höhenmodell), werfen keinen Schatten. (Seit 9.8 sagt Grünriss das.)
 - Ein schmaler, langer Streifen junger Bäume gilt als Hecke und ist damit
   dicht.
 - Ragt eine Krone über ein Gebäude oder bis 1 m an seine Wand, gilt sie dort
@@ -1772,7 +1797,8 @@ Objekt.
    Vierteln 6,4 h und sonst fast keine Sonne hat, hieße „sonnig – rund 5
    Stunden“. Liegt die Fläche knapp um eine Grenze: „rund 6 Stunden am Tag
    …, teils sonnig, teils halbschattig“. „meist“ nur ab der Hälfte der
-   Fläche, sonst „teils …, teils …“ (Stufen unter 15 % ungenannt).
+   Fläche, sonst „teils …, teils …“ (Stufen unter 15 % ungenannt; seit 9.8
+   „meist“ nur, wenn auch das Mittel dort liegt).
 3. **Unter 1 Stunde:** Titel „Hier: kaum direkte Sonne“, an Stelle der
    Tageszeit „Unter 1 Stunde am Tag“ – der Satz aus X braucht als Titel 300
    px, die Karte hat am iPhone SE 280.
@@ -1821,15 +1847,15 @@ der Klassen gelesen sind; ihre Sätze liegen bereit.
 **Gemessen** (Geist, wie in der Skizze): Jede Zeile der Karte „Stelle“ passt
 am iPhone SE in 280 px, die breiteste ist „Sonne morgens und nachmittags,
 nicht mittags“ mit 278 px; nur „… · im Hochsommer sonnig“ braucht dort die
-eigene Zeile (348 px). `boden.js` allein ist gebündelt 6 KB groß,
-`standorttexte.js` 26 KB (ohne die Bausteine, die die App schon geladen hat).
+eigene Zeile (348 px). `boden.js` allein ist gebündelt 7 KB groß,
+`standorttexte.js` 27 KB (ohne die Bausteine, die die App schon geladen hat).
 
-**Geprüft:** 213 + 136 Prüfungen; 167 Gegenproben (je eine Regel
-zurückgenommen) alle rot; jede der 423 Zeichenketten beider Dateien einzeln
-verfälscht – unbemerkt bleiben nur Meldungen für Entwickler. „Stufe und
-Stunden widersprechen sich nie“: an 1.811 Stundenzahlen (auch direkt an den
-Grenzen) und an 30.000 erfundenen Flächen, mit drei und mit vier Stufen; der
-Monatssatz an allen 6.561 Bändern hin und zurück.
+**Geprüft:** 213 + 136 Prüfungen (seit 9.8: 254 + 156); 167 Gegenproben (je
+eine Regel zurückgenommen) alle rot; jede der 423 Zeichenketten beider
+Dateien einzeln verfälscht – unbemerkt bleiben nur Meldungen für Entwickler.
+„Stufe und Stunden widersprechen sich nie“: an 1.811 Stundenzahlen (auch
+direkt an den Grenzen) und an 30.000 erfundenen Flächen, mit drei und mit
+vier Stufen; der Monatssatz an allen 6.561 Bändern hin und zurück.
 
 **Vor S9 zu prüfen** (im Code so markiert, bei `npm test` als „HINWEIS
 (offen)“): alle Tabellen in Abschnitt 5 von `boden.js` (KA5-Gruppen,
@@ -1860,7 +1886,8 @@ Vorlesetext für das Blatt im Thema Sonne.
   265 px breit.
 - **„nicht-erreichbar“** aus `hoehen.js` hat denselben Satz wie
   „keine-hoehen“ – vorher hätte es „bitte die Seite neu laden“ geheißen,
-  obwohl nur der Dienst nicht antwortet.
+  obwohl nur der Dienst nicht antwortet. (Seit 9.8 hat „keine-hoehen“ einen
+  eigenen: Das Bild kam an, aber es fehlen zu viele Höhen.)
 - **Geprüft an echten Ergebnissen** (neuer Abschnitt 12 in
   `tests/standorttexte.test.mjs`): fünf künstliche Gärten und der Block in
   Coesfeld, vom Höhenbild bis zum Satz. 23.692 Karten „Stelle“ (jede dritte
@@ -1872,7 +1899,7 @@ Vorlesetext für das Blatt im Thema Sonne.
 
 ### 9.7 S6 – Hol-Seite `public/standort-holen.html` (nicht veröffentlicht)
 
-Eine einzelne Datei (543 KB), wie die Hol-Seite von Schritt 4 aus den
+Eine einzelne Datei (558 KB), wie die Hol-Seite von Schritt 4 aus den
 Bausteinen der App gebündelt. Auf die Live-Adresse kommt sie erst nach F6;
 der Sicherungszweig veröffentlicht nichts.
 
@@ -1882,7 +1909,9 @@ der Sicherungszweig veröffentlicht nichts.
   fehlt), „Abbrechen“, „Schon sichern, was da ist“ und am Ende „Datei
   sichern“ (PDF, daneben eine Textdatei), „Nochmal versuchen“ (fragt nur,
   was fehlt) und „Mit Mobilfunk wiederholen“ (P17, 12 Anfragen). Der
-  Bildschirm bleibt wach; gespeichert und hochgeladen wird nichts.
+  Bildschirm bleibt wach; gespeichert und hochgeladen wird nichts. Wechseln
+  die Knöpfe, nehmen sie eine halbe Sekunde keinen Tipp an: Ein Doppeltipp
+  auf „Abbrechen“ träfe sonst „Nochmal versuchen“.
 - **Anfragen wie die App:** Höhen, Gebäude und Boden fragen die Bausteine
   selbst (`ladeHoehen`, `holeGebaeude`, `bodenAdresse`; je Ort Mitte und
   vier Nachbarpunkte zugleich). Beim ersten Mal gelten die Zeitgrenzen der
@@ -1914,29 +1943,49 @@ der Sicherungszweig veröffentlicht nichts.
 
 - **Orte:** aus Breite und Länge bekannter Stellen umgerechnet, ohne Karte
   und ohne Netz (Liste oben in der Seitenlogik). Vor dem Veröffentlichen
-  einmal auf der Karte ansehen – vor allem die zwei Orte von P18.
-- **Ausfälle:** Bleibt ein Dienst zweimal stumm, fragt die Seite ihn in
-  dieser Runde nicht weiter; kam nach sieben Einträgen gar nichts an, hört
-  sie auf. Was sich nicht lesen lässt („Wartungsarbeiten“ mit Status 200),
-  gilt nicht als beantwortet. Ausnahme: eine solche Seite auf eine einzelne
-  Bodenfrage – sie steht dann als Antwort in der Datei.
+  einmal auf der Karte ansehen – vor allem die zwei Orte von P18. Die Seite
+  und die PDF sagen offen, dass auch ein Wohnblock in Coesfeld dabei ist
+  (der Prüf-Ort seit Schritt 2, ohne Adressen und Namen).
+- **Was als beantwortet gilt:** nur, was der Dienst wirklich gesagt hat –
+  auch „gibt es nicht“ oder eine Fehlermeldung zu genau dieser Frage. Weist
+  er gerade ab (Nummer 403, 408, 429, ab 500) oder kommt eine Seite für
+  Menschen („Wartungsarbeiten“, auch mit Status 200), steht ein ✗ da, und
+  „Nochmal versuchen“ fragt wieder – beim Boden, beim Kataster, beim
+  Geländemodell und auch, wenn nur das feine Höhenbild fehlt und das grobe
+  kam. „Nur grob“ ist ein Ergebnis, wenn der Dienst den Farbstil der App
+  ablehnt oder nicht beachtet. Unbemerkt bliebe nur eine Störseite auf die
+  Frage in der Form HTML, in der keines der üblichen Worte steht („Wartung“,
+  „nicht erreichbar“ …).
+- **Ausfälle:** Bleibt ein Dienst zweimal stumm oder schickt er zweimal
+  Unlesbares, fragt die Seite ihn in dieser Runde nicht weiter; kam nach
+  sieben Einträgen gar nichts an, hört sie auf. Fehlt überall die Freigabe,
+  sagt sie das – nicht „kein Internet“ – und bittet trotzdem um die Datei.
+  Lässt sich die Datei am Ende nicht packen, bietet sie den letzten
+  Zwischenstand an, und „Nochmal versuchen“ packt neu; fällt nur die
+  Textdatei aus, gibt es die PDF trotzdem.
 - **Angenommen:** die Adressen des Geländemodells (P12). Gibt es sie so
   nicht, steht genau das im Ergebnis.
 - **Lizenzen:** Die Seite nimmt dieselben Paketdateien wie die App und
   trägt deren Merkzeilen; `public/lizenzen.txt` bleibt gleich
-  (`--pruefen`: aktuell).
+  (`--pruefen`: aktuell). Der Vermerk zur Bodenkarte nennt Anbieter,
+  Datensatz, Lizenz und wo ihr Text steht, in der Fußzeile und in der PDF –
+  mit Absicht ohne Link: Ein Tipp darauf verließe die Seite, und sie merkt
+  sich nichts.
 
 **Geprüft** (Playwright, nachgestellte Dienste, Rechner und
 iPhone-Kennung, hoch und quer, keine echte Anfrage):
 
-- `test-lokal.mjs`: 237 Prüfungen – alles kommt an; ein Dienst fehlt, ist
-  langsam, ohne Freigabe, schickt Fehlermeldungen mit Status 200;
-  Abbrechen, „Nochmal versuchen“, kein Netz; Teilen erlaubt, abgebrochen,
+- `test-lokal.mjs`: 402 Prüfungen (vor 9.8: 237) – alles kommt an; ein
+  Dienst fehlt, ist langsam, ohne Freigabe, weist ab, schickt Fehlermeldungen
+  oder „Wartungsarbeiten“ mit Status 200; Abbrechen, Doppeltipps, „Nochmal
+  versuchen“, kein Netz; das Packen scheitert; Teilen erlaubt, abgebrochen,
   verboten; nichts Fremdes gefragt, nichts gespeichert.
 - `test-auspacken.mjs`: 15 Prüfungen – beschädigte Dateien und
   durchgerutschte Adressen fallen auf.
-- 67 Gegenproben, alle rot (zwei erst, nachdem die Prüfung schärfer war:
-  Breite am Handy, „Abbrechen“ bei hängender Anfrage).
+- 102 Gegenproben (vor 9.8: 67), alle rot (fünf erst, nachdem die Prüfung
+  schärfer war: Breite am Handy, „Abbrechen“ bei hängender Anfrage, eine
+  fremde Fehlerseite statt des feinen Höhenbilds, „zu viele Fragen“ zu einer
+  einzelnen Form, die Nachprüfung am Ende der Runde).
 - **P5 nachgerechnet:** Das Ergebnis der Seite weicht von Node höchstens
   0,0004 h ab (3.258 Zellen). Rechenzeit in Chromium auf der ausgelasteten
   Maschine: Garten 0,2–0,3 s (Node 0,15 s), sehr groß 1,5–1,9 s, der
@@ -1951,6 +2000,98 @@ iPhone-Kennung, hoch und quer, keine echte Anfrage):
 packt aus, prüft Prüfsummen und Datenschutz, zählt die Höhenbilder nach
 und druckt die Übersicht; `nachrechnen.mjs ZIEL` rechnet P5 nach;
 `test-lokal.mjs`, `gegenproben-seite.mjs`, `test-auspacken.mjs`.
+
+### 9.8 Funde der Prüfung nach dem Bau
+
+Zwei Prüfungen (Rechnen; Texte, Boden und Hol-Seite) fanden nach dem Bau 23
+Stellen. Alle ließen sich nachstellen, alle sind behoben – jede mit einer
+eigenen Prüfung, die rot wird, sobald man die Änderung zurücknimmt.
+
+**Rechnen** (`sonnenkarte.js`; „Ø“ ist, wie weit der Plan im Gartenjahr
+danebenlag):
+
+| Was | vorher | jetzt |
+|---|---|---|
+| Neuer oder geplanter Bau | Galt als „im Höhenmodell“, sobald dort eine einzige Zelle 1,5 m hoch war – ein Strauch, ein Auto auf dem Bauplatz, die Dachkante nebenan genügte. Er warf dann fast keinen Schatten, und niemand sagte es. | Fehlt, wenn es nicht einmal zur Hälfte so hoch ist (`fehltImHoehenmodellAnteil`); was höher hineinragt, bleibt. Carport an der Hauswand Ø 0,8 statt 14 min, Anbau 1,4 statt 33 min. (In Coesfeld sind echte Gebäude zu 98–100 % hoch.) |
+| Rand von Kronen und Glas | Der letzte Ausläufer unter 1 m blieb als niedrige Mauer um den Schatten stehen. | Direkt an der Krone oder am Glas gilt er als Boden. Unter einem 5-m-Obstbaum Ø 15 statt 120 min; im gedrehten Gewächshaus 13,5 h (wahr) statt 10,6–11,6 h. |
+| Lücken in den Höhen, etwa an der Landesgrenze | Sahen aus wie Rasen ohne jeden Schatten; einen Fehler gab es nur, wenn gar nichts da war. | Ab der Hälfte des Grundstücks `"keine-hoehen"`; ab 3 × 3 Zellen der Hinweis `"hoehen-luecke"`, und im Garten bekommt die Stelle keine Stufe. |
+| Hohe Hecke, die einen Baum berührt | Galt mit ihm als eine Krone (Garten Ø 34–37 min). | Wird getrennt, wenn sie mindestens 5 m lang und höchstens 6,5 m hoch ist (`heckeAmBaumAbM`): Ø 4–5 min. |
+| Hecke neben dem Gewächshaus | Bis 1 m daneben gelöscht, auch eine aus dem Plan (Ø 32 min). | Nur noch 0,5 m, nie eine aus dem Plan (Ø 5 bzw. 2 min). |
+| Zwei Regeln, deren Änderung kein Test bemerkte | Glätten nimmt die häufigste Stufe rundherum; Hecke ab dreimal so lang wie breit. | Eigene Prüfungen. |
+
+**Wie genau ist der Plan bei unscharfen Höhen?** Die Ø 5 min aus 9.4 gelten
+für Höhen genau aus der Mitte jeder Zelle. Ein echtes Höhenmodell mittelt über
+die Zelle und verwischt Kanten. Dieselben zwölf Gärten:
+
+| Höhe je Zelle | Ø daneben | vorher | Richtung | andere Stufe | vorher |
+|---|---|---|---|---|---|
+| genau in der Mitte | 5,1 min | 5,1 | −1 min | 1,7 % | 1,7 % |
+| Mittel über die Zelle | 13,4 min | 15,4 | +5 min | 3,1 % | 3,4 % |
+| dazu 0,25 m verwischt | 20,1 min | 24,4 | +12 min | 4,2 % | 5,2 % |
+| dazu 0,5 m verwischt | 33,8 min | 41,3 | +22 min | 6,3 % | 8,1 % |
+
+Am meisten macht es gleich hinter schmalen Hecken aus: Eine 1 m breite Hecke
+ist im Mittel über die Zelle zu niedrig, bis 2,5 m dahinter zeigt der Plan 26
+bis 48 min zu viel Sonne, mit verwischten Höhen 1 bis 2,5 Stunden. Wie unscharf
+das echte Höhenmodell ist, zeigen P1 und P18. Der Test hat für die ersten drei
+Zeilen eigene Sollwerte (4.3).
+
+**Texte und Boden** (`standorttexte.js`, `boden.js`, `sonne.js`):
+
+| Was | vorher | jetzt |
+|---|---|---|
+| Kataster nicht erreichbar | „Unter Bäumen … eher zu viel Schatten“ – in Coesfeld fehlen dort fast 2 Stunden, im Frühling fast 4, auch daneben noch Sonne. | Der Hinweis nennt „unter und neben Bäumen“, den Frühling und dass Häuser, die nicht eingezeichnet sind, als schattige Fläche erscheinen; „Gebäude: keine Angabe.“ entfällt dann. |
+| Neue Bäume und Hecken im Plan | Werfen keinen Schatten – und der Steckbrief sagte „Sonne darunter: sonnig – rund 14 Stunden“. | Hinweis `"neue-pflanzen"`; der Steckbrief sagt „Sonne“ und dass der Schatten nicht mitgerechnet ist. Neu ist, was auf weniger als einem Drittel seiner Zellen 1 m hoch ist: an 74 Bäumen in Coesfeld kein Fehlalarm, auch 1 m daneben oder anderthalbmal so breit eingezeichnet; neue zu rund 90 % erkannt. |
+| „meist sonnig“ im Steckbrief | Widersprach auf 194 von 11.894 gerechneten Flächen dem Band „Übers Jahr“. | „meist“ und die andere Lesart nur, wenn auch das Mittel dort liegt: kein Widerspruch mehr. |
+| Sand mit hohem Grundwasser | „trocknet schnell aus“, „Öfter gießen“ neben „ein feuchter bis nasser Boden“. | Eigene Sätze für nassen Boden (`satzNass`); unter 5.040 möglichen Karten keine mehr, die sich widerspricht. |
+| Einordnen des Bodens | Riet oder verschwieg: „zu hohe Durchlässigkeit“ galt als zu langsam, „Lockergestein“ als Fels, „nass“ als feucht, Staunässe als Grundwasser; eine unbekannte Bodenart nebenan fehlte. | Enge Muster, sonst wörtlich; „nass“ hat seinen Satz; „zum Versickern ungeeignet“ statt „versickert schlecht“. |
+| Format in der Adresse | Der Dienst las „application/geo+json“ als „geo json“. | Verschlüsselt. |
+| Höhen ohne Laub | „Frühjahrsflug (Okt. 2025)“. | Hinweis `"ohne-laub"`, außerhalb derselben Laubzeit wie in der Rechnung. |
+| Flache Sonne | Dass Sonne unter 5° nicht zählt, stand nirgends (im Mittel fehlen gut 80 min je Tag). | Satz in der Legende. |
+| Umlaute | Aus „mäßig trocken“ in ISO-8859-1 wurde Unlesbares. | `holeBoden` liest beide Schriften. |
+
+**Hol-Seite:** sieben Stellen – was der Dienst gerade abweist, galt als
+beantwortet (feines Höhenbild, Boden, Kataster, Geländemodell); scheiterte das
+Packen, war auch der Zwischenstand weg; ein Doppeltipp auf „Abbrechen“ begann
+von vorn; fünf missverständliche Meldungen; „nur öffentliche Orte“ verschwieg
+den Wohnblock; der Lizenzvermerk war unvollständig. 9.7 beschreibt den Stand
+danach.
+
+**Bekannte Grenzen** (dazu, gemessen):
+
+- Eine Hecke an einem Baum, dessen Krone selbst schmaler als 3,5 m ist (6–7 m
+  hoch), lässt sich an der Form nicht trennen: Unter dem Baum fehlen gut 4
+  Stunden Sonne, im ganzen Garten Ø 8–10 min. Zeichnet man die Hecke ein, sind
+  es Ø 3–4 min.
+- Ein neuer Anbau, der mit dem alten Haus als eine Fläche gezeichnet ist, gilt
+  als vorhanden, wenn das Haus mehr als die Hälfte ausmacht. Als eigene Fläche
+  gezeichnet, wird er erkannt.
+- Bei sehr unscharfen Höhen (0,4–0,5 m verwischt) gelten Schuppen bis etwa
+  2,5 × 2,5 m oft als fehlend und bekommen 2,5 m Höhe.
+- Kommen nur die groben Höhenklassen, sind Lücken nicht zu erkennen („keine
+  Daten“ und „flach“ sind dort beide durchsichtig).
+
+**Beim Einbau zu beachten:**
+
+- `neuePflanzen(raster, planObjekte)` bei jeder Anzeige an die Hinweise
+  hängen: Ein neuer Baum ändert den `ergebnisSchluessel` nicht, das Raster
+  bleibt dasselbe.
+- In einer Lücke gibt es keine Stunden: `stelle` ergibt `null` wie in einem
+  Gebäude (es geht keine Karte auf), ebenso `objektSonne` für ein Beet, das
+  ganz darin liegt. Warum die Stelle keine Farbe hat, sagt der Hinweis in der
+  Legende.
+- `objektSonne(…).neu` steuert den Steckbrief; `LEGENDE.stunden` ist jetzt eine
+  Funktion (sie nennt die flache Sonne nur, wenn `minHoehe` über 0 liegt).
+- Ein Gebäude in einer Lücke bekommt eine angenommene Höhe, auch wenn es alt
+  ist: Der Hinweis dazu sagt „(wohl neu gebaut)“.
+- Den Vermerk zur Bodenkarte auch in der App mit einem Verweis auf den
+  Lizenztext.
+
+**Geprüft:** `sonnenkarte` 164, `standorttexte` 254, `boden` 156, `sonne` 33
+Prüfungen; 67 neue Gegenproben für die Bausteine, alle rot. Die Rechenzeit von
+`bereiteRaster` stieg (die Hecken an Bäumen): übliche Gärten 39 → 41 ms, 170 ×
+170 m 55 → 72 ms, 380 × 380 m 0,15 → 0,21 s, ein geschlossener Wald dieser
+Größe 0,23 → 0,73 s.
 
 ---
 

@@ -8,11 +8,14 @@
 //   - wo gefragt wird: Mitte des Grundstücks (auch bei L-Form und getrennten
 //     Flurstücken) und vier Punkte in genau 75 m;
 //   - das Einordnen: jede Bodenart der KA5, jede Klasse und Stufe, jede
-//     Grenze – und dass Unbekanntes nie geraten wird;
+//     Grenze – und dass Unbekanntes nie geraten wird, sondern wörtlich dasteht
+//     (auch ein Grund beim Versickern und eine Bodenart nebenan);
 //   - alle fünf Anfragen: gleichzeitig, mit Zeitgrenze und Abbruch; Fehler
-//     des Dienstes mit Status 200; fehlende Nachbarn stören nicht;
+//     des Dienstes mit Status 200; fehlende Nachbarn stören nicht; Umlaute in
+//     UTF-8 wie in ISO-8859-1;
 //   - jeder Satz der Karte „Boden der Gegend“ und der Fingerprobe wörtlich,
-//     die Pflicht-Quellenangabe, die Karte ohne Bodenkarte (Frage F4 c).
+//     die Pflicht-Quellenangabe, die Karte ohne Bodenkarte (Frage F4 c) – und
+//     dass sich die Sätze einer Karte nie widersprechen (alle Paare).
 // Alle Antworten sind erfunden: Wie der Dienst wirklich antwortet, zeigt erst
 // die Probe P7 – so lange gibt es leseAuskunft nur als Versprechen, und die
 // Prüfungen lesen ihre erfundenen Antworten mit einem eigenen kleinen Leser.
@@ -60,6 +63,9 @@ abschnitt("1. Die Anfrage");
   pruefe("mit einer Ebene und dem Format des Luftbild-Dienstes genau dieselbe Adresse wie infoAdresse (luftbild.js)", B.bodenAdresse(punkt, { dienst: DIENST, ebenen: ["ebene"], format: "application/vnd.ogc.gml", anzahl: 10 }) === L.infoAdresse(DIENST, "ebene", punkt, 10));
   const mitUmlaut = B.bodenAdresse(punkt, { dienst: DIENST, ebenen: ["Staunässe & mehr", "GW"], format: "text/html" });
   pruefe("Leerzeichen, Umlaut und & im Namen einer Ebene sind verschlüsselt, das Komma dazwischen bleibt", mitUmlaut.endsWith("&LAYERS=Staun%C3%A4sse%20%26%20mehr,GW&QUERY_LAYERS=Staun%C3%A4sse%20%26%20mehr,GW"), mitUmlaut.slice(-90));
+  const alsFormat = (format) => new URL(B.bodenAdresse(punkt, { dienst: DIENST, ebenen: ["a"], format })).searchParams.get("INFO_FORMAT");
+  const formate = ["text/xml", "text/html", "application/vnd.ogc.gml", "application/geo+json", "text/xml; subtype=gml/3.1.1", "application/json&FEATURE_COUNT=1"];
+  pruefe("der Dienst liest jedes Format genau so, wie es gemeint ist – auch mit „+“, „;“ und Leerzeichen", formate.every((f) => alsFormat(f) === f), formate.map(alsFormat).join(" | "));
   const wirft = (optionen) => { try { B.bodenAdresse(punkt, optionen); return ""; } catch (e) { return e instanceof B.BodenFehler ? "BodenFehler" : e.message; } };
   pruefe("fehlt Dienst, Ebene oder Format, ist das ein Fehler im Programm (kein BodenFehler) – so auch, bis P6/P7 die Werte liefern", /Adresse der Bodenkarte/.test(wirft({ ebenen: ["a"], format: "b" })) && /Ebenen/.test(wirft({ dienst: DIENST, format: "b" })) && /Format/.test(wirft({ dienst: DIENST, ebenen: ["a"] })) && B.STANDARD.ebenen === null && B.STANDARD.infoFormat === null);
 }
@@ -123,14 +129,16 @@ const stufe = (feld, wert) => B.einordnen({ [feld]: { stufe: wert } })[feld];
 pruefe("Grundwasser: jede Stufe (0, 1, 2, 2A, 3, 4, 5), auch als Zahl und klein geschrieben", ["0", "1", "2", "2A", "3", "4", "5"].every((s) => stufe("grundwasser", s) === s) && stufe("grundwasser", 4) === "4" && stufe("grundwasser", 0) === "0" && stufe("grundwasser", " 2a ") === "2A");
 pruefe("Staunässe: 0 keine, 1 und 2 schwach, 3 mittel, 4 und 5 stark – ein Strich heißt: keine", gleich(["0", "1", "2", "3", "4", "5"].map((s) => stufe("staunaesse", s)), ["keine", "schwach", "schwach", "mittel", "stark", "stark"]) && stufe("staunaesse", 0) === "keine" && stufe("staunaesse", "– – –") === "keine" && stufe("staunaesse", "---") === "keine");
 {
-  const feuchte = { "sehr trocken": "trocken", trocken: "trocken", frisch: "frisch", "sehr frisch": "frisch", wechseltrocken: "wechselfeucht", wechselfeucht: "wechselfeucht", staunass: "staunass", grundfeucht: "feucht", feucht: "feucht", nass: "feucht" };
+  const feuchte = { "sehr trocken": "trocken", trocken: "trocken", frisch: "frisch", "sehr frisch": "frisch", wechseltrocken: "wechselfeucht", wechselfeucht: "wechselfeucht", staunass: "staunass", grundfeucht: "feucht", feucht: "feucht", nass: "nass" };
   pruefe("ökologische Feuchte: jede der zehn Stufen", Object.entries(feuchte).every(([name, schluessel]) => B.einordnen({ feuchte: name }).feuchte === schluessel && T.BODEN.feuchte[schluessel]) && B.einordnen({ feuchte: "Sehr Frisch" }).feuchte === "frisch");
 }
 {
   const v = (klasse, grund) => B.einordnen({ versickerung: { klasse, grund } }).versickerung;
   pruefe("Versickerung: geeignet, bedingt geeignet, ungeeignet", v("geeignet").klasse === "geeignet" && v("bedingt geeignet").klasse === "bedingt" && v("Ungeeignet").klasse === "ungeeignet");
-  pruefe("… der Grund bei „ungeeignet“, an seinen Worten erkannt", [["Grundwasser zu hoch", "grundwasser"], ["grundnass", "grundwasser"], ["starke Staunässe", "staunaesse"], ["staunass", "staunaesse"], ["geringe Mächtigkeit des Lockergesteins", "fels"], ["Festgestein", "fels"], ["zu geringe Wasserleitfähigkeit", "langsam"], ["gering durchlässig", "langsam"], ["aus anderen Gründen", null], ["", null], [undefined, null]].every(([worte, grund]) => v("ungeeignet", worte).grund === grund));
-  pruefe("… nur dort (nicht bei „geeignet“)", v("geeignet", "Grundwasser").grund === null && v("bedingt geeignet", "Staunässe").grund === null);
+  pruefe("… der Grund bei „ungeeignet“, an seinen Worten erkannt", [["Grundwasser zu hoch", "grundwasser"], ["grundnass", "grundwasser"], ["starke Staunässe", "staunaesse"], ["staunass", "staunaesse"], ["geringe Mächtigkeit des Lockergesteins", "fels"], ["Festgestein", "fels"], ["zu geringe Wasserleitfähigkeit", "langsam"], ["gering durchlässig", "langsam"], ["schlechte Durchlässigkeit", "langsam"], ["wasserundurchlässige Schicht", "langsam"], ["aus anderen Gründen", null], ["", null], [undefined, null]].every(([worte, grund]) => v("ungeeignet", worte).grund === grund));
+  const nichtErkannt = (klasse, grund) => { const e = B.einordnen({ versickerung: { klasse, grund } }); return e.versickerung.grund === null && gleich(e.unbekannt, [["versickerungGrund", grund]]); };
+  pruefe("… nicht geraten, sondern wörtlich gemerkt: ein Grund, der das Gegenteil meint („zu hohe Durchlässigkeit“ ist nicht „zu langsam“), oder einer, den Grünriss nicht kennt", ["zu hohe Durchlässigkeit", "Wasserdurchlässigkeit zu hoch, Filterwirkung zu gering", "Hangneigung über 20 %", "Grundwasserschutz", "Lockergestein"].every((grund) => nichtErkannt("ungeeignet", grund)));
+  pruefe("… nur dort (nicht bei „geeignet“) – ein Grund an anderer Stelle steht wörtlich da", nichtErkannt("geeignet", "Grundwasser") && nichtErkannt("bedingt geeignet", "Staunässe") && B.einordnen({ versickerung: { klasse: "ungeeignet", grund: "Staunässe" } }).unbekannt.length === 0);
 }
 {
   const e = B.einordnen({ bodenart: { kuerzel: "Xk7", text: "kiesiger Lehm" }, nfk: { klasse: "ganz gut" }, grundwasser: { stufe: "7" }, staunaesse: { stufe: "9" }, feuchte: "matschig", versickerung: { klasse: "vielleicht" }, grabbarkeit: "Stufe 3", verdichtung: "hoch", schutzwuerdig: "sw2_bf" });
@@ -193,6 +201,17 @@ const c = { einheit: "L0000_C1", bodenart: { kuerzel: "Hn" } };
 }
 const antwortMit = (text, init) => () => new Response(text, init);
 const FEHLERMELDUNG = '<?xml version="1.0"?><ServiceExceptionReport><ServiceException code="LayerNotDefined">Layer nicht bekannt</ServiceException></ServiceExceptionReport>';
+{
+  // Umlaute: Ein älterer Dienst schreibt sie in ISO-8859-1 (ein Byte je
+  // Zeichen) statt in UTF-8 – mal sagt er es im Kopf der Antwort, mal nur in
+  // der ersten Zeile, mal gar nicht.
+  const auskunft = { einheit: "L0000_A1", bodenart: { text: "kiesiger, mäßig steiniger Lößlehm" }, versickerung: { klasse: "ungeeignet", grund: "starke Staunässe" } };
+  const alt = Uint8Array.from(JSON.stringify(auskunft), (zeichen) => zeichen.charCodeAt(0));
+  const faelle = [[alt, "text/xml;charset=ISO-8859-1"], [alt, "text/xml"], [alt, undefined], [new TextEncoder().encode(JSON.stringify(auskunft)), "text/xml"], [new TextEncoder().encode(JSON.stringify(auskunft)), "text/xml; charset=ISO-8859-1"]];
+  const gelesen = [];
+  for (const [bytes, art] of faelle) gelesen.push((await frage(dienst([() => new Response(bytes, art ? { headers: { "content-type": art } } : {}), a, a, a, a]).holen)).mitte);
+  pruefe("Umlaute kommen heil an – in UTF-8 wie in ISO-8859-1, was immer der Dienst dazu sagt", gelesen.every((m) => gleich(m, auskunft)), gelesen.map((m) => m.bodenart.text).join(" | "));
+}
 {
   const nichtDa = (mitte) => grundVon(() => frage(dienst([mitte, a, a, a, a]).holen));
   pruefe("Mitte mit Status 500 oder 404: „nicht-erreichbar“", (await nichtDa(antwortMit("kaputt", { status: 500 }))) === "nicht-erreichbar" && (await nichtDa(antwortMit("", { status: 404 }))) === "nicht-erreichbar");
@@ -293,7 +312,7 @@ for (const [s, kurz, satz] of [
   ["0", "tiefer als 2 m", "Kein Grundwasser in Reichweite der Wurzeln (tiefer als 2 m)."],
   ["5", "tiefer als 2 m", "Kein Grundwasser in Reichweite der Wurzeln (tiefer als 2 m)."],
   ["4", "tief, etwa 1,3 bis 2 m", "Grundwasser tief, etwa 1,3 bis 2 m – nur tief wurzelnde Bäume erreichen es." + HOEHER],
-  ["3", "etwa 0,8 bis 1,3 m tief", "Grundwasser in etwa 0,8 bis 1,3 m Tiefe – Bäume und Sträucher erreichen es; der Boden bleibt länger feucht." + HOEHER],
+  ["3", "etwa 0,8 bis 1,3 m tief", "Grundwasser in etwa 0,8 bis 1,3 m Tiefe – Bäume und Sträucher erreichen es; in der Tiefe bleibt der Boden länger feucht." + HOEHER],
   ["2A", "etwa 0,6 bis 1 m tief", "Grundwasser in etwa 0,6 bis 1 m Tiefe – im Winter oft nass; Bäume und Sträucher erreichen es."],
   ["2", "hoch, etwa 0,4 bis 0,8 m", "Grundwasser hoch, etwa 0,4 bis 0,8 m – im Winter oft nass. Ungünstig für Pflanzen, die keine nassen Füße mögen."],
   ["1", "sehr hoch, flacher als 0,4 m", "Grundwasser sehr hoch, oft weniger als 40 cm unter der Oberfläche – ein feuchter bis nasser Boden." + HOEHER],
@@ -311,19 +330,69 @@ for (const [name, kurz, satz] of [
   ["sehr frisch", "frisch", "Frischer Boden – weder trocken noch nass. Das mögen die meisten Gartenpflanzen."],
   ["wechseltrocken", "wechselfeucht", "Wechselfeucht – im Winter nass, im Sommer oft trocken. Pflanzen wählen, die beides vertragen."],
   ["staunass", "staunass", "Staunass – oft lange nass über einer dichten Schicht."],
-  ["grundfeucht", "feucht", "Feucht durch Grundwasser – gut für Pflanzen, die feuchten Boden lieben."],
+  ["grundfeucht", "feucht", "Feuchter Boden – gut für Pflanzen, die das mögen."],
+  ["feucht", "feucht", "Feuchter Boden – gut für Pflanzen, die das mögen."],
+  ["nass", "nass", "Nasser Boden – nur für Pflanzen, die nasse Füße vertragen."],
 ]) wortlaut(`Feuchte „${name}“`, `${zeile({ feuchte: name }, "feuchte").kurz} | ${zeile({ feuchte: name }, "feuchte").satz}`, `${kurz} | ${satz}`);
+{
+  const feucht = (grundwasser, name = "feucht") => zeile({ feuchte: name, grundwasser: { stufe: grundwasser } }, "feuchte").satz;
+  wortlaut("Feuchte „grundfeucht“ und Grundwasser in Reichweite", feucht("3", "grundfeucht"), "Feucht durch Grundwasser – gut für Pflanzen, die feuchten Boden lieben.");
+  pruefe("… „durch Grundwasser“ steht nur da, wenn die Karte auch Grundwasser in Reichweite nennt (nicht neben „Kein Grundwasser in Reichweite“)", ["1", "2", "2A", "3"].every((s) => /durch Grundwasser/.test(feucht(s))) && ["0", "4", "5", ""].every((s) => !/Grundwasser/.test(feucht(s))));
+}
+{
+  // Die Sätze einer Karte dürfen sich nicht widersprechen: Wo der Boden laut
+  // Karte die meiste Zeit feucht bis nass ist, trocknet nichts schnell aus, und
+  // niemand muss öfter gießen – für jede Bodenart, jedes Grundwasser, jede
+  // Staunässe, jede Feuchte und jede Wassermenge.
+  const TROCKEN = /trocknet (im Sommer aber )?schnell aus|öfter gießen|reichlich gießen|schnell knapp|Trockenzeiten/i;
+  const NASS = /nasser Boden|im Winter oft nass|Monate im Jahr nass|lange nass|^Feucht/;
+  const kartenVon = (jeTeil) => jeTeil.reduce((bisher, werte) => bisher.flatMap((k) => werte.map((w) => ({ ...k, ...w }))), [{}]);
+  const alle = kartenVon([
+    ["Ss", "Sl3", "Uu", "Ls3", "Tt", "Hn"].map((kuerzel) => ({ bodenart: { kuerzel } })),
+    ["", "0", "1", "2", "2A", "3", "4", "5"].map((s) => ({ grundwasser: { stufe: s } })),
+    ["", "0", "2", "3", "5"].map((s) => ({ staunaesse: { stufe: s } })),
+    ["", "trocken", "frisch", "wechselfeucht", "staunass", "feucht", "nass"].map((feuchte) => ({ feuchte })),
+    [50, 100, 200].map((mm) => ({ nfk: { mm } })),
+  ]);
+  const saetze = (k) => [k.bodenart.satz, ...k.zeilen.map((z) => z.satz)];
+  const laengster = Math.max(...T.LAENGSTE_TEXTE.boden.map((x) => x.length));
+  let nasse = 0, trockene = 0, zuLang = 0;
+  const falsch = alle.filter((auskunft) => {
+    const s = saetze(karte(auskunft));
+    if (s.some((x) => x.length > laengster)) zuLang++;
+    const nass = s.some((x) => NASS.test(x)), trocken = s.some((x) => TROCKEN.test(x));
+    if (nass) nasse++;
+    if (trocken) trockene++;
+    return nass && trocken;
+  });
+  pruefe(`keine der ${alle.length.toLocaleString("de-DE")} möglichen Karten sagt „nass“ und „trocknet schnell aus“ oder „öfter gießen“ zugleich`, alle.length === 5040 && falsch.length === 0 && nasse > 2000 && trockene > 500, falsch.length ? `${falsch.length}, etwa ${JSON.stringify(falsch[0])}` : `${nasse} nasse, ${trockene} trockene`);
+  pruefe("… und kein Satz ist länger als der längste in LAENGSTE_TEXTE", zuLang === 0, `${zuLang} zu lang`);
+  // Dasselbe für den Boden nebenan: Dort zählt, wie nass ER ist.
+  const nebenan = (hier, dort) => karte(hier, [{ einheit: "x", ...dort }]).nebenan;
+  wortlaut("… auch nebenan: nasser Sand", nebenan({ bodenart: { kuerzel: "Ls3" } }, { bodenart: { kuerzel: "Ss" }, grundwasser: { stufe: "1" } }), "In der Nähe (etwa 75 m) liegt auch: Sand – leicht und locker. Er hält wenig Nährstoffe; Kompost hilft.");
+  pruefe("… trockener Sand neben einem nassen Garten behält seinen Satz", /Öfter gießen/.test(nebenan({ bodenart: { kuerzel: "Ls3" }, grundwasser: { stufe: "1" } }, { bodenart: { kuerzel: "Ss" }, grundwasser: { stufe: "5" } })));
+}
+for (const [kuerzel, satz] of [
+  ["Ss", "Leicht und locker. Er hält wenig Nährstoffe; Kompost hilft."],
+  ["Sl3", "Gut zu bearbeiten, hält etwas mehr Wasser als reiner Sand."],
+  ["Tt", "Speichert viel Wasser, gibt es aber zäh ab. Nass klebrig, trocken hart und rissig; wird im Frühjahr spät warm. Kompost lockert ihn mit der Zeit."],
+]) wortlaut(`Bodenart ${kuerzel} bei hohem Grundwasser`, karte({ bodenart: { kuerzel }, grundwasser: { stufe: "2" } }).bodenart.satz, satz);
+wortlaut("Wasser bei hohem Grundwasser", [50, 100, 200].map((mm) => zeile({ nfk: { mm }, grundwasser: { stufe: "2" } }, "wasser").satz.split(". ")[0]).join(" | "), "Speichert selbst wenig Wasser | Speichert mittelmäßig viel Wasser | Speichert viel Wasser – Pflanzen kommen lange ohne Gießen aus; Bäume und Sträucher besonders");
 for (const [klasse, grund, kurz, satz] of [
   ["geeignet", "", "versickert gut", "Regenwasser versickert hier laut Karte gut – eine flache Mulde im Rasen kann das Dachwasser aufnehmen. Vorher mit dem Sickertest prüfen und bei der Stadt fragen."],
   ["bedingt geeignet", "", "versickert eher langsam", "Regenwasser versickert eher langsam – eine Mulde braucht viel Platz. Vorher Sickertest machen und bei der Stadt fragen."],
-  ["ungeeignet", "Grundwasser", "versickert schlecht", "Zum Versickern laut Karte ungeeignet – das Grundwasser steht zu hoch. Regenwasser besser sammeln (Tonne, Zisterne)."],
-  ["ungeeignet", "Staunässe", "versickert schlecht", "Zum Versickern laut Karte ungeeignet – Wasser staut sich. Regenwasser besser sammeln (Tonne, Zisterne)."],
-  ["ungeeignet", "Festgestein", "versickert schlecht", "Zum Versickern laut Karte ungeeignet – der Boden ist zu dünn über dem Fels. Regenwasser besser sammeln (Tonne, Zisterne)."],
-  ["ungeeignet", "gering durchlässig", "versickert schlecht", "Zum Versickern laut Karte ungeeignet – der Boden lässt Wasser zu langsam durch. Regenwasser besser sammeln (Tonne, Zisterne)."],
-  ["ungeeignet", "sonst etwas", "versickert schlecht", "Zum Versickern laut Karte ungeeignet. Regenwasser besser sammeln (Tonne, Zisterne)."],
+  ["ungeeignet", "Grundwasser", "zum Versickern ungeeignet", "Zum Versickern laut Karte ungeeignet – das Grundwasser steht zu hoch. Regenwasser besser sammeln (Tonne, Zisterne)."],
+  ["ungeeignet", "Staunässe", "zum Versickern ungeeignet", "Zum Versickern laut Karte ungeeignet – Wasser staut sich. Regenwasser besser sammeln (Tonne, Zisterne)."],
+  ["ungeeignet", "Festgestein", "zum Versickern ungeeignet", "Zum Versickern laut Karte ungeeignet – der Boden ist zu dünn über dem Fels. Regenwasser besser sammeln (Tonne, Zisterne)."],
+  ["ungeeignet", "gering durchlässig", "zum Versickern ungeeignet", "Zum Versickern laut Karte ungeeignet – der Boden lässt Wasser zu langsam durch. Regenwasser besser sammeln (Tonne, Zisterne)."],
+  ["ungeeignet", "", "zum Versickern ungeeignet", "Zum Versickern laut Karte ungeeignet. Regenwasser besser sammeln (Tonne, Zisterne)."],
 ]) {
   const z = zeile({ versickerung: { klasse, grund } }, "versickerung");
   wortlaut(`Regenwasser, ${klasse}${grund ? ` (${grund})` : ""}`, `${z.kurz} | ${z.satz}`, `${kurz} | ${satz}`);
+}
+{
+  const k = karte({ versickerung: { klasse: "ungeeignet", grund: "zu hohe Durchlässigkeit" } });
+  pruefe("… ein Grund, den Grünriss nicht kennt, steht wörtlich darunter", gleich(k.zeilen.map((z) => [z.name, z.kurz, z.satz]), [["Regenwasser", "zum Versickern ungeeignet", "Zum Versickern laut Karte ungeeignet. Regenwasser besser sammeln (Tonne, Zisterne)."], ["Regenwasser, Grund", "", "So steht es in der Karte: zu hohe Durchlässigkeit"]]), JSON.stringify(k.zeilen));
 }
 {
   const k = karte({ bodenart: { text: "kiesiger  Lehm\n" }, grabbarkeit: "Stufe 3", schutzwuerdig: "x".repeat(200) });
@@ -349,6 +418,11 @@ pruefe("jede Zeile hat ihren Namen, auch wenn Grünriss die Angabe nicht kennt",
   wortlaut("… mit weniger Staunässe", karte({ ...hier, staunaesse: { stufe: "3" } }, [hier]).nebenan, "In der Nähe (etwa 75 m) liegt auch: lehmiger Sand mit weniger Staunässe.");
   wortlaut("… tiefer und mit mehr Staunässe", nebenan({ ...hier, grundwasser: { stufe: "0" }, staunaesse: { stufe: "4" } }), "In der Nähe (etwa 75 m) liegt auch: lehmiger Sand mit tieferem Grundwasser und mehr Staunässe.");
   pruefe("… Stufe 5 und 0 sind für den Garten dasselbe; unterscheidet sich nichts, was Grünriss nennt, steht dort nichts", karte({ ...hier, grundwasser: { stufe: "5" } }, [{ ...hier, grundwasser: { stufe: "0" } }]).nebenan === "" && nebenan({ ...hier, einheit: "L0000_B2", bodentyp: "Gley" }) === "" && nebenan({ einheit: "L0000_X1", weissflaeche: true }) === "" && nebenan() === "");
+  const kies = { einheit: "L0000_K1", bodenart: { kuerzel: "Xk7", text: "kiesiger  Sand" } };
+  wortlaut("… eine Bodenart, die Grünriss nicht kennt, steht wörtlich da", nebenan(kies), "In der Nähe (etwa 75 m) liegt auch: „kiesiger Sand“.");
+  wortlaut("… auch neben einer bekannten", nebenan(b, kies), "In der Nähe (etwa 75 m) liegen auch: Lehm und „kiesiger Sand“.");
+  pruefe("… nicht, wenn sie auch im Garten liegt", karte({ ...kies, einheit: "L0000_K2" }, [kies]).nebenan === "");
+  pruefe("… eine Weißfläche nebenan ist nicht kartiert – auch nicht, wenn in der Antwort noch eine Bodenart steht", nebenan({ ...b, weissflaeche: true }) === "" && nebenan({ ...kies, weissflaeche: true }) === "" && nebenan({ ...b, weissflaeche: true }, c) === nebenan(c));
   pruefe("… zwei Einheiten mit derselben Bodenart stehen nur einmal da", nebenan(b, { ...b, einheit: "L0000_B9" }) === nebenan(b));
   const weiss = karte({ weissflaeche: true, ...b }, [{ ...b, einheit: "L0000_B9", grundwasser: { stufe: "1" } }]);
   pruefe("im Garten eine Weißfläche, nebenan Lehm: ohne „auch“ – und mit dem Satz, wie grob die Karte ist (Reste in der Antwort der Weißfläche zählen nicht)", weiss.nebenan === `In der Nähe (etwa 75 m) liegt: ${LEHM}` && weiss.grenzen === GRENZEN && weiss.bodenart === null, weiss.nebenan);

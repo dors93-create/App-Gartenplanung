@@ -18,6 +18,13 @@
 //   breite, laenge der Ort (Grad); 50,4° ist die Eifel, 52,5° der Nordrand
 //   stufen         "keine" (genaue Höhen), "fein" (wie der Dienst, Standard)
 //                  oder "grob" (der Rückfall auf 10 Klassen)
+//   proben         Aus wie vielen Punkten je Seite einer Zelle ihre Höhe
+//                  gemittelt wird. 1 (Standard): Es zählt die Höhe genau in
+//                  ihrer Mitte – so scharf ist kein echtes Höhenmodell. 3:
+//                  das Mittel aus 3 × 3 Punkten; an jeder Kante steht dann
+//                  eine Zelle mit einem Wert dazwischen.
+//   weich          so viele Meter weichgezeichnet (Standard 0), wie beim
+//                  Zusammenrechnen eines echten Höhenmodells
 //   rand           Meter um das Grundstück (Standard 60)
 //   ohneKataster   true: Das Kataster antwortet nicht (gebaeude = null)
 //
@@ -212,7 +219,7 @@ export const FAELLE = {
 //                      „gelaende“ (Höhe des Bodens je Zelle)
 export function eingabe(name, abwandlung = {}) {
   if (!FAELLE[name]) throw new Error(`sonne-kuenstlich.mjs: Den Fall „${name}“ gibt es nicht.`);
-  const { drehung = 0, breite = 51.5, laenge = 7.5, stufen = "fein", rand = 60, ohneKataster = false } = abwandlung;
+  const { drehung = 0, breite = 51.5, laenge = 7.5, stufen = "fein", rand = 60, ohneKataster = false, proben = 1, weich = 0 } = abwandlung;
   const szene = FAELLE[name]();
   const [b, t] = szene.groesse;
 
@@ -231,18 +238,23 @@ export function eingabe(name, abwandlung = {}) {
   const { spalten, zeilen } = rahmen, zahl = spalten * zeilen;
 
   // Die Wahrheit und die Sicht des Höhenmodells, Zelle für Zelle. Liegen zwei
-  // Dinge übereinander, zählt das höhere.
+  // Dinge übereinander, zählt das höhere. Für die Wahrheit zählt die Mitte
+  // einer Zelle, fürs Höhenmodell das Mittel seiner Punkte darin (proben).
   const wahr = { spalten, zeilen, zelle: ZELLE_M, h: new Float32Array(zahl), unten: new Float32Array(zahl), krone: new Uint8Array(zahl) };
-  const roh = new Float32Array(zahl);
+  const punkte = Array.from({ length: proben * proben }, (_, i) => ({
+    ost: (((i % proben) + 0.5) / proben - 0.5) * ZELLE_M, nord: ((Math.floor(i / proben) + 0.5) / proben - 0.5) * ZELLE_M, hoehen: new Float32Array(zahl),
+  }));
   const istHaus = new Uint8Array(zahl);
   for (const o of szene.objekte) {
     const ecken = (o.mitte ? rechteck({ x: [o.mitte[0] - o.r, o.mitte[0] + o.r], y: [o.mitte[1] - o.r, o.mitte[1] + o.r] }) : rechteck(o)).slice(0, 4);
-    jedeZelleIm(ecken, rahmen, (k, ost, nord) => {
+    const hoeheBei = (ost, nord) => {
       const [x, y] = zurSzene(ost, nord);
       const drin = o.mitte ? Math.hypot(x - o.mitte[0], y - o.mitte[1]) <= o.r : x >= o.x[0] && x < o.x[1] && y >= o.y[0] && y < o.y[1];
-      if (!drin) return;
-      const hoehe = o.hoehe(x, y);
-      if (o.imModell !== false && hoehe > roh[k]) roh[k] = hoehe;
+      return drin ? o.hoehe(x, y) : 0;
+    };
+    jedeZelleIm(ecken, rahmen, (k, ost, nord) => {
+      if (o.imModell !== false) for (const p of punkte) p.hoehen[k] = Math.max(p.hoehen[k], hoeheBei(ost + p.ost, nord + p.nord));
+      const hoehe = hoeheBei(ost, nord);
       // Glas wirft keinen Schatten: In der Wahrheit ist dort nur Boden.
       if (o.art === "gewaechshaus" || hoehe <= wahr.h[k]) return;
       wahr.h[k] = hoehe;
@@ -258,6 +270,7 @@ export function eingabe(name, abwandlung = {}) {
   setzeZiele(wahr, (k) => !istHaus[k], parcels, rahmen);
 
   // Das Höhengitter – wie der Dienst es rundet oder (stufen "keine") genau
+  const roh = weichgezeichnet(Float32Array.from(wahr.h, (_, k) => punkte.reduce((summe, p) => summe + p.hoehen[k], 0) / punkte.length), weich / ZELLE_M, rahmen);
   const gitter = alsGitter(roh, rahmen, { grob: stufen === "grob" });
   if (stufen === "keine") gitter.werte = roh;
 
@@ -288,6 +301,23 @@ export function eingabe(name, abwandlung = {}) {
     stand: { bdom: { jahr: 2024, monat: 6, tag: 29 }, dgm: { jahr: 2019, monat: 3, tag: 1 }, kachel: "erfunden" },
     ort: ortBei(mitteUtm),
   };
+}
+
+// Weichzeichnen mit einer Glockenkurve (sigma in Zellen), erst längs der
+// Zeilen, dann längs der Spalten; am Rand des Bilds gilt der letzte Wert.
+function weichgezeichnet(werte, sigma, { spalten, zeilen }) {
+  if (!sigma) return werte;
+  const weit = Math.ceil(3 * sigma), gewichte = Array.from({ length: 2 * weit + 1 }, (_, i) => Math.exp(-((i - weit) ** 2) / (2 * sigma * sigma)));
+  const summe = gewichte.reduce((a, b) => a + b);
+  const entlang = (von, laenge, schritt, anfang) => {
+    const aus = new Float32Array(von.length);
+    for (let k = 0; k < von.length; k++) {
+      const wo = anfang(k), start = k - wo * schritt; // die wo-te Zelle ihrer Reihe
+      gewichte.forEach((gewicht, i) => { aus[k] += (gewicht / summe) * von[start + schritt * Math.min(laenge - 1, Math.max(0, wo + i - weit))]; });
+    }
+    return aus;
+  };
+  return entlang(entlang(werte, spalten, 1, (k) => k % spalten), zeilen, spalten, (k) => Math.floor(k / spalten));
 }
 
 // Der Ort eines Punkts im Messnetz – mit der Nordabweichung: Um so viel Grad

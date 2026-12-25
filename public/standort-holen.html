@@ -8,7 +8,8 @@
   Landes sperren die Arbeitsumgebung von Claude; die Nutzerin öffnet diese
   Seite darum am iPhone, tippt „Proben starten“ und „Datei sichern“ und hängt
   die Datei im Chat an. Die Seite fragt mit genau den Anfragen der App nach
-  Höhen, Gebäuden und der Bodenkarte – nur an ÖFFENTLICHEN Orten, nie am
+  Höhen, Gebäuden und der Bodenkarte – an öffentlichen Orten und in dem
+  Wohnblock in Coesfeld, an dem Grünriss seit Schritt 2 geprüft wird, nie am
   eigenen Garten – und misst, wie lange das Gerät für die Sonne rechnet. Sie
   speichert nichts, lädt nichts hoch und fragt nur bei www.wms.nrw.de,
   www.wfs.nrw.de und www.wcs.nrw.de an. In der Datei stehen keine Adressen
@@ -111,6 +112,10 @@
     min-height: 44px;
   }
   .verweis[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+  /* Eben haben die Knöpfe gewechselt: einen Moment lang keinen Tipp annehmen
+     (kurzeRuhe in der Seitenlogik). Und nie zoomt ein Doppeltipp die Seite. */
+  .ruhe .knopf, .ruhe .verweis { pointer-events: none; }
+  html { touch-action: manipulation; }
   /* Die Sichern-Knöpfe sind Verweise (<a download>): Ein langer Druck zeigte
      am iPhone sonst das Menü für Links (Vorschau, „Link kopieren“ …) statt zu
      sichern – und markierte womöglich Text. */
@@ -159,7 +164,7 @@
 
   <section class="karte">
     <p>Grünriss soll bald zeigen, wo im Garten wann die Sonne scheint und welcher Boden in der Gegend liegt. Ob das am iPhone klappt, probiert diese Seite aus: Sie fragt beim Land NRW Höhen, Gebäude und die Bodenkarte ab, rechnet einmal die Sonne aus und packt alles in eine Datei für Claude.</p>
-    <p class="klein">Gefragt wird nur an öffentlichen Orten – etwa auf einem Marktplatz in Köln und in einem Park in Bonn. Dein Garten kommt nicht vor. Es wird nichts hochgeladen: Die Datei verlässt dein iPhone erst, wenn du sie selbst im Chat anhängst. Darin steht auch, welches Gerät und welches Safari gerechnet hat.</p>
+    <p class="klein">Gefragt wird an öffentlichen Orten, etwa auf einem Marktplatz in Köln, und in einem Wohnblock in Coesfeld, an dem wir schon länger testen. Dein Garten kommt nicht vor. Es wird nichts hochgeladen: Die Datei verlässt dein iPhone erst, wenn du sie selbst im Chat anhängst. Darin steht auch, welches Gerät und welches Safari gerechnet hat.</p>
   </section>
 
   <noscript><p class="karte">Diese Seite braucht JavaScript.</p></noscript>
@@ -214,32 +219,35 @@
     <ul id="liste"></ul>
   </section>
 
-  <footer>Diese Seite wird nach der Auswertung wieder entfernt.<br>Höhen, Gebäude und Luftbild: Geobasis NRW (Datenlizenz Deutschland – Zero).<br>Bodenkarte: © Geologischer Dienst NRW, IS BK 50 (Datenlizenz Deutschland – Namensnennung 2.0).</footer>
+  <!-- Der Vermerk zur Bodenkarte, wie ihn ihre Lizenz verlangt: Datensatz,
+       Lizenz und wo ihr Text steht. Die Adressen sind mit Absicht kein Link:
+       Ein Tipp darauf verließe die Seite – und sie merkt sich nichts. -->
+  <footer>Diese Seite wird nach der Auswertung wieder entfernt.<br>Höhen, Gebäude und Luftbild: Geobasis NRW (Datenlizenz Deutschland – Zero).<br>Bodenkarte: © Geologischer Dienst NRW, IS BK 50 (www.wms.nrw.de/gd/bk050), Datenlizenz Deutschland – Namensnennung – Version 2.0 (www.govdata.de/dl-de/by-2-0).</footer>
 </main>
 <script>
 // Der Stand der Bausteine (gesetzt von erzeugen.mjs)
 window.HOL_SEITE_STAND = {
  "quelle": "Zweig claude/wip-schritt5",
- "commit": "4e92d0293e52d7304b48c210f21702afd0993924",
+ "commit": "ed481cd37e72a876e96f42a4caf151c735461d78",
  "quellen": {
   "src/luftbild.js": "ad0e838c0c58be220af48c576f58f4ec5870daad575a592a005ad04d15b0627a",
   "src/hoehen.js": "8439958cd6275100b61286382d7b58b8b9e52c7bce6600e2b795d63f84c9670a",
   "src/bestand.js": "16f405a4fbf8c85ebb57bde371370ff54b481a757c19b73421729d66f29f1b01",
   "src/messen.js": "e13b0c187a16b930f22764209b8a84c8b24f38ed66e1c81d09c8a6e94103adde",
-  "src/sonne.js": "cd409e68fb977bf0f37c33649a1c04e977fb726d11cf9c5458f294d2e194203f",
+  "src/sonne.js": "8bea04c8a2a7496dc2d9c468c8a0e0f0cef56187aa873c921af12820d585a164",
   "src/schatten.js": "3afd7ff19943ff6e01ca21309511769161c41af408b8926e24478e53d0c5c60d",
   "src/sonnenlauf.js": "57001d2832a2dd55d739745d083f87f2ae7569cb3092219d17c20f09ab54306b",
   "src/typen.js": "bb58c292c6d7e3fe4977e3a6c5166737f12612962696a8981c914fe83aacdc73",
-  "src/sonnenkarte.js": "8ce762a35730efd2b5f4e217bb04f848154a079d19f43ef6a1cab201d9e7c8b2",
-  "src/boden.js": "65f86b07258371e5f0a9fa18a0b1431947cef70e79535498ce314475c897b75a",
+  "src/sonnenkarte.js": "8ba5a56189a83fb54e1fbef935ad5e96d4f008c08ece81e368e75730af53219d",
+  "src/boden.js": "4aa4e7127e7949a751de2b265593a2b4130cefe4a1a04a9f684cd74d58f940c7",
   "tests/kuenstlich.mjs": "fb4e6b6bd9449ca897bc548e9b431626575be9b89c83f4ddae4f25912287d09d",
-  "tests/sonne-kuenstlich.mjs": "684c34217f24bd178127e77b40efdd525df0806b852275994505647cbd296692",
+  "tests/sonne-kuenstlich.mjs": "139daa3d9a6bf7d5430c89919c0e799a5ac0eb22100e381dd79ae650b5d19cad",
   "src/sonnenrechner.js": "8347af563393c8e440c6c2893980b9487d21977fe2babfd52bbdaa64987a3cec"
  },
- "bausteineSha256": "437cd80455a10bf039dcb140cc1c139a236ca97a1d37cc4d5bf8538fc99187b6",
- "rechnerSha256": "dd9fd30accf13311d28252ae15365469bfaad75502b7ed72a9d6b6688bafbe21",
- "seitenlogikSha256": "b8a2db8b791592c93af4942ccbc196dee31a6dbb2355f668f353034ffcb2f59e",
- "erzeugt": "2026-12-25T18:53:28.816Z",
+ "bausteineSha256": "adbc0cde4a0f035ae87d6399550af8d9de7d987207cbe5ca90ceaa0c88b8b6c4",
+ "rechnerSha256": "dbd8585b9d2e387c9c1bdb0c1b3a96e4126842d47878cbe9cc630f4684c030e5",
+ "seitenlogikSha256": "87b155464c85af494f7dc2cf8a9014262e1a267b64469e0242ee5cd873606d0b",
+ "erzeugt": "2026-12-25T22:29:57.592Z",
  "esbuild": "0.21.5"
 };
 </script>
@@ -11488,12 +11496,10 @@ var Bausteine = (() => {
     abendMonate: [6, 7],
     // Laub (I): vom 1. Mai bis zum 31. Oktober. Durch eine belaubte Krone kommt
     // kaum Licht (3 %), durch eine kahle etwa die Hälfte. Wer immer mit Laub
-    // rechnen möchte, setzt tauKahl auch auf 0.03.
+    // rechnen möchte, setzt tauKahl auch auf 0.03. (Dieselbe Zeit gilt für den
+    // Flug: Höhen, die davor oder danach gemessen wurden, zeigen die Bäume wohl
+    // ohne Laub – dann sagt Grünriss das dazu, siehe istBelaubt.)
     laub: { ab: [5, 1], bis: [10, 31], tauBelaubt: 0.03, tauKahl: 0.5 },
-    // Höhen, die außerhalb dieser Monate geflogen wurden (5 = Mai bis 9 =
-    // September), zeigen die Bäume vermutlich ohne Laub – dann ist ihr Schatten
-    // zu schwach, und Grünriss sagt es dazu.
-    flugMonateBelaubt: [5, 9],
     // „Schatten um … Uhr“ (F5) – für den heutigen Tag. Von November bis Februar
     // steht die Sonne zu tief; dann zeigt Grünriss stattdessen Mitte März.
     uhrzeiten: [10, 13, 16, 19],
@@ -11592,12 +11598,12 @@ var Bausteine = (() => {
   } = {}) {
     return monate.flatMap((monat) => tageJeMonat.map((tag) => ({ jahr, monat, tag, gewicht: 1 / tageJeMonat.length })));
   }
-  function tauAm({ monat, tag }, laub = STANDARD.laub) {
+  function istBelaubt({ monat, tag }, { ab: ab4, bis } = STANDARD.laub) {
     const alsZahl2 = ([m2, t]) => 100 * m2 + t;
     const heute = alsZahl2([monat, tag]);
-    const belaubt = heute >= alsZahl2(laub.ab) && heute <= alsZahl2(laub.bis);
-    return belaubt ? laub.tauBelaubt : laub.tauKahl;
+    return heute >= alsZahl2(ab4) && heute <= alsZahl2(bis);
   }
+  var tauAm = (tag, laub = STANDARD.laub) => istBelaubt(tag, laub) ? laub.tauBelaubt : laub.tauKahl;
 
   // src/schatten.js
   var RAD2 = Math.PI / 180;
@@ -11902,6 +11908,13 @@ var Bausteine = (() => {
     // Mehr Gebäude schickt das Kataster nicht auf einmal (COUNT=500 in
     // bestand.js). Kommen so viele, fehlen vielleicht welche (G).
     katasterGrenze: 500,
+    // Lücken im Höhenmodell, etwa hinter der Landesgrenze: Eine einzelne Zelle
+    // ohne Höhe gilt als Boden. Fehlen sie auf 3 × 3 Zellen oder mehr, könnte
+    // dort etwas stehen: Dann sagt ein Hinweis, dass ein Stück fehlt, und im
+    // Grundstück bekommt die Stelle keine Stufe. Fehlt mindestens die Hälfte des
+    // Grundstücks, wird gar nicht gerechnet.
+    lueckeAbZellen: 3,
+    ohneHoehenAnteil: 0.5,
     // --- Was steht wo? (Festlegung G) ---
     // Ab 3 m Höhe ist es ein Baum (wie in erkennung.js), ab 1 m ist es dicht.
     kroneAbM: 3,
@@ -11914,15 +11927,25 @@ var Bausteine = (() => {
     gebaeudeSaumM: 1,
     saumOhneStufeAbM: 3,
     saumOhneStufeAnteil: 0.6,
-    // Ein Gebäude, das im Höhenmodell nirgends höher ist, fehlt dort – meist
-    // wurde es erst nach dem Flug gebaut. Dann gilt eine angenommene Höhe: das
-    // Mittel zwischen Dachrinne und First eines Einfamilienhauses, sonst (Garage,
-    // Carport, Gartenhaus …) 2,5 m.
+    // Ein Gebäude, das im Höhenmodell nicht einmal zur Hälfte so hoch ist, fehlt
+    // dort – es wurde erst nach dem Flug gebaut oder ist nur geplant. Dann gilt
+    // eine angenommene Höhe: das Mittel zwischen Dachrinne und First eines
+    // Einfamilienhauses, sonst (Garage, Carport, Gartenhaus …) 2,5 m.
+    // (Die Hälfte, nicht eine einzelne Zelle: In einen neuen Carport ragt die
+    // Dachkante des Hauses hinein – bis zu gut einem Viertel –, und wo er steht,
+    // stand beim Flug vielleicht ein Auto oder ein Strauch. Gebäude, die es
+    // damals schon gab, sind fast ganz so hoch: im Wohnblock in Coesfeld alle zu
+    // 98 bis 100 %.)
     fehltImHoehenmodellUnterM: 1.5,
+    fehltImHoehenmodellAnteil: 0.5,
     angenommeneHoeheM: { haus: 7, sonst: 2.5 },
     // Ein Gewächshaus im Garten ist selten höher. Ragt im Höhenmodell über seinem
-    // Umriss mehr auf, ist es ein Baum darüber.
+    // Umriss mehr auf, ist es ein Baum darüber. Und so weit neben dem Umriss
+    // gehört noch zum Glas, was dort aufragt: die eine Zelle, in der das
+    // Höhenmodell die Dachkante verwischt. (Mehr nicht – sonst verschwände die
+    // Hecke, die dicht daneben steht.)
     glasHoechstensM: 4,
+    glasRandM: 0.5,
     // Hecken aus dem Plan: so breit, wenn im Plan keine Breite steht – so breit
     // zeichnet sie auch die App (HECKE_BREITE_M in typen.js).
     planHeckeBreiteM: 0.8,
@@ -11934,9 +11957,13 @@ var Bausteine = (() => {
     // Hecken, die nicht im Plan stehen, verrät ihre Form: nirgends breiter als
     // 3,5 m und mindestens dreimal so lang wie breit. (0: jeder schmale Bereich
     // gilt als Hecke – so stand es zuerst im Plan. Dann aber wurde jeder kleine
-    // Baum ein dichter Block mit einer sonnigen Stelle obendrauf.)
+    // Baum ein dichter Block mit einer sonnigen Stelle obendrauf.) Berührt eine
+    // Hecke einen großen Baum, wird sie von seiner Krone getrennt – aber nur, wenn
+    // sie mindestens 5 m lang und höchstens 6,5 m hoch ist: Kurze schmale Zipfel
+    // hat jede Krone, und höher sind es meist Bäume dicht nebeneinander.
     heckeMaxBreiteM: 3.5,
     heckeLaengeJeBreite: 3,
+    heckeAmBaumAbM: 5,
     // --- Bäume ---
     // Die Krone beginnt bei einem Viertel der Baumhöhe (T6; so rechnet auch das
     // Forschungsprogramm UMEP). Wie hoch der Baum ist, sagt die höchste Stelle
@@ -11947,8 +11974,21 @@ var Bausteine = (() => {
     // neben einer Krone liegt – die eine Zelle, in der das Höhenmodell die Kante
     // verwischt –, gehört zu ihr. (0: Es gilt als dichter Strauch – dann stünde
     // um jeden Obstbaum eine Mauer. Mehr als eine Zelle: Dann verschwindet auch
-    // mancher echte Strauch neben einem Baum.)
+    // mancher echte Strauch neben einem Baum.) Was unter 1 m hoch ist und ebenso
+    // dicht an der fertigen Krone liegt, ist ihr letzter Ausläufer und gilt als
+    // Boden – sonst läge um den Schatten des Baums eine niedrige Mauer.
     kronenRandM: 0.5,
+    // --- Neue Bäume und Hecken ---
+    // Gerechnet wird mit den Bäumen und Hecken, die das Höhenmodell kennt. Steht
+    // einer im Plan, der dort fehlt, sagt Grünriss das. „Fehlt“ heißt: Auf
+    // weniger als einem Drittel seiner Zellen steht etwas ab 1 m Höhe. (Ein
+    // Drittel, nicht nichts: In den Kreis eines neuen Baums ragt oft der Rand
+    // eines alten. Und ein Baum, den es gibt, ist nie genau getroffen: Im
+    // Wohnblock in Coesfeld blieben selbst 2 m daneben oder doppelt so groß
+    // eingezeichnet 98 % über einem Drittel.) Eine Hecke ist schmal; bei ihr
+    // zählt mit, was bis 1 m neben ihrer Linie aufragt.
+    neuUnterAnteil: 1 / 3,
+    neuHeckeUmM: 1,
     // So hoch über dem Boden (oder der Oberfläche) wird die Sonne gemessen (H).
     zielUeberM: 0.1,
     // --- Stufen (Frage F3), von der sonnigsten an ---
@@ -12095,11 +12135,15 @@ var Bausteine = (() => {
     const zahl = spalten * zeilen;
     const imGrundstueck = new Uint8Array(zahl);
     for (const { ring25832 } of parcels) for (const k2 of zellenIn([ring25832], gitter)) imGrundstueck[k2] = 1;
-    if (!gitter.werte.some((v2, k2) => imGrundstueck[k2] && v2 === v2)) throw new SonnenFehler("keine-hoehen", "Für das Grundstück gibt es keine Höhen.");
+    const garten = imGrundstueck.reduce((summe, drin) => summe + drin, 0);
+    const ohne = imGrundstueck.filter((drin, k2) => drin && Number.isNaN(gitter.werte[k2])).length;
+    if (ohne >= s.ohneHoehenAnteil * garten) throw new SonnenFehler("keine-hoehen", "Für das Grundstück gibt es zu wenige Höhen.");
+    const luecke = luecken(gitter, s);
     const h = new Float32Array(zahl);
     for (let k2 = 0; k2 < zahl; k2++) if (gitter.werte[k2] > 0) h[k2] = gitter.werte[k2];
-    const { haus: haus2, dach, ohneHoehe } = haeuser(h, gitter, [...gebaeude || [], ...gebaeudeNah || []], planObjekte, s);
+    const { haus: haus2, glas, dach, ohneHoehe } = haeuser(h, gitter, [...gebaeude || [], ...gebaeudeNah || []], planObjekte, s);
     const { hecke: hecke2, unterBaum } = heckenImPlan(h, gitter, planObjekte, s);
+    glasWeg(h, gitter, glas, (k2) => dach[k2] || hecke2[k2], s);
     const baum2 = baeume(h, gitter, dach, hecke2, s);
     const { bekannt, hinweis } = woGebaeudeBekannt(gitter, parcels, gebaeude, gebaeudeNah, s);
     const krone = new Uint8Array(zahl), unten = new Float32Array(zahl);
@@ -12115,7 +12159,7 @@ var Bausteine = (() => {
     let zielZmax = 0;
     for (let k2 = 0; k2 < zahl; k2++) {
       zielZ[k2] = (baum2[k2] ? 0 : h[k2]) + s.zielUeberM;
-      if (!imGrundstueck[k2] || haus2[k2] || dachrand(k2)) continue;
+      if (!imGrundstueck[k2] || luecke[k2] || haus2[k2] || dachrand(k2)) continue;
       ziele.push(k2);
       zielZmax = Math.max(zielZmax, zielZ[k2]);
       const x2 = k2 % spalten, y2 = Math.floor(k2 / spalten);
@@ -12128,13 +12172,20 @@ var Bausteine = (() => {
       raster: { spalten, zeilen, zelle, west, nord, h, unten, krone, zielZ, zielZmax, ziele: Int32Array.from(ziele), box },
       hinweise: [
         ...gitter.genau === "grob" ? ["grob"] : [],
+        ...luecke.includes(1) ? [{ art: "hoehen-luecke", imGarten: luecke.some((fehlt, k2) => fehlt && imGrundstueck[k2]) }] : [],
         ...hinweis,
         ...randHinweis(gitter, parcels, s),
-        ...ohneLaub(stand) ? ["fruehjahrsflug"] : [],
+        ...ohneLaub(stand) ? ["ohne-laub"] : [],
         ...ohneHoehe,
         ...planObjekte.some(istZaun) ? ["zaeune"] : []
       ]
     };
+  }
+  function luecken(gitter, s) {
+    const weit = (s.lueckeAbZellen - 1) / 2;
+    const mitHoehe = Uint8Array.from(gitter.werte, (v2) => Number.isNaN(v2) ? 0 : 1);
+    const nichtsUm = groessterUm(mitHoehe, weit, gitter).map((etwas) => 1 - etwas);
+    return groessterUm(nichtsUm, weit, gitter);
   }
   function woGebaeudeBekannt({ west, nord, zelle, spalten }, parcels, gebaeude, gebaeudeNah, s) {
     if (gebaeude && !brauchtNaheGebaeude(gebaeude, s)) return { bekannt: () => true, hinweis: [] };
@@ -12151,11 +12202,7 @@ var Bausteine = (() => {
     const rand = Math.min(r.west - gitter.west, gitter.ost - r.ost, r.sued - gitter.sued, gitter.nord - r.nord);
     return rand < s.randM - 1e-3 ? [{ art: "rand-gekuerzt", rand: Math.floor(rand) }] : [];
   }
-  function ohneLaub(stand) {
-    const [ab4, bis] = STANDARD.flugMonateBelaubt;
-    const monat = stand && stand.bdom && stand.bdom.monat;
-    return Boolean(monat) && (monat < ab4 || monat > bis);
-  }
+  var ohneLaub = (stand) => Boolean(stand && stand.bdom) && !istBelaubt(stand.bdom);
   function haeuser(h, gitter, kataster, planObjekte, s) {
     const zahl = h.length;
     const haus2 = new Uint8Array(zahl), glas = new Uint8Array(zahl);
@@ -12172,34 +12219,36 @@ var Bausteine = (() => {
     const amBildrand = (k2) => k2 < spalten || k2 >= zahl - spalten || k2 % spalten === 0 || k2 % spalten === spalten - 1;
     const angenommen = new Uint8Array(zahl), ohneHoehe = [];
     for (const { typ, name, zellen } of [...imPlan, ...imKataster]) {
-      if (!typ) continue;
-      if (zellen.some((k2) => gitter.werte[k2] >= s.fehltImHoehenmodellUnterM || amBildrand(k2))) continue;
+      if (!typ || zellen.some(amBildrand)) continue;
+      const hoch = zellen.filter((k2) => gitter.werte[k2] >= s.fehltImHoehenmodellUnterM).length;
+      if (hoch >= s.fehltImHoehenmodellAnteil * zellen.length) continue;
       const hoehe = typ === "haus" ? s.angenommeneHoeheM.haus : s.angenommeneHoeheM.sonst;
       const neu = zellen.filter((k2) => haus2[k2] && !angenommen[k2]);
       for (const k2 of neu) {
-        h[k2] = hoehe;
+        h[k2] = Math.max(h[k2], hoehe);
         angenommen[k2] = 1;
       }
       if (2 * neu.length > zellen.length) ohneHoehe.push({ art: "ohne-hoehe", typ, ...name ? { name } : {}, hoehe });
     }
-    const saumZellen = Math.round(s.gebaeudeSaumM / gitter.zelle);
-    const dach = groessterUm(h.map((v2, k2) => haus2[k2] ? v2 : 0), saumZellen, gitter);
-    if (glas.includes(1)) {
-      const umGlas = groessterUm(glas, saumZellen, gitter);
-      for (let k2 = 0; k2 < zahl; k2++) {
-        const rand = umGlas[k2] && !dach[k2] && h[k2] >= s.dichtAbM;
-        if ((glas[k2] || rand) && h[k2] <= s.glasHoechstensM) h[k2] = 0;
-      }
+    const dach = groessterUm(h.map((v2, k2) => haus2[k2] ? v2 : 0), Math.round(s.gebaeudeSaumM / gitter.zelle), gitter);
+    return { haus: haus2, glas, dach, ohneHoehe };
+  }
+  function glasWeg(h, gitter, glas, bekannt, s) {
+    if (!glas.includes(1)) return;
+    const umGlas = groessterUm(glas, Math.round(s.glasRandM / gitter.zelle), gitter);
+    for (let k2 = 0; k2 < h.length; k2++) {
+      if ((glas[k2] || umGlas[k2] && !bekannt(k2)) && h[k2] <= s.glasHoechstensM) h[k2] = 0;
     }
-    return { haus: haus2, dach, ohneHoehe };
   }
   var heckenBreite = (o, s) => o.breite > 0 ? o.breite : s.planHeckeBreiteM;
+  var heckenZellen = (o, gitter, s) => zellenNahe(o.coords.map(nachUtm), Math.max(heckenBreite(o, s), gitter.zelle) / 2, gitter);
+  var mittlereHoehe = (h, zellen) => zellen.map((k2) => h[k2]).sort((a2, b) => a2 - b)[zellen.length >> 1];
   function heckenImPlan(h, gitter, planObjekte, s) {
     const hecke2 = new Uint8Array(h.length), unterBaum = new Uint8Array(h.length);
     for (const o of planObjekte.filter(istHecke)) {
-      const zellen = zellenNahe(o.coords.map(nachUtm), Math.max(heckenBreite(o, s), gitter.zelle) / 2, gitter);
+      const zellen = heckenZellen(o, gitter, s);
       if (!zellen.length) continue;
-      const hoehe = o.hoehe || zellen.map((k2) => h[k2]).sort((a2, b) => a2 - b)[zellen.length >> 1];
+      const hoehe = o.hoehe || mittlereHoehe(h, zellen);
       const hoechstens = Math.min(s.heckeMaxHoeheM, hoehe * s.heckeHoeherFaktor);
       for (const k2 of zellen) (h[k2] <= hoechstens ? hecke2 : unterBaum)[k2] = 1;
     }
@@ -12209,18 +12258,30 @@ var Bausteine = (() => {
     const baum2 = new Uint8Array(h.length);
     const frei = (k2) => !dach[k2] && !hecke2[k2];
     for (let k2 = 0; k2 < h.length; k2++) if (h[k2] >= s.kroneAbM && frei(k2)) baum2[k2] = 1;
-    heckenAnDerForm(baum2, hecke2, gitter, s);
-    const nah = groessterUm(baum2, Math.round(s.kronenRandM / gitter.zelle), gitter);
+    heckenAnDerForm(h, baum2, hecke2, gitter, s);
+    const weit = Math.round(s.kronenRandM / gitter.zelle);
+    const nah = groessterUm(baum2, weit, gitter);
     for (let k2 = 0; k2 < h.length; k2++) if (nah[k2] && h[k2] >= s.dichtAbM && frei(k2)) baum2[k2] = 1;
+    const amBaum = groessterUm(baum2, weit, gitter);
+    for (let k2 = 0; k2 < h.length; k2++) if (amBaum[k2] && !baum2[k2] && h[k2] < s.dichtAbM && frei(k2)) h[k2] = 0;
     return baum2;
   }
-  function heckenAnDerForm(baum2, hecke2, { spalten, zeilen, zelle }, s) {
+  function heckenAnDerForm(h, baum2, hecke2, { spalten, zeilen, zelle }, s) {
     const drin = (x2, y2) => x2 >= 0 && y2 >= 0 && x2 < spalten && y2 < zeilen;
     const weit = Math.round(s.heckeMaxBreiteM / 2 / zelle + 0.5);
     const kreis = [];
     for (let dy = -weit; dy <= weit; dy++) for (let dx = -weit; dx <= weit; dx++) if (dx * dx + dy * dy <= weit * weit) kreis.push([dx, dy]);
     kreis.sort((a2, b) => Math.hypot(...b) - Math.hypot(...a2));
-    const passtKreis = (x2, y2) => kreis.every(([dx, dy]) => !drin(x2 + dx, y2 + dy) || baum2[(y2 + dy) * spalten + x2 + dx]);
+    const alleZellen = (tu) => {
+      for (let k2 = 0; k2 < baum2.length; k2++) if (baum2[k2]) tu(k2, k2 % spalten, Math.floor(k2 / spalten));
+    };
+    const mitten = new Uint8Array(baum2.length), breit = new Uint8Array(baum2.length);
+    alleZellen((k2, x2, y2) => {
+      mitten[k2] = kreis.every(([dx, dy]) => !drin(x2 + dx, y2 + dy) || baum2[(y2 + dy) * spalten + x2 + dx]) ? 1 : 0;
+    });
+    alleZellen((k2, x2, y2) => {
+      breit[k2] = mitten[k2] || kreis.some(([dx, dy]) => drin(x2 + dx, y2 + dy) && mitten[(y2 + dy) * spalten + x2 + dx]) ? 1 : 0;
+    });
     const richtungen = Array.from({ length: 12 }, (_2, i) => [Math.cos(i * Math.PI / 12), Math.sin(i * Math.PI / 12)]);
     const ausdehnung = (bereich) => Math.max(...richtungen.map(([rx, ry]) => {
       let von = Infinity, bis = -Infinity;
@@ -12233,25 +12294,29 @@ var Bausteine = (() => {
     }));
     const gesehen = new Uint8Array(baum2.length), umzug = [];
     for (let anfang = 0; anfang < baum2.length; anfang++) {
-      if (!baum2[anfang] || gesehen[anfang]) continue;
+      if (!baum2[anfang] || breit[anfang] || gesehen[anfang]) continue;
       const bereich = [anfang];
       gesehen[anfang] = 1;
-      let breit = false;
+      let amBaum = false;
       for (const k2 of bereich) {
         const x2 = k2 % spalten, y2 = Math.floor(k2 / spalten);
-        breit = breit || passtKreis(x2, y2);
         for (let yy = y2 - 1; yy <= y2 + 1; yy++) {
           for (let xx = x2 - 1; xx <= x2 + 1; xx++) {
             const q = yy * spalten + xx;
             if (!drin(xx, yy) || !baum2[q] || gesehen[q]) continue;
+            if (breit[q]) {
+              amBaum = true;
+              continue;
+            }
             gesehen[q] = 1;
             bereich.push(q);
           }
         }
       }
-      if (breit) continue;
       const laenge = ausdehnung(bereich), breite = bereich.length / laenge;
-      if (laenge >= s.heckeLaengeJeBreite * breite) umzug.push(bereich);
+      if (laenge < s.heckeLaengeJeBreite * breite) continue;
+      if (amBaum && (laenge * zelle < s.heckeAmBaumAbM || mittlereHoehe(h, bereich) > s.heckeMaxHoeheM)) continue;
+      umzug.push(bereich);
     }
     for (const bereich of umzug) {
       for (const k2 of bereich) {
@@ -12352,7 +12417,8 @@ var Bausteine = (() => {
     const r = 50;
     const bbox = [ost - r, nord - r, ost + r, nord + r].map((z2) => z2.toFixed(1)).join(",");
     const namen = ebenen.map(encodeURIComponent).join(",");
-    return `${dienst}?SERVICE=WMS&VERSION=${STANDARD4.version}&REQUEST=GetFeatureInfo&STYLES=&CRS=${STANDARD4.crs}&BBOX=${bbox}&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=${format}&FEATURE_COUNT=${anzahl}&LAYERS=${namen}&QUERY_LAYERS=${namen}`;
+    const antwortAls = encodeURIComponent(format).replace(/%2F/g, "/");
+    return `${dienst}?SERVICE=WMS&VERSION=${STANDARD4.version}&REQUEST=GetFeatureInfo&STYLES=&CRS=${STANDARD4.crs}&BBOX=${bbox}&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=${antwortAls}&FEATURE_COUNT=${anzahl}&LAYERS=${namen}&QUERY_LAYERS=${namen}`;
   }
   var nachbarPunkte = ([ost, nord], { nachbarAbstandM: d2 } = STANDARD4) => [[ost, nord + d2], [ost + d2, nord], [ost, nord - d2], [ost - d2, nord]];
 
@@ -12548,7 +12614,7 @@ var Bausteine = (() => {
   };
   function eingabe(name, abwandlung = {}) {
     if (!FAELLE[name]) throw new Error(`sonne-kuenstlich.mjs: Den Fall „${name}“ gibt es nicht.`);
-    const { drehung = 0, breite = 51.5, laenge = 7.5, stufen = "fein", rand = 60, ohneKataster = false } = abwandlung;
+    const { drehung = 0, breite = 51.5, laenge = 7.5, stufen = "fein", rand = 60, ohneKataster = false, proben = 1, weich = 0 } = abwandlung;
     const szene = FAELLE[name]();
     const [b, t] = szene.groesse;
     const [e, n] = nachUtm2([laenge, breite]);
@@ -12565,16 +12631,22 @@ var Bausteine = (() => {
     const rahmen = rahmenUm(parcels, rand);
     const { spalten, zeilen } = rahmen, zahl = spalten * zeilen;
     const wahr = { spalten, zeilen, zelle: ZELLE_M, h: new Float32Array(zahl), unten: new Float32Array(zahl), krone: new Uint8Array(zahl) };
-    const roh = new Float32Array(zahl);
+    const punkte = Array.from({ length: proben * proben }, (_2, i) => ({
+      ost: ((i % proben + 0.5) / proben - 0.5) * ZELLE_M,
+      nord: ((Math.floor(i / proben) + 0.5) / proben - 0.5) * ZELLE_M,
+      hoehen: new Float32Array(zahl)
+    }));
     const istHaus = new Uint8Array(zahl);
     for (const o of szene.objekte) {
       const ecken = (o.mitte ? rechteck2({ x: [o.mitte[0] - o.r, o.mitte[0] + o.r], y: [o.mitte[1] - o.r, o.mitte[1] + o.r] }) : rechteck2(o)).slice(0, 4);
-      jedeZelleIm(ecken, rahmen, (k2, ost, nord) => {
+      const hoeheBei = (ost, nord) => {
         const [x2, y2] = zurSzene(ost, nord);
         const drin = o.mitte ? Math.hypot(x2 - o.mitte[0], y2 - o.mitte[1]) <= o.r : x2 >= o.x[0] && x2 < o.x[1] && y2 >= o.y[0] && y2 < o.y[1];
-        if (!drin) return;
-        const hoehe = o.hoehe(x2, y2);
-        if (o.imModell !== false && hoehe > roh[k2]) roh[k2] = hoehe;
+        return drin ? o.hoehe(x2, y2) : 0;
+      };
+      jedeZelleIm(ecken, rahmen, (k2, ost, nord) => {
+        if (o.imModell !== false) for (const p2 of punkte) p2.hoehen[k2] = Math.max(p2.hoehen[k2], hoeheBei(ost + p2.ost, nord + p2.nord));
+        const hoehe = hoeheBei(ost, nord);
         if (o.art === "gewaechshaus" || hoehe <= wahr.h[k2]) return;
         wahr.h[k2] = hoehe;
         wahr.krone[k2] = o.art === "baum" ? 1 : 0;
@@ -12589,6 +12661,7 @@ var Bausteine = (() => {
       });
     }
     setzeZiele(wahr, (k2) => !istHaus[k2], parcels, rahmen);
+    const roh = weichgezeichnet(Float32Array.from(wahr.h, (_2, k2) => punkte.reduce((summe, p2) => summe + p2.hoehen[k2], 0) / punkte.length), weich / ZELLE_M, rahmen);
     const gitter = alsGitter(roh, rahmen, { grob: stufen === "grob" });
     if (stufen === "keine") gitter.werte = roh;
     const eintrag = (o, i) => {
@@ -12622,6 +12695,22 @@ var Bausteine = (() => {
       stand: { bdom: { jahr: 2024, monat: 6, tag: 29 }, dgm: { jahr: 2019, monat: 3, tag: 1 }, kachel: "erfunden" },
       ort: ortBei(mitteUtm)
     };
+  }
+  function weichgezeichnet(werte, sigma, { spalten, zeilen }) {
+    if (!sigma) return werte;
+    const weit = Math.ceil(3 * sigma), gewichte = Array.from({ length: 2 * weit + 1 }, (_2, i) => Math.exp(-((i - weit) ** 2) / (2 * sigma * sigma)));
+    const summe = gewichte.reduce((a2, b) => a2 + b);
+    const entlang = (von, laenge, schritt, anfang) => {
+      const aus = new Float32Array(von.length);
+      for (let k2 = 0; k2 < von.length; k2++) {
+        const wo = anfang(k2), start2 = k2 - wo * schritt;
+        gewichte.forEach((gewicht, i) => {
+          aus[k2] += gewicht / summe * von[start2 + schritt * Math.min(laenge - 1, Math.max(0, wo + i - weit))];
+        });
+      }
+      return aus;
+    };
+    return entlang(entlang(werte, spalten, 1, (k2) => k2 % spalten), zeilen, spalten, (k2) => Math.floor(k2 / spalten));
   }
   function ortBei(mitteUtm) {
     const [laenge, breite] = nachLngLat3(mitteUtm);
@@ -12714,12 +12803,10 @@ var Bausteine = (() => {
     abendMonate: [6, 7],
     // Laub (I): vom 1. Mai bis zum 31. Oktober. Durch eine belaubte Krone kommt
     // kaum Licht (3 %), durch eine kahle etwa die Hälfte. Wer immer mit Laub
-    // rechnen möchte, setzt tauKahl auch auf 0.03.
+    // rechnen möchte, setzt tauKahl auch auf 0.03. (Dieselbe Zeit gilt für den
+    // Flug: Höhen, die davor oder danach gemessen wurden, zeigen die Bäume wohl
+    // ohne Laub – dann sagt Grünriss das dazu, siehe istBelaubt.)
     laub: { ab: [5, 1], bis: [10, 31], tauBelaubt: 0.03, tauKahl: 0.5 },
-    // Höhen, die außerhalb dieser Monate geflogen wurden (5 = Mai bis 9 =
-    // September), zeigen die Bäume vermutlich ohne Laub – dann ist ihr Schatten
-    // zu schwach, und Grünriss sagt es dazu.
-    flugMonateBelaubt: [5, 9],
     // „Schatten um … Uhr“ (F5) – für den heutigen Tag. Von November bis Februar
     // steht die Sonne zu tief; dann zeigt Grünriss stattdessen Mitte März.
     uhrzeiten: [10, 13, 16, 19],
@@ -12938,7 +13025,8 @@ var Bausteine = (() => {
 // P13 und P12. Auf Wunsch danach P17: einige Proben noch einmal mit Mobilfunk.
 //
 // Datenschutz (verbindlich):
-//   - Nur öffentliche Orte (Abschnitt 2), nie ein eigener Garten. (Die
+//   - Nur öffentliche Orte und der Wohnblock in Coesfeld, an dem Grünriss
+//     seit Schritt 2 geprüft wird (Abschnitt 2), nie der eigene Garten. (Die
 //     Proben P14 bis P16 im eigenen Garten gehören nicht hierher.)
 //   - Die Seite fragt nur bei www.wms.nrw.de, www.wfs.nrw.de und – für das
 //     Geländemodell – www.wcs.nrw.de. Kein Hochladen, keine Statistik, keine
@@ -13014,10 +13102,11 @@ var Bausteine = (() => {
   const STAND = window.HOL_SEITE_STAND || {};
 
   // -----------------------------------------------------------------------
-  // 2. Die öffentlichen Orte
+  // 2. Die Orte
   // -----------------------------------------------------------------------
-  // Alle Punkte in UTM-Metern (EPSG:25832): [ost, nord]. Kein Wohnhaus, kein
-  // eigener Garten. Coesfeld und Roxel sind die Prüf-Orte aus Schritt 2 und 4.
+  // Alle Punkte in UTM-Metern (EPSG:25832): [ost, nord]. Kein eigener Garten.
+  // Wohnhäuser stehen nur am Prüf-Ort in Coesfeld (seit Schritt 2) – das sagt
+  // die Seite auch. Coesfeld und Roxel sind die Prüf-Orte aus Schritt 2 und 4.
   // Die übrigen Punkte sind aus Breite und Länge bekannter öffentlicher Stellen
   // umgerechnet (ohne Karte, ohne Netz) und darum nur auf etwa 50 bis 100 m
   // sicher. Das reicht: Die Bodenkarte hat Flächen von zehn Hektar, das
@@ -13146,13 +13235,19 @@ var Bausteine = (() => {
   //   uebersprungen nicht gefragt, weil der Dienst gerade nicht antwortet
   //   abgebrochen   „Abbrechen“ getippt
   //   rechnen       beim Rechnen oder Lesen ging etwas schief
+  // Der Satz ist für Menschen. Wie der Browser oder ein Baustein den Fehler
+  // nennt („HoehenFehler: …“), ist die Ursache: Sie steht nur im Bericht.
   class HolFehler extends Error {
-    constructor(art, text) {
+    constructor(art, text, ursache) {
       super(text);
       this.name = "HolFehler";
       this.art = art;
+      this.ursache = ursache || null;
     }
   }
+  const UNLESBAR = "die Antwort lässt sich nicht lesen"; // etwa eine Seite „Wartungsarbeiten“
+  const GESPERRT = "es kommt eine Antwort, aber der Browser darf sie nicht lesen";
+  const SCHIEF = "da ging etwas schief – Einzelheiten stehen in der Datei";
 
   function hex(bytes) {
     let t = "";
@@ -13217,11 +13312,11 @@ var Bausteine = (() => {
   // -----------------------------------------------------------------------
   // Eine Runde ist ein Durchgang: „proben“ (der erste), „nochmal“ (nur, was
   // fehlt) oder „mobilfunk“ (P17). Sie trägt das Abbruch-Signal und merkt sich,
-  // welcher Dienst gerade nicht antwortet.
+  // welcher Dienst gerade nicht antwortet und welcher sich nicht lesen lässt.
   const RUNDEN = [];
   let runde = null;
   function neueRunde(art) {
-    runde = { nr: RUNDEN.length + 1, art, lang: art !== "proben", beginnMs: seitStart(), dauerMs: null, abbruch: new AbortController(), stille: {} };
+    runde = { nr: RUNDEN.length + 1, art, lang: art !== "proben", beginnMs: seitStart(), dauerMs: null, abbruch: new AbortController(), stille: {}, gesperrt: {} };
     RUNDEN.push(runde);
   }
   const istAbgebrochen = () => runde.abbruch.signal.aborted;
@@ -13336,6 +13431,8 @@ var Bausteine = (() => {
     const pfad = pfadVon(adresse);
     if (istAbgebrochen()) throw abgebrochen();
     if ((runde.stille[pfad] || 0) >= STILLE_HOECHSTENS) throw new HolFehler("uebersprungen", "nicht gefragt – von dort kam zuletzt keine Antwort");
+    // Ebenso, wenn sich dort zweimal nichts lesen ließ: Das gilt für alle Fragen.
+    if ((runde.gesperrt[pfad] || 0) >= STILLE_HOECHSTENS) throw new HolFehler("gesperrt", GESPERRT);
     // Beim ersten Mal fragt die Seite genau wie die App. Jeder weitere Versuch
     // geht am Zwischenspeicher des Browsers vorbei: Sonst käme eine gestörte
     // Antwort von dort gleich noch einmal – und die Runde mit Mobilfunk mäße
@@ -13362,7 +13459,8 @@ var Bausteine = (() => {
         if (f.art === "verbindung" && !f.zuSpaet) {
           f.anfrage.lesbar = "nein";
           f.art = GELESEN[pfad] ? "dienst" : "gesperrt";
-          f.message = GELESEN[pfad] ? "der Dienst schickt etwas, das der Browser nicht lesen darf" : "es kommt eine Antwort, aber der Browser darf sie nicht lesen";
+          f.message = GELESEN[pfad] ? "der Dienst schickt etwas, das der Browser nicht lesen darf" : GESPERRT;
+          if (f.art === "gesperrt") runde.gesperrt[pfad] = (runde.gesperrt[pfad] || 0) + 1;
         }
         fehler = f;
       }
@@ -13390,14 +13488,18 @@ var Bausteine = (() => {
 
   // Statt einer Antwort kam eine Fehlerseite (Status 404, 500 …).
   const fehlerNummer = (status) => new HolFehler("dienst", `der Dienst meldet einen Fehler (Nummer ${status})`);
+  // Diese Nummern heißen „jetzt gerade nicht“: abgewiesen (403), zu langsam
+  // (408), zu viele Fragen (429), ein Fehler im Dienst selbst (ab 500). Das ist
+  // keine Antwort – beim nächsten Mal kann es klappen.
+  const geradeNicht = (status) => status >= 500 || [403, 408, 429].indexOf(status) >= 0;
 
   // Eine eigene Frage der Seite, die Text als Antwort erwartet. Jede lesbare
   // Antwort zählt – auch „gibt es nicht“ (Status 404) und eine Fehlermeldung
-  // mit Status 200: Was der Dienst sagt, ist hier das Ergebnis. Nur ein Fehler
-  // im Dienst selbst (Status ab 500) gilt als „fehlt“.
+  // mit Status 200: Was der Dienst sagt, ist hier das Ergebnis. Nur „jetzt
+  // gerade nicht“ gilt als „fehlt“.
   async function frage(eintrag, was, stelle, adresse, { grenzeAppMs = GRENZE_MS } = {}) {
     const { a, bytes } = await hole(adresse, { eintrag, was, stelle, grenzeAppMs });
-    if (a.status >= 500) throw fehlerNummer(a.status);
+    if (geradeNicht(a.status)) throw fehlerNummer(a.status);
     const text = textVon(a, bytes);
     return { a, bytes, text, meldung: dienstMeldung(text), ok: a.status === 200 };
   }
@@ -13456,7 +13558,26 @@ var Bausteine = (() => {
       if (a.status !== 200) return fehlerNummer(a.status);
       if (meldung) return new HolFehler("dienst", `der Dienst meldet: ${meldung}`);
     }
-    return new HolFehler("rechnen", kurz(fehlerText(fehler), 160));
+    return new HolFehler("dienst", UNLESBAR, fehler);
+  }
+
+  // Kamen die Höhen nur in den groben Stufen: Lohnt sich ein neuer Versuch?
+  // Endgültig ist „nur grob“, wenn der Dienst unseren Farbstil ablehnt (eine
+  // Fehlermeldung) oder ihn nicht beachtet (ein Bild in anderen Farben). Ging
+  // das feine Bild verloren, ist der Grund die Antwort – sonst "".
+  async function warumNurGrob(eintrag, ort) {
+    const verloren = GRUND[`${eintrag.id}/hoehen`];
+    if (verloren) return verloren.message;
+    const a = letzteAnfrage(eintrag, "hoehen", ort), bytes = INHALT.get(a.nr);
+    if (geradeNicht(a.status)) return fehlerNummer(a.status).message;
+    if (dienstMeldung(textVon(a, bytes))) return "";
+    if (a.status !== 200) return fehlerNummer(a.status).message;
+    try {
+      await B.leseBild(bytes);
+      return "";
+    } catch (fehler) {
+      return UNLESBAR; // etwa „Wartungsarbeiten“ oder ein halbes Bild
+    }
   }
 
   // -----------------------------------------------------------------------
@@ -13493,7 +13614,7 @@ var Bausteine = (() => {
     if (istAbgebrochen()) throw abgebrochen();
     const erster = fehler.find((f) => f.art !== "uebersprungen") || fehler[0];
     const wieViele = liste.length > 1 ? `${fehler.length} von ${liste.length} Fragen ohne Antwort: ` : "";
-    throw new HolFehler(erster.art || "rechnen", wieViele + (erster.art ? erster.message : fehlerText(erster)));
+    throw new HolFehler(erster.art || "rechnen", wieViele + (erster.art ? erster.message : SCHIEF), erster.art ? erster.ursache : erster);
   }
 
   // „118 KB · 1,4 s“ – was die Anfragen eines Eintrags in dieser Runde
@@ -13524,11 +13645,8 @@ var Bausteine = (() => {
       } catch (fehler) {
         throw warumNicht(e, "hoehen", fehler);
       }
-      // Nur die groben Stufen, weil das feine Bild nicht ankam? Dann lohnt sich
-      // ein neuer Versuch. (Kam es an, und der Dienst mag unseren Farbstil
-      // nicht, ist „grob“ das Ergebnis.)
-      const grund = GRUND[`${e.id}/hoehen`];
-      if (gitter.genau === "grob" && grund) throw new HolFehler("grob", `kommt nur grob an, das feine Bild fehlt (${grund.message})`);
+      const grund = gitter.genau === "grob" ? await warumNurGrob(e, ort) : "";
+      if (grund) throw new HolFehler("grob", `kommt nur grob an, das feine Bild fehlt (${grund})`);
       return gitter;
     });
     HOEHEN[ort] = g;
@@ -13600,7 +13718,11 @@ var Bausteine = (() => {
   // Was kann der Gebäude-Dienst – große Listen in Seiten schicken, nach Abstand
   // sortieren? (P4)
   async function gebaeudeAuskunft(e) {
-    const xml = await teil(e, "auskunft", async () => alsXml((await frageGenau(e, "auskunft", "gebaeude", `${DIENST.kataster}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities`)).text));
+    const xml = await teil(e, "auskunft", async () => {
+      const gelesen = alsXml((await frageGenau(e, "auskunft", "gebaeude", `${DIENST.kataster}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities`)).text);
+      if (gelesen.documentElement.localName !== "WFS_Capabilities") throw new HolFehler("dienst", UNLESBAR);
+      return gelesen;
+    });
     const angabe = (name) => {
       const c = [...xml.getElementsByTagNameNS("*", "Constraint")].find((x) => x.getAttribute("name") === name);
       const wert = c && c.getElementsByTagNameNS("*", "DefaultValue")[0];
@@ -13611,10 +13733,12 @@ var Bausteine = (() => {
   }
   const jaNein = (wert) => (wert === null ? "sagt er nicht" : /^true$/i.test(wert) ? "ja" : "nein");
 
-  // Ein XML-Text als Baum. Wirft einen Fehler, wenn er sich nicht lesen lässt.
+  // Ein XML-Text als Baum. Wirft einen Fehler, wenn er sich nicht lesen lässt –
+  // auch bei einer sauber geschriebenen HTML-Seite („Wartungsarbeiten“).
   function alsXml(text) {
     const xml = new DOMParser().parseFromString(text.replace(/^\ufeff/, ""), "application/xml");
-    if (!xml.documentElement || xml.getElementsByTagName("parsererror").length) throw new HolFehler("dienst", "die Antwort lässt sich nicht lesen");
+    const wurzel = xml.documentElement;
+    if (!wurzel || xml.getElementsByTagName("parsererror").length || /^html$/i.test(wurzel.localName)) throw new HolFehler("dienst", UNLESBAR);
     return xml;
   }
 
@@ -13623,6 +13747,7 @@ var Bausteine = (() => {
   // -----------------------------------------------------------------------
   let KARTE = null; // was die Bodenkarte über sich sagt (P6)
   let FORMAT = null; // in dieser Form fragt die Seite ab P7 (1) weiter
+  let GIBT_AUSKUNFT = false; // kam auf irgendeine Bodenfrage eine richtige Antwort?
 
   // Diese Formen kennt fast jeder Kartendienst (P7); dazu kommt, was die Karte
   // selbst an JSON nennt. In dieser Reihenfolge sind sie uns am liebsten.
@@ -13732,15 +13857,43 @@ var Bausteine = (() => {
     }
     return gruppen;
   }
-  async function bodenFragen(e, was, stelle, punkt, format, ebenen, anzahl) {
+  // Eine Fehlermeldung des Dienstes ist eine Antwort, eine Fehlerseite nicht –
+  // außer am Rand der Karte (auchFehlerseite): Dort wollen wir ja wissen, was
+  // dann kommt.
+  async function bodenFragen(e, was, stelle, punkt, format, ebenen, anzahl, auchFehlerseite) {
     const bauAdresse = (gruppe) => B.bodenAdresse(punkt, { dienst: DIENST.boden, ebenen: gruppe.map((x) => x.name), format, anzahl });
     const gruppen = gruppenVon(ebenen, bauAdresse);
     const antworten = [];
     for (let i = 0; i < gruppen.length; i++) {
       const wo = gruppen.length > 1 ? `${stelle}-${i + 1}` : stelle;
-      antworten.push(await teil(e, `${was}/${wo}/${format}`, () => frage(e, was, wo, bauAdresse(gruppen[i]), { grenzeAppMs: GRENZE_BODEN_MS })));
+      antworten.push(await teil(e, `${was}/${wo}/${format}`, async () => {
+        const antwort = await frage(e, was, wo, bauAdresse(gruppen[i]), { grenzeAppMs: GRENZE_BODEN_MS });
+        if (antwort.meldung || (auchFehlerseite && !antwort.ok)) return antwort;
+        if (!antwort.ok || istStoerseite(antwort, format)) {
+          const f = antwort.ok ? new HolFehler("dienst", UNLESBAR) : fehlerNummer(antwort.a.status);
+          f.fehlerseite = true; // siehe bodenFormate
+          throw f;
+        }
+        GIBT_AUSKUNFT = true;
+        return antwort;
+      }));
     }
     return antworten;
+  }
+  // Kam statt der Auskunft eine Seite für Menschen („Wartungsarbeiten“)? Auf
+  // jede Frage, die nicht HTML verlangt, ist eine HTML-Seite so eine; sonst
+  // verraten es ihre Worte. Nennt sie etwas vom Boden, ist sie die Auskunft –
+  // auch, wenn unten „Wegen Wartung …“ steht.
+  const STOERWORTE = /\bwartung|vorübergehend nicht|nicht erreichbar|überlastet|\bmaintenance\b|\bunavailable\b|bad gateway|access denied|\bforbidden\b|too many requests/i;
+  const BODENWORTE = /bodentyp|bodenart|bodeneinheit|grundwasser|staun(?:ä|&auml;)sse|versickerung|feldkapazit/i;
+  const istStoerseite = ({ text, bytes }, format) =>
+    endungVon(bytes).endung === "html" && (!/html/i.test(format) || (STOERWORTE.test(text.replace(/&uuml;/g, "ü")) && !BODENWORTE.test(text)));
+
+  // Kam überall nur eine Fehlermeldung des Dienstes? Dann geht es nicht – das
+  // ist das Ergebnis (sonst null).
+  function nurMeldungen(e, antworten) {
+    if (!antworten.length || !antworten.every((x) => x.meldung)) return null;
+    return { zustand: "nein", text: mitUmfang(e, `der Dienst meldet: ${antworten[0].meldung}`) };
   }
 
   // Steht in einer Auskunft etwas – oder ist es nur die leere Hülle? Bei XML
@@ -13767,26 +13920,32 @@ var Bausteine = (() => {
   async function bodenFormate(e) {
     brauchtKarte();
     const formate = FORMATE.concat(KARTE.auskunftFormate.filter((f) => /json/i.test(f)));
-    const ergebnis = {};
-    let fehler = null;
+    const ergebnis = {}, probleme = {};
     await nebeneinander(formate, ZUGLEICH, async (format) => {
       try {
         ergebnis[format] = await bodenFragen(e, "boden", `coesfeld-${kurzFormat(format)}`, COESFELD.punkt, format, abfragbare(), 50);
       } catch (f) {
-        if (!fehler || fehler.art === "uebersprungen") fehler = f;
+        probleme[format] = f;
       }
     });
     const da = formate.filter((f) => ergebnis[f]);
     // Das beste: mit Angaben, sonst wenigstens ohne Fehlermeldung.
     const nachWunsch = (liste) => LIEBER.map((muster) => liste.find((f) => muster.test(f))).find(Boolean) || null;
     FORMAT = nachWunsch(da.filter((f) => ergebnis[f].some(hatInhalt))) || nachWunsch(da.filter((f) => ergebnis[f].every((x) => x.ok && !x.meldung))) || FORMAT;
-    e.werte = { formate: formate.map((f) => ({ format: f, kam: ergebnis[f] ? wasKam(ergebnis[f]) : "nichts" })), gewaehlt: FORMAT };
-    if (fehler) throw fehler;
+    e.werte = { formate: formate.map((f) => ({ format: f, kam: ergebnis[f] ? wasKam(ergebnis[f]) : probleme[f].message })), gewaehlt: FORMAT };
+    // Kommt in einer anderen Form eine Auskunft, sagt eine Fehlerseite nur:
+    // Diese Form gibt es nicht – auch das ist eine Antwort. Sonst ist wohl der
+    // ganze Dienst gestört.
+    const geht = da.some((f) => ergebnis[f].some(hatInhalt));
+    const offen = formate.filter((f) => probleme[f] && !(geht && probleme[f].fehlerseite)).map((f) => probleme[f]);
+    if (offen.length) throw offen.find((f) => f.art !== "uebersprungen") || offen[0];
     // Nimmt der Dienst keines an, fragen die übrigen Punkte trotzdem – mit dem,
     // was er selbst nennt.
     if (!FORMAT) FORMAT = nachWunsch(KARTE.auskunftFormate) || KARTE.auskunftFormate[0] || FORMATE[0];
     e.werte.gewaehlt = FORMAT;
-    const mitAngaben = formate.filter((f) => ergebnis[f].some(hatInhalt));
+    const nichts = nurMeldungen(e, [].concat(...da.map((f) => ergebnis[f])));
+    if (nichts) return nichts;
+    const mitAngaben = da.filter((f) => ergebnis[f].some(hatInhalt));
     return { text: mitUmfang(e, mitAngaben.length ? `${mitAngaben.length} von ${formate.length} Formen gehen` : "Antworten da, aber ohne Angaben") };
   }
   const kurzFormat = (format) => (/gml/i.test(format) ? "gml" : format.replace(/^.*\//, "").replace(/[^a-z]/gi, ""));
@@ -13808,7 +13967,7 @@ var Bausteine = (() => {
     } finally {
       e.werte = { themen: themen.map((t) => ({ thema: t.thema, ebene: t.ebene && t.ebene.name, titel: t.ebene && t.ebene.titel, kam: e.teile.has(t.thema) ? wasKam(e.teile.get(t.thema)) : null })) };
     }
-    return { text: mitUmfang(e, `${vorhanden.length} von ${THEMEN.length} Themen gibt es`) };
+    return nurMeldungen(e, [].concat(...vorhanden.map((t) => e.teile.get(t.thema)))) || { text: mitUmfang(e, `${vorhanden.length} von ${THEMEN.length} Themen gibt es`) };
   }
 
   // P7 (2–6), P8 und P9: Mitte und vier Nachbarpunkte auf einmal – so fragt es
@@ -13823,7 +13982,7 @@ var Bausteine = (() => {
       e.werte = { format: FORMAT, punkte: punkte.map(([wo, punkt]) => ({ wo, punkt, kam: e.teile.has(wo) ? wasKam(e.teile.get(wo)) : null })) };
     }
     const mit = punkte.filter(([wo]) => e.teile.get(wo).some(hatInhalt)).length;
-    return { text: mitUmfang(e, mit === punkte.length ? `${mit} Antworten` : `${mit} von ${punkte.length} Punkten mit Angaben`) };
+    return nurMeldungen(e, [].concat(...punkte.map(([wo]) => e.teile.get(wo)))) || { text: mitUmfang(e, mit === punkte.length ? `${mit} Antworten` : `${mit} von ${punkte.length} Punkten mit Angaben`) };
   }
 
   // P10: die Bodenart als Bild über einem Wohnblock – liegt dort wirklich nur
@@ -13838,12 +13997,20 @@ var Bausteine = (() => {
     let legende = `${DIENST.boden}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&SLD_VERSION=1.1.0&FORMAT=image/png&LAYER=${encodeURIComponent(ebene.name)}`;
     if (ebene.legende && /^https?:\/\/www\.wms\.nrw\.de\//.test(ebene.legende)) legende = ebene.legende.replace(/^http:/, "https:");
     e.werte = { ebene: { name: ebene.name, titel: ebene.titel }, rahmen: r };
+    // Ein Bild oder eine Fehlermeldung des Dienstes ist eine Antwort, eine
+    // Fehlerseite nicht. (Eine Legende muss es nicht geben: Dort sagt auch eine
+    // Fehlernummer etwas.)
+    const alsBild = (antwort, darfFehlen) => {
+      const istBild = ["png", "jpg"].indexOf(endungVon(antwort.bytes).endung) >= 0;
+      if (istBild || antwort.meldung || (darfFehlen && !antwort.ok)) return antwort;
+      throw antwort.ok ? new HolFehler("dienst", "es kam kein Bild") : fehlerNummer(antwort.a.status);
+    };
     await alleTeile(e, [
-      ["bild", () => frage(e, "boden-bild", "coesfeld", bild)],
-      ["legende", () => frage(e, "boden-legende", "bodenart", legende)],
+      ["bild", async () => alsBild(await frage(e, "boden-bild", "coesfeld", bild))],
+      ["legende", async () => alsBild(await frage(e, "boden-legende", "bodenart", legende), true)],
     ]);
     const { bytes, meldung } = e.teile.get("bild");
-    if (endungVon(bytes).endung !== "png") return { zustand: "nein", text: mitUmfang(e, meldung ? "statt eines Bilds kam eine Meldung" : "es kam kein Bild") };
+    if (meldung) return { zustand: "nein", text: mitUmfang(e, `statt eines Bilds kam eine Meldung: ${meldung}`) };
     try {
       e.werte.farben = farbenIm(await B.leseBild(bytes));
     } catch (fehler) {
@@ -13867,11 +14034,14 @@ var Bausteine = (() => {
   async function bodenAmRand(e) {
     brauchtFormat();
     try {
-      await alleTeile(e, RAND_ORTE.map((o) => [o.schluessel, () => bodenFragen(e, "boden", o.schluessel, o.punkt, FORMAT, abfragbare(), 50)]));
+      await alleTeile(e, RAND_ORTE.map((o) => [o.schluessel, () => bodenFragen(e, "boden", o.schluessel, o.punkt, FORMAT, abfragbare(), 50, true)]));
     } finally {
       e.werte = { orte: RAND_ORTE.map((o) => ({ ort: o.schluessel, punkt: o.punkt, kam: e.teile.has(o.schluessel) ? wasKam(e.teile.get(o.schluessel)) : null })) };
     }
-    return { text: mitUmfang(e, `außerhalb: ${e.werte.orte[0].kam}, im Rhein: ${e.werte.orte[1].kam}`) };
+    // Hier kann eine Fehlermeldung die richtige Antwort sein – außer, die Karte
+    // gibt nirgends Auskunft.
+    const nichts = GIBT_AUSKUNFT ? null : nurMeldungen(e, [].concat(...RAND_ORTE.map((o) => e.teile.get(o.schluessel))));
+    return nichts || { text: mitUmfang(e, `außerhalb: ${e.werte.orte[0].kam}, im Rhein: ${e.werte.orte[1].kam}`) };
   }
 
   // P17: der Boden noch einmal mit Mobilfunk – so, wie die App fragt: Mitte und
@@ -13910,19 +14080,22 @@ var Bausteine = (() => {
   // eine Annahme: „gibt es nicht“ ist auch eine Antwort.
   async function gelaende(e) {
     e.werte = {};
-    const woran = ({ status, meldung }) => (meldung ? "Fehlermeldung" : `Fehler Nummer ${status}`);
+    const woran = ({ status, meldung }) => (meldung ? "Fehlermeldung" : status === 200 ? "der Dienst nennt keine Daten" : `Fehler Nummer ${status}`);
     const auskunft = async (name) => {
       const x = await frage(e, "auskunft", name, `${DIENST[name]}?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities`);
-      const namen = x.ok && !x.meldung ? [...alsXml(x.text).getElementsByTagNameNS("*", "CoverageId")].map((k) => k.textContent.trim()) : [];
-      const formate = x.ok && !x.meldung ? [...alsXml(x.text).getElementsByTagNameNS("*", "formatSupported")].map((k) => k.textContent.trim()) : [];
-      e.werte[name] = { status: x.a.status, meldung: x.meldung || null, namen, formate };
+      // „Gibt es nicht“ (404, 410) und eine Fehlermeldung des Dienstes sagen
+      // etwas – eine andere Fehlerseite nicht.
+      if (!x.ok && !x.meldung && [404, 410].indexOf(x.a.status) < 0) throw fehlerNummer(x.a.status);
+      const liste = (was) => (x.ok && !x.meldung ? [...alsXml(x.text).getElementsByTagNameNS("*", was)].map((k) => k.textContent.trim()) : []);
+      e.werte[name] = { status: x.a.status, meldung: x.meldung || null, namen: liste("CoverageId"), formate: liste("formatSupported") };
       return e.werte[name];
     };
-    // Die Neigung ist nur ein Versuch: Ihr Name ist geraten.
-    const neigung = await teil(e, "neigung", () => auskunft("neigung").catch((f) => {
+    // Die Neigung ist nur ein Versuch (ihr Name ist geraten): Kommt auf sie
+    // keine Antwort, geht es trotzdem weiter.
+    const neigung = await teil(e, "neigung", () => auskunft("neigung")).catch((f) => {
       if (f.art === "abgebrochen") throw f;
       return { fehler: f.message };
-    }));
+    });
     const g = await teil(e, "auskunft", () => auskunft("gelaende"));
     e.werte = { gelaende: g, neigung };
     if (!g.namen.length) return { zustand: "nein", text: mitUmfang(e, `unter diesem Namen nicht zu finden (${woran(g)})`) };
@@ -13933,7 +14106,11 @@ var Bausteine = (() => {
     const achsen = ((huelle && huelle.getAttribute("axisLabels")) || "x y").trim().split(/\s+/);
     const h = HANG;
     const stueck = `${DIENST.gelaende}?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=${encodeURIComponent(id)}&FORMAT=image/tiff&SUBSET=${achsen[0]}(${h.west},${h.ost})&SUBSET=${achsen[1]}(${h.sued},${h.nord})`;
-    const x = await teil(e, "stueck", () => frage(e, "gelaende", "hang", stueck));
+    const x = await teil(e, "stueck", async () => {
+      const antwort = await frage(e, "gelaende", "hang", stueck);
+      if (antwort.ok && endungVon(antwort.bytes).endung === "html") throw new HolFehler("dienst", UNLESBAR);
+      return antwort;
+    });
     e.werte.stueck = { rahmen: h, achsen, status: x.a.status, inhaltstyp: x.a.inhaltstyp, bytes: x.a.bytes, meldung: x.meldung || null };
     if (!x.ok || x.meldung) return { zustand: "nein", text: mitUmfang(e, `gibt es, das Stück am Hang kam aber nicht (${woran({ status: x.a.status, meldung: x.meldung })})`) };
     return { text: mitUmfang(e, "gibt es") };
@@ -14078,8 +14255,14 @@ var Bausteine = (() => {
         ziele: Array.from(raster.ziele), stunden: Array.from(jahr.stunden, (s) => Math.round(s * 1000) / 1000),
       },
     };
-    if (!echt) throw new HolFehler("folge", `erst einmal mit einem erfundenen Garten gerechnet (${rechenText(werte)}) – für den echten fehlen noch Höhen oder Gebäude aus Coesfeld`);
-    return { text: rechenText(werte) };
+    if (echt) return { text: rechenText(werte) };
+    // Lassen sich Höhen oder Gebäude hier gar nicht lesen, bleibt es dabei.
+    // („Nur grob“ steht auch mit – in der Liste, aber damit lässt sich rechnen.)
+    const gesperrt = (id, da) => !da && EINTRAEGE.find((x) => x.id === id).zustand === "nein";
+    if (gesperrt("hoehen-coesfeld", HOEHEN.coesfeld) || gesperrt("gebaeude-coesfeld", GEBAEUDE.coesfeld)) {
+      return { zustand: "nein", text: `nur mit einem erfundenen Garten gerechnet (${rechenText(werte)}) – die echten Daten aus Coesfeld lassen sich hier nicht lesen` };
+    }
+    throw new HolFehler("folge", `erst einmal mit einem erfundenen Garten gerechnet (${rechenText(werte)}) – für den echten fehlen noch Höhen oder Gebäude aus Coesfeld`);
   }
 
   // Fälle 2 und 3: erfundene, sehr große Grundstücke
@@ -14201,7 +14384,7 @@ var Bausteine = (() => {
     const leer = () => z.push({ text: "", fett: false, groesse: 6 });
     const d = new Date(b.erstellt);
     fett("Grünriss – Proben für Sonne und Boden (Schritt 5)", 14);
-    zeile(`Erstellt am ${zweistellig(d.getDate())}.${zweistellig(d.getMonth() + 1)}.${d.getFullYear()} um ${zweistellig(d.getHours())}:${zweistellig(d.getMinutes())} Uhr mit der vorübergehenden Testseite ${b.seite.datei}. Nur öffentliche Orte, ohne Adressen und Namen.`);
+    zeile(`Erstellt am ${zweistellig(d.getDate())}.${zweistellig(d.getMonth() + 1)}.${d.getFullYear()} um ${zweistellig(d.getHours())}:${zweistellig(d.getMinutes())} Uhr mit der vorübergehenden Testseite ${b.seite.datei}. Gefragt an öffentlichen Orten und in einem Wohnblock in Coesfeld (dem Prüf-Ort seit Schritt 2), nicht im eigenen Garten. Ohne Adressen und Namen.`);
     zeile(`Gerät: ${b.geraet.userAgent}`);
     zeile(`Bildschirm ${b.geraet.bildschirm.breite} × ${b.geraet.bildschirm.hoehe}, Pixeldichte ${b.geraet.devicePixelRatio}, Kerne ${b.geraet.kerne === null ? "?" : b.geraet.kerne}`);
     zeile(`In dieser Datei: ${dateien.length} eingebettete Dateien (Anhänge, Büroklammer) – die Antworten der Dienste und bericht.json.`);
@@ -14220,6 +14403,7 @@ var Bausteine = (() => {
     const da = b.anfragen.filter((a) => a.status !== null);
     zeile(`Anfragen: ${b.anfragen.length}, davon mit lesbarer Antwort ${da.length}, länger als die Grenze der App: ${da.filter((a) => a.dauerMs > a.grenzeAppMs).length}`);
     zeile(`bericht.json – SHA-256 ${berichtSha || "?"}`);
+    zeile("Quellen: Höhen, Gebäude und Luftbild: Geobasis NRW, Datenlizenz Deutschland – Zero. Bodenkarte: © Geologischer Dienst NRW, IS BK 50, https://www.wms.nrw.de/gd/bk050, Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0).");
     zeile("Auspacken (für Claude): python3 -I auspacken.py <diese Datei> <Zielordner>");
     return z;
   }
@@ -14402,10 +14586,16 @@ var Bausteine = (() => {
     const basis = `gruenriss-sonne-boden-${heuteText(erstellt)}`;
     const alsDatei = (blob, name, typ) => ({ name, datei: new File([blob], name, { type: typ }), adresse: URL.createObjectURL(blob), bytes: blob.size });
     const pdf = baueSammelPdf({ titel: "Grünriss – Proben für Sonne und Boden", zeilen: uebersichtZeilen(inhalt), dateien: inhalt.dateien, erstellt, kennung: (inhalt.berichtSha || "0".repeat(64)).slice(0, 32).toUpperCase() });
-    return {
-      pdf: alsDatei(pdf, `${basis}.pdf`, "application/pdf"),
-      text: mitText ? alsDatei(baueTextdatei({ pdfName: `${basis}.pdf`, dateien: inhalt.dateien, erstellt }), `${basis}.txt`, "text/plain") : null,
-    };
+    const fertig = { pdf: alsDatei(pdf, `${basis}.pdf`, "application/pdf"), text: null };
+    if (!mitText) return fertig;
+    // Die Textdatei ist nur der Ersatz und viel größer: Lässt sie sich nicht
+    // bauen (der Speicher ist knapp), gibt es trotzdem die PDF.
+    try {
+      fertig.text = alsDatei(baueTextdatei({ pdfName: `${basis}.pdf`, dateien: inhalt.dateien, erstellt }), `${basis}.txt`, "text/plain");
+    } catch (fehler) {
+      console.error(fehler);
+    }
+    return fertig;
   }
 
   // -----------------------------------------------------------------------
@@ -14610,14 +14800,13 @@ var Bausteine = (() => {
       setze(e, zustand, text);
     } catch (fehler) {
       const art = fehler.art || "rechnen";
-      if (!fehler.art) {
-        // Damit hat die Seite nicht gerechnet – die Einzelheiten in den Bericht.
-        e.werte = Object.assign({}, e.werte, { fehler: fehlerText(fehler), stapel: String(fehler.stack || "").slice(0, 1500) });
-        console.error(fehler);
-      }
+      // Die Einzelheiten gehören in den Bericht – in der Liste steht ein Satz.
+      const ursache = fehler.art ? fehler.ursache : fehler;
+      if (ursache) e.werte = Object.assign({}, e.werte, { fehler: fehlerText(ursache), stapel: String(ursache.stack || "").slice(0, 1500) });
+      if (!fehler.art) console.error(fehler); // damit hat die Seite nicht gerechnet
       // „Gesperrt“ gilt erst, wenn es ein zweites Mal so ist (siehe unten).
       const zustand = art === "entfaellt" ? "entfaellt" : art === "gesperrt" && e.bestaetigt ? "nein" : "fehlt";
-      setze(e, zustand, fehler.art ? fehler.message : `da ging etwas schief: ${kurz(fehlerText(fehler), 120)}`, art);
+      setze(e, zustand, fehler.art ? fehler.message : SCHIEF, art);
     }
   }
 
@@ -14638,6 +14827,7 @@ var Bausteine = (() => {
     $("unterwegs").hidden = $("fortschritt").hidden = false;
     $("abbrechen").disabled = false;
     $("abbrechen").textContent = "Abbrechen";
+    kurzeRuhe();
     baueListe();
     zeigeFortschritt();
     zeigeStatus("Es geht los …");
@@ -14646,8 +14836,9 @@ var Bausteine = (() => {
     try {
       for (let i = 0; i < liste.length; i++) {
         // Kam bis hierher gar nichts an, fehlt wohl das Netz: gleich aufhören,
-        // statt noch eine halbe Minute die Sonne auszurechnen.
-        if (i === OHNE_NETZ_NACH && !INHALT.size && !istAbgebrochen()) {
+        // statt noch eine halbe Minute die Sonne auszurechnen. (Antwortet ein
+        // Dienst, und der Browser darf es nur nicht lesen, ist das Netz da.)
+        if (i === OHNE_NETZ_NACH && !INHALT.size && !nurGesperrtes() && !istAbgebrochen()) {
           for (const e of liste.slice(i)) setze(e, "fehlt", "noch nicht gefragt – bisher kam nichts an", "verbindung");
           break;
         }
@@ -14659,6 +14850,7 @@ var Bausteine = (() => {
       // Störung sähe genauso aus. Darum am Ende der Runde noch einmal prüfen,
       // und danach alles, was darauf gewartet hat.
       const gesperrte = istAbgebrochen() ? [] : liste.filter((e) => e.art === "gesperrt" && !e.bestaetigt);
+      runde.gesperrt = {};
       for (const e of gesperrte) {
         e.bestaetigt = true;
         await bearbeite(e);
@@ -14670,14 +14862,8 @@ var Bausteine = (() => {
       await merkeDateien(await baueDateien(true));
       zeigeErgebnis();
     } catch (fehler) {
-      // Die Datei ließ sich nicht bauen – das sollte nie vorkommen. Alles
-      // Geholte ist noch da; ein neuer Versuch baut sie noch einmal.
       console.error(fehler);
-      $("unterwegs").hidden = true;
-      $("ergebnis").hidden = false;
-      $("ergebnis-text").textContent = `Da ging etwas schief: ${fehlerText(fehler)}. Bitte „Nochmal versuchen“ tippen.`;
-      $("nochmal").hidden = false;
-      zeigeStatus("");
+      zeigePackFehler();
     } finally {
       clearInterval(uhr);
       laeuft = false;
@@ -14709,17 +14895,59 @@ var Bausteine = (() => {
     zuletztGebaut = performance.now();
   }
 
+  // Wechseln die Knöpfe, nehmen sie eine halbe Sekunde lang keinen Tipp an.
+  // Sonst träfe der zweite Tipp eines Doppeltipps auf „Abbrechen“ gleich
+  // „Nochmal versuchen“, und alles begänne von vorn (die Regel steht in
+  // vorlage.html).
+  const RUHE_MS = 500;
+  function kurzeRuhe() {
+    document.body.classList.add("ruhe");
+    setTimeout(() => document.body.classList.remove("ruhe"), RUHE_MS);
+  }
+
+  // Die Runde ist zu Ende: Statt „Abbrechen“ steht jetzt die Ergebnis-Karte da.
+  function zeigeErgebnisKarte(text) {
+    zeigeStatus("");
+    $("wach-hinweis").hidden = $("unterwegs").hidden = $("zwischen").hidden = true;
+    $("ergebnis").hidden = false;
+    $("ergebnis-text").textContent = text;
+    kurzeRuhe();
+  }
+
+  // Die Datei ließ sich am Ende nicht packen (etwa, weil der Speicher knapp
+  // wurde). Alles Geholte ist noch da: „Nochmal versuchen“ packt sie neu. Bis
+  // dahin lässt sich der letzte Zwischenstand sichern, wenn es einen gibt.
+  function zeigePackFehler() {
+    zeigeErgebnisKarte(dateien
+      ? "Die Datei ließ sich nicht fertig packen. Bitte erst sichern, was da ist („Datei sichern“) – und dann „Nochmal versuchen“ tippen: Dann packt die Seite sie neu."
+      : "Die Datei ließ sich nicht packen. Bitte „Nochmal versuchen“ tippen – was schon da ist, geht nicht verloren.");
+    $("nochmal").hidden = false;
+    zeigeSichern();
+  }
+
+  // Zum Schluss: die Knöpfe zum Sichern – für die Dateien, die es gibt –, und
+  // die Karte rückt ins Bild.
+  function zeigeSichern() {
+    $("sichern").hidden = $("danach").hidden = !dateien;
+    $("sichern-text").hidden = !(dateien && dateien.text);
+    if (dateien) setzeSichern($("sichern"), dateien.pdf, "Datei sichern", "teilen-meldung");
+    if (dateien && dateien.text) setzeSichern($("sichern-text"), dateien.text, "", "teilen-meldung");
+    insBild("ergebnis");
+  }
+
+  // Kam nichts Lesbares an, obwohl ein Dienst antwortet? (Ihm fehlt die Freigabe.)
+  const nurGesperrtes = () => !INHALT.size && ANFRAGEN.some((a) => a.lesbar === "nein");
+
   function zeigeErgebnis() {
     const dran = EINTRAEGE.filter((e) => e.dran);
     const mit = (zustand) => dran.filter((e) => e.zustand === zustand);
-    const fehlend = mit("fehlt"), nein = mit("nein");
+    const fehlend = mit("fehlt"), nein = mit("nein"), entfallen = mit("entfaellt");
     const nichts = !INHALT.size;
-    zeigeStatus("");
-    $("wach-hinweis").hidden = $("unterwegs").hidden = $("zwischen").hidden = true;
-    $("ergebnis").hidden = $("danach").hidden = false;
     let text;
     if (nichts && istAbgebrochen()) {
       text = "Abgebrochen – es ist noch nichts angekommen. „Nochmal versuchen“ fängt wieder an.";
+    } else if (nurGesperrtes()) {
+      text = "Es kommen Antworten, aber der Browser darf sie nicht lesen – den Diensten fehlt dafür die Freigabe. Auch das ist eine wichtige Antwort: Bitte die Datei sichern.";
     } else if (nichts) {
       text = "Es kam nichts an. Ist das iPhone mit dem Internet verbunden? Bitte die Verbindung prüfen – am besten ins WLAN gehen – und dann „Nochmal versuchen“ tippen. Klappt es auch dann nicht, sichere die Datei trotzdem: Claude sieht darin, woran es lag.";
     } else if (istAbgebrochen()) {
@@ -14733,14 +14961,15 @@ var Bausteine = (() => {
     } else {
       text = "Fertig – alles ist beantwortet. Jetzt die Datei sichern.";
     }
-    if (nein.length && !nichts) text += ` ${nein.length === 1 ? "Eine Sache geht" : `${nein.length} Dinge gehen`} nicht (mit – in der Liste). Auch das ist eine wichtige Antwort.`;
-    $("ergebnis-text").textContent = text;
+    if (nein.length && !nichts) {
+      const dazu = entfallen.length ? `, ${entfallen.length === 1 ? "eine weitere entfällt" : `${entfallen.length} weitere entfallen`} damit` : "";
+      text += ` ${nein.length === 1 ? "Eine Sache geht" : `${nein.length} Dinge gehen`} nicht${dazu} (mit – in der Liste). Auch das ist eine wichtige Antwort.`;
+    }
+    zeigeErgebnisKarte(text);
     $("nochmal").hidden = !fehlend.length;
-    setzeSichern($("sichern"), dateien.pdf, "Datei sichern", "teilen-meldung");
-    setzeSichern($("sichern-text"), dateien.text, "", "teilen-meldung");
     // Die freiwillige Runde mit Mobilfunk: einmal, und nur, wenn vorher etwas ankam.
     $("mobilfunk").hidden = nichts || istAbgebrochen() || EINTRAEGE.some((e) => e.mobil && e.dran);
-    insBild("ergebnis");
+    zeigeSichern();
   }
 
   // --- Sichern: Teilen (iPhone) oder Herunterladen ------------------------

@@ -110,12 +110,15 @@ export function bodenAdresse(
   const r = 50; // Meter um den Punkt – die Größe spielt keine Rolle
   const bbox = [ost - r, nord - r, ost + r, nord + r].map((z) => z.toFixed(1)).join(",");
   // Die Namen der Ebenen dürfen Leerzeichen oder Umlaute haben; das Komma
-  // dazwischen trennt sie und bleibt, wie es ist.
+  // dazwischen trennt sie und bleibt, wie es ist. Auch das Format wird
+  // verschlüsselt: Ein „+“ (application/geo+json) läse der Dienst sonst als
+  // Leerzeichen. (Der Schrägstrich darf bleiben.)
   const namen = ebenen.map(encodeURIComponent).join(",");
+  const antwortAls = encodeURIComponent(format).replace(/%2F/g, "/");
   return (
     `${dienst}?SERVICE=WMS&VERSION=${STANDARD.version}&REQUEST=GetFeatureInfo&STYLES=` +
     `&CRS=${STANDARD.crs}&BBOX=${bbox}&WIDTH=101&HEIGHT=101&I=50&J=50` +
-    `&INFO_FORMAT=${format}&FEATURE_COUNT=${anzahl}` +
+    `&INFO_FORMAT=${antwortAls}&FEATURE_COUNT=${anzahl}` +
     `&LAYERS=${namen}&QUERY_LAYERS=${namen}`
   );
 }
@@ -304,19 +307,22 @@ const FEUCHTE_STUFEN = {
   staunass: "staunass",
   grundfeucht: "feucht",
   feucht: "feucht",
-  nass: "feucht",
+  nass: "nass",
 };
 
 // Kann Regenwasser versickern? Drei Klassen; bei „ungeeignet“ nennt die Karte
-// einen Grund, an seinen Worten erkannt.
+// einen Grund, an seinen Worten erkannt. Die Muster sind eng gefasst: Auch „zu
+// hohe Durchlässigkeit“ kann ein Grund sein (dann filtert der Boden das Wasser
+// zu wenig) – das Gegenteil von „zu langsam“. Was nicht passt, zeigt Grünriss
+// wörtlich.
 // Vor S9 zu prüfen: Namen und Gründe in sic.htm und SIC.pdf (15.12.2023) –
 // und die Schwelle: Ein Auszug nennt 86 cm am Tag, ein anderer 173.
 const VERSICKERUNG_KLASSEN = { geeignet: "geeignet", "bedingt geeignet": "bedingt", ungeeignet: "ungeeignet" };
 const VERSICKERUNG_GRUENDE = [
-  ["grundwasser", /grundwasser|grundnass|grundnäss/],
+  ["grundwasser", /grundwasser(?!schutz)|grundnass|grundnäss/],
   ["staunaesse", /stau/],
-  ["fels", /fels|festgestein|lockergestein|flachgründig/],
-  ["langsam", /durchlässig|leitfähig/],
+  ["fels", /fels|festgestein|geringe mächtigkeit|flachgründig/],
+  ["langsam", /(gering|niedrig|schlecht)\S* (wasser)?(durchlässig|leitfähig)|undurchlässig/],
 ];
 
 // Grabbarkeit, Verdichtung und schutzwürdige Böden haben noch keine Tabelle:
@@ -355,11 +361,13 @@ export function wasserStufe({ mm, klasse } = {}) {
 //   wasserStufe      wenig · mittel · viel
 //   grundwasser      "0" · "1" · "2" · "2A" · "3" · "4" · "5"
 //   staunaesse       keine · schwach · mittel · stark
-//   feuchte          trocken · frisch · wechselfeucht · staunass · feucht
+//   feuchte          trocken · frisch · wechselfeucht · staunass · feucht ·
+//                    nass
 //   versickerung     { klasse: geeignet · bedingt · ungeeignet,
 //                      grund: grundwasser · staunaesse · fels · langsam }
-//   unbekannt        [[Feld, Wert der Karte], …] – was Grünriss nicht kennt.
-//                    Es wird nie geraten, sondern wörtlich gezeigt.
+//   unbekannt        [[Feld, Wert der Karte], …] – was Grünriss nicht kennt,
+//                    auch ein Grund beim Versickern („versickerungGrund“). Es
+//                    wird nie geraten, sondern wörtlich gezeigt.
 // Nennt die Karte etwas nicht oder kennt Grünriss es nicht, steht dort null.
 export function einordnen(auskunft) {
   const a = auskunft || {};
@@ -394,10 +402,11 @@ export function einordnen(auskunft) {
     unbekannt,
   };
   const klasse = finde("versickerung", versickerung.klasse, (name) => suche(VERSICKERUNG_KLASSEN, schlicht(name)));
-  if (klasse) {
-    const grund = VERSICKERUNG_GRUENDE.find(([, muster]) => muster.test(schlicht(versickerung.grund || "")));
-    ergebnis.versickerung = { klasse, grund: klasse === "ungeeignet" && grund ? grund[0] : null };
-  }
+  // (Einen Grund nennt die Karte nur bei „ungeeignet“. Steht er woanders, hat
+  // Grünriss keinen Satz dafür – dann steht auch er wörtlich da.)
+  const [grund = null] = (klasse === "ungeeignet" && VERSICKERUNG_GRUENDE.find(([, muster]) => muster.test(schlicht(versickerung.grund || "")))) || [];
+  if (klasse) ergebnis.versickerung = { klasse, grund };
+  if (!grund) finde("versickerungGrund", versickerung.grund, () => null);
   for (const feld of NOCH_OHNE_TABELLE) finde(feld, a[feld], () => null);
   return ergebnis;
 }
@@ -490,7 +499,7 @@ async function holeText(holen, adresse, wartezeit, signal) {
   try {
     const antwort = await holen(adresse, { signal: abbruch.signal });
     if (!antwort.ok) throw new Error(`Status ${antwort.status}`);
-    const text = await antwort.text();
+    const text = alsText(await antwort.arrayBuffer());
     // Kartendienste schicken ihre Fehlermeldungen mit Status 200 (wie das
     // Kataster): <ServiceException>…
     if (/<(\w+:)?ServiceException/.test(text)) throw new Error("Fehlermeldung des Dienstes");
@@ -500,6 +509,18 @@ async function holeText(holen, adresse, wartezeit, signal) {
   } finally {
     clearTimeout(uhr);
     signal.removeEventListener("abort", vonAussen);
+  }
+}
+
+// Die Bytes einer Antwort als Text. Ältere Dienste schreiben ihre Umlaute noch
+// in ISO-8859-1 statt in UTF-8 – falsch gelesen würde aus „mäßig trocken“
+// „m??ig trocken“, und Grünriss kennte die Stufe nicht. Welche Schrift es ist,
+// sieht man den Bytes an: Solche Umlaute sind in UTF-8 kein gültiges Zeichen.
+function alsText(bytes) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes); // (umfasst ISO-8859-1)
   }
 }
 

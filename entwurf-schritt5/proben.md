@@ -28,10 +28,11 @@ prüft darum wie bei Schritt 4 eine kleine **Hol-Seite** (Bauplan S6).
   Bausteinen, Bauplan S1–S5), speichert nichts, lädt nichts hoch und
   fragt nur bei `www.wms.nrw.de` und `www.wfs.nrw.de` an (bei der
   freiwilligen Probe P12 auch `www.wcs.nrw.de`).
-- **Nur öffentliche Orte:** der Coesfelder Prüf-Wohnblock (aus den Tests
-  von Schritt 2 und 4), der Ortskern von Münster-Roxel (aus Schritt 4)
-  und einige öffentliche Stellen (Platz, Park, Feldweg, Parkplatz, eine
-  Mauer) – ihre Punkte legt der Bau der Hol-Seite fest, nie ein Wohnhaus.
+- **Orte:** ein Wohnblock in Coesfeld (der Prüf-Ort aus den Tests von
+  Schritt 2 und 4 – ohne Adressen und Namen), der Ortskern von
+  Münster-Roxel (aus Schritt 4) und einige öffentliche Stellen (Platz,
+  Park, Feldweg, Parkplatz, eine Mauer) – ihre Punkte legt der Bau der
+  Hol-Seite fest. Nie dein Garten (außer P15, freiwillig).
 - **Dein eigener Garten** ist freiwillig (P15) und kommt wie bei Schritt 4
   in eine getrennte Datei – nur Koordinaten, ohne Name, Adresse und
   Kennzeichen. Seine Daten bleiben in der Sitzung und kommen nie ins
@@ -42,6 +43,10 @@ prüft darum wie bei Schritt 4 eine kleine **Hol-Seite** (Bauplan S6).
 - **Gebaut** ist die Hol-Seite seit dem 25.12.2026, veröffentlicht nicht.
   Was anders ist als unten beschrieben – die Orte von P3 und P18, der
   Rahmen von P2 –, steht mit Grund im Bauplan, Abschnitt 9.7.
+- **Was als beantwortet gilt:** nur, was der Dienst wirklich gesagt hat.
+  Weist er kurz ab („zu viele Fragen“, „Wartungsarbeiten“, eine
+  Fehlerseite), steht ein ✗ da, und „Nochmal versuchen“ fragt noch einmal –
+  auch, wenn nur das feine Höhenbild fehlt und das grobe kam.
 - **Ein Durchgang reicht:** Alles, was die Hol-Seite braucht, steht vorher
   fest (auch die Nachbarpunkte von P9). Nur die Testseite P19 kommt
   später, wenn der Sonnenplan gebaut ist.
@@ -111,8 +116,8 @@ lesen?), dann die Muss-Proben, dann der Rest.
   „Aufnahmedatum DGM“.
 - **Wir lernen:** ob in einem Rahmen verschiedene Flugdaten
   zusammenkommen (dann nennt die Legende den ältesten Stand) – und vor
-  allem, ob es Höhen aus einem **Frühjahrsflug** gibt (Monat des bDOM
-  außerhalb von Mai bis September). Bisher ist nur Juni 2024 gesehen, alles
+  allem, ob es Höhen **ohne Laub** gibt, etwa aus einem Frühjahrsflug (bDOM
+  vor Mai oder nach Oktober). Bisher ist nur Juni 2024 gesehen, alles
   im Münsterland. Das Land fliegt im 2-Jahres-Takt abwechselnd im Frühjahr
   und im Sommer; ob das Höhenmodell auch aus Frühjahrsflügen fortgeführt
   wird, ist nirgends beschrieben (Bauplan, Risiko „Höhen ohne Laub“).

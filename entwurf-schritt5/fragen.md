@@ -106,8 +106,10 @@ iPhone fummelig, braucht mehr Platz und mehr Bau.
 **Warum a:** Nur an deinem iPhone lässt sich klären, ob die Bodenkarte
 deinem Browser antwortet, ob es Höhen aus einem Frühjahrsflug gibt und
 wie schnell dein iPhone die Sonne rechnet. Die Seite fragt nur öffentliche
-Orte ab, speichert nichts und ändert am Gartenplaner nichts. Ohne die
-Proben bliebe der Boden offen, und alle Zeiten blieben geschätzt.
+Orte und einen Wohnblock in Coesfeld ab, an dem wir schon länger testen –
+nicht deinen Garten. Sie speichert nichts und ändert am Gartenplaner
+nichts. Ohne die Proben bliebe der Boden offen, und alle Zeiten blieben
+geschätzt.
 
 ---
 

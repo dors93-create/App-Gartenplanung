@@ -234,6 +234,13 @@ Frühling unter vielen Bäumen bis etwa 8 von 100.
 
 **Unsicherer ist, was Grünriss annehmen muss:**
 
+- **Unscharfe Höhen:** Das Höhenmodell kennt je halben Meter eine Höhe und
+  verwischt Kanten. An erfundenen Gärten mit so verwischten Höhen liegt der
+  Plan im Mittel etwa 15 bis 25 Minuten daneben; gleich hinter einer
+  schmalen Hecke zeigt er 1 bis 2,5 Stunden zu viel Sonne.
+- **Neue Bäume und Hecken:** Was seit dem Flug gepflanzt wurde, kennt das
+  Höhenmodell nicht – im Plan wirft es noch keinen Schatten. Grünriss
+  erkennt das und sagt es dazu.
 - **Bäume:** Das Höhenmodell sieht nur die Oberfläche der Krone. Wie hoch
   die Krone ansetzt, ist angenommen (ein Viertel der Höhe). An einem
   echten Garten mit vielen Bäumen gerechnet: Mit anderen Annahmen (15 oder
@@ -333,11 +340,11 @@ kahl, wie in Wirklichkeit) – sag Bescheid, wenn du es anders möchtest.
 
 Die Kartendienste des Landes sperren Claudes Arbeitsumgebung; bei dir
 gehen sie. Darum gibt es – wie bei Schritt 4 – eine kleine Hol-Seite, die
-an **öffentlichen Orten** (etwa dem Coesfelder Prüf-Wohnblock) genau die
-Anfragen der App stellt und das Ergebnis als Datei sichert. Sie kommt nur
-mit deinem Okay auf die Live-Adresse (Frage F6). Ein Durchgang dauert
-etwa 2 bis 4 Minuten im WLAN (geschätzt rund 3 MB). Geprüft wird vor
-allem:
+an **öffentlichen Orten** und in einem Wohnblock in Coesfeld (dem Prüf-Ort
+seit Schritt 2) genau die Anfragen der App stellt und das Ergebnis als
+Datei sichert. Sie kommt nur mit deinem Okay auf die Live-Adresse (Frage
+F6). Ein Durchgang dauert etwa 2 bis 4 Minuten im WLAN (geschätzt rund
+3 MB). Geprüft wird vor allem:
 
 - ob die Höhen und die Gebäude mit 60 m Rand ankommen und wie lange das
   am Handy dauert,

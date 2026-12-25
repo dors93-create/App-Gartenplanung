@@ -36,7 +36,7 @@ pruefe("STANDARD: die Werte aus dem Bauplan (15-min-Takt, ab 5°, 8. und 23. von
   zeitraeume: { gartenjahr: [4, 5, 6, 7, 8, 9], fruehling: [3, 4], sommer: [6, 7], herbst: [9, 10] },
   zeitraumBeimOeffnen: "gartenjahr", andereLesart: { gartenjahr: "sommer", sommer: "gartenjahr" },
   tageszeitGrenzen: [11, 15], abendMonate: [6, 7],
-  laub: { ab: [5, 1], bis: [10, 31], tauBelaubt: 0.03, tauKahl: 0.5 }, flugMonateBelaubt: [5, 9],
+  laub: { ab: [5, 1], bis: [10, 31], tauBelaubt: 0.03, tauKahl: 0.5 },
   uhrzeiten: [10, 13, 16, 19], uhrzeitenErsatz: { monate: [11, 12, 1, 2], tag: { monat: 3, tag: 15 } },
   zeitzone: "Europe/Berlin", bezugsjahr: null,
 }), JSON.stringify(S.STANDARD));
@@ -174,6 +174,7 @@ pruefe("Bezugsjahr: ohne Vorgabe das laufende Jahr", S.bezugsjahr() === new Date
 {
   const tau = (monat, t, laub) => S.tauAm({ monat, tag: t }, laub);
   pruefe("Laub: bis zum 30. April kahl (0,5), vom 1. Mai bis zum 31. Oktober belaubt (0,03), danach wieder kahl", tau(3, 8) === 0.5 && tau(4, 30) === 0.5 && tau(5, 1) === 0.03 && tau(7, 23) === 0.03 && tau(10, 31) === 0.03 && tau(11, 1) === 0.5 && tau(1, 1) === 0.5);
+  pruefe("… istBelaubt sagt dasselbe für jeden Tag des Jahres – die Laubzeit ist ein Wert in STANDARD", Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2027, 0, 1 + i))).every((d) => { const tag = { monat: d.getUTCMonth() + 1, tag: d.getUTCDate() }; return S.istBelaubt(tag) === (S.tauAm(tag) === 0.03) && S.istBelaubt(tag) === (tag.monat >= 5 && tag.monat <= 10); }) && S.istBelaubt({ monat: 4, tag: 20 }, { ab: [4, 20], bis: [10, 31] }) && !S.istBelaubt({ monat: 4, tag: 19 }, { ab: [4, 20], bis: [10, 31] }));
   pruefe("… „immer mit Laub“ geht mit einem einzigen Wert (tauKahl 0,03)", tau(3, 8, { ...S.STANDARD.laub, tauKahl: 0.03 }) === 0.03);
 }
 

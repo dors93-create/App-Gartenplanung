@@ -72,12 +72,10 @@ export const STANDARD = {
 
   // Laub (I): vom 1. Mai bis zum 31. Oktober. Durch eine belaubte Krone kommt
   // kaum Licht (3 %), durch eine kahle etwa die Hälfte. Wer immer mit Laub
-  // rechnen möchte, setzt tauKahl auch auf 0.03.
+  // rechnen möchte, setzt tauKahl auch auf 0.03. (Dieselbe Zeit gilt für den
+  // Flug: Höhen, die davor oder danach gemessen wurden, zeigen die Bäume wohl
+  // ohne Laub – dann sagt Grünriss das dazu, siehe istBelaubt.)
   laub: { ab: [5, 1], bis: [10, 31], tauBelaubt: 0.03, tauKahl: 0.5 },
-  // Höhen, die außerhalb dieser Monate geflogen wurden (5 = Mai bis 9 =
-  // September), zeigen die Bäume vermutlich ohne Laub – dann ist ihr Schatten
-  // zu schwach, und Grünriss sagt es dazu.
-  flugMonateBelaubt: [5, 9],
 
   // „Schatten um … Uhr“ (F5) – für den heutigen Tag. Von November bis Februar
   // steht die Sonne zu tief; dann zeigt Grünriss stattdessen Mitte März.
@@ -311,15 +309,17 @@ export function stichtage({
   return monate.flatMap((monat) => tageJeMonat.map((tag) => ({ jahr, monat, tag, gewicht: 1 / tageJeMonat.length })));
 }
 
-// Wie viel Licht an diesem Tag durch eine Baumkrone kommt (0 bis 1): wenig
-// mit Laub, etwa die Hälfte ohne (Festlegung I). Der erste und der letzte Tag
-// mit Laub zählen mit.
-export function tauAm({ monat, tag }, laub = STANDARD.laub) {
+// Tragen Laubbäume an diesem Tag Laub (Festlegung I)? Der erste und der letzte
+// Tag mit Laub zählen mit.
+export function istBelaubt({ monat, tag }, { ab, bis } = STANDARD.laub) {
   const alsZahl = ([m, t]) => 100 * m + t; // 1. Mai → 501
   const heute = alsZahl([monat, tag]);
-  const belaubt = heute >= alsZahl(laub.ab) && heute <= alsZahl(laub.bis);
-  return belaubt ? laub.tauBelaubt : laub.tauKahl;
+  return heute >= alsZahl(ab) && heute <= alsZahl(bis);
 }
+
+// Wie viel Licht an diesem Tag durch eine Baumkrone kommt (0 bis 1): wenig
+// mit Laub, etwa die Hälfte ohne.
+export const tauAm = (tag, laub = STANDARD.laub) => (istBelaubt(tag, laub) ? laub.tauBelaubt : laub.tauKahl);
 
 // -------------------------------------------------------------------------
 // 6. Auf- und Untergang, Sonnenbogen

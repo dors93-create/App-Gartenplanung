@@ -9,7 +9,8 @@
 //     bei „sonnig“ – an jeder Stundenzahl in Schritten von 0,01, direkt an den
 //     Grenzen und an 20.000 erfundenen Flächen, mit drei und mit vier Stufen;
 //   - der Satz zu den Monaten sagt genau, was das Band zeigt (alle 6.561
-//     Bänder hin und zurück);
+//     Bänder hin und zurück) – und „meist sonnig“ steht nie über einem Band,
+//     das nirgends „sonnig“ sagt;
 //   - die anderen möglichen Antworten der Nutzerin (Fragen F2, F3, F5; immer
 //     mit Laub): Ein geänderter Wert ändert alle Texte mit;
 //   - die längsten Texte zum Ausmessen: Kein Text wird länger;
@@ -205,7 +206,12 @@ function pruefeSatz(satz, f, stufen) {
   const teils = [...satz.matchAll(/teils ([a-zäöü]+)/g)].map((m) => m[1]);
   const genannt = meist ? [meist[1]] : teils;
   if (!genannt.length || genannt.some((n) => !namen.includes(n))) return "keine Stufe genannt";
-  if (meist && !(f.anteile[meist[1]] >= 0.5)) return "„meist“ ohne die Hälfte";
+  if (meist && !(f.anteile[meist[1]] > 0.5)) return "„meist“ ohne die Mehrheit";
+  // Das Band der Monate geht nach dem Mittel – „meist“ muss dieselbe Stufe
+  // meinen. (Außer, fast alles liegt in einer Stufe, und nur ein paar Ausreißer
+  // verschieben das Mittel: Dann stimmt „meist“.)
+  const fastAlles = [f.unten, f.oben].every((h) => meist && stufeLautLegende(h, stufen) === meist[1]);
+  if (meist && stufeLautLegende(f.mittel, stufen) !== meist[1] && !fastAlles) return "„meist“ gegen das Mittel";
   if (!meist && teils.length < 2) return "„teils“ nur einmal";
   const spanne = /^(?:(bis zu) (knapp )?(\d+)|(knapp )?(\d+) bis (knapp )?(\d+)) Stunden? – je nach Stelle/.exec(satz);
   if (spanne) {
@@ -372,9 +378,13 @@ wortlaut("… im Hochsommer anders", zeileSonne({ mittel: 5.1, unten: 4.2, oben:
 wortlaut("… im Hochsommer dieselbe Stufe: Sie steht nicht doppelt da", zeileSonne({ andere: { zeitraum: "sommer", stufe: "sonnig" } }), "sonnig – rund 8 Stunden am Tag (April bis September)");
 wortlaut("… im Zeitraum „Sommer“", zeileSonne({ andere: { zeitraum: "gartenjahr", stufe: "halbschattig" } }, "sommer"), "sonnig – rund 8 Stunden am Tag (Juni und Juli); übers Gartenjahr halbschattig");
 wortlaut("mehrere Stufen", zeileSonne({ mittel: 4.4, unten: 2.2, oben: 7.1, stufe: null, anteile: { sonnig: 0.2, halbschattig: 0.6, schattig: 0.2 } }), "2 bis 7 Stunden – je nach Stelle, meist halbschattig (April bis September)");
+wortlaut("… genau die Hälfte ist nicht „meist“", zeileSonne({ mittel: 4.6, unten: 1.8, oben: 7.2, stufe: null, anteile: { sonnig: 0.5, halbschattig: 0, schattig: 0.5 } }), "2 bis 7 Stunden – je nach Stelle, teils sonnig, teils schattig (April bis September)");
 wortlaut("… keine mit der Hälfte: „meist“ wäre falsch", zeileSonne({ mittel: 4.4, unten: 1.2, oben: 8, stufe: null, anteile: { sonnig: 0.4, halbschattig: 0.35, schattig: 0.25 } }), "1 bis 8 Stunden – je nach Stelle, teils sonnig, teils halbschattig, teils schattig (April bis September)");
 wortlaut("… ein schmaler Rand (12 %) wird nicht genannt", zeileSonne({ mittel: 5, unten: 3, oben: 8, stufe: null, anteile: { sonnig: 0.45, halbschattig: 0.43, schattig: 0.12 } }), "3 bis 8 Stunden – je nach Stelle, teils sonnig, teils halbschattig (April bis September)");
-wortlaut("drei Viertel sonnig, der Rest tief im Schatten: Das Mittel (4,8 h) passte nicht zu „sonnig“", zeileSonne({ mittel: 4.8, unten: 0.6, oben: 6.4, stufe: "sonnig", anteile: { sonnig: 0.75, halbschattig: 0, schattig: 0.25 } }), "bis zu 6 Stunden – je nach Stelle, meist sonnig (April bis September)");
+wortlaut("drei Viertel sonnig, der Rest tief im Schatten: Das Mittel (4,8 h) passte nicht zu „sonnig“ – auch nicht zu „meist sonnig“", zeileSonne({ mittel: 4.8, unten: 0.6, oben: 6.4, stufe: "sonnig", anteile: { sonnig: 0.75, halbschattig: 0, schattig: 0.25 } }), "bis zu 6 Stunden – je nach Stelle, teils sonnig, teils schattig (April bis September)");
+wortlaut("… ebenso, wenn gut die Hälfte sonnig ist", zeileSonne({ mittel: 4.1, unten: 0.6, oben: 6.8, stufe: null, anteile: { sonnig: 0.55, halbschattig: 0.05, schattig: 0.4 } }), "bis zu 7 Stunden – je nach Stelle, teils sonnig, teils schattig (April bis September)");
+wortlaut("… und wenn daneben jede Stufe nur ein Rand ist: Es gelten die Enden der Spanne", zeileSonne({ mittel: 5, unten: 3.4, oben: 6.4, stufe: "sonnig", anteile: { sonnig: 0.76, halbschattig: 0.14, schattig: 0.1 } }), "3 bis 6 Stunden – je nach Stelle, teils sonnig, teils halbschattig (April bis September)");
+wortlaut("… liegt fast alles in einer Stufe, und ein paar Ausreißer verschieben das Mittel: Dann stimmt „meist“", zeileSonne({ mittel: 5.8, unten: 6.1, oben: 7.4, stufe: "sonnig", anteile: { sonnig: 0.92, halbschattig: 0, schattig: 0.08 } }), "6 bis 7 Stunden – je nach Stelle, meist sonnig (April bis September)");
 wortlaut("knapp um die Grenze (60 % mit 5,8 h, 40 % mit 6,2 h): nicht „rund 6 Stunden, meist halbschattig“", zeileSonne({ mittel: 5.96, unten: 5.8, oben: 6.2, stufe: null, anteile: { sonnig: 0.4, halbschattig: 0.6, schattig: 0 } }), "rund 6 Stunden am Tag (April bis September), teils sonnig, teils halbschattig");
 wortlaut("ein paar Ausreißer heben das Mittel über die Grenze: Es gilt die Spanne", zeileSonne({ mittel: 6.6, unten: 5.6, oben: 5.9, stufe: "halbschattig", anteile: { sonnig: 0.08, halbschattig: 0.92, schattig: 0 } }), "halbschattig – knapp 6 Stunden am Tag (April bis September)");
 wortlaut("unter einer Stunde", zeileSonne({ mittel: 0.4, unten: 0, oben: 0.8, stufe: "schattig", anteile: { sonnig: 0, halbschattig: 0, schattig: 1 } }), "schattig – kaum direkte Sonne (unter 1 Stunde am Tag, April bis September)");
@@ -397,6 +407,8 @@ pruefe("… kaum Sonne, auch sommerabends keine: keine Zeile", T.tageszeitZeile(
   ]), JSON.stringify(zeilen));
   const baum = T.steckbriefZeilen(flaeche({ mittel: 2.2, unten: 1.8, oben: 2.4, stufe: "schattig", anteilUnterKrone: 1 }), { art: "kreis", typ: "baum", name: "Walnuss" }, { stand: JUNI });
   pruefe("bei einem Baum heißt die Zeile „Sonne darunter“ (gerechnet ist der Boden) – ohne Hinweis zur eigenen Krone", baum[0][0] === "Sonne darunter" && baum[0][1] === "schattig – rund 2 Stunden am Tag (April bis September)" && !baum.some(([, wert]) => /trockener/.test(wert)), JSON.stringify(baum));
+  const neu = T.steckbriefZeilen(flaeche({ neu: true }), { art: "kreis", typ: "baum", name: "Linde" }, { stand: JUNI });
+  pruefe("ein Baum, den das Höhenmodell nicht kennt: „Sonne“ (gerechnet ist es ohne ihn) – und ein Satz sagt, dass sein Schatten fehlt", neu[0][0] === "Sonne" && neu[0][1] === "sonnig – rund 8 Stunden am Tag (April bis September)" && gleich(neu.slice(-2), [["", "Das Höhenmodell kennt diesen Baum nicht (vielleicht neu gepflanzt) – sein Schatten ist nicht mitgerechnet."], ["", "Klarer Tag gerechnet · Höhen: Stand Juni 2024"]]) && !neu.some(([wovon]) => wovon === "Sonne darunter") && !baum.some(([, wert]) => /kennt diesen Baum/.test(wert)), JSON.stringify(neu));
   pruefe("ein Gebäude oder eine Linie (objektSonne liefert null): keine Zeilen", gleich(T.steckbriefZeilen(null, { art: "linie", typ: "zaun" }), []));
 }
 
@@ -420,7 +432,7 @@ T.stufenZeilen().forEach((zeile, i) => wortlaut(`Legende, Stufe ${i + 1}`, zeile
 const legende = T.legendeSaetze({ zeitraum: "gartenjahr", stand: JUNI });
 [
   "Direkte Sonne an einem klaren Tag, Mittel April bis September.",
-  "Gezählt werden Stunden, nicht die Kraft der Sonne.",
+  "Gezählt werden Stunden, nicht die Kraft der Sonne. Ganz flache Sonne kurz nach Aufgang und vor Untergang zählt nicht mit.",
   "Morgens = bis 11 Uhr, mittags = 11 bis 15 Uhr, nachmittags = ab 15 Uhr.",
   "Laubbäume ab Mai mit Laub, vorher kahl. Hecken immer dicht.",
   "Gebäude: keine Angabe.",
@@ -430,9 +442,11 @@ const legende = T.legendeSaetze({ zeitraum: "gartenjahr", stand: JUNI });
   "Höhen: Geobasis NRW, Stand Juni 2024 · Gebäude: Kataster",
 ].forEach((soll, i) => wortlaut(`Satz ${i + 1} unter der Legende`, legende[i], soll));
 pruefe("… genau diese neun, ohne weitere Hinweise", legende.length === 9);
+wortlaut("zählt auch die flache Sonne (minHoehe 0), fehlt der Zusatz", T.LEGENDE.stunden({ ...S, minHoehe: 0 }), "Gezählt werden Stunden, nicht die Kraft der Sonne.");
 wortlaut("Legende im Frühling", T.LEGENDE.direkt("fruehling"), "Direkte Sonne an einem klaren Tag, Mittel März und April.");
 wortlaut("Quelle ohne Datum", T.LEGENDE.quelle(null), "Höhen: Geobasis NRW · Gebäude: Kataster");
 pruefe("ohne Kataster steht es auch nicht bei den Quellen; ohne Datum kein Satz zum Alter der Höhen", ["ohne-gebaeude", { art: "ohne-gebaeude" }].every((h) => T.legendeSaetze({ stand: JUNI, hinweise: [h] }).at(-1) === "Höhen: Geobasis NRW, Stand Juni 2024") && !T.legendeSaetze({}).some((x) => /gewachsen/.test(x)));
+pruefe("… dann auch nicht „Gebäude: keine Angabe.“ (ein Haus, das nicht im Plan steht, hat dort eine Farbe) – der Hinweis dazu steht da", ["ohne-gebaeude", { art: "ohne-gebaeude" }].every((h) => { const saetze = T.legendeSaetze({ stand: JUNI, hinweise: [h] }); return saetze.length === 9 && !saetze.includes("Gebäude: keine Angabe.") && saetze.some((x) => x.startsWith("Ohne die Gebäude des Katasters")); }) && T.legendeSaetze({ stand: JUNI, hinweise: ["gebaeude-unvollstaendig"] }).includes("Gebäude: keine Angabe."));
 pruefe("„Skizze | Sauber“ in der Legende", gleich([T.LEGENDE.stil, T.LEGENDE.skizze, T.LEGENDE.sauber], ["Stil", "Skizze", "Sauber"]));
 
 wortlaut("Laden, Höhen", T.LADEN.hoehen, "Höhen werden geladen …");
@@ -448,26 +462,31 @@ const einHinweis = (hinweis, angaben = {}) => {
 };
 for (const [hinweis, angaben, soll] of [
   ["grob", {}, "Grobe Höhen: Der Dienst lieferte nur Höhenklassen – die Stunden liegen oft etwa eine halbe Stunde daneben, meist zu schattig."],
-  ["ohne-gebaeude", {}, "Ohne die Gebäude des Katasters gerechnet: Unter Bäumen zeigt der Plan eher zu viel Schatten."],
-  ["gebaeude-unvollstaendig", {}, "Sehr viele Gebäude in der Nähe: Weiter als 15 m vom Grundstück rechnet Grünriss alles Hohe als massiv."],
+  ["ohne-gebaeude", {}, "Ohne die Gebäude des Katasters gerechnet: Unter und neben Bäumen zeigt der Plan zu viel Schatten, vor allem im Frühling. Häuser, die nicht eingezeichnet sind, erscheinen als schattige Fläche."],
+  ["gebaeude-unvollstaendig", {}, "Sehr viele Gebäude in der Nähe: Weiter als 15 m vom Grundstück rechnet Grünriss alles Hohe als massiv – Bäume dort werfen eher zu viel Schatten."],
+  [{ art: "hoehen-luecke", imGarten: true }, {}, "Im Höhenmodell fehlt ein Stück deines Gartens: Die Stelle bleibt im Plan ohne Farbe, und Bäume dort werfen keinen Schatten."],
+  [{ art: "hoehen-luecke", imGarten: false }, {}, "Im Höhenmodell fehlt ein Stück der Umgebung: Bäume dort werfen im Plan keinen Schatten."],
+  ["neue-pflanzen", {}, "Bäume und Hecken, die das Höhenmodell nicht kennt (etwa neu gepflanzte), werfen im Plan keinen Schatten."],
   ["rand-gekuerzt", { rand: 37.5 }, "Großes Grundstück: Schatten von weiter als 37 m fehlen."],
-  ["fruehjahrsflug", { stand: "2025-03-11" }, "Höhen aus einem Frühjahrsflug (März 2025): Die Bäume sind ohne Laub erfasst – ihr Schatten ist eher zu schwach."],
+  ["ohne-laub", { stand: "2025-03-11" }, "Höhen wohl ohne Laub gemessen (März 2025) – der Schatten der Bäume ist eher zu schwach."],
+  ["ohne-laub", { stand: "2025-11-20" }, "Höhen wohl ohne Laub gemessen (Nov. 2025) – der Schatten der Bäume ist eher zu schwach."],
   ["zaeune", {}, "Zäune zählen noch nicht mit – Grünriss weiß nicht, ob sie blickdicht sind."],
   [{ art: "ohne-hoehe", typ: "haus", hoehe: 7 }, {}, "Haus fehlt im Höhenmodell (wohl neu gebaut) – sein Schatten ist mit angenommenen 7 m gerechnet."],
   [{ art: "ohne-hoehe", typ: "garage", hoehe: 2.5 }, {}, "Garage fehlt im Höhenmodell (wohl neu gebaut) – ihr Schatten ist mit angenommenen 2,5 m gerechnet."],
   [{ art: "ohne-hoehe", typ: "gartenhaus", name: "Werkstatt", hoehe: 2.5 }, {}, "Werkstatt fehlt im Höhenmodell (wohl neu gebaut) – der Schatten ist mit angenommenen 2,5 m gerechnet."],
   ["ohne-hoehe", {}, "Ein Gebäude fehlt im Höhenmodell (wohl neu gebaut) – sein Schatten ist mit einer angenommenen Höhe gerechnet."],
   [{ art: "rand-gekuerzt", rand: 41 }, {}, "Großes Grundstück: Schatten von weiter als 41 m fehlen."],
-]) wortlaut(`Hinweis ${typeof hinweis === "string" ? hinweis : `${hinweis.art} (${hinweis.typ})`}`, einHinweis(hinweis, angaben), soll);
+]) wortlaut(`Hinweis ${typeof hinweis === "string" ? hinweis : `${hinweis.art} (${hinweis.typ || JSON.stringify(hinweis)})`}`, einHinweis(hinweis, angaben), soll);
 wortlaut("mehrere Gebäude ohne Höhe (Neubaugebiet)", T.hinweisTexte([{ art: "ohne-hoehe", typ: "haus", hoehe: 7 }, { art: "ohne-hoehe", typ: "garage", hoehe: 2.5 }])[0], "2 Gebäude fehlen im Höhenmodell (wohl neu gebaut) – ihr Schatten ist mit angenommenen Höhen gerechnet (Haus 7 m, sonst 2,5 m).");
 pruefe("„sein“ oder „ihr“ Schatten passt zu jedem Gebäude-Typ", ["haus", "gartenhaus", "carport"].every((typ) => / – sein Schatten /.test(einHinweis({ art: "ohne-hoehe", typ, hoehe: 7 }))) && ["garage", "ueberdachung"].every((typ) => / – ihr Schatten /.test(einHinweis({ art: "ohne-hoehe", typ, hoehe: 7 }))));
 {
-  const alle = T.hinweisTexte(["zaeune", "fruehjahrsflug", "grob", "unbekannt", "keine-hoehen", "constructor"], { stand: "2025-03-11" });
-  pruefe("feste Reihenfolge, Unbekanntes und „keine-hoehen“ (ein Fehler) übergangen", gleich(alle.map((x) => x.split(" ")[0]), ["Grobe", "Höhen", "Zäune", "Gerechnet", "Einzelne", "Höhen:"]), JSON.stringify(alle));
-  pruefe("jeder Hinweis aus dem Bauplan hat seinen Satz", gleich(Object.keys(T.HINWEISE).sort(), ["fruehjahrsflug", "gebaeude-unvollstaendig", "grob", "hang", "nadelbaeume", "ohne-gebaeude", "ohne-hoehe", "rand-gekuerzt", "stand", "zaeune"]));
+  const alle = T.hinweisTexte(["zaeune", "neue-pflanzen", "ohne-laub", "grob", "unbekannt", "keine-hoehen", "constructor"], { stand: "2025-03-11" });
+  pruefe("feste Reihenfolge, Unbekanntes und „keine-hoehen“ (ein Fehler) übergangen", gleich(alle.map((x) => x.split(" ")[0]), ["Grobe", "Bäume", "Höhen", "Zäune", "Gerechnet", "Einzelne", "Höhen:"]), JSON.stringify(alle));
+  pruefe("jeder Hinweis aus dem Bauplan hat seinen Satz", gleich(Object.keys(T.HINWEISE).sort(), ["gebaeude-unvollstaendig", "grob", "hang", "hoehen-luecke", "nadelbaeume", "neue-pflanzen", "ohne-gebaeude", "ohne-hoehe", "ohne-laub", "rand-gekuerzt", "stand", "zaeune"]));
 }
 
-wortlaut("Fehler: keine Höhen", T.fehlerText("sonne", "keine-hoehen"), "Das Höhenmodell ist gerade nicht erreichbar – die Sonne lässt sich jetzt nicht berechnen. Bitte später noch einmal.");
+wortlaut("Fehler: Höhenmodell nicht erreichbar", T.fehlerText("sonne", "nicht-erreichbar"), "Das Höhenmodell ist gerade nicht erreichbar – die Sonne lässt sich jetzt nicht berechnen. Bitte später noch einmal.");
+wortlaut("… zu wenige Höhen", T.fehlerText("sonne", "keine-hoehen"), "Für dein Grundstück liefert das Höhenmodell gerade zu wenige Höhen – die Sonne lässt sich nicht berechnen. Bitte später noch einmal.");
 wortlaut("… ohne Netz", T.fehlerText("sonne", "keine-hoehen", { ohneNetz: true }), "Für die Sonne braucht Grünriss das Höhenmodell des Landes – gerade gibt es keine Verbindung.");
 wortlaut("… zu groß (wie bei der Suche nach Bäumen: 469 m)", T.fehlerText("sonne", "zu-gross"), "Für so ein großes Grundstück rechnet Grünriss keine Sonnenkarte (höchstens 469 m je Seite).");
 pruefe("… dieselbe Zahl wie in der Leiste des Editors (vorschlaege.js)", /höchstens 469 m je Seite/.test(V.LEISTE.zuGross) && /höchstens 469 m je Seite/.test(T.FEHLER.sonne["zu-gross"]));
@@ -501,6 +520,8 @@ abschnitt("11. Die längsten Texte zum Ausmessen");
   pruefe("je Karte: Menü, Kopf, Stelle, Steckbrief, Legende, Laden, Fehler, Boden, Fingerprobe", gleich(Object.keys(L), ["menue", "kopf", "stelle", "steckbrief", "legende", "laden", "fehler", "boden", "fingerprobe"]) && gleich(Object.keys(L.stelle), ["titel", "zeile", "andere", "tageszeit", "abend", "krone", "liegtIn", "fuss"]) && gleich(Object.keys(L.steckbrief), ["sonne", "jahr", "tageszeit", "hinweise"]));
   const listen = [L.menue, L.kopf, ...Object.values(L.stelle), ...Object.values(L.steckbrief), L.legende, L.laden, L.fehler, L.boden, L.fingerprobe];
   pruefe("… nur Texte, keine leeren, keine doppelten", listen.every((l) => l.length > 0 && l.every((x) => typeof x === "string" && x.length > 0) && new Set(l).size === l.length), listen.map((l) => l.length).join(", "));
+
+  pruefe("… jeder feste Satz ist dabei: der zum neuen Baum, jeder Hinweis der Legende, jeder Name einer Zeile zum Boden", L.steckbrief.hinweise.includes(T.STECKBRIEF.neuerBaum) && ["grob", { art: "hoehen-luecke", imGarten: true }, "ohne-gebaeude", "gebaeude-unvollstaendig", "neue-pflanzen", "zaeune"].every((h) => T.hinweisTexte([h]).every((satz) => L.legende.includes(satz))) && Object.values(T.BODEN.zeilen).every((name) => L.boden.includes(name)));
 
   // Viele Karten und Steckbriefe mit allem, was vorkommen kann – kein Text ist
   // länger als der längste seiner Liste.
@@ -599,7 +620,7 @@ abschnitt("12. Mit echten Ergebnissen: vom Höhenbild bis zum Satz");
 
   // --- Beete, Rasen und Bäume ---
   const anFlaechen = sammler();
-  const formen = { eine: 0, spanne: 0, rasen: 0, tomaten: 0, krone: 0, zeilen: 0 };
+  const formen = { eine: 0, meist: 0, teils: 0, andere: 0, rasen: 0, tomaten: 0, krone: 0, neu: 0, baum: 0, zeilen: 0 };
   for (const { name, raster, ergebnis, stand } of gaerten) {
     const { box, west, nord, zelle } = raster;
     const breite = (box.x1 - box.x0 + 1) * zelle, tiefe = (box.y1 - box.y0 + 1) * zelle;
@@ -621,10 +642,21 @@ abschnitt("12. Mit echten Ergebnissen: vom Höhenbild bis zum Satz");
       if (!(f.mittel >= 0 && f.mittel < 17 && f.unten >= 0 && f.oben < 17)) anFlaechen.melde(`keine Stunden (${f.mittel})`, wo);
       if (!(f.anteilUnterH >= schattig - 1e-9 && f.anteilUnterH <= 1 - sonnig + 1e-9)) anFlaechen.melde(`Anteil unter 4 Stunden (${f.anteilUnterH})`, wo);
       const wert = (zeile) => (zeilen.find(([wovon]) => wovon === zeile) || [])[1];
-      const sonne = wert(objekt.typ === "baum" ? "Sonne darunter" : "Sonne");
+      const sonne = wert(objekt.typ === "baum" && !f.neu ? "Sonne darunter" : "Sonne");
       const was = pruefeSatz(sonne, f, DREI);
       if (was) anFlaechen.melde(was, wo);
       const { band: monate, satz } = wert("Übers Jahr");
+      // Die Zeile „Sonne“ und das Band darunter widersprechen sich nicht: Nennt
+      // sie eine Stufe allein, als „meist“ oder für die andere Lesart, liegt sie
+      // zwischen der hellsten und der dunkelsten Stufe der Monate, die sie meint.
+      // (Meist hat ein Monat genau diese Stufe. Im Frühling kann aber der März
+      // schattig sein und der April sonnig – im Mittel ist das halbschattig.)
+      const nummer = (stufe) => DREI.findIndex(({ name: n }) => n === stufe);
+      const imBand = (stufe, z) => { const n = monate.filter((m) => S.zeitraeume[z].includes(m.monat)).map((m) => nummer(m.stufe)); return nummer(stufe) >= Math.min(...n) && nummer(stufe) <= Math.max(...n); };
+      const fuerAlles = (/^(\S+) – /.exec(sonne) || /meist (\S+)/.exec(sonne) || [])[1];
+      const dort = (/; (?:im Hochsommer|übers Gartenjahr) (\S+)$/.exec(sonne) || [])[1];
+      if (fuerAlles && !imBand(fuerAlles, zeitraum)) anFlaechen.melde(`„${fuerAlles}“ passt nicht zum Band`, wo);
+      if (dort && !imBand(dort, S.andereLesart[zeitraum])) anFlaechen.melde(`andere Lesart „${dort}“ passt nicht zum Band`, wo);
       if (!gleich(monate, f.band) || bandAusSatz(satz, DREI) !== f.band.map((m) => m.stufe).join(",")) anFlaechen.melde("Band und Satz passen nicht zusammen", wo);
       const saetze = zeilen.filter(([wovon]) => !wovon).map(([, satz]) => satz);
       const hat = (muster) => saetze.some((satz) => muster.test(satz));
@@ -632,10 +664,13 @@ abschnitt("12. Mit echten Ergebnissen: vom Höhenbild bis zum Satz");
       if (hat(/^Für Rasen knapp/) !== (objekt.typ === "rasen" && beimOeffnen && f.anteilUnterH >= 0.15)) anFlaechen.melde(`Rasen-Hinweis (${f.anteilUnterH})`, wo);
       if (hat(/^Genug Sonne für Fruchtgemüse/) !== (objekt.typ === "beet" && beimOeffnen && f.stufe === "sonnig" && f.mittel >= 6)) anFlaechen.melde("Gemüse-Hinweis", wo);
       if (hat(/Baumkrone – der Boden bleibt/) !== (objekt.typ !== "baum" && f.anteilUnterKrone >= 0.25)) anFlaechen.melde(`Kronen-Hinweis (${f.anteilUnterKrone})`, wo);
+      if (hat(/^Das Höhenmodell kennt diesen Baum nicht/) !== f.neu) anFlaechen.melde("Hinweis zum neuen Baum", wo);
       if (/undefined|NaN|null|  /.test(JSON.stringify(zeilen))) anFlaechen.melde("Lücke im Text", wo);
       if (sonne.length > laengster(L.steckbrief.sonne) || saetze.slice(0, -1).some((x) => x.length > laengster(L.steckbrief.hinweise)) || (wert("Tageszeit") || "").length > laengster(L.steckbrief.tageszeit) || satz.length > laengster(L.steckbrief.jahr)) anFlaechen.melde("länger als gemessen", wo);
       formen.zeilen++;
-      formen[f.stufe ? "eine" : "spanne"]++;
+      formen[/ meist /.test(sonne) ? "meist" : / teils /.test(sonne) ? "teils" : "eine"]++;
+      if (dort) formen.andere++;
+      if (objekt.typ === "baum") formen[f.neu ? "neu" : "baum"]++;
       if (hat(/^Für Rasen/)) formen.rasen++;
       if (hat(/^Genug/)) formen.tomaten++;
       if (hat(/Baumkrone/)) formen.krone++;
@@ -643,24 +678,38 @@ abschnitt("12. Mit echten Ergebnissen: vom Höhenbild bis zum Satz");
     }
   }
   pruefe(`${formen.zeilen} Steckbriefe von Beeten, Rasen und Bäumen: „Sonne“, „Übers Jahr“ und die Hinweise stimmen`, anFlaechen.arten.size === 0, alsText(anFlaechen));
-  pruefe("… dabei kam alles vor: eine Stufe, mehrere, der Rasen-, der Gemüse- und der Kronen-Hinweis", Object.values(formen).every((n) => n >= 10), JSON.stringify(formen));
+  pruefe("… dabei kam alles vor: eine Stufe, „meist“, „teils“, eine andere Lesart, der Rasen-, der Gemüse- und der Kronen-Hinweis, neue Bäume und bekannte", Object.values(formen).every((n) => n >= 10), JSON.stringify(formen));
   pruefe("Zaun und Haus haben keine Sonne – und keine Zeilen", [{ typ: "zaun", art: "linie", coords: [[7.5, 51.5], [7.5001, 51.5]] }, { typ: "haus", art: "flaeche", coords: kataster.gebaeude[0].ring25832.map(K.nachLngLat) }].every((o) => T.steckbriefZeilen(KARTE.objektSonne(gaerten[5].ergebnis, gaerten[5].raster, o, "gartenjahr"), o).length === 0));
 
   // --- Jeder Hinweis, den bereiteRaster liefern kann, hat genau einen Satz ---
   const hinweiseVon = (name, abwandlung = {}, anders = {}) => { const e = { ...K.eingabe(name, abwandlung), ...anders }; return KARTE.bereiteRaster(e.gitter, e.parcels, e.gebaeude, e).hinweise; };
   const immer = T.hinweisTexte([]).length;
+  // Eine Wiese – auch mit einer Lücke von 2 m × 2 m im Höhenmodell, so viele
+  // Meter westlich der Mitte
+  const wiese = K.eingabe("frei"), [mitteOst, mitteNord] = wiese.ort.mitteUtm;
+  const mitLuecke = (west) => {
+    const { gitter } = wiese, werte = gitter.werte.slice();
+    const spalte = Math.floor((mitteOst - west - gitter.west) / gitter.zelle), zeile = Math.floor((gitter.nord - mitteNord) / gitter.zelle);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) werte[(zeile + y) * gitter.spalten + spalte + x] = NaN;
+    return hinweiseVon("frei", {}, { gitter: { ...gitter, werte } });
+  };
+  const wiesenRaster = KARTE.bereiteRaster(wiese.gitter, wiese.parcels, wiese.gebaeude).raster;
+  const linde = { typ: "baum", art: "kreis", center: K.nachLngLat([mitteOst, mitteNord]), radius: 2 };
   for (const [wann, hinweise, soll] of [
     ["grobe Höhen", hinweiseVon("frei", { stufen: "grob" }), "Grobe Höhen: Der Dienst"],
     ["Kataster nicht erreichbar", hinweiseVon("quader", { ohneKataster: true }), "Ohne die Gebäude des Katasters gerechnet"],
     ["Kataster mit 500 Einträgen", hinweiseVon("kataster-500"), "Sehr viele Gebäude in der Nähe: Weiter als 15 m"],
     ["ein Haus, neu gebaut", hinweiseVon("neubau"), "Haus fehlt im Höhenmodell (wohl neu gebaut) – sein Schatten ist mit angenommenen 7 m gerechnet."],
     ["nur 40 m Rand", hinweiseVon("frei", { rand: 40 }), "Großes Grundstück: Schatten von weiter als 40 m fehlen."],
-    ["im März geflogen", hinweiseVon("frei", {}, { stand: { bdom: { jahr: 2025, monat: 3, tag: 11 } } }), "Höhen aus einem Frühjahrsflug (März 2025)"],
+    ["im März geflogen", hinweiseVon("frei", {}, { stand: { bdom: { jahr: 2025, monat: 3, tag: 11 } } }), "Höhen wohl ohne Laub gemessen (März 2025)"],
+    ["eine Lücke im Garten", mitLuecke(0), "Im Höhenmodell fehlt ein Stück deines Gartens"],
+    ["eine Lücke daneben", mitLuecke(45), "Im Höhenmodell fehlt ein Stück der Umgebung"],
+    ["eine neue Linde auf der Wiese", KARTE.neuePflanzen(wiesenRaster, [linde]), "Bäume und Hecken, die das Höhenmodell nicht kennt"],
     ["Zaun im Plan", hinweiseVon("frei", {}, { planObjekte: [{ typ: "zaun", art: "linie", coords: [[7.5, 51.5], [7.5001, 51.5]] }] }), "Zäune zählen noch nicht mit"],
   ]) {
     const saetze = T.hinweisTexte(hinweise, { stand: H.standAlsDatum({ bdom: { jahr: 2025, monat: 3, tag: 11 } }) }).filter((satz) => !/ebenem Grund|Nadelbäume|gewachsen/.test(satz));
     gesehen.push(...saetze);
-    pruefe(`Hinweis aus der Rechnung, ${wann}: genau der eine Satz dazu`, hinweise.length === 1 && saetze.length === 1 && saetze[0].startsWith(soll), saetze.join(" | "));
+    pruefe(`Hinweis aus der Rechnung, ${wann}: genau der eine Satz dazu – nicht länger als ausgemessen`, hinweise.length === 1 && saetze.length === 1 && saetze[0].startsWith(soll) && saetze[0].length <= laengster(L.legende), saetze.join(" | "));
   }
   pruefe("… ein gewöhnlicher Garten: keiner", hinweiseVon("siedlung-sued").length === 0 && immer === 2, `${immer} Sätze, die immer dastehen`);
 
@@ -676,7 +725,7 @@ abschnitt("12. Mit echten Ergebnissen: vom Höhenbild bis zum Satz");
   const riesig = [{ ring25832: [[4e5, 57e5], [4e5 + 600, 57e5], [4e5 + 600, 57e5 + 90], [4e5, 57e5 + 90], [4e5, 57e5]] }];
   const texte = T.FEHLER.sonne;
   for (const [wann, tu, grund, soll] of [
-    ["der Höhen-Dienst antwortet nicht", () => H.ladeHoehen(e.parcels, { dienst: "https://hoehen.invalid/", holen: async () => { throw new TypeError("Failed to fetch"); } }), "nicht-erreichbar", texte["keine-hoehen"]],
+    ["der Höhen-Dienst antwortet nicht", () => H.ladeHoehen(e.parcels, { dienst: "https://hoehen.invalid/", holen: async () => { throw new TypeError("Failed to fetch"); } }), "nicht-erreichbar", texte["nicht-erreichbar"]],
     ["ein Höhenbild ohne Höhen", () => KARTE.bereiteRaster({ ...e.gitter, werte: e.gitter.werte.map(() => NaN) }, e.parcels, []), "keine-hoehen", texte["keine-hoehen"]],
     ["600 m lang", () => KARTE.randFuer(riesig), "zu-gross", texte["zu-gross"]],
     ["600 m lang, schon beim Laden", () => H.ladeHoehen(riesig, { dienst: "https://hoehen.invalid/", holen: async () => { throw new Error("nie gefragt"); } }), "zu-gross", texte["zu-gross"]],
