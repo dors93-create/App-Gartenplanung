@@ -1,52 +1,100 @@
-== Beispielgarten 20 × 32 m (erfunden) ==
-Eimer-Test: 10 l in 20 s = 30 l/min; nutzbar 24 l/min = 1440 l/h
+== Wasser am Hahn (Festlegung E) – erfunden ==
+Eimer-Test bei offenem Hahn: 10 l in 20 s = 30,0 l/min; Ruhedruck 4,5 bar (Manometer am zugedrehten Hahn)
+  nutzbar bei 3,5 bar am Hahn (Rotordüse 2,8 bar + 0,7 bar Verlust): 14,1 l/min = 849 l/h (47 % des Eimer-Tests)
+  bei 2,8 bar (Sprühregner 2,1 + 0,7): 18,4 l/min · bei 1,5 bar (Tropfrohr): 24,5 l/min
+  Ruhedruck → nutzbar bei 3,5 bar (aus 30 l/min offen): 3,0 bar 0,0 · 3,5 bar 0,0 · 4,0 bar 10,6 · 4,5 bar 14,1 · 5,0 bar 16,4 · 6,0 bar 19,4
+  80 % des Eimer-Tests (die erste Fassung) setzten 9,7 bar Ruhedruck voraus.
+  ohne Druckangabe: 50 % = 15,0 l/min (grob); ganz ohne Messung 12 l/min (geschätzt)
+  gedrosselt gemessen (Messgerät, 3,5 bar am Manometer): so gemessen = nutzbar; z. B. 10 l in 42 s → 14,3 l/min
+  mit Trennstation (Kategorie 5): Pumpe 50 l/min bei 3,5 bar (Annahme), Nachspeisung ≈ Eimer-Test offen 30,0 → nutzbar 30,0 l/min
+  Ruhedruck 3,2 bar: Rotordüse 0,0 l/min (geht nicht), Sprühregner 10,6 l/min
+
+== Typwahl (W8) ==
+  Beispiel-Rasen 15 × 17,5 m, Hahn 4,5 bar: rotorduese (Regelfall ab 2,5 m Breite)
+  Reihenhaus-Rasen 6 × 12 m: rotorduese (Regelfall ab 2,5 m Breite)
+  großer Rasen 30 × 24 m, Hahn 4,5 bar: rotorduese (ein Getrieberegner allein (21,7 l/min) bräuchte mehr als nutzbar (14,1))
+  großer Rasen 30 × 24 m, Trennstation: getrieberegner (groß; ein Vollkreis (21,7 l/min) passt ins nutzbare Wasser)
+  Rasenstreifen 1,2 × 8 m: streifenduese (schmaler Streifen)
+  Streifen 2 × 10 m: rotordueseKurz (schmal (1,8–2,5 m))
+  kleines Eck 4 × 6 m, verwinkelt, Lehm: rotorduese (Regelfall ab 2,5 m Breite)
+  kleines Eck 4 × 6 m, verwinkelt, lehmiger Sand: spruehregner (klein und verwinkelt)
+  Beispiel-Rasen, Ruhedruck nur 3,2 bar: spruehregner (Druck reicht nicht für Rotordüsen; weniger Druck nötig)
+
+== Beispielgarten 20 × 32 m (erfunden), lehmiger Sand ==
 Rasen 262,5 m²
-  spruehregner: R 4,4 m (Abstand 3,8 × 4,4), 25 Regner {"90":4,"180":12,"360":9}, zusammen 11908 l/h = 198,5 l/min → 9 Zone(n) mindestens; mittlerer Niederschlag 45,3 mm/h; kaum 0,0 %, zu wenig 0,0 %, passt 100,0 %, mehr 0,0 %, viel 0,0 %, nicht erreicht 0,0 %; daneben 0,2 % des Wassers
-  rotorduese: R 7,5 m (Abstand 7,5 × 5,8), 12 Regner {"90":4,"180":6,"360":2}, zusammen 2731 l/h = 45,5 l/min → 2 Zone(n) mindestens; mittlerer Niederschlag 10,4 mm/h; kaum 0,0 %, zu wenig 1,3 %, passt 98,7 %, mehr 0,0 %, viel 0,0 %, nicht erreicht 0,0 %; daneben 0,1 % des Wassers
-  getrieberegner: R 8,8 m (Abstand 7,5 × 8,8), 9 Regner {"90":4,"180":4,"360":1}, zusammen 3656 l/h = 60,9 l/min → 3 Zone(n) mindestens; mittlerer Niederschlag 13,9 mm/h; kaum 0,0 %, zu wenig 0,0 %, passt 100,0 %, mehr 0,0 %, viel 0,0 %, nicht erreicht 0,0 %; daneben 0,1 % des Wassers
-Rotordüse: 2 Rasen-Zonen: Zone 1: 6 Regner, 1365 l/h = 22,8 l/min; Zone 2: 6 Regner, 1365 l/h = 22,8 l/min
+  spruehregner: R 4,4 m (Abstand 3,8 × 4,4), 25 Regner {"90":4,"180":12,"360":9}, zusammen 11908 l/h = 198,5 l/min → bei 14,1 l/min nutzbar mindestens 15 Zonen; Niederschlag 45,3 mm/h; kaum 0,0 %, zu wenig 0,0 %, passt 100,0 %, mehr 0,0 %, viel 0,0 %; daneben 0,2 % des Wassers
+  rotorduese: R 7,5 m (Abstand 7,5 × 5,8), 12 Regner {"90":4,"180":6,"360":2}, zusammen 2731 l/h = 45,5 l/min → bei 14,1 l/min nutzbar mindestens 4 Zonen; Niederschlag 10,4 mm/h; kaum 0,0 %, zu wenig 2,3 %, passt 97,7 %, mehr 0,0 %, viel 0,0 %; daneben 0,1 % des Wassers
+  getrieberegner: R 8,8 m (Abstand 7,5 × 8,8), 9 Regner {"90":4,"180":4,"360":1}, zusammen 3656 l/h = 60,9 l/min → bei 14,1 l/min nutzbar mindestens 5 Zonen; Niederschlag 13,9 mm/h; kaum 0,0 %, zu wenig 0,0 %, passt 100,0 %, mehr 0,0 %, viel 0,0 %; daneben 0,1 % des Wassers
 Regner (Mitte, Öffnung, Wurfweite, l/h): [2,0,13,5] 90° 7,5 m 141 | [17,0,13,5] 90° 7,5 m 141 | [17,0,31,0] 90° 7,5 m 141 | [2,0,31,0] 90° 7,5 m 141 | [9,5,13,5] 180° 7,5 m 281 | [17,0,19,3] 180° 6,3 m 201 | [17,0,25,2] 180° 6,3 m 201 | [9,5,31,0] 180° 7,5 m 281 | [2,0,25,2] 180° 6,3 m 201 | [2,0,19,3] 180° 6,3 m 201 | [9,5,19,3] 360° 6,3 m 401 | [9,5,25,2] 360° 6,3 m 401
-Tropfrohr: Gemüse 5 × 3 m → 9 Reihen, 44,9 m; Stauden 1,5 × 14 m → 4 Reihen, 55,8 m; Hecke 29 m, 2 Stränge → 59,2 m; 4,8 l/h je m
-  Zone Beete 101 m → 488 l/h = 8,1 l/min; Zone Hecke 59 m → 287 l/h = 4,8 l/min
+Rasen-Zonen bei 14,1 l/min nutzbar: 4 – Zone 1: 3 Regner (Reihe y 13,5), 563 l/h = 9,4 l/min; Zone 2: 3 Regner (Reihe y 19,3), 803 l/h = 13,4 l/min; Zone 3: 3 Regner (Reihe y 25,2), 803 l/h = 13,4 l/min; Zone 4: 3 Regner (Reihe y 31,0), 563 l/h = 9,4 l/min
+  zum Vergleich mit Trennstation (30,0 l/min): 2 Rasen-Zonen zu 22,8 / 22,8 l/min
+  zum Vergleich die erste Fassung (80 % des Eimer-Tests = 24 l/min): 2 Rasen-Zonen
+Tropfrohr: Gemüse 5 × 3 m → 9 Reihen, 44,9 m; Stauden 1,5 × 14 m → 4 Reihen, 55,8 m; Hecke 29 m (1,2 m breit), 2 Stränge → 59,2 m; 4,8 l/h je m
+  Regenrate aus der Rohrlänge: Gemüse 14,5 mm/h, Stauden 12,9 mm/h, Hecke 8,2 mm/h (erste Fassung: Beete 14,7, Hecke 8,1)
 
-Gießplan, trockene Sommerwoche (ET0 3.5 mm/Tag), Boden lehmiger Sand:
-  Zone 1 Rasen Nord (sonnig): braucht 2,8 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (reicht 6,1 Tage) → 2 × je Woche, je 9,8 l/m², 69 min; Regenrate 10,4 mm/h; 3139 l je Woche
-  Zone 2 Rasen Süd (halbschattig): braucht 2,2 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (reicht 7,6 Tage) → 1 × je Woche, je 15,7 l/m², 110 min; Regenrate 10,4 mm/h; 2511 l je Woche
-  Zone 3 Beete (sonnig): braucht 3,5 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (reicht 4,9 Tage) → 2 × je Woche, je 12,3 l/m², 55 min; Regenrate 14,7 mm/h; 895 l je Woche
-  Zone 4 Hecke (sonnig): braucht 1,8 mm/Tag; Speicher 85 mm, Gabe höchstens 30,0 mm (reicht 17,1 Tage) → 1 × je Woche, je 12,3 l/m², 100 min; Regenrate 8,1 mm/h; 478 l je Woche
-  zusammen 7,0 m³ je Woche, davon Rasen 80 %
-  Wochenplan (Fenster 240 min): Mo Z2 110 min · Di Z4 100 min · Mi Z1 69 min · Do Z3 55 min · Fr – · Sa Z1 69 min · So Z3 55 min
+Zielzellen je Zone (Zellen, deren Wasser vor allem aus dieser Zone kommt): Zone 1 51,3 m², eigene Rate 8,0 mm/h · Zone 2 80,0 m², eigene Rate 6,9 mm/h · Zone 3 80,0 m², eigene Rate 6,9 mm/h · Zone 4 51,3 m², eigene Rate 8,0 mm/h; alle Regner zusammen im Mittel 10,4 mm/h
 
-Gießplan, Hitzewoche (ET0 5.5 mm/Tag), Boden lehmiger Sand:
-  Zone 1 Rasen Nord (sonnig): braucht 4,4 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (reicht 3,9 Tage) → 2 × je Woche, je 15,4 l/m², 108 min; Regenrate 10,4 mm/h; 4933 l je Woche
-  Zone 2 Rasen Süd (halbschattig): braucht 3,5 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (reicht 4,8 Tage) → 2 × je Woche, je 12,3 l/m², 87 min; Regenrate 10,4 mm/h; 3947 l je Woche
-  Zone 3 Beete (sonnig): braucht 5,5 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (reicht 3,1 Tage) → alle 2 Tage, je 11,0 l/m², 49 min; Regenrate 14,7 mm/h; 1406 l je Woche
-  Zone 4 Hecke (sonnig): braucht 2,8 mm/Tag; Speicher 85 mm, Gabe höchstens 30,0 mm (reicht 10,9 Tage) → 1 × je Woche, je 19,3 l/m², 157 min; Regenrate 8,1 mm/h; 751 l je Woche
-  zusammen 11,0 m³ je Woche, davon Rasen 80 %
-  Wochenplan (Fenster 240 min): Mo Z4 157 min · Di Z1+3 157 min · Mi Z2 87 min · Do Z3 49 min · Fr Z1 108 min · Sa Z2+3 136 min · So –
+Gießplan, trockene Sommerwoche (ET0 3,5 mm/Tag), Boden lehmiger Sand, 7 Zonen:
+  Abstimmen der Rasen-Zonen: Soll je Zone vorher 140 % / 139 % / 147 % / 140 %, nachher 100 % / 100 % / 100 % / 100 %; unter 90 % des Solls: 15,0 % des Rasens
+  Streifen je 1 m (Soll = 100 %): y 14 92 % · y 15 100 % · y 16 105 % · y 17 109 % · y 18 109 % · y 19 105 % · y 20 98 % · y 21 91 % · y 22 93 % · y 23 102 % · y 24 97 % · y 25 96 % · y 26 100 % · y 27 104 % · y 28 104 % · y 29 102 % · y 30 97 % · y 31 92 %
+  Zone 1 Rasen 1 (sonnig): braucht 2,8 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (längste Lücke 4 Tage) → 2 × je Woche, je 9,8 l/m², 63 min; Regenrate 8,0 mm/h; 9,4 l/min; 2,0 Termine je Woche; 1177 l je Woche · Anzeige: 2 × je Woche, je 65 min (10 l/m²), 1.200 l
+  Zone 2 Rasen 2 (sonnig): braucht 2,8 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (längste Lücke 4 Tage) → 2 × je Woche, je 9,8 l/m², 76 min; Regenrate 6,9 mm/h; 13,4 l/min; 2,0 Termine je Woche; 2039 l je Woche · Anzeige: 2 × je Woche, je 75 min (10 l/m²), 2.000 l
+  Zone 3 Rasen 3 (halbschattig): braucht 2,2 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (längste Lücke 7 Tage) → 1 × je Woche, je 15,7 l/m², 109 min; Regenrate 6,9 mm/h; 13,4 l/min; 1,0 Termine je Woche; 1452 l je Woche · Anzeige: 1 × je Woche, je 110 min (16 l/m²), 1.500 l
+  Zone 4 Rasen 4 (halbschattig): braucht 2,2 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (längste Lücke 7 Tage) → 1 × je Woche, je 15,7 l/m², 105 min; Regenrate 8,0 mm/h; 9,4 l/min; 1,0 Termine je Woche; 983 l je Woche · Anzeige: 1 × je Woche, je 105 min (16 l/m²), 1.000 l
+  Zone 5 Gemüse (sonnig): braucht 3,5 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (längste Lücke 4 Tage) → 2 × je Woche, je 12,3 l/m², 56 min; Regenrate 14,5 mm/h; 3,6 l/min; 2,0 Termine je Woche; 404 l je Woche · Anzeige: 2 × je Woche, je 55 min (12 l/m²), 400 l
+  Zone 6 Stauden (sonnig): braucht 1,8 mm/Tag; Speicher 51 mm, Gabe höchstens 25,0 mm (längste Lücke 7 Tage) → 1 × je Woche, je 12,3 l/m², 63 min; Regenrate 12,9 mm/h; 4,5 l/min; 1,0 Termine je Woche; 283 l je Woche · Anzeige: 1 × je Woche, je 65 min (12 l/m²), 300 l
+  Zone 7 Hecke (sonnig): braucht 1,8 mm/Tag; Speicher 85 mm, Gabe höchstens 25,0 mm (längste Lücke 7 Tage) → 1 × je Woche, je 14,7 l je m Hecke (12,3 l/m²), 98 min; Regenrate 8,2 mm/h; 4,8 l/min; 1,0 Termine je Woche; 468 l je Woche · Anzeige: 1 × je Woche, je 100 min (15 l je m), 500 l
+  zusammen 6,8 m³ je Woche (Anzeige ≈ 6.800 l), davon Rasen 83 %
+  Wochenplan (Fenster 240 min), Woche 1: Mo Z3 109 min · Di Z4 105 min · Mi Z7+5 154 min · Do Z2+1 139 min · Fr Z6 63 min · Sa Z5 56 min · So Z2+1 139 min
+                                    Woche 2: Mo Z3 109 min · Di Z4 105 min · Mi Z7+5 154 min · Do Z2+1 139 min · Fr Z6 63 min · Sa Z5 56 min · So Z2+1 139 min
+  längster Morgen 154 min – passt in 4 bis 8 Uhr
 
-Regenwasser: Dach 108 m² × 800 mm × 0,8 × 0,9 = 62,2 m³ im Jahr; 1 mm Regen = 78 l
+Gießplan, Hitzewoche (ET0 5,5 mm/Tag), Boden lehmiger Sand, 7 Zonen:
+  Abstimmen der Rasen-Zonen: Soll je Zone vorher 140 % / 139 % / 147 % / 140 %, nachher 100 % / 100 % / 100 % / 100 %; unter 90 % des Solls: 15,0 % des Rasens
+  Streifen je 1 m (Soll = 100 %): y 14 92 % · y 15 100 % · y 16 105 % · y 17 109 % · y 18 109 % · y 19 105 % · y 20 98 % · y 21 91 % · y 22 93 % · y 23 102 % · y 24 97 % · y 25 96 % · y 26 100 % · y 27 104 % · y 28 104 % · y 29 102 % · y 30 97 % · y 31 92 %
+  Ausweichen (Morgen zu voll): Zone 7 Hecke von „1 × je Woche“ auf „2 × je Woche“ – halbe Gabe, doppelt so oft
+  Zone 1 Rasen 1 (sonnig): braucht 4,4 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (längste Lücke 2 Tage) → alle 2 Tage, je 8,8 l/m², 56 min; Regenrate 8,0 mm/h; 9,4 l/min; 3,5 Termine je Woche; 1849 l je Woche · Anzeige: alle 2 Tage, je 55 min (9 l/m²), 1.800 l
+  Zone 2 Rasen 2 (sonnig): braucht 4,4 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (längste Lücke 2 Tage) → alle 2 Tage, je 8,8 l/m², 68 min; Regenrate 6,9 mm/h; 13,4 l/min; 3,5 Termine je Woche; 3205 l je Woche · Anzeige: alle 2 Tage, je 70 min (9 l/m²), 3.200 l
+  Zone 3 Rasen 3 (halbschattig): braucht 3,5 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (längste Lücke 4 Tage) → 2 × je Woche, je 12,3 l/m², 85 min; Regenrate 6,9 mm/h; 13,4 l/min; 2,0 Termine je Woche; 2282 l je Woche · Anzeige: 2 × je Woche, je 85 min (12 l/m²), 2.300 l
+  Zone 4 Rasen 4 (halbschattig): braucht 3,5 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (längste Lücke 4 Tage) → 2 × je Woche, je 12,3 l/m², 82 min; Regenrate 8,0 mm/h; 9,4 l/min; 2,0 Termine je Woche; 1545 l je Woche · Anzeige: 2 × je Woche, je 80 min (12 l/m²), 1.500 l
+  Zone 5 Gemüse (sonnig): braucht 5,5 mm/Tag; Speicher 34 mm, Gabe höchstens 17,0 mm (längste Lücke 2 Tage) → alle 2 Tage, je 11,0 l/m², 50 min; Regenrate 14,5 mm/h; 3,6 l/min; 3,5 Termine je Woche; 635 l je Woche · Anzeige: alle 2 Tage, je 50 min (11 l/m²), 600 l
+  Zone 6 Stauden (sonnig): braucht 2,8 mm/Tag; Speicher 51 mm, Gabe höchstens 25,0 mm (längste Lücke 7 Tage) → 1 × je Woche, je 19,3 l/m², 99 min; Regenrate 12,9 mm/h; 4,5 l/min; 1,0 Termine je Woche; 444 l je Woche · Anzeige: 1 × je Woche, je 100 min (19 l/m²), 400 l
+  Zone 7 Hecke (sonnig): braucht 2,8 mm/Tag; Speicher 85 mm, Gabe höchstens 25,0 mm (längste Lücke 4 Tage) → 2 × je Woche, je 11,5 l je m Hecke (9,6 l/m²), 77 min; Regenrate 8,2 mm/h; 4,8 l/min; 2,0 Termine je Woche; 736 l je Woche · Anzeige: 2 × je Woche, je 75 min (12 l je m), 700 l
+  zusammen 10,7 m³ je Woche (Anzeige ≈ 10.700 l), davon Rasen 83 %
+  Wochenplan (Fenster 240 min), Woche 1: Mo Z2+6 167 min · Di Z1+5+3 191 min · Mi Z2+4 150 min · Do Z1+5+7 183 min · Fr Z2+3 153 min · Sa Z1+5+4 188 min · So Z2+7 145 min
+                                    Woche 2: Mo Z1+5+6 205 min · Di Z2+3 153 min · Mi Z1+5+4 188 min · Do Z2+7 145 min · Fr Z1+5+3 191 min · Sa Z2+4 150 min · So Z1+5+7 183 min
+  längster Morgen 205 min – passt in 4 bis 8 Uhr
 
-== Rasen, sonnig, je Boden (Ratgeber: Lehm 15–20 l einmal je Woche, Sand 10–15 l alle 3–4 Tage) ==
-  sand      normal: 2 × je Woche je 9,8 l/m² (20 l/m² je Woche) · Hitze: alle 2 Tage je 8,8 l/m² (31 je Woche)
-  lehmsand  normal: 2 × je Woche je 9,8 l/m² (20 l/m² je Woche) · Hitze: 2 × je Woche je 15,4 l/m² (31 je Woche)
-  schluff   normal: 1 × je Woche je 19,6 l/m² (20 l/m² je Woche) · Hitze: 2 × je Woche je 15,4 l/m² (31 je Woche)
-  lehm      normal: 1 × je Woche je 19,6 l/m² (20 l/m² je Woche) · Hitze: 2 × je Woche je 15,4 l/m² (31 je Woche)
-  ton       normal: 2 × je Woche je 9,8 l/m² (20 l/m² je Woche) · Hitze: alle 2 Tage je 8,8 l/m² (31 je Woche)
-== Gemüse, sonnig ==
-  sand      alle 2 Tage je 7,0 l/m² (25 l/m² je Woche), 31 min Tropfrohr
-  lehmsand  2 × je Woche je 12,3 l/m² (25 l/m² je Woche), 55 min Tropfrohr
-  schluff   2 × je Woche je 12,3 l/m² (25 l/m² je Woche), 55 min Tropfrohr
-  lehm      2 × je Woche je 12,3 l/m² (25 l/m² je Woche), 55 min Tropfrohr
-  ton       2 × je Woche je 12,3 l/m² (25 l/m² je Woche), 55 min Tropfrohr
+Satz zur Hitzewoche: „Alle Rasen-Zonen, Gemüse und Hecke öfter, Stauden länger.“ (je Gabe kürzer: Rasen 1, Rasen 2, Rasen 3, Rasen 4, Gemüse, Hecke)
 
-== Weitere Rasenformen (Rotordüse, wenn nicht anders gesagt) ==
-  Quadrat 10 × 10: 100,0 m², R 5,0, 9 Regner {"90":4,"180":4,"360":1}, 1000 l/h; kaum 0,0 %, passt 100,0 %, nicht erreicht 0,0 %, daneben 0,0 %
-  L-Form 15 × 18: 190,0 m², R 7,5, 12 Regner {"90":5,"180":6,"270":1}, 2304 l/h; kaum 0,0 %, passt 71,6 %, nicht erreicht 0,0 %, daneben 0,7 %
-  Reihenhaus 6 × 12 (Sprühregner): 72,0 m², R 4,0, 12 Regner {"90":4,"180":6,"360":2}, 3391 l/h; kaum 0,0 %, passt 100,0 %, nicht erreicht 0,0 %, daneben 0,5 %
-  groß 30 × 24 (Getrieberegner): 720,0 m², R 10,0, 16 Regner {"90":4,"180":8,"360":4}, 9539 l/h; kaum 0,0 %, passt 98,6 %, nicht erreicht 0,0 %, daneben 0,0 %
-  Quadrat 15 × 15, Kopf an Kopf: kaum 0,0 %, passt 100,0 %; zu weit (Wurfweite 0,7 × Abstand): kaum 9,8 %, zu wenig 16,0 %, nicht erreicht 0,0 %, viel zu viel 4,9 %
-  Rand-Regner nach außen gedreht: daneben 75,0 % des Wassers, kaum 40,9 %
+Regenwasser: Dach 108 m² × 800 mm × 0,8 × 0,9 = 62,2 m³ im Jahr; 1 mm Regen = 78 l. Zisterne 5.000 l reicht für den Plan 5,1 Tage, ohne Rasen 4,3 Wochen
 
-Leitungen (grob): Haupt 2,8 m, Zone 1 37,0 m, Zone 2 48,7 m, Zone 3 21,9 m, Zone 4 2,9 m → PE-Rohr 113 m, mit 10 % Zugabe 125 m
-Tropfrohr mit 10 % Zugabe: 176 m
+== Rasen, sonnig, je Boden (Ratgeber: Lehm 15–20 l einmal je Woche, Sand 10–15 l alle 3–4 Tage), Rotordüse 10 mm/h ==
+  sand      normal: alle 2 Tage je 5,6 l/m² (20 l/m² je Woche), 1 Durchgang/Durchgänge · Hitze: alle 2 Tage je 8,8 l/m² (31 je Woche), 1 · Sprühregner 40 mm/h: 2 Durchgänge
+  lehmsand  normal: 2 × je Woche je 9,8 l/m² (20 l/m² je Woche), 1 Durchgang/Durchgänge · Hitze: alle 2 Tage je 8,8 l/m² (31 je Woche), 1 · Sprühregner 40 mm/h: 5 Durchgänge
+  schluff   normal: 1 × je Woche je 19,6 l/m² (20 l/m² je Woche), 3 Durchgang/Durchgänge · Hitze: 2 × je Woche je 15,4 l/m² (31 je Woche), 2 · Sprühregner 40 mm/h: 11 Durchgänge (zu viele)
+  lehm      normal: 1 × je Woche je 19,6 l/m² (20 l/m² je Woche), 4 Durchgang/Durchgänge · Hitze: 2 × je Woche je 15,4 l/m² (31 je Woche), 3 · Sprühregner 40 mm/h: 12 Durchgänge (zu viele)
+  ton       normal: 2 × je Woche je 9,8 l/m² (20 l/m² je Woche), 5 Durchgang/Durchgänge · Hitze: alle 2 Tage je 8,8 l/m² (31 je Woche), 4 · Sprühregner 40 mm/h: 7 Durchgänge (zu viele)
+== Gemüse, sonnig (Tropfrohr, Rate aus der Rohrlänge 14,5 mm/h) ==
+  sand      alle 2 Tage je 7,0 l/m² (25 l/m² je Woche), 32 min
+  lehmsand  2 × je Woche je 12,3 l/m² (25 l/m² je Woche), 56 min
+  schluff   2 × je Woche je 12,3 l/m² (25 l/m² je Woche), 56 min
+  lehm      2 × je Woche je 12,3 l/m² (25 l/m² je Woche), 56 min
+  ton       2 × je Woche je 12,3 l/m² (25 l/m² je Woche), 56 min
+
+== Weitere Rasenformen (Typ nach der Typwahl; Wasser: Hahn 4,5 bar, nutzbar 14,1 l/min) ==
+  Quadrat 10 × 10 (rotorduese): 100,0 m², R 5,0, 9 Regner {"90":4,"180":4,"360":1}, 1000 l/h = 16,7 l/min → 2 Zone(n); kaum 0,0 %, passt 100,0 %, nicht erreicht 0,0 %, daneben 0,0 %
+  L-Form 15 × 18 (rotorduese): 190,0 m², R 7,5, 12 Regner {"90":5,"180":6,"270":1}, 2304 l/h = 38,4 l/min → 3 Zone(n); kaum 0,0 %, passt 78,8 %, nicht erreicht 0,0 %, daneben 0,7 %
+  Reihenhaus 6 × 12 (rotorduese): 72,0 m², R 6,0, 6 Regner {"90":4,"180":2}, 720 l/h = 12,0 l/min → 1 Zone(n); kaum 0,0 %, passt 100,0 %, nicht erreicht 0,0 %, daneben 0,0 %
+  groß 30 × 24 (rotorduese): 720,0 m², R 7,5, 25 Regner {"90":4,"180":12,"360":9}, 7882 l/h = 131,4 l/min → 11 Zone(n); kaum 0,0 %, passt 100,0 %, nicht erreicht 0,0 %, daneben 0,0 %
+  zum Vergleich Reihenhaus mit Sprühregnern: 12 Regner, 56,5 l/min → 4 Zonen
+  Rest-Rasen mit Loch (Beet 4 × 4) und schräger Ostgrenze (rotorduese, ohne Lücken füllen): 264,0 m², 17 Regner {"85":1,"90":2,"95":1,"180":9,"270":4}, 45,9 l/min; kaum 0,0 %, zu wenig 5,6 %, passt 91,5 %, mehr 2,8 %, viel zu viel 0,0 %; daneben 0,1 % des Wassers, davon aufs Beet 0,0 %
+  Quadrat 15 × 15, Kopf an Kopf: kaum 0,0 %, passt 100,0 %; zu kurz (Wurfweite 0,7 × Abstand): kaum 10,7 %, zu wenig 16,0 %, nicht erreicht 0,0 %, viel zu viel 3,6 %
+  Rand-Regner nach außen gedreht: daneben 75,0 % des Wassers, kaum 36,3 %
+
+== Hauptrichtung in Metern (W1, Fund zu formen.js) ==
+  Gemüse 5 × 3 m: 0° → 0,0° · 17° → 17,0° · 30° → 30,0° · 45° → 45,0° (formen.js hauptrichtungen: 0° bei 17°, 30° und 45° – werkstatt-bw/einarbeiten/ergebnis-hauptrichtung-meter.txt)
+
+Leitungen (grob): Haupt 2,9 m, Rasen 19,4 / 25,2 / 31,1 / 36,9 m, Gemüse 1,7 m, Stauden 20,5 m, Hecke 2,9 m → PE-Rohr 141 m, mit 10 % Zugabe 155 m (größte Zone 803 l/h → 25 mm)
+Tropfrohr 160 m, mit 10 % Zugabe 176 m
+Teileliste (Kern): Regner 12 (4 / 6 / 2), Magnetventile 7, Steuergerät ab 7 Zonen, Steuerkabel 8 Adern (geschätzt), Filter und Druckminderer je Tropfzone 3
