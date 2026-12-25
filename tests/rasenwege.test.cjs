@@ -196,7 +196,7 @@ async function neueSeite(browser, optionen = {}, { ohneWorker = false } = {}) {
         // Wie lange das Kopieren der Eingabe (Luftbild, Höhen …) beim
         // Versand auf der Seite dauert.
         const sende = this.postMessage.bind(this);
-        this.postMessage = (daten) => { const t = performance.now(); sende(daten); info.versandMs = performance.now() - t; info.bekannt = daten.eingabe.bekannt; };
+        this.postMessage = (daten) => { const t = performance.now(); sende(daten); info.versandMs = performance.now() - t; if (daten.eingabe && daten.eingabe.bekannt) info.bekannt = daten.eingabe.bekannt; };
       }
     };
   }, ohneWorker);
@@ -245,9 +245,10 @@ async function neueSeite(browser, optionen = {}, { ohneWorker = false } = {}) {
   // Ist Teil B im Hintergrund gerechnet (die erste Antwort eines Workers)?
   page.warteAufWorker = (ms = 25000) => page.waitForFunction(() => window.__arbeiter.some((a) => a.antwort !== null), null, { timeout: ms });
   page.arbeiter = () => page.evaluate(() => window.__arbeiter.map(({ bekannt, ...a }) => a));
-  // Was der letzten Rechnung im Worker als „schon eingezeichnet“ mitgegeben
-  // wurde (C12: „bekannt“, vier Listen von Ringen in UTM – siehe BK).
-  page.bekannt = () => page.evaluate(() => { const a = window.__arbeiter[window.__arbeiter.length - 1]; return (a && a.bekannt) || null; });
+  // Was der letzten Rechnung für Rasen und Wege im Worker als „schon
+  // eingezeichnet“ mitgegeben wurde (C12: „bekannt“, vier Listen von Ringen
+  // in UTM – siehe BK); null, wenn nichts.
+  page.bekannt = () => page.evaluate(() => { const mit = window.__arbeiter.filter((a) => a.bekannt); return mit.length ? mit[mit.length - 1].bekannt : null; });
   page.verlauf = () => page.evaluate(() => ['ed-zurueck', 'ed-vor'].map((id) => { const e = document.getElementById(id); return e.getClientRects().length && !e.disabled ? 'an' : 'aus'; }).join('/'));
   return page;
 }
