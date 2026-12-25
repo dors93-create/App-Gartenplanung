@@ -165,6 +165,8 @@ const fs = require('fs');
 const path = require('path');
 // Das Kataster für Teil B (in der App): immer der Nachbau, nie das echte
 const kataster = require('./kataster-nachbau.cjs');
+// Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
+const { doppeltipp, doppelklick } = require('./tippen.cjs');
 
 const WURZEL = path.join(__dirname, '..'); // der Projektordner
 
@@ -2489,28 +2491,10 @@ async function tippeImGarten(page, name, klasse) { await tippeStelle(page, await
 async function tippeKnopf(page, sel) { await tippeStelle(page, await knopfMitte(page, sel), sel); }
 
 // Ein Doppeltipp (Finger) bzw. Doppelklick (Maus) an einer Stelle, „abstand“
-// Millisekunden auseinander. Die Zeitstempel geben wir dem Browser selbst
-// vor (wie der Test „zeichnen“, page.doppeltipp): Sonst stempelte er jedes
-// Ereignis erst, wenn es ankommt – und solange die Seite eben das Blatt
-// zeichnet, lägen die beiden Tipps für ihn weiter auseinander als für einen
-// echten Finger.
+// Millisekunden auseinander – mit vorgegebenen Zeitpunkten (tippen.cjs).
 async function doppeltippBei(page, p, abstand = 130) {
   if (!p || !p.frei) throw new Error('nicht anzutippen (Doppeltipp)');
-  const { x, y } = p;
-  const beginn = Date.now() / 1000; // Sekunden, wie CDP sie erwartet
-  const einmal = async (zeit, anzahl) => {
-    if (page.L.finger) {
-      await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: zeit });
-      await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: zeit });
-    } else {
-      await page.cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, timestamp: zeit });
-      await page.cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: anzahl, timestamp: zeit });
-      await page.cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: anzahl, timestamp: zeit });
-    }
-  };
-  await einmal(beginn, 1);
-  await warte(abstand);
-  await einmal(beginn + abstand / 1000, 2);
+  await (page.L.finger ? doppeltipp : doppelklick)(page, p, { abstand });
 }
 
 // Was das Blatt gerade zeigt – nur aus der Seite gelesen (so geht es auch mit

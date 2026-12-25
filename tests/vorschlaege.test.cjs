@@ -123,6 +123,8 @@ const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
+// Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
+const { doppeltipp, doppelklick, rechtzeitig } = require('./tippen.cjs');
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
 process.chdir(AUSGABE);
@@ -543,7 +545,7 @@ function abweichungen(V, offen, erwartet, genau) {
     pruefe('PK7 … Strg + Z bringt Vorschlag 2 zurück („Zurückgenommen · Vorschlag 2 von 7“), Strg + Y verwirft ihn wieder', kz && kz.nummer === 'Vorschlag 2' && kz.status === 'Zurückgenommen · Vorschlag 2 von 7' && ky && ky.nummer === 'Vorschlag 3' && ky.status === 'Wiederhergestellt · Vorschlag 2 von 7', J({ kz, ky }));
 
     // ---- Doppelklick auf „Stimmt“: nur eine Antwort ----
-    await page.dblclick(STIMMT); await page.waitForTimeout(700);
+    await doppelklick(page, STIMMT); await page.waitForTimeout(700);
     const g6 = await page.garten(); const k6 = await page.karte();
     pruefe('PK8 Ein Doppelklick auf „Stimmt“ (Vorschlag 3) beantwortet nur ihn – nicht auch den nächsten, den noch niemand gesehen hat', g6.vorschlaege.erledigt.length === 3 && g6.vorschlaege.offen.length === 4 && g6.objekte.some((o) => o.typ === 'hecke'), J(g6.vorschlaege.erledigt.map((e) => e.typ + ':' + e.antwort)));
     pruefe('PK9 Runde 1 ist durch: Vorschlag 4 („Baum, etwa 8 m hoch“, „… steht auf der Grenze – vielleicht ein Nachbarbaum.“) mit „Weitere, etwas unsicherer · Vorschlag 4 von 7“; auf der Karte jetzt die Runde 2 (4 bis 7)',
@@ -1171,7 +1173,7 @@ function abweichungen(V, offen, erwartet, genau) {
     // Ein Doppelklick aus Gewohnheit: Der zweite Klick sucht nicht noch
     // einmal – und trifft auch nicht „Automatisch ergänzen“, das hier
     // schnell an derselben Stelle steht (das Höhenmodell antwortet ja nicht).
-    await page.dblclick('#ed-auto'); await page.warteAufSuche(); await page.waitForTimeout(700);
+    await doppelklick(page, '#ed-auto'); await page.warteAufSuche(); await page.waitForTimeout(700);
     pruefe('SF0 Ein Doppelklick auf „Automatisch erfassen“ sucht nur einmal: eine Anfrage ans Kataster, ein Versuch beim Höhenmodell (Bild, Standardbild, Stand)', page.kat.rahmen.length === 1 && dienst.anfragen === 3, J({ kataster: page.kat.rahmen.length, hoehen: dienst.anfragen }));
     const g1 = await page.garten('g-suche');
     const p1 = { hinweis: await page.hinweis(), karte: await page.karte(), knoepfe: await page.suchKnoepfe(), objekte: g1.objekte.map((o) => o.typ), vorschlaege: 'vorschlaege' in g1, hoehen: dienst.liste.map((a) => a.art + (a.abgebrochen ? ' (abgebrochen)' : '')).sort() };
@@ -1466,16 +1468,20 @@ function abweichungen(V, offen, erwartet, genau) {
   // Der erste Tipp zeigt den Vorschlag – sein Schild rückt dabei als
   // „Vorschlag 3“ über ihn. Der zweite Tipp traf deshalb die Karte, und sie
   // zoomte auf das Doppelte. Gemessen wird der Maßstab (Bildpunkte je Meter)
-  // an den Seitenlängen des Grundstücks.
+  // an den Seitenlängen des Grundstücks. (Nach dem ersten Tipp zoomt die Karte
+  // 0,5 s lang nicht – nach der echten Uhr: Darum muss der zweite rechtzeitig
+  // ankommen, siehe tippen.cjs.)
   const doppeltippAufSchild = async (page) => {
-    await oeffneGarten(page);
-    await page.tippe(PRUEFEN); await page.waitForTimeout(800);
-    await page.messeGrundstueck();
-    const vorher = page.pxJeMeter;
-    const s = (await page.schilder()).find((x) => x.text === '3');
-    if (!s) throw new Error('Kein Schild „3“ auf der Karte');
-    if (page.handy) { await page.touchscreen.tap(s.x, s.y); await page.waitForTimeout(110); await page.touchscreen.tap(s.x, s.y); }
-    else await page.mouse.dblclick(s.x, s.y);
+    let vorher;
+    await rechtzeitig(500, async () => {
+      await oeffneGarten(page);
+      await page.tippe(PRUEFEN); await page.waitForTimeout(800);
+      await page.messeGrundstueck();
+      vorher = page.pxJeMeter;
+      const s = (await page.schilder()).find((x) => x.text === '3');
+      if (!s) throw new Error('Kein Schild „3“ auf der Karte');
+      return (page.handy ? doppeltipp : doppelklick)(page, s, { abstand: 110 });
+    });
     await page.waitForTimeout(1000);
     await page.messeGrundstueck();
     return { vorher: +vorher.toFixed(2), nachher: +page.pxJeMeter.toFixed(2), karte: ((await page.karte()) || {}).nummer || null };
@@ -1484,7 +1490,10 @@ function abweichungen(V, offen, erwartet, genau) {
     const r = await doppeltippAufSchild(page);
     pruefe('DS1 Ein Doppelklick auf das Schild „3“: Die Prüf-Karte zeigt Vorschlag 3 – und die Karte zoomt nicht (Maßstab gleich)', r.karte === 'Vorschlag 3' && Math.abs(r.nachher / r.vorher - 1) < 0.02, J(r));
   });
-  await teil(18, 'Ein Doppeltipp auf ein Schild zoomt die Karte nicht (iPhone 13)', { ...devices['iPhone 13'] }, async (page) => {
+  // (In einfacher Auflösung: Ohne Grafikkarte zeichnet der Browser jedes Bild
+  // sonst so langsam, dass der zweite Tipp auf einem beschäftigten Rechner erst
+  // nach der halben Sekunde ankommt.)
+  await teil(18, 'Ein Doppeltipp auf ein Schild zoomt die Karte nicht (iPhone 13)', { ...devices['iPhone 13'], deviceScaleFactor: 1 }, async (page) => {
     const r = await doppeltippAufSchild(page);
     pruefe('DS2 Am iPhone ein Doppeltipp auf das Schild „3“: Vorschlag 3 – die Karte zoomt nicht (Maßstab gleich)', r.karte === 'Vorschlag 3' && Math.abs(r.nachher / r.vorher - 1) < 0.02, J(r));
   });

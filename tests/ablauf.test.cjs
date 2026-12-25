@@ -15,6 +15,8 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const kataster = require('./kataster-nachbau.cjs');
+// Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
+const { doppelklick } = require('./tippen.cjs');
 // Bildschirmfotos und heruntergeladene Dateien landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -134,7 +136,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   // ---- 4. Doppelklick wählt genau einmal ----
   await page.click('#gp-aktion'); await page.waitForTimeout(600);
   const vorher = wfs.length;
-  await page.mouse.dblclick(640, 310); await page.waitForTimeout(4000);
+  await doppelklick(page, [640, 310]); await page.waitForTimeout(4000);
   pruefe('4 Doppelklick: Flurstück bleibt gewählt, nur eine Abfrage', /1 Flurstück gewählt/.test(await text('#gp-text')) && wfs.length - vorher === 1, `${await text('#gp-text')} | Abfragen: ${wfs.length - vorher}`);
   // Umschalten per bewusstem zweiten Tipp funktioniert weiter
   await page.mouse.click(640, 310); await page.waitForTimeout(3000);

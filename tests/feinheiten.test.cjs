@@ -15,6 +15,8 @@ const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const kataster = require('./kataster-nachbau.cjs');
+// Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
+const { doppeltipp, doppelklick, rechtzeitig } = require('./tippen.cjs');
 // Bildschirmfotos und heruntergeladene Dateien landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -129,7 +131,15 @@ async function suchAttrappe(page, protokoll) {
 
   // Doppelklick auf „Grundstück auswählen“ darf nicht gleich wieder abbrechen
   const knopf = await page.evaluate(() => { const r = document.getElementById('gp-aktion').getBoundingClientRect(); return { x: r.left + r.width * 0.8, y: r.top + r.height / 2 }; });
-  await page.mouse.dblclick(knopf.x, knopf.y); await page.waitForTimeout(500);
+  // (Die Knöpfe sind nach dem ersten Klick 0,4 s gesperrt – nach der echten Uhr,
+  // siehe rechtzeitig in tippen.cjs.)
+  const vonVorn = async (seite) => { // wieder zum Knopf „Grundstück auswählen“
+    await seite.waitForTimeout(600);
+    await seite.evaluate(() => { const zurueck = document.getElementById('gp-zurueck'); if (!zurueck.hidden) zurueck.click(); });
+    await seite.waitForTimeout(600);
+  };
+  await rechtzeitig(400, async (nr) => { if (nr > 1) await vonVorn(page); return doppelklick(page, knopf); });
+  await page.waitForTimeout(500);
   pruefe('Knopf: Doppelklick auf „Grundstück auswählen“ bleibt in der Auswahl', /Tippe auf dein Grundstück/.test(await text('#gp-text')) && (await text('#gp-zurueck')) === 'Abbrechen', await text('#gp-text'));
 
   // Echte Kataster-Antworten merken (für Zeit-Tests mit einstellbarer Antwortzeit je Abfrage)
@@ -150,7 +160,7 @@ async function suchAttrappe(page, protokoll) {
   pruefe('Wahl: bewusster zweiter Tipp wählt ab', /Tippe auf dein Grundstück/.test(await text('#gp-text')), await text('#gp-text'));
 
   await page.waitForTimeout(800); verzoegerung = 30; let n = wfsAnfragen;
-  await page.mouse.click(640, 310); await warte(300); await page.mouse.click(641, 311); await page.waitForTimeout(900);
+  await doppelklick(page, [640, 310], { abstand: 300, dann: [641, 311] }); await page.waitForTimeout(900);
   pruefe('Wahl: Doppeltipp bei SCHNELLER Antwort bleibt gewählt (1 Abfrage)', /1 Flurstück gewählt/.test(await text('#gp-text')) && wfsAnfragen - n === 1, `${await text('#gp-text')} | Abfragen ${wfsAnfragen - n}`);
   await page.mouse.click(640, 310); await page.waitForTimeout(900);
 
@@ -251,9 +261,10 @@ async function suchAttrappe(page, protokoll) {
   pruefe('Handy: Der Tipp gilt dem neuen Treffer – die Karte fliegt zur Mozartstraße, nicht zu einem Treffer der vorigen Suche', (await p.inputValue('#search-input')) === 'Mozartstraße', `Suchfeld „${await p.inputValue('#search-input')}“`);
   // Doppeltipp auf den Knopf „Grundstück auswählen“
   const k = await p.evaluate(() => { const r = document.getElementById('gp-aktion').getBoundingClientRect(); return { x: r.left + r.width * 0.8, y: r.top + r.height / 2 }; });
-  await p.touchscreen.tap(k.x, k.y); await warte(150); await p.touchscreen.tap(k.x, k.y); await p.waitForTimeout(500);
+  await rechtzeitig(400, async (nr) => { if (nr > 1) await vonVorn(p); return doppeltipp(p, k, { abstand: 150 }); });
+  await p.waitForTimeout(500);
   pruefe('Handy: Doppeltipp auf „Grundstück auswählen“ bleibt in der Auswahl', /Tippe auf dein Grundstück/.test(await p.innerText('#gp-text')), await p.innerText('#gp-text'));
-  await p.touchscreen.tap(vp.width / 2, vp.height / 2 - 90); await warte(250); await p.touchscreen.tap(vp.width / 2 + 2, vp.height / 2 - 89); await p.waitForTimeout(3500);
+  await doppeltipp(p, [vp.width / 2, vp.height / 2 - 90], { abstand: 250, dann: [vp.width / 2 + 2, vp.height / 2 - 89] }); await p.waitForTimeout(3500);
   pruefe('Handy: Doppeltipp wählt das Flurstück genau einmal', /1 Flurstück gewählt/.test(await p.innerText('#gp-text')), await p.innerText('#gp-text'));
   await p.tap('#gp-aktion'); await p.waitForTimeout(700); await p.tap('#gp-aktion'); await p.waitForTimeout(700);
   const pfeil = () => p.evaluate(() => { const c = document.getElementById('ed-chips'); const a = getComputedStyle(c, '::after'); const b = getComputedStyle(c, '::before'); return { rechts: a.display !== 'none' ? a.content : '-', links: b.display !== 'none' ? b.content : '-', scrollWidth: c.scrollWidth, scrollLeft: Math.round(c.scrollLeft) }; });

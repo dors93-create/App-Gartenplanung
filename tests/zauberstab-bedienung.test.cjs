@@ -98,6 +98,8 @@ const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
+// Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
+const { doppeltipp, doppelklick } = require('./tippen.cjs');
 // Bildschirmfotos landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -757,9 +759,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     // zweite 9 Bildpunkte daneben (schon auf dem Rasen). Setzte der zweite
     // noch einmal an, zeigte die Vorschau den Rasen (mit Typ Weg).
     const [x, y] = page.px(...T.weg);
-    await page.mouse.click(x, y);
-    await page.waitForTimeout(90);
-    await page.mouse.click(x, y - 9);
+    await doppelklick(page, [x, y], { abstand: 90, dann: [x, y - 9] });
     await page.waitForFunction(() => !document.querySelector('.zauber-warte'), null, { timeout: 15000 }); await page.waitForTimeout(800);
     const nach = await page.massstab();
     pruefe('ZD1 Ein Doppelklick im Zauberstab zoomt die Karte nicht', etwa(nach, massstab, massstab * 0.02), `${massstab.toFixed(2)} -> ${nach.toFixed(2)} Bildpunkte je Meter`);
@@ -772,7 +772,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     // Ein Doppelklick auf „Übernehmen“: Danach rückt ein anderer Knopf an
     // seine Stelle („Fertig“, „Schließen“) – den trifft der zweite Klick
     // nicht (siehe DOPPELKLICK_MS in editor.js).
-    await page.dblclick('#ed-uebernehmen'); await page.waitForTimeout(600);
+    await doppelklick(page, '#ed-uebernehmen'); await page.waitForTimeout(600);
     const g = await page.garten();
     const z = await page.zauber();
     pruefe('ZD1 Ein Doppelklick auf „Übernehmen“ übernimmt einmal – der Editor bleibt offen, der Zauberstab gewählt („Fertig“ steht da)', !!g && g.objekte.filter((o) => o.typ === 'weg').length === 1 && (await page.sichtbar('#ed-toolbar')) && z.typ === 'weg' && z.segment === 'ed-form-zauber' && z.fertig === 'an', JSON.stringify({ objekte: g && g.objekte.map((o) => o.typ), z }));
@@ -930,21 +930,9 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await oeffneGarten(page);
     await zauberstabWaehlen(page, 'weg');
     const massstab = await page.massstab();
-    // Ein Doppeltipp mit vorgegebenen Zeitstempeln (wie page.doppeltipp im
-    // Test „zeichnen“): zweimal dieselbe Stelle, 130 ms auseinander – auch
-    // für den Browser.
+    // (der zweite Tipp 8 Bildpunkte daneben – schon auf dem Rasen)
     const [x, y] = page.px(...T.weg);
-    const cdp = await page.context().newCDPSession(page);
-    const tipp = async (zeit, px, py) => {
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: px, y: py }], timestamp: zeit });
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: zeit });
-    };
-    const beginn = Date.now() / 1000;
-    await tipp(beginn, x, y);
-    await page.waitForTimeout(130);
-    // (der zweite 8 Bildpunkte daneben – schon auf dem Rasen)
-    await tipp(beginn + 0.13, x, y - 8);
-    await cdp.detach();
+    await doppeltipp(page, [x, y], { dann: [x, y - 8] });
     await page.waitForFunction(() => !document.querySelector('.zauber-warte'), null, { timeout: 15000 }); await page.waitForTimeout(800);
     pruefe('ZD2 iPhone SE: Ein Doppeltipp im Zauberstab zoomt die Karte nicht', etwa(await page.massstab(), massstab, massstab * 0.02), `${massstab.toFixed(2)} -> ${(await page.massstab()).toFixed(2)}`);
     pruefe('ZD2 … und sein zweiter Tipp (8 Bildpunkte daneben) setzt nicht noch einmal an: die Vorschau des Wegs', gleicherSatz(await page.hinweis(), SOLL.weg.saetze[SOLL.weg.start]), await page.hinweis());
