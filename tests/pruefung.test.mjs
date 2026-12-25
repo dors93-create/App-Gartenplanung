@@ -21,13 +21,23 @@
 //   - die Zahlen der Statuszeile (nach einer Antwort auf den letzten nicht
 //     „Vorschlag 9 von 8“) und der Hinweis am Ende;
 //   - was „Rückgängig“ und „Wiederholen“ an den Vorschlägen ändern (welche
-//     Antwort zurückkam – auch, wenn dabei ein entfallener Vorschlag mitkam).
+//     Antwort zurückkam – auch, wenn dabei ein entfallener Vorschlag mitkam);
+//   - Teil B (Rasen und Wege, Fahrplan-Schritt 4): dieselbe Prüfung mit dem
+//     Baustein T = flaechenvorschlaege.js (pruefungMit) – „Alle n
+//     übernehmen“ nur für sichere Rasen (F1), nie Befestigtes oder Pool
+//     (F2), jedes Rasen-Stück ein eigenes Objekt (F6); Herkunft und Stand
+//     (das Flugdatum, nie ein Ersatz); die Runden; „Rückgängig“ findet die
+//     Antwort eines L-förmigen Wegs wieder (mit T.ortVon – mit dem Baustein
+//     von Teil A nicht); was von Hand gezeichnet ist und der Rest-Rasen;
+//     die Statuszeile auch in der kurzen Form; der Hinweis am Ende.
 // Aufruf: npm test (oder node tests/pruefung.test.mjs)
 // =========================================================================
 import proj4 from "proj4";
 
 const R = await import(new URL("../src/pruefung.js", import.meta.url).href);
 const V = await import(new URL("../src/vorschlaege.js", import.meta.url).href);
+const FV = await import(new URL("../src/flaechenvorschlaege.js", import.meta.url).href);
+const M = await import(new URL("../src/messen.js", import.meta.url).href);
 
 let ok = 0, bad = 0;
 const pruefe = (name, bedingung, detail = "") => { bedingung ? ok++ : bad++; console.log((bedingung ? "OK    " : "FEHLER") + " " + name + (detail ? "  -> " + detail : "")); };
@@ -285,7 +295,90 @@ const ranks = (offen) => offen.map((v) => v.rang).join(",");
 }
 
 // -------------------------------------------------------------------------
-// 7. Kleinigkeiten
+// 7. Teil B – Rasen und Wege (T = flaechenvorschlaege.js)
+// -------------------------------------------------------------------------
+{
+  const PB = R.pruefungMit(FV);
+  const PA = R.pruefungMit(V);
+  pruefe("pruefungMit(T) gibt alle Funktionen der Prüfung – die ohne pruefungMit sind die von Teil A (vorschlaege.js), so wie bisher", ["uebernimm", "verwirf", "alleAnzahl", "alleUebernehmen", "schliesseAenderung", "handAenderungen", "ohneEntfallene", "aufDerKarte", "ersterDerLadung", "inDerLadung", "naechsterInLadung", "weiterNach", "statusZeile", "endeHinweis", "verlaufFolgen", "gleichesObjekt"].every((n) => typeof PB[n] === "function" && typeof PA[n] === "function") && R.statusZeile("start", { offen: SIEBEN() }) === PA.statusZeile("start", { offen: SIEBEN() }));
+  const FLUG = "2025-06-18";
+  const L = { quelle: "luftbild", stand: FLUG };
+  const flaeche = (typ, coords, herkunft = L) => ({ typ, art: "flaeche", coords, herkunft });
+  const vb = (id, rang, sicherheit, merkmale, objekt) => ({ id, rang, quelle: "luftbild", sicherheit, merkmale, objekt, ort: FV.ortVon(objekt) });
+  // Ein L-förmiger Weg: Die Mitte seiner Ecken liegt NEBEN ihm.
+  const lWeg = flaeche("weg", [P(20, 0), P(29, 0), P(29, 8), P(28, 8), P(28, 1), P(20, 1), P(20, 0)]);
+  // Drei sichere Rasen-Stücke eines Rasens (Runde 1), ein Pool und eine
+  // Terrasse – so sicher wie möglich –, ein Winter-Rasen und der L-Weg.
+  const B = () => [
+    vb("vb-r1", 1, 0.9, ["geteilt"], flaeche("rasen", ring(0, 10, 12, 20))),
+    vb("vb-r2", 2, 0.9, ["geteilt"], flaeche("rasen", ring(12, 10, 20, 20))),
+    vb("vb-r3", 3, 0.9, ["geteilt"], flaeche("rasen", ring(0, 20, 20, 25))),
+    vb("vb-pool", 4, 1, [], flaeche("pool", ring(30, 20, 34, 24))),
+    vb("vb-terrasse", 5, 1, ["am-haus"], flaeche("terrasse", ring(4, 26, 10, 29))),
+    vb("vb-winter", 6, 0.55, ["winterbild"], flaeche("rasen", ring(30, 5, 38, 12), { quelle: "luftbild", stand: "2026-03-05" })),
+    vb("vb-weg", 7, 0.8, [], lWeg),
+  ];
+  const zB = (offen = B(), objekte = [], erledigt = []) => ({ objekte, vorschlaege: { ...FV.neuerZustand(FLUG), offen, erledigt } });
+  pruefe("Teil B, Vorbereitung: Runde 1 sind nur die drei sicheren Rasen-Stücke (Nr. 1 bis 3) – Pool und Terrasse trotz Sicherheit 1 nicht (F2)", FV.ladung(B()).runde === 1 && text(FV.ladung(B()).ids) === text(["vb-r1", "vb-r2", "vb-r3"]));
+  pruefe("Teil B: „Alle 3 übernehmen“ (alleAnzahl 3)", PB.alleAnzahl(B()) === 3);
+  const alle = PB.alleUebernehmen(zB(), neueIds());
+  pruefe("„Alle 3 übernehmen“ mit T = Teil B: genau die drei Rasen-Stücke, jedes ein eigenes Objekt (F6) mit Herkunft „luftbild“ und Flugdatum; Pool, Terrasse, Winter-Rasen und Weg bleiben offen (F1, F2) – EIN Ergebnis für einen Schritt", alle.anzahl === 3 && alle.objekte.length === 3 && alle.objekte.every((o) => o.typ === "rasen" && o.art === "flaeche" && text(o.herkunft) === text(L)) && new Set(alle.objekte.map((o) => o.id)).size === 3 && ranks(alle.vorschlaege.offen) === "4,5,6,7", ranks(alle.vorschlaege.offen));
+  pruefe("… danach Runde 2 – einzeln: kein „Alle n übernehmen“, die Ladung beginnt mit dem Pool (Nr. 4)", PB.alleAnzahl(alle.vorschlaege.offen) === 0 && PB.ersterDerLadung(alle.vorschlaege.offen) === "vb-pool" && PB.alleUebernehmen({ objekte: alle.objekte, vorschlaege: alle.vorschlaege }, neueIds()) === null);
+  // Zum Vergleich: Mit dem Baustein von Teil A nähme „Alle übernehmen“ auch
+  // den Pool und die Terrasse mit (gegen F2) – darum T.
+  const mitA = PA.alleUebernehmen(zB(), neueIds());
+  pruefe("… mit dem Baustein von Teil A (vorschlaege.js) nähme dieselbe Liste auch Pool und Terrasse mit – darum bekommt die Prüfung ihren Baustein als T", !!mitA && mitA.objekte.some((o) => o.typ === "pool" || o.typ === "terrasse"), mitA ? mitA.objekte.map((o) => o.typ).join(", ") : "null");
+  // „Stimmt“ auf den Weg: Herkunft, Eintrag mit dem Innenpunkt und dem
+  // Flugdatum.
+  const st = PB.uebernimm(zB(), "vb-weg", "stimmt", neueIds());
+  const e = st.vorschlaege.erledigt[0];
+  pruefe("Teil B, „Stimmt“ auf den L-förmigen Weg: Er kommt mit Herkunft (luftbild, 18.06.2025) in den Plan; unter „erledigt“ steht er mit seinem Innenpunkt (in der Fläche) und dem Flugdatum", st.objekt.typ === "weg" && text(st.objekt.herkunft) === text(L) && e.typ === "weg" && e.antwort === "stimmt" && e.stand === FLUG && text(e.ort) === text(FV.ortVon(lWeg)) && text(e.ort) !== text(V.ortVon(lWeg)));
+  const ohneStand = PB.uebernimm(zB([vb("vb-x", 1, 0.9, [], flaeche("rasen", ring(0, 0, 5, 5), { quelle: "luftbild" }))]), "vb-x", "stimmt", neueIds());
+  pruefe("… ohne Flugdatum: kein Stand im Eintrag – nie ein Ersatz (etwa das Datum der Höhen)", !("stand" in ohneStand.vorschlaege.erledigt[0]));
+  // „Rückgängig“ (verlaufFolgen): Die Antwort des Wegs wird wiedergefunden –
+  // mit T.ortVon. Mit dem Baustein von Teil A (Mitte der Ecken) nicht.
+  const fB = PB.verlaufFolgen(st.vorschlaege, zB().vorschlaege);
+  const fA = PA.verlaufFolgen(st.vorschlaege, zB().vorschlaege);
+  pruefe("„Rückgängig“ nach „Stimmt“ auf den L-Weg: Teil B findet seine Antwort wieder (beantwortetZurueck) – mit dem Baustein von Teil A nicht (Fund der Prüfung von Schritt 4)", text(fB.beantwortetZurueck.map((v) => v.id)) === text(["vb-weg"]) && fA.beantwortetZurueck.length === 0);
+  const wB = PB.verlaufFolgen(zB().vorschlaege, st.vorschlaege);
+  pruefe("… „Wiederholen“: wieder beantwortet", text(wB.beantwortetWieder.map((v) => v.id)) === text(["vb-weg"]));
+  // Weiter nach einer Antwort: in Runde 1 der nächste Rasen, danach Runde 2
+  const ohne = (liste, id) => liste.filter((v) => v.id !== id);
+  const nachR3 = PB.weiterNach(ohne(ohne(B(), "vb-r1"), "vb-r2"), ohne(ohne(ohne(B(), "vb-r1"), "vb-r2"), "vb-r3"), 3);
+  pruefe("Teil B, weiter nach dem letzten Rasen der Runde 1: der Pool (Nr. 4) – eine neue Ladung in Runde 2", nachR3.id === "vb-pool" && nachR3.neueLadung && nachR3.runde === 2, text(nachR3));
+  // Die Statuszeile – normal und kurz (für das kleinste Handy)
+  pruefe("Teil B, Statuszeile: „Rasen und Wege: 7 Vorschläge – zählen nach „Stimmt““, „Übernommen · Rasen und Wege 2 von 7“, „Einzeln prüfen · Rasen und Wege 4 von 7“; kurz: „Rasen und Wege: 7 Vorschläge“, „Übernommen · 2 von 7“",
+    PB.statusZeile("start", { offen: B() }) === "Rasen und Wege: 7 Vorschläge – zählen nach „Stimmt“" &&
+    PB.statusZeile("stimmt", { rang: 2, offen: B() }) === "Übernommen · Rasen und Wege 2 von 7" &&
+    PB.statusZeile("runde2", { rang: 4, offen: B() }) === "Einzeln prüfen · Rasen und Wege 4 von 7" &&
+    PB.statusZeile("start", { offen: B() }, { schmal: true }) === "Rasen und Wege: 7 Vorschläge" &&
+    PB.statusZeile("stimmt", { rang: 2, offen: B(), gesamt: 9 }, { schmal: true }) === "Übernommen · 2 von 9" &&
+    PA.statusZeile("stimmt", { rang: 2, offen: SIEBEN() }, { schmal: true }) === "Übernommen · Vorschlag 2 von 7");
+  // Der Hinweis am Ende
+  pruefe("Teil B, Hinweis am Ende: nach „Alle 3 übernehmen“ „3 Rasenflächen übernommen – „Rückgängig“ nimmt sie zurück.“, sonst „Rasen und Wege geprüft: 2 übernommen, 1 verworfen.“", PB.endeHinweis({ eintraege: [], alle: 3 }) === "3 Rasenflächen übernommen – „Rückgängig“ nimmt sie zurück." && PB.endeHinweis({ eintraege: [{ antwort: "stimmt" }, { antwort: "geaendert" }, { antwort: "gibt-es-nicht" }] }) === "Rasen und Wege geprüft: 2 übernommen, 1 verworfen.");
+  // Von Hand: ein Rasen über einem Rasen-Vorschlag, ein Beet darin
+  const handRasen = { id: "h1", typ: "rasen", art: "flaeche", coords: ring(0, 10, 12, 20) };
+  const handBeet = { id: "h2", typ: "beet", art: "flaeche", coords: ring(1, 11, 3, 13) };
+  const nachHand = PB.ohneEntfallene(B(), R.handAenderungen([], [handRasen, handBeet]));
+  pruefe("Teil B, von Hand ein Rasen über das Rasen-Stück Nr. 1 gezeichnet: Nr. 1 entfällt; ein kleines Beet in Nr. 1 allein ließe es offen (höchstens die Hälfte bedeckt)", ranks(nachHand) === "2,3,4,5,6,7" && ranks(PB.ohneEntfallene(B(), R.handAenderungen([], [handBeet]))) === "1,2,3,4,5,6,7");
+  // „Restfläche als Rasen“: handAenderungen lässt den Rest-Rasen aus – der
+  // Editor ruft darum FV.entfallenDurch eigens mit ihm auf.
+  const rest = { id: "rest", typ: "rasen", art: "flaeche", rest: true, multi: [[ring(-1, -1, 41, 31)]] };
+  pruefe("Teil B, „Restfläche als Rasen“: handAenderungen zählt den Rest-Rasen nicht (keine Änderung von Hand) – FV.entfallenDurch mit ihm nimmt alle Rasen-Vorschläge weg, Pool, Terrasse und Weg bleiben", R.handAenderungen([], [rest]).length === 0 && ranks(FV.entfallenDurch(B(), [rest])) === "4,5,7");
+  // Das Ende von „Ändern“ in Teil B: der Weg ein Stück verschoben
+  const start = PB.uebernimm(zB(), "vb-weg", "geaendert", neueIds());
+  const verschoben = kopie(start.objekte);
+  verschoben[0].coords = verschoben[0].coords.map(([x, y]) => [x + 0.00001, y]);
+  const ende = PB.schliesseAenderung({ objekte: verschoben, vorschlaegeVorher: zB().vorschlaege, vorschlag: B()[6], objektId: start.objekt.id });
+  const loesch = PB.schliesseAenderung({ objekte: kopie(start.objekte), vorschlaegeVorher: zB().vorschlaege, vorschlag: B()[6], objektId: start.objekt.id, loeschen: true });
+  pruefe("Teil B, „Ändern“ am Weg: verschoben → „geaendert“ (Eintrag mit dem Innenpunkt des Vorschlags), gelöscht → „gibt-es-nicht“ und nicht im Plan", ende.art === "geaendert" && ende.vorschlaege.erledigt[0].antwort === "geaendert" && text(ende.vorschlaege.erledigt[0].ort) === text(FV.ortVon(lWeg)) && loesch.art === "geloescht" && loesch.objekte.length === 0 && loesch.vorschlaege.erledigt[0].antwort === "gibt-es-nicht");
+  // Jedes Rasen-Stück ein eigenes Objekt mit seiner eigenen Fläche (F6)
+  const flaechen = alle.objekte.map((o) => Math.round(M.objektFlaeche(o)));
+  pruefe("F6: Die drei Rasen-Stücke bleiben drei Objekte mit ihren Flächen (120, 80, 100 m²) – nichts wird zusammengelegt", text(flaechen) === text([120, 80, 100]), text(flaechen));
+}
+
+// -------------------------------------------------------------------------
+// 8. Kleinigkeiten
 // -------------------------------------------------------------------------
 pruefe("gleichesObjekt: Die Reihenfolge der Angaben zählt nicht, ein anderer Wert schon", R.gleichesObjekt({ a: 1, b: [1, 2] }, { b: [1, 2], a: 1 }) && !R.gleichesObjekt({ a: 1 }, { a: 2 }));
 

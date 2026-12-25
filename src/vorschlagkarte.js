@@ -22,17 +22,26 @@
 //              „Übernommen · Vorschlag 2 von 9“ … (Vorlese-Programme sagen
 //              sie an, wenn sie sich ändert)
 //
-// ALLE Texte kommen aus vorschlaege.js (titelTeile, standAngabe,
-// begruendung, etikett, KNOEPFE); die Statuszeile setzt der Editor (siehe
-// statusZeile in pruefung.js). Was eine Antwort bewirkt, entscheidet der
-// Editor: Die Karte meldet nur, welcher Knopf gedrückt wurde.
+// ALLE Texte kommen aus dem Baustein des Teils, der gerade geprüft wird
+// (titelTeile, standAngabe, begruendung, etikett, KNOEPFE): vorschlaege.js
+// für Bäume, Hecken, Gartenhäuser und Gebäude (Teil A),
+// flaechenvorschlaege.js für Rasen und Wege (Teil B, Fahrplan-Schritt 4) –
+// beide bieten dieselben Namen, der Editor gibt ihn als Angabe „T“ mit.
+// Die Statuszeile setzt der Editor (siehe statusZeile in pruefung.js); in
+// Teil B gibt es sie auch in einer kurzen Form, die die Karte nimmt, wenn
+// die normale nicht in eine Zeile passt (am kleinsten Handy). Was eine
+// Antwort bewirkt, entscheidet der Editor: Die Karte meldet nur, welcher
+// Knopf gedrückt wurde.
 // =========================================================================
 
-import { KNOEPFE, LADUNG_MAX, LAENGSTE_TEXTE, OFFEN_MAX, begruendung, etikett, standAngabe, titelTeile } from "./vorschlaege.js";
+import * as V from "./vorschlaege.js";
+import * as FV from "./flaechenvorschlaege.js";
+const { KNOEPFE, LADUNG_MAX, OFFEN_MAX } = V;
 
-// Ein Titel aus LAENGSTE_TEXTE („Nachbarbaum, etwa 37,5 m hoch“) in seine
-// zwei Teile – den Typ (fett) und den Rest –, so wie titelTeile sie liefert.
-// Der Typ endet vor dem ersten Komma bzw. vor „ laut Kataster“.
+// Ein Titel aus LAENGSTE_TEXTE („Nachbarbaum, etwa 37,5 m hoch“, „Rasen,
+// rund 9.000 m²“) in seine zwei Teile – den Typ (fett) und den Rest –, so
+// wie titelTeile sie liefert. Der Typ endet vor dem ersten Komma bzw. vor
+// „ laut Kataster“.
 function titelZerlegt(text) {
   const ende = text.search(/,| laut /);
   const typ = ende < 0 ? text : text.slice(0, ende);
@@ -82,23 +91,49 @@ export function initVorschlagKarte(aktionen) {
     elBegruendung.title = text;
   };
 
+  // Wie viele Zeilen hat ein Text gerade? (Aus seiner Höhe und der Höhe
+  // einer Zeile – die Statuszeile hat eine feste Zeilenhöhe, style.css.)
+  function zeilenVon(el) {
+    const zeile = parseFloat(getComputedStyle(el).lineHeight);
+    const hoehe = el.getBoundingClientRect().height;
+    return zeile > 0 ? Math.round(hoehe / zeile) : 1;
+  }
+  // Die Statuszeile: die normale Form – passt sie nicht in eine Zeile (nur
+  // am kleinsten Handy, 320 Bildpunkte) und gibt es eine kurze („Übernommen
+  // · 2 von 3“, nur in Teil B), die kurze. Gemessen wird die Form, die zu
+  // sehen ist (Bauplan 2.7). Die Karte muss dafür sichtbar sein.
+  let statusJetzt = { text: "", schmal: null };
+  function setzeStatus(text, schmal) {
+    statusJetzt = { text, schmal };
+    elStatus.textContent = text;
+    if (schmal && schmal !== text && zeilenVon(elStatus) > 1) elStatus.textContent = schmal;
+  }
+  // Wird das Handy gedreht, passt vielleicht wieder die normale Form – oder
+  // nicht mehr.
+  window.addEventListener("resize", () => {
+    if (!karte.hidden && statusJetzt.schmal) setzeStatus(statusJetzt.text, statusJetzt.schmal);
+  });
+
   // Einen Vorschlag zeigen.
-  //   v              der Vorschlag (aus vorschlaege.offen)
+  //   v              der Vorschlag (aus den offenen Vorschlägen des Teils)
+  //   T              der Baustein des Teils: vorschlaege.js (Teil A, so ohne
+  //                  Angabe) oder flaechenvorschlaege.js (Teil B)
   //   genau          "fein" oder "grob" (wie genau die Höhen waren, siehe
-  //                  titelTeile)
+  //                  titelTeile – nur Teil A)
   //   status         der Text der Statuszeile
+  //   statusSchmal   ihre kurze Form (nur Teil B, sonst null)
   //   alle           wie viele „Alle n übernehmen“ übernähme (0: kein Knopf)
   //   ueberspringen  gibt es einen anderen offenen Vorschlag in der Ladung?
-  function zeige(v, { genau, status, alle = 0, ueberspringen = false }) {
-    elNummer.textContent = etikett(v);
-    elStand.textContent = standAngabe(v);
-    setzeTitel(titelTeile(v, genau));
-    setzeBegruendung(begruendung(v));
-    elStatus.textContent = status;
+  function zeige(v, { T = V, genau, status, statusSchmal = null, alle = 0, ueberspringen = false }) {
+    elNummer.textContent = T.etikett(v);
+    elStand.textContent = T.standAngabe(v);
+    setzeTitel(T.titelTeile(v, genau));
+    setzeBegruendung(T.begruendung(v));
     knopf.alle.hidden = !(alle > 0);
-    knopf.alle.textContent = KNOEPFE.alle(alle);
+    knopf.alle.textContent = T.KNOEPFE.alle(alle);
     knopf.ueberspringen.hidden = !ueberspringen;
     karte.hidden = false;
+    setzeStatus(status, statusSchmal);
   }
 
   // Für platzFuerLeiste (editor.js): die Karte mit ihren längsten Texten
@@ -107,9 +142,12 @@ export function initVorschlagKarte(aktionen) {
   // wird (die Zeilen hängen nicht voneinander ab): der breiteste Stand, der
   // Titel, die Begründung (höchstens zwei Zeilen, am kleinsten Handy drei)
   // und die Statuszeile.
+  // mitB: auch die längsten Texte von Teil B (Rasen und Wege,
+  // flaechenvorschlaege.js) – seine Statuszeile so, wie sie zu sehen wäre:
+  // die normale, wenn sie in eine Zeile passt, sonst die kurze.
   // „messen“ misst dann die Leiste aus. Danach ist die Karte wieder genau
   // so wie vorher. (Der Browser zeichnet dazwischen nicht.)
-  function missMitLaengstenTexten(messen) {
+  function missMitLaengstenTexten(messen, { mitB = false } = {}) {
     const texte = [elNummer, elStand, elTyp, elRest, elBegruendung, elStatus, knopf.alle];
     const vorher = {
       texte: texte.map((el) => el.textContent),
@@ -152,15 +190,32 @@ export function initVorschlagKarte(aktionen) {
       knopf.alle.hidden = false;
       knopf.ueberspringen.hidden = false;
       knopf.alle.textContent = KNOEPFE.alle(LADUNG_MAX);
-      elNummer.textContent = etikett({ rang: OFFEN_MAX });
+      elNummer.textContent = V.etikett({ rang: OFFEN_MAX });
+      // Die Texte beider Teile (Teil B nur mit „mitB“).
+      const L = V.LAENGSTE_TEXTE;
+      const LB = FV.LAENGSTE_TEXTE;
+      const titel = mitB ? [...L.titel, ...LB.titel] : L.titel;
+      const stand = mitB ? [...new Set([...L.stand, ...LB.stand])] : L.stand;
+      const begruendungen = mitB ? [...L.begruendung, ...LB.begruendung] : L.begruendung;
       // Titel und Stand stehen in einer Zeile: erst der breiteste Stand
       // (mit dem längsten Titel), dann der Titel, mit dem die Zeile am
       // höchsten wird.
-      setzeTitel(titelZerlegt(LAENGSTE_TEXTE.titel.reduce((a, b) => (b.length > a.length ? b : a))));
-      hoechsterNachBreite(LAENGSTE_TEXTE.stand, (t) => (elStand.textContent = t), elStand);
-      hoechster(LAENGSTE_TEXTE.titel, (t) => setzeTitel(titelZerlegt(t)), titelZeile);
-      hoechster(LAENGSTE_TEXTE.begruendung, setzeBegruendung, elBegruendung);
-      hoechster(LAENGSTE_TEXTE.status, (t) => (elStatus.textContent = t), elStatus);
+      setzeTitel(titelZerlegt(titel.reduce((a, b) => (b.length > a.length ? b : a))));
+      hoechsterNachBreite(stand, (t) => (elStand.textContent = t), elStand);
+      hoechster(titel, (t) => setzeTitel(titelZerlegt(t)), titelZeile);
+      hoechster(begruendungen, setzeBegruendung, elBegruendung);
+      // Die Statuszeile von Teil B: die normalen Formen, die in eine Zeile
+      // passen – für die übrigen zeigte die Karte die kurze (siehe
+      // setzeStatus), also zählen die kurzen.
+      let status = L.status;
+      if (mitB) {
+        const passen = LB.status.filter((t) => {
+          elStatus.textContent = t;
+          return zeilenVon(elStatus) <= 1;
+        });
+        status = [...L.status, ...passen, ...(passen.length < LB.status.length ? LB.statusSchmal : [])];
+      }
+      hoechster(status, (t) => (elStatus.textContent = t), elStatus);
       messen();
     } finally {
       texte.forEach((el, i) => (el.textContent = vorher.texte[i]));
