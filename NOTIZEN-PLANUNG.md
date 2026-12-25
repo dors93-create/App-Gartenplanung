@@ -492,3 +492,22 @@ Bewässerung).
   wf_aee3adfd-9c3).
 - Geodienste: 8. Versuch 20:14 UTC weiter gesperrt, nächster 26.12. 02:16 UTC
   (trig_01Eu7AaZS1R3vTf93Dq6Swnn), längstens bis 27.12.
+
+## Stand 25.12., 23:05 UTC
+- Schritt 5, Bausteine S1–S6: fertig (claude/wip-schritt5 = 91463c6). Zwei
+  Prüfungen, 23 Funde, alle behoben, je mit Gegenprobe; npm test dort grün
+  (2.076 Prüfungen), Test der Hol-Seite 402/402; Datenschutz-Prüfung über
+  alle Dateien und den Verlauf: 0 Treffer. Bauplan 9.8 = Funde, Grenzen,
+  „Beim Einbau zu beachten“. Nichts davon ist veröffentlicht.
+- Entscheidung (technisch, nicht fragen): Neue Bäume und Hecken aus dem Plan
+  werfen in Schritt 5 noch keinen Schatten; Legende und Steckbrief sagen es
+  (kommt mit „Was wäre, wenn“). Die Hol-Seite fragt auch den Wohnblock in
+  Coesfeld (öffentliche Daten, schon in den Tests) und sagt es offen – beim
+  Hinweis auf die Seite der Nutzerin in einem Satz dazusagen.
+- Aufräumen läuft (wf_3c7d1ec1-d93); die Antwort der Nutzerin steht aus.
+- Sobald die Antwort da ist: (1) Hol-Seite standort-holen.html als eigener
+  kleiner Commit auf den dann aktuellen Live-Stand (nur bei „Beides so
+  bauen“), (2) Ablauf „Handy-Bedienung bauen“ in ist6m, (3) Ablauf
+  „Sonnenplan einbauen“ (S7, S8, S10; Boden S9 erst nach den Proben) in einer
+  neuen Kopie. (2) und (3) berühren nur main.js und die Beschreibung
+  gemeinsam und können nebeneinander laufen.
