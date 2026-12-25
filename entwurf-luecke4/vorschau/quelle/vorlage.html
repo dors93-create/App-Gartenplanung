@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Grünriss – Handy-Bedienung zum Ausprobieren (Entwurf Lücke 4)</title>
+<!--
+  =========================================================================
+  Grünriss – Vorschau der Handy-Bedienung (Lücke 4, Entwurf)
+  -------------------------------------------------------------------------
+  EINE Datei ohne Server und ohne fremde Dienste: Sie speichert nichts,
+  fragt keinen Kartendienst an und zeigt nur erfundene Gärten. Das
+  „Luftbild“ ist gemalt. Oben links über der Karte öffnet „Vorschau“ die
+  Wahl der Variante, des Zustands und des Gartens.
+
+  NICHT VON HAND ÄNDERN – erzeugt mit
+    node entwurf-luecke4/vorschau/quelle/baue.mjs
+  aus vorschau/quelle/vorlage.html. Darin steht die echte Gestaltung der
+  App (src/style.css) – so sieht „Heute“ genau so aus wie in der App – und
+  die Schrift Geist (OFL 1.1, Lizenz am Ende der Seite).
+  =========================================================================
+-->
+<style>
+@font-face {
+  font-family: "Geist Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(data:font/woff2;base64,/*GEIST*/) format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/*APP_CSS*/
+
+/* =========================================================================
+   Aus dem Einbau von Schritt 4 (C9, Zwischenstand ist4e-c9): Zauberstab in
+   der Zeile „Frei zeichnen | Rechteck | Zauberstab“ und das Paar „Kleiner |
+   Größer“. So zeigt „Heute“ auch die Zustände von Schritt 4 so, wie sie
+   ohne Lücke 4 kämen.
+   ========================================================================= */
+.seg[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+@media (max-width: 374px) { .seg { padding: 7px 8px; } }
+.toolbar__stufen { display: inline-flex; gap: 2px; }
+.toolbar__stufen .btn { padding: 10px 12px; }
+.toolbar__stufen .btn:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.toolbar__stufen .btn:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.toolbar__stufen .btn:disabled { opacity: 0.4; cursor: default; }
+
+/* =========================================================================
+   Vorschau: Karte, Luftbild (gemalt), Etiketten
+   ========================================================================= */
+body { touch-action: manipulation; overflow: hidden; }
+#map { touch-action: none; overflow: hidden; background: #fff; }
+#karte-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#ueber { position: absolute; inset: 0; pointer-events: none; }
+#ueber > * { position: absolute; transform: translate(-50%, -50%); }
+#ueber .masslabel, #ueber .wert { pointer-events: none; }
+#ueber .wert {
+  background: rgba(255, 255, 255, 0.92); color: var(--text); font-size: 12px; font-weight: 600;
+  line-height: 1; padding: 3px 6px; border-radius: 6px; box-shadow: var(--shadow-soft); white-space: nowrap;
+}
+#ueber .ed-griff, #ueber .ed-zwischen, #ueber .ed-dreh, #ueber .vorschlag-nr { pointer-events: auto; touch-action: none; }
+#ueber .ed-griff--etikett { white-space: nowrap; }
+.quelle-mini {
+  position: absolute; right: 8px; bottom: 8px; z-index: 2; font-size: 11px; color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.85); border-radius: 999px; padding: 2px 8px; pointer-events: none;
+}
+.l-seite .quelle-mini, .l-blattseite .quelle-mini { right: calc(var(--seite) + var(--s-rechts) + 8px); }
+
+/* Der Knopf „Vorschau“ und sein Fenster – gehören nicht zur App. */
+.vorschau-knopf {
+  position: absolute; z-index: 30; left: max(0px, calc(env(safe-area-inset-left) - 6px)); top: 40%;
+  font: inherit; font-size: 12px; font-weight: 600; writing-mode: vertical-rl;
+  color: #fff; background: rgba(28, 31, 35, 0.72); border: none; border-radius: 0 10px 10px 0;
+  padding: 10px 5px; box-shadow: var(--shadow-soft); cursor: pointer;
+}
+.vorschau-knopf[hidden] { display: none; }
+.vorschau-fenster {
+  position: fixed; inset: 0; z-index: 40; background: rgba(16, 24, 40, 0.35);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.vorschau-fenster__karte {
+  width: min(560px, 100%); max-height: 88%; overflow-y: auto; background: var(--surface);
+  border-radius: 16px 16px 0 0; box-shadow: var(--shadow-lift);
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .vorschau-fenster { align-items: stretch; justify-content: flex-start; }
+  .vorschau-fenster__karte {
+    width: min(460px, 70%); max-height: none; height: 100%; border-radius: 0 16px 16px 0;
+    padding-left: max(16px, env(safe-area-inset-left));
+  }
+}
+.vorschau-fenster h2 { margin: 0 0 4px; font-size: 17px; }
+.vorschau-fenster h3 { margin: 14px 0 6px; font-size: 13px; color: var(--text-muted); font-weight: 600; }
+.vorschau-fenster p, .vorschau-fenster li { font-size: 13px; line-height: 1.45; color: var(--text); }
+.vorschau-fenster ul { margin: 4px 0; padding-left: 18px; }
+.wahl { display: flex; flex-wrap: wrap; gap: 6px; }
+.wahl button {
+  font: inherit; font-size: 13px; min-height: 40px; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer; text-align: left;
+}
+.wahl button.ist-an { border-color: var(--accent); background: #f0fdf4; color: var(--accent-strong); font-weight: 600; }
+.wahl button small { display: block; font-weight: 400; color: var(--text-muted); font-size: 11px; }
+.vorschau-mass { font-variant-numeric: tabular-nums; background: var(--bg); border-radius: 10px; padding: 8px 10px; }
+.vorschau-toast {
+  position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 45;
+  background: rgba(28, 31, 35, 0.9); color: #fff; font-size: 14px; padding: 10px 16px;
+  border-radius: 12px; max-width: 80%; text-align: center; pointer-events: none;
+}
+
+/* =========================================================================
+   NEU (alle neuen Lagen am Handy): gemeinsame Teile
+   ========================================================================= */
+/* Tippfläche 44 Bildpunkte, ohne dass die Leiste höher wird: ein
+   unsichtbarer Rand um Knöpfe, Typen und Segmente (Zeilen haben 8–10 px
+   Abstand – die Ränder berühren sich höchstens). */
+.l-neu .chip, .l-neu .toolbar .btn, .l-neu .seg, .l-neu .kachel { position: relative; }
+.l-neu .chip::after { content: ""; position: absolute; inset: -5px -3px; }
+.l-neu .toolbar .btn::after { content: ""; position: absolute; inset: -4px -3px; }
+.l-neu .seg::after { content: ""; position: absolute; inset: -7px -2px; }
+
+/* Kopfzeile der Flächenbilanz: Kopf (auf/zu), „Plan“ und – fest an einer
+   Stelle – Rückgängig und Wiederholen. */
+.bilanz__kopfzeile { display: flex; align-items: center; flex: none; min-height: 56px; }
+.bilanz__kopfzeile .bilanz__kopf { flex: 1 1 auto; min-width: 0; padding-right: 4px; gap: 6px; }
+.l-neu .bilanz__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bilanz__plan {
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 5px;
+  font: inherit; font-size: 13px; font-weight: 500; color: var(--accent-strong);
+  background: #f0fdf4; border: none; border-radius: 999px; padding: 7px 11px; margin-right: 6px; cursor: pointer;
+}
+.bilanz__plan svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bilanz__plan::after { content: ""; position: absolute; inset: -6px -3px; }
+.bilanz__verlauf { flex: none; display: flex; gap: 6px; padding-right: 6px; }
+.bilanz__verlauf .rundknopf { width: 44px; height: 44px; background: var(--bg); box-shadow: none; }
+.bilanz__verlauf .rundknopf:disabled { background: #f8f9fa; }
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 700px) {
+  .l-seite .bilanz__plan span, .l-blattseite .bilanz__plan span { display: none; }
+  .l-seite .bilanz__plan, .l-blattseite .bilanz__plan { padding: 7px 9px; }
+}
+@media (max-width: 374px) {
+  .bilanz__plan span { display: none; }       /* am kleinsten Handy nur das Symbol */
+  .bilanz__plan { padding: 7px 9px; }
+  .bilanz__verlauf .rundknopf { width: 40px; height: 40px; }
+}
+
+/* Typ-Auswahl: so breit wie ihr längster Typ („Gewächshaus“, „Nachbarbaum“),
+   das Namensfeld nimmt den Rest. */
+.l-neu .feld--typ { max-width: 64%; }
+.l-neu .feld--name { min-width: 84px; }
+/* „Kleiner“ und „Größer“ mit Abstand – weniger Fehltipps. */
+.l-neu .toolbar__stufen { gap: 8px; }
+.l-neu .toolbar__stufen .btn { border-radius: var(--radius-sm); }
+/* Die Begründung der Prüf-Karte immer ganz (Teil B braucht hochkant bis zu
+   drei Zeilen). */
+.l-neu .pruefkarte__begruendung { -webkit-line-clamp: 5; line-clamp: 5; }
+
+/* =========================================================================
+   NEU hochkant: „fix“ (Empfehlung) und „blatt“ (Variante C)
+   Leiste unten wie heute – ohne runde Knöpfe darüber; der Hinweis steht über
+   den Knöpfen, damit die Knöpfe nicht springen, wenn er länger wird.
+   ========================================================================= */
+.l-fix .toolbar__hint, .l-blatt .toolbar__hint { margin: 8px 2px 0; }
+.l-fix .toolbar__actions, .l-blatt .toolbar__actions { margin-top: 10px; }
+.l-fix .toolbar__verlauf, .l-blatt .toolbar__verlauf { display: none; }
+
+/* Variante C: Griff zum Ein- und Ausklappen */
+.toolbar__griff {
+  display: block; width: 100%; height: 22px; margin: -8px 0 2px; padding: 0; border: none; background: transparent; cursor: pointer;
+}
+.toolbar__griff::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: #d6d9dc; margin: 0 auto; }
+.toolbar.ist-eingeklappt .toolbar__chips,
+.toolbar.ist-eingeklappt .seg-group,
+.toolbar.ist-eingeklappt .toolbar__eigenschaften,
+.toolbar.ist-eingeklappt .toolbar__hint { display: none; }
+.toolbar.ist-eingeklappt .toolbar__actions { margin-top: 0; }
+
+/* =========================================================================
+   NEU quer: „seite“ (Empfehlung, Variante A) und „blattseite“ (Variante C)
+   Alles, was nicht Karte ist, steht in einer Spalte rechts: oben die
+   Flächenbilanz (mit Rückgängig/Wiederholen), darunter die Leiste. Das
+   Grundstück hat links die ganze Höhe.
+   ========================================================================= */
+.l-seite, .l-blattseite {
+  --seite: clamp(300px, 40vw, 360px);
+  --s-oben: max(8px, env(safe-area-inset-top));
+  --s-rechts: max(8px, env(safe-area-inset-right));
+  --s-unten: max(8px, env(safe-area-inset-bottom));
+}
+.l-seite .bilanz, .l-blattseite .bilanz {
+  top: var(--s-oben); right: var(--s-rechts); left: auto; transform: none;
+  width: var(--seite); max-height: calc(100% - var(--s-oben) - var(--s-unten)); z-index: 12;
+}
+.l-seite .bilanz.ist-zugeklappt, .l-blattseite .bilanz.ist-zugeklappt { width: var(--seite); }
+.l-seite .bilanz:not(.ist-zugeklappt), .l-blattseite .bilanz:not(.ist-zugeklappt) { display: flex; }
+.l-seite .bilanz__liste, .l-blattseite .bilanz__liste { display: block; }
+.l-seite .bilanz__luftbild, .l-blattseite .bilanz__luftbild { max-width: none; padding: 0 14px 8px; }
+.l-seite .toolbar, .l-blattseite .toolbar {
+  top: calc(var(--s-oben) + 64px); right: var(--s-rechts); bottom: var(--s-unten); left: auto; transform: none;
+  width: var(--seite); display: flex; flex-direction: column; padding: 12px;
+}
+.l-seite .toolbar__oben, .l-blattseite .toolbar__oben { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+/* Segmente quer über die ganze Breite der Spalte, einzeilig */
+.l-seite .seg-group, .l-blattseite .seg-group { display: flex; }
+.l-seite .seg, .l-blattseite .seg { flex: 1 1 auto; padding: 7px 8px; white-space: nowrap; }
+.l-seite .toolbar__unten, .l-blattseite .toolbar__unten { flex: none; }
+.l-seite .toolbar__verlauf, .l-blattseite .toolbar__verlauf { display: none; }
+.l-seite .toolbar__hint, .l-blattseite .toolbar__hint { margin: 8px 2px 0; }
+.l-seite .toolbar__actions, .l-blattseite .toolbar__actions { margin-top: 10px; }
+.l-seite .toolbar__actions .btn, .l-blattseite .toolbar__actions .btn { flex: 1 1 auto; }
+/* Die Prüf-Karte steht quer neben dem Grundstück – untereinander wie
+   hochkant (nicht das Raster mit Knöpfen rechts). */
+.l-seite .pruefkarte, .l-blattseite .pruefkarte { display: flex; flex-direction: column; gap: 6px; }
+.l-seite .pruefkarte__knoepfe, .l-blattseite .pruefkarte__knoepfe { justify-content: flex-start; }
+.l-seite .pruefkarte__knoepfe .btn, .l-blattseite .pruefkarte__knoepfe .btn { padding: 9px 10px; }
+.l-seite .pruefkarte__knoepfe--neben .btn, .l-blattseite .pruefkarte__knoepfe--neben .btn { padding: 8px 10px; }
+/* Variante C quer: eingeklappt nur ein schmaler Streifen */
+.l-blattseite .toolbar.ist-eingeklappt { top: var(--s-oben); width: 56px; padding: 8px 6px; }
+.l-blattseite.ist-eingeklappt-ganz .bilanz { display: none; }
+.l-blattseite .toolbar.ist-eingeklappt .toolbar__oben,
+.l-blattseite .toolbar.ist-eingeklappt .toolbar__unten { display: none; }
+.streifen-knopf {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; border: none;
+  background: var(--bg); font: inherit; font-size: 20px; color: var(--text); cursor: pointer; margin-bottom: 8px;
+}
+.l-blattseite .toolbar__griff { display: none; }
+.streifen-verlauf { display: flex; flex-direction: column; gap: 8px; }
+.streifen-verlauf .rundknopf { width: 44px; height: 44px; background: var(--bg); box-shadow: none; }
+.l-blattseite .toolbar:not(.ist-eingeklappt) .streifen-knopf { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; font-size: 16px; z-index: 1; }
+
+/* =========================================================================
+   NEU Variante B „kompakt“ (hoch und quer): Typen als Kacheln, Hinweis in
+   einer Zeile (ⓘ zeigt ihn ganz), selten Gebrauchtes hinter „⋯“.
+   ========================================================================= */
+.l-kompakt .toolbar { padding: 10px 12px; }
+.l-kompakt .toolbar__verlauf { display: none; }
+.kacheln { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.kacheln::-webkit-scrollbar { display: none; }
+.kachel {
+  flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 70px; height: 52px; border-radius: 12px; border: 1px solid var(--border); background: #fff;
+  font: inherit; font-size: 11px; color: var(--text); cursor: pointer; padding: 0 2px;
+}
+.kachel__farbe { width: 18px; height: 14px; border-radius: 4px; }
+.kachel__farbe--linie { height: 5px; width: 22px; border-radius: 3px; margin: 4px 0; }
+.kompakt-zeile { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.kompakt-zeile .chip.is-active { flex: none; }
+.kompakt-zeile .seg-group { margin-top: 0; }
+.kompakt-zeile .seg { padding: 7px 9px; display: inline-flex; align-items: center; gap: 4px; }
+.kompakt-zeile .seg svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.typ-knopf {
+  position: relative; flex: none; font: inherit; font-size: 15px; height: 44px; padding: 0 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.l-kompakt .feld--name { flex: 1; height: 44px; }
+.hinweis-zeile { display: flex; align-items: center; gap: 6px; margin: 8px 2px 0; min-height: 20px; }
+.hinweis-zeile__text { flex: 1; min-width: 0; font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hinweis-zeile.ist-lang .hinweis-zeile__text { white-space: normal; }
+.hinweis-zeile__mehr {
+  position: relative; flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border);
+  background: #fff; color: var(--text-muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 0;
+}
+.hinweis-zeile__mehr::after { content: ""; position: absolute; inset: -11px; }
+.kompakt-aktionen { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.kompakt-aktionen .luecke { flex: 1; }
+.mehr-knopf {
+  position: relative; flex: none; width: 44px; height: 40px; border-radius: var(--radius-sm); border: none;
+  background: var(--bg); font: inherit; font-size: 20px; line-height: 1; color: var(--text); cursor: pointer;
+}
+.mehr-menue {
+  position: absolute; right: 12px; bottom: calc(100% + 8px); z-index: 14; background: var(--surface);
+  border-radius: var(--radius); box-shadow: var(--shadow-lift); padding: 6px; display: flex; flex-direction: column; min-width: 210px;
+}
+.mehr-menue button {
+  font: inherit; font-size: 15px; text-align: left; min-height: 44px; padding: 0 12px; border: none; border-radius: 10px;
+  background: transparent; color: var(--text); cursor: pointer;
+}
+.mehr-menue button:hover { background: var(--bg); }
+.typ-blatt { position: fixed; inset: 0; z-index: 35; background: rgba(16, 24, 40, 0.3); display: flex; align-items: flex-end; justify-content: center; }
+.typ-blatt__karte {
+  width: min(560px, 100%); max-height: 80%; overflow-y: auto; background: var(--surface); border-radius: 16px 16px 0 0;
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); box-shadow: var(--shadow-lift);
+}
+.typ-blatt__karte button {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px;
+  border: none; background: transparent; border-radius: 10px; color: var(--text); cursor: pointer; text-align: left;
+}
+.typ-blatt__karte button.ist-an { background: #f0fdf4; color: var(--accent-strong); font-weight: 600; }
+.l-kompakt .pruefkarte__begruendung { -webkit-line-clamp: 2; line-clamp: 2; }
+.l-kompakt .pruefkarte__begruendung.ist-lang { -webkit-line-clamp: 8; line-clamp: 8; }
+/* B quer: die Leiste ist eine Zeile über die ganze Breite, die Bilanz steht
+   schmal links oben – auch am kleinsten Handy (568 px). */
+.l-kompakt.lage-quer .toolbar {
+  left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); width: auto; transform: none;
+  bottom: max(8px, env(safe-area-inset-bottom));
+}
+.l-kompakt.lage-quer .kompakt-quer { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.l-kompakt.lage-quer .kompakt-quer > .kontext { flex: 1 1 auto; min-width: 0; }
+.l-kompakt.lage-quer .kompakt-quer .kompakt-aktionen { margin-top: 0; flex-wrap: nowrap; }
+.l-kompakt.lage-quer .hinweis-zeile { margin-top: 0; }
+.l-kompakt.lage-quer .bilanz {
+  left: max(16px, env(safe-area-inset-left)); transform: none; width: 300px; top: max(8px, env(safe-area-inset-top));
+}
+.l-kompakt.lage-quer .bilanz:not(.ist-zugeklappt) { width: min(480px, calc(100% - 32px)); }
+.l-kompakt.lage-quer .pruefkarte { display: grid; }
+</style>
+</head>
+<body>
+<div id="map">
+  <svg id="karte-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <pattern id="muster-rasen" width="6" height="6" patternUnits="userSpaceOnUse">
+        <rect width="6" height="6" fill="#93b06c" />
+        <circle cx="1.2" cy="1.1" r="0.9" fill="#9cba75" />
+        <circle cx="4.3" cy="2.2" r="1.1" fill="#8aa765" />
+        <circle cx="2.6" cy="4.6" r="1.0" fill="#a1bd7b" />
+        <circle cx="5.4" cy="5.2" r="0.7" fill="#88a462" />
+        <rect x="0" y="0" width="6" height="0.25" fill="#9ab673" opacity="0.6" />
+        <rect x="0" y="3" width="6" height="0.25" fill="#8ca866" opacity="0.6" />
+      </pattern>
+      <pattern id="muster-dach" width="1" height="1" patternUnits="userSpaceOnUse">
+        <rect width="1" height="1" fill="#8d8f93" /><rect width="1" height="0.12" fill="#7e8084" />
+      </pattern>
+      <clipPath id="grundstueck-clip"><path id="grundstueck-clip-pfad" /></clipPath>
+    </defs>
+    <g id="welt">
+      <g id="luftbild" clip-path="url(#grundstueck-clip)"></g>
+      <path id="grundstueck-rand" fill="none" stroke="#16a34a" stroke-width="3" vector-effect="non-scaling-stroke" />
+      <g id="objekte"></g>
+      <g id="vorschlaege"></g>
+      <g id="zeichnung"></g>
+    </g>
+  </svg>
+  <div id="ueber"></div>
+  <div class="quelle-mini">ⓘ Luftbild (gemalt)</div>
+</div>
+
+<section id="bilanz" class="bilanz ist-zugeklappt" aria-label="Flächenbilanz"></section>
+<div id="ed-toolbar" class="toolbar"></div>
+
+<button id="vorschau-knopf" class="vorschau-knopf" type="button">⚙ Vorschau</button>
+<div id="vorschau-fenster" class="vorschau-fenster" hidden></div>
+<div id="typ-blatt" class="typ-blatt" hidden></div>
+<div id="toast" class="vorschau-toast" hidden></div>
+
+<script>
+"use strict";
+// =========================================================================
+// 1. Daten: Typen (wie src/typen.js), Texte (wie in der App), Gärten
+// =========================================================================
+const TYPEN = {
+  haus: { name: "Haus", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#9aa0a6", rand: "#6b7280" },
+  gartenhaus: { name: "Gartenhaus", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#b08968", rand: "#8a6a4f" },
+  gewaechshaus: { name: "Gewächshaus", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#a9d6cf", rand: "#79b3aa" },
+  carport: { name: "Carport", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#aab2bd", rand: "#828c99" },
+  garage: { name: "Garage", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#7f8ea3", rand: "#5b6878", inReihe: false },
+  ueberdachung: { name: "Überdachung", art: "flaeche", rang: 4, gruppe: "bebaut", farbe: "#c8c3ba", rand: "#9c958a", inReihe: false },
+  stellplatz: { name: "Stellplatz", art: "flaeche", rang: 2, gruppe: "befestigt", farbe: "#bfc3c7", rand: "#9298a0" },
+  terrasse: { name: "Terrasse", art: "flaeche", rang: 2, gruppe: "befestigt", farbe: "#caa472", rand: "#a07d4e" },
+  weg: { name: "Weg", art: "flaeche", rang: 2, gruppe: "befestigt", farbe: "#cdbb98", rand: "#a3916f" },
+  pool: { name: "Pool", art: "flaeche", rang: 3, gruppe: "wasser", farbe: "#5bb0d8", rand: "#2f8fbf" },
+  beet: { name: "Beet", art: "flaeche", rang: 1, gruppe: "gruen", farbe: "#caa6d6", rand: "#9a6fb0" },
+  rasen: { name: "Rasen", art: "flaeche", rang: 0, gruppe: "gruen", farbe: "#8cc06a", rand: "#5fa03f" },
+  baum: { name: "Baum", art: "kreis", rang: 5, gruppe: "gruen", farbe: "#3f9b46", rand: "#2f7a34" },
+  nachbarbaum: { name: "Nachbarbaum", art: "kreis", rang: 4.5, gruppe: "gruen", farbe: "#b5ddb0", rand: "#2f7a34", gestrichelt: true, inReihe: false },
+  hecke: { name: "Hecke", art: "linie", rang: 6, gruppe: null, farbe: "#2e6b35", rand: "#1f4d25", breite: 7 },
+  zaun: { name: "Zaun", art: "linie", rang: 6, gruppe: null, farbe: "#7a5a3c", rand: "#5b422b", breite: 3 },
+};
+const REIHE = Object.keys(TYPEN).filter((k) => TYPEN[k].inReihe !== false);
+const GRUPPEN = [
+  { id: "bebaut", name: "Bebaut", farbe: "var(--bilanz-bebaut)" },
+  { id: "befestigt", name: "Befestigt", farbe: "var(--bilanz-befestigt)" },
+  { id: "wasser", name: "Wasser", farbe: "var(--bilanz-wasser)" },
+  { id: "gruen", name: "Grün", farbe: "var(--bilanz-gruen)" },
+  { id: "offen", name: "Noch offen", farbe: "var(--bilanz-offen)" },
+];
+const NAMENS_BEISPIEL = { flaeche: "Kräuterbeet", kreis: "Apfelbaum", linie: "Thujahecke" };
+
+// Die Texte der Leiste – wörtlich wie in src/editor.js, src/vorschlaege.js
+// und (Schritt 4) src/flaechenvorschlaege.js.
+const T = {
+  neutral: "Wähle oben ein Objekt zum Zeichnen – oder tippe ein vorhandenes an, um es zu bearbeiten.",
+  offen: (n) => (n === 1 ? "1 Vorschlag ist noch offen – er zählt erst, wenn du ihn bestätigst." : `${n} Vorschläge sind noch offen – sie zählen erst, wenn du sie bestätigst.`),
+  ecken: (typ) => `„${TYPEN[typ].name}“: Ecken nacheinander antippen.`,
+  punkte: (n, knopf) => `${n} Punkt(e) – weiter tippen oder „${knopf}“.`,
+  rechteck: "Für ein Rechteck die schräg gegenüberliegende Ecke antippen – für sehr schmale Flächen vorher hineinzoomen.",
+  rechteckStart: (typ) => `„${TYPEN[typ].name}“: zwei gegenüberliegende Ecken antippen.`,
+  baeumeStart: "Tippe auf die Karte, um einen Baum zu setzen.",
+  baeumeWeiter: "Weitere Stellen antippen setzt weitere Bäume (gleich groß). „Fertig“ beendet das Setzen.",
+  linieStart: (typ) => `„${TYPEN[typ].name}“: Punkte nacheinander antippen.`,
+  griffe: "Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab.",
+  griffeFlaeche: "Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab. Am Pfeil drehen, an den kleinen Punkten neue Ecken herausziehen.",
+  griffeLinie: "Griffe ziehen zum Anpassen. „Fertig“ schließt die Bearbeitung ab. An den kleinen Punkten neue Ecken herausziehen.",
+  restRasen: "Dieser Rasen füllt die freie Fläche von selbst – er passt sich an, sobald du etwas einzeichnest oder änderst.",
+  eckeGeloescht: "Ecke gelöscht – „Rückgängig“ holt sie zurück. Weitere Ecke antippen, um auch sie zu löschen.",
+  eckeGewaehlt: "Ecke gewählt – „Ecke löschen“ entfernt sie.",
+  zuNahEcke: "Zu nah an der letzten Ecke – für so kleine Formen vorher hineinzoomen.",
+  zuNahErste: "Zu nah an der ersten Ecke – zum Schließen „Fläche fertig“, sonst hineinzoomen.",
+  aufLinie: "Die Ecken liegen auf einer Linie – tippe noch eine Ecke daneben an.",
+  wiederOffen: "Wieder offen – weiter tippen. Für eine Ecke nah an der ersten hineinzoomen.",
+  zStart: "Tippe in die Fläche – der Zauberstab fährt ihren Rand nach.",
+  zAusserhalb: "Tippe in dein Grundstück.",
+  zHinweis: (typ, qm, stufe, stufen) => {
+    const k = [stufe > 0 && "„Kleiner“", stufe < stufen - 1 && "„Größer“", "„Übernehmen“"].filter(Boolean);
+    const liste = k.length === 1 ? k[0] : `${k.slice(0, -1).join(", ")} oder ${k[k.length - 1]}`;
+    return `${TYPEN[typ].name}, rund ${zahl(qm)} m² – ${liste}.`;
+  },
+  allesGeprueft: (u, v) => `Alle Vorschläge geprüft: ${u} übernommen, ${v} verworfen.`,
+  sucheErgaenzen: "Suche Bäume, Hecken und Gartenhäuser – und Gebäude im Kataster …",
+};
+// Die längsten Texte (aus vorschlaege.js / flaechenvorschlaege.js) – damit
+// misst die Vorschau die Leiste aus, wie platzFuerLeiste in der App.
+const LAENGSTE = {
+  leiste: [
+    "99 Gebäude aus dem Kataster übernommen. Das Höhenmodell ist gerade nicht erreichbar – später „Automatisch ergänzen“.",
+    "Im Winterbild ist kaum Grün zu sehen – Rasen und Wege bitte mit dem Zauberstab oder selbst einzeichnen.",
+  ],
+  zauberstab: ["Rasen, rund 9.000 m² – laut Höhenmodell steht hier etwas über 0,5 m hoch: Form bitte prüfen."],
+  titel: { typ: "Nachbarbaum", rest: ", etwa 37,5 m hoch" },
+  stand: "Stand Sept. 2024",
+  begruendung: [
+    "Rund 1875,5 m lang und 3,5 m breit, an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer möglich.",
+    "Teil einer größeren Rasenfläche, nicht aus dem Sommer – unter Bäumen kann Rasen fehlen, bitte prüfen.",
+  ],
+  status: "Weitere, etwas unsicherer · Vorschlag 200 von 200",
+};
+
+// Erfundene Gärten – Meter auf dem Grundstück (x nach Osten, y nach Norden),
+// wie in der Messung (werkstatt-l4/messen): „breit“ 40 × 30 m mit 7 offenen
+// Vorschlägen, „schmal“ 7 × 30 m (Reihenhausgarten).
+const rechteck = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+function gartenDaten(kurz) {
+  if (kurz === "schmal") {
+    return {
+      name: "Schmalgarten 7×30", w: 7, d: 30,
+      objekte: [
+        { id: "terrasse", typ: "terrasse", ring: rechteck(0.5, 25, 6.5, 29) },
+        { id: "beet-sued", typ: "beet", ring: rechteck(1, 0.6, 6, 2.6) },
+      ],
+      vorschlaegeA: [
+        { id: "v-baum", nr: 1, runde: 1, titel: { typ: "Baum", rest: ", etwa 8 m hoch" }, stand: "Stand Juni 2024", begr: "Krone rund 5 m breit. Inzwischen gefällt? Dann „Gibt es nicht“.", objekt: { typ: "baum", c: [3.5, 12], r: 2.5 } },
+        { id: "v-hecke", nr: 2, runde: 1, titel: { typ: "Hecke", rest: ", etwa 1,4 m hoch" }, stand: "Stand Juni 2024", begr: "Rund 19 m lang und 1,5 m breit, an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer möglich.", objekt: { typ: "hecke", punkte: [[6.6, 3], [6.6, 22]] } },
+        { id: "v-nachbar", nr: 3, runde: 2, titel: { typ: "Nachbarbaum", rest: ", etwa 9 m hoch" }, stand: "Stand Juni 2024", begr: "Krone rund 7 m breit, ragt vom Nachbarn herein.", objekt: { typ: "nachbarbaum", c: [9.5, 18], r: 3.5 } },
+      ],
+      vorschlaegeB: [
+        { id: "b-rasen", nr: 1, titel: { typ: "Rasen", rest: ", rund 120 m²" }, stand: "Stand Feb. 2026", begr: "Teil einer größeren Rasenfläche, nicht aus dem Sommer – unter Bäumen kann Rasen fehlen, bitte prüfen.", objekt: { typ: "rasen", ring: rechteck(0.4, 3.2, 6.2, 24.4) } },
+      ],
+      luftbild: [
+        { art: "flaeche", farbe: "#c9b79a", ring: rechteck(0.5, 25, 6.5, 29) },
+        { art: "flaeche", farbe: "#7a5d45", ring: rechteck(1, 0.6, 6, 2.6) },
+        { art: "kreis", farbe: "#3d6b35", c: [3.5, 12], r: 2.5 },
+        { art: "flaeche", farbe: "#355c2e", ring: rechteck(6.0, 3, 7.0, 22) },
+        { art: "kreis", farbe: "#40703a", c: [9.5, 18], r: 3.5 },
+      ],
+      stellen: { beetSued: [3.5, 1.6], zauber: [3.5, 18], ecken: [[1.5, 17], [5, 17], [5, 21]] },
+    };
+  }
+  return {
+    name: "Breitgarten 40×30", w: 40, d: 30,
+    objekte: [
+      { id: "haus", typ: "haus", ring: rechteck(4, 17, 15, 26) },
+      { id: "terrasse", typ: "terrasse", ring: rechteck(4, 13, 15, 17) },
+      { id: "gewaechshaus", typ: "gewaechshaus", ring: rechteck(18, 21, 23, 25) },
+      { id: "beet-sued", typ: "beet", ring: rechteck(20, 0.6, 30, 3) },
+      { id: "zaun-sued", typ: "zaun", punkte: [[0.3, 0.25], [39.7, 0.25]] },
+      { id: "nachbarbaum", typ: "nachbarbaum", c: [-1, 10], r: 3.5 },
+    ],
+    vorschlaegeA: [
+      { id: "v-garage", nr: 1, runde: 1, titel: { typ: "Garage", rest: " laut Kataster" }, stand: "Stand Okt. 2024", begr: "Steht so im Kataster, fehlt aber noch im Plan.", objekt: { typ: "garage", ring: rechteck(5, 5, 11, 11) } },
+      { id: "v-baum", nr: 2, runde: 1, titel: { typ: "Baum", rest: ", etwa 8 m hoch" }, stand: "Stand Juni 2024", begr: "Krone rund 7 m breit. Inzwischen gefällt? Dann „Gibt es nicht“.", objekt: { typ: "baum", c: [36, 27.5], r: 3.5 } },
+      { id: "v-hecke", nr: 3, runde: 1, titel: { typ: "Hecke", rest: ", etwa 1,4 m hoch" }, stand: "Stand Juni 2024", begr: "Rund 17 m lang und 1,5 m breit, an der Grenze auf deiner Seite. Auch Sichtschutz oder Mauer möglich.", objekt: { typ: "hecke", punkte: [[39, 4.5], [39, 21.5]] } },
+      { id: "v-grenzbaum", nr: 4, runde: 2, titel: { typ: "Baum", rest: ", etwa 8 m hoch" }, stand: "Stand Juni 2024", begr: "Krone rund 5,5 m breit, steht auf der Grenze – vielleicht ein Nachbarbaum.", objekt: { typ: "baum", c: [20, 30.3], r: 2.75 } },
+      { id: "v-nachbar", nr: 5, runde: 2, titel: { typ: "Nachbarbaum", rest: ", etwa 9 m hoch" }, stand: "Stand Juni 2024", begr: "Krone rund 10 m breit, ragt vom Nachbarn herein.", objekt: { typ: "nachbarbaum", c: [37, 31.5], r: 5 } },
+      { id: "v-haeuschen", nr: 6, runde: 2, titel: { typ: "Gartenhaus", rest: ", etwa 2,4 m hoch" }, stand: "Stand Juni 2024", begr: "Etwa 3 × 2,5 m, nicht im Kataster. Auch Carport oder Wintergarten möglich.", objekt: { typ: "gartenhaus", ring: rechteck(30.5, 7.75, 33.5, 10.25) } },
+      { id: "v-kegel", nr: 7, runde: 2, titel: { typ: "Baum", rest: ", etwa 4,5 m hoch" }, stand: "Stand Juni 2024", begr: "Krone rund 4 m breit. Inzwischen gefällt? Dann „Gibt es nicht“.", objekt: { typ: "baum", c: [24, 9], r: 2 } },
+    ],
+    // Schritt 4, Teil B „Rasen und Wege“ (Texte aus flaechenvorschlaege.js)
+    vorschlaegeB: [
+      { id: "b-rasen", nr: 1, titel: { typ: "Rasen", rest: ", rund 430 m²" }, stand: "Stand Feb. 2026", begr: "Teil einer größeren Rasenfläche, nicht aus dem Sommer – unter Bäumen kann Rasen fehlen, bitte prüfen.", objekt: { typ: "rasen", ring: [[16, 4], [38, 4], [38, 20], [26, 20], [26, 12], [16, 12]] } },
+      { id: "b-weg", nr: 2, titel: { typ: "Weg", rest: ", rund 12 m lang" }, stand: "Stand Feb. 2026", begr: "Rund 1,5 m breit, nicht grün und flach. Auch Beeteinfassung oder Kies möglich.", objekt: { typ: "weg", ring: rechteck(15, 12.5, 16.5, 24.5) } },
+    ],
+    // Was das gemalte Luftbild zeigt (nur innerhalb des Grundstücks zu sehen)
+    luftbild: [
+      { art: "flaeche", farbe: "url(#muster-dach)", ring: rechteck(4, 17, 15, 26) },
+      { art: "flaeche", farbe: "#c9b79a", ring: rechteck(4, 13, 15, 17) },
+      { art: "flaeche", farbe: "#d9e6e2", ring: rechteck(18, 21, 23, 25) },
+      { art: "flaeche", farbe: "#7a5d45", ring: rechteck(20, 0.6, 30, 3) },
+      { art: "flaeche", farbe: "#8b8d90", ring: rechteck(5, 5, 11, 11) },
+      { art: "flaeche", farbe: "#b9ad95", ring: rechteck(15, 12.5, 16.5, 24.5) },
+      { art: "flaeche", farbe: "#6f5a46", ring: rechteck(30.5, 7.75, 33.5, 10.25) },
+      { art: "flaeche", farbe: "#355c2e", ring: rechteck(38.2, 4.5, 39.8, 21.5) },
+      { art: "kreis", farbe: "#3d6b35", c: [36, 27.5], r: 3.5 },
+      { art: "kreis", farbe: "#456f3b", c: [20, 30.3], r: 2.75 },
+      { art: "kreis", farbe: "#40703a", c: [37, 31.5], r: 5 },
+      { art: "kreis", farbe: "#4a7a40", c: [24, 9], r: 2 },
+    ],
+    stellen: { beetSued: [25, 1.8], zauber: [32, 16], ecken: [[26, 14], [32, 14], [32, 19]] },
+  };
+}
+
+// =========================================================================
+// 2. Varianten und Lagen
+// =========================================================================
+// Je Variante: welche Anordnung hochkant, quer, am Rechner („breit“).
+const VARIANTEN = {
+  heute: { name: "Heute", kurz: "so ist es jetzt (Live-Stand, mit Schritt 4)", hoch: "heute", quer: "heute" },
+  a: { name: "A · Seitenleiste quer", kurz: "quer alles an den rechten Rand, hochkant wie heute", hoch: "heute", quer: "seite" },
+  b: { name: "B · Kompakte Leiste", kurz: "unten bleiben, aber schlanker: Kacheln, ⋯", hoch: "kompakt", quer: "kompakt" },
+  c: { name: "C · Einklappbare Leiste", kurz: "Leiste mit Griff, klappt ein und aus", hoch: "blatt", quer: "blattseite" },
+  empf: { name: "Empfehlung (A + Aufräumen)", kurz: "quer an die Seite, hochkant aufgeräumt", hoch: "fix", quer: "seite" },
+};
+const NEUE_LAGEN = ["fix", "seite", "kompakt", "blatt", "blattseite"];
+// Die Lage wie in der App geplant: quer = breiter als hoch und höchstens
+// 480 px hoch (auch das kleinste Handy, 568 × 320); hochkant = schmaler als
+// 600 px; sonst Rechner/Tablet (dort bleibt alles wie heute).
+function bestimmeLage() {
+  if (matchMedia("(orientation: landscape) and (max-height: 480px)").matches) return "quer";
+  if (innerWidth < 600) return "hoch";
+  return "breit";
+}
+
+// =========================================================================
+// 3. Zustand
+// =========================================================================
+const params = new URLSearchParams(location.search);
+const hashParams = new URLSearchParams(location.hash.slice(1));
+const FOTO = params.has("foto");
+const Z = {
+  variante: hashParams.get("v") || "empf",
+  zustandStart: hashParams.get("z") || "ruhe",
+  gartenKurz: hashParams.get("g") || "breit",
+  lage: "hoch",
+  layout: "fix",
+  garten: null,
+  objekte: [],
+  offenA: [], offenB: [], antworten: { uebernommen: 0, verworfen: 0 },
+  modus: "ruhe",            // ruhe | zeichnen | bearbeiten | pruefen
+  zeichnenTyp: null, form: "frei", punkte: [], zauber: null,
+  auswahl: null, ecke: null, eckeGeloescht: false,
+  pruef: null,              // { teil: "A"|"B", id }
+  statusVorher: null,
+  hinweisExtra: null,
+  bilanzOffen: false,
+  blattOffen: false,
+  hinweisLang: false, mehrOffen: false,
+  ausPruefung: null,
+  verlauf: [], zukunft: [],
+  ansicht: { s: 8, ox: 0, oy: 0 },
+};
+const fmt = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 0 });
+const zahl = (x) => fmt.format(Math.round(x));
+const fMeter = (m) => m.toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " m";
+
+function ladeGarten(kurz) {
+  const g = gartenDaten(kurz);
+  Z.garten = g;
+  Z.objekte = g.objekte.map((o) => JSON.parse(JSON.stringify(o)));
+  Z.offenA = g.vorschlaegeA.map((v) => v.id);
+  Z.offenB = g.vorschlaegeB.map((v) => v.id);
+  Z.antworten = { uebernommen: 0, verworfen: 0 };
+  Z.verlauf = []; Z.zukunft = [];
+  Z.modus = "ruhe"; Z.auswahl = null; Z.pruef = null; Z.punkte = []; Z.zauber = null;
+}
+const offeneZahl = () => Z.offenA.length + Z.offenB.length;
+const vorschlagVon = (teil, id) => (teil === "A" ? Z.garten.vorschlaegeA : Z.garten.vorschlaegeB).find((v) => v.id === id);
+const objektVon = (id) => Z.objekte.find((o) => o.id === id);
+const artVon = (o) => TYPEN[o.typ].art;
+
+// Rückgängig/Wiederholen: der ganze Plan als Text (wie src/verlauf.js)
+const stand = () => JSON.stringify({ o: Z.objekte, a: Z.offenA, b: Z.offenB, w: Z.antworten });
+function merke() { Z.verlauf.push(stand()); Z.zukunft = []; }
+function stelleHer(text) { const s = JSON.parse(text); Z.objekte = s.o; Z.offenA = s.a; Z.offenB = s.b; Z.antworten = s.w; }
+function zurueck() {
+  if (Z.modus === "zeichnen" && Z.punkte.length) { Z.punkte.pop(); render(); return; }
+  if (!Z.verlauf.length) return;
+  Z.zukunft.push(stand()); stelleHer(Z.verlauf.pop());
+  if (Z.auswahl && !objektVon(Z.auswahl)) beendeBearbeitung();
+  render();
+}
+function vor() { if (!Z.zukunft.length) return; Z.verlauf.push(stand()); stelleHer(Z.zukunft.pop()); render(); }
+
+// =========================================================================
+// 4. Geometrie
+// =========================================================================
+const flaecheRing = (ring) => Math.abs(ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+const laengeLinie = (pk) => pk.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pk[i][0], p[1] - pk[i][1]), 0);
+function mitteRing(ring) {
+  let a = 0, cx = 0, cy = 0;
+  ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; const f = p[0] * q[1] - q[0] * p[1]; a += f; cx += (p[0] + q[0]) * f; cy += (p[1] + q[1]) * f; });
+  if (Math.abs(a) < 1e-9) return ring[0];
+  return [cx / (3 * a), cy / (3 * a)];
+}
+function imRing([x, y], ring) {
+  let drin = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) drin = !drin;
+  }
+  return drin;
+}
+function abstandStrecke(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1]; const l = dx * dx + dy * dy;
+  const t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+function flaecheVon(o) { const a = artVon(o); return a === "flaeche" ? flaecheRing(o.ring) : a === "kreis" ? Math.PI * o.r * o.r : 0; }
+function rahmenVon(o) {
+  const pk = o.ring || o.punkte;
+  if (pk) return { x0: Math.min(...pk.map((p) => p[0])), x1: Math.max(...pk.map((p) => p[0])), y0: Math.min(...pk.map((p) => p[1])), y1: Math.max(...pk.map((p) => p[1])) };
+  return { x0: o.c[0] - o.r, x1: o.c[0] + o.r, y0: o.c[1] - o.r, y1: o.c[1] + o.r };
+}
+
+// Bildpunkte ↔ Meter
+const zuBild = ([x, y]) => [Z.ansicht.ox + x * Z.ansicht.s, Z.ansicht.oy - y * Z.ansicht.s];
+const zuWelt = ([px, py]) => [(px - Z.ansicht.ox) / Z.ansicht.s, (Z.ansicht.oy - py) / Z.ansicht.s];
+const S_MAX = 21.8; // Bildpunkte je Meter bei Zoomstufe 20 (größte Stufe der App)
+
+// =========================================================================
+// 5. Elemente
+// =========================================================================
+const html = document.documentElement;
+const mapEl = document.getElementById("map");
+const ueber = document.getElementById("ueber");
+const leiste = document.getElementById("ed-toolbar");
+const bilanzEl = document.getElementById("bilanz");
+const svgNS = "http://www.w3.org/2000/svg";
+const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const ICON_ZURUECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>';
+const ICON_VOR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></svg>';
+const ICON_PLAN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5" /><path d="M9 13h7M9 17h5" /></svg>';
+const ICON_FREI = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z" /></svg>';
+const ICON_RECHTECK = '<svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1" /></svg>';
+const ICON_ZAUBER = '<svg viewBox="0 0 24 24"><path d="M4 20 15 9" /><path d="M17 3v3M15.5 4.5h3M20 8v2M19 9h2M12 4v1.5" /></svg>';
+
+// =========================================================================
+// 6. Die Leiste: was in welchem Zustand dasteht
+// =========================================================================
+// Reihenfolge der Knöpfe wie in index.html (.toolbar__actions).
+const ORDNUNG = ["undo", "finish", "stufen", "uebernehmen", "confirm", "eckeWeg", "delete", "cancel", "rest", "auto", "ergaenzen", "pruefen", "close", "plan"];
+const KNOPF = {
+  undo: { text: "Punkt zurück", art: "ghost" },
+  finish: { text: "Fläche fertig", art: "primary" },
+  uebernehmen: { text: "Übernehmen", art: "primary" },
+  confirm: { text: "Fertig", art: "primary" },
+  eckeWeg: { text: "Ecke löschen", art: "ghost" },
+  delete: { text: "Löschen", art: "danger" },
+  cancel: { text: "Abbrechen", art: "danger" },
+  rest: { text: "Restfläche als Rasen", art: "ghost" },
+  auto: { text: "Automatisch erfassen", art: "primary" },
+  ergaenzen: { text: "Automatisch ergänzen", art: "zweit" },
+  pruefen: { text: "Vorschläge prüfen", art: "primary" },
+  close: { text: "Schließen", art: "ghost" },
+  plan: { text: "Plan ansehen", art: "ghost" },
+};
+
+// Das Modell der Leiste für den aktuellen Zustand.
+function leistenModell() {
+  const m = { chips: true, form: false, eig: false, karte: null, knoepfe: [], hinweis: "", close: true, plan: false, stufen: null };
+  if (Z.modus === "ruhe") {
+    const n = offeneZahl();
+    m.knoepfe.push(Z.objekte.length ? "ergaenzen" : "auto");
+    if (n > 0) m.knoepfe.push("pruefen");
+    m.plan = Z.objekte.length > 0;
+    m.hinweis = Z.hinweisExtra || (n > 0 ? T.offen(n) : T.neutral);
+  } else if (Z.modus === "zeichnen") {
+    const art = TYPEN[Z.zeichnenTyp].art;
+    if (art === "flaeche") {
+      m.form = true;
+      if (Z.form === "zauber") {
+        if (Z.zauber) {
+          m.stufen = { kleiner: Z.zauber.stufe > 0, groesser: Z.zauber.stufe < Z.zauber.stufen.length - 1 };
+          m.knoepfe.push("stufen", "uebernehmen", "cancel");
+          m.hinweis = T.zHinweis(Z.zeichnenTyp, flaecheRing(Z.zauber.stufen[Z.zauber.stufe]), Z.zauber.stufe, Z.zauber.stufen.length);
+        } else { m.knoepfe.push("cancel"); m.hinweis = T.zStart; }
+      } else if (Z.form === "rechteck") {
+        m.knoepfe.push("cancel");
+        m.hinweis = Z.punkte.length ? T.rechteck : T.rechteckStart(Z.zeichnenTyp);
+      } else {
+        if (Z.punkte.length) m.knoepfe.push("undo");
+        if (Z.punkte.length >= 3) m.knoepfe.push("finish");
+        m.knoepfe.push("cancel");
+        if (Z.zeichnenTyp === "rasen" && !Z.punkte.length) m.knoepfe.push("rest");
+        m.hinweis = Z.punkte.length ? T.punkte(Z.punkte.length, "Fläche fertig") : T.ecken(Z.zeichnenTyp);
+      }
+    } else if (art === "kreis") {
+      if (Z.punkte.length) { m.knoepfe.push("confirm", "delete"); m.hinweis = T.baeumeWeiter; }
+      else { m.knoepfe.push("cancel"); m.hinweis = T.baeumeStart; }
+    } else {
+      if (Z.punkte.length) m.knoepfe.push("undo");
+      if (Z.punkte.length >= 2) m.knoepfe.push("finish");
+      m.knoepfe.push("cancel");
+      m.hinweis = Z.punkte.length ? T.punkte(Z.punkte.length, "Linie fertig") : T.linieStart(Z.zeichnenTyp);
+      m.finishText = "Linie fertig";
+    }
+  } else if (Z.modus === "bearbeiten") {
+    const o = objektVon(Z.auswahl);
+    m.eig = true;
+    m.knoepfe.push("confirm", "delete");
+    if (Z.ecke !== null || Z.eckeGeloescht) m.knoepfe.push("eckeWeg");
+    const art = o ? artVon(o) : "flaeche";
+    m.hinweis = Z.eckeGeloescht ? T.eckeGeloescht : Z.ecke !== null ? T.eckeGewaehlt : art === "flaeche" ? T.griffeFlaeche : art === "linie" ? T.griffeLinie : T.griffe;
+  } else if (Z.modus === "pruefen") {
+    m.chips = false; m.close = false;
+    m.karte = pruefKartenDaten();
+  }
+  return m;
+}
+
+function pruefKartenDaten() {
+  const { teil, id } = Z.pruef;
+  const v = vorschlagVon(teil, id);
+  const offen = teil === "A" ? Z.offenA : Z.offenB;
+  const liste = teil === "A" ? Z.garten.vorschlaegeA : Z.garten.vorschlaegeB;
+  const runde1Offen = teil === "A" ? liste.filter((x) => x.runde === 1 && offen.includes(x.id)) : [];
+  const alle = v.runde === 1 && runde1Offen.length >= 2 ? runde1Offen.length : 0;
+  const nummer = teil === "A" ? `Vorschlag ${v.nr}` : `Vorschlag ${v.nr}`;
+  const gesamt = liste.length;
+  const status = (Z.statusVorher ? Z.statusVorher + " · " : "") + (teil === "A" ? `Vorschlag ${v.nr} von ${gesamt}` : `Rasen und Wege ${v.nr} von ${gesamt}`);
+  return { v, nummer, alle, ueberspringen: offen.length > 1, status };
+}
+
+// --- Bausteine (HTML) ---
+const knopfHtml = (id, m) => {
+  if (id === "stufen") {
+    return `<div class="toolbar__stufen"><button class="btn btn--zweit" type="button" data-aktion="kleiner"${m.stufen.kleiner ? "" : " disabled"}>Kleiner</button><button class="btn btn--zweit" type="button" data-aktion="groesser"${m.stufen.groesser ? "" : " disabled"}>Größer</button></div>`;
+  }
+  const k = KNOPF[id];
+  let text = k.text;
+  if (id === "pruefen") text = `Vorschläge prüfen (${offeneZahl()})`;
+  if (id === "finish" && m.finishText) text = m.finishText;
+  return `<button class="btn btn--${k.art}" type="button" data-aktion="${id}">${esc(text)}</button>`;
+};
+const chipsHtml = () => `<div id="ed-chips" class="toolbar__chips">${REIHE.map((t) => {
+  const typ = TYPEN[t]; const strich = typ.art === "linie" ? " chip__farbe--linie" : "";
+  const an = Z.modus === "zeichnen" && Z.zeichnenTyp === t ? " is-active" : "";
+  return `<button class="chip${an}" type="button" data-aktion="typ" data-typ="${t}"><span class="chip__farbe${strich}" style="background:${typ.farbe}"></span>${esc(typ.name)}</button>`;
+}).join("")}</div>`;
+const formHtml = () => `<div id="ed-form" class="seg-group">${[["frei", "Frei zeichnen"], ["rechteck", "Rechteck"], ["zauber", "Zauberstab"]].map(([f, t]) => `<button class="seg${Z.form === f ? " is-active" : ""}" type="button" data-aktion="form" data-form="${f}">${t}</button>`).join("")}</div>`;
+function typOptionen(o) {
+  const art = artVon(o);
+  return Object.keys(TYPEN).filter((t) => TYPEN[t].art === art).map((t) => `<option value="${t}"${t === o.typ ? " selected" : ""}>${esc(TYPEN[t].name)}</option>`).join("");
+}
+const platzhalterName = (o) => (innerWidth <= 374 && NEUE_LAGEN.includes(Z.layout) ? "Name" : "z. B. " + (NAMENS_BEISPIEL[artVon(o)] || "Kräuterbeet"));
+const eigHtml = () => {
+  const o = objektVon(Z.auswahl); if (!o) return "";
+  return `<div id="ed-eigenschaften" class="toolbar__eigenschaften"><select id="ed-typ" class="feld feld--typ" aria-label="Typ">${typOptionen(o)}</select><input id="ed-name" class="feld feld--name" type="text" maxlength="40" aria-label="Name" autocomplete="off" enterkeyhint="done" placeholder="${esc(platzhalterName(o))}" value="${esc(o.name || "")}" /></div>`;
+};
+function karteHtml(k, { spaeterImKopf = true } = {}) {
+  const v = k.v;
+  return `<section id="ed-pruefkarte" class="pruefkarte" aria-label="Vorschlag prüfen">
+    <div class="pruefkarte__kopf"><span id="pk-nummer" class="pruefkarte__nummer">${esc(k.nummer)}</span>${spaeterImKopf ? `<button id="pk-spaeter" class="btn btn--ghost pruefkarte__spaeter" type="button" data-aktion="spaeter">Später</button>` : ""}</div>
+    <p class="pruefkarte__titelzeile"><span class="pruefkarte__titel"><strong>${esc(v.titel.typ)}</strong><span>${esc(v.titel.rest)}</span></span><span class="pruefkarte__stand">${esc(v.stand)}</span></p>
+    <p id="pk-begruendung" class="pruefkarte__begruendung${Z.hinweisLang ? " ist-lang" : ""}" data-aktion="begruendung">${esc(v.begr)}</p>
+    <div class="pruefkarte__knoepfe"><button class="btn btn--primary" type="button" data-aktion="stimmt">Stimmt</button><button class="btn btn--zweit" type="button" data-aktion="aendern">Ändern</button><button class="btn btn--danger" type="button" data-aktion="gibtEsNicht">Gibt es nicht</button></div>
+    <div class="pruefkarte__knoepfe pruefkarte__knoepfe--neben">${k.alle ? `<button class="btn btn--zweit" type="button" data-aktion="alle">Alle ${k.alle} übernehmen</button>` : ""}${k.ueberspringen ? `<button class="btn btn--ghost" type="button" data-aktion="ueberspringen">Überspringen</button>` : ""}</div>
+    <p id="pk-status" class="pruefkarte__status">${esc(k.status)}</p>
+  </section>`;
+}
+const verlaufHtml = (klasse) => `<div class="${klasse}"><button id="ed-zurueck" class="rundknopf" type="button" aria-label="Rückgängig" data-aktion="zurueck"${Z.verlauf.length || (Z.modus === "zeichnen" && Z.punkte.length) ? "" : " disabled"}>${ICON_ZURUECK}</button><button id="ed-vor" class="rundknopf" type="button" aria-label="Wiederholen" data-aktion="vor"${Z.zukunft.length ? "" : " disabled"}>${ICON_VOR}</button></div>`;
+
+// --- Die Leiste je Anordnung zusammensetzen ---
+function renderLeiste(m = leistenModell()) {
+  const L = Z.layout;
+  leiste.classList.toggle("ist-eingeklappt", (L === "blatt" || L === "blattseite") && !Z.blattOffen);
+  let h = "";
+  const knoepfe = (liste) => liste.slice().sort((a, b) => ORDNUNG.indexOf(a) - ORDNUNG.indexOf(b)).map((id) => knopfHtml(id, m)).join("");
+  if (L === "heute") {
+    // genau wie index.html: runde Knöpfe schweben über der Leiste
+    h += verlaufHtml("toolbar__verlauf");
+    if (m.karte) h += karteHtml(m.karte);
+    else {
+      h += chipsHtml();
+      if (m.form) h += formHtml();
+      if (m.eig) h += eigHtml();
+      const liste = [...m.knoepfe]; if (m.close) liste.push("close"); if (m.plan) liste.push("plan");
+      h += `<div class="toolbar__actions">${knoepfe(liste)}</div>`;
+      h += `<p id="ed-hint" class="toolbar__hint">${esc(m.hinweis)}</p>`;
+    }
+  } else if (L === "fix" || L === "blatt") {
+    if (L === "blatt") h += `<button class="toolbar__griff" type="button" data-aktion="griff" aria-label="${Z.blattOffen ? "Leiste einklappen" : "Leiste ausklappen"}"></button>`;
+    if (m.karte) h += karteHtml(m.karte);
+    else {
+      h += chipsHtml();
+      if (m.form) h += formHtml();
+      if (m.eig) h += eigHtml();
+      h += `<p id="ed-hint" class="toolbar__hint">${esc(m.hinweis)}</p>`;
+      let liste = [...m.knoepfe]; if (m.close) liste.push("close");
+      const zu = L === "blatt" && !Z.blattOffen;
+      if (zu && Z.modus === "ruhe") liste = liste.filter((id) => (id !== "ergaenzen" || offeneZahl() === 0) && id !== "close");
+      h += `<div class="toolbar__actions">${zu ? `<button class="btn btn--zweit" type="button" data-aktion="griff">▴ Typen</button>` : ""}${knoepfe(liste)}</div>`;
+    }
+  } else if (L === "seite" || L === "blattseite") {
+    if (L === "blattseite") h += `<button class="streifen-knopf" type="button" data-aktion="griff" aria-label="${Z.blattOffen ? "Leiste einklappen" : "Leiste ausklappen"}">${Z.blattOffen ? "▸" : "◂"}</button>${Z.blattOffen ? "" : verlaufHtml("streifen-verlauf")}`;
+    if (m.karte) {
+      h += `<div class="toolbar__oben"></div><div class="toolbar__unten">${karteHtml(m.karte)}</div>`;
+    } else {
+      // Quer steht die Typen-Reihe nur in Ruhe – beim Zeichnen sagt der
+      // Hinweis, was gewählt ist; beim Bearbeiten steht dort Typ und Name.
+      let oben = "";
+      if (Z.modus === "ruhe") oben += chipsHtml();
+      if (m.form) oben += formHtml();
+      if (m.eig) oben += eigHtml();
+      const liste = [...m.knoepfe]; if (m.close) liste.push("close");
+      h += `<div class="toolbar__oben">${oben}<p id="ed-hint" class="toolbar__hint">${esc(m.hinweis)}</p></div><div class="toolbar__unten"><div class="toolbar__actions">${knoepfe(liste)}</div></div>`;
+    }
+  } else if (L === "kompakt") {
+    h += renderKompakt(m, knoepfe);
+  }
+  leiste.innerHTML = h;
+  // Typ und Name (Bearbeiten)
+  const sel = leiste.querySelector("#ed-typ");
+  if (sel) sel.addEventListener("change", () => { const o = objektVon(Z.auswahl); merke(); o.typ = sel.value; render(); });
+  const name = leiste.querySelector("#ed-name");
+  if (name) name.addEventListener("input", () => { const o = objektVon(Z.auswahl); o.name = name.value; renderKarte(); });
+  const chips = leiste.querySelector(".toolbar__chips");
+  if (chips) { const rand = () => { const rechts = chips.scrollWidth - chips.clientWidth - chips.scrollLeft; chips.classList.toggle("hat-mehr-links", chips.scrollLeft > 4); chips.classList.toggle("hat-mehr-rechts", rechts > 4); }; chips.addEventListener("scroll", rand); rand(); }
+}
+
+// Variante B: Kacheln, Hinweis in einer Zeile, „⋯“
+function renderKompakt(m, knoepfe) {
+  const quer = Z.lage === "quer";
+  let kontext = "";
+  if (m.karte) {
+    // Prüf-Karte wie heute, die Begründung zuerst zweizeilig (Tipp: ganz)
+    return karteHtml(m.karte) + (Z.mehrOffen ? mehrMenueHtml() : "");
+  }
+  if (Z.modus === "ruhe") {
+    kontext = `<div class="kacheln">${REIHE.map((t) => { const typ = TYPEN[t]; return `<button class="kachel" type="button" data-aktion="typ" data-typ="${t}"><span class="kachel__farbe${typ.art === "linie" ? " kachel__farbe--linie" : ""}" style="background:${typ.farbe}"></span>${esc(typ.name)}</button>`; }).join("")}</div>`;
+  } else if (Z.modus === "zeichnen") {
+    const typ = TYPEN[Z.zeichnenTyp];
+    kontext = `<div class="kompakt-zeile"><button class="chip is-active" type="button" data-aktion="abbrechen-typ"><span class="chip__farbe${typ.art === "linie" ? " chip__farbe--linie" : ""}" style="background:${typ.farbe}"></span>${esc(typ.name)} ✕</button>`;
+    if (m.form) kontext += `<div class="seg-group">${[["frei", "Frei", ICON_FREI], ["rechteck", "Rechteck", ICON_RECHTECK], ["zauber", "Zauberstab", ICON_ZAUBER]].map(([f, t, i]) => `<button class="seg${Z.form === f ? " is-active" : ""}" type="button" data-aktion="form" data-form="${f}">${i}${t}</button>`).join("")}</div>`;
+    kontext += `</div>`;
+  } else if (Z.modus === "bearbeiten") {
+    const o = objektVon(Z.auswahl);
+    kontext = `<div class="kompakt-zeile"><button class="typ-knopf" type="button" data-aktion="typblatt">${esc(TYPEN[o.typ].name)} ▾</button><input id="ed-name" class="feld feld--name" type="text" maxlength="40" aria-label="Name" placeholder="Name" value="${esc(o.name || "")}" /></div>`;
+  }
+  const hinweis = `<div class="hinweis-zeile${Z.hinweisLang ? " ist-lang" : ""}"><span class="hinweis-zeile__text">${esc(m.hinweis)}</span><button class="hinweis-zeile__mehr" type="button" data-aktion="hinweis" aria-label="Hinweis ganz zeigen">i</button></div>`;
+  // In Ruhe: „Automatisch ergänzen“, „Plan ansehen“, „Schließen“ hinter ⋯
+  let liste = m.knoepfe.filter((id) => !(Z.modus === "ruhe" && id === "ergaenzen" && offeneZahl() > 0));
+  const kurz = (id) => (id === "pruefen" && innerWidth <= 374 ? `<button class="btn btn--primary" type="button" data-aktion="pruefen">Prüfen (${offeneZahl()})</button>` : null);
+  const aktionen = `<div class="kompakt-aktionen">${liste.sort((a, b) => ORDNUNG.indexOf(a) - ORDNUNG.indexOf(b)).map((id) => kurz(id) || knopfHtml(id, m)).join("")}<button class="mehr-knopf" type="button" data-aktion="mehr" aria-label="Mehr">⋯</button></div>`;
+  const menue = Z.mehrOffen ? mehrMenueHtml() : "";
+  if (quer) return `${hinweis}<div class="kompakt-quer"><div class="kontext">${kontext}</div>${aktionen}</div>${menue}`;
+  return `${kontext}${hinweis}${aktionen}${menue}`;
+}
+function mehrMenueHtml() {
+  const punkte = [];
+  if (Z.modus === "ruhe" && offeneZahl() > 0) punkte.push(["ergaenzen", "Automatisch ergänzen"]);
+  if (Z.modus === "ruhe" && Z.objekte.length) punkte.push(["plan", "Plan ansehen"]);
+  if (Z.modus === "pruefen") punkte.push(["spaeter", "Später prüfen"]);
+  punkte.push(["close", "Garten schließen"]);
+  return `<div class="mehr-menue">${punkte.map(([a, t]) => `<button type="button" data-aktion="${a}">${t}</button>`).join("")}</div>`;
+}
+
+// =========================================================================
+// 7. Die Flächenbilanz (Kopf, Plan, runde Knöpfe, Einzelheiten)
+// =========================================================================
+function bilanzZahlen() {
+  const g = Z.garten; const gesamt = g.w * g.d;
+  const qm = { bebaut: 0, befestigt: 0, wasser: 0, gruen: 0 };
+  let baeume = 0, nachbar = 0, linien = 0;
+  Z.objekte.forEach((o) => {
+    const t = TYPEN[o.typ];
+    if (t.art === "kreis") { if (o.typ === "nachbarbaum") nachbar++; else baeume++; return; }
+    if (t.art === "linie") { linien += laengeLinie(o.punkte); return; }
+    qm[t.gruppe] += flaecheVon(o);
+  });
+  const belegt = qm.bebaut + qm.befestigt + qm.wasser + qm.gruen;
+  const teile = GRUPPEN.map((gr) => ({ ...gr, qm: gr.id === "offen" ? Math.max(0, gesamt - belegt) : qm[gr.id] }));
+  teile.forEach((t) => (t.prozent = Math.round((t.qm / gesamt) * 100)));
+  return { gesamt, teile, baeume, nachbar, linien };
+}
+function renderBilanz() {
+  const neu = NEUE_LAGEN.includes(Z.layout);
+  const b = bilanzZahlen();
+  const offen = Z.bilanzOffen;
+  bilanzEl.classList.toggle("ist-zugeklappt", !offen);
+  const kopf = `<button id="bilanz-kopf" class="bilanz__kopf" type="button" aria-expanded="${offen}" data-aktion="bilanz"><span class="bilanz__titel"><span id="bilanz-name" class="bilanz__name">${esc(Z.garten.name)}</span><span class="bilanz__unterzeile"><span>${zahl(b.gesamt)} m²</span></span></span><svg class="bilanz__pfeil" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button>`;
+  let h = "";
+  if (neu) {
+    const plan = Z.modus === "ruhe" && Z.objekte.length && Z.layout !== "kompakt" ? `<button class="bilanz__plan" type="button" data-aktion="plan">${ICON_PLAN}<span>Plan</span></button>` : "";
+    h += `<div class="bilanz__kopfzeile">${kopf}${plan}${verlaufHtml("bilanz__verlauf")}</div>`;
+  } else h += kopf;
+  if (offen) {
+    h += `<div id="luftbild" class="bilanz__luftbild"><span class="bilanz__luftbild-text">Luftbild vom 27.02.2026 · ohne Laub</span><button class="bilanz__luftbild-knopf" type="button" aria-pressed="false">Sommerbild</button></div>`;
+    const anteil = b.teile.map((t) => `<span class="bilanz__teil bilanz__teil--${t.id}" style="flex-grow:${t.qm}"></span>`).join("");
+    const zeilen = b.teile.map((t) => `<li class="bilanz__zeile"><span class="bilanz__farbe bilanz__farbe--${t.id}"></span><span>${t.name}</span><span class="bilanz__qm">${zahl(t.qm)} m²</span><span class="bilanz__prozent">${t.prozent} %</span></li>`).join("");
+    const baum = [b.baeume ? `${b.baeume} ${b.baeume === 1 ? "Baum" : "Bäume"}` : "", b.nachbar ? (b.baeume ? `${b.nachbar} beim Nachbarn` : `${b.nachbar} ${b.nachbar === 1 ? "Nachbarbaum" : "Nachbarbäume"}`) : "", b.linien ? `Hecke und Zaun ${fMeter(Math.round(b.linien * 10) / 10)}` : ""].filter(Boolean).join(" · ");
+    h += `<div id="bilanz-details" class="bilanz__details"><div class="bilanz__balken">${anteil}</div><ul class="bilanz__liste">${zeilen}</ul>${baum ? `<p class="bilanz__baeume">${baum}</p>` : ""}${offeneZahl() ? `<p class="bilanz__vorschlaege">Nicht mitgezählt: ${offeneZahl()} offene Vorschläge</p>` : ""}</div>`;
+  }
+  bilanzEl.innerHTML = h;
+  // Variante C quer eingeklappt: nur der Streifen
+  html.classList.toggle("ist-eingeklappt-ganz", Z.layout === "blattseite" && !Z.blattOffen);
+}
+
+// =========================================================================
+// 8. Die Karte zeichnen (SVG) und die Etiketten/Griffe (HTML darüber)
+// =========================================================================
+const svgEl = (art, attr = {}) => { const e = document.createElementNS(svgNS, art); Object.entries(attr).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+const ringPfad = (ring) => "M" + ring.map((p) => p.join(",")).join("L") + "Z";
+function formElement(o, { gestrichelt = false, gezeigt = false, vorschlag = false } = {}) {
+  const t = TYPEN[o.typ]; const art = t.art;
+  const fuellung = vorschlag ? (gezeigt ? 0.55 : 0.3) : 0.5;
+  const strich = vorschlag ? { "stroke-dasharray": "6 4", "stroke-width": gezeigt ? 3 : 2 } : t.gestrichelt ? { "stroke-dasharray": "6 4", "stroke-width": 2 } : { "stroke-width": 2 };
+  if (art === "flaeche") return svgEl("path", { d: ringPfad(o.ring), fill: t.farbe, "fill-opacity": fuellung, stroke: t.rand, "vector-effect": "non-scaling-stroke", ...strich });
+  if (art === "kreis") return svgEl("circle", { cx: o.c[0], cy: o.c[1], r: o.r, fill: t.farbe, "fill-opacity": t.gestrichelt ? 0.65 : fuellung, stroke: t.rand, "vector-effect": "non-scaling-stroke", ...strich });
+  return svgEl("polyline", { points: o.punkte.map((p) => p.join(",")).join(" "), fill: "none", stroke: t.farbe, "stroke-width": t.breite, "stroke-linecap": "round", "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke", ...(vorschlag ? { "stroke-dasharray": "5 3", opacity: 0.9 } : { opacity: 0.9 }) });
+}
+function renderKarte() {
+  const g = Z.garten; const a = Z.ansicht;
+  document.getElementById("welt").setAttribute("transform", `matrix(${a.s} 0 0 ${-a.s} ${a.ox} ${a.oy})`);
+  const ring = rechteck(0, 0, g.w, g.d);
+  document.getElementById("grundstueck-clip-pfad").setAttribute("d", ringPfad(ring));
+  document.getElementById("grundstueck-rand").setAttribute("d", ringPfad(ring));
+  // Luftbild (gemalt): Rasen und was dort steht
+  const lb = document.getElementById("luftbild"); lb.innerHTML = "";
+  lb.append(svgEl("rect", { x: -5, y: -5, width: g.w + 10, height: g.d + 10, fill: "url(#muster-rasen)" }));
+  g.luftbild.forEach((f) => lb.append(f.art === "kreis" ? svgEl("circle", { cx: f.c[0], cy: f.c[1], r: f.r, fill: f.farbe, opacity: 0.92 }) : svgEl("path", { d: ringPfad(f.ring), fill: f.farbe })));
+  // Objekte (Stapelfolge nach Rang)
+  const og = document.getElementById("objekte"); og.innerHTML = "";
+  Z.objekte.slice().sort((p, q) => TYPEN[p.typ].rang - TYPEN[q.typ].rang).forEach((o) => og.append(formElement(o)));
+  // Vorschläge der Prüfung
+  const vg = document.getElementById("vorschlaege"); vg.innerHTML = "";
+  if (Z.modus === "pruefen") {
+    const teil = Z.pruef.teil; const offen = teil === "A" ? Z.offenA : Z.offenB;
+    offen.forEach((id) => { const v = vorschlagVon(teil, id); vg.append(formElement(v.objekt, { vorschlag: true, gezeigt: id === Z.pruef.id })); });
+  }
+  if (Z.modus === "zeichnen" && Z.form === "zauber" && Z.zauber) {
+    vg.append(svgEl("path", { d: ringPfad(Z.zauber.stufen[Z.zauber.stufe]), fill: TYPEN[Z.zeichnenTyp].farbe, "fill-opacity": 0.45, stroke: "#16a34a", "stroke-width": 2, "stroke-dasharray": "6 4", "vector-effect": "non-scaling-stroke" }));
+  }
+  // Zeichnung in Arbeit
+  const zg = document.getElementById("zeichnung"); zg.innerHTML = "";
+  if (Z.modus === "zeichnen" && Z.punkte.length && TYPEN[Z.zeichnenTyp].art !== "kreis") {
+    zg.append(svgEl("polyline", { points: Z.punkte.map((p) => p.join(",")).join(" "), fill: "none", stroke: "#16a34a", "stroke-width": 3, "vector-effect": "non-scaling-stroke" }));
+  }
+  renderUeber();
+}
+
+// Etiketten, Griffe, Schilder (HTML über der Karte – wie Marker der App)
+function etikett(klasse, text, [x, y]) { const e = document.createElement("div"); e.className = klasse; e.textContent = text; e.style.left = x + "px"; e.style.top = y + "px"; ueber.append(e); return e; }
+function etikettText(o) {
+  const t = TYPEN[o.typ];
+  if (t.art === "kreis") { const d = "Ø " + fMeter(Math.round(o.r * 2 * 10) / 10); return o.name ? `${o.name} · ${d}` : o.typ === "nachbarbaum" ? `Nachbarbaum · ${d}` : d; }
+  if (t.art === "linie") { const l = fMeter(Math.round(laengeLinie(o.punkte) * 10) / 10); return `${o.name || t.name} · ${l}`; }
+  const qm = `${zahl(flaecheVon(o))} m²`;
+  return o.name ? `${o.name} · ${qm}` : qm;
+}
+function renderUeber() {
+  ueber.innerHTML = "";
+  const g = Z.garten;
+  const ring = rechteck(0, 0, g.w, g.d);
+  // Seitenlängen und Fläche des Grundstücks
+  ring.forEach((p, i) => { const q = ring[(i + 1) % 4]; const l = Math.hypot(q[0] - p[0], q[1] - p[1]); etikett("masslabel", fMeter(l), zuBild([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2])); });
+  etikett("masslabel masslabel--flaeche", `${zahl(g.w * g.d)} m²`, zuBild([g.w / 2, g.d / 2]));
+  // Etiketten der Objekte (beim ausgewählten: die Pille)
+  Z.objekte.forEach((o) => {
+    if (o.id === Z.auswahl) return;
+    const art = artVon(o);
+    const ort = art === "kreis" ? o.c : art === "linie" ? [(o.punkte[0][0] + o.punkte[o.punkte.length - 1][0]) / 2, (o.punkte[0][1] + o.punkte[o.punkte.length - 1][1]) / 2 + (o.punkte[0][1] < 2 ? 1.6 : 0)] : mitteRing(o.ring);
+    etikett("wert", etikettText(o), zuBild(ort));
+  });
+  if (Z.modus === "bearbeiten") griffeZeigen();
+  if (Z.modus === "zeichnen") {
+    Z.punkte.forEach((p, i) => { const e = etikett("ed-griff", "", zuBild(p)); e.style.pointerEvents = "none"; if (i === 0) e.style.borderColor = "#15803d"; });
+  }
+  if (Z.modus === "pruefen") schilderZeigen();
+}
+function griffeZeigen() {
+  const o = objektVon(Z.auswahl); if (!o) return;
+  const art = artVon(o);
+  if (art === "flaeche" || art === "linie") {
+    const pk = o.ring || o.punkte;
+    pk.forEach((p, i) => {
+      const e = etikett("ed-griff" + (Z.ecke === i ? " ist-gewaehlt" : ""), "", zuBild(p));
+      e.dataset.griff = "ecke"; e.dataset.nr = i;
+      const n = o.ring ? pk[(i + 1) % pk.length] : pk[i + 1];
+      if (n) { const z = etikett("ed-zwischen", "", zuBild([(p[0] + n[0]) / 2, (p[1] + n[1]) / 2])); z.dataset.griff = "zwischen"; z.dataset.nr = i; }
+    });
+    if (art === "flaeche") {
+      const r = rahmenVon(o); const m = mitteRing(o.ring);
+      const oben = zuBild([m[0], r.y1]); let dreh = [oben[0], oben[1] - 30];
+      if (dreh[1] < 20) dreh = [oben[0], zuBild([m[0], r.y0])[1] + 30];
+      const d = etikett("ed-dreh", "", dreh); d.dataset.griff = "dreh";
+    }
+  } else {
+    const e = etikett("ed-griff ed-griff--radius", "", zuBild([o.c[0] + o.r, o.c[1]])); e.dataset.griff = "radius";
+  }
+  const ort = art === "kreis" ? o.c : art === "linie" ? [(o.punkte[0][0] + o.punkte[o.punkte.length - 1][0]) / 2, (o.punkte[0][1] + o.punkte[o.punkte.length - 1][1]) / 2 + 1.6] : mitteRing(o.ring);
+  const pille = etikett("ed-griff ed-griff--move ed-griff--etikett", etikettText(o), zuBild(ort));
+  pille.dataset.griff = "pille";
+}
+function schilderZeigen() {
+  const teil = Z.pruef.teil; const offen = teil === "A" ? Z.offenA : Z.offenB;
+  offen.forEach((id) => {
+    const v = vorschlagVon(teil, id); const r = rahmenVon(v.objekt); const gezeigt = id === Z.pruef.id;
+    const mitte = [(r.x0 + r.x1) / 2, r.y1];
+    let [x, y] = zuBild(mitte); y -= 16;
+    const e = etikett("vorschlag-nr" + (gezeigt ? " ist-gezeigt" : ""), gezeigt ? `Vorschlag ${v.nr}` : String(v.nr), [x, y]);
+    e.dataset.vorschlag = id;
+    // Schild ganz ins Bild rücken (wie schildLage in der App)
+    const b = e.offsetWidth; const W = mapEl.clientWidth;
+    const xx = Math.min(Math.max(x, 4 + b / 2), W - 4 - b / 2);
+    e.style.left = xx + "px";
+  });
+}
+
+// =========================================================================
+// 9. Einpassen – wie passeKarteEin (main.js); in den neuen Lagen mit dem
+//    Platz, den die Spalte rechts bzw. die Leiste unten wirklich braucht.
+// =========================================================================
+const GRIFF_RAND_PX = 14, ETIKETT_RAND_UNTEN_PX = 28, ETIKETT_RAND_RECHTS_PX = 52;
+function sichtbar(el) { return !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== "none"; }
+function rect(el) { const r = el.getBoundingClientRect(); const k = mapEl.getBoundingClientRect(); return { l: r.left - k.left, o: r.top - k.top, r: r.right - k.left, u: r.bottom - k.top }; }
+// Die Kamera, die das Grundstück zwischen die Ränder „rand“ einpasst
+function kameraFuer(rand) {
+  const W = mapEl.clientWidth, H = mapEl.clientHeight; const g = Z.garten;
+  const bw = W - rand.left - rand.right, bh = H - rand.top - rand.bottom;
+  if (bw <= 0 || bh <= 0) return null;
+  const s = Math.min(bw / g.w, bh / g.d, S_MAX);
+  const cx = rand.left + bw / 2, cy = rand.top + bh / 2;
+  return { s, ox: cx - (g.w / 2) * s, oy: cy + (g.d / 2) * s };
+}
+// Wie viel Platz die Leiste höchstens braucht (wie platzFuerLeiste in
+// editor.js): jeden Zustand mit seinen längsten Texten kurz einsetzen und
+// messen. Der Browser zeichnet dazwischen nicht.
+function platzFuerLeiste() {
+  const H = mapEl.clientHeight; const W = mapEl.clientWidth;
+  const sicher = JSON.stringify({ modus: Z.modus, zeichnenTyp: Z.zeichnenTyp, form: Z.form, punkte: Z.punkte, zauber: Z.zauber, auswahl: Z.auswahl, ecke: Z.ecke, eckeGeloescht: Z.eckeGeloescht, pruef: Z.pruef, hinweisExtra: Z.hinweisExtra, statusVorher: Z.statusVorher, blattOffen: Z.blattOffen });
+  let leisteH = 0, mitKnoepfen = 0, knoepfeLinks = W;
+  const flaeche = Z.objekte.find((o) => artVon(o) === "flaeche") || { id: "x", typ: "gewaechshaus", ring: rechteck(0, 0, 1, 1) };
+  const miss = (m, hinweise) => {
+    (hinweise || [m.hinweis]).forEach((t) => {
+      m.hinweis = t; renderLeiste(m);
+      const r = rect(leiste); leisteH = Math.max(leisteH, H - r.o); let oben = r.o;
+      const v = leiste.querySelector(".toolbar__verlauf");
+      if (v && sichtbar(v)) { const rv = rect(v); oben = Math.min(oben, rv.o); knoepfeLinks = Math.min(knoepfeLinks, rv.l); }
+      mitKnoepfen = Math.max(mitKnoepfen, H - oben);
+    });
+  };
+  const setze = (werte) => Object.assign(Z, { modus: "ruhe", zeichnenTyp: null, form: "frei", punkte: [], zauber: null, auswahl: null, ecke: null, eckeGeloescht: false, pruef: null, hinweisExtra: null, statusVorher: null, blattOffen: true }, werte);
+  // Bearbeiten (ohne/mit „Ecke löschen“)
+  if (!objektVon(flaeche.id)) Z.objekte.push(flaeche);
+  setze({ modus: "bearbeiten", auswahl: flaeche.id }); miss(leistenModell(), [T.griffeFlaeche, T.restRasen]);
+  setze({ modus: "bearbeiten", auswahl: flaeche.id, eckeGeloescht: true }); miss(leistenModell(), [T.eckeGeloescht]);
+  if (flaeche.id === "x") Z.objekte = Z.objekte.filter((o) => o.id !== "x");
+  // Zeichnen: Rasen vor der ersten Ecke, Gewächshaus, mit Ecken, Linie, Bäume
+  setze({ modus: "zeichnen", zeichnenTyp: "rasen" }); miss(leistenModell(), [T.ecken("rasen")]);
+  setze({ modus: "zeichnen", zeichnenTyp: "gewaechshaus" }); miss(leistenModell(), [T.ecken("gewaechshaus"), T.rechteck]);
+  setze({ modus: "zeichnen", zeichnenTyp: "beet", punkte: [[0, 0], [1, 0], [1, 1]] }); miss(leistenModell(), [T.punkte(10, "Fläche fertig"), T.zuNahEcke, T.zuNahErste, T.aufLinie, T.wiederOffen]);
+  setze({ modus: "zeichnen", zeichnenTyp: "zaun", punkte: [[0, 0], [1, 0]] }); miss(leistenModell(), [T.punkte(10, "Linie fertig")]);
+  setze({ modus: "zeichnen", zeichnenTyp: "baum", punkte: [[0, 0]] }); miss(leistenModell(), [T.baeumeWeiter]);
+  // Zauberstab (Schritt 4) mit seinem längsten Satz
+  setze({ modus: "zeichnen", zeichnenTyp: "rasen", form: "zauber", zauber: { stufe: 1, stufen: [rechteck(0, 0, 1, 1), rechteck(0, 0, 2, 2), rechteck(0, 0, 3, 3)] } }); miss(leistenModell(), LAENGSTE.zauberstab);
+  // Ruhe mit den längsten Hinweisen der Suche
+  setze({}); miss(leistenModell(), [T.neutral, T.offen(200), ...LAENGSTE.leiste]);
+  // Prüf-Karte mit den längsten Texten (Teil A und B)
+  if (offeneZahl() > 0) {
+    const liste = Z.garten.vorschlaegeA.length ? Z.garten.vorschlaegeA : Z.garten.vorschlaegeB;
+    const v0 = liste[0];
+    const kopie = { ...v0, titel: LAENGSTE.titel, stand: LAENGSTE.stand };
+    LAENGSTE.begruendung.forEach((begr) => {
+      setze({ modus: "pruefen", pruef: { teil: "A", id: v0.id } });
+      const m = leistenModell(); m.karte = { v: { ...kopie, begr }, nummer: "Vorschlag 200", alle: 10, ueberspringen: true, status: LAENGSTE.status };
+      miss(m, [""]);
+    });
+  }
+  Object.assign(Z, JSON.parse(sicher));
+  renderLeiste();
+  return { leiste: leisteH, mitKnoepfen, knoepfeLinks };
+}
+function passeEin() {
+  const W = mapEl.clientWidth, H = mapEl.clientHeight;
+  const L = Z.layout;
+  let kamera = null;
+  if (L === "seite" || L === "blattseite") {
+    // Quer: links neben der Spalte, über die ganze Höhe
+    const sp = rect(leiste); const lr = Math.max(30, safe("left") + 16);
+    kamera = kameraFuer({ top: Math.max(32, safe("top") + 24), left: lr, right: W - sp.l + 28, bottom: Math.max(28, safe("bottom") + 14) });
+  } else {
+    // Unten die Leiste – wie heute: so viel, wie sie höchstens braucht (C:
+    // so viel, wie sie gerade braucht), höchstens 55 % der Höhe.
+    let platz;
+    if (L === "blatt") { const r = rect(leiste); platz = { leiste: H - r.o, mitKnoepfen: H - r.o, knoepfeLinks: W }; }
+    else platz = platzFuerLeiste();
+    const unten = (hoch, abstand) => Math.min(hoch + abstand, H * 0.55);
+    const raender = { top: 40, left: 30, right: 30 };
+    const rechteKante = (k, rand) => (rand.left + W - rand.right) / 2 + (Z.garten.w * k.s) / 2;
+    const kameraMitLeiste = (rand) => {
+      const oben = kameraFuer({ ...rand, bottom: unten(platz.mitKnoepfen, GRIFF_RAND_PX) });
+      const obenZuKnapp = platz.mitKnoepfen + GRIFF_RAND_PX > H * 0.55;
+      const knapp = { ...rand, bottom: unten(platz.leiste, ETIKETT_RAND_UNTEN_PX) };
+      let links = platz.mitKnoepfen > platz.leiste ? kameraFuer(knapp) : null;
+      if (links && rechteKante(links, knapp) + ETIKETT_RAND_RECHTS_PX > platz.knoepfeLinks) {
+        const rechts = Math.max(rand.right, W - platz.knoepfeLinks + ETIKETT_RAND_RECHTS_PX);
+        links = kameraFuer({ ...knapp, right: rechts });
+      }
+      if (!links) return oben;
+      if (!oben || links.s > oben.s || (obenZuKnapp && links.s >= oben.s)) return links;
+      return oben;
+    };
+    if (sichtbar(bilanzEl)) {
+      const b = rect(bilanzEl);
+      const daneben = kameraMitLeiste({ ...raender, left: b.r + 16 });
+      const darunter = kameraMitLeiste({ ...raender, top: b.u + 16 });
+      kamera = daneben; if (darunter && (!kamera || darunter.s > kamera.s)) kamera = darunter;
+    }
+    if (!kamera) kamera = kameraMitLeiste(raender);
+  }
+  if (kamera) Z.ansicht = kamera;
+}
+// Sichere Ränder (Notch, Home-Balken) – über eine Hilfs-Variable gelesen
+function safe(seite) {
+  const p = document.getElementById("safe-probe") || (() => { const d = document.createElement("div"); d.id = "safe-probe"; d.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;top:env(safe-area-inset-top);left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom)"; document.body.append(d); return d; })();
+  const cs = getComputedStyle(p); return parseFloat(cs[seite]) || 0;
+}
+
+// Zeigt den gezeigten Vorschlag im freien Bild (wie zeigeImFreien)
+function freiesRechteck() {
+  const W = mapEl.clientWidth, H = mapEl.clientHeight; const rand = 4;
+  const lr = rect(leiste);
+  let f = { l: rand, o: rand, r: W - rand, u: H - rand };
+  if (Z.layout === "seite" || Z.layout === "blattseite") f.r = lr.l - rand; else f.u = Math.min(f.u, lr.o - rand);
+  const v = leiste.querySelector(".toolbar__verlauf"); if (v && sichtbar(v)) f.u = Math.min(f.u, rect(v).o - rand);
+  if (sichtbar(bilanzEl) && !(Z.layout === "seite" || Z.layout === "blattseite")) {
+    const b = rect(bilanzEl); const unter = { ...f, o: b.u + rand }; const neben = { ...f, l: b.r + rand };
+    f = (unter.u - unter.o) * (unter.r - unter.l) >= (neben.u - neben.o) * (neben.r - neben.l) ? unter : neben;
+  }
+  return f;
+}
+function zeigeImFreien() {
+  if (Z.modus !== "pruefen") return;
+  const v = vorschlagVon(Z.pruef.teil, Z.pruef.id); const r = rahmenVon(v.objekt);
+  const [l, o] = zuBild([r.x0, r.y1]); const [rr, u] = zuBild([r.x1, r.y0]);
+  const box = { l: Math.min(l, (l + rr) / 2 - 45), r: Math.max(rr, (l + rr) / 2 + 45), o: o - 32, u };
+  const f = freiesRechteck();
+  let dx = 0, dy = 0;
+  if (box.l < f.l) dx = f.l - box.l; else if (box.r > f.r) dx = f.r - box.r;
+  if (box.o < f.o) dy = f.o - box.o; else if (box.u > f.u) dy = f.u - box.u;
+  if (dx || dy) { Z.ansicht.ox += dx; Z.ansicht.oy += dy; }
+}
+
+// =========================================================================
+// 10. Bedienung: Knöpfe
+// =========================================================================
+function beendeBearbeitung() { Z.modus = "ruhe"; Z.auswahl = null; Z.ecke = null; Z.eckeGeloescht = false; }
+function waehleTyp(t) {
+  if (Z.modus === "zeichnen" && Z.zeichnenTyp === t) { Z.modus = "ruhe"; Z.zeichnenTyp = null; return; }
+  beendeBearbeitung(); Z.modus = "zeichnen"; Z.zeichnenTyp = t; Z.punkte = []; Z.zauber = null; Z.hinweisExtra = null;
+  if (TYPEN[t].art !== "flaeche") Z.form = "frei";
+  oeffneBlatt();
+}
+function oeffneBlatt() { if ((Z.layout === "blatt" || Z.layout === "blattseite") && !Z.blattOffen) { Z.blattOffen = true; nachBlattWechsel = true; } }
+let nachBlattWechsel = false;
+let neueId = 1;
+function legeAn(o) { merke(); o.id = o.id || "neu-" + neueId++; Z.objekte.push(o); }
+function naechsterVorschlag() {
+  const { teil } = Z.pruef;
+  const offen = teil === "A" ? Z.offenA : Z.offenB;
+  if (offen.length) {
+    const liste = teil === "A" ? Z.garten.vorschlaegeA : Z.garten.vorschlaegeB;
+    const jetzt = liste.findIndex((v) => v.id === Z.pruef.id);
+    const naechster = liste.slice(jetzt + 1).find((v) => offen.includes(v.id)) || liste.find((v) => offen.includes(v.id));
+    Z.pruef = { teil, id: naechster.id };
+  } else if (teil === "A" && Z.offenB.length) {
+    Z.pruef = { teil: "B", id: Z.offenB[0] }; Z.statusVorher = null;
+  } else {
+    Z.modus = "ruhe"; Z.pruef = null; Z.statusVorher = null;
+    Z.hinweisExtra = T.allesGeprueft(Z.antworten.uebernommen, Z.antworten.verworfen);
+  }
+}
+function antworte(art) {
+  const { teil, id } = Z.pruef; const v = vorschlagVon(teil, id);
+  const entferne = () => { if (teil === "A") Z.offenA = Z.offenA.filter((x) => x !== id); else Z.offenB = Z.offenB.filter((x) => x !== id); };
+  if (art === "stimmt" || art === "aendern") {
+    merke(); const o = JSON.parse(JSON.stringify(v.objekt)); o.id = "aus-" + id; Z.objekte.push(o); entferne(); Z.antworten.uebernommen++;
+    Z.statusVorher = "Übernommen";
+    if (art === "aendern") { Z.ausPruefung = { teil }; Z.modus = "bearbeiten"; Z.auswahl = o.id; return; }
+  } else if (art === "gibtEsNicht") { merke(); entferne(); Z.antworten.verworfen++; Z.statusVorher = "Verworfen"; }
+  else if (art === "ueberspringen") { Z.statusVorher = null; }
+  else if (art === "alle") {
+    merke();
+    const liste = Z.garten.vorschlaegeA.filter((x) => x.runde === 1 && Z.offenA.includes(x.id));
+    liste.forEach((x) => { const o = JSON.parse(JSON.stringify(x.objekt)); o.id = "aus-" + x.id; Z.objekte.push(o); Z.antworten.uebernommen++; });
+    Z.offenA = Z.offenA.filter((x) => !liste.some((y) => y.id === x));
+    Z.statusVorher = "Übernommen";
+  }
+  naechsterVorschlag();
+}
+function aktion(a, el) {
+  Z.mehrOffen = a === "mehr" ? !Z.mehrOffen : false;
+  if (a !== "hinweis" && a !== "begruendung") Z.hinweisLang = false;
+  switch (a) {
+    case "typ": waehleTyp(el.dataset.typ); break;
+    case "abbrechen-typ": Z.modus = "ruhe"; Z.zeichnenTyp = null; Z.punkte = []; break;
+    case "form": Z.form = el.dataset.form; Z.punkte = []; Z.zauber = null; break;
+    case "undo": Z.punkte.pop(); break;
+    case "finish": {
+      const art = TYPEN[Z.zeichnenTyp].art;
+      if (art === "linie") legeAn({ typ: Z.zeichnenTyp, punkte: Z.punkte.slice() }); else legeAn({ typ: Z.zeichnenTyp, ring: Z.punkte.slice() });
+      Z.modus = "ruhe"; Z.punkte = []; Z.zeichnenTyp = null; break;
+    }
+    case "cancel": Z.modus = "ruhe"; Z.punkte = []; Z.zeichnenTyp = null; Z.zauber = null; break;
+    case "rest": legeAn({ typ: "rasen", ring: rechteck(0.2, 3.3, 39.8, 12.8), name: "Rest-Rasen" }); Z.modus = "ruhe"; Z.zeichnenTyp = null; break;
+    case "kleiner": if (Z.zauber && Z.zauber.stufe > 0) Z.zauber.stufe--; break;
+    case "groesser": if (Z.zauber && Z.zauber.stufe < Z.zauber.stufen.length - 1) Z.zauber.stufe++; break;
+    case "uebernehmen": legeAn({ typ: Z.zeichnenTyp, ring: Z.zauber.stufen[Z.zauber.stufe] }); Z.zauber = null; break;
+    case "confirm":
+      if (Z.modus === "zeichnen") { Z.modus = "ruhe"; Z.punkte = []; Z.zeichnenTyp = null; break; }
+      beendeBearbeitung();
+      if (Z.ausPruefung) { Z.modus = "pruefen"; Z.pruef = { teil: Z.ausPruefung.teil, id: Z.pruef.id }; Z.ausPruefung = null; naechsterVorschlag(); }
+      break;
+    case "delete":
+      if (Z.modus === "zeichnen") { merke(); Z.objekte.pop(); Z.punkte.pop(); break; }
+      merke(); Z.objekte = Z.objekte.filter((o) => o.id !== Z.auswahl); beendeBearbeitung(); break;
+    case "eckeWeg": {
+      const o = objektVon(Z.auswahl); const pk = o.ring || o.punkte;
+      if (Z.ecke !== null && pk.length > (o.ring ? 3 : 2)) { merke(); pk.splice(Z.ecke, 1); Z.ecke = null; Z.eckeGeloescht = true; }
+      break;
+    }
+    case "auto": case "ergaenzen": zeigeToast("In der Vorschau sucht „Automatisch ergänzen“ nicht wirklich."); break;
+    case "pruefen": Z.modus = "pruefen"; Z.statusVorher = null; Z.pruef = Z.offenA.length ? { teil: "A", id: Z.garten.vorschlaegeA.find((v) => Z.offenA.includes(v.id)).id } : { teil: "B", id: Z.offenB[0] }; oeffneBlatt(); break;
+    case "stimmt": case "aendern": case "gibtEsNicht": case "ueberspringen": case "alle": antworte(a); break;
+    case "spaeter": Z.modus = "ruhe"; Z.pruef = null; Z.statusVorher = null; Z.hinweisExtra = null; break;
+    case "close": zeigeToast("„Schließen“ führt zurück zu „Meine Gärten“ (in der Vorschau nicht)."); break;
+    case "plan": zeigeToast("„Plan ansehen“ öffnet den Bestandsplan (in der Vorschau nicht)."); break;
+    case "zurueck": zurueck(); return;
+    case "vor": vor(); return;
+    case "bilanz": Z.bilanzOffen = !Z.bilanzOffen; break;
+    case "griff": Z.blattOffen = !Z.blattOffen; nachBlattWechsel = true; break;
+    case "hinweis": case "begruendung": Z.hinweisLang = !Z.hinweisLang; break;
+    case "mehr": break;
+    case "typblatt": zeigeTypBlatt(); return;
+  }
+  render();
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-aktion]");
+  if (!b || b.disabled || !(leiste.contains(b) || bilanzEl.contains(b))) return;
+  aktion(b.dataset.aktion, b);
+});
+function zeigeTypBlatt() {
+  const o = objektVon(Z.auswahl); const blatt = document.getElementById("typ-blatt");
+  const typen = Object.keys(TYPEN).filter((t) => TYPEN[t].art === artVon(o));
+  blatt.innerHTML = `<div class="typ-blatt__karte">${typen.map((t) => `<button type="button" data-typ="${t}" class="${t === o.typ ? "ist-an" : ""}"><span class="chip__farbe" style="background:${TYPEN[t].farbe}"></span>${esc(TYPEN[t].name)}</button>`).join("")}<button type="button" data-typ="">Abbrechen</button></div>`;
+  blatt.hidden = false;
+  blatt.onclick = (e) => { const b = e.target.closest("button"); if (!b && e.target !== blatt) return; if (b && b.dataset.typ) { merke(); o.typ = b.dataset.typ; } blatt.hidden = true; render(); };
+}
+let toastUhr = null;
+function zeigeToast(text) { const t = document.getElementById("toast"); t.textContent = text; t.hidden = false; clearTimeout(toastUhr); toastUhr = setTimeout(() => (t.hidden = true), 2200); }
+
+// =========================================================================
+// 11. Bedienung: Karte (Tippen, Ziehen, Zoomen, Griffe)
+// =========================================================================
+const zeiger = new Map(); let geste = null;
+function trifftObjekt(p) {
+  const tol = 12 / Z.ansicht.s; const kandidaten = [];
+  Z.objekte.forEach((o) => {
+    const art = artVon(o);
+    if (art === "flaeche" && imRing(p, o.ring)) kandidaten.push(o);
+    else if (art === "kreis" && Math.hypot(p[0] - o.c[0], p[1] - o.c[1]) <= o.r) kandidaten.push(o);
+    else if (art === "linie" && o.punkte.slice(1).some((q, i) => abstandStrecke(p, o.punkte[i], q) <= tol)) kandidaten.push(o);
+  });
+  kandidaten.sort((a, b) => flaecheVon(a) - flaecheVon(b));
+  return kandidaten[0] || null;
+}
+function zauberFlaeche(p) {
+  // Gemalte Antwort des Zauberstabs: von der Tippstelle aus so weit, bis ein
+  // Objekt oder die Grenze kommt – drei Stufen (kleiner, mittel, größer).
+  const g = Z.garten; const frei = (x, y) => x > 0.3 && y > 0.3 && x < g.w - 0.3 && y < g.d - 0.3 && !Z.objekte.some((o) => artVon(o) === "flaeche" && imRing([x, y], o.ring));
+  if (!frei(p[0], p[1])) return null;
+  let [x0, x1, y0, y1] = [p[0], p[0], p[1], p[1]];
+  const schritt = 0.5; let w = true;
+  while (w) { w = false;
+    if (frei(x0 - schritt, (y0 + y1) / 2) && frei(x0 - schritt, y0) && frei(x0 - schritt, y1)) { x0 -= schritt; w = true; }
+    if (frei(x1 + schritt, (y0 + y1) / 2) && frei(x1 + schritt, y0) && frei(x1 + schritt, y1)) { x1 += schritt; w = true; }
+    if (frei((x0 + x1) / 2, y0 - schritt) && frei(x0, y0 - schritt) && frei(x1, y0 - schritt)) { y0 -= schritt; w = true; }
+    if (frei((x0 + x1) / 2, y1 + schritt) && frei(x0, y1 + schritt) && frei(x1, y1 + schritt)) { y1 += schritt; w = true; }
+  }
+  const stufe = (d) => rechteck(Math.min(p[0], x0 + d), Math.min(p[1], y0 + d), Math.max(p[0] + 0.5, x1 - d), Math.max(p[1] + 0.5, y1 - d));
+  return { stufe: 1, stufen: [stufe(2), stufe(0.8), stufe(0)] };
+}
+function tippe(p) {
+  if (Z.bilanzOffen && Z.lage === "hoch" && NEUE_LAGEN.includes(Z.layout)) { Z.bilanzOffen = false; render(); return; }
+  if (Z.modus === "ruhe") { const o = trifftObjekt(p); if (o) { Z.modus = "bearbeiten"; Z.auswahl = o.id; Z.hinweisExtra = null; oeffneBlatt(); } }
+  else if (Z.modus === "bearbeiten") { const o = trifftObjekt(p); if (o && o.id !== Z.auswahl) { Z.auswahl = o.id; Z.ecke = null; Z.eckeGeloescht = false; } else if (!o) { beendeBearbeitung(); if (Z.ausPruefung) { Z.modus = "pruefen"; Z.ausPruefung = null; naechsterVorschlag(); } } }
+  else if (Z.modus === "zeichnen") {
+    const art = TYPEN[Z.zeichnenTyp].art;
+    if (art === "kreis") { legeAn({ typ: Z.zeichnenTyp, c: p, r: 2.5 }); Z.punkte.push(p); }
+    else if (art === "flaeche" && Z.form === "rechteck") {
+      if (!Z.punkte.length) Z.punkte.push(p);
+      else { const [a] = Z.punkte; legeAn({ typ: Z.zeichnenTyp, ring: rechteck(Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[0], p[0]), Math.max(a[1], p[1])) }); Z.modus = "ruhe"; Z.punkte = []; Z.zeichnenTyp = null; }
+    } else if (art === "flaeche" && Z.form === "zauber") { const z = zauberFlaeche(p); Z.zauber = z; if (!z) zeigeToast(T.zAusserhalb); }
+    else Z.punkte.push(p);
+  } else if (Z.modus === "pruefen") { /* ein Tipp auf ein Schild zeigt den Vorschlag (siehe unten) */ }
+  render();
+}
+mapEl.addEventListener("pointerdown", (e) => {
+  const griff = e.target.closest("[data-griff]"); const schild = e.target.closest("[data-vorschlag]");
+  mapEl.setPointerCapture(e.pointerId);
+  zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+  if (zeiger.size === 2) { const [a, b] = [...zeiger.values()]; geste = { art: "zoom", abstand: Math.hypot(a.x - b.x, a.y - b.y), s: Z.ansicht.s, ox: Z.ansicht.ox, oy: Z.ansicht.oy, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; return; }
+  if (schild) { geste = { art: "schild", id: schild.dataset.vorschlag }; return; }
+  if (griff && Z.modus === "bearbeiten") { geste = { art: "griff", griff: griff.dataset.griff, nr: +griff.dataset.nr, start: zuWelt(lokal(e)), bewegt: false, vorher: stand() }; return; }
+  geste = { art: "tipp", ox: Z.ansicht.ox, oy: Z.ansicht.oy };
+});
+function lokal(e) { const k = mapEl.getBoundingClientRect(); return [e.clientX - k.left, e.clientY - k.top]; }
+mapEl.addEventListener("pointermove", (e) => {
+  const z = zeiger.get(e.pointerId); if (!z || !geste) return;
+  z.x = e.clientX; z.y = e.clientY;
+  if (geste.art === "zoom" && zeiger.size === 2) {
+    const [a, b] = [...zeiger.values()]; const f = Math.hypot(a.x - b.x, a.y - b.y) / geste.abstand;
+    const s = Math.min(Math.max(geste.s * f, 1), S_MAX * 1.5); const k = mapEl.getBoundingClientRect(); const mx = geste.mx - k.left, my = geste.my - k.top;
+    Z.ansicht.s = s; Z.ansicht.ox = mx - (mx - geste.ox) * (s / geste.s) + ((a.x + b.x) / 2 - geste.mx); Z.ansicht.oy = my - (my - geste.oy) * (s / geste.s) + ((a.y + b.y) / 2 - geste.my);
+    renderKarte(); return;
+  }
+  const weg = Math.hypot(z.x - z.x0, z.y - z.y0);
+  if (geste.art === "tipp" && weg > 8) geste.art = "schieben";
+  if (geste.art === "schieben") { Z.ansicht.ox = geste.ox + (z.x - z.x0); Z.ansicht.oy = geste.oy + (z.y - z.y0); renderKarte(); }
+  if (geste.art === "griff" && (weg > 8 || geste.bewegt)) {
+    const o = objektVon(Z.auswahl); const p = zuWelt(lokal(e)); const d = [p[0] - geste.start[0], p[1] - geste.start[1]]; geste.start = p; geste.bewegt = true;
+    if (geste.griff === "ecke") { const pk = o.ring || o.punkte; pk[geste.nr] = [pk[geste.nr][0] + d[0], pk[geste.nr][1] + d[1]]; }
+    else if (geste.griff === "pille") { if (o.ring) o.ring = o.ring.map((q) => [q[0] + d[0], q[1] + d[1]]); else if (o.punkte) o.punkte = o.punkte.map((q) => [q[0] + d[0], q[1] + d[1]]); else o.c = [o.c[0] + d[0], o.c[1] + d[1]]; }
+    else if (geste.griff === "radius") { o.r = Math.max(0.5, Math.hypot(p[0] - o.c[0], p[1] - o.c[1])); }
+    else if (geste.griff === "zwischen") { const pk = o.ring || o.punkte; pk.splice(geste.nr + 1, 0, p); geste.griff = "ecke"; geste.nr = geste.nr + 1; }
+    else if (geste.griff === "dreh") { const m = mitteRing(o.ring); const w0 = Math.atan2(p[1] - d[1] - m[1], p[0] - d[0] - m[0]); const w1 = Math.atan2(p[1] - m[1], p[0] - m[0]); const dw = w1 - w0; o.ring = o.ring.map((q) => { const x = q[0] - m[0], y = q[1] - m[1]; return [m[0] + x * Math.cos(dw) - y * Math.sin(dw), m[1] + x * Math.sin(dw) + y * Math.cos(dw)]; }); }
+    renderKarte(); renderBilanz();
+  }
+});
+function zeigerWeg(e) {
+  const z = zeiger.get(e.pointerId); zeiger.delete(e.pointerId);
+  if (!z || !geste) return;
+  if (geste.art === "zoom") { if (zeiger.size === 0) geste = null; return; }
+  if (geste.art === "tipp") tippe(zuWelt(lokal(e)));
+  else if (geste.art === "schild") { Z.pruef = { ...Z.pruef, id: geste.id }; Z.statusVorher = null; render(); }
+  else if (geste.art === "griff") {
+    if (geste.bewegt) { Z.verlauf.push(geste.vorher); Z.zukunft = []; Z.ecke = null; Z.eckeGeloescht = false; render(); }
+    else if (geste.griff === "ecke") { Z.ecke = geste.nr; Z.eckeGeloescht = false; render(); }
+  }
+  geste = null;
+}
+mapEl.addEventListener("pointerup", zeigerWeg);
+mapEl.addEventListener("pointercancel", (e) => { zeiger.delete(e.pointerId); geste = null; });
+mapEl.addEventListener("wheel", (e) => {
+  e.preventDefault(); const [mx, my] = lokal(e); const f = Math.exp(-e.deltaY / 400); const s = Math.min(Math.max(Z.ansicht.s * f, 1), S_MAX * 1.5);
+  Z.ansicht.ox = mx - (mx - Z.ansicht.ox) * (s / Z.ansicht.s); Z.ansicht.oy = my - (my - Z.ansicht.oy) * (s / Z.ansicht.s); Z.ansicht.s = s; renderKarte();
+}, { passive: false });
+
+// =========================================================================
+// 12. Alles zeichnen, Lage wechseln, Vorschau-Fenster
+// =========================================================================
+function setzeLayout() {
+  Z.lage = bestimmeLage();
+  const v = VARIANTEN[Z.variante] || VARIANTEN.empf;
+  Z.layout = Z.lage === "breit" ? "heute" : v[Z.lage];
+  const neu = NEUE_LAGEN.includes(Z.layout);
+  html.className = `v-${Z.variante} lage-${Z.lage} l-${Z.layout}${neu ? " l-neu" : ""}`;
+}
+let zuletztGezeigt = null;
+function render() {
+  renderBilanz(); renderLeiste();
+  bilanzEl.style.setProperty("--leiste-hoehe", leiste.offsetHeight + "px");
+  if (nachBlattWechsel) { nachBlattWechsel = false; passeEin(); zuletztGezeigt = null; }
+  const gezeigt = Z.modus === "pruefen" ? Z.pruef.teil + Z.pruef.id : null;
+  if (gezeigt && gezeigt !== zuletztGezeigt) zeigeImFreien();
+  zuletztGezeigt = gezeigt;
+  renderKarte(); positioniereKnopf();
+}
+function allesNeu() { if (!Z.garten) return; setzeLayout(); renderBilanz(); renderLeiste(); bilanzEl.style.setProperty("--leiste-hoehe", leiste.offsetHeight + "px"); passeEin(); zuletztGezeigt = null; render(); }
+let letzteGroesse = "";
+addEventListener("resize", () => { const g = innerWidth + "x" + innerHeight; if (g === letzteGroesse) return; letzteGroesse = g; allesNeu(); });
+
+function positioniereKnopf() {
+  document.getElementById("vorschau-knopf").hidden = FOTO;
+}
+function masse() {
+  // Für die Fotos/Messung: Größe des Grundstücks und wie viel davon unter
+  // Leiste, runden Knöpfen oder Bilanz liegt.
+  const g = Z.garten; const [x0, y0] = zuBild([0, g.d]); const [x1, y1] = zuBild([g.w, 0]);
+  const hindernisse = [leiste, bilanzEl, leiste.querySelector(".toolbar__verlauf")].filter((e) => e && sichtbar(e)).map(rect);
+  const W = mapEl.clientWidth, H = mapEl.clientHeight;
+  let alle = 0, verdeckt = 0;
+  for (let x = x0 + 1; x < x1; x += 3) for (let y = y0 + 1; y < y1; y += 3) { alle++; if (x < 0 || y < 0 || x > W || y > H || hindernisse.some((r) => x >= r.l && x <= r.r && y >= r.o && y <= r.u)) verdeckt++; }
+  const griffe = [...ueber.querySelectorAll(".ed-griff, .ed-dreh")].map((e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  const griffeVerdeckt = griffe.filter(([x, y]) => x < 0 || y < 0 || x > W || y > H || hindernisse.some((r) => x >= r.l && x <= r.r && y >= r.o && y <= r.u)).length;
+  const schild = ueber.querySelector(".vorschlag-nr.ist-gezeigt");
+  let schildFrei = null;
+  if (schild) { const r = rect(schild); schildFrei = r.l >= 0 && r.o >= 0 && r.r <= W && r.u <= H && !hindernisse.some((h) => r.l < h.r && h.l < r.r && r.o < h.u && h.o < r.u); }
+  const begr = document.getElementById("pk-begruendung");
+  const sel = document.getElementById("ed-typ");
+  let typAbgeschnitten = null;
+  if (sel) { const c = document.createElement("canvas").getContext("2d"); const cs = getComputedStyle(sel); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const brauch = c.measureText(sel.options[sel.selectedIndex].text).width + 10 + 24 + 2; typAbgeschnitten = brauch > sel.getBoundingClientRect().width + 0.5; }
+  return {
+    variante: Z.variante, layout: Z.layout, lage: Z.lage, W, H,
+    grundstueck: { b: Math.round(x1 - x0), h: Math.round(y1 - y0), pxProM: Math.round(Z.ansicht.s * 100) / 100, anteil: Math.round(((x1 - x0) * (y1 - y0)) / (W * H) * 1000) / 10 },
+    verdecktProzent: alle ? Math.round((verdeckt / alle) * 1000) / 10 : 0,
+    griffe: griffe.length, griffeVerdeckt,
+    schildFrei,
+    begruendungAbgeschnitten: begr ? begr.scrollHeight > begr.clientHeight + 1 : null,
+    typAbgeschnitten,
+    leiste: rect(leiste), bilanz: sichtbar(bilanzEl) ? rect(bilanzEl) : null,
+  };
+}
+window.__masse = masse;
+
+// Das Vorschau-Fenster
+const ZUSTAENDE = [
+  ["ruhe", "Ruhe", "mit offenen Vorschlägen"],
+  ["zeichnen", "Zeichnen", "Beet, 3 Ecken"],
+  ["bearbeiten", "Bearbeiten", "Beet am Südrand"],
+  ["bearbeiten-lang", "Bearbeiten", "Gewächshaus (langer Typ)"],
+  ["pruefen", "Prüf-Karte", "Hecke, lange Begründung"],
+  ["pruefen-b", "Prüf-Karte Teil B", "Rasen (Schritt 4)"],
+  ["zauberstab", "Zauberstab", "Rasen (Schritt 4)"],
+  ["bilanz", "Flächenbilanz", "aufgeklappt"],
+];
+function setzeZustand(z) {
+  const g = Z.garten;
+  Object.assign(Z, { modus: "ruhe", zeichnenTyp: null, form: "frei", punkte: [], zauber: null, auswahl: null, ecke: null, eckeGeloescht: false, pruef: null, statusVorher: null, hinweisExtra: null, bilanzOffen: false, hinweisLang: false, mehrOffen: false });
+  if (z === "zeichnen") Object.assign(Z, { modus: "zeichnen", zeichnenTyp: "beet", punkte: g.stellen.ecken.map((p) => p.slice()) });
+  if (z === "bearbeiten") { const o = Z.objekte.find((x) => x.id === "beet-sued"); if (o) Object.assign(Z, { modus: "bearbeiten", auswahl: o.id }); }
+  if (z === "bearbeiten-lang") { const o = Z.objekte.find((x) => x.typ === "gewaechshaus") || Z.objekte.find((x) => artVon(x) === "flaeche"); if (o) Object.assign(Z, { modus: "bearbeiten", auswahl: o.id }); }
+  if (z === "pruefen") { const v = g.vorschlaegeA.find((x) => x.id === "v-hecke") || g.vorschlaegeA[0]; Object.assign(Z, { modus: "pruefen", pruef: { teil: "A", id: v.id } }); }
+  if (z === "pruefen-b") Object.assign(Z, { modus: "pruefen", pruef: { teil: "B", id: g.vorschlaegeB[0].id } });
+  if (z === "zauberstab") { Object.assign(Z, { modus: "zeichnen", zeichnenTyp: "rasen", form: "zauber" }); Z.zauber = zauberFlaeche(g.stellen.zauber); }
+  if (z === "bilanz") Z.bilanzOffen = true;
+  if (Z.modus !== "ruhe" && (Z.layout === "blatt" || Z.layout === "blattseite")) Z.blattOffen = true;
+}
+function schreibeHash() { const h = new URLSearchParams({ v: Z.variante, z: Z.zustandStart, g: Z.gartenKurz }); history.replaceState(null, "", location.pathname + location.search + "#" + h); }
+function oeffneFenster() {
+  const f = document.getElementById("vorschau-fenster"); const m = masse();
+  const wahl = (name, liste, jetzt) => `<div class="wahl">${liste.map(([w, t, k]) => `<button type="button" data-${name}="${w}" class="${w === jetzt ? "ist-an" : ""}">${t}${k ? `<small>${k}</small>` : ""}</button>`).join("")}</div>`;
+  f.innerHTML = `<div class="vorschau-fenster__karte" role="dialog" aria-label="Vorschau einstellen">
+    <h2>Handy-Bedienung – Vorschau</h2>
+    <p>Ein Entwurf zum Ausprobieren: erfundener Garten, gemaltes Luftbild, nichts wird gespeichert. Dreh das Handy ruhig hin und her.</p>
+    <h3>Variante</h3>${wahl("v", Object.entries(VARIANTEN).map(([k, v]) => [k, v.name, v.kurz]), Z.variante)}
+    <h3>Zustand</h3>${wahl("z", ZUSTAENDE, Z.zustandStart)}
+    <h3>Garten</h3>${wahl("g", [["breit", "40 × 30 m"], ["schmal", "7 × 30 m", "Reihenhausgarten"]], Z.gartenKurz)}
+    <h3>So groß ist das Grundstück jetzt</h3>
+    <p class="vorschau-mass">${m.grundstueck.b} × ${m.grundstueck.h} Bildpunkte (${String(m.grundstueck.pxProM).replace(".", ",")} je Meter) · verdeckt: ${String(m.verdecktProzent).replace(".", ",")} %</p>
+    <h3>Worauf achten</h3>
+    <ul><li>Wie groß ist das Grundstück – hochkant und quer?</li><li>Liegt etwas vom Grundstück unter der Leiste?</li><li>Trifft der Daumen die Knöpfe gut – und findest du alles?</li><li>Bleiben Rückgängig/Wiederholen an ihrem Platz?</li></ul>
+    ${Z.lage === "breit" ? "<p><strong>Am Rechner bleibt alles wie heute.</strong> Zum Ausprobieren die Seite am Handy öffnen oder das Fenster schmal ziehen.</p>" : ""}
+    <div class="wahl" style="margin-top:14px"><button type="button" data-schliessen="1"><strong>Fertig</strong></button></div>
+  </div>`;
+  f.hidden = false;
+  f.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) { if (e.target === f) f.hidden = true; return; }
+    if (b.dataset.v) Z.variante = b.dataset.v;
+    if (b.dataset.z) Z.zustandStart = b.dataset.z;
+    if (b.dataset.g) Z.gartenKurz = b.dataset.g;
+    if (b.dataset.schliessen) { f.hidden = true; return; }
+    starte(); schreibeHash(); oeffneFenster();
+  };
+}
+document.getElementById("vorschau-knopf").addEventListener("click", oeffneFenster);
+
+function starte() {
+  ladeGarten(Z.gartenKurz);
+  Z.blattOffen = false;
+  setzeLayout();
+  // Einpassen wie beim Öffnen eines Gartens (in Ruhe), dann den Zustand
+  setzeZustand("ruhe"); renderBilanz(); renderLeiste(); bilanzEl.style.setProperty("--leiste-hoehe", leiste.offsetHeight + "px"); passeEin();
+  setzeZustand(Z.zustandStart);
+  if ((Z.layout === "blatt" || Z.layout === "blattseite") && Z.blattOffen) {
+    const auf = Z.bilanzOffen; Z.bilanzOffen = false; renderBilanz(); renderLeiste(); passeEin(); Z.bilanzOffen = auf;
+  }
+  render();
+}
+document.fonts.ready.then(() => { letzteGroesse = innerWidth + "x" + innerHeight; starte(); window.__fertig = true; });
+</script>
+<!--LIZENZ-->
+</body>
+</html>
