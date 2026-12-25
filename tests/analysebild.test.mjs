@@ -344,13 +344,21 @@ const tick = () => new Promise((ja) => setTimeout(ja, 0));
   // „Schließen“ dabei, obwohl die Leiste zu einem zweiten „Automatisch
   // ergänzen“ rät – Fund der Abnahme von Schritt 4.)
   const FLUG = { datum: "2025-06-18" };
-  const HOEHEN = { genau: "fein", stand: { jahr: 2024 }, werte: [NaN, 1.5, NaN] };
+  // Ein Höhengitter um das Test-Grundstück (15 m Rand), überall Boden (0 m)
+  // – und dasselbe mit einer Lücke: genau auf dem Grundstück ohne Höhen.
+  const rahmen = H.rahmenUm(TEST);
+  const HOEHEN = { ...rahmen, zelle: 0.5, genau: "fein", stand: { jahr: 2024 }, werte: new Float32Array(rahmen.spalten * rahmen.zeilen) };
+  const imGrund = (k) => { const i = k % rahmen.spalten, j = Math.floor(k / rahmen.spalten); return i >= 30 && i < rahmen.spalten - 30 && j >= 30 && j < rahmen.zeilen - 30; };
+  const LUECKE = { ...HOEHEN, werte: HOEHEN.werte.map((v, k) => (imGrund(k) ? NaN : v)) };
   const faelle = [
     ["bild", "ohne Infrarot", { cir: null, flug: FLUG }, { cir: [1], flug: FLUG }],
     ["bild", "ohne Flugdatum", { cir: [1], flug: { datum: null } }, { cir: [1], flug: FLUG }],
     ["hoehen", "nur grobe Klassen", { ...HOEHEN, genau: "grob" }, HOEHEN],
     ["hoehen", "ohne Stand", { ...HOEHEN, stand: null }, HOEHEN],
-    ["hoehen", "ohne eine einzige Höhe", { ...HOEHEN, werte: [NaN, NaN, NaN] }, HOEHEN],
+    ["hoehen", "ohne eine einzige Höhe", { ...HOEHEN, werte: HOEHEN.werte.map(() => NaN) }, HOEHEN],
+    // (Fund: Diese Lücke galt als vollständige Antwort – die Suche sagte
+    // „nicht erreichbar“, und jeder weitere Versuch bekam dasselbe Bild.)
+    ["hoehen", "ohne eine einzige Höhe für das Grundstück (ringsum sind welche da)", LUECKE, HOEHEN],
   ];
   for (const [art, was, halb, ganz] of faelle) {
     const s = steuerbarerLader();
@@ -369,6 +377,13 @@ const tick = () => new Promise((ja) => setTimeout(ja, 0));
     const w4 = await ablage[art]("g", TEST);
     pruefe(`Ablage: ${art === "bild" ? "das Luftbild" : "die Höhen"} ${was} – zwei gleichzeitige Aufrufer teilen die eine Anfrage und bekommen, was kam; gemerkt wird es nicht, der nächste Versuch fragt neu; das Vollständige ist dann gemerkt`, geteilt && w1 === halb && w2 === halb && nichtGemerkt && neuGefragt && w3 === ganz && w4 === ganz && s.aufrufe.length === 2 && ablage.vorhanden("g")[art] === ganz, `${s.aufrufe.length} Anfragen`);
   }
+  // Strenger als die Suche ist die Ablage nicht: Hat auch nur eine Stelle des
+  // Grundstücks eine Höhe, rechnet die Suche damit – dann wird es gemerkt.
+  const fastLeer = { ...LUECKE, werte: LUECKE.werte.slice() };
+  fastLeer.werte[60 * rahmen.spalten + 70] = 1.5;
+  const ablage = A.neueAblage({ ladeHoehen: async () => fastLeer, dienste: { hoehen: NB.DIENST } });
+  await ablage.hoehen("g", TEST);
+  pruefe("Ablage: die Höhen mit einer großen Lücke, aber einer Höhe auf dem Grundstück – damit rechnet die Suche, also merkt die Ablage sie sich", (ablage.vorhanden("g") || {}).hoehen === fastLeer);
 }
 {
   const s = steuerbarerLader();

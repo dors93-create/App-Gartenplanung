@@ -139,7 +139,7 @@ await teil("Teil 1 (Angebot und Lage)", async () => {
   const werte = ["ARTEN", "AUTO", "BETRIEBSARTEN", "BREITE", "DIENST", "EBENE_HOEHEN", "EBENE_INFO", "ERWARTET", "GARAGE", "GRUNDSTUECK_RING", "MAX_BILDPUNKTE", "MUSTER", "NORD0", "OST0", "STAND", "SZENE", "TIEFE", "VERZOEGERUNG_MS", "WEICH_M", "ZELLE"];
   pruefe("Der Nachbau bietet genau diese Funktionen und Werte an", funktionen.every((n) => typeof N[n] === "function") && gleich(Object.keys(N).sort(), [...funktionen, ...werte].sort()), Object.keys(N).sort().join(", "));
   pruefe("… Adresse und Muster wie im Bauplan (6.2): wms_nw_ndom, Ebenen und Zelle wie in hoehen.js, Weichzeichnen wie in kuenstlich.mjs (0,5 m)", N.DIENST === "https://www.wms.nrw.de/geobasis/wms_nw_ndom" && N.MUSTER === "**/www.wms.nrw.de/geobasis/wms_nw_ndom**" && N.EBENE_HOEHEN === H.EBENE_HOEHEN && N.EBENE_INFO === H.EBENE_INFO && N.ZELLE === H.ZELLE_M && N.WEICH_M === 0.5);
-  pruefe("… die Betriebsarten fein, nur-standard, aus, langsam, flach, leer; „langsam“ wartet 3 s", gleich(N.BETRIEBSARTEN, ["fein", "nur-standard", "aus", "langsam", "flach", "leer"]) && N.VERZOEGERUNG_MS === 3000 && gleich(N.ARTEN, ["karte-fein", "karte-standard", "stand", "fremd"]));
+  pruefe("… die Betriebsarten fein, nur-standard, aus, langsam, flach, leer, luecke; „langsam“ wartet 3 s", gleich(N.BETRIEBSARTEN, ["fein", "nur-standard", "aus", "langsam", "flach", "leer", "luecke"]) && N.VERZOEGERUNG_MS === 3000 && gleich(N.ARTEN, ["karte-fein", "karte-standard", "stand", "fremd"]));
   // Auf den Stand der Daten wartet hoehen.js höchstens 5 s
   // (WARTEZEIT_STAND_MS). Bliebe „langsam“ nicht darunter, käme der Stand im
   // Browser-Test nie an.
@@ -336,6 +336,17 @@ await teil("Teil 6 (Betriebsarten)", async () => {
   const leerGeladen = await ladeMit(N.hoehenNachbau({ modus: "leer" }));
   const leerErkannt = E.erkenne({ gitter: leerGeladen, grundstueck: [N.GRUNDSTUECK_RING], gebaeude: [] });
   pruefe("leer: das Bild mit Farbstil in voller Größe, ganz durchsichtig – ladeHoehen liest es als „fein“ ohne Daten, die Erkennung meldet „keine-hoehen“", leerAntwort.contentType === "image/png" && leerDurchsichtig === 280 * 240 && leerGeladen.genau === "fein" && leerGeladen.zaehlung.daten === 0 && gleich(leerErkannt.hinweise, ["keine-hoehen"]), JSON.stringify({ durchsichtig: leerDurchsichtig, genau: leerGeladen.genau, zaehlung: leerGeladen.zaehlung, hinweise: leerErkannt.hinweise }));
+  // luecke: durchsichtig genau auf dem Grundstück (40 m × 30 m = 80 × 60
+  // Zellen), ringsum Zelle für Zelle dieselben Höhen wie im Normalfall. Für
+  // die Erkennung ist das dasselbe wie „leer“.
+  const mitLuecke = await ladeMit(N.hoehenNachbau({ modus: "luecke" }));
+  let lueckeDrin = 0, ringsumGleich = 0;
+  for (let j = 0; j < 120; j++) for (let i = 0; i < 140; i++) {
+    const k = j * 140 + i, drin = i >= 30 && i < 110 && j >= 30 && j < 90; // (15 m Rand = 30 Zellen)
+    if (drin) { if (Number.isNaN(mitLuecke.werte[k])) lueckeDrin++; } else if (mitLuecke.werte[k] === GITTER_FEIN.werte[k]) ringsumGleich++;
+  }
+  const lueckeErkannt = E.erkenne({ gitter: mitLuecke, grundstueck: [N.GRUNDSTUECK_RING], gebaeude: [] });
+  pruefe("luecke: genau auf dem Grundstück keine einzige Höhe (4.800 Zellen), ringsum alle wie sonst (12.000) – die Erkennung meldet „keine-hoehen“", mitLuecke.genau === "fein" && lueckeDrin === 4800 && ringsumGleich === 12000 && mitLuecke.zaehlung.fremd === 0 && gleich(lueckeErkannt.hinweise, ["keine-hoehen"]), JSON.stringify({ lueckeDrin, ringsumGleich, zaehlung: mitLuecke.zaehlung, hinweise: lueckeErkannt.hinweise }));
   let unbekannt = null;
   try { await N.baueAntwort(FEIN, { modus: "kaputt" }); } catch (e) { unbekannt = e.message; }
   pruefe("Eine unbekannte Betriebsart ist ein Fehler im Test", /unbekannte Betriebsart/.test(unbekannt || ""), unbekannt);

@@ -116,6 +116,9 @@
 //       Vorschläge der Suche –, kommt an die Reihe, und „Ändern“ geht weiter
 //       (der nächste Zug bewegt nur die Karte, „Fertig“ übernimmt; ein
 //       Schritt für „Rückgängig“). Jede Art Griff: Test „zeichnen“, Teil 80.
+//   HG  Hat das Höhenbild eine Lücke genau auf dem Grundstück (ringsum sind
+//       Höhen da), gilt das wie „nicht erreichbar“ – und die Sitzung merkt
+//       es sich nicht: Der nächste Versuch fragt neu.
 //
 // Der Test braucht kein Netz: Luftbild, Kataster, Höhenmodell und
 // Adresssuche sind blockiert bzw. nachgestellt. Das erfundene Grundstück
@@ -1942,6 +1945,33 @@ function abweichungen(V, offen, erwartet, genau) {
     const g5 = await page.garten(); const k5 = await page.karte();
     await zurueck(page); const g6 = await page.garten(); const k6 = await page.karte();
     pruefe('BA4 … „Fertig“ übernimmt ihn („Geändert übernommen · …“), EIN „Rückgängig“ nimmt „Ändern“ samt dem abgebrochenen Zug zurück', g5.vorschlaege.erledigt.map((e) => e.antwort).join() === 'geaendert' && !!k5 && k5.status === 'Geändert übernommen · Vorschlag 2 von 7' && !baumVon(g6) && g6.vorschlaege.offen.length === 7 && !!k6 && k6.nummer === 'Vorschlag 2', J({ k5: k5 && k5.status, k6: k6 && k6.nummer }));
+  });
+
+  // =======================================================================
+  // Teil 32: Eine Lücke im Höhenbild genau auf dem Grundstück (Desktop)
+  // -----------------------------------------------------------------------
+  // Ringsum hat das Bild Höhen, für den Garten keine einzige. Die Suche sagte
+  // schon „nicht erreichbar“ – die Ablage der Sitzung hielt das Bild aber für
+  // vollständig, und jeder weitere Versuch bekam es wieder (bis
+  // „Schließen“). Beide richten sich jetzt nach derselben Regel (warumLeer).
+  // =======================================================================
+  await teil(32, 'Suche: Lücke im Höhenbild genau auf dem Grundstück – der nächste Versuch fragt neu (Desktop)', {}, async (page) => {
+    const { dienst } = await sucheEinrichten(page, { hoehen: 'luecke' });
+    const haus = { id: 'haus', typ: 'haus', art: 'flaeche', coords: ring(4, 17, 15, 26), herkunft: { quelle: 'kataster', stand: '2024-10-15', kennung: 'DENWTEST0000HAUS', art: 'Wohngebäude' } };
+    await oeffneGarten(page, [suchGarten({ objekte: [haus] })], 'Suchgarten');
+    await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(400);
+    const g1 = await page.garten('g-suche');
+    const p1 = { hinweis: await page.hinweis(), vorschlaege: 'vorschlaege' in g1, karte: await page.karte(), bilder: dienst.zahl('karte-fein') };
+    pruefe('HG1 „Automatisch ergänzen“, das Höhenbild hat genau auf dem Grundstück eine Lücke: „Das Höhenmodell ist gerade nicht erreichbar – bitte später noch einmal.“ – keine Vorschläge', p1.hinweis === V.LEISTE.hoehenNichtErreichbarErgaenzen && !p1.vorschlaege && p1.karte === null && p1.bilder === 1, J(p1));
+    dienst.modus = 'fein';
+    await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(500);
+    const g2 = await page.garten('g-suche'); const k2 = await page.karte();
+    const p2 = { offen: ((g2.vorschlaege || {}).offen || []).length, karte: k2 && k2.status, bilder: dienst.zahl('karte-fein') - p1.bilder };
+    pruefe('HG2 … liefert der Dienst die Höhen später, bringt „Automatisch ergänzen“ im selben Editor die 6 Vorschläge: Er wird neu gefragt', p2.offen === 6 && !!k2 && k2.status === V.status('start', { gesamt: 6 }) && p2.bilder === 1, J(p2));
+    // Das vollständige Bild ist jetzt gemerkt: Ein drittes Mal fragt nicht mehr.
+    if (k2) await antworte(page, SPAETER);
+    await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(400);
+    pruefe('HG3 … das vollständige Bild merkt sich die Sitzung: Ein weiteres „Automatisch ergänzen“ holt es nicht noch einmal', dienst.zahl('karte-fein') === p1.bilder + p2.bilder, `${dienst.zahl('karte-fein')} Bilder`);
   });
 
   const bad = ergebnisse.filter((e) => !e.ok);

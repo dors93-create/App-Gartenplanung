@@ -802,9 +802,13 @@ function grobeKlasse(v, stufen) {
 //                    Klassen des Standardbilds)
 //   stufen           die Stufen { unten, oben, mitte }; im Rückfall daraus
 //                    die Spannen („5 bis 10 m“)
-// Passt etwas nicht zusammen, kommt { fehler: "kein-gitter" } zurück.
-function bereiteVor(eingabe) {
-  const { gitter, grundstueck, gebaeude } = eingabe || {};
+// leseEingabe ist der erste Teil: prüfen, ob sich damit überhaupt etwas
+// erkennen lässt. Passt etwas nicht zusammen, oder ist für das Grundstück
+// keine einzige Höhe da, kommt { fehler: Kennwort } zurück (die vier
+// Kennwörter stehen bei HINWEISE) – sonst die Höhen und das Grundstück im
+// Raster.
+function leseEingabe(eingabe) {
+  const { gitter, grundstueck } = eingabe || {};
   const g = gitter || {};
   const w = g.spalten, h = g.zeilen, z = g.zelle;
   if (!(Number.isInteger(w) && w > 0 && Number.isInteger(h) && h > 0 && z > 0)) return { fehler: "kein-gitter" };
@@ -832,9 +836,40 @@ function bereiteVor(eingabe) {
   const zuUtm = (x, y) => [g.west + x * z, g.nord - y * z];
 
   const grundRinge = saubereRinge(grundstueck);
-  const gebRinge = saubereRinge(gebaeude);
+  if (!grundRinge.length) return { fehler: "kein-grundstueck" };
   const imGrund = new Uint8Array(N);
   for (const r of grundRinge) fuelle(imGrund, w, h, r.map(zuGitter));
+  // Wie viele Zellen hat das Grundstück – und wie vielen fehlt die Höhe?
+  let zellen = 0, ohneHoehe = 0;
+  for (let k = 0; k < N; k++)
+    if (imGrund[k]) {
+      zellen++;
+      if (!gueltig[k]) ohneHoehe++;
+    }
+  if (!zellen) return { fehler: "ausserhalb" };
+  if (ohneHoehe === zellen) return { fehler: "keine-hoehen" };
+  return { w, h, z, N, H, gueltig, zuGitter, zuUtm, grundRinge, imGrund, zellen, ohneHoehe, stufen, grob };
+}
+
+// warumLeer({ gitter, grundstueck }) → Kennwort oder null
+// Kann die Erkennung mit diesen Höhen gar nichts anfangen? Dann sagt das
+// Kennwort, warum (kein-gitter, kein-grundstueck, ausserhalb, keine-hoehen –
+// siehe HINWEISE); null heißt: Es sind Höhen da. Nach dieser einen Regel
+// richten sich drei:
+//   - die Erkennung selbst (erkenne: leeres Ergebnis mit diesem Hinweis),
+//   - die Suche im Editor (sie sagt dann „nicht erreichbar“ statt „nichts
+//     gefunden“),
+//   - die Ablage der Sitzung (LUECKENHAFT in analysebild.js): Eine solche
+//     Antwort merkt sie sich nicht, der nächste Versuch fragt neu.
+export const warumLeer = (eingabe) => leseEingabe(eingabe).fehler || null;
+
+// Der zweite Teil: dazu die Gebäude und die Abstände, mit denen die
+// Erkennung rechnet.
+function bereiteVor(eingabe) {
+  const gelesen = leseEingabe(eingabe);
+  if (gelesen.fehler) return gelesen;
+  const { w, h, z, N, H, gueltig, zuGitter, imGrund } = gelesen;
+  const gebRinge = saubereRinge(eingabe.gebaeude);
   const gebaeudeInnen = new Uint8Array(N);
   for (const r of gebRinge) fuelle(gebaeudeInnen, w, h, r.map(zuGitter));
   // Abstand jeder Zelle zum nächsten Gebäude und zur Grundstücksgrenze (m).
@@ -848,7 +883,7 @@ function bereiteVor(eingabe) {
   const randAbstand = new Float32Array(N);
   for (let k = 0; k < N; k++) randAbstand[k] = imGrund[k] ? bisAussen[k] * z : -bisInnen[k] * z;
 
-  return { w, h, z, N, H, gueltig, zuGitter, zuUtm, grundRinge, gebRinge, imGrund, gebaeudeInnen, abstandHaus, randAbstand, stufen, grob, doppelt: istDoppelt(H, gueltig, w, h) };
+  return { ...gelesen, gebRinge, gebaeudeInnen, abstandHaus, randAbstand, doppelt: istDoppelt(H, gueltig, w, h) };
 }
 
 // Ist das Gitter in Wahrheit doppelt so grob? Der Dienst liefert bei 0,5 m
@@ -2442,17 +2477,8 @@ export function erkenne(eingabe, einstellungen = {}) {
   const leer = (hinweis) => ({ baeume: [], hecken: [], gartenhaeuser: [], hinweise: [hinweis] });
   const r = bereiteVor(eingabe);
   if (r.fehler) return leer(r.fehler);
-  if (!r.grundRinge.length) return leer("kein-grundstueck");
   const hinweise = [];
-  let imGrund = 0, ohne = 0;
-  for (let k = 0; k < r.N; k++)
-    if (r.imGrund[k]) {
-      imGrund++;
-      if (!r.gueltig[k]) ohne++;
-    }
-  if (!imGrund) return leer("ausserhalb");
-  if (ohne === imGrund) return leer("keine-hoehen");
-  if (ohne > 0.1 * imGrund) hinweise.push("luecken");
+  if (r.ohneHoehe > 0.1 * r.zellen) hinweise.push("luecken");
   if (r.grob) hinweise.push("grob");
   if (r.doppelt) hinweise.push("doppelt");
   // Reicht das Gitter weit genug über das Grundstück hinaus?

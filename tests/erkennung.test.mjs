@@ -1211,6 +1211,27 @@ const GANZER_KATASTER = { gebaeude: [rechteck(14, 16, 11, 9)] };
     try { erg = erkenne(eingabe); } catch (e) { fehler = e.message; }
     const leer = erg && erg.baeume.length + erg.hecken.length + erg.gartenhaeuser.length === 0;
     pruefe(`Kaputte Eingabe (${name}): kein Absturz, leeres Ergebnis${hinweis ? `, Hinweis „${hinweis}“` : ", kein Hinweis"}`, !fehler && leer && gleich(erg.hinweise, hinweis ? [hinweis] : []), fehler || JSON.stringify(erg && erg.hinweise));
+    // Dieselbe Regel für sich gefragt – danach richten sich die Suche im
+    // Editor („nicht erreichbar“) und die Ablage der Sitzung (nicht merken).
+    const warum = E.warumLeer(eingabe);
+    pruefe(`… warumLeer sagt dasselbe: ${hinweis ? `„${hinweis}“` : "null"}`, warum === hinweis, JSON.stringify(warum));
+  }
+  // Ringsum Höhen, nur für das Grundstück keine einzige (eine Lücke im
+  // Datenbestand, die gerade den Garten trifft): „keine-hoehen“. Eine
+  // einzige Höhe im Grundstück genügt – dann wird gerechnet („luecken“).
+  {
+    const mitLuecke = garten([]);
+    const { spalten, zeilen, zelle, west, nord } = mitLuecke.gitter;
+    const [xs, ys] = [0, 1].map((a) => GRUNDSTUECK[0].map((p) => p[a]));
+    let ringsum = 0, einer = -1;
+    for (let j = 0; j < zeilen; j++) for (let i = 0; i < spalten; i++) {
+      const x = west + (i + 0.5) * zelle, y = nord - (j + 0.5) * zelle, k = j * spalten + i;
+      if (x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys)) { mitLuecke.gitter.werte[k] = NaN; einer = k; } else ringsum++;
+    }
+    const ohne = E.warumLeer(mitLuecke), hinweiseOhne = erkenne(mitLuecke).hinweise;
+    mitLuecke.gitter.werte[einer] = 0;
+    const mitEiner = E.warumLeer(mitLuecke), hinweiseEiner = erkenne(mitLuecke).hinweise;
+    pruefe("Eine Lücke genau auf dem Grundstück, ringsum Höhen: „keine-hoehen“ (erkenne und warumLeer) – mit einer einzigen Höhe darin wird gerechnet (warumLeer null, Hinweis „luecken“)", ringsum > 1000 && ohne === "keine-hoehen" && gleich(hinweiseOhne, ["keine-hoehen"]) && mitEiner === null && gleich(hinweiseEiner, ["luecken"]), JSON.stringify({ ringsum, ohne, hinweiseOhne, mitEiner, hinweiseEiner }));
   }
   // Gut ein Drittel des Grundstücks ohne Höhen (15 von 40 m Breite)
   const teil = garten([kuppel(30, 20, 7, 3, 2.5)]);

@@ -92,7 +92,7 @@ import polygonClipping from "polygon-clipping";
 // Gartenhäuser).
 import { holeGebaeude } from "./bestand.js";
 import { HoehenFehler, RAND_M, ladeHoehen, standAlsDatum } from "./hoehen.js";
-import { erkenne } from "./erkennung.js";
+import { erkenne, warumLeer } from "./erkennung.js";
 // Die Ablage einer Sitzung (Fahrplan-Schritt 4): Höhen und Luftbild zum
 // Rechnen je Garten nur einmal holen (siehe „Die Ablage der Sitzung“) –
 // und für den Zauberstab, ob das Grundstück nicht zu groß für ihn ist
@@ -5938,11 +5938,11 @@ export function initEditor(map, optionen = {}) {
     // Was das Höhenmodell an Bäumen und Hecken zeigt – für Teil B (unten)
     let ausHoehen = [];
     if (gitter) {
-      const ergebnis = erkenne({
+      const eingabe = {
         gitter,
         grundstueck: parcelsData.map((p) => p.ring25832).filter(Array.isArray),
         gebaeude: gebaeude.filter((g) => !g.unterirdisch).map((g) => g.ring25832),
-      });
+      };
       // Kamen Höhen, aber keine einzige für das Grundstück (ein ganz
       // durchsichtiges Bild, etwa eine Lücke im Datenbestand – siehe
       // hoehen.js, „die vorsichtige Lesart“) – oder ließ sich gar nicht
@@ -5952,8 +5952,11 @@ export function initEditor(map, optionen = {}) {
       // im Plan oder geprüft.“ (Fund der Prüfung von Schritt 2). Es gilt
       // darum dasselbe wie bei einem Höhenmodell, das nicht erreichbar ist:
       // Beim Erfassen bleiben die Gebäude, beim Ergänzen ändert sich nichts.
-      if (["keine-hoehen", "kein-gitter", "ausserhalb", "kein-grundstueck"].some((h) => ergebnis.hinweise.includes(h))) {
-        console.warn("Höhenmodell: keine Höhen für das Grundstück –", ergebnis.hinweise.join(", "));
+      // (Die Ablage der Sitzung merkt sich eine solche Antwort nicht – nach
+      // derselben Regel, warumLeer: Der nächste Versuch fragt neu.)
+      const grund = warumLeer(eingabe);
+      if (grund) {
+        console.warn("Höhenmodell: keine Höhen für das Grundstück –", grund);
         beendeTeilB();
         danach(() =>
           sucheEnde(
@@ -5964,7 +5967,7 @@ export function initEditor(map, optionen = {}) {
       }
       stand = standAlsDatum(gitter.stand);
       genau = gitter.genau;
-      ausHoehen = ausErkennung(ergebnis, { stand, genau });
+      ausHoehen = ausErkennung(erkenne(eingabe), { stand, genau });
       funde = ausHoehen.length;
       kandidaten.push(...ausHoehen);
     }

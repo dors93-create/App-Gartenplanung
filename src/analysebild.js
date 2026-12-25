@@ -51,6 +51,7 @@
 import proj4 from "proj4";
 import { EBENE_INFO_AKTUELL, infoAdresse, leseFluege, aktuellesFlugdatum, leseDatum, istSommer } from "./luftbild.js";
 import { RAND_M as RAND_HOEHEN_M, HoehenFehler, leseBild, ladeHoehen as ladeHoehenVomDienst } from "./hoehen.js";
+import { warumLeer } from "./erkennung.js";
 import { fuelleRing } from "./umriss.js";
 // (messen.js legt beim Import die Definition von EPSG:25832 für proj4 an –
 // gebraucht für Objekte des Plans, siehe utmRingeAus.)
@@ -827,16 +828,22 @@ export const schluesselFuer = (parcels) =>
 
 // Fehlt etwas in dem, was ankam? Beim Luftbild: das Infrarotbild oder das
 // Flugdatum. Bei den Höhen: Es sind nur die groben Klassen des
-// Standardbilds, ihr Stand fehlt, oder es ist keine einzige Höhe dabei (ein
-// ganz durchsichtiges Bild). Damit wird in diesem Versuch gerechnet, so gut
-// es geht – die Ablage merkt es sich aber nicht: Die Leiste rät ja zu einem
-// zweiten „Automatisch ergänzen“, und das muss dann neu fragen (vorher blieb
-// es bis „Schließen“ bei der halben Antwort – Fund der Abnahme von Schritt
-// 4). Fehlt etwas dauerhaft (etwa das Flugdatum), fragt also jeder
-// Knopfdruck neu.
+// Standardbilds, ihr Stand fehlt, oder für das Grundstück ist keine einzige
+// Höhe dabei – ein ganz durchsichtiges Bild oder eine Lücke im Datenbestand,
+// die gerade den Garten trifft. (Dafür gilt dieselbe Regel, nach der die
+// Suche „nicht erreichbar“ sagt: warumLeer in erkennung.js. Vorher merkte
+// sich die Ablage ein Bild, in dem nur ringsum Höhen stehen, und jeder
+// weitere Versuch meldete wieder „nicht erreichbar“.) Damit wird in diesem
+// Versuch gerechnet, so gut es geht – die Ablage merkt es sich aber nicht:
+// Die Leiste rät ja zu einem zweiten „Automatisch ergänzen“, und das muss
+// dann neu fragen (vorher blieb es bis „Schließen“ bei der halben Antwort –
+// Fund der Abnahme von Schritt 4). Fehlt etwas dauerhaft (etwa das
+// Flugdatum), fragt also jeder Knopfdruck neu.
+//   parcels  die Flurstücke, für die gefragt wurde (mit ring25832)
 const LUECKENHAFT = {
   bild: (b) => b.cir === null || (!!b.flug && !b.flug.datum),
-  hoehen: (g) => g.genau === "grob" || g.stand === null || (!!g.werte && !g.werte.some(Number.isFinite)),
+  hoehen: (g, parcels) =>
+    g.genau === "grob" || g.stand === null || warumLeer({ gitter: g, grundstueck: parcels.map((p) => p.ring25832) }) !== null,
 };
 
 export function neueAblage({ laden = ladeAnalysebild, ladeHoehen = ladeHoehenVomDienst, dienste = {}, holen = null } = {}) {
@@ -852,7 +859,7 @@ export function neueAblage({ laden = ladeAnalysebild, ladeHoehen = ladeHoehenVom
   const abbruchFehler = (art) =>
     art === "hoehen" ? new HoehenFehler("abgebrochen", "Die Abfrage der Höhen wurde abgebrochen.") : abgebrochen();
 
-  function hole(schluessel, art, starte, signal) {
+  function hole(schluessel, art, parcels, starte, signal) {
     const abgebrochen = () => abbruchFehler(art);
     if (signal && signal.aborted) return Promise.reject(abgebrochen());
     const p = platz(schluessel, art);
@@ -866,7 +873,7 @@ export function neueAblage({ laden = ladeAnalysebild, ladeHoehen = ladeHoehenVom
         .then(
           (wert) => {
             if (p.lauf === lauf) p.lauf = null;
-            if (meineGeneration === generation && !abbruch.signal.aborted && !LUECKENHAFT[art](wert)) p.wert = wert;
+            if (meineGeneration === generation && !abbruch.signal.aborted && !LUECKENHAFT[art](wert, parcels)) p.wert = wert;
             if (abbruch.signal.aborted) throw abgebrochen();
             return wert;
           },
@@ -916,10 +923,10 @@ export function neueAblage({ laden = ladeAnalysebild, ladeHoehen = ladeHoehenVom
 
   return {
     bild(schluessel, parcels, { signal } = {}) {
-      return hole(schluessel, "bild", (abbruchSignal) => laden(parcels, { dienst: dienste.luftbild, holen: holen || undefined, signal: abbruchSignal }), signal);
+      return hole(schluessel, "bild", parcels, (abbruchSignal) => laden(parcels, { dienst: dienste.luftbild, holen: holen || undefined, signal: abbruchSignal }), signal);
     },
     hoehen(schluessel, parcels, { signal } = {}) {
-      return hole(schluessel, "hoehen", (abbruchSignal) => ladeHoehen(parcels, { dienst: dienste.hoehen, holen: mitAbbruch(holen, abbruchSignal), signal: abbruchSignal }), signal);
+      return hole(schluessel, "hoehen", parcels, (abbruchSignal) => ladeHoehen(parcels, { dienst: dienste.hoehen, holen: mitAbbruch(holen, abbruchSignal), signal: abbruchSignal }), signal);
     },
     vorhanden(schluessel) {
       const g = gaerten.get(schluessel);

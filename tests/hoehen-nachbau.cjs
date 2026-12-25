@@ -55,6 +55,10 @@
 //                 durchsichtig – keine einzige Höhe (so sähe eine Lücke im
 //                 Datenbestand des Landes aus). hoehen.js liest das als
 //                 „fein, ohne Daten“, die Erkennung meldet „keine-hoehen“.
+//   luecke        wie „fein“, aber genau auf dem Grundstück (und nur dort)
+//                 ist das Bild durchsichtig: ringsum Höhen, für den Garten
+//                 keine einzige – eine Lücke, die gerade ihn trifft. Auch
+//                 dann meldet die Erkennung „keine-hoehen“.
 //
 // Dazu, unabhängig von der Betriebsart, { auto: true }: Beim Flug fürs
 // Höhenmodell stand ein Auto auf dem Stellplatz des Luftbild-Nachbaus (ein
@@ -109,7 +113,7 @@ const VERZOEGERUNG_MS = 3000;
 // Selbstauskunft GetCapabilities).
 const MAX_BILDPUNKTE = 5000;
 
-const BETRIEBSARTEN = ['fein', 'nur-standard', 'aus', 'langsam', 'flach', 'leer'];
+const BETRIEBSARTEN = ['fein', 'nur-standard', 'aus', 'langsam', 'flach', 'leer', 'luecke'];
 
 // Die Arten von Anfragen, die der Nachbau zählt:
 //   karte-fein      GetMap mit Farbstil (SLD_BODY)
@@ -335,12 +339,24 @@ function leseAusschnitt(q) {
 //   grob: das Standardbild – die Farben der 10 groben Klassen aus
 //         GROBE_STUFEN, unter 1 m durchsichtig; wie beim echten Dienst eine
 //         4-Bit-Palette mit Transparenz (tRNS) für die Nummer 0.
-async function bildFuer({ rahmen, breite, hoehe }, { grob = false, flach = false, auto = false } = {}) {
+//   luecke: (nur beim feinen Bild) alle Zellen, deren Mitte im Grundstück
+//         liegt, sind durchsichtig – sie tragen die Nummer hinter der letzten
+//         Farbe, und die ist unsichtbar.
+async function bildFuer({ rahmen, breite, hoehe }, { grob = false, flach = false, auto = false, luecke = false } = {}) {
   const { H, K, P } = await bausteine();
   const szene = await szeneHoehen(rahmen, { flach, auto });
   // Die Stufe jeder Zelle des Ausschnitts (einmal je Zelle gerechnet)
   const stufe = new Uint8Array(szene.werte.length);
   for (let k = 0; k < stufe.length; k++) stufe[k] = grob ? K.grobeStufe(szene.werte[k]) : K.feineStufe(szene.werte[k]);
+  const durchsichtig = H.FEINE_STUFEN.length;
+  if (luecke) {
+    for (let r = 0; r < szene.zeilen; r++) {
+      for (let c = 0; c < szene.spalten; c++) {
+        const x = (szene.i0 + c + 0.5) * ZELLE - OST0, y = (szene.j1 - r + 0.5) * ZELLE - NORD0;
+        if (x > 0 && x < BREITE && y > 0 && y < TIEFE) stufe[r * szene.spalten + c] = durchsichtig;
+      }
+    }
+  }
   // Je Bildpunkt die Zelle unter seiner Mitte. (Die Mitte jedes Bildpunkts
   // liegt im Ausschnitt; das Begrenzen auf Zeile und Spalte ist nur eine
   // Sicherung gegen Rundungsreste.)
@@ -360,6 +376,10 @@ async function bildFuer({ rahmen, breite, hoehe }, { grob = false, flach = false
     return P.schreibePng({ breite, hoehe, farbtyp: 3, tiefe: 4, punkte, palette, alpha: [0] });
   }
   const palette = H.FEINE_STUFEN.map((_, i) => H.farbeFuerStufe(i));
+  if (luecke) {
+    const alpha = [...palette.map(() => 255), 0];
+    return P.schreibePng({ breite, hoehe, farbtyp: 3, tiefe: 8, punkte, palette: [...palette, [0, 0, 0]], alpha });
+  }
   return P.schreibePng({ breite, hoehe, farbtyp: 3, tiefe: 8, punkte, palette });
 }
 
@@ -441,7 +461,7 @@ async function baueAntwort(adresse, { modus = 'fein', verzoegerung = VERZOEGERUN
     const stilGleich = q.SLD_BODY === H.farbstil();
     if (modus === 'nur-standard') return mit({ ...fehlerXml(art, null, 'msSLDApplySLD(): Invalid layer. Invalid layer name in SLD.'), stilGleich });
     if (!stilGleich) return mit({ ...fehlerXml(art, null, 'msSLDApplySLD(): Der Nachbau kennt nur den Farbstil von hoehen.js (farbstil()).'), stilGleich });
-    const body = modus === 'leer' ? await leeresBild(ausschnitt) : await bildFuer(ausschnitt, { flach: modus === 'flach', auto });
+    const body = modus === 'leer' ? await leeresBild(ausschnitt) : await bildFuer(ausschnitt, { flach: modus === 'flach', auto, luecke: modus === 'luecke' });
     return mit({ art, status: 200, contentType: 'image/png', headers: { ...KOPF }, body, stilGleich });
   }
   const body = await bildFuer(ausschnitt, { grob: true, flach: modus === 'flach', auto });
