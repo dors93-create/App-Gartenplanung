@@ -70,7 +70,15 @@
 // D7: „beim Zoomen und Bewegen extrem verruckelt“). Darum gibt es im Plan
 // keine SVG-Filter und keinen Mischmodus mehr (STANDARD.koernung „kachel“);
 // die Körnung des Papiers ist eine kleine Rasterkachel (Abschnitt 14).
-// Beim Antippen erscheint der Steckbrief, bevor neu gezeichnet wird.
+// Beim Antippen erscheint der Steckbrief, bevor neu gezeichnet wird. Und
+// solange das Blatt offen ist, ist die App darunter unsichtbar (Klasse
+// „plan-offen“ am <html>, siehe appDarunterVerstecken) – sonst malte der
+// Browser die Etiketten des Editors bei jedem Bild mit.
+//
+// Doppeltipps (aus Gewohnheit, wie in Karten-Apps) zählen einmal: auf
+// „Plan ansehen“, auf die Knöpfe, die das Blatt schließen, und auf den Plan
+// selbst (siehe DOPPELTIPP_MS und merkeTipp). Mit der Tastatur zählt eine
+// festgehaltene Enter-Taste einmal.
 //
 // Verlauf und Esc (in Chromium nachgemessen, Bauplan 1.3): Beim Öffnen legt
 // das Blatt einen Eintrag im Verlauf an (ohne neue Adresse). Die
@@ -163,6 +171,11 @@ const ZWEI_FINGER_RUHIG = 0.03;
 // öffnete sonst den Steckbrief des Objekts, das dort liegt, oder träfe einen
 // Knopf des Blatts (gefunden beim Einbau, Stufe E8). Dieselben Werte wie im
 // Editor (DOPPELKLICK_MS und DOPPELTIPP_PX in editor.js).
+// Ebenso auf dem Blatt selbst: Ein Doppeltipp auf ein Objekt zählt einmal
+// (siehe merkeTipp). Liegt das Objekt unter der Karte des Steckbriefs, rückt
+// der Plan schon nach dem ersten Tipp – der zweite träfe sonst das Objekt,
+// das jetzt an der Stelle liegt, und öffnete dessen Steckbrief (gefunden bei
+// der Prüfung nach dem Einmischen der Ruckel-Behebung).
 const DOPPELTIPP_MS = 500;
 const DOPPELTIPP_PX = 12;
 
@@ -248,6 +261,10 @@ const Z = {
   // Der Klick, der das Blatt geöffnet hat: { x, y, bis } – wo er war und bis
   // wann ein zweiter Tipp dort nicht zählt (siehe DOPPELTIPP_MS). Oder null.
   ersterTipp: null,
+  // Ebenso der letzte Tipp auf den Plan (oder auf „ד einer Karte): Ein
+  // Tipp bis „bis“ an (fast) derselben Stelle ist der zweite eines
+  // Doppeltipps und zählt nicht als Tipp (siehe merkeTipp). Oder null.
+  letzterTipp: null,
   nachSchliessen: null, // was nach dem Schließen geschehen soll (Weiter planen, Prüfen)
   eintrag: false, // hat das Blatt einen Eintrag im Verlauf angelegt?
   schriftDa: false,
@@ -286,6 +303,22 @@ function dialogZu() {
   }
 }
 
+// Solange das Blatt offen ist, ist die App darunter unsichtbar: Klasse
+// „plan-offen“ am <html>, die Regel dazu steht in planansicht.css. Zu sehen
+// war darunter ohnehin nichts – das Blatt deckt das ganze Fenster zu. Aber
+// der Browser malte alles weiter mit: Im Editor ist jedes Etikett auf der
+// Karte eine eigene Ebene (je Objekt eine, im großen Testgarten 305), und
+// das Blatt kam beim Zoomen und Ziehen messbar schlechter mit als auf der
+// Testseite (gefunden bei der Prüfung nach dem Einmischen der
+// Ruckel-Behebung). Gesetzt wird die Klasse von einem Beobachter am
+// Attribut „open“ des Dialogs (siehe baueBlatt): So stimmt sie nach jedem
+// Weg, auf dem das Blatt auf- oder zugeht, schon bevor der Browser das
+// nächste Bild malt – auch nach close() von außen oder einem Abbrechen
+// durch den Browser (dort kommt das Ereignis „close“ erst etwas später).
+function appDarunterVerstecken() {
+  document.documentElement.classList.toggle("plan-offen", dialogOffen());
+}
+
 // Kleine Helfer
 const klemme = (v, min, max) => Math.min(max, Math.max(min, v));
 const warte = (ms) => new Promise((weiter) => setTimeout(weiter, ms));
@@ -318,6 +351,29 @@ function istZweiterTipp(ereignis) {
   return Math.hypot(ereignis.clientX - erster.x, ereignis.clientY - erster.y) <= DOPPELTIPP_PX;
 }
 
+// Ein Tipp auf den Plan (oder ein Klick auf „ד einer Karte) ist zu Ende:
+// Merken, wo und wann er war. Ein Tipp gleich danach an derselben Stelle ist
+// der zweite eines Doppeltipps (aus Gewohnheit, wie in Karten-Apps, in
+// denen er hineinzoomt) – er zählt nicht als Tipp. Warum: Nach dem ersten
+// Tipp liegt dort oft schon etwas anderes. Der Plan rückt, damit das
+// gewählte Objekt neben der Karte des Steckbriefs zu sehen ist (und rückt
+// zurück, wenn der Steckbrief zugeht), und eine Karte geht auf oder zu. Der
+// zweite Tipp öffnete dann den Steckbrief des Objekts, das jetzt dort liegt
+// – oder träfe das „ד der eben erschienenen Karte. Ein Zug, der dort
+// beginnt, bleibt ein Zug. (Ohne Lage – mit der Tastatur – gibt es nichts zu
+// merken.)
+function merkeTipp(ereignis) {
+  const mitLage = !!ereignis && Number.isFinite(ereignis.clientX) && Number.isFinite(ereignis.clientY);
+  Z.letzterTipp = mitLage ? { x: ereignis.clientX, y: ereignis.clientY, bis: tippZeit(ereignis) + DOPPELTIPP_MS } : null;
+}
+// Ist dieser Tipp der zweite eines Doppeltipps auf dem Plan – kurz nach dem
+// letzten (merkeTipp) und an (fast) derselben Stelle?
+function istDoppeltippAufPlan(ereignis) {
+  const letzter = Z.letzterTipp;
+  if (!letzter || !ereignis || tippZeit(ereignis) > letzter.bis) return false;
+  return Math.hypot(ereignis.clientX - letzter.x, ereignis.clientY - letzter.y) <= DOPPELTIPP_PX;
+}
+
 // Der Schutz beim Schließen (siehe TIPP_EREIGNISSE): „tipp“ ist der Tipp,
 // der das Blatt schließt ({ x, y, bis } aus ersterTippAus) – oder null (mit
 // der Tastatur geschlossen: nichts abzufangen). Ein Lauscher ganz vorn am
@@ -328,10 +384,22 @@ function istZweiterTipp(ereignis) {
 // dem der Browser ihn abarbeitet: Öffnet „Prüfen“ aus der Liste erst den
 // Editor, kommt der zweite Tipp verspätet an. Beginnt ein Tipp nach der
 // Frist, zählt er – und ab dann jeder (der Lauscher geht weg).
+// Mit der Tastatur geschlossen (Enter auf „‹ Zurück“, „Prüfen“, „Weiter
+// planen“) gibt es keinen zweiten Tipp, aber die Tastenwiederholung: Hält
+// man Enter fest, schickt der Browser nach einer halben Sekunde weitere
+// Tastendrücke. Der nächste träfe „Plan ansehen“ – der Knopf hat nach dem
+// Schließen wieder den Fokus –, und das Blatt ginge gleich wieder auf
+// (gefunden bei der Prüfung nach dem Einmischen der Ruckel-Behebung). Darum
+// zählen Wiederholungen von Enter nicht, bis die Taste losgelassen ist – wie
+// im Editor: Eine festgehaltene Taste zählt einmal. (Die Leertaste löst
+// erst beim Loslassen aus; ihre Wiederholungen tun nichts.)
 let schutzWeg = null; // nimmt den Schutz wieder weg – oder null
 function schuetzeNachSchliessen(tipp) {
   if (schutzWeg) schutzWeg();
-  if (!tipp) return;
+  if (!tipp) {
+    schuetzeVorTastenwiederholung();
+    return;
+  }
   const fang = (ev) => {
     const punkt = ev.changedTouches ? ev.changedTouches[0] : ev;
     if (!punkt) return;
@@ -354,6 +422,30 @@ function schuetzeNachSchliessen(tipp) {
     if (schutzWeg === weg) schutzWeg = null;
   }
   for (const art of TIPP_EREIGNISSE) document.addEventListener(art, fang, { capture: true, passive: false });
+  schutzWeg = weg;
+}
+// Nach einem Schließen mit der Tastatur: Wiederholungen von Enter verwerfen
+// (siehe oben), ganz vorn am Dokument – bevor ein Knopf oder der Editor sie
+// sieht. Ein neuer Druck auf Enter zählt wie immer; der Schutz endet, sobald
+// Enter losgelassen wird (oder das Blatt wieder aufgeht).
+function schuetzeVorTastenwiederholung() {
+  const taste = (ev) => {
+    if (ev.key !== "Enter") return;
+    if (ev.type === "keyup") {
+      weg();
+      return;
+    }
+    if (!ev.repeat) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+  };
+  function weg() {
+    document.removeEventListener("keydown", taste, true);
+    document.removeEventListener("keyup", taste, true);
+    if (schutzWeg === weg) schutzWeg = null;
+  }
+  document.addEventListener("keydown", taste, true);
+  document.addEventListener("keyup", taste, true);
   schutzWeg = weg;
 }
 
@@ -489,9 +581,12 @@ function baueBlatt() {
 
   // --- Was die Knöpfe tun ----------------------------------------------------
   // Der zweite Tipp eines Doppeltipps auf „Plan ansehen“ trifft keinen Knopf
-  // des Blatts (siehe DOPPELTIPP_MS) – abgefangen, bevor er ankommt.
+  // des Blatts (siehe DOPPELTIPP_MS) – abgefangen, bevor er ankommt. Ebenso
+  // der zweite Tipp eines Doppeltipps auf den Plan: Er träfe sonst etwa das
+  // „ד der Karte, die mit dem ersten Tipp erschienen ist (siehe merkeTipp).
+  // (Ein Klick mit der Tastatur – Zählung 0 – ist nie der zweite Tipp.)
   dialog.addEventListener("click", (ev) => {
-    if (istZweiterTipp(ev)) {
+    if (istZweiterTipp(ev) || (ev.detail > 0 && istDoppeltippAufPlan(ev))) {
       ev.preventDefault();
       ev.stopPropagation();
     }
@@ -508,8 +603,17 @@ function baueBlatt() {
     if (knopf) setzeStil(knopf.dataset.stil);
   });
   el.legendeKnopf.addEventListener("click", () => setzeLegende(!Z.legendeOffen));
-  el.legendeZu.addEventListener("click", () => setzeLegende(false));
-  el.sbZu.addEventListener("click", () => schliesseSteckbrief());
+  // „ד einer Karte: Danach liegt dort, wo der Finger war, der Plan (beim
+  // Steckbrief rückt er dabei auch zurück) – ein zweiter Tipp gleich danach
+  // öffnet dort keinen Steckbrief (siehe merkeTipp).
+  el.legendeZu.addEventListener("click", (ev) => {
+    if (ev.detail > 0) merkeTipp(ev);
+    setzeLegende(false);
+  });
+  el.sbZu.addEventListener("click", (ev) => {
+    if (ev.detail > 0) merkeTipp(ev);
+    schliesseSteckbrief();
+  });
   el.einpassen.addEventListener("click", () => einpassen());
   el.rein.addEventListener("click", () => zoomUm(STANDARD.tastenZoom));
   el.raus.addEventListener("click", () => zoomUm(1 / STANDARD.tastenZoom));
@@ -534,6 +638,9 @@ function baueBlatt() {
   dialog.addEventListener("cancel", beimAbbrechen);
   dialog.addEventListener("close", beimSchliessen);
   window.addEventListener("popstate", beimVerlauf);
+  // Die App unter dem offenen Blatt unsichtbar machen (siehe
+  // appDarunterVerstecken) – bei jedem Wechsel des Attributs „open“
+  new MutationObserver(appDarunterVerstecken).observe(dialog, { attributes: true, attributeFilter: ["open"] });
 }
 
 // =========================================================================
@@ -551,6 +658,8 @@ function baueBlatt() {
 //   klick    der Klick (oder Tipp) auf „Plan ansehen“, der das Blatt öffnet:
 //            Ein zweiter Tipp kurz danach an derselben Stelle zählt auf dem
 //            Blatt nicht (siehe DOPPELTIPP_MS). Ohne Angabe zählt jeder Tipp.
+//            Sein Knopf bekommt beim Schließen den Fokus zurück – auch in
+//            Safari, wo ein angetippter Knopf keinen Fokus hat.
 // Rückgabe: null, wenn das Blatt offen ist (oder ein neueres Öffnen dieses
 // abgelöst hat), sonst { fehler: "kein-umriss" } (alter Plan ohne Umriss –
 // das Blatt geht gar nicht erst auf) oder { fehler: "zeichnen" }. Die
@@ -593,6 +702,7 @@ export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, b
   };
   Z.nachSchliessen = null;
   Z.ersterTipp = ersterTipp;
+  Z.letzterTipp = null;
   Z.stil = stilWahl;
   Z.wahl = null;
   Z.fit = null; // bis neu eingepasst ist, nimmt die Planfläche keine Geste an
@@ -615,8 +725,16 @@ export async function oeffnePlan(garten, { quelle = "liste", beimWeiterPlanen, b
   // Öffnen (ist es schon offen – ein anderer Garten –, bleibt der Eintrag
   // im Verlauf derselbe)
   if (!dialogOffen()) {
+    // Wer bekommt beim Schließen den Fokus zurück? Der Knopf, der das Blatt
+    // geöffnet hat. Safari (iPhone und Mac) gibt einem Knopf beim Antippen
+    // und Anklicken aber keinen Fokus – dort steht er noch auf der Seite
+    // selbst, und Vorlese-Programme fingen nach dem Schließen oben auf der
+    // Seite an (gefunden bei der Prüfung nach dem Einmischen der
+    // Ruckel-Behebung). Darum zählt zuerst der Knopf aus dem Klick; ohne
+    // Klick (etwa auf der Testseite) das Element mit dem Fokus.
+    const ausKlick = klick && klick.target && typeof klick.target.closest === "function" ? klick.target.closest("button") : null;
     const aktiv = document.activeElement;
-    Z.vorherFokus = aktiv && aktiv !== document.body ? aktiv : null;
+    Z.vorherFokus = ausKlick || (aktiv && aktiv !== document.body ? aktiv : null);
     Z.dialog.hidden = false;
     dialogAuf();
     // Den Fokus bekommt das Blatt selbst – nicht „‹ Zurück“ (das trüge sonst
@@ -709,14 +827,19 @@ function beimSchliessen() {
   if (dialogOffen()) return;
   Z.dialog.hidden = true;
   lauscheAus();
-  if (geste && geste.bild) cancelAnimationFrame(geste.bild);
-  geste = null;
-  zeiger.clear();
+  // Eine Geste, die noch lief (zugegangen mitten im Zug oder Zoom – mit Esc
+  // oder der Zurück-Geste): ganz vergessen, auch die Vorschau. Sonst zeigte
+  // der Mauszeiger über dem Plan beim nächsten Öffnen die greifende Hand,
+  // bis der nächste Zug endet (gefunden bei der Prüfung nach dem Einmischen
+  // der Ruckel-Behebung).
+  gesteVergessen();
+  setzeCss(1, 0, 0);
   clearTimeout(Z.radUhr);
   spaeterAbbrechen();
   versteckeMeldung();
   Z.wahl = null;
   Z.ersterTipp = null;
+  Z.letzterTipp = null;
   Z.legendeOffen = false;
   Z.el.steckbrief.hidden = true;
   Z.el.ansage.textContent = "";
@@ -735,6 +858,10 @@ function beimSchliessen() {
   // So tut der nächste Druck auf „Zurück“ wieder, was man erwartet.
   if (Z.eintrag && eigenerEintragOben()) erwarteVerlauf("aufraeumen");
   Z.eintrag = false;
+  // Die App darunter ist wieder zu sehen (das macht sonst der Beobachter am
+  // Attribut „open“ – hier sofort, denn ein unsichtbarer Knopf nimmt den
+  // Fokus nicht an; ohne showModal kommt dieser Aufruf vor dem Beobachter).
+  appDarunterVerstecken();
   // Der Fokus geht zurück auf den Knopf, der das Blatt geöffnet hat.
   const fokus = Z.vorherFokus;
   Z.vorherFokus = null;
@@ -782,10 +909,12 @@ function legeEintragAn() {
   try {
     // Liegt schon ein Eintrag des Blatts oben, obwohl das Blatt zu ist, hat
     // ihn ein Öffnen vor dem Neuladen der Seite hinterlassen (Safari lädt
-    // einen Tab gern neu, wenn man in einer anderen App war). Ihn weiter zu
-    // benutzen ginge nicht: Ein Schritt zurück von ihm lädt die Seite neu.
-    // Darum wird er ein gewöhnlicher Eintrag (ohne „gruenrissPlan“) – so
-    // liegt nach dem Schließen kein Eintrag des Blatts mehr oben.
+    // einen Tab gern neu, wenn man in einer anderen App war). In der App
+    // räumt main.js ihn schon beim Start ab (raeumeAltenPlanEintragAb);
+    // hier bleibt der Fall vor allem für die Testseite, die main.js nicht
+    // lädt. Er wird ein gewöhnlicher Eintrag (ohne „gruenrissPlan“), der
+    // neue kommt darüber – so liegt nach dem Schließen kein Eintrag des
+    // Blatts mehr oben.
     if (eigenerEintragOben()) history.replaceState(null, "");
     history.pushState({ gruenrissPlan: true }, "");
     Z.eintrag = true;
@@ -1098,15 +1227,27 @@ function neuEinpassen({ papier = false } = {}) {
 
 // Fenstergröße geändert oder Handy gedreht: neu einpassen – außer man hat
 // selbst gezoomt oder verschoben (dann bleibt die Mitte, wie im Editor).
+// Läuft dabei noch eine Geste (das Handy wird gedreht, während ein Finger
+// zieht oder zwei zoomen), endet sie hier – wie bei einem Abbruch durch den
+// Browser: Was sie bis jetzt bewegt hat, gilt, und wer weiterziehen will,
+// setzt den Finger neu auf. Bis zur Prüfung wartete das Blatt das Ende der
+// Geste ab und zeichnete bis dahin im alten Format weiter – nach dem Drehen
+// blieb ein breiter Streifen ohne Plan, und der Kopf stand über der
+// Zeichnung, bis der Finger abhob (gefunden bei der Prüfung nach dem
+// Einmischen der Ruckel-Behebung).
 function beimGroessenwechsel() {
   clearTimeout(Z.groesseUhr);
-  Z.groesseUhr = setTimeout(nachGroessenwechsel, 120);
+  // (Mitten in einer Geste gleich – sonst stünde bis zum Neuzeichnen das
+  // alte Bild im neuen Format da; danach wieder mit kurzer Pause, falls der
+  // Browser beim Drehen mehrmals meldet)
+  if (geste) nachGroessenwechsel();
+  else Z.groesseUhr = setTimeout(nachGroessenwechsel, 120);
 }
 function nachGroessenwechsel() {
   if (!istPlanOffen() || !Z.plan || !Z.ansicht) return;
   if (geste) {
-    beimGroessenwechsel(); // erst nach der Geste
-    return;
+    gesteVergessen();
+    vorschauInAnsicht(); // (gezeichnet wird unten, im neuen Format)
   }
   ohneAusweichen(); // gerechnet wird ohne das Rücken für den Steckbrief
   const [mx, my] = freieMitte();
@@ -1489,14 +1630,20 @@ function naechsterPunktImGrundstueck([x, y]) {
 
 // Die Vorschau der Geste übernehmen: begrenzen und neu zeichnen
 function uebernehmeCss() {
-  if (!Z.ansicht) return;
+  if (vorschauInAnsicht()) zeichneSicher();
+}
+// Die Vorschau der Geste in die Ansicht übernehmen (begrenzt) – noch ohne
+// neu zu zeichnen: Bis der Aufrufer zeichnet, steht das alte Bild mit der
+// Vorschau da. Rückgabe: false, wenn sich nichts geändert hat.
+function vorschauInAnsicht() {
+  if (!Z.ansicht) return false;
   const { k, tx, ty } = Z.css;
-  if (k === 1 && tx === 0 && ty === 0 && !Z.etikettenVeraltet) return; // nichts geändert
+  if (k === 1 && tx === 0 && ty === 0 && !Z.etikettenVeraltet) return false; // nichts geändert
   const a = begrenze({ s: Z.ansicht.s * k, ox: k * Z.ansicht.ox + tx, oy: k * Z.ansicht.oy + ty });
   Z.selbstVerschoben = !a.eingepasst;
   Z.ausweichen = null; // jetzt gilt, was die Nutzerin selbst getan hat
   Z.ansicht = { s: a.s, ox: a.ox, oy: a.oy };
-  zeichneSicher();
+  return true;
 }
 
 // Steht noch eine Vorschau des Mausrads aus? Dann zuerst übernehmen.
@@ -1545,6 +1692,17 @@ function punktVon(ev) {
 }
 const basis = () => ({ k0: Z.css.k, tx0: Z.css.tx, ty0: Z.css.ty });
 
+// Eine laufende Geste beenden, ohne dass ein Finger abhebt (das Blatt geht
+// zu, das Handy wird gedreht): Was noch aufliegt, zählt erst wieder, wenn es
+// neu aufsetzt – weder als Tipp noch als Zug. Die Vorschau der Geste (Z.css)
+// bleibt stehen; wer sie braucht, übernimmt sie selbst.
+function gesteVergessen() {
+  if (geste && geste.bild) cancelAnimationFrame(geste.bild);
+  geste = null;
+  zeiger.clear();
+  if (Z.el) Z.el.flaeche.classList.remove("plan-zieht");
+}
+
 function beimZeigerRunter(ev) {
   // Der zweite Tipp eines Doppeltipps auf „Plan ansehen“ zählt nicht (siehe
   // DOPPELTIPP_MS): kein Steckbrief, kein Zug.
@@ -1573,7 +1731,9 @@ function beimZeigerRunter(ev) {
   const p = punktVon(ev);
   zeiger.set(ev.pointerId, p);
   if (zeiger.size === 1) {
-    geste = { art: "tipp", typ: ev.pointerType, x0: p.x, y0: p.y, t0: performance.now(), ...basis() };
+    // zweiter: der zweite Tipp eines Doppeltipps auf den Plan – bleibt er
+    // ein Tipp, zählt er nicht (siehe merkeTipp); ein Zug zählt wie immer
+    geste = { art: "tipp", typ: ev.pointerType, x0: p.x, y0: p.y, t0: performance.now(), zweiter: istDoppeltippAufPlan(ev), ...basis() };
   } else {
     const [a, b] = [...zeiger.values()];
     geste = { art: "zwei", d0: Math.hypot(b.x - a.x, b.y - a.y) || 1, m0: [(a.x + b.x) / 2, (a.y + b.y) / 2], ...basis() };
@@ -1702,7 +1862,13 @@ function beimZeigerEnde(ev, abgebrochen) {
   geste = null;
   Z.el.flaeche.classList.remove("plan-zieht");
   if (g.art === "tipp") {
-    if (!abgebrochen && performance.now() - g.t0 < TIPP_HOECHSTENS_MS) tippe(p.x, p.y);
+    if (!abgebrochen && performance.now() - g.t0 < TIPP_HOECHSTENS_MS) {
+      // Der zweite Tipp eines Doppeltipps zählt nicht (siehe merkeTipp).
+      // Gemerkt wird jeder Tipp – auch der zweite: So zählt auch ein
+      // dritter gleich danach an derselben Stelle nicht.
+      if (!g.zweiter) tippe(p.x, p.y);
+      merkeTipp(ev);
+    }
   } else {
     uebernehmeCss();
   }
