@@ -39,6 +39,8 @@
 //                                            // (passend zu katasterGml({
 //                                            // garage: true }) des
 //                                            // Höhen-Nachbaus)
+//   dienst.streifen = true;                  // dazu ein Pflanzstreifen aus
+//                                            // kahler Erde (STREIFEN)
 //   dienst.anfragen, dienst.zahl('farbe'), dienst.liste, dienst.fehler
 //
 // Betriebsarten (dienst.modus):
@@ -61,9 +63,10 @@
 //   langsam     wie sommer, aber jede Antwort erst nach 3 Sekunden
 //
 // Nur Node, kein Browser: Die Antworten baut baueAntwort(adresse, { modus,
-// garage }) – ohne Playwright aufrufbar (so prüft es der Selbsttest). Der
-// Generator und der PNG-Schreiber sind ES-Module; sie werden beim ersten
-// Gebrauch nachgeladen (import()), darum sind die Funktionen „async“.
+// garage, streifen }) – ohne Playwright aufrufbar (so prüft es der
+// Selbsttest). Der Generator und der PNG-Schreiber sind ES-Module; sie
+// werden beim ersten Gebrauch nachgeladen (import()), darum sind die
+// Funktionen „async“.
 // =========================================================================
 'use strict';
 const path = require('path');
@@ -101,6 +104,28 @@ const BODEN = {
   pool: { rechteck: [30, 24, 34, 28], stoff: 'pool', typ: 'pool' },
   kies: { rechteck: [34, 2, 37, 6], stoff: 'kies', typ: 'terrasse' },
   beet: { rechteck: [2, 27, 8, 29.5], stoff: 'erde', typ: null },
+};
+
+// Nur mit { streifen: true } (C12, Einbau): ein Pflanzstreifen aus kahler
+// Beet-Erde – für die Prüfungen zu „Was schon eingezeichnet ist, wird nicht
+// noch einmal erkannt“ (bekanntAusPlan in flaechenvorschlaege.js). Der
+// Boden oben hat kein solches Beet: Das Erde-Beet ist braun gefärbt, das
+// erkennt flaechen.js als Erde. Kahle, graubraune Beet-Erde dagegen sieht im
+// Winterbild aus wie Pflaster. Örtliche Meter, dieselben Zahlen wie STREIFEN
+// im Generator (der Selbsttest vergleicht beide):
+//   ring   der Umriss: ein L, 1,5 m breit – östlich am Stellplatz (er stößt
+//          an dessen Asphalt) und an der Südgrenze entlang. So zeichnet ihn
+//          die Nutzerin im Test als Beet.
+//   gruen  an seinem Ostende Bodendecker, grün wie Rasen, die an den Rasen
+//          stoßen: ein Rechteck [x0, y0, x1, y1]
+// Wer das Beet nicht kennt, macht im Winterbild den Stellplatz 15 m² zu
+// groß, findet im Streifen einen „Weg“ und lässt den Rasen 4,5 m²
+// hineinreichen (gemessen in tests/rasenwege.test.mjs). Gedacht für
+// „winter“ (im Sommer wäre das Beet bepflanzt). ERWARTET gilt ohne den
+// Streifen, und imTeil kennt ihn nicht.
+const STREIFEN = {
+  ring: [[5, 0], [20, 0], [20, 1.5], [6.5, 1.5], [6.5, 12], [5, 12], [5, 0]],
+  gruen: [17, 0, 20, 1.5],
 };
 
 // Die Flugdaten (wie der Dienst sie nennt: „TT.MM.JJJJ“; hier als
@@ -157,8 +182,9 @@ function zeichnungVon(modus) {
   if (modus === 'versatz') return 'versatz';
   return 'sommer';
 }
-function abwandlungVon(zeichnung, garage) {
-  const ab = { garage: !!garage };
+// extra: { garage, streifen } – was dazukommt (siehe luftbildNachbau).
+function abwandlungVon(zeichnung, { garage, streifen }) {
+  const ab = { garage: !!garage, streifen: !!streifen };
   if (zeichnung === 'winter') ab.flug = { datum: FLUG.winter };
   if (zeichnung === 'gemischt') ab.flug = { datum: FLUG.sommer, kacheln: { [KACHEL_WEST]: FLUG.winter, [KACHEL_OST]: FLUG.sommer } };
   if (zeichnung === 'versatz') ab.infrarot = { versatz: [0.1, 0] };
@@ -173,12 +199,12 @@ function abwandlungVon(zeichnung, garage) {
 // alle Betriebsarten und die kleinen Ausschnitte des Selbsttests.
 const ZEICHNUNGEN_MAX = 12;
 const zeichnungen = new Map();
-async function zeichnungFuer(modus, garage, k) {
+async function zeichnungFuer(modus, extra, k) {
   const { L } = await bausteine();
   const z = zeichnungVon(modus);
-  const schluessel = `${z}|${garage ? 1 : 0}|${k.west},${k.sued},${k.ost},${k.nord}`;
+  const schluessel = `${z}|${extra.garage ? 1 : 0}|${extra.streifen ? 1 : 0}|${k.west},${k.sued},${k.ost},${k.nord}`;
   if (!zeichnungen.has(schluessel)) {
-    const sz = L.szene('testgarten', abwandlungVon(z, garage));
+    const sz = L.szene('testgarten', abwandlungVon(z, extra));
     zeichnungen.set(schluessel, L.bilder(sz, { k }));
     while (zeichnungen.size > ZEICHNUNGEN_MAX) zeichnungen.delete(zeichnungen.keys().next().value);
   }
@@ -256,13 +282,14 @@ function gitterUm({ west, sued, ost, nord }) {
 // dem Gitter und hat einen Bildpunkt je 0,15 m (so fragt analysebild.js),
 // ist es genau das Bild des Generators. Sonst bekommt jeder Bildpunkt den
 // Bildpunkt des Gitters unter seiner Mitte (wie ein WMS, das umrechnet).
-// art: 'farbe' oder 'infrarot'. Rückgabe: { body } oder { fehler }.
-async function bildFuer({ rahmen, breite, hoehe }, art, modus, garage) {
+// art: 'farbe' oder 'infrarot'; extra: { garage, streifen }. Rückgabe:
+// { body } oder { fehler }.
+async function bildFuer({ rahmen, breite, hoehe }, art, modus, extra) {
   const { P } = await bausteine();
   const k = gitterUm(rahmen);
   const Wg = k.ost - k.west, Hg = k.nord - k.sued;
   if (Wg * Hg > MAX_GITTER) return { fehler: [null, `Nachbau: Der Ausschnitt ist zu groß zum Zeichnen (${Wg} × ${Hg} Bildpunkte zu 0,15 m, höchstens ${MAX_GITTER}).`] };
-  const b = await zeichnungFuer(modus, garage, k);
+  const b = await zeichnungFuer(modus, extra, k);
   const quelle = art === 'farbe' ? b.rgb : b.cir;
   if (!quelle) return { fehler: ['LayerNotDefined', `msWMSLoadGetMapParams(): Invalid layer(s) given in the LAYERS parameter: ${EBENE_INFRAROT}`] };
   const aufGitter =
@@ -317,13 +344,14 @@ async function flugdatumAntwort(q, modus) {
 
 // Die Antwort auf eine Anfrage – reines Rechnen, ohne Browser.
 // adresse: die vollständige Adresse; modus: eine der BETRIEBSARTEN; garage:
-// die neue Garage im Bild (wie katasterGml({ garage: true })). Rückgabe:
+// die neue Garage im Bild (wie katasterGml({ garage: true })); streifen: der
+// Pflanzstreifen aus kahler Erde (STREIFEN). Rückgabe:
 //   { art, weiter: true }                               nicht für den Nachbau
 //   { art, abbrechen: true, warten }                    die Anfrage bricht ab
 //   { art, status, contentType, headers, body, warten } eine Antwort
 // art: siehe ARTEN; warten: so viele Millisekunden vor der Antwort (0 oder
 // verzoegerung); body: Buffer (Bild) oder Text (XML, GML).
-async function baueAntwort(adresse, { modus = 'sommer', garage = false, verzoegerung = VERZOEGERUNG_MS } = {}) {
+async function baueAntwort(adresse, { modus = 'sommer', garage = false, streifen = false, verzoegerung = VERZOEGERUNG_MS } = {}) {
   if (!BETRIEBSARTEN.includes(modus)) throw new Error(`luftbild-nachbau: unbekannte Betriebsart „${modus}“ (möglich: ${BETRIEBSARTEN.join(', ')}).`);
   const q = parameter(adresse);
   const art = artVon(q);
@@ -338,7 +366,7 @@ async function baueAntwort(adresse, { modus = 'sommer', garage = false, verzoege
   if (art === 'infrarot' && modus === 'ohne-cir') return mit(fehlerXml(art, 'LayerNotDefined', `msWMSLoadGetMapParams(): Invalid layer(s) given in the LAYERS parameter: ${EBENE_INFRAROT}`));
   const ausschnitt = leseAusschnitt(q);
   if (ausschnitt.fehler) return mit(fehlerXml(art, ...ausschnitt.fehler));
-  const bild = await bildFuer(ausschnitt, art, modus, garage);
+  const bild = await bildFuer(ausschnitt, art, modus, { garage, streifen });
   if (bild.fehler) return mit(fehlerXml(art, ...bild.fehler));
   return mit({ status: 200, contentType: 'image/png', headers: { ...KOPF }, body: bild.body });
 }
@@ -346,9 +374,9 @@ async function baueAntwort(adresse, { modus = 'sommer', garage = false, verzoege
 // -------------------------------------------------------------------------
 // Der Nachbau als Dienst: zählen, im Browser einhängen, in Node als fetch
 // -------------------------------------------------------------------------
-// optionen: { modus, garage } (Standard „sommer“, ohne Garage). Rückgabe:
-// das Objekt „dienst“:
-//   modus, garage  jederzeit umstellbar
+// optionen: { modus, garage, streifen } (Standard „sommer“, ohne Garage,
+// ohne Pflanzstreifen). Rückgabe: das Objekt „dienst“:
+//   modus, garage, streifen  jederzeit umstellbar
 //   verzoegerung   Millisekunden für „langsam“ (Standard 3000)
 //   anfragen       Zahl aller Anfragen, die beim Nachbau ankamen (auch die
 //                  weitergereichten)
@@ -368,6 +396,7 @@ function luftbildNachbau(optionen = {}) {
   const dienst = {
     modus: optionen.modus || 'sommer',
     garage: !!optionen.garage,
+    streifen: !!optionen.streifen,
     verzoegerung: VERZOEGERUNG_MS,
     anfragen: 0,
     liste: [],
@@ -376,7 +405,7 @@ function luftbildNachbau(optionen = {}) {
   if (!BETRIEBSARTEN.includes(dienst.modus)) throw new Error(`luftbild-nachbau: unbekannte Betriebsart „${dienst.modus}“ (möglich: ${BETRIEBSARTEN.join(', ')}).`);
   dienst.zahl = (art) => dienst.liste.filter((a) => a.art === art).length;
   dienst.antwort = async (adresse) => {
-    const a = await baueAntwort(adresse, { modus: dienst.modus, garage: dienst.garage, verzoegerung: dienst.verzoegerung });
+    const a = await baueAntwort(adresse, { modus: dienst.modus, garage: dienst.garage, streifen: dienst.streifen, verzoegerung: dienst.verzoegerung });
     const q = parameter(adresse);
     dienst.anfragen++;
     dienst.liste.push({
@@ -541,10 +570,10 @@ const einfrieren = (x) => {
   if (x && typeof x === 'object') { Object.values(x).forEach(einfrieren); Object.freeze(x); }
   return x;
 };
-[BODEN, FLUG, ERWARTET].forEach(einfrieren);
+[BODEN, STREIFEN, FLUG, ERWARTET].forEach(einfrieren);
 
 module.exports = {
-  DIENST, MUSTER, EBENE_FARBE, EBENE_INFRAROT, EBENE_INFO, OST0, NORD0, BREITE, TIEFE, GRUNDSTUECK_RING, SZENE, GARAGE, BODEN,
+  DIENST, MUSTER, EBENE_FARBE, EBENE_INFRAROT, EBENE_INFO, OST0, NORD0, BREITE, TIEFE, GRUNDSTUECK_RING, SZENE, GARAGE, BODEN, STREIFEN,
   FLUG, KACHEL_WEST, KACHEL_OST, VERZOEGERUNG_MS, MAX_BILDPUNKTE, MAX_GITTER, BETRIEBSARTEN, ARTEN, ERWARTET,
   luftbildNachbau, baueAntwort, imTeil,
 };

@@ -17,7 +17,8 @@
 //   4. Das Flugdatum (GetFeatureInfo) – wie LUFTBILD_INFO im Test „zeichnen“,
 //      mit dem Kachelnamen der gefragten Kachel.
 //   5. Die Betriebsarten sommer, winter, ohne-datum, gemischt, ohne-cir,
-//      versatz, fehler, aus, langsam – und die Garage.
+//      versatz, fehler, aus, langsam – die Garage und (C12) der
+//      Pflanzstreifen aus kahler Erde.
 //   6. Was der Nachbau nicht kennt (Kartenkacheln, Archiv …), reicht er
 //      weiter; fehlerhafte Anfragen bekommen eine Fehlermeldung.
 //   7. Zählen und Einhängen in eine Seite (nachgestellt) samt Adressmuster.
@@ -25,7 +26,8 @@
 //      ladeHoehen (über den Höhen-Nachbau) → analyseRaster → erkenneFlaechen
 //      → ausFlaechen → ordne → ladung ergibt genau ERWARTET – im Sommer und
 //      im Winter; dazu ohne Flugdatum, zwei Flüge, ohne Infrarot, versetzt,
-//      Dienst gestört, langsam, mit Garage.
+//      Dienst gestört, langsam, mit Garage. Wie in der App bekommt
+//      erkenneFlaechen mit, was schon im Plan steht (bekanntAusPlan, C12).
 // Jeder Teil läuft für sich: Wirft darin etwas, zählt das als gescheiterte
 // Prüfung, und der Test läuft weiter bis zum ERGEBNIS.
 // Aufruf: npm test (oder node tests/luftbild-nachbau.test.mjs)
@@ -101,7 +103,7 @@ let SOMMER = null; // Farb- und Infrarotbild der App im Sommer (gelesen)
 // -------------------------------------------------------------------------
 await teil("Teil 1 (Angebot und Lage)", async () => {
   const funktionen = ["baueAntwort", "imTeil", "luftbildNachbau"];
-  const werte = ["ARTEN", "BETRIEBSARTEN", "BODEN", "BREITE", "DIENST", "EBENE_FARBE", "EBENE_INFO", "EBENE_INFRAROT", "ERWARTET", "FLUG", "GARAGE", "GRUNDSTUECK_RING", "KACHEL_OST", "KACHEL_WEST", "MAX_BILDPUNKTE", "MAX_GITTER", "MUSTER", "NORD0", "OST0", "SZENE", "TIEFE", "VERZOEGERUNG_MS"];
+  const werte = ["ARTEN", "BETRIEBSARTEN", "BODEN", "BREITE", "DIENST", "EBENE_FARBE", "EBENE_INFO", "EBENE_INFRAROT", "ERWARTET", "FLUG", "GARAGE", "GRUNDSTUECK_RING", "KACHEL_OST", "KACHEL_WEST", "MAX_BILDPUNKTE", "MAX_GITTER", "MUSTER", "NORD0", "OST0", "STREIFEN", "SZENE", "TIEFE", "VERZOEGERUNG_MS"];
   pruefe("Der Nachbau bietet genau diese Funktionen und Werte an", funktionen.every((n) => typeof N[n] === "function") && gleich(Object.keys(N).sort(), [...funktionen, ...werte].sort()), Object.keys(N).sort().join(", "));
   const main = fs.readFileSync(new URL("../src/main.js", import.meta.url), "utf-8");
   pruefe("Adresse wie DOP_INFO_URL in main.js (wms_nw_dop), Muster wie im Bauplan (2.6), die Ebenen wie in analysebild.js", N.DIENST === "https://www.wms.nrw.de/geobasis/wms_nw_dop" && main.includes(`const DOP_INFO_URL = "${N.DIENST}";`) && N.MUSTER === "**/www.wms.nrw.de/geobasis/wms_nw_dop**" && N.EBENE_FARBE === A.EBENE_FARBE && N.EBENE_INFRAROT === A.EBENE_INFRAROT && N.EBENE_INFO === A.EBENE_INFO);
@@ -116,7 +118,11 @@ await teil("Teil 1 (Angebot und Lage)", async () => {
     return b && b.stoff === st.stoff && b.typ === st.typ && st.ringe.length === 1 && gleich(st.ringe[0], rechteck(...b.rechteck));
   });
   pruefe("Der Boden (BODEN) ist Stück für Stück der des Falls „testgarten“ im Generator – Name, Stoff, Typ und Rechteck", passt && sz.boden[0].stoff === "rasen", stuecke.map((st) => `${st.name}/${st.stoff}`).join(", "));
-  pruefe("… eingefroren: Boden, Flugdaten und ERWARTET lassen sich nicht verändern", Object.isFrozen(N.BODEN) && Object.isFrozen(N.BODEN.weg.rechteck) && Object.isFrozen(N.FLUG) && Object.isFrozen(N.ERWARTET) && Object.isFrozen(N.ERWARTET.sommer[0]));
+  // (C12) Der Pflanzstreifen: nur mit { streifen: true }
+  const mitStreifen = L.szene("testgarten", { streifen: true }).boden.slice(1);
+  const dazu = mitStreifen.slice(stuecke.length);
+  pruefe("Der Pflanzstreifen (STREIFEN) ist der des Generators – nur mit { streifen: true }: kahle Erde (beeterde) in seinem Umriss, am Ostende Bodendecker wie Rasen; beides nicht vorzuschlagen, der übrige Boden bleibt", gleich(N.STREIFEN, L.STREIFEN) && gleich(mitStreifen.slice(0, stuecke.length), stuecke) && gleich(dazu.map((st) => [st.stoff, st.typ]), [["beeterde", null], ["rasen", null]]) && gleich(dazu[0].ringe[0], N.STREIFEN.ring.map(utm)) && gleich(dazu[1].ringe[0], rechteck(...N.STREIFEN.gruen)), dazu.map((st) => `${st.name}/${st.stoff}`).join(", "));
+  pruefe("… eingefroren: Boden, Pflanzstreifen, Flugdaten und ERWARTET lassen sich nicht verändern", Object.isFrozen(N.BODEN) && Object.isFrozen(N.BODEN.weg.rechteck) && Object.isFrozen(N.STREIFEN) && Object.isFrozen(N.STREIFEN.ring[0]) && Object.isFrozen(N.FLUG) && Object.isFrozen(N.ERWARTET) && Object.isFrozen(N.ERWARTET.sommer[0]));
   pruefe("imTeil: der Weg, der Kies, der Rasen (nicht im Haus, in keinem Stück, im Grundstück); ein unbekannter Teil ist ein Fehler", N.imTeil([20, 15], "weg") && N.imTeil([35, 4], "kies") && N.imTeil([20, 5], "rasen") && !N.imTeil([10, 20], "rasen") && !N.imTeil([20, 15], "rasen") && !N.imTeil([-1, 5], "rasen") && N.imTeil([10, 9], "rasen") && !N.imTeil([10, 9], "rasen", { garage: true }) && (() => { try { N.imTeil([0, 0], "teich"); return false; } catch { return true; } })());
   pruefe("Der Ausschnitt der App: 468 × 401 Bildpunkte (Beleg im Bauplan, Festlegung A), zwei Luftbild-Kacheln (450_5744 im Westen, 451_5744)", RAHMEN.breite === 468 && RAHMEN.hoehe === 401 && gleich(KACHELN.map((k) => k.kachel), [N.KACHEL_WEST, N.KACHEL_OST]) && A.bboxText(RAHMEN) === "450984.90,5744484.90,451055.10,5744545.05");
 });
@@ -253,6 +259,26 @@ await teil("Teil 5 (Betriebsarten)", async () => {
   const mittelNdvi = (b, [x0, y0, x1, y1]) => { let s = 0, n = 0; for (let y = y0 + 0.5; y < y1; y += 0.5) for (let x = x0 + 0.5; x < x1; x += 0.5) { const px = Math.floor((N.OST0 + x - RAHMEN.west) / 0.15), py = Math.floor((RAHMEN.nord - N.NORD0 - y) / 0.15), k = 4 * (py * b.rgb.breite + px); s += (b.cir.rgba[k] - b.rgb.rgba[k]) / (b.cir.rgba[k] + b.rgb.rgba[k]); n++; } return s / n; };
   const g = [N.GARAGE.x0, N.GARAGE.y0, N.GARAGE.x1, N.GARAGE.y1];
   pruefe("garage: Mit { garage: true } steht auf dem Platz der Garage (x 5–15, y 5–13) ein Flachdach (NDVI unter 0), ohne sie Rasen (über 0,3)", mittelNdvi(mitGarage, g) < 0 && mittelNdvi(SOMMER, g) > 0.3 && A.deckenSich(mitGarage.rgb, mitGarage.cir).decken, `${mittelNdvi(mitGarage, g).toFixed(2)} / ${mittelNdvi(SOMMER, g).toFixed(2)}`);
+  // (C12) Der Pflanzstreifen: nur mit { streifen: true } – im Winterbild ist
+  // er kahle, graubraune Erde (kein Grün, kaum gefärbt: Sättigung unter
+  // 0,25, der Schwelle der Erde-Regel in flaechen.js), wo sonst Rasen ist.
+  // Gemessen in der Mitte seiner beiden Arme; überall mehr als 0,75 m neben
+  // ihm ist das Bild Bildpunkt für Bildpunkt dasselbe.
+  const mitStreifen = { rgb: await bild(FARBE, "winter", { streifen: true }), cir: await bild(INFRAROT, "winter", { streifen: true }) };
+  const mittel = (b, [x0, y0, x1, y1]) => { const s = [0, 0, 0]; let n = 0; for (let y = y0 + 0.5; y < y1; y += 0.5) for (let x = x0 + 0.5; x < x1; x += 0.5) { const px = Math.floor((N.OST0 + x - RAHMEN.west) / 0.15), py = Math.floor((RAHMEN.nord - N.NORD0 - y) / 0.15), k = 4 * (py * b.breite + px); for (let c = 0; c < 3; c++) s[c] += b.rgba[k + c]; n++; } return s.map((v) => v / n); };
+  const arme = [[5, 2.5, 6.5, 11.5], [7, 0, 16.5, 1.5]];
+  const farbe = arme.map((a) => mittel(mitStreifen.rgb, a));
+  const saettigung = farbe.map((f) => (Math.max(...f) - Math.min(...f)) / Math.max(...f));
+  const imStreifen = (x, y) => (x > 4.25 && x < 7.25 && y < 12.75) || (x > 4.25 && x < 20.75 && y < 2.25);
+  let sonstGleich = true, anders = 0;
+  for (let y = 0; y < winter.rgb.hoehe; y++) for (let x = 0; x < winter.rgb.breite; x++) {
+    const k = 4 * (y * winter.rgb.breite + x);
+    if ([0, 1, 2].every((c) => winter.rgb.rgba[k + c] === mitStreifen.rgb.rgba[k + c] && winter.cir.rgba[k + c] === mitStreifen.cir.rgba[k + c])) continue;
+    anders++;
+    const ox = RAHMEN.west + (x + 0.5) * 0.15 - N.OST0, oy = RAHMEN.nord - (y + 0.5) * 0.15 - N.NORD0;
+    if (!(imStreifen(ox, oy) && oy > -0.75)) sonstGleich = false;
+  }
+  pruefe("streifen: Mit { streifen: true } liegt im Winterbild kahle, graubraune Erde im Pflanzstreifen (NDVI unter 0,05, Sättigung unter 0,25), wo sonst Rasen ist (NDVI über 0,1); daneben ist das Bild dasselbe, das Infrarotbild bitgleich", arme.every((a) => mittelNdvi(mitStreifen, a) < 0.05 && mittelNdvi(winter, a) > 0.1) && saettigung.every((s) => s > 0.05 && s < 0.25) && sonstGleich && anders > 1000 && A.deckenSich(mitStreifen.rgb, mitStreifen.cir).decken, `NDVI ${arme.map((a) => `${mittelNdvi(mitStreifen, a).toFixed(2)} statt ${mittelNdvi(winter, a).toFixed(2)}`).join(", ")}; Sättigung ${saettigung.map((s) => s.toFixed(2)).join(", ")}; ${anders} Bildpunkte anders`);
 });
 
 // -------------------------------------------------------------------------
@@ -356,12 +382,13 @@ await teil("Teil 7 (Zählen und Einhängen)", async () => {
 // -------------------------------------------------------------------------
 // ladeAnalysebild über den Nachbau, ladeHoehen über den Höhen-Nachbau, das
 // Haus aus dem Kataster – dann rechnen wie die App (Teil B nach „Automatisch
-// erfassen“ im Garten mit dem Haus).
+// erfassen“ im Garten mit dem Haus; was im Plan schon eingezeichnet ist,
+// geht mit: bekanntAusPlan, wie in editor.js).
 async function kette(dienst, { gebaeude = [HAUS], plan = [alsPlan(HAUS, "haus", "haus")], erledigt = [], wartezeit } = {}) {
   if (!GITTER) GITTER = await H.ladeHoehen(PARCELS, { dienst: HN.DIENST, holen: HN.hoehenNachbau().holen });
   const bild = await A.ladeAnalysebild(PARCELS, { dienst: N.DIENST, holen: dienst.holen, ...(wartezeit ? { wartezeit } : {}) });
   const raster = A.analyseRaster(bild, { gitter: GITTER, grundstueck: [N.GRUNDSTUECK_RING], gebaeude });
-  const erg = F.erkenneFlaechen(raster, { jahreszeit: F.jahreszeitVon(bild.flug.datum), flug: bild.flug, grundstueck: [N.GRUNDSTUECK_RING], gebaeude });
+  const erg = F.erkenneFlaechen(raster, { jahreszeit: F.jahreszeitVon(bild.flug.datum), flug: bild.flug, grundstueck: [N.GRUNDSTUECK_RING], gebaeude, bekannt: FV.bekanntAusPlan(plan) });
   const offen = FV.ordne(FV.ausFlaechen(erg, { flug: bild.flug, mitInfrarot: raster.mitInfrarot }), { objekte: plan, erledigt });
   return { bild, raster, erg, offen };
 }

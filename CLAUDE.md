@@ -901,6 +901,26 @@ Zauberstab:**
   Weg durch, einen Rest-Rasen schlägt Grünriss nicht vor. „Restfläche als
   Rasen“ macht offene Rasen-Vorschläge überflüssig (Befestigtes und Pools
   bleiben).
+- Was schon eingezeichnet ist, wird nicht noch einmal erkannt: Die Suche
+  nach Rasen und Wegen kennt den Plan, wie er ist, wenn sie zu rechnen
+  beginnt (`bekanntAusPlan` in `src/flaechenvorschlaege.js`; beim Erfassen
+  samt den eben übernommenen Gebäuden). Ein Rasen endet an gezeichneten
+  Beeten, Terrassen, Wegen, Stellplätzen, Pools und Gebäuden; Befestigtes
+  und Pools enden an gezeichneten Gebäuden (unter einem gezeichneten Pool
+  geht die Terrasse durch). Ab wann etwas als grün gilt, ändert sich
+  dadurch nicht. Für Beete gibt es bei Terrasse, Weg und Stellplatz eine
+  eigene Regel, denn kahle Beet-Erde sieht im Winter und Frühjahr aus wie
+  Pflaster: Ist das Luftbild nicht aus dem Sommer (oder fehlt sein
+  Flugdatum), entsteht in einem gezeichneten Beet kein „Weg“, und ein
+  Stellplatz daneben wächst nicht hinein. Genau zeichnen muss man dafür
+  nicht: Bis 0,6 m beidseits zieht Grünriss die Kante nach der Farbe nach –
+  ein Beet, das ein Stück über einen Weg gezeichnet ist, schneidet ihn
+  nicht ab. Liegt ein solcher Vorschlag fast ganz (über 80 %) im
+  gezeichneten Beet, entfällt er – auch ein offener, wenn man das Beet
+  erst danach zeichnet. Im Sommerbild nimmt ein Beet dem Pflaster nichts
+  (dort kommt auch ein Weg durchs Gemüsebeet). Was man zeichnet, während
+  gerechnet wird, zählt beim Eintragen der Vorschläge; den Rand eines
+  Rasens richtet erst das nächste „Automatisch ergänzen“ danach.
 - Die Begründungen sagen ehrlich, was es auch sein könnte: „Nicht grün und
   flach, am Haus. Auch Kies, kahle Erde oder Schatten möglich.“, „Hellblau
   und ohne Infrarot – vermutlich Wasser. Auch eine blaue Plane möglich.“,
@@ -987,7 +1007,7 @@ Zauberstab:**
   „HINWEIS (offen)“).
 - Ehrliche Grenzen (abgestimmt an echten Luftbildern zweier öffentlicher
   Orte – Coesfeld im April, Münster-Roxel im Februar –, ein Sommerbild war
-  nicht dabei; Einzelheiten im Bauplan, Abschnitt 8): Im Frühjahrsbild
+  nicht dabei): Im Frühjahrsbild
   fehlt Rasen unter kahlen Bäumen teils – das Höhenmodell ist vom Sommer
   und zeigt dort noch die Kronen (in einem Coesfelder Garten fehlten 18
   von 43 Rasen-Punkten in der Sonne). Der Zauberstab läuft an manchen
@@ -998,7 +1018,14 @@ Zauberstab:**
   im Kataster noch im Höhenmodell steht (Gewächshaus, Vordach), oder ein
   Auto kann als Terrasse oder Stellplatz vorgeschlagen werden – darum ist
   Befestigtes immer einzeln zu prüfen. Im Winterbild bleiben Wege und
-  Plätze ohne Vorschlag, wenn kaum Grün zu sehen ist.
+  Plätze ohne Vorschlag, wenn kaum Grün zu sehen ist. Ein kahles Beet, das
+  nicht eingezeichnet ist, kann im Winter- und Frühjahrsbild als Weg oder
+  Terrasse vorgeschlagen werden, und ein Rasen kann hineinreichen – wer
+  seine Beete vorher einzeichnet, bekommt bessere Vorschläge. Sehen Erde
+  und Belag gleich aus (ein Holzsteg an brauner Erde), gilt die gezeichnete
+  Kante; ein deutlich zu schmal gezeichnetes Beet kann am Rasen einen
+  schmalen „Weg“ übrig lassen; ein Weg mitten durch ein Beet, das als eine
+  Fläche gezeichnet ist, kommt im Winterbild nicht.
 - Bausteine (nur das Rechnen, ohne Karte und Oberfläche – je mit allen
   Schwellen oben in `STANDARD`, der Grund jeder Änderung aus der
   Abstimmung im Kommentar „C11“): `src/analysebild.js` (Bilder holen und
@@ -1006,8 +1033,9 @@ Zauberstab:**
   Bildpunkt; die Ablage der Sitzung), `src/flaechen.js` (Rasen,
   Befestigtes, Pools), `src/umriss.js` (Umrisse: nachfahren, vereinfachen,
   teilen), `src/zauberstab.js`, `src/flaechenvorschlaege.js` (Vorschläge,
-  Runden, Antworten und alle Texte – dieselben Namen wie
-  `vorschlaege.js`, so zeigt die Prüf-Karte beide Teile),
+  Runden, Antworten, was schon eingezeichnet ist – `bekanntAusPlan` – und
+  alle Texte; dieselben Namen wie `vorschlaege.js`, so zeigt die Prüf-Karte
+  beide Teile),
   `src/rasenwege.js` (die Kette für Rasen und Wege und das Rechnen hinter
   einem Tipp des Zauberstabs), `src/rasenwege-worker.js` (der Web
   Worker) und `src/hintergrund.js` (startet ihn – und rechnet auf der
@@ -1377,8 +1405,11 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Winter); dass genau das herauskommt, prüft
   `tests/luftbild-nachbau.test.mjs`. Er kann auch anders: Winterflug, ohne
   Flugdatum, zwei Flüge, ohne Infrarot, Infrarot um 0,1 m versetzt,
-  Farbbild mit Status 500, gar nicht erreichbar, langsam. Die Antworten
-  des Archivs (Sommerbild) und die Kartenkacheln stellen die Tests selbst
+  Farbbild mit Status 500, gar nicht erreichbar, langsam. Mit
+  `{ streifen: true }` liegt dazu ein Pflanzstreifen aus kahler Beet-Erde
+  am Stellplatz und an der Südgrenze – im Winterbild sieht er aus wie
+  Pflaster (für die Prüfungen zu dem, was schon eingezeichnet ist). Die
+  Antworten des Archivs (Sommerbild) und die Kartenkacheln stellen die Tests selbst
   nach. Die echte Verbindung zum Luftbild-Dienst prüft er nicht.
 - Die Bausteine von Fahrplan-Schritt 2 prüft `npm test` ohne Netz:
   `hoehen.test.mjs` (Höhenstufen und Farben, Farbstil und Anfrage – Zeichen
@@ -1414,15 +1445,20 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Infrarotbild decken, Laden mit Fehlern, Zeitgrenze und Abbruch, die
   Ablage – einmal je Garten), `flaechen.test.mjs` (Rasen, Befestigtes und
   Pools – im Sommer und Winter, ohne Infrarot, an Kachelgrenzen, im
-  Schatten, Beet und Teich nie, Rechenzeit), `zauberstab.test.mjs`
+  Schatten, Beet und Teich nie; was schon eingezeichnet ist – gezeichnete
+  Beete, auch ungenau gezeichnet, im Winter- und im Sommerbild –,
+  Rechenzeit), `zauberstab.test.mjs`
   (Flutung und Stufen, Sperren – die Höhe sperrt nie –, „Kleiner“ und
   „Größer“ ohne neue Flutung, Rechenzeit),
   `flaechenvorschlaege.test.mjs` (Runden – Befestigtes nie in Runde 1 –,
-  „schon im Plan“, Antworten, alle Texte wörtlich, die längsten Texte),
+  „schon im Plan“, welche Flächen des Plans die Suche kennt
+  (`bekanntAusPlan`), Antworten, alle Texte wörtlich, die längsten Texte),
   `luftbildzeile.test.mjs` (Flugdaten je Kachel, das aktuelle Luftbild
   für Rasen und Wege und den Zauberstab), `rasenwege.test.mjs` (die Kette
   auf einmal und in Häppchen, im Worker – auch der Zauberstab, mit dem
-  echten Worker in Node nachgestellt –, Abbruch, Rückfall) und
+  echten Worker in Node nachgestellt –, Abbruch, Rückfall; der Plan geht
+  mit: Ein gezeichnetes Beet am Rand wird im Winterbild kein „Weg“, der
+  Rasen endet an ihm) und
   `luftbild-echt.test.mjs`: die echten Luftbilder zweier öffentlicher
   Orte (ein Wohnblock in Coesfeld im April, Münster-Roxel im Februar,
   `tests/daten/luftbild/`, Datenlizenz Deutschland – Zero) mit von Hand
@@ -1682,7 +1718,11 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Grundstück, die Rechnung im Web Worker (die Seite bleibt mit 4-fach
   gedrosseltem Prozessor bedienbar; „Schließen“ beendet ihn), „Meine
   Gärten“ und „Prüfen“ auf dem Blatt „Plan ansehen“, am iPhone SE die
-  kurze Statuszeile.
+  kurze Statuszeile. Dazu, was schon eingezeichnet ist: im Winterbild ein
+  gezeichnetes Beet aus kahler Erde neben dem Stellplatz und die
+  gezeichnete Terrasse – „Automatisch ergänzen“ schlägt nichts davon noch
+  einmal vor, Stellplatz und Rasen enden am Beet, mit Web Worker wie ohne
+  (in Häppchen); beim Erfassen geht das eben übernommene Haus mit.
 - `zauberstab-bedienung` prüft den Zauberstab – ohne Netz, mit denselben
   Nachbauten (Desktop, iPhone SE mit 320 und 375 Bildpunkten, ein Fenster
   von 520 × 700): die Zeile mit drei Teilen, Vorschau, „Übernehmen“ als

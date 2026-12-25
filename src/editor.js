@@ -5332,6 +5332,10 @@ export function initEditor(map, optionen = {}) {
           gebaeude: gebaeude.filter((g) => !g.unterirdisch).map((g) => g.ring25832),
           objekte,
           erledigt: erledigtB,
+          // (C12) Was schon eingezeichnet ist, wird nicht noch einmal
+          // erkannt: der Plan dieses Augenblicks – beim Erfassen samt den
+          // eben übernommenen Gebäuden (siehe rasenwege.js, „bekannt“).
+          bekannt: FV.bekanntAusPlan(objekte),
         },
         { signal: s.abbruchB.signal },
       );

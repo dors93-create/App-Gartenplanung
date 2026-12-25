@@ -28,6 +28,10 @@
 //   5. Kronen über dem Rasen: Darunter geht der Rasen weiter.
 //   6. Glätten (Mehrheit in 3 × 3 Bildpunkten).
 //   7. Formen und Löcher (füllen oder teilen).
+//  7b. Was die Nutzerin schon eingezeichnet hat (Option „bekannt“, C12):
+//      Diese Bildpunkte gehören zu keinem Fund der Familie. Gezeichnete
+//      Beete (nach der Prüfung von C12) für Befestigtes nur ohne Sommerbild,
+//      ihre Kante zum Pflaster nach der Farbe nachgezogen.
 //   8. Befestigtes zerlegen (Terrasse mit angesetztem Weg) und Typ.
 //   9. Umriss: höchstens 24 Ecken, nichts in Gebäude, in UTM, zugeschnitten.
 //  10. Sicherheit (nur zum Ordnen der Vorschläge).
@@ -54,6 +58,7 @@ import {
   STANDARD as UMRISS_STANDARD,
   flaechenFormen,
   freiAusMaske,
+  fuelleRing,
   fuelleRinge,
   hoechstensEcken,
   innenpunkt,
@@ -303,6 +308,31 @@ export const STANDARD = Object.freeze({
   stellplatz: Object.freeze({ minFlaeche: 10, minBreite: 2.3, grenzLaengeM: 2, grenzAbstandM: 0.5, querLaengeM: 0.5, querAbstandM: 1, querWinkel: 140 }),
   // Terrasse „am Haus“: höchstens so weit (m) von einem Gebäude.
   amHausM: 1.5,
+  // NEU (C12, nach der Prüfung) – gezeichnete Beete und Befestigtes (Option
+  // „bekannt“, Abschnitt 7b, beeteFuerBefestigt): Ohne Sommerbild gehören
+  // die Bildpunkte eines gezeichneten Beets zu keinem befestigten Fund
+  // (kahle Beet-Erde sieht dann aus wie Pflaster). Seine Kante zum Pflaster
+  // wird dabei nach der Farbe nachgezogen. Grund: Im Plan liegt das Beet
+  // UNTER Terrasse, Weg und Stellplatz – ein Beet, das ein Stück über das
+  // Pflaster gezeichnet ist, schadet dort nicht (die Stapelfolge zeigt das
+  // Pflaster), eine Lücke dagegen bliebe „noch offen“. Die Nutzerin hat also
+  // keinen Grund, die Kante genau zu treffen, und am Handy liegt sie leicht
+  // 0,3 bis 0,5 m daneben. Genommen wie gezeichnet, schnitt das Beet so viel
+  // vom echten Pflaster ab (Prüfung von C12: ein 1 m breiter Weg, das Beet
+  // 0,45 m darüber gezeichnet – kein Weg mehr); ein zu schmal gezeichnetes
+  // Beet ließ Erde übrig, die an den Weg wuchs.
+  // breiteM: so weit beidseits der gezeichneten Kante wird sie nachgezogen –
+  // 0,6 m wie der schmalste Weg (wegMinBreite; gemessen mit 0,45 m: ein Beet
+  // 0,6 m über einem 1 m breiten Weg ließ ihn 0,85 m breit, mit 0,6 m ganz –
+  // Bauplan 8.10). fensterM: so weit um einen Bildpunkt herum werden Erde
+  // und Pflaster zum Vergleich gesucht (ein Quadrat); mindestens: so viele
+  // Bildpunkte je Vergleich; kontrastMin: so weit müssen die Farben
+  // auseinanderliegen (Abstand in R, G, B, Stufen 0 bis 255), damit sie
+  // etwas sagen – künstlich liegen Erde und Pflaster 62, Erde und Asphalt
+  // 61, Erde und Holz 2 auseinander, echt (Coesfeld, April – Median der
+  // Stichproben, Bauplan 3.2) Beet-Erde und Pflaster in der Sonne 76. Sagt
+  // die Farbe nichts, gilt die gezeichnete Kante.
+  beetKante: Object.freeze({ breiteM: 0.6, fensterM: 1.5, mindestens: 20, kontrastMin: 20 }),
   // Aus umriss.js: höchstens 24 Ecken, Formänderung höchstens 3 %
   // (Entscheidungen aus der Bauplan-Prüfung).
   maxEcken: UMRISS_STANDARD.maxEcken,
@@ -1001,6 +1031,341 @@ function fuelleLoecher(maske, W, H, bp, fuellen) {
 }
 
 // -------------------------------------------------------------------------
+// 7b. Was die Nutzerin schon eingezeichnet hat (Option „bekannt“, NEU C12)
+// -------------------------------------------------------------------------
+// Grund (Probegarten, allgemein beschrieben – Bauplan 8.10): ein Winterbild
+// (März) eines Gartens, in dem die Nutzerin schon Haus, Garage, Terrasse und
+// Beete eingezeichnet hatte – eines davon ein Pflanzstreifen entlang zweier
+// Grenzen, im Winter kahle Erde. Kahle Beet-Erde sieht im Winter aus wie
+// Pflaster („nicht grün und flach“): Vier „Terrassen“ und „Wege“ lagen zu 89
+// bis 98 % im gezeichneten Beet, und der größte Rasen-Vorschlag (82 m²)
+// reichte mit 24 m² hinein – mit falscher Form und zu großer Zahl auf dem
+// Etikett. Ohne Plan lässt sich das im Bild nicht vermeiden, mit Plan schon:
+// Was die Nutzerin schon eingezeichnet hat, wird nicht noch einmal erkannt.
+//
+// bekannt = { rasen: [Fläche], befestigt: [Fläche], pool: [Fläche],
+//             beete: [Fläche] }
+//   rasen, befestigt, pool  je Familie die Flächen, deren Bildpunkte zu
+//            KEINEM Fund dieser Familie gehören – immer.
+//   beete    (NEU nach der Prüfung von C12) die gezeichneten Beete – nur
+//            für Befestigtes und nur ohne Sommerbild, die Kante zum
+//            Pflaster nach der Farbe nachgezogen (beeteFuerBefestigt,
+//            STANDARD.beetKante); dazu werden in ihnen keine Löcher des
+//            Befestigten gefüllt. Für den Rasen gehören die Beete in
+//            „rasen“ (dort immer, wie gezeichnet).
+// Jede Liste darf fehlen; eine Fläche ist ein Ring in UTM oder alles, was
+// utmRingeAus nimmt – auch eine Fläche des Plans in Länge und Breite (als
+// Objekt { art: "flaeche", coords }). Welche Flächen das sind, rechnet der
+// Einbau mit bekanntAusPlan (flaechenvorschlaege.js – dort steht auch der
+// Grund je Familie). Standard: leer – dann kommt Bildpunkt für Bildpunkt
+// dasselbe heraus wie vorher.
+//
+// Was „bekannt“ ändert – und was nicht:
+//   - Die Schwelle (Otsu, Trennschärfe, Dunkelwerte, „kaum Grün“) rechnet
+//     wie vorher über den ganzen Ausschnitt: Eine gezeichnete Fläche
+//     verschiebt sie nicht. Ebenso die Klassen, die Kronen, das Glätten und
+//     das Füllen der Löcher.
+//   - ERST DANACH fallen die bekannten Bildpunkte aus der Maske ihrer
+//     Familie (sonst füllte das Füllen ein kleines gezeichnetes Beet im
+//     Rasen gleich wieder auf). Befestigtes wird erst danach in Terrassen
+//     und Wege zerlegt – so bekommt das, was übrig bleibt, seinen Typ nach
+//     seiner eigenen Form.
+//   - Die Mindestgrößen gelten weiter: Was übrig bleibt und kleiner ist,
+//     fällt weg oder kommt zum Nachbarteil (wie jeder Splitter).
+//   - Beim Vereinfachen zählen die bekannten Flächen wie Gebäude (nur ihre
+//     inneren Bildpunkte, siehe verbotenMitBekannt): Eine Abkürzung quer
+//     über eine Bucht schließt so kein gezeichnetes Beet ein. Der genaue
+//     Zuschnitt (Grundstück ohne Gebäude) bleibt, wie er ist – ein Umriss
+//     endet darum auf einen halben Bildpunkt genau an der gezeichneten
+//     Kante (wie an einer gefundenen).
+const BEKANNT_FAMILIEN = Object.freeze(["rasen", "befestigt", "pool"]);
+// Die Schlüssel der Option: die drei Familien und die Beete.
+const BEKANNT_SCHLUESSEL = Object.freeze([...BEKANNT_FAMILIEN, "beete"]);
+
+// pruefeBekannt(bekannt) → { rasen: [Ring UTM], befestigt: […], pool: […],
+// beete: […] }
+// Liest die Option „bekannt“: null oder undefined heißt leer. Ein Fehler im
+// Programm – sofort und deutlich, statt still falsch zu rechnen – ist:
+//   - etwas anderes als je Schlüssel eine Liste (etwa eine einzelne Liste von
+//     Ringen für alle – dann gälte ein gezeichneter Weg auch für die Wege
+//     selbst) oder ein unbekannter Schlüssel;
+//   - (NEU nach der Prüfung von C12) ein Eintrag, aus dem keine Fläche wird:
+//     weniger als drei gültige Ecken (eine leere Liste, NaN) – vorher fiel
+//     er still weg;
+//   - (ebenso) ein Ring, der in Länge und Breite statt in UTM vorliegt: Eine
+//     bloße Liste von Punkten gilt als UTM – Länge und Breite (in NRW etwa
+//     6 bis 10 und 50 bis 53) lägen dann weit neben dem Raster und änderten
+//     still nichts. Eine Fläche des Plans gehört als Objekt
+//     { art: "flaeche", coords } hinein (oder über bekanntAusPlan). Kein
+//     Punkt in EPSG:25832 liegt so nah am Nullpunkt (Ost unter 1.000 m und
+//     Nord unter 1.000 m).
+function pruefeBekannt(bekannt) {
+  const aus = { rasen: [], befestigt: [], pool: [], beete: [] };
+  if (bekannt === null || bekannt === undefined) return aus;
+  if (typeof bekannt !== "object" || Array.isArray(bekannt)) {
+    throw new Error("flaechen.js: „bekannt“ ist je Familie eine Liste von Flächen – { rasen: […], befestigt: […], pool: […], beete: […] } (bekanntAusPlan in flaechenvorschlaege.js rechnet sie aus dem Plan).");
+  }
+  for (const [schluessel, flaechen] of Object.entries(bekannt)) {
+    if (!BEKANNT_SCHLUESSEL.includes(schluessel)) throw new Error(`flaechen.js: „bekannt“ kennt die Familie „${schluessel}“ nicht (erlaubt: ${BEKANNT_SCHLUESSEL.join(", ")}).`);
+    if (flaechen === null || flaechen === undefined) continue;
+    if (!Array.isArray(flaechen)) throw new Error(`flaechen.js: „bekannt.${schluessel}“ ist keine Liste von Flächen.`);
+    for (const [nr, eintrag] of flaechen.entries()) {
+      const ringe = ringeAus([eintrag]);
+      if (!ringe.length) throw new Error(`flaechen.js: „bekannt.${schluessel}[${nr}]“ ergibt keine Fläche (weniger als drei gültige Ecken).`);
+      if (ringe.some((ring) => ring.every(([o, n]) => Math.abs(o) < 1000 && Math.abs(n) < 1000))) {
+        throw new Error(`flaechen.js: „bekannt.${schluessel}[${nr}]“ sieht aus wie Länge und Breite, nicht wie UTM (EPSG:25832) – eine Fläche des Plans als { art: "flaeche", coords } übergeben (oder bekanntAusPlan nehmen).`);
+      }
+      aus[schluessel].push(...ringe);
+    }
+  }
+  return aus;
+}
+
+// bekanntMasken(raster, ringe) → { rasen, befestigt, pool, beete }: je
+// Schlüssel eine Maske über dem Raster – 1, wo die Mitte eines Bildpunkts in
+// einer der Flächen liegt (wie Grundstück und Gebäude in analyseRaster) –
+// oder null, wenn dort nichts Bekanntes liegt (dann ändert sich für die
+// Familie nichts). Jede Fläche wird für sich gefüllt: Zwei gezeichnete
+// Flächen, die sich überlappen, zählen beide ganz (der Überlapp auch).
+function bekanntMasken(R, ringe) {
+  const W = R.breite, H = R.hoehe;
+  const aus = { rasen: null, befestigt: null, pool: null, beete: null };
+  for (const schluessel of BEKANNT_SCHLUESSEL) {
+    if (!ringe[schluessel].length) continue;
+    const maske = new Uint8Array(W * H);
+    for (const ring of ringe[schluessel]) fuelleRing(maske, W, H, ring.map(R.zuPixel));
+    if (maske.indexOf(1) >= 0) aus[schluessel] = maske;
+  }
+  return aus;
+}
+
+// beeteFuerBefestigt(raster, befM, befRoh, beete, ohneSommer, E) → die
+// Bildpunkte, die wegen der gezeichneten Beete für Befestigtes als bekannt
+// gelten (oder null): Sie fallen aus der Maske des Befestigten und sind beim
+// Vereinfachen verboten wie Gebäude (NEU nach der Prüfung von C12)
+//   befM        die Maske des Befestigten (nach dem Füllen der Löcher, ohne
+//               die immer bekannten Flächen)
+//   befRoh      dieselbe VOR dem Füllen der Löcher
+//   beete       die Maske der gezeichneten Beete (bekanntMasken)
+//   ohneSommer  je Bildpunkt 1, wo das Luftbild nicht aus dem Sommer ist
+//               (Winter, Frühjahr, Herbst – oder ohne Flugdatum)
+// Die Regeln:
+//   0. Immer – auch im Sommer – gehört zum Beet, was dort nicht befestigt
+//      aussieht (bepflanzt): Der Umriss einer Terrasse darf beim Vereinfachen
+//      nicht quer über ein Beet abkürzen, das als Bucht in sie reicht. Und
+//      ein gezeichnetes Beet ist kein Loch im Pflaster, das gefüllt werden
+//      darf (wie ein Gully oder ein Kübel): Was erst durch das Füllen der
+//      Löcher befestigt wurde, fällt im Beet heraus. Sonst deckte eine
+//      Terrasse ein kleines Beet in ihr zu (bis 1 m²).
+//   1. Was im Beet befestigt aussieht, fällt nur ohne Sommerbild heraus.
+//      Im Sommer ist ein Beet bepflanzt: grün oder hoch, also „unklar“ – was
+//      dort befestigt aussieht, ist eher ein echter Weg (etwa durchs
+//      Gemüsebeet, das als eine Fläche gezeichnet ist; im Plan liegt der Weg
+//      über dem Beet). Vorher galt das Beet auch im Sommer, und ein Weg
+//      durchs Beet kam nie als Vorschlag.
+//   2. Die Kante nachziehen (STANDARD.beetKante): Die gezeichnete Kante
+//      liegt selten genau (Grund dort). Bis breiteM beidseits von ihr wird
+//      die Farbe eines befestigten Bildpunkts (über 3 × 3 Bildpunkte
+//      gemittelt) verglichen mit der Erde tiefer im Beet und dem Pflaster
+//      jenseits davon, je in seiner Nähe (fensterM):
+//        - Sind beide da und deutlich verschieden gefärbt (kontrastMin),
+//          gehört er zu dem, dessen Farbe näher ist – drinnen wie draußen.
+//        - Drinnen sonst: Liegt seine Farbe deutlich neben der der Erde, ist
+//          er Pflaster; deutlich neben der des Pflasters, ist er Erde.
+//        - Sonst sagt die Farbe nichts (etwa eine Holzterrasse an brauner
+//          Erde – fast gleich gefärbt): Es gilt die gezeichnete Kante.
+//      So wird ein Weg, über den das Beet ein Stück gezeichnet ist, wieder
+//      ganz, und Erde, die ein zu schmal gezeichnetes Beet am Pflaster übrig
+//      lässt, wird kein Teil davon. Draußen fällt nur Erde heraus, die am
+//      Beet hängt – so reißt ein fleckiges Pflaster kein Loch.
+// Wo das Beet an Rasen grenzt, gibt es kein Pflaster zum Vergleich: Das Beet
+// fällt dort an der gezeichneten Kante heraus. (Ein Streifen Erde, den ein
+// zu schmal gezeichnetes Beet dort übrig lässt, fällt als Fuge weg, solange
+// er schmaler ist als der schmalste Weg.)
+function beeteFuerBefestigt(R, befM, befRoh, beete, ohneSommer, E) {
+  if (!beete) return null;
+  const W = R.breite, H = R.hoehe, N = W * H, bp = R.bildpunkt;
+  const S = E.beetKante;
+  // K: die Beete ohne Sommerbild; gefuellt: erst durch das Füllen befestigt.
+  const K = new Uint8Array(N), heraus = new Uint8Array(N);
+  const gefuellt = (k) => befM[k] && !befRoh[k];
+  let zahl = 0, imWinter = 0;
+  for (let k = 0; k < N; k++) {
+    if (!beete[k]) continue;
+    if (ohneSommer[k]) { K[k] = 1; heraus[k] = 1; imWinter++; } // 1.
+    else if (!befM[k] || gefuellt(k)) heraus[k] = 1; // 0.
+    zahl++;
+  }
+  if (!zahl) return null;
+  // (zu 0.) Am Rand der Bepflanzung mischen sich im Luftbild die Farben:
+  // Ein Bildpunkt halb Pflaster, halb Pflanze sieht oft befestigt aus. Im
+  // Beet gehört er zum Beet, wenn er an einen bepflanzten Bildpunkt des
+  // Beets stößt (4 Nachbarn; bepflanzt: vor dem Füllen nicht befestigt) und
+  // dazu am Rand eines gefüllten Lochs liegt (das kleine Beet in der
+  // Terrasse) oder an der gezeichneten Kante (8 Nachbarn außerhalb – eine
+  // Bucht). Sonst läge ein kleines Beet in einer Terrasse mit seinem ganzen
+  // Rand unter ihr (0,8 × 0,8 m: gut die Hälfte). (Nicht überall im Beet:
+  // Dort gälte die Regel auch für den Rand eines echten Wegs durchs Beet –
+  // ein 1 m breiter Weg verlöre so 0,3 m.)
+  const randDesBeets = (k) => {
+    const x = k % W, y = (k - x) / W;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H || !beete[yy * W + xx]) return true;
+      }
+    }
+    return false;
+  };
+  const bepflanzt = (q) => beete[q] && !befRoh[q];
+  const amLoch = (q) => beete[q] && gefuellt(q);
+  const stoesstAn = (k, wahr) => {
+    const x = k % W;
+    return (x > 0 && wahr(k - 1)) || (x + 1 < W && wahr(k + 1)) || (k >= W && wahr(k - W)) || (k + W < N && wahr(k + W));
+  };
+  for (let k = 0; k < N; k++) {
+    if (!beete[k] || K[k] || heraus[k] || !befM[k]) continue;
+    if (stoesstAn(k, amLoch) || (randDesBeets(k) && stoesstAn(k, bepflanzt))) heraus[k] = 1;
+  }
+  if (!imWinter) return heraus; // nur Sommer: keine Kante nachzuziehen
+  // Abstände zur gezeichneten Kante (quadriert, in Bildpunkten): drinnen die
+  // Tiefe ins Beet, draußen der Abstand zum Beet.
+  const nichtK = new Uint8Array(N);
+  for (let k = 0; k < N; k++) if (!K[k]) nichtK[k] = 1;
+  const tiefe = abstandsQuadrate(nichtK, W, H);
+  const weit = abstandsQuadrate(K, W, H);
+  const band = S.breiteM / bp, band2 = band * band + 1e-9;
+  // Im Band: befestigt (drinnen nicht erst durch das Füllen, siehe 0.) und
+  // höchstens breiteM von der gezeichneten Kante.
+  const imBand = (k) => befM[k] && (K[k] ? !gefuellt(k) && tiefe[k] <= band2 : weit[k] <= band2);
+  // Die Vergleiche: Erde tiefer im Beet, Pflaster jenseits des Bands – je
+  // nur Bildpunkte, deren 8 Nachbarn auch befestigt sind (am Rand mischt
+  // sich im Luftbild die Farbe des Rasens daneben hinein: Der äußere Rand
+  // eines Holzstegs sah so „anders als Erde“ aus, und der Steg fiel ganz
+  // heraus).
+  const innen = new Uint8Array(N);
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const k = y * W + x;
+      if (befM[k] && befM[k - 1] && befM[k + 1] && befM[k - W] && befM[k + W] && befM[k - W - 1] && befM[k - W + 1] && befM[k + W - 1] && befM[k + W + 1]) innen[k] = 1;
+    }
+  }
+  const istErde = (k) => K[k] && innen[k] && !gefuellt(k) && tiefe[k] > band2;
+  const istPflaster = (k) => !K[k] && innen[k] && weit[k] > band2;
+  const r = Math.max(1, Math.round(S.fensterM / bp));
+  const kontrast2 = S.kontrastMin * S.kontrastMin;
+  // Mittlere Farbe der Bildpunkte in einem Quadrat um (x, y), für die
+  // wahr(k) gilt – [R, G, B] – oder null, wenn es weniger als „min“ sind.
+  const mittel = (x, y, halb, wahr, min) => {
+    let sr = 0, sg = 0, sb = 0, n = 0;
+    for (let yy = Math.max(0, y - halb); yy <= Math.min(H - 1, y + halb); yy++) {
+      for (let xx = Math.max(0, x - halb); xx <= Math.min(W - 1, x + halb); xx++) {
+        const q = yy * W + xx;
+        if (!wahr(q)) continue;
+        sr += R.r[q]; sg += R.g[q]; sb += R.b[q]; n++;
+      }
+    }
+    return n >= min ? [sr / n, sg / n, sb / n] : null;
+  };
+  const abstand2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  // Die Vergleichsfarben je Block von etwa 0,6 m × 0,6 m (um seine Mitte)
+  // einmal gerechnet, nicht je Bildpunkt – sonst kostete das Band im Fall
+  // „beetAmPflasterWinter“ gut 55 ms statt gut 5 ms (gemessen, Bauplan
+  // 8.10). Die Mitte des Blocks liegt höchstens 0,3 m neben dem Bildpunkt –
+  // bei einem Umkreis von fensterM (1,5 m) ohne Belang.
+  const BLOCK_M = 0.6;
+  const block = Math.max(1, Math.round(BLOCK_M / bp)), bW = Math.ceil(W / block);
+  const bezuege = new Map();
+  const bezugBei = (x, y) => {
+    const bx = Math.floor(x / block), by = Math.floor(y / block), schluessel = by * bW + bx;
+    if (!bezuege.has(schluessel)) {
+      const mx = Math.min(W - 1, bx * block + (block >> 1)), my = Math.min(H - 1, by * block + (block >> 1));
+      bezuege.set(schluessel, [mittel(mx, my, r, istErde, S.mindestens), mittel(mx, my, r, istPflaster, S.mindestens)]);
+    }
+    return bezuege.get(schluessel);
+  };
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (!imBand(k)) continue;
+      const [erde, pflaster] = bezugBei(x, y);
+      const c = mittel(x, y, 1, (q) => befM[q], 1);
+      if (erde && pflaster && abstand2(erde, pflaster) >= kontrast2) {
+        heraus[k] = abstand2(c, erde) < abstand2(c, pflaster) ? 1 : 0;
+      } else if (K[k]) {
+        if (erde && abstand2(c, erde) > kontrast2) heraus[k] = 0; // sicher keine Erde
+        // (sicher kein Pflaster – oder die Farbe sagt nichts: bleibt draußen)
+      }
+    }
+  }
+  // Draußen fällt nur Erde heraus, die am Beet hängt (über Bildpunkte, die
+  // ebenfalls herausfallen – 8 Nachbarn).
+  const haengt = new Uint8Array(N), stapel = [];
+  for (let k = 0; k < N; k++) if (K[k]) { haengt[k] = 1; stapel.push(k); }
+  while (stapel.length) {
+    const p = stapel.pop(), x = p % W, y = (p - x) / W;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        const q = yy * W + xx;
+        if (haengt[q] || !heraus[q]) continue;
+        haengt[q] = 1;
+        stapel.push(q);
+      }
+    }
+  }
+  for (let k = 0; k < N; k++) if (heraus[k] && !beete[k] && !haengt[k]) heraus[k] = 0;
+  return heraus;
+}
+
+// nimmHeraus(maske, bekannt): die bekannten Bildpunkte aus der Maske einer
+// Familie nehmen (bekannt null: nichts zu tun).
+function nimmHeraus(maske, bekannt) {
+  if (!bekannt) return;
+  for (let k = 0; k < maske.length; k++) if (bekannt[k]) maske[k] = 0;
+}
+
+// verbotenMitBekannt(raster, verboten, bekannt) → die Maske des Verbotenen
+// für eine Familie: wie verbotenMaske, nur zählen die bekannten Flächen mit
+// wie Gebäude – verboten ist ein Bildpunkt, dessen 3 × 3 Nachbarn alle
+// außerhalb, in einem Gebäude oder bekannt sind (die Randbildpunkte nicht:
+// Durch sie geht die gezeichnete Kante schräg hindurch, sonst müsste jeder
+// Umriss ihrer Treppe folgen). Gerechnet wird nur um die bekannten Flächen
+// herum – anderswo bleibt es bei „verboten“.
+function verbotenMitBekannt(R, verboten, bekannt) {
+  const W = R.breite, H = R.hoehe;
+  const v = verboten.slice();
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let k = 0; k < bekannt.length; k++) {
+    if (!bekannt[k]) continue;
+    const x = k % W, y = (k - x) / W;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return v;
+  const draussen = (k) => !R.imGrund[k] || R.gebaeude[k] || bekannt[k];
+  for (let y = Math.max(0, y0 - 1); y <= Math.min(H - 1, y1 + 1); y++) {
+    for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x++) {
+      const k = y * W + x;
+      if (v[k] || !draussen(k)) continue;
+      let ganz = true;
+      for (let dy = -1; dy <= 1 && ganz; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          if (!draussen(yy * W + xx)) { ganz = false; break; }
+        }
+      }
+      if (ganz) v[k] = 1;
+    }
+  }
+  return v;
+}
+
+// -------------------------------------------------------------------------
 // 8. Befestigtes zerlegen
 // -------------------------------------------------------------------------
 // Eine Terrasse mit angesetztem Weg aus demselben Pflaster ist zunächst EINE
@@ -1369,7 +1734,8 @@ function sicherheitPool(fuellt, medGruen, mitIR) {
 // -------------------------------------------------------------------------
 // 11. erkenneFlaechen
 // -------------------------------------------------------------------------
-// erkenneFlaechen(raster, { jahreszeit, einstellungen, grundstueck, gebaeude })
+// erkenneFlaechen(raster, { jahreszeit, einstellungen, flug, grundstueck,
+//                           gebaeude, bekannt, mitMasken })
 //   raster       aus analysebild.analyseRaster
 //   jahreszeit   "sommer" (Flugdatum Mai bis September), "winter" (sonst)
 //                oder "unbekannt" (kein Flugdatum – zählt wie Winter)
@@ -1382,6 +1748,13 @@ function sicherheitPool(fuellt, medGruen, mitIR) {
 //                Objekte mit „ring25832“): für den genauen Zuschnitt. Ohne
 //                sie wird nur im Raster zugeschnitten (auf einen halben
 //                Bildpunkt genau).
+//   bekannt      (NEU C12) { rasen, befestigt, pool, beete }: je Familie die
+//                Flächen, die die Nutzerin schon eingezeichnet hat und deren
+//                Bildpunkte darum zu keinem Fund dieser Familie gehören –
+//                „beete“: die gezeichneten Beete für Befestigtes, mit
+//                eigenen Regeln (Abschnitt 7b; aus dem Plan: bekanntAusPlan
+//                in flaechenvorschlaege.js). Standard leer – dann genau wie
+//                vorher. Die Schwelle verschiebt sich dadurch nie.
 // →
 //   { rasen: [Fund], befestigt: [Fund], pools: [Fund],
 //     schwelle: { wert, trennschaerfe, gruenAnteil, quelle, fest, otsu,
@@ -1415,9 +1788,12 @@ export function erkenneFlaechen(raster, optionen) {
   }
 }
 
-export function* erkenneFlaechenSchritte(raster, { jahreszeit = "unbekannt", flug = null, einstellungen = {}, grundstueck = null, gebaeude = null, mitMasken = false } = {}) {
+export function* erkenneFlaechenSchritte(raster, { jahreszeit = "unbekannt", flug = null, einstellungen = {}, grundstueck = null, gebaeude = null, mitMasken = false, bekannt = null } = {}) {
   const t0 = performance.now();
   const E = mitStandard(STANDARD, einstellungen);
+  // (C12) gleich am Anfang gelesen: Ein Fehler im Programm fällt so auch
+  // dann auf, wenn gar nicht gerechnet wird (zu groß, ohne Höhen).
+  const bekannteRinge = pruefeBekannt(bekannt);
   const R = raster;
   const N = R.breite * R.hoehe, bp = R.bildpunkt;
   const quelle = R.gruenQuelle === "ndvi" ? "ndvi" : "exg";
@@ -1492,7 +1868,7 @@ export function* erkenneFlaechenSchritte(raster, { jahreszeit = "unbekannt", flu
   const randBp = Math.ceil(RAND_AUSSCHNITT_M / bp);
   yield "schwelle";
   return yield* weiterImAusschnitt(ausschnitt(R, kasten[0] - randBp, kasten[1] - randBp, kasten[2] + randBp, kasten[3] + randBp), {
-    E, jeZone, zone, R, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken,
+    E, jeZone, zone, R, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken, bekannteRinge,
   });
 }
 
@@ -1502,7 +1878,7 @@ const RAND_AUSSCHNITT_M = 2;
 
 // Schritte 4 bis 11 im Ausschnitt Q (siehe erkenneFlaechen) – mit einem
 // Halt („yield“) vor jeder Familie (siehe erkenneFlaechenSchritte).
-function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken }) {
+function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle, hinweise, t0, grundstueck, gebaeude, mitMasken, bekannteRinge }) {
   const R = Q;
   const W = R.breite, H = R.hoehe, N = W * H, bp = R.bildpunkt, m2 = bp * bp;
   const [vx, vy] = R.versatz;
@@ -1527,6 +1903,18 @@ function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle,
   const verboten = verbotenMaske(R);
   const frei = freiAusMaske(verboten, W, H);
   const zuschnitt = zuschnittFuer(R, grundstueck, gebaeude);
+  // (C12) Was die Nutzerin schon eingezeichnet hat – je Schlüssel eine
+  // Maske (oder null). Für die Umrisse einer Familie mit bekannten Flächen
+  // gilt ein eigenes „verboten“ und „frei“ (Abschnitt 7b); ohne bekannte
+  // Flächen dieselben wie vorher. bekanntFuer: was je Familie herausfällt
+  // (bei Befestigtem kommen unten die Beete ohne Sommerbild dazu).
+  const bekanntM = bekanntMasken(R, bekannteRinge);
+  const bekanntFuer = { rasen: bekanntM.rasen, befestigt: bekanntM.befestigt, pool: bekanntM.pool };
+  const fuerUmrisse = (familie) => {
+    if (!bekanntFuer[familie]) return { verboten, frei };
+    const v = verbotenMitBekannt(R, verboten, bekanntFuer[familie]);
+    return { verboten: v, frei: freiAusMaske(v, W, H) };
+  };
 
   // --- 7. Rasen: Löcher füllen ------------------------------------------
   const rasenM = new Uint8Array(N);
@@ -1545,6 +1933,9 @@ function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle,
   // --- 7. Befestigt: Löcher füllen --------------------------------------
   const befM = new Uint8Array(N);
   for (let k = 0; k < N; k++) if (klasse[k] === BEFESTIGT) befM[k] = 1;
+  // (C12, nach der Prüfung) Wie es vor dem Füllen war – für die gezeichneten
+  // Beete (beeteFuerBefestigt, Regel 0); nur mit Beeten gebraucht.
+  const befRoh = bekannteRinge.beete.length ? befM.slice() : null;
   fuelleLoecher(befM, W, H, bp, (s) => {
     if (s.anteil((k) => R.gebaeude[k]) > 0) return false;
     if (s.flaeche <= E.lochFuellenBefestigt) return true;
@@ -1559,11 +1950,33 @@ function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle,
   for (let k = 0; k < N; k++) if (klasse[k] === POOL) poolM[k] = 1;
   fuelleLoecher(poolM, W, H, bp, (s) => s.flaeche <= E.lochFuellenPool && s.anteil((k) => R.gebaeude[k]) === 0);
 
+  // --- 7b. Was schon eingezeichnet ist (C12) ----------------------------
+  // Erst NACH dem Füllen der Löcher (siehe Abschnitt 7b): Die Bildpunkte
+  // unter den bekannten Flächen gehören zu keinem Fund ihrer Familie. (Ohne
+  // bekannte Flächen ändert sich hier nichts.)
+  nimmHeraus(rasenM, bekanntM.rasen);
+  nimmHeraus(befM, bekanntM.befestigt);
+  nimmHeraus(poolM, bekanntM.pool);
+  // Die gezeichneten Beete für Befestigtes (NEU nach der Prüfung von C12):
+  // keine gefüllten Löcher darin, sonst nur ohne Sommerbild und mit
+  // nachgezogener Kante am Pflaster (beeteFuerBefestigt).
+  if (bekanntM.beete) {
+    const ohneSommer = new Uint8Array(N);
+    for (let k = 0; k < N; k++) if (jeZone[zone[k]].jahreszeit !== "sommer") ohneSommer[k] = 1;
+    const ausBeeten = beeteFuerBefestigt(R, befM, befRoh, bekanntM.beete, ohneSommer, E);
+    if (ausBeeten) {
+      nimmHeraus(befM, ausBeeten);
+      if (bekanntM.befestigt) for (let k = 0; k < N; k++) if (bekanntM.befestigt[k]) ausBeeten[k] = 1;
+      bekanntFuer.befestigt = ausBeeten;
+    }
+  }
+
   const funde = { rasen: [], befestigt: [], pools: [] };
   yield "klassen";
 
   // --- Rasen: Formen → Umrisse ------------------------------------------
   {
+    const { verboten: verbotenR, frei: freiR } = fuerUmrisse("rasen");
     const { formen, nummern } = flaechenFormen(rasenM, W, H, { minBildpunkte: Math.ceil(E.rasenMin / m2) });
     const jeForm = formen.map(() => ({ gruen: [], schatten: 0, unterBaum: 0, schwelle: 0, zonen: new Map() }));
     for (let k = 0; k < N; k++) {
@@ -1595,7 +2008,7 @@ function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle,
       const merkmale = [];
       if (schattenAnteil > E.sicherheit.schattenAnteil) merkmale.push("schatten");
       if (st.unterBaum * m2 >= 1) merkmale.push("unter-baum");
-      const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.rasenMin / 4, verboten, teilMin: E.rasenMin });
+      const { ringe, geteilt } = umrisseFuer(form, R, { frei: freiR, zuschnitt, E, minFlaeche: E.rasenMin / 4, verboten: verbotenR, teilMin: E.rasenMin });
       for (const ring of ringe) funde.rasen.push(fund("rasen", ring, sicherheit, geteilt ? [...merkmale, "geteilt"] : merkmale));
     }
   }
@@ -1605,6 +2018,7 @@ function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle,
   // --- 8. Befestigt: zerlegen, Typ, Umrisse -----------------------------
   // (Bei „kaum Grün“ ist dort nichts befestigt – siehe klassen.)
   {
+    const { verboten: verbotenB, frei: freiB } = fuerUmrisse("befestigt");
     const { stueck, arten, kaesten, abstand: innen } = zerlegeBefestigt(befM, W, H, bp, E);
     // Abstände zur Grundstücksgrenze und zu Gebäuden (für Stellplatz und
     // „am Haus“) – nur, wenn es etwas Befestigtes gibt.
@@ -1669,7 +2083,7 @@ function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle,
         const med = median(gruen);
         const Tf = schwelleSumme / n;
         const sicherheit = sicherheitBefestigt(Number.isFinite(med) ? med : Tf - E.randAbstand, Tf, flach / n, kies, E);
-        const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.befestigtMin / 4, verboten, teilMin: E.befestigtMin });
+        const { ringe, geteilt } = umrisseFuer(form, R, { frei: freiB, zuschnitt, E, minFlaeche: E.befestigtMin / 4, verboten: verbotenB, teilMin: E.befestigtMin });
         for (const ring of ringe) funde.befestigt.push(fund(typ, ring, sicherheit, geteilt ? [...merkmale, "geteilt"] : merkmale));
       }
     }
@@ -1679,6 +2093,7 @@ function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle,
 
   // --- Pools -------------------------------------------------------------
   {
+    const { verboten: verbotenP, frei: freiP } = fuerUmrisse("pool");
     const { formen, nummern } = flaechenFormen(poolM, W, H, { minBildpunkte: Math.ceil(E.poolMin / m2) });
     const gruen = formen.map(() => []);
     for (let k = 0; k < N; k++) if (nummern[k] >= 0 && klasse[k] === POOL) gruen[nummern[k]].push(R.gruen[k]);
@@ -1686,7 +2101,7 @@ function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle,
     for (const i of folge) {
       if (funde.pools.length >= E.maxFunde) break;
       const form = formen[i];
-      const { ringe, geteilt } = umrisseFuer(form, R, { frei, zuschnitt, E, minFlaeche: E.poolMin / 4, verboten, teilMin: E.poolMin });
+      const { ringe, geteilt } = umrisseFuer(form, R, { frei: freiP, zuschnitt, E, minFlaeche: E.poolMin / 4, verboten: verbotenP, teilMin: E.poolMin });
       for (const ring of ringe) {
         const rechteck = kleinstesRechteck(offen(ring));
         const fuellt = rechteck && rechteck.flaeche > 0 ? ringFlaeche(ring) / rechteck.flaeche : 0;
@@ -1701,7 +2116,9 @@ function* weiterImAusschnitt(Q, { E, jeZone, zone: zoneGanz, R: Rganz, schwelle,
   const erg = { ...funde, schwelle, hinweise, zeitMs: performance.now() - t0 };
   // Für Tests: die Masken, aus denen die Umrisse entstanden (nach dem Füllen
   // der Löcher), im Ausschnitt Q (mit zuPixel/zuUtm).
-  if (mitMasken) erg.masken = { raster: Q, rasen: rasenM, befestigt: befM, pool: poolM };
+  // (C12: dazu die Masken der bekannten Flächen je Familie, null ohne – bei
+  // Befestigtem samt den Beeten, die herausfielen.)
+  if (mitMasken) erg.masken = { raster: Q, rasen: rasenM, befestigt: befM, pool: poolM, bekannt: bekanntFuer };
   return erg;
 }
 

@@ -38,6 +38,11 @@
 //   SE  Am iPhone SE: der Ablauf mit dem Finger; die Statuszeile von Teil B
 //       in einer Zeile (die kurze Form, wenn die normale nicht passt); die
 //       Prüf-Karte passt, die Leiste danach verdeckt das Grundstück nicht.
+//   BK  Was schon eingezeichnet ist, wird nicht noch einmal erkannt (C12):
+//       Im Plan stehen Haus, Terrasse und ein Beet aus kahler Erde – im
+//       Winterbild sieht es aus wie Pflaster, und der Stellplatz stößt daran.
+//       „Automatisch ergänzen“: nichts davon noch einmal, nichts Befestigtes
+//       und kein Rasen im Beet – mit Web Worker wie ohne (Häppchen).
 //
 // Alles ohne Netz: Luftbild (tests/luftbild-nachbau.cjs), Höhenmodell
 // (tests/hoehen-nachbau.cjs) und Kataster (das Haus der Szene aus
@@ -96,6 +101,35 @@ const ohneTeilA = (mehr = {}) => suchGarten({
 const LB = { quelle: 'luftbild', stand: '2025-06-18' };
 const vb = (id, rang, typ, rr, sicherheit, merkmale = []) => ({ id, rang, quelle: 'luftbild', sicherheit, merkmale, ort: lngLat([(rr[0] + rr[2]) / 2, (rr[1] + rr[3]) / 2]), objekt: { typ, art: 'flaeche', coords: ring(...rr), herkunft: LB } });
 const DREI_B = () => [vb('vb-r1', 1, 'rasen', [2, 2, 12, 12], 0.9), vb('vb-r2', 2, 'rasen', [20, 2, 30, 12], 0.9), vb('vb-t', 3, 'terrasse', [30, 20, 36, 24], 0.8, ['am-haus'])];
+
+// (C12) Wie viele m² dieser Vorschläge liegen in einem Umriss (örtliche
+// Meter)? Gezählt auf einem Gitter von 0,1 m.
+const oertlich = (p) => { const [o, n] = proj4('EPSG:4326', 'EPSG:25832', p); return [o - OST0, n - NORD0]; };
+const imRing = ([x, y], r) => {
+  let drin = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [ax, ay] = r[i], [bx, by] = r[j];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) drin = !drin;
+  }
+  return drin;
+};
+function m2Im(umriss, vorschlaege) {
+  const ringe = vorschlaege.map((v) => v.objekt.coords.map(oertlich));
+  const xs = umriss.map((p) => p[0]), ys = umriss.map((p) => p[1]);
+  let punkte = 0;
+  for (let x = Math.min(...xs) + 0.05; x < Math.max(...xs); x += 0.1) {
+    for (let y = Math.min(...ys) + 0.05; y < Math.max(...ys); y += 0.1) {
+      if (imRing([x, y], umriss)) punkte += ringe.filter((r) => imRing([x, y], r)).length;
+    }
+  }
+  return Math.round(punkte * 0.01 * 10) / 10;
+}
+// Sind zwei „bekannt“ (vier Listen von Ringen in UTM) gleich – auf 1 mm?
+const gleichBekannt = (a, b) => {
+  const namen = ['rasen', 'befestigt', 'pool', 'beete'];
+  if (!a || !b || J(Object.keys(a).sort()) !== J([...namen].sort())) return false;
+  return namen.every((n) => a[n].length === b[n].length && a[n].every((r, i) => r.length === b[n][i].length && r.every((p, k) => Math.hypot(p[0] - b[n][i][k][0], p[1] - b[n][i][k][1]) < 0.001)));
+};
 
 // Nachgestellte Antworten des Archivs (das Sommerbild) und einfarbige
 // Kacheln: Rot das aktuelle Luftbild, Blau das Sommerbild (wie in den Tests
@@ -162,7 +196,7 @@ async function neueSeite(browser, optionen = {}, { ohneWorker = false } = {}) {
         // Wie lange das Kopieren der Eingabe (Luftbild, Höhen …) beim
         // Versand auf der Seite dauert.
         const sende = this.postMessage.bind(this);
-        this.postMessage = (daten) => { const t = performance.now(); sende(daten); info.versandMs = performance.now() - t; };
+        this.postMessage = (daten) => { const t = performance.now(); sende(daten); info.versandMs = performance.now() - t; if (daten.eingabe && daten.eingabe.bekannt) info.bekannt = daten.eingabe.bekannt; };
       }
     };
   }, ohneWorker);
@@ -210,7 +244,11 @@ async function neueSeite(browser, optionen = {}, { ohneWorker = false } = {}) {
   page.warteAufKarte = (muster, ms = 20000) => page.waitForFunction((m) => { const k = document.getElementById('ed-pruefkarte'); return !!k && k.getClientRects().length > 0 && new RegExp(m).test(document.getElementById('pk-status').textContent + ' ' + document.getElementById('pk-nummer').textContent + ' ' + document.getElementById('pk-typ').textContent); }, muster.source, { timeout: ms });
   // Ist Teil B im Hintergrund gerechnet (die erste Antwort eines Workers)?
   page.warteAufWorker = (ms = 25000) => page.waitForFunction(() => window.__arbeiter.some((a) => a.antwort !== null), null, { timeout: ms });
-  page.arbeiter = () => page.evaluate(() => window.__arbeiter.map((a) => ({ ...a })));
+  page.arbeiter = () => page.evaluate(() => window.__arbeiter.map(({ bekannt, ...a }) => a));
+  // Was der letzten Rechnung für Rasen und Wege im Worker als „schon
+  // eingezeichnet“ mitgegeben wurde (C12: „bekannt“, vier Listen von Ringen
+  // in UTM – siehe BK); null, wenn nichts.
+  page.bekannt = () => page.evaluate(() => { const mit = window.__arbeiter.filter((a) => a.bekannt); return mit.length ? mit[mit.length - 1].bekannt : null; });
   page.verlauf = () => page.evaluate(() => ['ed-zurueck', 'ed-vor'].map((id) => { const e = document.getElementById(id); return e.getClientRects().length && !e.disabled ? 'an' : 'aus'; }).join('/'));
   return page;
 }
@@ -218,8 +256,9 @@ async function neueSeite(browser, optionen = {}, { ohneWorker = false } = {}) {
 // Die Dienste einhängen: der Luftbild-Nachbau, der Höhen-Nachbau und das
 // Kataster (das Haus der Szene). Rückgabe: { luft, hoehen } – die Dienste
 // (jederzeit umstellbar: luft.modus, hoehen.modus).
-async function einrichten(page, { luftbild = 'sommer', hoehen = 'fein' } = {}) {
-  const luft = LN.luftbildNachbau({ modus: luftbild });
+// streifen: der Pflanzstreifen aus kahler Erde im Luftbild (LN.STREIFEN).
+async function einrichten(page, { luftbild = 'sommer', hoehen = 'fein', streifen = false } = {}) {
+  const luft = LN.luftbildNachbau({ modus: luftbild, streifen });
   await luft.anbinden(page);
   const hoe = HN.hoehenNachbau({ modus: hoehen });
   await hoe.anbinden(page);
@@ -337,6 +376,10 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     pruefe('AB1 „Automatisch erfassen“: Erst kommt Teil A (Bäume, Hecken …: „6 Vorschläge – zählen erst nach „Stimmt““, Vorschlag 1 „Baum, etwa 8 m hoch“)', !!kA && kA.status === V.status('start', { gesamt: 6 }) && kA.titel === HN.ERWARTET.fein[0].titel, J(kA));
     pruefe('AB2 … Teil B wird im Hintergrund gerechnet: ein Web Worker (rasenwege-worker.js, als Modul), danach beendet', w.length === 1 && /rasenwege-worker/.test(w[0].url) && w[0].typ === 'module' && w[0].antwort !== null && w[0].beendet, J(w));
     pruefe('AB3 … und wartet: Solange Teil A geprüft wird, bleibt die Prüf-Karte bei Teil A, und im Garten steht noch nichts von Teil B (kein Feld „flaechenvorschlaege“)', !!k0 && k0.nummer === 'Vorschlag 1' && k0.titel === kA.titel && !('flaechenvorschlaege' in g0) && luft.zahl('farbe') === 1 && luft.zahl('infrarot') === 1, J({ k0, felder: Object.keys(g0) }));
+    // (C12) Der Rechnung wird mitgegeben, was in diesem Augenblick im Plan
+    // steht – der Garten war beim Öffnen leer.
+    const b0 = await page.bekannt();
+    pruefe('AB3a … dem Worker geht mit, was schon eingezeichnet ist („bekannt“): das eben aus dem Kataster übernommene Haus – für Rasen, Befestigtes und Pool, kein Beet; genau bekanntAusPlan des Plans', g0.objekte.length === 1 && g0.objekte[0].typ === 'haus' && gleichBekannt(b0, FV.bekanntAusPlan(g0.objekte)) && b0.rasen.length === 1 && b0.befestigt.length === 1 && b0.pool.length === 1 && b0.beete.length === 0, J({ objekte: g0.objekte.map((o) => o.typ), bekannt: b0 && Object.fromEntries(Object.entries(b0).map(([n, r]) => [n, r.length])) }));
     await teilAAntworten(page);
     const k1 = await page.karte();
     const g1 = await page.garten();
@@ -709,6 +752,56 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     pruefe('SE4 „Später“: „Rasen und Wege: 4 Vorschläge sind noch offen – …“ steht ganz da, nichts ragt heraus', l.hinweis === FV.LEISTE.offen(4) && l.ganz && !l.ueberlauf && l.u <= l.h + 1, J(l));
     await page.screenshot({ path: 'rw12-iphone-se.png' });
   });
+
+  // =======================================================================
+  // Teil 13 und 14: Was schon eingezeichnet ist (C12) – mit Web Worker und
+  // ohne (Desktop)
+  // =======================================================================
+  // Die Nutzerin hat neben dem Haus schon die Terrasse und ein Beet
+  // gezeichnet: den Pflanzstreifen des Luftbild-Nachbaus (LN.STREIFEN), kahle
+  // Erde am Stellplatz und an der Südgrenze entlang. Im Winterbild sieht er
+  // aus wie Pflaster. Wüsste die Suche nichts vom Plan, reichte der
+  // Stellplatz 15 m² und der Rasen gut 4 m² in das gezeichnete Beet hinein
+  // (gemessen in tests/rasenwege.test.mjs). Teil A ist schon beantwortet,
+  // die Prüfung beginnt also gleich mit Rasen und Wegen.
+  const BEET = { id: 'beet-1', typ: 'beet', art: 'flaeche', coords: LN.STREIFEN.ring.map(lngLat) };
+  const TERRASSE = { id: 'terrasse-1', typ: 'terrasse', art: 'flaeche', coords: ring(...LN.BODEN.terrasse.rechteck) };
+  const TERRASSE_UMRISS = TERRASSE.coords.map(oertlich);
+  const BEFESTIGT = ['terrasse', 'weg', 'stellplatz'];
+  let listeMitWorker = null;
+  async function wasSchonEingezeichnetIst(page, { nr, worker }) {
+    await einrichten(page, { luftbild: 'winter', streifen: true });
+    await oeffneGarten(page, [ohneTeilA({ id: 'g-beet', name: 'Garten mit Beet', objekte: [kopie(HAUS), BEET, TERRASSE] })], 'Garten mit Beet');
+    await ergaenze(page);
+    await page.warteAufKarte(/Rasen und Wege/);
+    const k = await page.karte();
+    const g = await page.garten('g-beet');
+    const offen = g.flaechenvorschlaege.offen;
+    const titel = offen.map((v) => FV.titel(v));
+    const befestigt = offen.filter((v) => BEFESTIGT.includes(v.objekt.typ)), rasen = offen.filter((v) => v.objekt.typ === 'rasen');
+    const wie = worker ? 'im Web Worker' : 'ohne Web Worker, in Häppchen';
+    pruefe(`${nr}a „Automatisch ergänzen“ (Winterbild, ${wie}; gezeichnet sind Haus, Terrasse und ein Beet aus kahler Erde): Rasen und Wege kommen – ${offen.length} Vorschläge`, !!k && k.status === FV.status('start', { gesamt: offen.length }) && rasen.length >= 1 && (await page.arbeiter()).length === (worker ? 1 : 0), J({ status: k && k.status, titel }));
+    const mB = m2Im(LN.STREIFEN.ring, befestigt), mR = m2Im(LN.STREIFEN.ring, rasen);
+    pruefe(`${nr}b … nichts Befestigtes im gezeichneten Beet (höchstens 0,5 m²): kein „Weg“ darin, der Stellplatz daneben endet an ihm („Stellplatz, rund 49 m²“ – wüsste die Suche nichts vom Plan, wären es 64 m²)`, mB <= 0.5 && titel.some((x) => /^Stellplatz, rund 4[89] m²$/.test(x)), J({ m2ImBeet: mB, befestigt: befestigt.map((v) => FV.titel(v)) }));
+    pruefe(`${nr}c … der Rasen endet am gezeichneten Beet (höchstens 0,5 m² darin)`, mR <= 0.5, `${mR} m²`);
+    const inTerrasse = m2Im(TERRASSE_UMRISS, offen);
+    const uebrig = EW.filter((e) => ['pool', 'weg', 'kies'].includes(e.teil)).map((e) => e.titel);
+    pruefe(`${nr}d … die gezeichnete Terrasse kommt nicht noch einmal; Pool, Weg und die Terrasse aus Kies kommen wie sonst (dazu der Stellplatz – sonst nichts Befestigtes)`, inTerrasse <= 0.5 && uebrig.every((x) => titel.filter((y) => y === x).length === 1) && befestigt.length === 3, J({ inTerrasse, uebrig }));
+    // (der Plan selbst bleibt, wie er war)
+    pruefe(`${nr}e … Haus, Beet und Terrasse im Plan sind unverändert`, J(g.objekte.map((o) => [o.typ, o.coords])) === J([HAUS, BEET, TERRASSE].map((o) => [o.typ, o.coords])));
+    return { g, offen };
+  }
+  await teil(13, 'Was schon eingezeichnet ist, wird nicht noch einmal erkannt: gezeichnetes Beet und Terrasse im Winterbild (Desktop)', {}, async (page) => {
+    const { g, offen } = await wasSchonEingezeichnetIst(page, { nr: 'BK1', worker: true });
+    listeMitWorker = offen.map((v) => [v.rang, v.objekt.typ, v.objekt.coords]);
+    const b = await page.bekannt();
+    pruefe('BK1f … der Worker bekam dafür genau bekanntAusPlan des Plans, alle vier Listen: Rasen (Haus, Beet, Terrasse), Befestigtes (Haus), Pool (Haus), Beete (das Beet)', gleichBekannt(b, FV.bekanntAusPlan(g.objekte)) && J(['rasen', 'befestigt', 'pool', 'beete'].map((n) => b[n].length)) === J([3, 1, 1, 1]), J(b && Object.fromEntries(Object.entries(b).map(([n, r]) => [n, r.length]))));
+    await page.screenshot({ path: 'rw13-beet.png' });
+  });
+  await teil(14, '… dasselbe ohne Web Worker, in Häppchen (Desktop)', {}, async (page) => {
+    const { offen } = await wasSchonEingezeichnetIst(page, { nr: 'BK2', worker: false });
+    if (listeMitWorker) pruefe('BK2f … genau dieselben Vorschläge wie mit dem Worker (Nummern, Typen, Umrisse)', J(offen.map((v) => [v.rang, v.objekt.typ, v.objekt.coords])) === J(listeMitWorker), `${offen.length} Vorschläge`);
+  }, { ohneWorker: true });
 
   const bad = ergebnisse.filter((e) => !e.ok);
   console.log(`\nERGEBNIS: ${ergebnisse.length - bad.length} von ${ergebnisse.length} Prüfungen bestanden` + (bad.length ? ' – FEHLER: ' + bad.map((b) => b.name).join(' ; ') : ''));

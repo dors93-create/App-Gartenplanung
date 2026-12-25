@@ -56,6 +56,19 @@ import { zauberstab } from "./zauberstab.js";
 //   objekte      der Plan, wie er war, als die Rechnung begann (für ordne:
 //                was schon im Plan liegt, kommt nicht als Vorschlag)
 //   erledigt     die schon beantworteten Vorschläge von Teil B
+//   bekannt      (NEU C12) was die Nutzerin schon eingezeichnet hat, je
+//                Familie als Ringe in UTM – bekanntAusPlan(objekte) aus
+//                flaechenvorschlaege.js, mit dem Plan von demselben
+//                Augenblick wie „objekte“ (so macht es der Editor, siehe
+//                sucheAusfuehren). Es geht UNVERÄNDERT weiter an
+//                erkenneFlaechen, alle vier Listen (rasen, befestigt, pool,
+//                beete): Dort gehören diese Flächen zu keinem Fund ihrer
+//                Familie – der Rasen endet am gezeichneten Beet, und kahle
+//                Beet-Erde im Winterbild wird kein „Weg“ (flaechen.js,
+//                Abschnitt 7b). Was die Nutzerin zeichnet, WÄHREND hier
+//                gerechnet wird, steht nicht darin: Das regelt danach ordne
+//                mit dem Plan von dann (teilBEintragen in editor.js).
+//                Fehlt es, wird gerechnet wie ohne Plan.
 //
 // Das Ergebnis:
 //   offen        die neuen Vorschläge, nummeriert (ordne)
@@ -85,7 +98,7 @@ export function gitterKurz(gitter) {
 // Die Kette in Schritten. Ein Generator: Jedes „yield“ ist ein Halt, an dem
 // der Aufrufer eine Pause machen darf; das Ergebnis kommt mit „return“.
 export function* rechneSchritte(eingabe) {
-  const { bild, gitter, grundstueck = [], gebaeude = [], objekte = [], erledigt = [] } = eingabe || {};
+  const { bild, gitter, grundstueck = [], gebaeude = [], objekte = [], erledigt = [], bekannt = null } = eingabe || {};
   if (!bild || !bild.rgb) throw new Error("rasenwege.js: Ohne Luftbild gibt es nichts zu rechnen.");
   const flug = bild.flug || { datum: null, kacheln: [], einheitlich: true };
   // Gemessen wird nur die Zeit des Rechnens – nicht die Pausen dazwischen.
@@ -106,7 +119,7 @@ export function* rechneSchritte(eingabe) {
 
   // 2. Die Flächen – mit einem Halt zwischen den Familien (siehe
   //    erkenneFlaechenSchritte in flaechen.js)
-  const schritte = erkenneFlaechenSchritte(raster, { jahreszeit: jahreszeitVon(flug.datum), flug, grundstueck, gebaeude });
+  const schritte = erkenneFlaechenSchritte(raster, { jahreszeit: jahreszeitVon(flug.datum), flug, grundstueck, gebaeude, bekannt });
   let erg;
   for (;;) {
     const s = schritte.next();
