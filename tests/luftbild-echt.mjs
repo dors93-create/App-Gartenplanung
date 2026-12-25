@@ -269,6 +269,9 @@ const alsText = (bytes) => new TextDecoder("utf-8").decode(bytes);
 // -------------------------------------------------------------------------
 // bestand.js (Gebäude) liest die Antwort des Katasters mit
 //   new DOMParser().parseFromString(text, "application/xml"),
+//   dokument.documentElement.localName (ist die Antwort überhaupt eine
+//   Liste von Gebäuden, „FeatureCollection“?),
+//   dokument.getElementsByTagName("parsererror") (ließ sie sich lesen?),
 //   element.getElementsByTagNameNS("*", name) und element.textContent.
 // Genau das – und nicht mehr – kann der Ersatz: Er liest wohlgeformtes XML
 // (Elemente, Text, Kommentare, CDATA; Attribute werden übergangen),
@@ -276,26 +279,59 @@ const alsText = (bytes) => new TextDecoder("utf-8").decode(bytes);
 // diesem Namen ohne Präfix („gml:posList“ → „posList“) in der Reihenfolge
 // der Datei, textContent den ganzen Text darin. Unlesbares wirft einen
 // Fehler (der Browser lieferte ein Dokument mit <parsererror>).
+// (Einbau C7: Das heutige bestand.js prüft die Wurzel und „parsererror“ –
+// seit der Prüfung von Schritt 2, damit eine Fehlermeldung des Dienstes
+// nicht als „keine Gebäude“ gilt. Ohne documentElement, localName und
+// getElementsByTagName scheiterte hier jede Antwort mit „Die Antwort ist
+// keine Liste von Gebäuden (leer)“.)
 class XmlElement {
   constructor(name) {
     this.name = name;
     this.lokal = name.includes(":") ? name.slice(name.indexOf(":") + 1) : name;
     this.kinder = []; // Elemente und Texte, in der Reihenfolge der Datei
   }
+  // Der Name ohne Präfix – wie element.localName im Browser
+  // („wfs:FeatureCollection“ → „FeatureCollection“).
+  get localName() {
+    return this.lokal;
+  }
   get textContent() {
     return this.kinder.map((k) => (typeof k === "string" ? k : k.textContent)).join("");
   }
   getElementsByTagNameNS(_namensraum, lokal) {
+    return this.elementeDarunter((k) => lokal === "*" || k.lokal === lokal);
+  }
+  // Alle Elemente darunter mit genau diesem Namen, so wie er in der Datei
+  // steht (mit Präfix: „gml:posList“) – so vergleicht der Browser in einem
+  // XML-Dokument. bestand.js fragt damit nach „parsererror“; das findet der
+  // Ersatz nie (bei Unlesbarem wirft er gleich einen Fehler, siehe oben).
+  getElementsByTagName(name) {
+    return this.elementeDarunter((k) => name === "*" || k.name === name);
+  }
+  // Alle Elemente darunter (in der Reihenfolge der Datei), für die „passt“
+  // gilt.
+  elementeDarunter(passt) {
     const treffer = [];
     const suche = (e) => {
       for (const k of e.kinder) {
         if (typeof k === "string") continue;
-        if (lokal === "*" || k.lokal === lokal) treffer.push(k);
+        if (passt(k)) treffer.push(k);
         suche(k);
       }
     };
     suche(this);
     return treffer;
+  }
+}
+// Das Dokument: ein Element ohne eigenen Namen, dazu documentElement – das
+// oberste Element (in einer Antwort des Katasters wfs:FeatureCollection),
+// ohne Element null. So wie im Browser.
+class XmlDokument extends XmlElement {
+  constructor() {
+    super("#dokument");
+  }
+  get documentElement() {
+    return this.kinder.find((k) => typeof k !== "string") || null;
   }
 }
 
@@ -305,7 +341,7 @@ const ohneEntitaeten = (t) =>
     e[0] === "#" ? String.fromCodePoint(e[1] === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENTITAETEN[e]);
 
 export function leseXml(text) {
-  const dokument = new XmlElement("#dokument");
+  const dokument = new XmlDokument();
   const stapel = [dokument];
   // Der Reihe nach: Kommentar, Verarbeitungsanweisung (<?xml …?>), CDATA,
   // DOCTYPE, End-Tag, Start-Tag (Attribute in Anführungszeichen; „/>“ =
