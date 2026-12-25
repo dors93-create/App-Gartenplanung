@@ -1516,7 +1516,7 @@
    "nr": 60,
    "klasse": "sonstiges",
    "sicher": false,
-   "vermerk": "Rand eines weißen Gegenstands (Kiste/Möbel) im Garten",
+   "vermerk": "Rand eines hellen Gegenstands im Garten",
    "utm": [
     373416.5,
     5757264.1
@@ -1582,7 +1582,7 @@
    "nr": 63,
    "klasse": "sonstiges",
    "sicher": false,
-   "vermerk": "Rand des Pavillons (lila Stoffdach, im Infrarot orange), daneben Dachüberstand",
+   "vermerk": "Rand des Pavillons (Stoffdach, im Infrarot orange), daneben Dachüberstand",
    "utm": [
     373412.8,
     5757271.3
@@ -1692,7 +1692,7 @@
    "nr": 68,
    "klasse": "befestigt",
    "sicher": false,
-   "vermerk": "heller Weg/Platz zwischen Pavillon und Schuppen, mit Kram",
+   "vermerk": "heller Weg/Platz zwischen Pavillon und Schuppen, mit Gegenständen",
    "utm": [
     373408.6,
     5757268.4
@@ -2088,7 +2088,7 @@
    "nr": 86,
    "klasse": "rasen",
    "sicher": false,
-   "vermerk": "Rand des Trampolin-Schattens",
+   "vermerk": "Rand eines Schattens (runder Gegenstand)",
    "utm": [
     373396.0,
     5757271.9
@@ -2154,7 +2154,7 @@
    "nr": 89,
    "klasse": "rasen-schatten",
    "sicher": true,
-   "vermerk": "Schatten des Trampolins",
+   "vermerk": "Schatten eines runden Gegenstands",
    "utm": [
     373394.8,
     5757272.0
@@ -2198,7 +2198,7 @@
    "nr": 91,
    "klasse": "rasen-schatten",
    "sicher": true,
-   "vermerk": "Schatten des Trampolins, dicht am Rahmen",
+   "vermerk": "Schatten eines runden Gegenstands, dicht an seinem Rand",
    "utm": [
     373394.3,
     5757272.2
@@ -2462,7 +2462,7 @@
    "nr": 103,
    "klasse": "rasen-schatten",
    "sicher": false,
-   "vermerk": "Übergang Rasen sonnig/Schatten, etwas Kram",
+   "vermerk": "Übergang Rasen sonnig/Schatten, kleine Gegenstände",
    "utm": [
     373415.8,
     5757261.2
@@ -2591,7 +2591,7 @@
    "nr": 109,
    "klasse": "unklar",
    "sicher": false,
-   "vermerk": "lila-blauer Gegenstand am oberen Bildrand (Pavillon/Plane oder blühender Strauch), nDOM 3,0 m",
+   "vermerk": "farbiger Gegenstand am oberen Bildrand (Pavillon/Plane oder blühender Strauch), nDOM 3,0 m",
    "utm": [
     373357.1,
     5757303.4
@@ -2937,7 +2937,7 @@
    "nr": 125,
    "klasse": "befestigt",
    "sicher": false,
-   "vermerk": "graue Terrasse/Kiesfläche mit Möbeln? (nDOM 0,9 m)",
+   "vermerk": "graue Terrasse/Kiesfläche mit Gegenständen? (nDOM 0,9 m)",
    "utm": [
     373404.2,
     5757296.8
@@ -3503,7 +3503,7 @@
    "nr": 151,
    "klasse": "befestigt",
    "sicher": false,
-   "vermerk": "Vorplatz-Pflaster direkt südlich eines weißen Autos",
+   "vermerk": "Vorplatz-Pflaster direkt südlich eines hellen Autos",
    "utm": [
     373337.3,
     5757284.6
@@ -3541,7 +3541,7 @@
    "nr": 153,
    "klasse": "befestigt",
    "sicher": false,
-   "vermerk": "helles Pflaster an einem grauen Kasten (Mülltonnen-Box?), nDOM 1,5 m",
+   "vermerk": "helles Pflaster an einem grauen Kasten, nDOM 1,5 m",
    "utm": [
     373340.3,
     5757280.9
@@ -3957,7 +3957,7 @@
    "nr": 173,
    "klasse": "beet-erde",
    "sicher": false,
-   "vermerk": "hell mit braunen Halmen/Ästen – Beet mit trockenen Stängeln oder Kram am Terrassenrand",
+   "vermerk": "hell mit braunen Halmen/Ästen – Beet mit trockenen Stängeln oder Gegenstände am Terrassenrand",
    "utm": [
     373358.0,
     5757267.8
@@ -4377,7 +4377,7 @@
    "nr": 194,
    "klasse": "befestigt",
    "sicher": false,
-   "vermerk": "heller Streifen am Südzaun (Mähkante/Zaunfundament?), daneben weiße Kiste",
+   "vermerk": "heller Streifen am Südzaun (Mähkante/Zaunfundament?), daneben heller Gegenstand",
    "utm": [
     373403.2,
     5757263.6
@@ -4994,7 +4994,7 @@
    "nr": 223,
    "klasse": "unklar",
    "sicher": false,
-   "vermerk": "tiefer Schatten mit kleinen hellen Gegenständen (Spielzeug/Fahrrad?), Boden nicht zu erkennen",
+   "vermerk": "tiefer Schatten mit kleinen hellen Gegenständen, Boden nicht zu erkennen",
    "utm": [
     373349.8,
     5757243.1
@@ -5184,7 +5184,7 @@
    "nr": 233,
    "klasse": "fahrzeug",
    "sicher": true,
-   "vermerk": "weißes Auto auf der Einfahrt",
+   "vermerk": "helles Auto auf der Einfahrt",
    "utm": [
     373427.2,
     5757239.8
@@ -5260,7 +5260,7 @@
    "nr": 237,
    "klasse": "fahrzeug",
    "sicher": true,
-   "vermerk": "dunkles Auto (Heckscheibe) auf der Einfahrt",
+   "vermerk": "dunkles Auto auf der Einfahrt",
    "utm": [
     373432.4,
     5757233.5
@@ -5374,7 +5374,7 @@
    "nr": 243,
    "klasse": "unklar",
    "sicher": false,
-   "vermerk": "grauer Gegenstand im Schatten (Plane/Möbel?), nDOM 1,9 m",
+   "vermerk": "grauer Gegenstand im Schatten (Plane?), nDOM 1,9 m",
    "utm": [
     373392.7,
     5757228.1
@@ -5526,7 +5526,7 @@
    "nr": 251,
    "klasse": "befestigt",
    "sicher": false,
-   "vermerk": "helle Platten/Stufen neben dem weißen Boot-/Beckenkörper, unter Baum",
+   "vermerk": "helle Platten/Stufen neben dem weißen Kasten/Becken, unter Baum",
    "utm": [
     373370.5,
     5757228.7
@@ -5545,7 +5545,7 @@
    "nr": 252,
    "klasse": "sonstiges",
    "sicher": false,
-   "vermerk": "dunkelbrauner Rand eines weißen Gegenstands (Boot oder Becken mit Abdeckung?)",
+   "vermerk": "dunkelbrauner Rand eines weißen Gegenstands (Becken mit Abdeckung?)",
    "utm": [
     373369.6,
     5757228.7
@@ -6229,7 +6229,7 @@
    "nr": 288,
    "klasse": "rasen-schatten",
    "sicher": false,
-   "vermerk": "im Schatten neben dem Rasen, Spielzeug/Kram daneben; aufgehelltes Infrarot rot",
+   "vermerk": "im Schatten neben dem Rasen, Gegenstände daneben; aufgehelltes Infrarot rot",
    "utm": [
     373419.1,
     5757207.7
@@ -6381,7 +6381,7 @@
    "nr": 296,
    "klasse": "fahrzeug",
    "sicher": true,
-   "vermerk": "silbernes Auto auf dem Vorplatz",
+   "vermerk": "helles Auto auf dem Vorplatz",
    "utm": [
     373345.0,
     5757209.2
@@ -6933,7 +6933,7 @@
    "id": "F02_weg_pool",
    "typ": "weg",
    "vorschlagen": true,
-   "beschreibung": "Schmaler Plattenweg (hellgrau, ca. 0,9 m) quer über den Rasen bis zur Pooleinfassung, mit 1,5 m breitem Abzweig nach Norden zum achteckigen Pavillon; im Westen bei i = 180 abgeschnitten (dort geht er in eine breitere Pflasterfläche über).",
+   "beschreibung": "Schmaler Plattenweg (hellgrau, ca. 0,9 m) quer über den Rasen bis zur Pooleinfassung, mit 1,5 m breitem Abzweig nach Norden zum Pavillon; im Westen bei i = 180 abgeschnitten (dort geht er in eine breitere Pflasterfläche über).",
    "ring": [
     {
      "utm": [
@@ -7124,7 +7124,7 @@
    "id": "F03_rasen_garten",
    "typ": "rasen",
    "vorschlagen": true,
-   "beschreibung": "Rasen des Gartens „coesfeld-garten“ bis an Steinkante (Nord), Gartenhaus-Vordach, Weg und Schuppen (Ost), Zaun (Süd), Beet/Planen (Südwest) und Flurstücksgrenze (West); Rasen im Schatten und unter kahlen Kronen eingeschlossen, Trampolin und weißer Kasten als Löcher; im Infrarot durchgehend rot. Nicht enthalten: Rasenstreifen südlich des Hauses (F10) und der schmale beschattete Grünstreifen östlich des Hauses (unsicher).",
+   "beschreibung": "Rasen des Gartens „coesfeld-garten“ bis an Steinkante (Nord), Gartenhaus-Vordach, Weg und Schuppen (Ost), Zaun (Süd), Beet/Planen (Südwest) und Flurstücksgrenze (West); Rasen im Schatten und unter kahlen Kronen eingeschlossen, zwei Gegenstände als Löcher; im Infrarot durchgehend rot. Nicht enthalten: Rasenstreifen südlich des Hauses (F10) und der schmale beschattete Grünstreifen östlich des Hauses (unsicher).",
    "ring": [
     {
      "utm": [
@@ -8516,7 +8516,7 @@
    "id": "F10_rasen_garten_sued",
    "typ": "rasen",
    "vorschlagen": true,
-   "beschreibung": "Rasenstreifen des Gartens „coesfeld-garten“ südlich des Hauses zwischen Kram/Kästen (Nord), heller Pflasterfläche am Hauseingang (Ost) und Flurstücksgrenze (Süd); der südliche Teil liegt im Schatten (aufgehelltes Infrarot rot).",
+   "beschreibung": "Rasenstreifen des Gartens „coesfeld-garten“ südlich des Hauses zwischen Kästen (Nord), heller Pflasterfläche am Hauseingang (Ost) und Flurstücksgrenze (Süd); der südliche Teil liegt im Schatten (aufgehelltes Infrarot rot).",
    "ring": [
     {
      "utm": [
@@ -8763,7 +8763,7 @@
    ],
    "sicher": false,
    "messung": "Helligkeitsprofil waagerecht, halbe Höhe; Abzweig läuft fast senkrecht (Abweichung ≈ 5°)",
-   "vermerk": "Ostkante weich (heller Rasen/Kram daneben), daher ±0,1 m.",
+   "vermerk": "Ostkante weich (heller Rasen/Gegenstände daneben), daher ±0,1 m.",
    "weitere_querlinien": [
     {
      "raster_block": [
@@ -9063,12 +9063,12 @@
  ],
  "lage": {
   "jahreszeit": "Flug am 07.04.2026 (Frühjahr, Kachel 32373_5757, eine Kachel für den ganzen Block). Rasen grün und im Infrarot kräftig rot (lebhaft); die meisten Laubbäume noch kahl – über Rasen sieht man den Boden und dünne Ast-/Stammschatten; einzelne Sträucher mit frischem gelbgrünem Laub, zwei große weiß blühende Bäume (Mitte/Süden des Blocks), Buchenhecken mit trockenem beigem Laub (im Infrarot rosa-weiß, Ostrand).",
-  "schatten": "Sonne aus West-Südwest: Stammschatten und Schatten kleiner Gegenstände zeigen nach Ost-Nordost (gemessen an mehreren Stammschatten im Garten: Azimut 66–74°, also Sonne ≈ 250° ± 5°). Nach dem Sonnenstand am 07.04. in Coesfeld passt das zu ≈ 17:15–18:00 MESZ, Sonnenhöhe ≈ 20–26° (Trampolin-Schatten ≈ 3,6 m versetzt) – sehr lange Schatten: ein 8-m-Haus wirft ≈ 20 m. Ganze Straßenzüge (Ostseite der Häuser, Straße im Osten) und viele Gärten liegen im Hausschatten; rund ein Drittel der Stichprobe ist dunkel (Mittel R,G,B < 75), Schatten sind bläulich. Grün im Schatten ist im aufgehellten Infrarot noch rot zu erkennen, Pflaster im Schatten grau.",
+  "schatten": "Sonne aus West-Südwest: Stammschatten und Schatten kleiner Gegenstände zeigen nach Ost-Nordost (gemessen an mehreren Stammschatten im Garten: Azimut 66–74°, also Sonne ≈ 250° ± 5°). Nach dem Sonnenstand am 07.04. in Coesfeld passt das zu ≈ 17:15–18:00 MESZ, Sonnenhöhe ≈ 20–26° (Schatten eines runden Gegenstands ≈ 3,6 m versetzt) – sehr lange Schatten: ein 8-m-Haus wirft ≈ 20 m. Ganze Straßenzüge (Ostseite der Häuser, Straße im Osten) und viele Gärten liegen im Hausschatten; rund ein Drittel der Stichprobe ist dunkel (Mittel R,G,B < 75), Schatten sind bläulich. Grün im Schatten ist im aufgehellten Infrarot noch rot zu erkennen, Pflaster im Schatten grau.",
   "besonderheiten": [
-   "Garten „coesfeld-garten“: Trampolin (Ø ≈ 3 m) mit Schatten, lila Pavillon (Stoffdach, im Infrarot orange), schwarze Folien/Planen über Beeten in der Südwestecke, helles Vordach aus Brettern/Wellplatten am Gartenhaus, zwei Schuppen mit grauem Flachdach und ein Auto auf der Einfahrt – Schuppen, Vordach und Pavillon stehen nicht im Kataster.",
-   "Mehrere Autos auf Einfahrten und Straße (weiß, silbern, dunkel).",
+   "Garten „coesfeld-garten“: ein runder Gegenstand (Ø ≈ 3 m) mit Schatten, ein Pavillon (Stoffdach, im Infrarot orange), schwarze Folien/Planen über Beeten in der Südwestecke, helles Vordach am Gartenhaus, zwei Schuppen mit grauem Flachdach und ein Auto auf der Einfahrt – Schuppen, Vordach und Pavillon stehen nicht im Kataster.",
+   "Mehrere Autos auf Einfahrten und Straße (hell und dunkel).",
    "Nicht im Kataster: Gewächshaus aus Glas (im nDOM 2024 noch nicht da), Wintergarten/Glasdach, helle Flachdächer von Garagen/Carports, Wellplatten-Carport (Teil außerhalb des Katasters).",
-   "Teich mit Steinrand (Nordwesten), Pool (Westen), weißer bootsförmiger Kasten/Becken mit Abdeckung (Süden), Markise über einer Terrasse (Süden), Solarmodule auf Dächern.",
+   "Teich mit Steinrand (Nordwesten), Pool (Westen), weißer Kasten/Becken mit Abdeckung (Süden), Markise über einer Terrasse (Süden), Solarmodule auf Dächern.",
    "Verwildertes Grundstück in der Blockmitte: trockenes Gras, Gestrüpp, kahle und blühende Bäume.",
    "Kiesbeete mit weißem Zierkies (Vorgärten an der Weststraße).",
    "Keine Baustelle, kein Kunstrasen gesehen.",

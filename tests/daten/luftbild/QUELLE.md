@@ -153,13 +153,24 @@ So ist sie entstanden:
 
 | Datei | Bytes | SHA-256 |
 |---|---|---|
-| `coesfeld-wahrheit.json` | 158.684 | `4c005ca484ed519a459157f00af0e56637fec5596a5f444f12eee2fbfec62b8c` |
-| `roxel-wahrheit.json` | 161.240 | `129168d43f6ba71dc7b80bfab120d9d52ac88bb67335c092f161cc152514fc6d` |
+| `coesfeld-wahrheit.json` | 158.609 | `46adf16c72107b1914be02ff6998e1d6a9edd8df55e8c62abb2a8faf140ccf7d` |
+| `roxel-wahrheit.json` | 161.219 | `1139ce4f2c31d9efed678a8bdd222c3a974ecfbd941bce1d6ab6aec377dc8759` |
 
 Die Wahrheit wird nicht nachträglich geändert – auch nicht, wo sie
 unbequem ist. Hält jemand einen Punkt für falsch beschriftet, gehört das in
 den Bericht der Abstimmung (Bauplan, Abschnitt „C11 – Ergebnis“), nicht in
 die Datei.
+
+Einzige Ausnahme (25.12.2026, nach der Prüfung der Abstimmung): Aus
+Rücksicht auf die Leute, die dort wohnen, sind die Vermerke zu Gegenständen
+in den Gärten allgemein gefasst – „runder Gegenstand“ statt der Sache,
+„helles Auto“ statt der Farbe, ohne Vermutungen über Spielsachen oder
+Möbel (33 Vermerke; vorher `coesfeld-wahrheit.json` 158.684 Bytes, SHA-256
+`4c005ca4…`, `roxel-wahrheit.json` 161.240 Bytes, `129168d4…`). Klassen,
+Lage, „sicher“, Flächen und Querlinien sind unverändert; alle Messwerte
+gelten weiter. Für die Tests zählen nur Klasse, „sicher“ und Lage – neue
+Vermerke beschreiben nur, was für die Klasse zählt (Stoff, Schatten,
+Höhe), nicht, was in einem Garten herumsteht.
 
 ### Bekannte Abweichungen (Prüfung vom 25.12.2026)
 

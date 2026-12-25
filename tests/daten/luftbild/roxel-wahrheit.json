@@ -681,7 +681,7 @@
    "bereich": "rand",
    "klasse": "strasse",
    "sicher": false,
-   "vermerk": "Fahrbahn hinter dem weißen Transporter; vielleicht dunkles Auto",
+   "vermerk": "Fahrbahn hinter einem hellen Fahrzeug; vielleicht dunkles Auto",
    "flurstueck_nutzung": "Straßenverkehr;964",
    "hilfe": {
     "ndom_m": 1.15,
@@ -3624,7 +3624,7 @@
    "bereich": "grundstueck",
    "klasse": "fahrzeug",
    "sicher": true,
-   "vermerk": "hellblaues Autodach",
+   "vermerk": "helles Autodach",
    "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;68",
    "hilfe": {
     "ndom_m": 6.62,
@@ -4218,7 +4218,7 @@
    "bereich": "grundstueck",
    "klasse": "fahrzeug",
    "sicher": false,
-   "vermerk": "Vorderteil eines hellblaugrauen Autos unter der Krone",
+   "vermerk": "Vorderteil eines hellen Autos unter der Krone",
    "flurstueck_nutzung": "Gebäude- und Freifläche Mischnutzung mit Wohnen;251",
    "hilfe": {
     "ndom_m": 9.88,
@@ -8850,7 +8850,7 @@
   "schatten": "Tiefe Sonne fast genau aus Süden (Azimut ~175°, abgelesen an einem Schattenstreifen auf dem Flachdach; Höhe am 27.02. mittags bei 52° N ~29°): Schatten fallen nach Norden (leicht Nord-Nordwest) und sind etwa 1,8-mal so lang wie die Höhe. Gut die Hälfte der Freiflächen liegt im Schatten: die ganze Nordseite der Kirche samt gebogener Straße, alle Innenhöfe (Hof A, Hof B, Parkhof C, Hinterhof Nordost), die Nordstraße. Im Schatten sind Rot ~10–30, Grün ~25–50, Blau ~40–65, NIR ~21–35; der NDVI ist dort unbrauchbar (Pflaster im Schatten 0,1–0,3). Hilfreich war vg = (NIR − 21)/(Grün − 25) (Kanalböden abgezogen, 5×5 gemittelt): Belag im Schatten 0,2–0,7, Bewuchs ≥ ~1.",
   "besonderheiten": [
    "Kein Rasen zu sehen: Ortskern mit Kirche St. Pantaleon, Plätzen, Höfen und Straßen. Nur 357 besonnte Bildpunkte außerhalb von Gebäuden haben NDVI > 0,12, alle auf Immergrünen. Höchstens im tiefen Schatten kleine grüne Bodenstellen (Punkte 87, 88, 92, 94 als rasen-schatten, unsicher).",
-   "Viele Autos: geparkt an der Nordstraße, der Weststraße, im Parkhof C (zwei dunkle), auf dem Parkplatz südlich des Hauses mit orangem Dach (hellblau, dunkel), ein weißer Transporter.",
+   "Viele Autos: geparkt an der Nordstraße, der Weststraße, im Parkhof C (zwei dunkle), auf dem Parkplatz südlich des Hauses mit orangem Dach, dazu ein größeres helles Fahrzeug.",
    "Gebäude, die das Kataster nicht kennt: Anbau mit hellem Flachdach (~9 m) im Westen von Parkhof C; flacher heller Bau mit blauen Teilen (~2,3 m, Schuppen/Container) am Ostrand von Hof A; vermutlich ein flacher Anbau (~3,5 m) im Hinterhof Nordost; laut nDOM ein niedriger Anbau (~4 m, im Bild im Schatten) an der Nordseite des Hauses mit orangem Dach (x 320–405, y 206–225 Bildpunkte).",
    "Dächer ragen im Bild oft 0,5–1,5 m über die Kataster-Umrisse (Dachüberstand und Kippen hoher Häuser im Orthobild), am deutlichsten nach Norden (Solarhaus: ~1 m, im nDOM ebenso). Punkte knapp außerhalb der Umrisse sind darum oft dach.",
    "nDOM 2024 ≠ Bild 2026 in Hof A und vor dem Wohnhaus (x 210–270, y 175–250 Bildpunkte): dort zeigt der nDOM 5–12 m hohe Formen, im Bild ist ebener Hofboden (oben wäre ein solcher Bau besonnt) – vermutlich Gerüst/Container einer Baustelle 2024. Ebenso auf dem Kirchplatz Nord kleine 3–4-m-Erhebungen (kleine Bäume/Laternen), im Bild nicht zu sehen.",
