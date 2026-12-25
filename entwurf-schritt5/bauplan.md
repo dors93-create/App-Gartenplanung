@@ -1350,7 +1350,124 @@ Zielen (die Vorausschau von K1 und das Leeren des Zählers um sie).
 
 ---
 
-## 9 Quellen
+## 9 Nach dem Bau
+
+Was beim Bau anders oder zusätzlich entstanden ist – mit Grund – und was
+nachgemessen wurde.
+
+### 9.5 S5 – `src/standorttexte.js`, `src/boden.js`
+
+(Strang B, gleichzeitig mit S1–S4 in einer eigenen Kopie gebaut.)
+
+**Aufteilung.** `boden.js` rechnet nur (Anfrage, Punkte, Einordnen, fünf
+Anfragen) und kommt ohne andere Dateien aus – so kann die Hol-Seite (S6) es
+allein nehmen. Alle Sätze, auch „Boden der Gegend“, stehen in
+`standorttexte.js` (Festlegung Q). Fertig zusammengesetzt liefert es:
+`stelleKarte` (Karte „Stelle“), `steckbriefZeilen` (Zeilen für
+`steckbriefVon`), `legendeSaetze`, `hinweisTexte`, `fehlerText`, `bodenKarte`.
+
+**Beim Zusammenführen mit Strang A:** `standorttexte.js` hält die 13 Werte,
+aus denen Texte entstehen, als Kopie (Blöcke `AUS_SONNE`,
+`AUS_SONNENKARTE`) – `sonne.js` und `sonnenkarte.js` gab es beim Bau noch
+nicht. Danach die beiden Blöcke durch zwei Importzeilen ersetzen (stehen im
+Kommentar; ausprobiert mit dem `sonne.js` aus S1). Bis dahin vergleicht
+`tests/standorttexte.test.mjs` die Kopien mit den Originalen, sobald es die
+Dateien gibt.
+
+**Was S4 und S8 liefern müssen** (genauer als in 2.4): `stufe` und die
+Schlüssel von `anteile` sind die Namen der Stufen; `anteilUnterH` ist eine
+Zahl (0 bis 1, Anteil unter `rasenKnappH`); `hinweise` sind Namen oder
+Objekte `{ art, … }` (`{ art: "ohne-hoehe", typ, name, hoehe }` je Gebäude,
+`{ art: "rand-gekuerzt", rand }`); `stand` ist ein Datum wie `"2024-06-29"`
+(`standAlsDatum`); `baeume` die Namen der eingezeichneten Bäume über einem
+Objekt.
+
+**Anders als in 2.5 – mit Grund:**
+
+1. **Monatssatz je Stufe zusammengefasst**, von sonnig nach schattig, statt
+   „gleiche Stufen in Folge“. Der Entwurf (1.2) verspricht „April bis
+   September sonnig, im März und Oktober halbschattig“ – das geht nur so.
+   Bänder sind meist im Frühjahr und Herbst gleich: drei Teile statt fünf.
+   Das Beispiel aus 2.5 bleibt wörtlich.
+2. **Zeile „Sonne“:** „sonnig – rund 8 Stunden“ steht nur da, wenn Stufe
+   (ab 70 % der Fläche) und Mittel zusammenpassen und das Mittel zwischen
+   dem 10- und dem 90-%-Wert liegt. Sonst die Spanne – ein Beet, das zu drei
+   Vierteln 6,4 h und sonst fast keine Sonne hat, hieße „sonnig – rund 5
+   Stunden“. Liegt die Fläche knapp um eine Grenze: „rund 6 Stunden am Tag
+   …, teils sonnig, teils halbschattig“. „meist“ nur ab der Hälfte der
+   Fläche, sonst „teils …, teils …“ (Stufen unter 15 % ungenannt).
+3. **Unter 1 Stunde:** Titel „Hier: kaum direkte Sonne“, an Stelle der
+   Tageszeit „Unter 1 Stunde am Tag“ – der Satz aus X braucht als Titel 300
+   px, die Karte hat am iPhone SE 280.
+4. **„Zu keiner Tageszeit eine volle Stunde Sonne“** – der Fall fehlte in W
+   (bis zu 2,9 h am Tag, aber jede Tageszeit unter 1 h).
+5. **„Im Sommer auch später, bis etwa 20 Uhr“**, wenn der Satz davor den
+   Nachmittag nicht nennt – sonst stünde „Sonne nur morgens“ neben „Sonne
+   bis etwa 20 Uhr“.
+6. **„Liegt unter: Walnuss ›“**, „Liegt an: Hecke ›“ (statt „Liegt in“); auf
+   noch offener Fläche kein Knopf. Nennt der Knopf den Baum, entfällt „Unter
+   einer Baumkrone“.
+7. **Bei einem Baum heißt die Zeile „Sonne darunter“** – gerechnet ist der
+   Boden unter der Krone (Festlegung H).
+8. **„Unter der Krone von „Walnuss“ …“** statt „der Walnuss“: Den Namen gibt
+   die Nutzerin; ob „der Walnuss“ oder „des Apfelbaums“, weiß Grünriss
+   nicht. Ab 25 % der Fläche „Zum Teil unter …“, ab 75 % „Unter …“, nur bei
+   Beet und Rasen.
+9. **Hinweise zu Rasen und Tomaten** nur im Zeitraum, mit dem der Plan
+   aufgeht (die Regeln meinen das Gartenjahr; im „Herbst“ widersprächen sie
+   der Zeile darüber); Rasen ab 15 % der Fläche.
+10. **Steckbrief endet mit „Klarer Tag gerechnet · Höhen: Stand …“**
+    (Festlegung J: überall).
+11. **Gebäude ohne Höhe:** „Garage … ihr Schatten“; mehrere in einem Satz
+    („12 Gebäude fehlen …“) – in einem Neubaugebiet sind es viele.
+12. **Boden:** „Im Winter … steht es höher“ nur, wo der Satz den Winter
+    nicht schon nennt; Stufe „2A“ (etwa 0,6–1 m); „bei der Stadt fragen“
+    auch bei „bedingt geeignet“ (Risiko „Rechtsauskunft“); dass Rasen und
+    Gemüse nur einen Teil des Wassers erreichen, nur bei passender Tiefe.
+    Liegt nebenan dieselbe Bodenart: „lehmiger Sand mit höherem
+    Grundwasser“ bzw. „mehr Staunässe“ statt derselben Worte noch einmal.
+    Altlasten in du-Form.
+13. **Dazu gekommen:** Texte für „kein Eintrag“ an der Mitte, unlesbare
+    Antwort, ohne Netz, „Bodenkarte wird geladen …“, die Karte ohne
+    Bodenkarte (F4 c); ein Satz zu den Übergängen bei der Fingerprobe.
+
+**`boden.js`, zusätzlich zu 2.6:** `STANDARD.karteZeigen` (F4: `false` =
+keine Anfrage, nur die Anleitung), `nachbarPunkte` (auch für P9),
+`istWeissflaeche`, Grund `"kein-grundstueck"`. `holeBoden` ist fertig bis
+auf den Leser: Es nimmt `leseAuskunft`, das bis S9 nur seine Schnittstelle
+beschreibt und „antwort“ meldet. Scheitert die Mitte, brechen die anderen
+Anfragen ab; scheitert ein Nachbar, steht dort `null`. `ebenen` und
+`infoFormat` sind `null` bis P7 (die Anfrage meldet es).
+Grabbarkeit, Verdichtung und schutzwürdig stehen wörtlich da, bis die Namen
+der Klassen gelesen sind; ihre Sätze liegen bereit.
+
+**Gemessen** (Geist, wie in der Skizze): Jede Zeile der Karte „Stelle“ passt
+am iPhone SE in 280 px, die breiteste ist „Sonne morgens und nachmittags,
+nicht mittags“ mit 278 px; nur „… · im Hochsommer sonnig“ braucht dort die
+eigene Zeile (348 px). `boden.js` allein ist gebündelt 6 KB groß,
+`standorttexte.js` 26 KB (ohne die Bausteine, die die App schon geladen hat).
+
+**Geprüft:** 213 + 136 Prüfungen; 167 Gegenproben (je eine Regel
+zurückgenommen) alle rot; jede der 423 Zeichenketten beider Dateien einzeln
+verfälscht – unbemerkt bleiben nur Meldungen für Entwickler. „Stufe und
+Stunden widersprechen sich nie“: an 1.811 Stundenzahlen (auch direkt an den
+Grenzen) und an 30.000 erfundenen Flächen, mit drei und mit vier Stufen; der
+Monatssatz an allen 6.561 Bändern hin und zurück.
+
+**Vor S9 zu prüfen** (im Code so markiert, bei `npm test` als „HINWEIS
+(offen)“): alle Tabellen in Abschnitt 5 von `boden.js` (KA5-Gruppen,
+nFK-Klassen, Grundwasser- und Staunässestufen, Feuchte, Versickerung), die
+Form der Weißfläche, die Tiefen des Grundwassers, die Dauer der Staunässe
+(bei „Haftnässe“ staut sich nichts über einer Schicht), Wurzeltiefen,
+Fingerprobe, Wortlaut der Quellenangabe.
+
+**Noch ohne Text** (nicht in 2.5, fällt erst in S7a/S8 an): was die Karte
+„Stelle“ sagt, solange „Schatten um … Uhr“ gezeigt wird, und der
+Vorlesetext für das Blatt im Thema Sonne.
+
+---
+
+## 10 Quellen
 
 - Recherchen (Werkstatt, nicht im Projekt): `werkstatt5/sonne/versuche/`
   (Sonnenstand, Verfahren, Einflüsse, Siedlung, Schattenprobe, Zeit),
