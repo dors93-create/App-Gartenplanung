@@ -1174,6 +1174,12 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     // dazu) – danach gilt keiner der beiden Sätze mehr.
     await page.tippe('#ed-zurueck'); await page.waitForTimeout(700);
     const nachRueck = await typenIm(page);
+    // (Beim nächsten Tipp mit demselben Typ sagt die Leiste nicht noch einmal
+    // kurz „Übernommen. …“ – das wäre nicht mehr wahr.)
+    await page.evaluate(() => { window.__saetze = []; const e = document.getElementById('ed-hint'); new MutationObserver(() => window.__saetze.push(e.textContent)).observe(e, { childList: true, characterData: true, subtree: true }); });
+    await tippeZauber(page, T.nebenAuto);
+    const saetze = await page.evaluate(() => window.__saetze);
+    pruefe('ZN3 Nach „Rückgängig“ gelten „Übernommen. …“ und „Diese Fläche ist schon eingezeichnet.“ nicht mehr: Beim nächsten Tipp steht „Tippe in die Fläche …“ da, dann die Vorschau', saetze[0] === L.zStart && !saetze.includes(L.zWeiter) && !saetze.includes(L.zSchonDa) && (await page.zauber()).uebernehmen === 'an', JSON.stringify(saetze));
     await andererTyp(page, 'weg');
     const wegTyp = await page.hinweis();
     pruefe('ZN3 Ein „Rückgängig“ nimmt den Stellplatz zurück; mit einem anderen Typ steht wieder „Tippe in die Fläche …“ da', JSON.stringify(nachRueck) === JSON.stringify(['haus', 'beet']) && wegTyp === L.zStart, JSON.stringify({ nachRueck, wegTyp }));
