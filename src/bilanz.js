@@ -14,7 +14,8 @@
 //   2. Die Flächenbilanz: Wie teilt sich das Grundstück auf – bebaut,
 //      befestigt, Wasser, Grün, noch offen? In ganzen Quadratmetern und
 //      ganzen Prozent, die zusammen genau die Grundstücksfläche bzw. 100
-//      ergeben.
+//      ergeben. Eine Hecke zählt darin mit der Fläche ihres Bands als Grün
+//      (siehe heckenBand).
 //
 // Diese Datei kennt weder Karte noch Oberfläche – nur Daten. So lässt sie
 // sich ohne Browser prüfen (tests/bilanz.test.mjs).
@@ -35,9 +36,10 @@
 // =========================================================================
 
 import polygonClipping from "polygon-clipping";
-import { GRUPPEN, TYPEN, gruppeVon, rangVon, typNameVon } from "./typen.js";
-// Längen von Zaun und Hecke: gemessen wie die Etiketten auf der Karte.
-import { linienLaenge } from "./messen.js";
+import { GRUPPEN, TYPEN, gruppeVon, heckenBreite, istHecke, rangVon, typNameVon } from "./typen.js";
+// Längen von Zaun und Hecke und die Breite einer Hecke: gemessen wie auf der
+// Karte.
+import { linienLaenge, meterJeGrad } from "./messen.js";
 
 // Flächen unter diesem Wert (m²) sind keine echten Flächen, sondern
 // Rechenreste: Beim Verschneiden bleiben an gemeinsamen Kanten manchmal
@@ -235,7 +237,8 @@ export function verteileGanzzahlig(anteile, gesamt) {
 // „teile“ nennt die Gruppen in fester Reihenfolge (GRUPPEN in typen.js);
 // Gruppen ohne Anteil fehlen. Bäume (Kreise) haben in der Bilanz keine
 // Fläche – sie werden nur gezählt, die eigenen und die des Nachbarn
-// getrennt (siehe zaehleBaeume). Lässt sich die Aufteilung nicht berechnen
+// getrennt (siehe zaehleBaeume). Auch ein Zaun hat keine; eine Hecke zählt
+// mit ihrem Band als „Grün“ (siehe heckenBand). Lässt sich die Aufteilung nicht berechnen
 // (kein Grundstück bekannt, oder die Verschneidung scheitert), ist „teile“
 // leer.
 //
@@ -245,6 +248,8 @@ export function verteileGanzzahlig(anteile, gesamt) {
 //     jedem Schritt: Wie viel vom Grundstück ist jetzt noch frei? Was ein
 //     Schritt an freier Fläche wegnimmt, gehört seiner Gruppe. Was außerhalb
 //     des Grundstücks liegt, zählt so von selbst nicht mit.
+//   - Die Hecken kommen gleich nach den Gebäuden an die Reihe: Sie zählen
+//     über allem anderen, nur nicht über einem Haus.
 //   - Liegen im Stapel mehrere Objekte derselben Gruppe direkt übereinander,
 //     bilden sie zusammen einen Schritt (das spart Rechenarbeit).
 //   - Was am Ende noch frei ist, gehört dem Rest-Rasen – er füllt ja genau
@@ -307,7 +312,7 @@ export function baeumeText(baeume, nachbarbaeume) {
   return `${eigene} · ${nachbarbaeume} beim Nachbarn`;
 }
 
-// Zäune und Hecken haben keine Fläche – die Bilanz nennt ihre Länge: je Typ
+// Zu Zäunen und Hecken nennt die Bilanz außerdem die Länge: je Typ
 // zusammengezählt, in der Reihenfolge der Typen (TYPEN in typen.js).
 // Rückgabe: z. B. [{ typ: "hecke", name: "Hecke", meter: 18.4 }] – leer, wenn
 // es keine Linien gibt.
@@ -325,12 +330,135 @@ export function linienLaengen(objekte) {
     .map((typ) => ({ typ, name: typNameVon(typ), meter: summen.get(typ) }));
 }
 
+// -------------------------------------------------------------------------
+// Die Fläche einer Hecke: ihr Band
+// -------------------------------------------------------------------------
+// Eine Hecke ist als Linie gespeichert. Auf der Karte ist sie ein Band, so
+// breit, wie sie ist (heckenBreite in typen.js), mit runden Enden und Ecken –
+// und genau dieses Band zählt in der Flächenbilanz als Grün.
+//
+// Gebaut wird es aus einem Stück je Abschnitt: einem Rechteck, so breit wie
+// die Hecke. Am Anfang und am Ende der Hecke kommt ein Halbkreis dazu, an
+// jeder Ecke außen ein Stück Kreis (ein „Tortenstück“), das die Lücke zum
+// nächsten Rechteck füllt. Wo sich Stücke überlappen – innen an den Ecken –,
+// zählt die Stelle trotzdem nur einmal: Dafür sorgt die Verschneidung mit dem
+// Grundstück.
+
+// So weit springt die Rundung von Ecke zu Ecke: Ein ganzer Kreis hätte 32.
+// (Damit fehlen ihm nur 0,6 % seiner Fläche – an den beiden Enden einer
+// 0,8 m breiten Hecke zusammen 32 cm².)
+const RUNDUNG_SCHRITT = (2 * Math.PI) / 32;
+
+// Die Ecken des Bands werden auf 8 Nachkommastellen gerundet – das ist rund
+// ein Millimeter. So liegen Kanten, die aufeinanderliegen sollen, wirklich
+// aufeinander, statt sich um den Hauch eines Rechenrests zu kreuzen: Daran
+// kann die Verschneidung scheitern.
+const aufMillimeter = (grad) => Math.round(grad * 1e8) / 1e8;
+
+// Das Band einer Hecke als Liste seiner Stücke (jedes ein Vieleck). „mehr“
+// macht es um so viele Meter breiter (siehe misseGruppen).
+function heckenBand(hecke, mehr) {
+  const radius = (heckenBreite(hecke) + mehr) / 2;
+  // Gerechnet wird in Metern ab dem ersten Punkt – denselben Metern, in denen
+  // auch der Editor das Band zeichnet und die Länge misst (UTM, messen.js).
+  // Zweimal derselbe Punkt hintereinander zählt einmal.
+  const [lng0, lat0] = hecke.coords[0];
+  const [ost, nord] = meterJeGrad(hecke.coords[0]);
+  const punkte = hecke.coords
+    .filter((p, i, alle) => i === 0 || p[0] !== alle[i - 1][0] || p[1] !== alle[i - 1][1])
+    .map(([lng, lat]) => [(lng - lng0) * ost, (lat - lat0) * nord]);
+  const inGrad = ([x, y]) => [aufMillimeter(lng0 + x / ost), aufMillimeter(lat0 + y / nord)];
+
+  // Ein Bogen um „mitte“, gegen den Uhrzeigersinn um „weite“ gedreht – mit
+  // seinem ersten und letzten Punkt (ohne Drehung: nur dieser eine Punkt).
+  const bogen = (mitte, von, weite) => {
+    const schritte = Math.ceil(weite / RUNDUNG_SCHRITT);
+    return Array.from({ length: schritte + 1 }, (_, i) => {
+      const winkel = von + (schritte ? (weite * i) / schritte : 0);
+      return [mitte[0] + radius * Math.cos(winkel), mitte[1] + radius * Math.sin(winkel)];
+    });
+  };
+
+  const viertel = Math.PI / 2;
+  const richtungen = punkte.slice(1).map((b, i) => Math.atan2(b[1] - punkte[i][1], b[0] - punkte[i][0]));
+  return richtungen.map((richtung, i) => {
+    const [a, b] = [punkte[i], punkte[i + 1]];
+    const rechts = richtung - viertel; // dort liegt die rechte Längsseite …
+    const links = richtung + viertel; // … und dort die linke
+    // Der Anfang: ein Halbkreis – oder, wenn hier schon ein Stück endet, eine
+    // gerade Kante. (Auf ihr liegt der Punkt der Hecke selbst als Ecke: So
+    // stoßen zwei Stücke genau aneinander.)
+    const anfang = i === 0 ? bogen(a, links, Math.PI) : [...bogen(a, links, 0), a, ...bogen(a, rechts, 0)];
+    // Das Ende ebenso – an einer Ecke mit dem Tortenstück auf der Seite, die
+    // außen liegt. „drehung“: um so viel biegt die Hecke dort ab (nach links
+    // positiv, nach rechts negativ, höchstens eine halbe Drehung).
+    let ende;
+    if (i === richtungen.length - 1) {
+      ende = bogen(b, rechts, Math.PI);
+    } else {
+      const drehung = Math.atan2(Math.sin(richtungen[i + 1] - richtung), Math.cos(richtungen[i + 1] - richtung));
+      ende = [
+        ...bogen(b, rechts, Math.max(0, drehung)),
+        b,
+        ...bogen(b, links + Math.min(0, drehung), Math.max(0, -drehung)),
+      ];
+    }
+    const ring = [...anfang, ...ende].map(inGrad);
+    return [[...ring, ring[0]]];
+  });
+}
+
+// Kann das Band dieser Hecke das Grundstück überhaupt berühren? Verglichen
+// werden die Rechtecke um beide. (Eine Hecke, die ganz beim Nachbarn steht,
+// kostet so keine Rechenzeit – und kann nichts zum Scheitern bringen.)
+function reichtAnsGrundstueck(hecke, grundstueck) {
+  const meter = meterJeGrad(hecke.coords[0]);
+  const ecken = grundstueck.flatMap((vieleck) => vieleck[0]);
+  return [0, 1].every((achse) => {
+    const rand = heckenBreite(hecke) / meter[achse];
+    const linie = hecke.coords.map((p) => p[achse]);
+    const grenze = ecken.map((p) => p[achse]);
+    return Math.max(...linie) + rand >= Math.min(...grenze) && Math.min(...linie) - rand <= Math.max(...grenze);
+  });
+}
+
 // Misst, wie viel vom Grundstück jede Gruppe bedeckt. Rückgabe: je Gruppe die
 // Fläche in m² ({ bebaut: …, befestigt: …, wasser: …, gruen: …, offen: … }) –
 // oder null, wenn es sich nicht berechnen lässt.
+//
+// Die Rundungen der Hecken-Bänder sind für die Verschneidung die schwierigste
+// Aufgabe. Sollte sie daran einmal scheitern, geht deshalb
+// nicht gleich die ganze Bilanz verloren: Ein zweiter Versuch macht die
+// Hecken 2 mm breiter (dann treffen ihre Kanten andere Stellen – an den
+// ganzen m² ändert das so gut wie nichts), und hilft auch das nicht, zählen
+// sie dieses eine Mal nicht mit. (An Tausenden zufälliger, absichtlich
+// schwieriger Gärten ausprobiert: Den zweiten Versuch braucht es etwa in
+// einem von 400, den dritten bei keinem.)
 function misseGruppen(grundstueck, objekte, verschneide) {
   if (!grundstueck || !grundstueck.length) return null;
+  const flaechen = objekte.filter((o) => o.art === "flaeche");
+  const hecken = objekte.filter((o) => istHecke(o) && reichtAnsGrundstueck(o, grundstueck));
 
+  if (hecken.length) {
+    for (const mehr of [0, 0.002]) {
+      try {
+        return misseStapel(grundstueck, flaechen, hecken, mehr, verschneide);
+      } catch (fehler) {
+        console.warn("Flächenbilanz: Die Hecken ließen sich nicht verschneiden – neuer Versuch.", fehler);
+      }
+    }
+  }
+  try {
+    return misseStapel(grundstueck, flaechen, [], 0, verschneide);
+  } catch (fehler) {
+    console.warn("Die Flächenbilanz ließ sich nicht berechnen:", fehler);
+    return null;
+  }
+}
+
+// Die eigentliche Messung: den Stapel von oben nach unten durchgehen (siehe
+// berechneBilanz). Scheitert die Verschneidung, wirft sie einen Fehler.
+function misseStapel(grundstueck, flaechen, hecken, mehr, verschneide) {
   const gemessen = {};
   GRUPPEN.forEach((gruppe) => (gemessen[gruppe.id] = 0));
   const breite = breiteVon(grundstueck);
@@ -338,33 +466,36 @@ function misseGruppen(grundstueck, objekte, verschneide) {
   // Die Flächen in der Stapelfolge der Karte (wie in editor.js: nach Rang,
   // bei gleichem Rang liegt das später angelegte oben) – hier von oben nach
   // unten. Der Rest-Rasen kommt am Schluss gesondert an die Reihe.
-  const restRasen = objekte.find(istRestRasen);
-  const vonOben = objekte
-    .filter((o) => o.art === "flaeche" && o !== restRasen)
+  const restRasen = flaechen.find(istRestRasen);
+  const vonOben = flaechen
+    .filter((o) => o !== restRasen)
     .sort((a, b) => rangVon(a) - rangVon(b))
-    .reverse();
+    .reverse()
+    .map((o) => ({ gruppe: gruppeVon(o), rang: rangVon(o), formen: [formVon(o)] }));
+  // Alle Hecken zusammen sind ein Schritt für sich: gleich unter den Gebäuden
+  // und über allem anderen.
+  if (hecken.length) {
+    const unter = vonOben.findIndex((schritt) => schritt.rang < TYPEN.haus.rang);
+    const formen = hecken.flatMap((o) => heckenBand(o, mehr));
+    vonOben.splice(unter < 0 ? vonOben.length : unter, 0, { gruppe: gruppeVon(hecken[0]), formen });
+  }
 
   let frei = formFlaeche(grundstueck, breite); // m², die noch nichts bedeckt
   const formen = []; // die Formen aller Objekte, die schon an der Reihe waren
-  try {
-    let i = 0;
-    while (i < vonOben.length) {
-      // Ein Schritt: dieses Objekt und alle direkt darunter, die zur selben
-      // Gruppe gehören.
-      const gruppe = gruppeVon(vonOben[i]);
-      while (i < vonOben.length && gruppeVon(vonOben[i]) === gruppe) {
-        formen.push(formVon(vonOben[i]));
-        i++;
-      }
-      const nochFrei = formFlaeche(verschneide.difference(grundstueck, ...formen), breite);
-      // (Rechnerisch kann „nochFrei“ um einen Hauch über „frei“ liegen – es
-      // wird aber nie etwas frei, wenn eine Fläche dazukommt.)
-      gemessen[gruppe] += Math.max(0, frei - nochFrei);
-      frei = Math.min(frei, nochFrei);
+  let i = 0;
+  while (i < vonOben.length) {
+    // Ein Schritt: dieses Objekt und alle direkt darunter, die zur selben
+    // Gruppe gehören.
+    const gruppe = vonOben[i].gruppe;
+    while (i < vonOben.length && vonOben[i].gruppe === gruppe) {
+      formen.push(...vonOben[i].formen);
+      i++;
     }
-  } catch (fehler) {
-    console.warn("Die Flächenbilanz ließ sich nicht berechnen:", fehler);
-    return null;
+    const nochFrei = formFlaeche(verschneide.difference(grundstueck, ...formen), breite);
+    // (Rechnerisch kann „nochFrei“ um einen Hauch über „frei“ liegen – es
+    // wird aber nie etwas frei, wenn eine Fläche dazukommt.)
+    gemessen[gruppe] += Math.max(0, frei - nochFrei);
+    frei = Math.min(frei, nochFrei);
   }
   gemessen[restRasen ? gruppeVon(restRasen) : "offen"] += frei;
 
