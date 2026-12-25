@@ -308,7 +308,9 @@ for (const [name, wort, radius] of [["baum", "Laubbaum", 4], ["obstbaum", "Klein
   unterKronen[name] = unterschied(jeKrone(S.rechneTage(f.raster, tage), f.raster), soll);
   pruefe(`${wort}: unter der ganzen Krone wie beim Strahl je Ziel (im Mittel höchstens 8 min daneben, nirgends mehr als 30) – und genau dort steht „unter einer Krone“`, unter.length >= 80 && u.mittel <= 8 && u.groesste <= 30 && raster.ziele.every((q, i) => app.unterKrone[i] === (Math.hypot(...ostNord({ ...f, raster }, q)) <= radius ? 1 : 0)), `${unter.length} Stellen: ${alsText(u)}`);
 }
-hinweisOffen(`Unter Baumkronen macht das Raster nach den Festlegungen G und T6 mehr aus als das Verfahren: Der niedrige Rand kleiner Kronen gilt als dichter Strauch (Obstbaum ${alsText(unterKronen.obstbaum)}), und am Rand großer Kronen reicht die Krone zu tief (12-m-Baum ${alsText(unterKronen.baum)}) – in S4 entscheiden (Bauplan 9.2).`);
+// Nicht mehr offen: sonnenkarte.js rechnet dort seit S4 anders (kronenRandM,
+// hoechstwertFensterZellen). Die Zahlen bleiben hier als Begründung stehen.
+console.log(`HINWEIS (Bauplan 9.4) Unter Baumkronen machte das Raster, wie zuerst geplant (Festlegungen G und T6), mehr aus als das Verfahren: Der niedrige Rand kleiner Kronen galt als dichter Strauch (Obstbaum ${alsText(unterKronen.obstbaum)}), und am Rand großer Kronen reichte die Krone zu tief (12-m-Baum ${alsText(unterKronen.baum)}) – in sonnenkarte.js behoben.`);
 {
   const texte = [];
   let stimmt = true;

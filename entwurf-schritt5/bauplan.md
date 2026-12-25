@@ -1500,8 +1500,9 @@ Der Test zählt die Zeit, die der Prozessor daran arbeitet (380 × 380 m: 9 bis
 nebenher viel zu tun hat. Beim größten Bild bremst der Speicher (17 MB je
 Durchgang), nicht das Rechnen.
 
-**Für S4 – gemessen, noch zu entscheiden** (Festlegungen G und T6; beide
-wirken unter Bäumen stärker als alles am Verfahren):
+**Für S4 – gemessen, noch zu entscheiden** (inzwischen entschieden, siehe 9.4;
+Festlegungen G und T6 – beide wirken unter Bäumen stärker als alles am
+Verfahren):
 
 - **T6, `hoechstwertFensterZellen` 13 statt 5:** Am Rand großer Kronen sieht
   das Fenster 5 × 5 den Wipfel nicht; die Krone reicht dort zu tief. Gegen
@@ -1637,10 +1638,12 @@ die Hälfte seiner Stellen erreicht; die „andere Lesart“ folgt derselben
 liegt, zählen die Zellen, durch die es läuft. Geglättet wird, bis kein Fleck
 unter 1 m² mehr übrig ist; zusammen hängt, was Seite an Seite liegt.
 
-**Genauigkeit:** Die Sollwerte aus 4.3 sind eingehalten (Nordabweichung an
-sieben Orten auf 0,00001° genau). Für den ganzen Weg gab es dort keinen; er
-steht jetzt im Test – im Mittel der zwölf Gärten höchstens 7 min und 2,5 %.
-Gemessen (Gartenjahr, 6 Stichtage):
+**Genauigkeit:** Die Sollwerte aus 4.3 für `sonnenkarte.js` sind eingehalten
+(Nordabweichung an sieben Orten auf 0,00001° genau). **Nicht** eingehalten ist
+der erste Wert für grobe Höhen (15 min): Seit 9.2 gelten dafür 45 min, hier
+sind es 36. Für den ganzen Weg gab es in 4.3 keinen Sollwert; er steht jetzt im
+Test – im Mittel der zwölf Gärten höchstens 7 min und 2,5 %. Gemessen
+(Gartenjahr, 6 Stichtage):
 
 | Garten | Ø daneben | Richtung | andere Stufe |
 |---|---|---|---|
@@ -1681,7 +1684,11 @@ stehen in schmalen Streifen zwischen Häusern und an einer Hausecke.
 
 Dazu 2 bis 7 ms für die Sonnenstände (`tageFuer`). Für `auswerten` samt
 Glätten waren in einem üblichen Garten 100 ms erlaubt – darin noch die Umrisse
-aus S7.
+aus S7. „Uhrzeit (F5)“ ist nur `uhrzeitStufen`; der Sonnenstand davor braucht
+0,5 ms im kleinen und 26 ms im größten Garten (erlaubt 20 bzw. 60 ms). Beides
+zusammen: 3 ms im kleinen Garten, 16 ms bei 100 × 100 m – beim größten aber
+rund 0,16 s je Uhrzeit, fast alles davon Glätten. Ruckelt der Regler dort, erst
+nach dem Loslassen glätten.
 
 **Tests:** `tests/sonnenkarte.test.mjs`, 144 Prüfungen, knapp 20 s; 148
 Gegenproben, alle rot. (Im ersten Lauf blieben fünf grün: Die Prüfungen dazu
