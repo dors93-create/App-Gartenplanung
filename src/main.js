@@ -758,13 +758,16 @@ function aktualisiereFlurstuecke(garten, parcels) {
 // Bestandsaufnahme warten (das Kataster kennt dort kein Gebäude, das
 // Höhenmodell fand etwas), heißt nicht „noch leer“, sondern „7 Vorschläge
 // offen“ – sonst hielte man ihn für leer und löschte ihn vielleicht (Fund
-// der Prüfung von Schritt 2).
+// der Prüfung von Schritt 2). Gezählt werden die offenen Vorschläge beider
+// Teile: Bäume, Hecken, Gartenhäuser und Gebäude (vorschlaege) und Rasen
+// und Wege aus dem Luftbild (flaechenvorschlaege, Fahrplan-Schritt 4).
 function beschreibeGarten(garten) {
   const teile = [];
   const flaeche = flaecheVon(garten);
   if (flaeche != null) teile.push(alsFlaeche(flaeche));
   const anzahl = garten.objekte.length;
-  const offen = garten.vorschlaege && Array.isArray(garten.vorschlaege.offen) ? garten.vorschlaege.offen.length : 0;
+  const offenIn = (feld) => (garten[feld] && Array.isArray(garten[feld].offen) ? garten[feld].offen.length : 0);
+  const offen = offenIn("vorschlaege") + offenIn("flaechenvorschlaege");
   teile.push(
     anzahl === 0
       ? offen > 0

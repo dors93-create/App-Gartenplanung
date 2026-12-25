@@ -51,6 +51,14 @@
 //   den Ablauf rechnet pruefung.js. Jede Antwort ist ein Schritt für
 //   „Rückgängig“, „Alle übernehmen“ ebenso.
 //
+//   Rasen und Wege (Fahrplan-Schritt 4, „Teil B“): Dieselbe Suche findet im
+//   aktuellen Luftbild auch Rasen, Terrassen, Wege, Stellplätze und Pools
+//   (flaechenvorschlaege.js; gerechnet im Hintergrund, rasenwege.js und
+//   hintergrund.js). Auch sie kommen als Vorschläge – geprüft nach den
+//   Bäumen und Hecken („Teil A“), auf dem aktuellen Luftbild, nicht auf
+//   dem Sommerbild. Beide Teile laufen durch dieselbe Prüf-Karte (siehe
+//   TEILE).
+//
 //   Flächenbilanz: Oben zeigt eine Karte, wie sich das Grundstück aufteilt
 //   (bebaut, befestigt, Wasser, Grün, noch offen) – immer auf aktuellem Stand.
 //   Gerechnet wird beides in bilanz.js, angezeigt wird die Bilanz von
@@ -123,26 +131,18 @@ import {
   ausKataster,
   etikett,
   ordne,
-  ortVon,
 } from "./vorschlaege.js";
-// … der Ablauf ihrer Prüfung (nur das Rechnen) …
-import {
-  alleAnzahl,
-  alleUebernehmen,
-  aufDerKarte,
-  endeHinweis,
-  ersterDerLadung,
-  handAenderungen,
-  inDerLadung,
-  naechsterInLadung,
-  ohneEntfallene,
-  schliesseAenderung,
-  statusZeile,
-  uebernimm,
-  verlaufFolgen,
-  verwirf,
-  weiterNach,
-} from "./pruefung.js";
+// … und als ganzer Baustein (Teil A der Prüfung, siehe TEILE) …
+import * as V from "./vorschlaege.js";
+// … die Vorschläge für Rasen und Wege aus dem Luftbild (Fahrplan-Schritt 4,
+// Teil B – dieselben Namen wie vorschlaege.js) und ihre Kette, die im
+// Hintergrund rechnet (Web Worker, sonst in Häppchen) …
+import * as FV from "./flaechenvorschlaege.js";
+import { gitterKurz } from "./rasenwege.js";
+import { rechneImHintergrund } from "./hintergrund.js";
+// … der Ablauf ihrer Prüfung (nur das Rechnen; je Teil mit seinem Baustein,
+// siehe pruefungMit) …
+import { handAenderungen, pruefungMit } from "./pruefung.js";
 // … und die Prüf-Karte, die an Stelle der Leiste steht.
 import { initVorschlagKarte } from "./vorschlagkarte.js";
 // Formen verändern: drehen, Rechtecke aufziehen und ziehen, Ecken entwirren;
@@ -399,6 +399,73 @@ const SCHILD_ABSTAND_PX = 4;
 // Alle Arten von Griffen (Ecken und Verschieben, Zwischenpunkte, Drehen).
 const GRIFFE = ".ed-griff, .ed-zwischen, .ed-dreh";
 
+// Die beiden Teile der Prüfung (Fahrplan-Schritt 4): je der Baustein mit
+// den Regeln und Texten (T) und der Ablauf der Prüfung mit ihm (P, siehe
+// pruefungMit in pruefung.js).
+//   A  Bäume, Hecken und Gartenhäuser aus dem Höhenmodell, Gebäude aus dem
+//      Kataster (vorschlaege.js) – im Garten unter „vorschlaege“
+//   B  Rasen, Terrassen, Wege, Stellplätze und Pools aus dem Luftbild
+//      (flaechenvorschlaege.js) – im Garten unter „flaechenvorschlaege“
+// Geprüft wird Teil A vor Teil B.
+const TEILE = { A: { T: V, P: pruefungMit(V) }, B: { T: FV, P: pruefungMit(FV) } };
+
+// Zwei Hinweise der Leiste hintereinander – etwa der Satz zu Bäumen und
+// Hecken und der zu Rasen und Wegen: „Alle Vorschläge geprüft: 3
+// übernommen, 2 verworfen. Das Luftbild ist gerade nicht abrufbar – …“.
+// (Die Sätze selbst stehen in vorschlaege.js und flaechenvorschlaege.js.)
+// Fehlt einer, bleibt der andere (beide fehlen: null). Sagen beide nur,
+// dass nichts Neues kam, genügt der erste: „Nichts Neues gefunden – alles
+// ist schon im Plan oder geprüft.“ gilt für alles.
+function hinweiseZusammen(a, b) {
+  if (a === V.LEISTE.nichtsNeues && b === FV.LEISTE.nichtsNeuesImLuftbild) return a;
+  return [a, b].filter(Boolean).join(" ") || null;
+}
+
+// Die Hinweise, die die Leiste nach einer Suche (und während Rasen und Wege
+// gesucht werden) zeigen kann – für platzFuerLeiste im Editor: die von
+// Teil A (LAENGSTE_TEXTE in vorschlaege.js), die von Teil B
+// (flaechenvorschlaege.js) und die Paare aus einem Satz zu Teil A und einem
+// zu Teil B (siehe hinweiseZusammen). Solcher Paare gibt es über hundert;
+// gemessen werden die längsten sechs (nach Zeichen – in derselben Schrift
+// ist ein längerer Satz so gut wie nie niedriger), sonst dauerte das
+// Ausmessen bei jedem Drehen des Handys zu lange.
+const HINWEISE_NACH_SUCHE = (() => {
+  const alleOffen = V.OFFEN_MAX + FV.OFFEN_MAX;
+  // So kann der Satz zu Teil A (oder das Ende der Prüfung) lauten, hinter
+  // dem einer zu Rasen und Wegen steht …
+  const vorne = [
+    V.LEISTE.nichtsNeues,
+    V.LEISTE.nichtsGefunden(99),
+    V.LEISTE.nichtsGefunden(0),
+    V.LEISTE.allesGeprueft(V.OFFEN_MAX, V.OFFEN_MAX),
+    V.LEISTE.alleUebernommen(V.LADUNG_MAX),
+    V.LEISTE.offen(alleOffen),
+    FV.LEISTE.offen(FV.OFFEN_MAX),
+    FV.LEISTE.allesGeprueft(FV.OFFEN_MAX, FV.OFFEN_MAX),
+    FV.LEISTE.alleUebernommen(FV.LADUNG_MAX),
+  ];
+  // … und so der zu Rasen und Wegen.
+  const hinten = [
+    FV.LEISTE.nichtErreichbar,
+    FV.LEISTE.nichtErreichbarLeer,
+    FV.LEISTE.zuGross,
+    FV.LEISTE.kaumGruen(true),
+    FV.LEISTE.kaumGruen(false),
+    FV.LEISTE.kaumGruen(true, true),
+    FV.LEISTE.kaumGruen(false, true),
+    FV.LEISTE.ohneInfrarot(true),
+    FV.LEISTE.ohneInfrarot(false),
+    FV.LEISTE.nichtsNeuesImLuftbild,
+  ];
+  const paare = [];
+  for (const a of vorne) for (const b of hinten) paare.push(hinweiseZusammen(a, b));
+  // Während Rasen und Wege noch gesucht werden (siehe vorschlaegeEintragen).
+  for (const a of [V.LEISTE.nichtsNeues, V.LEISTE.nichtsGefunden(99), V.LEISTE.nichtsGefunden(0)]) paare.push(hinweiseZusammen(a, FV.LEISTE.sucheRasen));
+  const laengste = [...new Set(paare)].sort((x, y) => y.length - x.length).slice(0, 6);
+  return [...new Set([...V.LAENGSTE_TEXTE.leiste, ...FV.LAENGSTE_TEXTE.leiste, ...laengste])];
+})();
+
+
 // -------------------------------------------------------------------------
 // Hauptfunktion: richtet den Editor ein.
 // Rückgabe: { starten, leeren, schliessen, aktuellerGarten, platzFuerLeiste,
@@ -524,7 +591,7 @@ export function initEditor(map, optionen = {}) {
   let eckeGewaehlt = null;
   // „Rückgängig“ und „Wiederholen“ (siehe weiter unten und verlauf.js):
   const verlauf = neuerVerlauf(); // die früheren Stände des Plans
-  let letzterStand = '{"objekte":[],"vorschlaege":null}'; // der Plan nach der letzten Änderung, als Text (siehe planAlsText)
+  let letzterStand = '{"objekte":[],"vorschlaege":null,"flaechenvorschlaege":null}'; // der Plan nach der letzten Änderung, als Text (siehe planAlsText)
   // Die zuletzt fertig gezeichnete Fläche oder Linie, wie sie vor dem
   // Fertigstellen war: { typ, modus, punkte, nachher } – „nachher“ ist der
   // Plan gleich danach (als Text). Solange der Plan noch genau so ist, öffnet
@@ -542,19 +609,41 @@ export function initEditor(map, optionen = {}) {
   // gaerten.js) – oder null, wenn in ihm noch keine Suche etwas
   // vorgeschlagen hat (siehe vorschlaegeEintragen). Sie gehören zum
   // Stand für „Rückgängig“ (siehe planAlsText): Jede Antwort ist ein Schritt.
+  // Das ist Teil A (Bäume, Hecken, Gartenhäuser, Gebäude – siehe TEILE).
   let vorschlaege = null;
-  // Die Prüfung der Vorschläge läuft: { gezeigt, status } – der Vorschlag,
-  // den die Prüf-Karte zeigt, und der Text ihrer Statuszeile. Sonst null.
+  // Die Vorschläge für Rasen und Wege (Teil B, Fahrplan-Schritt 4) – genauso
+  // aufgebaut ({ stand, gesamt, offen, erledigt }; stand ist das Flugdatum
+  // des Luftbilds) – oder null, wenn in diesem Garten noch keine Suche im
+  // Luftbild etwas vorgeschlagen hat. Auch sie gehören zum Stand für
+  // „Rückgängig“.
+  let flaechenvorschlaege = null;
+  // Teil B, fertig gerechnet, aber noch nicht im Plan: Kommt er an, während
+  // die Vorschläge von Teil A geprüft werden, wartet er hier – bis Teil A
+  // durch ist (dann geht die Prüfung mit ihm weiter), bis „Später“ oder bis
+  // „Schließen“ (Bauplan C8). Erst dann wird er EIN eigener Schritt für
+  // „Rückgängig“: Sonst läge sein Schritt zwischen den Antworten auf Teil A,
+  // und das nächste „Rückgängig“ nähme Teil B statt der letzten Antwort weg.
+  // Aufbau siehe teilBAngekommen – oder null.
+  let teilBBereit = null;
+  // Was die Leiste zu Rasen und Wegen noch sagen soll, sobald die Prüfung
+  // endet (etwa „Das Luftbild ist gerade nicht abrufbar – …“ oder „Im
+  // Winterbild ist kaum Grün zu sehen – …“) – oder null (siehe
+  // hinweiseZusammen).
+  let hinweisB = null;
+  // Die Prüfung der Vorschläge läuft: { teil, gezeigt, status } – der Teil
+  // („A“ oder „B“, siehe TEILE), der Vorschlag, den die Prüf-Karte zeigt,
+  // und ihre Statuszeile ({ text, schmal } – schmal: die kurze Form für das
+  // kleinste Handy, nur in Teil B, sonst null). Sonst null.
   // (Auch während „Ändern“ läuft sie weiter; die Prüf-Karte ist dann
   // ausgeblendet, siehe „aenderung“.)
   let pruefung = null;
-  // „Ändern“ läuft (siehe antworteAendern): { objektId, vorschlag,
+  // „Ändern“ läuft (siehe antworteAendern): { teil, objektId, vorschlag,
   // vorschlaegeVorher, standVorher, offenVorher } – sonst null.
   let aenderung = null;
   // Ab diesem Eintrag unter „erledigt“ zählen die Antworten für den Hinweis
   // am Ende der Prüfung („3 übernommen, 2 verworfen“): ab dem Öffnen des
-  // Gartens (die Antworten von früher sind ja längst gezählt).
-  let pruefStart = 0;
+  // Gartens (die Antworten von früher sind ja längst gezählt) – je Teil.
+  let pruefStart = { A: 0, B: 0 };
   // Wie viele die letzte Antwort mit „Alle n übernehmen“ übernommen hat – für
   // den Hinweis, wenn danach nichts mehr offen ist; sonst 0.
   let alleZuletzt = 0;
@@ -562,10 +651,14 @@ export function initEditor(map, optionen = {}) {
   // Was warten muss, bis kein Griff mehr gezogen wird (siehe wennFrei).
   let wartetAufFrei = [];
   // Die automatische Suche („Automatisch erfassen“, „Automatisch ergänzen“),
-  // solange sie läuft: { nr, art, text, abbruch } – art: "erfassen" oder
-  // "ergaenzen"; text: was die Leiste derweil sagt; abbruch: bricht die
-  // Anfragen ab (siehe sucheAbbrechen). Sonst null. „sucheNr“ zählt die
-  // Suchen: Eine Antwort, die zu einer älteren gehört, zählt nicht mehr.
+  // solange sie läuft: { nr, art, text, abbruch, abbruchB, mitTeilB,
+  // hinweisA } – art: "erfassen" oder "ergaenzen"; text: was die Leiste
+  // derweil sagt; abbruch: bricht die Anfragen ab (siehe sucheAbbrechen),
+  // abbruchB nur die für Rasen und Wege; mitTeilB: kommt nach Teil A noch
+  // Teil B (siehe sucheAusfuehren); hinweisA: was die Leiste zu Teil A sagt,
+  // wenn danach keine Prüfung kam. Sonst null. Sie läuft, bis auch Teil B
+  // da ist. „sucheNr“ zählt die Suchen: Eine Antwort, die zu einer älteren
+  // gehört, zählt nicht mehr.
   let suche = null;
   let sucheNr = 0;
   // Die Ablage dieser Sitzung (Höhen und Luftbild des Gartens, siehe „Die
@@ -577,7 +670,9 @@ export function initEditor(map, optionen = {}) {
   // Hinweis unter der Maus, was es tut).
   btnAuto.textContent = KNOEPFE.erfassen;
   btnErgaenzen.textContent = KNOEPFE.ergaenzen;
-  btnErgaenzen.title = KNOEPFE.ergaenzenTipp;
+  // (Der Hinweis unter der Maus nennt jetzt auch Rasen und Wege – aus
+  // flaechenvorschlaege.js, Fahrplan-Schritt 4.)
+  btnErgaenzen.title = FV.KNOEPFE.ergaenzenTipp;
 
   // -----------------------------------------------------------------------
   // Werkzeugleiste: Chips je Typ erzeugen.
@@ -882,15 +977,19 @@ export function initEditor(map, optionen = {}) {
   //      anderen Flächen). Ist nichts mehr frei, fällt er weg; scheitert das
   //      Rechnen, bleibt er, wie er war (siehe bilanz.js).
   //   2. Der Plan wird gespeichert – samt den Vorschlägen (offen und
-  //      beantwortet), wenn in diesem Garten schon gesucht wurde.
+  //      beantwortet), wenn in diesem Garten schon gesucht wurde: die von
+  //      Teil A und die für Rasen und Wege (Teil B), je in ihrem Feld.
   //   3. Die Flächenbilanz oben wird neu gerechnet und angezeigt. Offene
-  //      Vorschläge zählen darin nicht mit (eine Zeile sagt das).
+  //      Vorschläge zählen darin nicht mit (eine Zeile sagt das – sie zählt
+  //      die offenen beider Teile).
   function fuehreNach(mitSpeichern) {
     objekte = mitAktuellemRestRasen(objekte, parcelGeom);
     if (garten) {
       garten.objekte = objekte;
-      if (vorschlaege) garten.vorschlaege = vorschlaegeZumSpeichern();
+      if (vorschlaege) garten.vorschlaege = vorschlaegeZumSpeichern("A");
       else delete garten.vorschlaege;
+      if (flaechenvorschlaege) garten.flaechenvorschlaege = vorschlaegeZumSpeichern("B");
+      else delete garten.flaechenvorschlaege;
       if (mitSpeichern) {
         // Klappt das Speichern nicht (Speicher des Browsers voll oder
         // gesperrt), muss man das sehen – sonst wäre die Arbeit beim nächsten
@@ -958,22 +1057,47 @@ export function initEditor(map, optionen = {}) {
   );
   document.addEventListener("mouseup", () => setTimeout(tippZuEnde, 0), true);
 
-  // Wie viele Vorschläge sind noch offen?
-  const offeneZahl = () => (vorschlaege ? vorschlaege.offen.length : 0);
+  // Die Vorschläge eines Teils („A“ oder „B“, siehe TEILE) – und ihre
+  // offenen. setzeVorschlaege legt einen neuen Stand für einen Teil fest.
+  const vorschlaegeVon = (teil) => (teil === "B" ? flaechenvorschlaege : vorschlaege);
+  const offenVon = (teil) => {
+    const z = vorschlaegeVon(teil);
+    return z ? z.offen : [];
+  };
+  function setzeVorschlaege(teil, z) {
+    if (teil === "B") flaechenvorschlaege = z;
+    else vorschlaege = z;
+  }
 
-  // Die Vorschläge, wie sie gespeichert werden. Läuft gerade „Ändern“, so,
-  // wie „Fertig“ sie hinterließe: Was das Objekt inzwischen neu abdeckt (ein
-  // Vorschlag, auf den es gezogen wurde), ist darin schon entfallen (siehe
-  // schliesseAenderung in pruefung.js). Im Editor bleibt das bis zum Ende von
-  // „Ändern“ aufgeschoben – aber wird die Seite vorher neu geladen (am iPhone
-  // lädt Safari Seiten im Hintergrund oft neu), stünde sonst ein Vorschlag
-  // offen, den das Objekt längst abdeckt, und „Stimmt“ darauf legte einen
-  // zweiten Baum an dieselbe Stelle (Fund der Prüfung von Schritt 2). (Fehlt
-  // das Objekt – „Rückgängig“ hat auch „Ändern“ selbst zurückgenommen –,
-  // gilt der Stand, wie er ist.)
-  function vorschlaegeZumSpeichern() {
-    if (!aenderung || !objekte.some((o) => o.id === aenderung.objektId)) return vorschlaege;
-    return schliesseAenderung({
+  // Wie viele Vorschläge sind noch offen – in beiden Teilen zusammen?
+  // (So zählen Leiste, „Vorschläge prüfen (n)“ und die Flächenbilanz.)
+  const offeneZahl = () => offenVon("A").length + offenVon("B").length;
+
+  // Was die Leiste sagt, solange Vorschläge offen sind: „9 Vorschläge sind
+  // noch offen – …“ – sind es nur welche für Rasen und Wege, mit deren
+  // Namen davor („Rasen und Wege: 3 Vorschläge sind noch offen – …“, aus
+  // flaechenvorschlaege.js). Ist nichts offen: null.
+  function offenText() {
+    const a = offenVon("A").length;
+    const b = offenVon("B").length;
+    if (a + b === 0) return null;
+    return a > 0 ? V.LEISTE.offen(a + b) : FV.LEISTE.offen(b);
+  }
+
+  // Die Vorschläge eines Teils, wie sie gespeichert werden. Läuft gerade
+  // „Ändern“ in diesem Teil, so, wie „Fertig“ sie hinterließe: Was das
+  // Objekt inzwischen neu abdeckt (ein Vorschlag, auf den es gezogen wurde),
+  // ist darin schon entfallen (siehe schliesseAenderung in pruefung.js). Im
+  // Editor bleibt das bis zum Ende von „Ändern“ aufgeschoben – aber wird die
+  // Seite vorher neu geladen (am iPhone lädt Safari Seiten im Hintergrund
+  // oft neu), stünde sonst ein Vorschlag offen, den das Objekt längst
+  // abdeckt, und „Stimmt“ darauf legte einen zweiten Baum an dieselbe Stelle
+  // (Fund der Prüfung von Schritt 2). (Fehlt das Objekt – „Rückgängig“ hat
+  // auch „Ändern“ selbst zurückgenommen –, gilt der Stand, wie er ist.)
+  function vorschlaegeZumSpeichern(teil) {
+    const z = vorschlaegeVon(teil);
+    if (!aenderung || aenderung.teil !== teil || !objekte.some((o) => o.id === aenderung.objektId)) return z;
+    return TEILE[teil].P.schliesseAenderung({
       objekte,
       vorschlaegeVorher: aenderung.vorschlaegeVorher,
       vorschlag: aenderung.vorschlag,
@@ -1018,9 +1142,10 @@ export function initEditor(map, optionen = {}) {
   // Vorschlag an derselben Stelle überflüssig – er entfällt (ohne Antwort;
   // bei der nächsten Suche hält ihn das Objekt fern). Verglichen wird der
   // Plan vor der Änderung (letzterStand) mit dem Plan jetzt; die Regeln
-  // stehen in vorschlaege.js (entfallenDurch) und pruefung.js
-  // (ohneEntfallene: Was dasselbe Objekt schon vorher abdeckte – etwa die
-  // überlappende Krone eines Nachbarbaums –, bleibt offen).
+  // stehen in vorschlaege.js bzw. flaechenvorschlaege.js (entfallenDurch –
+  // je Teil seine) und pruefung.js (ohneEntfallene: Was dasselbe Objekt
+  // schon vorher abdeckte – etwa die überlappende Krone eines Nachbarbaums
+  // –, bleibt offen). Das gilt für beide Teile.
   function vorschlaegeNachHandarbeit() {
     if (!offeneZahl()) return;
     let vorher;
@@ -1029,8 +1154,13 @@ export function initEditor(map, optionen = {}) {
     } catch {
       return; // (kommt nicht vor: letzterStand ist immer ein Stand des Plans)
     }
-    const offen = ohneEntfallene(vorschlaege.offen, handAenderungen(vorher, objekte));
-    if (offen.length !== vorschlaege.offen.length) vorschlaege = { ...vorschlaege, offen };
+    const aenderungen = handAenderungen(vorher, objekte);
+    for (const teil of ["A", "B"]) {
+      const z = vorschlaegeVon(teil);
+      if (!z || !z.offen.length) continue;
+      const offen = TEILE[teil].P.ohneEntfallene(z.offen, aenderungen);
+      if (offen.length !== z.offen.length) setzeVorschlaege(teil, { ...z, offen });
+    }
   }
 
   // -----------------------------------------------------------------------
@@ -1038,11 +1168,12 @@ export function initEditor(map, optionen = {}) {
   // -----------------------------------------------------------------------
   // Nach jeder Änderung merkt sich der Verlauf den Stand davor (siehe
   // „speichere“). Ein Stand ist der ganze Plan als Text – genau so, wie er
-  // auch gespeichert wird: die Objekte und die Vorschläge (so ist auch jede
-  // Antwort der Prüfung ein Schritt). Das ist einfach und sicher: Beim
-  // Zurücknehmen wird nichts „zurückgerechnet“, sondern der frühere Plan
-  // wieder eingesetzt.
-  const planAlsText = () => JSON.stringify({ objekte, vorschlaege });
+  // auch gespeichert wird: die Objekte und die Vorschläge beider Teile (so
+  // ist auch jede Antwort der Prüfung ein Schritt, und das Eintreffen von
+  // Rasen und Wegen ebenso). Das ist einfach und sicher: Beim Zurücknehmen
+  // wird nichts „zurückgerechnet“, sondern der frühere Plan wieder
+  // eingesetzt.
+  const planAlsText = () => JSON.stringify({ objekte, vorschlaege, flaechenvorschlaege });
 
   // Wird gerade gezeichnet und sind schon Punkte gesetzt? Dann nimmt
   // „Rückgängig“ zuerst diese Punkte zurück (wie „Punkt zurück“).
@@ -1053,10 +1184,11 @@ export function initEditor(map, optionen = {}) {
   // nachVerlaufInDerPruefung).
   function stelleHer(stand, meldung, wie) {
     const vorher = objekte;
-    const vorschlaegeVorher = vorschlaege;
+    const vorschlaegeVorher = { A: vorschlaege, B: flaechenvorschlaege };
     const s = JSON.parse(stand);
     objekte = s.objekte;
     vorschlaege = s.vorschlaege || null;
+    flaechenvorschlaege = s.flaechenvorschlaege || null;
     // Wurde dabei die Größe eines Baums zurückgenommen (oder wiederholt)?
     // Dann wird der nächste Baum wieder so groß wie er – wie nach dem Ziehen
     // an seinem Rand-Griff. Sonst bleibt die Größe für den nächsten Baum, wie
@@ -1780,15 +1912,17 @@ export function initEditor(map, optionen = {}) {
       // Gebäude …“, „3 Gebäude aus dem Kataster übernommen. Suche jetzt …“,
       // „… nicht erreichbar …“ und so weiter). Gesucht werden kann in jedem
       // Garten.
-      { knoepfe: [btnAuto], hinweise: [HINWEIS_NEUTRAL, ...LAENGSTE_TEXTE.leiste] },
-      { knoepfe: [btnErgaenzen], hinweise: [HINWEIS_NEUTRAL, ...LAENGSTE_TEXTE.leiste] },
+      // (Seit Fahrplan-Schritt 4 auch mit den Hinweisen zu Rasen und Wegen –
+      // allein und hinter dem Satz zu Teil A, siehe HINWEISE_NACH_SUCHE.)
+      { knoepfe: [btnAuto], hinweise: [HINWEIS_NEUTRAL, ...HINWEISE_NACH_SUCHE] },
+      { knoepfe: [btnErgaenzen], hinweise: [HINWEIS_NEUTRAL, ...HINWEISE_NACH_SUCHE] },
     ];
     // Im Plan mit Objekten steht in Ruhe auch „Plan ansehen“ da (Fahrplan-
     // Schritt 3) – neben „Automatisch ergänzen“, nie neben „Automatisch
     // erfassen“ (siehe aktualisiere). Bricht die Reihe der Knöpfe damit in
     // eine Zeile mehr um, zählt das hier mit.
     if (optionen.beimPlanAnsehen) {
-      zustaende.push({ knoepfe: [btnErgaenzen, btnPlan], hinweise: [HINWEIS_NEUTRAL, ...LAENGSTE_TEXTE.leiste] });
+      zustaende.push({ knoepfe: [btnErgaenzen, btnPlan], hinweise: [HINWEIS_NEUTRAL, ...HINWEISE_NACH_SUCHE] });
     }
     // Die Prüfung der Vorschläge – nur, wenn in diesem Garten schon gesucht
     // wurde (sonst bekäme jedes Grundstück weniger Platz, ohne dass dort je
@@ -1799,14 +1933,18 @@ export function initEditor(map, optionen = {}) {
     // missMitLaengstenTexten in vorschlagkarte.js). Sie steht an Stelle der
     // übrigen Leiste: ohne Typen, Hinweis und „Schließen“.
     // (Im Plan mit Objekten auch hier mit „Plan ansehen“, siehe oben.)
-    if (vorschlaege) {
-      zustaende.push({ knoepfe: [btnAuto, btnPruefen], hinweise: LAENGSTE_TEXTE.leiste });
-      zustaende.push({ knoepfe: [btnErgaenzen, btnPruefen], hinweise: LAENGSTE_TEXTE.leiste });
+    // (Ebenso, wenn schon im Luftbild gesucht wurde – Teil B.)
+    if (vorschlaege || flaechenvorschlaege) {
+      zustaende.push({ knoepfe: [btnAuto, btnPruefen], hinweise: HINWEISE_NACH_SUCHE });
+      zustaende.push({ knoepfe: [btnErgaenzen, btnPruefen], hinweise: HINWEISE_NACH_SUCHE });
       if (optionen.beimPlanAnsehen) {
-        zustaende.push({ knoepfe: [btnErgaenzen, btnPruefen, btnPlan], hinweise: LAENGSTE_TEXTE.leiste });
+        zustaende.push({ knoepfe: [btnErgaenzen, btnPruefen, btnPlan], hinweise: HINWEISE_NACH_SUCHE });
       }
     }
-    if (offeneZahl() > 0 || pruefung) zustaende.push({ pruefkarte: true });
+    // Die Prüf-Karte – mit den längsten Texten von Teil B, wenn Vorschläge
+    // für Rasen und Wege offen sind (oder gleich kommen, teilBBereit).
+    const mitB = offenVon("B").length > 0 || !!teilBBereit || (!!pruefung && pruefung.teil === "B");
+    if (offeneZahl() > 0 || pruefung || teilBBereit) zustaende.push({ pruefkarte: true, mitB });
     // Was in allen Zuständen außer der Prüf-Karte zu sehen ist (die Reihe
     // der Knöpfe unten auch dann, wenn gerade keiner ihrer Knöpfe dran ist).
     const immer = [chipBox, btnClose, hint, aktionenBox];
@@ -1855,12 +1993,13 @@ export function initEditor(map, optionen = {}) {
     };
     try {
       if (verlaufKnoepfe) verlaufKnoepfe.style.transform = "";
-      zustaende.forEach(({ knoepfe = [], hinweise = [], fertig, pruefkarte }) => {
+      zustaende.forEach(({ knoepfe = [], hinweise = [], fertig, pruefkarte, mitB }) => {
         alle.forEach((el) => (el.hidden = pruefkarte ? true : !(knoepfe.includes(el) || immer.includes(el))));
         btnFinish.textContent = fertig || "Fläche fertig";
-        btnPruefen.textContent = KNOEPFE.pruefen(OFFEN_MAX);
+        // (Die größte Zahl: alle offenen beider Teile.)
+        btnPruefen.textContent = KNOEPFE.pruefen(OFFEN_MAX + FV.OFFEN_MAX);
         if (pruefkarte) {
-          vorschlagKarte.missMitLaengstenTexten(miss);
+          vorschlagKarte.missMitLaengstenTexten(miss, { mitB });
           return;
         }
         hinweise.forEach((text) => {
@@ -3033,6 +3172,7 @@ export function initEditor(map, optionen = {}) {
     aktionenBox.hidden = imPruefen;
     if (!imPruefen) vorschlagKarte.verberge();
     // „Vorschläge prüfen (n)“, solange welche offen sind – ohne Werkzeug.
+    // (n: die offenen beider Teile – Bäume und Hecken wie Rasen und Wege.)
     btnPruefen.hidden = !(modus === "neutral" && offeneZahl() > 0);
     btnPruefen.textContent = KNOEPFE.pruefen(offeneZahl());
     // „Plan ansehen“ (Fahrplan-Schritt 3) nur in Ruhe (siehe planInRuhe).
@@ -3051,11 +3191,12 @@ export function initEditor(map, optionen = {}) {
     // auch platzFuerLeiste – wer hier etwas ändert, gleicht es dort an.
     if (modus === "neutral") {
       // Läuft eine Suche, sagt die Leiste, wie weit sie ist („Erfasse
-      // amtliche Gebäude …“). Sonst: Sind Vorschläge offen, sagt die Leiste
-      // das – sie zählen ja erst, wenn sie bestätigt sind (auch nach
-      // „Später“ und beim nächsten Öffnen).
+      // amtliche Gebäude …“, „Suche Rasen und Wege im Luftbild …“). Sonst:
+      // Sind Vorschläge offen, sagt die Leiste das – sie zählen ja erst,
+      // wenn sie bestätigt sind (auch nach „Später“ und beim nächsten
+      // Öffnen; siehe offenText).
       if (suche) hint.textContent = suche.text;
-      else hint.textContent = offeneZahl() > 0 ? LEISTE.offen(offeneZahl()) : HINWEIS_NEUTRAL;
+      else hint.textContent = offenText() || HINWEIS_NEUTRAL;
     } else if (modus === "frei") {
       hint.textContent =
         punkte.length === 0
@@ -3157,6 +3298,14 @@ export function initEditor(map, optionen = {}) {
   // Ziehen dabei) und „Alle n übernehmen“. Während der Prüfung zeigt die
   // Karte das Sommerbild, wenn das aktuelle Luftbild ohne Laub ist (siehe
   // luftbildzeile.js).
+  // Es gibt zwei Teile (siehe TEILE): Teil A – Bäume, Hecken, Gartenhäuser,
+  // Gebäude – und Teil B – Rasen, Terrassen, Wege, Stellplätze und Pools
+  // aus dem Luftbild (Fahrplan-Schritt 4). Geprüft wird erst Teil A, dann
+  // Teil B (auch wenn Teil A leer ist; nach „Später“ beim nächsten Mal
+  // wieder A vor B). In Teil B gibt es „Alle n übernehmen“ nur für sichere
+  // Rasenflächen (F1); Terrassen, Wege, Stellplätze und Pools sind immer
+  // einzeln zu prüfen (F2), jedes Rasen-Stück ist ein eigener Vorschlag
+  // (F6); die Karte zeigt dabei das aktuelle Luftbild (F4).
 
   // Was von außen kommt, während ein Griff gezogen wird – die Antwort des
   // Katasters auf „Automatisch erfassen“, die Ergebnisse einer Suche –,
@@ -3181,16 +3330,24 @@ export function initEditor(map, optionen = {}) {
     aufgaben.forEach((aufgabe) => aufgabe());
   }
 
-  // Die Statuszeile der Prüf-Karte (siehe statusZeile in pruefung.js) – mit
-  // der Zahl aller Vorschläge der letzten Suche: So bleibt „von 9“ während
-  // der Prüfung gleich, auch wenn der letzte schon beantwortet ist.
-  const statusMitGesamt = (art, angaben) =>
-    statusZeile(art, { ...angaben, gesamt: vorschlaege && vorschlaege.gesamt });
+  // Die Statuszeile der Prüf-Karte für einen Teil (siehe statusZeile in
+  // pruefung.js) – mit der Zahl aller Vorschläge der letzten Suche: So
+  // bleibt „von 9“ während der Prüfung gleich, auch wenn der letzte schon
+  // beantwortet ist. Rückgabe { text, schmal }: in Teil B dazu die kurze
+  // Form für das kleinste Handy („Übernommen · 2 von 3“ – die Prüf-Karte
+  // nimmt sie, wenn die normale dort nicht in eine Zeile passt, siehe
+  // vorschlagkarte.js); in Teil A null.
+  function statusMitGesamt(teil, art, angaben) {
+    const z = vorschlaegeVon(teil);
+    const mit = { ...angaben, gesamt: z && z.gesamt };
+    const P = TEILE[teil].P;
+    return { text: P.statusZeile(art, mit), schmal: teil === "B" ? P.statusZeile(art, mit, { schmal: true }) : null };
+  }
 
   // Der Vorschlag, den die Prüf-Karte gerade zeigt (oder null).
   function gezeigterVorschlag() {
-    if (!pruefung || !vorschlaege) return null;
-    return vorschlaege.offen.find((v) => v.id === pruefung.gezeigt) || null;
+    if (!pruefung) return null;
+    return offenVon(pruefung.teil).find((v) => v.id === pruefung.gezeigt) || null;
   }
 
   // Die offenen Vorschläge der Ladung auf die Karte zeichnen (nur während
@@ -3206,7 +3363,9 @@ export function initEditor(map, optionen = {}) {
   function zeichneVorschlaege() {
     ebenenSicherstellen();
     vorschlagMarkerWeg();
-    const dran = pruefung && vorschlaege ? aufDerKarte(vorschlaege.offen) : [];
+    // (Nur die Vorschläge des Teils, der gerade geprüft wird.)
+    const teil = pruefung ? pruefung.teil : null;
+    const dran = teil ? TEILE[teil].P.aufDerKarte(offenVon(teil)) : [];
     const istGezeigt = (v) => !aenderung && !!pruefung && v.id === pruefung.gezeigt;
     map.getSource(SRC_VOR).setData({
       type: "FeatureCollection",
@@ -3236,8 +3395,10 @@ export function initEditor(map, optionen = {}) {
         e.preventDefault();
         e.stopPropagation();
       });
-      // Das Schild sitzt mit seiner Mitte an seiner Stelle.
-      const marker = new maplibregl.Marker({ element: el }).setLngLat(ortVon(v.objekt)).addTo(map);
+      // Das Schild sitzt mit seiner Mitte an seiner Stelle (in Teil B im
+      // Innern der Fläche – auch bei einem L-förmigen Weg, siehe ortVon in
+      // flaechenvorschlaege.js).
+      const marker = new maplibregl.Marker({ element: el }).setLngLat(TEILE[teil].T.ortVon(v.objekt)).addTo(map);
       // „Vorschlag 3“ rückt über (oder unter) den gezeigten Vorschlag. Wohin
       // genau, hängt von seiner Breite ab – jetzt, da es auf der Karte liegt,
       // lässt sie sich messen.
@@ -3298,7 +3459,8 @@ export function initEditor(map, optionen = {}) {
   // (wie bei Linien des Plans, siehe LINIEN_TREFFER_PX). Liegen mehrere
   // übereinander, gilt der kleinste. Rückgabe: seine Kennung oder null.
   function vorschlagUnter(e) {
-    if (!pruefung || !vorschlaege || !map.getLayer(LAYER_VOR_FILL)) return null;
+    if (!pruefung || !map.getLayer(LAYER_VOR_FILL)) return null;
+    const offen = offenVon(pruefung.teil);
     const r = LINIEN_TREFFER_PX;
     const treffer = [
       ...map.queryRenderedFeatures(
@@ -3313,7 +3475,7 @@ export function initEditor(map, optionen = {}) {
     let beste = null;
     let besteFlaeche = Infinity;
     treffer.forEach((t) => {
-      const v = vorschlaege.offen.find((x) => x.id === t.properties.id);
+      const v = offen.find((x) => x.id === t.properties.id);
       if (!v) return;
       const flaeche = objektFlaeche(v.objekt);
       if (flaeche < besteFlaeche) {
@@ -3432,10 +3594,22 @@ export function initEditor(map, optionen = {}) {
     if (aktiv && pruefung && !aenderung) requestAnimationFrame(() => zeigeImFreien(gezeigterVorschlag()));
   });
 
-  // Die Prüf-Karte mit dem Vorschlag „id“ zeigen – und die Statuszeile mit
-  // „statusText“. Läuft die Prüfung noch nicht, beginnt sie: Werkzeug und
-  // Auswahl enden, das Sommerbild kommt, wenn das Luftbild ohne Laub ist.
-  function pruefungZeigen(id, statusText) {
+  // Die Prüf-Karte mit dem Vorschlag „id“ aus Teil „teil“ („A“ oder „B“,
+  // siehe TEILE) zeigen – und die Statuszeile „status“ ({ text, schmal },
+  // siehe statusMitGesamt). Läuft die Prüfung noch nicht, beginnt sie:
+  // Werkzeug und Auswahl enden. Beginnt ein Teil – am Anfang oder beim
+  // Übergang von Teil A zu Teil B –, stellt die Luftbild-Zeile das Luftbild
+  // ein (siehe luftbildzeile.js): In Teil A kommt das Sommerbild, wenn das
+  // aktuelle Luftbild ohne Laub ist. Rasen und Wege werden dagegen auf dem
+  // AKTUELLEN Luftbild geprüft (Entscheidung F4 der Nutzerin,
+  // teilBSommerbild in flaechenvorschlaege.js): Ein Sommerbild, das gerade
+  // zu sehen ist, geht weg – auch eines, das die Nutzerin selbst
+  // eingeschaltet hat –, und es kommt während Teil B nicht von selbst (auch
+  // nicht, wenn das Flugdatum erst später ankommt). Beim Übergang endet
+  // erst die Prüfung von Teil A (pruefungEndet: ein Sommerbild, das sie
+  // gebracht hat, geht), dann beginnt die von Teil B.
+  function pruefungZeigen(teil, id, status) {
+    const neuerTeil = !pruefung || pruefung.teil !== teil;
     if (!pruefung) {
       punkte = [];
       zeichneFortschritt();
@@ -3444,19 +3618,36 @@ export function initEditor(map, optionen = {}) {
       // Mit der Prüfung ist es nicht mehr „gleich nach dem Fertigstellen“
       // einer Zeichnung (siehe rueckgaengig).
       zuletztFertig = null;
-      if (optionen.luftbild) optionen.luftbild.pruefungBeginnt();
+    }
+    if (neuerTeil) {
+      if (pruefung) {
+        alleZuletzt = 0;
+        if (optionen.luftbild) optionen.luftbild.pruefungEndet();
+      }
+      if (optionen.luftbild) {
+        if (teil === "B") {
+          optionen.luftbild.pruefungBeginnt({ sommerbild: FV.STANDARD.teilBSommerbild });
+          if (!FV.STANDARD.teilBSommerbild) optionen.luftbild.zeigeAktuelles();
+        } else {
+          optionen.luftbild.pruefungBeginnt();
+        }
+      }
     }
     griffeWeg();
     selektiertId = null;
-    pruefung = { gezeigt: id, status: statusText };
+    pruefung = { teil, gezeigt: id, status };
     modus = "pruefen";
-    const offen = vorschlaege.offen;
+    const { T, P } = TEILE[teil];
+    const z = vorschlaegeVon(teil);
+    const offen = z.offen;
     const v = offen.find((x) => x.id === id);
     vorschlagKarte.zeige(v, {
-      genau: vorschlaege.genau,
-      status: statusText,
-      alle: alleAnzahl(offen),
-      ueberspringen: !!naechsterInLadung(offen, id),
+      T,
+      genau: z.genau,
+      status: status.text,
+      statusSchmal: status.schmal,
+      alle: P.alleAnzahl(offen),
+      ueberspringen: !!P.naechsterInLadung(offen, id),
     });
     zeichneObjekte();
     aktualisiereMasse();
@@ -3471,13 +3662,18 @@ export function initEditor(map, optionen = {}) {
     if (!pruefKarteEl.contains(document.activeElement)) vorschlagKarte.fokus();
   }
 
-  // „Vorschläge prüfen (n)“: mit dem ersten Vorschlag der Ladung beginnen.
+  // „Vorschläge prüfen (n)“: mit dem ersten Vorschlag der Ladung beginnen –
+  // erst Teil A (Bäume, Hecken, Gartenhäuser, Gebäude); ist dort nichts
+  // offen, Teil B (Rasen und Wege). (Nach „Später“ sind oft beide offen –
+  // dann wieder A vor B, Bauplan C8.)
   function pruefungBeginnen() {
-    const offen = vorschlaege ? vorschlaege.offen : [];
-    const id = ersterDerLadung(offen);
+    const teil = offenVon("A").length ? "A" : offenVon("B").length ? "B" : null;
+    if (!teil) return;
+    const offen = offenVon(teil);
+    const id = TEILE[teil].P.ersterDerLadung(offen);
     if (!id) return;
     nameUebernehmen();
-    pruefungZeigen(id, statusMitGesamt("start", { offen }));
+    pruefungZeigen(teil, id, statusMitGesamt(teil, "start", { offen }));
   }
   btnPruefen.addEventListener("click", pruefungBeginnen);
 
@@ -3487,20 +3683,32 @@ export function initEditor(map, optionen = {}) {
   // während der Prüfung eine Suche gescheitert, sagt die Leiste das – das
   // geht vor (siehe hinweisNachPruefung): Die Suche, die man gestartet hat,
   // hat nichts gebracht.
-  function pruefungBeenden(hinweis = null) {
+  // Lag Teil B bereit (er kam, während Teil A geprüft wurde – siehe
+  // teilBBereit), kommt er jetzt in den Plan: als eigener Schritt für
+  // „Rückgängig“ (Bauplan C8). Was die Leiste zu Rasen und Wegen noch sagen
+  // soll (hinweisB), steht dann hinter dem übrigen Hinweis – nach „Später“
+  // hinter „… Vorschläge sind noch offen – …“.
+  // Nicht aber, wenn die Prüfung endet, weil „Rückgängig“ oder
+  // „Wiederholen“ ihre Vorschläge weggenommen hat (ausDemVerlauf): Ein neuer
+  // Schritt nähme dann „Wiederholen“ (siehe verlauf.js) – Teil B wartet
+  // weiter, bis die Prüfung das nächste Mal endet oder der Editor schließt.
+  function pruefungBeenden(hinweis = null, { ausDemVerlauf = false } = {}) {
     if (aenderung) aenderungAbschliessen();
     pruefung = null;
     alleZuletzt = 0;
     vorschlagKarte.verberge();
     if (optionen.luftbild) optionen.luftbild.pruefungEndet();
+    if (teilBBereit && !ausDemVerlauf) teilBEintragen();
     griffeWeg();
     selektiertId = null;
     modus = "neutral";
     zeichneVorschlaege();
     zeichneObjekte();
     aktualisiereMasse();
-    einmalHinweis = hinweisNachPruefung || hinweis;
+    const basis = hinweisNachPruefung || hinweis;
+    einmalHinweis = hinweisB ? hinweiseZusammen(basis || (suche ? suche.text : offenText()), hinweisB) : basis;
     hinweisNachPruefung = null;
+    hinweisB = null;
     aktualisiere();
     // Lag der Fokus in der Prüf-Karte (jetzt verborgen), kommt er auf den
     // Knopf, mit dem es weitergeht: „Vorschläge prüfen (n)“ – oder, ist
@@ -3512,87 +3720,115 @@ export function initEditor(map, optionen = {}) {
     }
   }
 
-  // Nach einer Antwort auf den Vorschlag mit der Nummer „rang“ („art“: wie
-  // die Statuszeile es sagt – "stimmt", "geaendert", "geloescht",
-  // "gibt-es-nicht"): weiter zum nächsten (siehe weiterNach). Beginnt dabei
-  // eine neue Ladung in Runde 2, sagt die Statuszeile das. Ist nichts mehr
-  // offen, endet die Prüfung mit den Zahlen aller Antworten seit dem Öffnen
-  // des Gartens (nach „Alle n übernehmen“: mit deren Zahl).
-  function weiterNachAntwort(offenVorher, rang, art) {
-    const w = weiterNach(offenVorher, vorschlaege.offen, rang);
+  // Nach einer Antwort auf den Vorschlag mit der Nummer „rang“ aus Teil
+  // „teil“ („art“: wie die Statuszeile es sagt – "stimmt", "geaendert",
+  // "geloescht", "gibt-es-nicht"): weiter zum nächsten (siehe weiterNach).
+  // Beginnt dabei eine neue Ladung in Runde 2, sagt die Statuszeile das.
+  // Ist in Teil A nichts mehr offen, geht es mit Teil B weiter (Rasen und
+  // Wege – lag er bereit, kommt er jetzt in den Plan, als eigener Schritt).
+  // Ist nichts mehr offen, endet die Prüfung mit den Zahlen aller Antworten
+  // des Teils seit dem Öffnen des Gartens (nach „Alle n übernehmen“: mit
+  // deren Zahl).
+  function weiterNachAntwort(teil, offenVorher, rang, art) {
+    const { P } = TEILE[teil];
+    const w = P.weiterNach(offenVorher, offenVon(teil), rang);
     if (!w.id) {
-      const erledigt = vorschlaege.erledigt;
-      pruefungBeenden(endeHinweis({ eintraege: erledigt.slice(Math.min(pruefStart, erledigt.length)), alle: alleZuletzt }));
+      if (teil === "A") {
+        if (teilBBereit) teilBEintragen();
+        const offenB = offenVon("B");
+        if (offenB.length) {
+          pruefungZeigen("B", TEILE.B.P.ersterDerLadung(offenB), statusMitGesamt("B", "start", { offen: offenB }));
+          return;
+        }
+      }
+      const erledigt = vorschlaegeVon(teil).erledigt;
+      pruefungBeenden(P.endeHinweis({ eintraege: erledigt.slice(Math.min(pruefStart[teil], erledigt.length)), alle: alleZuletzt }));
       return;
     }
-    const naechster = vorschlaege.offen.find((v) => v.id === w.id);
+    const offen = offenVon(teil);
+    const naechster = offen.find((v) => v.id === w.id);
     const text =
       w.neueLadung && w.runde === 2
-        ? statusMitGesamt("runde2", { rang: naechster.rang, offen: vorschlaege.offen })
-        : statusMitGesamt(art, { rang, offen: offenVorher });
-    pruefungZeigen(w.id, text);
+        ? statusMitGesamt(teil, "runde2", { rang: naechster.rang, offen })
+        : statusMitGesamt(teil, art, { rang, offen: offenVorher });
+    pruefungZeigen(teil, w.id, text);
   }
 
-  // „Stimmt“
+  // „Stimmt“ – im Teil, der gerade geprüft wird.
   function antworteStimmt() {
     const v = gezeigterVorschlag();
     if (!v) return;
-    const offenVorher = vorschlaege.offen;
-    const r = uebernimm({ objekte, vorschlaege }, v.id, "stimmt", neueId);
+    const teil = pruefung.teil;
+    const offenVorher = offenVon(teil);
+    const r = TEILE[teil].P.uebernimm({ objekte, vorschlaege: vorschlaegeVon(teil) }, v.id, "stimmt", neueId);
     if (!r) return;
     objekte = r.objekte;
-    vorschlaege = r.vorschlaege;
+    setzeVorschlaege(teil, r.vorschlaege);
     alleZuletzt = 0;
     speichere({ uebernommen: true });
-    weiterNachAntwort(offenVorher, v.rang, "stimmt");
+    weiterNachAntwort(teil, offenVorher, v.rang, "stimmt");
   }
 
   // „Gibt es nicht“
   function antworteGibtEsNicht() {
     const v = gezeigterVorschlag();
     if (!v) return;
-    const offenVorher = vorschlaege.offen;
-    ({ objekte, vorschlaege } = verwirf({ objekte, vorschlaege }, v.id));
+    const teil = pruefung.teil;
+    const offenVorher = offenVon(teil);
+    const r = TEILE[teil].P.verwirf({ objekte, vorschlaege: vorschlaegeVon(teil) }, v.id);
+    objekte = r.objekte;
+    setzeVorschlaege(teil, r.vorschlaege);
     alleZuletzt = 0;
     speichere({ uebernommen: true });
-    weiterNachAntwort(offenVorher, v.rang, "gibt-es-nicht");
+    weiterNachAntwort(teil, offenVorher, v.rang, "gibt-es-nicht");
   }
 
   // „Alle n übernehmen“ (Runde 1): ein einziger Schritt für „Rückgängig“.
+  // In Teil B sind das nur sichere Rasenflächen (Entscheidung F1) –
+  // Terrassen, Wege, Stellplätze und Pools nie (F2, siehe ladung in
+  // flaechenvorschlaege.js).
   function antworteAlle() {
+    if (!pruefung) return;
     const v = gezeigterVorschlag();
-    const offenVorher = vorschlaege ? vorschlaege.offen : [];
-    const r = alleUebernehmen({ objekte, vorschlaege }, neueId);
+    const teil = pruefung.teil;
+    const offenVorher = offenVon(teil);
+    const r = TEILE[teil].P.alleUebernehmen({ objekte, vorschlaege: vorschlaegeVon(teil) }, neueId);
     if (!r || !r.anzahl) return;
     objekte = r.objekte;
-    vorschlaege = r.vorschlaege;
+    setzeVorschlaege(teil, r.vorschlaege);
     alleZuletzt = r.anzahl;
     speichere({ uebernommen: true });
-    weiterNachAntwort(offenVorher, v ? v.rang : 0, "stimmt");
+    weiterNachAntwort(teil, offenVorher, v ? v.rang : 0, "stimmt");
   }
 
   // „Überspringen“: der nächste derselben Ladung – ohne Antwort.
   function ueberspringe() {
     const v = gezeigterVorschlag();
     if (!v) return;
-    const id = naechsterInLadung(vorschlaege.offen, v.id);
+    const teil = pruefung.teil;
+    const offen = offenVon(teil);
+    const id = TEILE[teil].P.naechsterInLadung(offen, v.id);
     if (!id) return;
-    const n = vorschlaege.offen.find((x) => x.id === id);
-    pruefungZeigen(id, statusMitGesamt("nummer", { rang: n.rang, offen: vorschlaege.offen }));
+    const n = offen.find((x) => x.id === id);
+    pruefungZeigen(teil, id, statusMitGesamt(teil, "nummer", { rang: n.rang, offen }));
   }
 
   // Ein Tipp auf einen Vorschlag auf der Karte (sein Schild, seine Fläche):
   // Er erscheint in der Prüf-Karte. Läuft gerade „Ändern“, ist das damit
-  // fertig (wie mit „Fertig“).
+  // fertig (wie mit „Fertig“). (Auf der Karte stehen nur die Vorschläge des
+  // Teils, der gerade geprüft wird.)
   function vorschlagAngetippt(id) {
-    if (!aktiv || !pruefung || !vorschlaege || !inDerLadung(vorschlaege.offen, id)) return;
+    if (!aktiv || !pruefung) return;
+    const teil = pruefung.teil;
+    const offen = offenVon(teil);
+    if (!TEILE[teil].P.inDerLadung(offen, id)) return;
     if (aenderung) {
       aenderungFertig({ zeigen: id });
       return;
     }
     if (id === pruefung.gezeigt) return;
-    const v = vorschlaege.offen.find((x) => x.id === id);
-    pruefungZeigen(id, statusMitGesamt("nummer", { rang: v.rang, offen: vorschlaege.offen }));
+    const v = offen.find((x) => x.id === id);
+    pruefungZeigen(teil, id, statusMitGesamt(teil, "nummer", { rang: v.rang, offen }));
   }
 
   // „Ändern“: Das Objekt kommt gleich in den Plan (so steht es nach einem
@@ -3606,16 +3842,17 @@ export function initEditor(map, optionen = {}) {
   function antworteAendern() {
     const v = gezeigterVorschlag();
     if (!v) return;
+    const teil = pruefung.teil;
     const standVorher = letzterStand;
-    const vorschlaegeVorher = vorschlaege;
-    const offenVorher = vorschlaege.offen;
-    const r = uebernimm({ objekte, vorschlaege }, v.id, "geaendert", neueId);
+    const vorschlaegeVorher = vorschlaegeVon(teil);
+    const offenVorher = vorschlaegeVorher.offen;
+    const r = TEILE[teil].P.uebernimm({ objekte, vorschlaege: vorschlaegeVorher }, v.id, "geaendert", neueId);
     if (!r) return;
     objekte = r.objekte;
-    vorschlaege = r.vorschlaege;
+    setzeVorschlaege(teil, r.vorschlaege);
     alleZuletzt = 0;
     speichere({ uebernommen: true });
-    aenderung = { objektId: r.objekt.id, vorschlag: v, vorschlaegeVorher, standVorher, offenVorher };
+    aenderung = { teil, objektId: r.objekt.id, vorschlag: v, vorschlaegeVorher, standVorher, offenVorher };
     vorschlagKarte.verberge();
     selektiere(r.objekt.id); // Griffe, Zeile „Typ / Name“, „Fertig“ und „Löschen“
     zeichneVorschlaege(); // die übrigen der Ladung bleiben zu sehen
@@ -3636,7 +3873,7 @@ export function initEditor(map, optionen = {}) {
     nameUebernehmen(); // ein eben getippter Name gehört noch dazu
     const a = aenderung;
     aenderung = null;
-    const r = schliesseAenderung({
+    const r = TEILE[a.teil].P.schliesseAenderung({
       objekte,
       vorschlaegeVorher: a.vorschlaegeVorher,
       vorschlag: a.vorschlag,
@@ -3644,7 +3881,7 @@ export function initEditor(map, optionen = {}) {
       loeschen,
     });
     objekte = r.objekte;
-    vorschlaege = r.vorschlaege;
+    setzeVorschlaege(a.teil, r.vorschlaege);
     griffeWeg();
     selektiertId = null;
     fuehreNach(true);
@@ -3658,16 +3895,22 @@ export function initEditor(map, optionen = {}) {
   function aenderungFertig({ loeschen = false, zeigen = null } = {}) {
     const e = aenderungAbschliessen({ loeschen });
     if (!e) return;
-    if (zeigen && inDerLadung(vorschlaege.offen, zeigen)) {
-      pruefungZeigen(zeigen, statusMitGesamt(e.art, { rang: e.a.vorschlag.rang, offen: e.a.offenVorher }));
+    const teil = e.a.teil;
+    if (zeigen && TEILE[teil].P.inDerLadung(offenVon(teil), zeigen)) {
+      pruefungZeigen(teil, zeigen, statusMitGesamt(teil, e.art, { rang: e.a.vorschlag.rang, offen: e.a.offenVorher }));
       return;
     }
-    weiterNachAntwort(e.a.offenVorher, e.a.vorschlag.rang, e.art);
+    weiterNachAntwort(teil, e.a.offenVorher, e.a.vorschlag.rang, e.art);
   }
 
   // Nach „Rückgängig“ oder „Wiederholen“ („wie“): Was heißt das für die
-  // Prüfung? „vorher“: die Vorschläge vor dem Wechsel. Rückgabe: true, wenn
-  // die Oberfläche hier schon auf den neuen Stand gebracht ist.
+  // Prüfung? „vorher“: die Vorschläge beider Teile vor dem Wechsel ({ A, B
+  // }). Rückgabe: true, wenn die Oberfläche hier schon auf den neuen Stand
+  // gebracht ist. Es gilt für jeden Teil (eine Antwort gehört immer zu
+  // einem); nimmt „Rückgängig“ das Eintreffen von Rasen und Wegen zurück
+  // (ein eigener Schritt), ist in Teil B nichts mehr offen – dann endet die
+  // Prüfung, und das nächste „Rückgängig“ zeigt die letzte Antwort auf
+  // Teil A wieder.
   //   - Mitten in „Ändern“: Ist das Objekt noch da, geht es weiter wie beim
   //     Bearbeiten. Ist es weg („Rückgängig“ hat auch „Ändern“ selbst
   //     zurückgenommen), ist „Ändern“ vorbei – der Vorschlag ist wieder offen.
@@ -3683,27 +3926,41 @@ export function initEditor(map, optionen = {}) {
   function nachVerlaufInDerPruefung(vorher, wie) {
     if (aenderung && objekte.some((o) => o.id === aenderung.objektId)) return false;
     aenderung = null;
-    const f = verlaufFolgen(vorher, vorschlaege);
-    const offen = vorschlaege ? vorschlaege.offen : [];
-    if (wie === "rueckgaengig" && f.beantwortetZurueck.length) {
-      const v = f.beantwortetZurueck[0];
-      if (inDerLadung(offen, v.id)) {
-        pruefungZeigen(v.id, statusMitGesamt("rueckgaengig", { rang: v.rang, offen }));
-        return true;
+    const folgen = {
+      A: TEILE.A.P.verlaufFolgen(vorher.A, vorschlaege),
+      B: TEILE.B.P.verlaufFolgen(vorher.B, flaechenvorschlaege),
+    };
+    if (wie === "rueckgaengig") {
+      for (const teil of ["A", "B"]) {
+        const f = folgen[teil];
+        if (!f.beantwortetZurueck.length) continue;
+        const v = f.beantwortetZurueck[0];
+        const offen = offenVon(teil);
+        if (TEILE[teil].P.inDerLadung(offen, v.id)) {
+          pruefungZeigen(teil, v.id, statusMitGesamt(teil, "rueckgaengig", { rang: v.rang, offen }));
+          return true;
+        }
       }
     }
     if (!pruefung) return false;
-    if (wie === "wiederholen" && f.beantwortetWieder.length) {
-      weiterNachAntwort((vorher && vorher.offen) || [], f.beantwortetWieder[0].rang, "wiederholen");
-      return true;
+    if (wie === "wiederholen") {
+      for (const teil of ["A", "B"]) {
+        const f = folgen[teil];
+        if (!f.beantwortetWieder.length) continue;
+        weiterNachAntwort(teil, (vorher[teil] && vorher[teil].offen) || [], f.beantwortetWieder[0].rang, "wiederholen");
+        return true;
+      }
     }
-    const id = inDerLadung(offen, pruefung.gezeigt) ? pruefung.gezeigt : ersterDerLadung(offen);
+    const teil = pruefung.teil;
+    const offen = offenVon(teil);
+    const P = TEILE[teil].P;
+    const id = P.inDerLadung(offen, pruefung.gezeigt) ? pruefung.gezeigt : P.ersterDerLadung(offen);
     if (!id) {
-      pruefungBeenden();
+      pruefungBeenden(null, { ausDemVerlauf: true });
       return true;
     }
     const v = offen.find((x) => x.id === id);
-    pruefungZeigen(id, statusMitGesamt("nummer", { rang: v.rang, offen }));
+    pruefungZeigen(teil, id, statusMitGesamt(teil, "nummer", { rang: v.rang, offen }));
     return true;
   }
 
@@ -4058,7 +4315,17 @@ export function initEditor(map, optionen = {}) {
       hint.textContent = "Es ist keine freie Fläche mehr übrig.";
       return;
     }
-    neuesObjekt(neuerRestRasen(frei));
+    const rest = neuerRestRasen(frei);
+    // Der Rest-Rasen füllt alles Freie mit Rasen: Offene Vorschläge für
+    // Rasen (Teil B) braucht es dann nicht mehr – Terrassen, Wege,
+    // Stellplätze und Pools bleiben. (handAenderungen lässt den Rest-Rasen
+    // aus – er passt sich ja von selbst an –, darum eigens hier; Bauplan
+    // C8.)
+    if (offenVon("B").length) {
+      const offen = FV.entfallenDurch(flaechenvorschlaege.offen, [rest]);
+      if (offen.length !== flaechenvorschlaege.offen.length) flaechenvorschlaege = { ...flaechenvorschlaege, offen };
+    }
+    neuesObjekt(rest);
   });
 
   // -----------------------------------------------------------------------
@@ -4156,6 +4423,20 @@ export function initEditor(map, optionen = {}) {
   // Grünriss keine Bäume. Ist das Höhenmodell nicht erreichbar, bleibt es
   // beim Erfassen bei den Gebäuden; beim Ergänzen ändert sich gar nichts.
   // Die Zeitgrenzen stehen in bestand.js und hoehen.js (je Anfrage 20 s).
+  //
+  // Rasen und Wege (Fahrplan-Schritt 4, Teil B): Mit den Höhen holt die
+  // Suche gleichzeitig das Luftbild zum Rechnen (Farb- und Infrarotbild,
+  // über die Ablage der Sitzung). Teil A (Bäume, Hecken …) beginnt, sobald
+  // die Höhen da sind – er wartet nie auf das Luftbild. Teil B wird
+  // gerechnet, sobald Luftbild, Höhen und Gebäude da sind – im Hintergrund
+  // (hintergrund.js: ein Web Worker, sonst in Häppchen), so bleibt die
+  // Seite dabei bedienbar. Ohne Höhen gibt es keinen Teil B (Kronen,
+  // Hecken, Autos und Dächer ließen sich nicht vom Rasen trennen). Geprüft
+  // wird Teil B nach Teil A (siehe teilBAngekommen); seine Vorschläge
+  // ersetzen die offenen von früher (die Antworten bleiben). Kommt das
+  // Luftbild nicht oder ist das Grundstück zu groß dafür, sagt die Leiste
+  // das (Texte in flaechenvorschlaege.js) – Teil A läuft normal weiter. Die
+  // Suche läuft, bis auch Teil B da ist.
   // Was von außen kommt, wartet, solange ein Griff gezogen wird oder „Ändern“
   // läuft (siehe wennFrei). Wird gerade gezeichnet oder ein Objekt
   // bearbeitet, bleibt das, wie es ist: Die Vorschläge warten dann, bis man
@@ -4170,11 +4451,17 @@ export function initEditor(map, optionen = {}) {
     if (!aktiv || suche) return;
     nameUebernehmen(); // (ein eben getippter Name ist ein eigener Schritt)
     hinweisNachPruefung = null; // (eine ältere Meldung gilt nicht mehr)
+    hinweisB = null; // (ebenso eine ältere zu Rasen und Wegen)
     const s = {
       nr: ++sucheNr,
       art,
       text: art === "erfassen" ? LEISTE.erfasse : LEISTE.sucheErgaenzen,
       abbruch: new AbortController(),
+      // Nur die Anfragen und die Rechnung für Rasen und Wege (siehe
+      // sucheAusfuehren) – sie bricht auch ab, wenn die ganze Suche abbricht.
+      abbruchB: new AbortController(),
+      mitTeilB: false,
+      hinweisA: null,
     };
     suche = s;
     aktualisiere();
@@ -4192,6 +4479,7 @@ export function initEditor(map, optionen = {}) {
   function sucheAbbrechen() {
     if (!suche) return;
     suche.abbruch.abort();
+    suche.abbruchB.abort(); // (auch den Worker für Rasen und Wege)
     suche = null;
   }
 
@@ -4253,12 +4541,19 @@ export function initEditor(map, optionen = {}) {
     //    (hat diese Sitzung die Höhen schon geholt, kommen sie von dort –
     //    siehe „Die Ablage der Sitzung“). Ist das Grundstück zu groß dafür,
     //    kommen beim Ergänzen trotzdem die Gebäude des Katasters.
+    //    Gleichzeitig das Luftbild für Rasen und Wege (Teil B) – es wird erst
+    //    in Schritt 4 gebraucht; Teil A wartet nicht darauf. (Kommt Teil B
+    //    nicht zum Zug, bricht seine Anfrage ab: beendeTeilB.)
+    const luftbild = luftbildDerSitzung(s.abbruchB.signal);
+    luftbild.catch(() => {}); // (Fehler behandelt Schritt 4)
+    const beendeTeilB = () => s.abbruchB.abort();
     let gitter = null;
     let zuGross = false;
     try {
       gitter = await hoehenDerSitzung(signal);
     } catch (fehler) {
       if (!gilt()) return;
+      beendeTeilB();
       // Abgebrochen, obwohl die Suche noch gilt (die Ablage wurde geleert):
       // kein Fehler – still, ohne Meldung. (Beim Schließen kommt das nicht
       // vor: Dort endet die Suche vorher, siehe beenden.)
@@ -4307,6 +4602,7 @@ export function initEditor(map, optionen = {}) {
       // Beim Erfassen bleiben die Gebäude, beim Ergänzen ändert sich nichts.
       if (["keine-hoehen", "kein-gitter", "ausserhalb", "kein-grundstueck"].some((h) => ergebnis.hinweise.includes(h))) {
         console.warn("Höhenmodell: keine Höhen für das Grundstück –", ergebnis.hinweise.join(", "));
+        beendeTeilB();
         danach(() =>
           sucheEnde(
             art === "erfassen" ? LEISTE.hoehenNichtErreichbar(eigene.length) : LEISTE.hoehenNichtErreichbarErgaenzen,
@@ -4320,7 +4616,58 @@ export function initEditor(map, optionen = {}) {
       funde = ausHoehen.length;
       kandidaten.push(...ausHoehen);
     }
+    // Nach Teil A kommt noch Teil B – aber nur mit Höhen (siehe oben).
+    s.mitTeilB = !!gitter;
+    if (!gitter) beendeTeilB();
     danach(() => vorschlaegeEintragen({ art, kandidaten, funde, mitHoehen: !!gitter, stand, genau, zuGross, gebaeude: eigene.length }));
+    if (!gitter) return;
+
+    // 4. Rasen und Wege (Teil B): sobald auch das Luftbild da ist, im
+    //    Hintergrund rechnen (siehe hintergrund.js) – mit dem Plan, wie er
+    //    jetzt ist (was sich bis zum Eintragen noch ändert, ordnet
+    //    teilBEintragen neu), und allen Gebäuden des Katasters im Rahmen.
+    let bild;
+    try {
+      bild = await luftbild;
+    } catch (fehler) {
+      if (!gilt()) return;
+      const grund = fehler instanceof AnalyseFehler ? fehler.grund : null;
+      // Nicht abrufbar kommt vor (nur eine Warnung), zu groß ist eine
+      // Grenze; ein anderer Fehler ist einer im Programm. Ein Abbruch ist
+      // still (die Ablage wurde geleert).
+      if (grund === "nicht-erreichbar") console.warn("Luftbild:", fehler.message);
+      else if (grund !== "zu-gross" && grund !== "abgebrochen") console.error(fehler);
+      const fehlerHinweis = grund === "zu-gross" ? FV.LEISTE.zuGross : grund === "nicht-erreichbar" ? FV.LEISTE.nichtErreichbar : null;
+      danach(() => teilBAngekommen({ erg: null, fehlerHinweis }));
+      return;
+    }
+    if (!gilt()) return;
+    const erledigtB = flaechenvorschlaege ? flaechenvorschlaege.erledigt : [];
+    const planText = JSON.stringify(objekte);
+    const erledigtText = JSON.stringify(erledigtB);
+    let erg;
+    try {
+      erg = await rechneImHintergrund(
+        {
+          bild,
+          gitter: gitterKurz(gitter),
+          grundstueck: parcelsData.map((p) => p.ring25832).filter(Array.isArray),
+          gebaeude: gebaeude.filter((g) => !g.unterirdisch).map((g) => g.ring25832),
+          objekte,
+          erledigt: erledigtB,
+        },
+        { signal: s.abbruchB.signal },
+      );
+    } catch (fehler) {
+      if (!gilt()) return;
+      // (Ein Abbruch ist still; sonst ein Fehler im Programm – er soll
+      // auffallen, die Suche aber nicht als „laufend“ stehen bleiben.)
+      if (!fehler || fehler.name !== "AbortError") console.error(fehler);
+      danach(() => teilBAngekommen({ erg: null, fehlerHinweis: null }));
+      return;
+    }
+    if (!gilt()) return;
+    danach(() => teilBAngekommen({ erg, planText, erledigtText }));
   }
 
   // Die Gebäude aus dem Kataster in den Plan eintragen („Automatisch
@@ -4396,9 +4743,12 @@ export function initEditor(map, optionen = {}) {
       vorschlaege = neu;
       // Der Hinweis am Ende der Prüfung („3 übernommen, 2 verworfen“) zählt
       // die Antworten ab jetzt.
-      pruefStart = erledigt.length;
+      pruefStart.A = erledigt.length;
       speichere({ uebernommen: true });
     }
+    // Kommt nach Teil A noch Teil B (Rasen und Wege, siehe sucheAusfuehren)?
+    // Dann läuft die Suche weiter, bis er da ist.
+    const bKommt = !!suche && suche.mitTeilB;
     if (offen.length === 0) {
       // Nichts zu prüfen. Was die Leiste sagt: Beim Erfassen, wenn das
       // Höhenmodell gar nichts fand, „… hat das Höhenmodell nicht
@@ -4407,20 +4757,40 @@ export function initEditor(map, optionen = {}) {
       let hinweis = LEISTE.nichtsNeues;
       if (zuGross) hinweis = LEISTE.zuGross;
       else if (art === "erfassen" && funde === 0) hinweis = LEISTE.nichtsGefunden(gebaeude);
-      // (Lief noch die Prüfung früherer Vorschläge, ist sie damit vorbei.)
-      if (pruefung) {
+      // (Lief noch die Prüfung früherer Vorschläge von Teil A, ist sie damit
+      // vorbei – ihre offenen sind ersetzt. Eine von Teil B läuft weiter.)
+      const pruefungA = !!pruefung && pruefung.teil === "A";
+      if (bKommt) {
+        // Teil B rechnet noch: Die Leiste sagt den Satz zu Teil A – und
+        // dass jetzt Rasen und Wege gesucht werden. Kommt danach keine
+        // Prüfung, steht er auch am Ende vorn (siehe teilBAngekommen).
+        suche.hinweisA = hinweis;
+        suche.text = hinweiseZusammen(hinweis, FV.LEISTE.sucheRasen);
+        if (modus !== "neutral") einmalHinweis = suche.text;
+        if (pruefungA) pruefungBeenden();
+        else aktualisiere();
+        return;
+      }
+      if (pruefungA) {
         suche = null;
         pruefungBeenden(hinweis);
+      } else if (pruefung) {
+        suche = null;
+        hinweisNachPruefung = hinweis;
+        aktualisiere();
       } else {
         sucheEnde(hinweis);
       }
       return;
     }
-    suche = null;
+    // Teil B rechnet vielleicht noch – dann sagt die Leiste das, sobald die
+    // Prüfung ruht („Später“), und die Knöpfe der Suche bleiben gesperrt.
+    if (bKommt) suche.text = FV.LEISTE.sucheRasen;
+    else suche = null;
     if (pruefung) {
       // Läuft gerade die Prüfung früherer Vorschläge, geht sie mit den neuen
-      // weiter – von vorn.
-      pruefungZeigen(ersterDerLadung(offen), statusMitGesamt("start", { offen }));
+      // weiter – von vorn (Teil A vor Teil B).
+      pruefungZeigen("A", TEILE.A.P.ersterDerLadung(offen), statusMitGesamt("A", "start", { offen }));
     } else if (modus === "neutral" && !zuGross) {
       // Ohne Werkzeug beginnt gleich die Prüfung.
       pruefungBeginnen();
@@ -4428,9 +4798,100 @@ export function initEditor(map, optionen = {}) {
       // Sonst (beim Zeichnen, beim Bearbeiten – und wenn die Bäume fehlen,
       // weil das Grundstück zu groß war) sagt die Leiste, was los ist;
       // „Vorschläge prüfen (n)“ beginnt die Prüfung, wann man will.
-      einmalHinweis = zuGross ? LEISTE.zuGross : LEISTE.offen(offen.length);
+      einmalHinweis = zuGross ? LEISTE.zuGross : offenText();
       aktualisiere();
     }
+  }
+
+  // Teil B ist gerechnet – oder es ging nicht (Schritt 4 in sucheAusfuehren).
+  // „bereit“: { erg, planText, erledigtText } – erg: das Ergebnis der Kette
+  // (rasenwege.js), planText und erledigtText: Plan und Antworten von Teil B
+  // beim Rechnen (als Text) – oder { erg: null, fehlerHinweis } (das
+  // Luftbild kam nicht, das Grundstück ist zu groß …; der Hinweis aus
+  // flaechenvorschlaege.js, null bei einem Abbruch oder Fehler im
+  // Programm). Damit ist die Suche zu Ende.
+  //   - Läuft gerade die Prüfung von Teil A (mit offenen Vorschlägen),
+  //     wartet Teil B (teilBBereit) – bis Teil A durch ist, „Später“ oder
+  //     „Schließen“; erst dann wird er ein eigener Schritt für „Rückgängig“.
+  //   - Sonst kommt er gleich in den Plan (teilBEintragen). Ohne Werkzeug
+  //     und ohne offene Vorschläge von Teil A beginnt dann gleich seine
+  //     Prüfung; sonst sagt die Leiste einmal, was los ist – der Satz zu
+  //     Teil A (kam zu ihm keine Prüfung) oder dass Vorschläge offen sind,
+  //     und dahinter der zu Rasen und Wegen (hinweiseZusammen).
+  //   - Lief die Prüfung früherer Vorschläge von Teil B, geht sie mit den
+  //     neuen weiter – von vorn.
+  function teilBAngekommen(bereit) {
+    const s = suche;
+    suche = null;
+    teilBBereit = bereit;
+    if (pruefung && pruefung.teil === "A" && offenVon("A").length > 0) {
+      aktualisiere();
+      return;
+    }
+    const neu = teilBEintragen();
+    const offenB = offenVon("B");
+    if (pruefung) {
+      // (Teil A ist eben durch, und „Ändern“ endet gerade: Gleich zeigt
+      // weiterNachAntwort Teil B – siehe aenderungFertig.)
+      if (pruefung.teil === "A") return;
+      if (!neu) return; // (Teil B hat sich nicht geändert – die Prüfung bleibt, der Hinweis kommt an ihrem Ende)
+      if (offenB.length) pruefungZeigen("B", TEILE.B.P.ersterDerLadung(offenB), statusMitGesamt("B", "start", { offen: offenB }));
+      else pruefungBeenden();
+      return;
+    }
+    if (modus === "neutral" && offenB.length > 0 && offenVon("A").length === 0) {
+      // (hinweisB kommt am Ende dieser Prüfung, siehe pruefungBeenden.)
+      pruefungBeginnen();
+      return;
+    }
+    einmalHinweis = hinweiseZusammen(offenText() || (s && s.hinweisA) || null, hinweisB);
+    hinweisB = null;
+    aktualisiere();
+  }
+
+  // Teil B (teilBBereit) kommt in den Plan: Seine neuen Vorschläge ersetzen
+  // die offenen von früher (die Antworten bleiben, wie in Teil A) – ein
+  // eigener Schritt für „Rückgängig“. Geordnet wurde im Hintergrund mit dem
+  // Plan, wie er beim Rechnen war; hat er sich seitdem geändert (etwas
+  // gezeichnet, Vorschläge von Teil A übernommen) oder kamen Antworten
+  // dazu, wird hier mit dem Plan von jetzt neu geordnet – so kommt nichts,
+  // was inzwischen im Plan liegt. War vorher nichts offen und ist jetzt
+  // nichts zu prüfen, ändert sich nichts (und nichts wird gespeichert). Was
+  // die Leiste zu Rasen und Wegen sagen soll, steht danach in hinweisB
+  // (siehe hinweisNachSuche in flaechenvorschlaege.js). Rückgabe: true, wenn
+  // sich die Vorschläge von Teil B geändert haben.
+  function teilBEintragen() {
+    const b = teilBBereit;
+    teilBBereit = null;
+    if (!b) return false;
+    if (!b.erg) {
+      // Ohne Ergebnis bleibt alles, wie es war. (Im leeren Plan steht danach
+      // wieder „Automatisch erfassen“ – dann nicht „… später über
+      // „Automatisch ergänzen““.)
+      hinweisB = b.fehlerHinweis === FV.LEISTE.nichtErreichbar && objekte.length === 0 ? FV.LEISTE.nichtErreichbarLeer : b.fehlerHinweis || null;
+      return false;
+    }
+    const alt = flaechenvorschlaege;
+    const erledigt = alt ? alt.erledigt : [];
+    const gleich = b.planText === JSON.stringify(objekte) && b.erledigtText === JSON.stringify(erledigt);
+    const offen = gleich ? b.erg.offen : FV.ordne(b.erg.kandidaten, { objekte, erledigt });
+    hinweisB = FV.hinweisNachSuche({
+      hinweise: b.erg.hinweise,
+      flug: b.erg.flug,
+      zahl: offen.length,
+      rasen: offen.filter((v) => v.objekt.typ === "rasen").length,
+      decken: b.erg.decken,
+    });
+    if (offen.length === 0 && !(alt && alt.offen.length > 0)) return false;
+    // Der Stand ist das Flugdatum des Luftbilds (fehlt es, fehlt er – nie
+    // das Datum der Höhen); dazu, wie viele die Suche brachte („gesamt“,
+    // die Zahl hinter „von“).
+    const neu = { ...FV.neuerZustand(b.erg.flug && b.erg.flug.datum), offen, erledigt: [...erledigt] };
+    if (offen.length) neu.gesamt = offen.length;
+    flaechenvorschlaege = neu;
+    pruefStart.B = erledigt.length;
+    speichere({ uebernommen: true });
+    return true;
   }
 
   btnClose.addEventListener("click", () => beenden());
@@ -4522,6 +4983,11 @@ export function initEditor(map, optionen = {}) {
     // Läuft gerade „Ändern“, gilt das Objekt als übernommen (wie mit
     // „Fertig“); die Prüfung ist vorbei, die Vorschläge bleiben offen.
     if (aenderung) aenderungAbschliessen();
+    // Lag Teil B bereit (Rasen und Wege kamen, während Teil A geprüft
+    // wurde), kommt er jetzt in den Plan und wird gespeichert – so ist er
+    // beim nächsten Öffnen da (Bauplan C8).
+    if (teilBBereit) teilBEintragen();
+    hinweisB = null;
     pruefung = null;
     alleZuletzt = 0;
     hinweisNachPruefung = null;
@@ -4593,11 +5059,18 @@ export function initEditor(map, optionen = {}) {
       // Die Prüfung beginnt erst mit „Vorschläge prüfen (n)“; bis dahin sagt
       // die Leiste, dass Vorschläge offen sind.
       vorschlaege = garten && garten.vorschlaege ? JSON.parse(JSON.stringify(garten.vorschlaege)) : null;
+      // Ebenso die für Rasen und Wege (Teil B, Fahrplan-Schritt 4).
+      flaechenvorschlaege = garten && garten.flaechenvorschlaege ? JSON.parse(JSON.stringify(garten.flaechenvorschlaege)) : null;
+      teilBBereit = null;
+      hinweisB = null;
       pruefung = null;
       aenderung = null;
       alleZuletzt = 0;
       wartetAufFrei = [];
-      pruefStart = vorschlaege ? vorschlaege.erledigt.length : 0;
+      pruefStart = {
+        A: vorschlaege ? vorschlaege.erledigt.length : 0,
+        B: flaechenvorschlaege ? flaechenvorschlaege.erledigt.length : 0,
+      };
       vorschlagKarte.verberge();
       // Der Garten hat höchstens EINEN Rest-Rasen. Ältere Gärten kennen ihn
       // noch nicht: Dort wird der Rasen aus „Restfläche als Rasen“ bzw.
@@ -4749,6 +5222,9 @@ export function initEditor(map, optionen = {}) {
       hinweisNachPruefung = null;
       objekte = [];
       vorschlaege = null;
+      flaechenvorschlaege = null;
+      teilBBereit = null;
+      hinweisB = null;
       pruefung = null;
       aenderung = null;
       alleZuletzt = 0;

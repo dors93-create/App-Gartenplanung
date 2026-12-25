@@ -123,6 +123,14 @@ export const STANDARD = Object.freeze({
   // einzeln, auch wenn das Merkmal beim Lesen verloren geht (gaerten.js
   // kennt die neuen Merkmale erst ab dem Einbau C7).
   einzelnHoechstens: 0.55,
+  // Zwei Rasen-Stücke gehören zu EINEM Rasen, wenn sie höchstens so weit
+  // (m) auseinander liegen (Einbau C8, siehe inPruefFolge): Die Stücke
+  // eines geteilten Rasens (Entscheidung F6 – jedes ein eigener Vorschlag)
+  // stoßen an ihren Schnitten aneinander; beim Vereinfachen rückt ein Rand
+  // höchstens um einen halben Bildpunkt (0,075 m). Zwei Rasen, die ein Weg
+  // trennt, liegen mindestens 0,6 m auseinander (wegMinBreite in
+  // flaechen.js). Dazwischen: zwei Bildpunkte.
+  rasenZusammenM: 0.3,
 });
 
 // Wie Teil B in der Prüf-Karte heißt (Statuszeile, Hinweise).
@@ -539,9 +547,12 @@ function schonErledigt(objekt, erledigt) {
 // Merkmale, die es für den Typ nicht gibt. Der Rest bekommt Kennung (id)
 // und Nummer (rang), in dieser Folge:
 //   1. Runde 1 – die sichersten Rasenflächen (höchstens 10), die für sie in
-//      Frage kommen (siehe kommtInRunde1);
-//   2. alle anderen: die sichersten zuerst, bei gleicher Sicherheit die
-//      größeren.
+//      Frage kommen (siehe kommtInRunde1): die sichersten zuerst, bei
+//      gleicher Sicherheit die größeren;
+//   2. alle anderen (Runde 2, einzeln) – NEU im Einbau C8 (Bauplan 8.6/11):
+//      erst die übrigen Rasen-Stücke, die Stücke eines Rasens beieinander,
+//      dann Terrassen, Wege, Stellplätze und Pools, die sichersten zuerst
+//      (siehe inPruefFolge – dort auch, warum).
 // Bei Gleichstand bleibt die gelieferte Reihenfolge. Höchstens offenMax
 // (60) Vorschläge. Sind es mehr, werden die Plätze nach Runde 1 GERECHT
 // über die Familien verteilt (Rasen · Terrasse, Weg, Stellplatz · Pool –
@@ -576,9 +587,8 @@ export function ordne(kandidaten, optionen) {
     if (schonErledigt(objekt, schon)) return;
     uebrig.push(kandidat);
   });
-  const folge = (a, b) => b.sicherheit - a.sicherheit || b.flaeche - a.flaeche || a.nr - b.nr;
   const runde1 = uebrig.filter((k) => kommtInRunde1(k, E)).sort(folge).slice(0, E.ladungMax);
-  const rest = gerechtVerteilt(uebrig.filter((k) => !runde1.includes(k)).sort(folge), E.offenMax - runde1.length).sort(folge);
+  const rest = inPruefFolge(gerechtVerteilt(uebrig.filter((k) => !runde1.includes(k)).sort(folge), E.offenMax - runde1.length), E);
   const vergeben = new Set();
   return [...runde1, ...rest].slice(0, E.offenMax).map((k, i) => ({
     id: neueId(vergeben),
@@ -589,6 +599,114 @@ export function ordne(kandidaten, optionen) {
     ort: [k.ort[0], k.ort[1]],
     objekt: kopie(k.objekt),
   }));
+}
+
+// Die Folge innerhalb einer Runde: die sichersten zuerst, bei gleicher
+// Sicherheit die größeren, sonst wie geliefert.
+const folge = (a, b) => b.sicherheit - a.sicherheit || b.flaeche - a.flaeche || a.nr - b.nr;
+
+// inPruefFolge(kandidaten, E) → dieselben Kandidaten in der Folge, in der
+// die Prüf-Karte sie nach Runde 1 zeigt (Runde 2, alles einzeln):
+//   1. die Rasen-Stücke – die Stücke EINES Rasens beieinander (siehe
+//      rasenGruppen); die Rasen in der Folge ihres sichersten Stücks, bei
+//      gleicher Sicherheit der größte zuerst; in einem Rasen die Stücke
+//      nach Sicherheit und Fläche;
+//   2. dann Terrassen, Wege, Stellplätze und Pools – die sichersten zuerst,
+//      bei gleicher Sicherheit die größeren.
+// Warum (Entscheidung im Einbau C8, Bauplan 8.5 und 8.6/11): Vorher galt
+// für alles nur „die sichersten zuerst“. Im Frühjahrs- und im Winterbild
+// tragen aber alle Rasen-Stücke die Sicherheit höchstens 0,55 – eine Regel
+// (Festlegung F: sie sind einzeln zu prüfen), kein gemessener Wert –, das
+// Befestigte bis 0,85. Im April kamen darum im Garten erst 15 befestigte
+// Vorschläge (darunter Dächer und Autos, Bauplan 8.6/4), dann 8
+// Rasen-Stücke, die Stücke eines Rasens nach ihrer Größe durcheinander.
+// Jetzt:
+//   - In jeder Jahreszeit dieselbe Folge: erst der Rasen, dann Wege und
+//     Plätze – im Sommer steht er mit „Alle n übernehmen“ ohnehin vorn
+//     (Runde 1).
+//   - Die Stücke eines Rasens (F6: jedes ein eigener Vorschlag und ein
+//     eigenes Objekt) haben aufeinanderfolgende Nummern und stehen meist in
+//     derselben Ladung auf der Karte – so prüft man einen Rasen am Stück und
+//     sieht dabei, wo seine Stücke aneinanderstoßen.
+//   - Der Rasen ist meist die größte Fläche: Wer nach ein paar Antworten
+//     „Später“ tippt, hat das Meiste schon im Plan.
+// F1, F2 und F6 bleiben, wie sie sind: Runde 1 ändert sich nicht (nur
+// sichere Rasen, „Alle n übernehmen“ nur für sie), Befestigtes und Pools
+// kommen nie in Runde 1 und sind einzeln zu prüfen, jedes Rasen-Stück
+// bleibt ein eigener Vorschlag. Welche Kandidaten bei mehr als offenMax
+// einen Platz bekommen, entscheidet vorher gerechtVerteilt – hier ändert
+// sich nur die Folge.
+function inPruefFolge(kandidaten, E) {
+  const rasen = kandidaten.filter((k) => k.objekt.typ === "rasen");
+  const andere = kandidaten.filter((k) => k.objekt.typ !== "rasen").sort(folge);
+  const gruppen = rasenGruppen(rasen, E.rasenZusammenM).map((g) => g.sort(folge));
+  const summe = (g) => g.reduce((s, k) => s + k.flaeche, 0);
+  gruppen.sort((a, b) => b[0].sicherheit - a[0].sicherheit || summe(b) - summe(a) || a[0].nr - b[0].nr);
+  return [...gruppen.flat(), ...andere];
+}
+
+// rasenGruppen(rasen, abstand) → [[Kandidat, …], …]
+// Welche Rasen-Stücke gehören zu einem Rasen? Die, die höchstens „abstand“
+// Meter auseinander liegen (gerechnet in UTM) – auch über ein drittes Stück
+// hinweg (zusammenhängend wie bei einer Kette). Jedes Stück steht in genau
+// einer Gruppe.
+function rasenGruppen(rasen, abstand) {
+  const ringe = rasen.map((k) => k.objekt.coords.map(nachUtm));
+  const kaesten = ringe.map((r) => {
+    const k = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, y] of r) {
+      if (x < k[0]) k[0] = x;
+      if (y < k[1]) k[1] = y;
+      if (x > k[2]) k[2] = x;
+      if (y > k[3]) k[3] = y;
+    }
+    return k;
+  });
+  // Wer gehört zu wem? (Jedes Stück zeigt auf ein anderes seiner Gruppe –
+  // am Ende auf das erste.)
+  const chef = rasen.map((_, i) => i);
+  const oberster = (i) => (chef[i] === i ? i : (chef[i] = oberster(chef[i])));
+  for (let i = 0; i < rasen.length; i++) {
+    for (let j = i + 1; j < rasen.length; j++) {
+      const a = kaesten[i], b = kaesten[j];
+      if (a[0] - abstand > b[2] || b[0] - abstand > a[2] || a[1] - abstand > b[3] || b[1] - abstand > a[3]) continue;
+      if (ringAbstand(ringe[i], ringe[j]) <= abstand) chef[oberster(j)] = oberster(i);
+    }
+  }
+  const gruppen = new Map();
+  rasen.forEach((k, i) => {
+    const g = oberster(i);
+    if (!gruppen.has(g)) gruppen.set(g, []);
+    gruppen.get(g).push(k);
+  });
+  return [...gruppen.values()];
+}
+
+// Der kleinste Abstand zweier Ringe (Punktfolgen in Metern): 0, wenn sich
+// zwei Kanten schneiden, sonst der kleinste Abstand einer Ecke des einen
+// zu einer Kante des anderen. (Liegt ein Ring ganz im anderen, zählt das
+// hier nicht – Rasen-Stücke überlappen sich nie.)
+function ringAbstand(a, b) {
+  let min = Infinity;
+  for (let i = 0; i + 1 < a.length; i++) {
+    for (let j = 0; j + 1 < b.length; j++) {
+      if (kantenSchneiden(a[i], a[i + 1], b[j], b[j + 1])) return 0;
+      min = Math.min(min, punktKante(a[i], b[j], b[j + 1]), punktKante(b[j], a[i], a[i + 1]));
+    }
+  }
+  return min;
+}
+// Abstand eines Punkts p zur Strecke a–b.
+function punktKante(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const l2 = dx * dx + dy * dy;
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+  return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+}
+// Schneiden sich die Strecken p1–p2 und q1–q2 (echt, über Kreuz)?
+function kantenSchneiden(p1, p2, q1, q2) {
+  const seite = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  return seite(p1, p2, q1) * seite(p1, p2, q2) < 0 && seite(q1, q2, p1) * seite(q1, q2, p2) < 0;
 }
 
 // gerechtVerteilt(kandidaten, platz) → höchstens „platz“ Kandidaten
@@ -1125,6 +1243,10 @@ export const LEISTE = Object.freeze({
       : "Das Infrarotbild passt nicht genau zum Farbbild – Rasen nur einzeln prüfen.",
   // Das Farbbild kam nicht (Teil A läuft normal weiter).
   nichtErreichbar: "Das Luftbild ist gerade nicht abrufbar – Rasen und Wege später über „Automatisch ergänzen“.",
+  // … und der Plan ist danach leer (kein Gebäude, nichts gefunden): Dann
+  // steht wieder „Automatisch erfassen“ da, nicht „Automatisch ergänzen“
+  // (NEU im Einbau C8 – wie in Teil A, hoehenNichtErreichbar(0)).
+  nichtErreichbarLeer: "Das Luftbild ist gerade nicht abrufbar – Rasen und Wege bitte später noch einmal.",
   // Der Ausschnitt samt Rand hat mehr als 400.000 Bildpunkte.
   zuGross: `Für so ein großes Grundstück sucht Grünriss keinen Rasen und keine Wege (bis etwa ${GROESSTES_GRUNDSTUECK_M} × ${GROESSTES_GRUNDSTUECK_M} m).`,
   // Ohne Höhenmodell (Festlegung H: Kronen, Hecken, Autos und Dächer ließen
@@ -1345,6 +1467,7 @@ function baueLaengsteTexte() {
       LEISTE.ohneInfrarot(true),
       LEISTE.ohneInfrarot(false),
       LEISTE.nichtErreichbar,
+      LEISTE.nichtErreichbarLeer,
       LEISTE.zuGross,
       LEISTE.ohneHoehen,
     ]),

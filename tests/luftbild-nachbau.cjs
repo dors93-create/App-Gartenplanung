@@ -487,7 +487,11 @@ function imTeil(punkt, teil, { garage = false } = {}) {
 // jedes Teil erbt sie. Im Sommer sind alle Rasen-Teile sicher (Runde 1),
 // Terrassen, Weg, Stellplatz und Pool immer einzeln (Runde 2). Im Winter ist
 // jeder Rasen einzeln zu prüfen (Merkmal „winterbild“, Sicherheit höchstens
-// 0,55) – die sichersten Vorschläge sind dann Pool, Stellplatz und Weg.
+// 0,55). Seit dem Einbau C8 kommen in Runde 2 erst die Rasen-Stücke – die
+// eines Rasens beieinander, hier alle acht vom selben Rasen, das größte
+// zuerst –, dann Pool, Stellplatz, Weg und Terrassen nach Sicherheit
+// (vorher nur nach Sicherheit: erst Pool, Stellplatz und Weg; siehe
+// inPruefFolge in flaechenvorschlaege.js).
 const JUNI = 'Stand Juni 2025', MAERZ = 'Stand März 2026';
 const RASEN_TEIL = 'Teil einer größeren Rasenfläche, zum Teil unter Bäumen angenommen. Auch Beet möglich.';
 // (Ein geteiltes Teil sagt es seit der Prüfung von C11 mit – vorher ging
@@ -514,17 +518,17 @@ const ERWARTET = {
     { rang: 12, runde: 2, teil: 'kies', typ: 'terrasse', merkmale: ['kies'], titel: 'Terrasse, rund 12 m²', begruendung: KIES, stand: JUNI, ort: [35.5, 4] },
   ],
   winter: [
-    { rang: 1, runde: 2, teil: 'pool', typ: 'pool', merkmale: [], titel: 'Pool, rund 15 m²', begruendung: POOL, stand: MAERZ, ort: [32, 26] },
-    { rang: 2, runde: 2, teil: 'stellplatz', typ: 'stellplatz', merkmale: ['an-grenze'], titel: 'Stellplatz, rund 48 m²', begruendung: STELLPLATZ, stand: MAERZ, ort: [2.5, 4.6] },
-    { rang: 3, runde: 2, teil: 'weg', typ: 'weg', merkmale: [], titel: 'Weg, rund 17 m lang', begruendung: WEG, stand: MAERZ, ort: [14.9, 15.1] },
-    { rang: 4, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 341 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [14.4, 7.2] },
-    { rang: 5, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 142 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [19.8, 24.6] },
-    { rang: 6, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 101 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [28.4, 4.6] },
-    { rang: 7, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 83 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [33.7, 12.1] },
-    { rang: 8, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 77 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [27, 27] },
-    { rang: 9, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 49 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [37.2, 27.1] },
-    { rang: 10, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 40 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [36.9, 7.5] },
-    { rang: 11, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 21 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [39.4, 22.6] },
+    { rang: 1, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 341 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [14.4, 7.2] },
+    { rang: 2, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 142 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [19.8, 24.6] },
+    { rang: 3, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 101 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [28.4, 4.6] },
+    { rang: 4, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 83 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [33.7, 12.1] },
+    { rang: 5, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 77 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [27, 27] },
+    { rang: 6, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 49 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [37.2, 27.1] },
+    { rang: 7, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 40 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [36.9, 7.5] },
+    { rang: 8, runde: 2, teil: 'rasen', typ: 'rasen', merkmale: ['winterbild', 'unter-baum', 'geteilt'], titel: 'Rasen, rund 21 m²', begruendung: WINTERBILD, stand: MAERZ, ort: [39.4, 22.6] },
+    { rang: 9, runde: 2, teil: 'pool', typ: 'pool', merkmale: [], titel: 'Pool, rund 15 m²', begruendung: POOL, stand: MAERZ, ort: [32, 26] },
+    { rang: 10, runde: 2, teil: 'stellplatz', typ: 'stellplatz', merkmale: ['an-grenze'], titel: 'Stellplatz, rund 48 m²', begruendung: STELLPLATZ, stand: MAERZ, ort: [2.5, 4.6] },
+    { rang: 11, runde: 2, teil: 'weg', typ: 'weg', merkmale: [], titel: 'Weg, rund 17 m lang', begruendung: WEG, stand: MAERZ, ort: [14.9, 15.1] },
     { rang: 12, runde: 2, teil: 'terrasse', typ: 'terrasse', merkmale: ['am-haus'], titel: 'Terrasse, rund 18 m²', begruendung: TERRASSE, stand: MAERZ, ort: [7.3, 15.3] },
     { rang: 13, runde: 2, teil: 'kies', typ: 'terrasse', merkmale: ['kies'], titel: 'Terrasse, rund 12 m²', begruendung: KIES, stand: MAERZ, ort: [35.5, 4] },
   ],

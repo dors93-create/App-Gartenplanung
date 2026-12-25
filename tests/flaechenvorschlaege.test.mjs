@@ -227,7 +227,10 @@ await teil("Teil 3 (ordne)", async () => {
   const r1 = offen.filter((v) => FV.runde(v) === 1);
   pruefe("Runde 1: genau 10 sichere Sommer-Rasen (Nummern 1 bis 10) – die sichersten, bei gleicher Sicherheit die größeren", r1.length === 10 && gleich(r1.map((v) => v.rang), bis(1, 10)) && r1.every((v) => v.objekt.typ === "rasen" && v.sicherheit >= 0.6 && !v.merkmale.length) && r1.slice(0, 6).every((v) => v.sicherheit === 0.9) && r1.slice(6).every((v) => v.sicherheit === 0.75) && r1.slice(0, 6).every((v, i, a) => i === 0 || M.objektFlaeche(a[i - 1].objekt) >= M.objektFlaeche(v.objekt)), r1.map((v) => `${v.sicherheit}/${Math.round(M.objektFlaeche(v.objekt))}`).join(" "));
   const nachher = offen.slice(10);
-  pruefe("… danach (Runde 2) die übrigen nach Sicherheit: Terrasse 1, Pool 0,99, die zwei übrigen sicheren Rasen 0,75 (ab Nummer 11 nicht mehr Runde 1), unsicherer Rasen 0,59, Winter-Rasen 0,55", gleich(nachher.map((v) => [v.objekt.typ, v.sicherheit]), [["terrasse", 1], ["pool", 0.99], ["rasen", 0.75], ["rasen", 0.75], ["rasen", 0.59], ["rasen", 0.55]]) && nachher.every((v) => FV.runde(v) === 2), JSON.stringify(nachher.map((v) => [v.objekt.typ, v.sicherheit])));
+  // (Einbau C8, Bauplan 8.6/11: In Runde 2 erst die Rasen-Stücke, dann
+  // Terrassen, Wege, Stellplätze und Pools – vorher nur nach Sicherheit:
+  // Terrasse 1, Pool 0,99, dann die Rasen.)
+  pruefe("… danach (Runde 2) erst die übrigen Rasen nach Sicherheit – die zwei übrigen sicheren 0,75 (ab Nummer 11 nicht mehr Runde 1), der unsichere 0,59, der Winter-Rasen 0,55 –, dann Terrasse 1 und Pool 0,99", gleich(nachher.map((v) => [v.objekt.typ, v.sicherheit]), [["rasen", 0.75], ["rasen", 0.75], ["rasen", 0.59], ["rasen", 0.55], ["terrasse", 1], ["pool", 0.99]]) && nachher.every((v) => FV.runde(v) === 2), JSON.stringify(nachher.map((v) => [v.objekt.typ, v.sicherheit])));
   pruefe("Befestigtes und Pool nie in Runde 1 – auch mit Sicherheit 1 und Nummer 1 (eine feste Regel nach Typ, F2)", ["terrasse", "weg", "stellplatz", "pool"].every((typ) => FV.runde({ ...vorschlag(typ, 0, 0, 2, 2), sicherheit: 1, rang: 1 }) === 2) && FV.ordne([kandidat("terrasse", 0, 0, 2, 2, { sicherheit: 1 })]).every((v) => FV.runde(v) === 2));
   pruefe("… ein Rasen mit „winterbild“, „ohne-infrarot“ oder „gemischt“ nie in Runde 1 – auch mit Sicherheit 0,9; ordne setzt ihn auf höchstens 0,55 (Festlegung F)", ["winterbild", "ohne-infrarot", "gemischt"].every((m) => { const v = FV.ordne([kandidat("rasen", 0, 0, 5, 5, { sicherheit: 0.9, merkmale: [m] })])[0]; return v.sicherheit === 0.55 && FV.runde(v) === 2 && FV.runde({ ...v, sicherheit: 0.9 }) === 2; }));
   const ohneF1 = FV.ordne(kandidaten, { einstellungen: { alleUebernehmenRasen: false } });
@@ -235,7 +238,45 @@ await teil("Teil 3 (ordne)", async () => {
   const viele = FV.ordne(bis(1, 80).map((i) => kandidat("terrasse", (i % 10) * 4, Math.floor(i / 10) * 4, (i % 10) * 4 + 2, Math.floor(i / 10) * 4 + 2, { sicherheit: 0.5 + i / 200 })));
   pruefe("Höchstens 60 je Garten: aus 80 Kandidaten die 60 sichersten, Nummern 1 bis 60", viele.length === 60 && viele[0].sicherheit === 0.9 && viele[59].sicherheit === 0.605 && gleich(viele.map((v) => v.rang), bis(1, 60)), `${viele.length}: ${viele[0].sicherheit} … ${viele[59].sicherheit}`);
   const gemischt = FV.ordne([kandidat("rasen", 0, 0, 5, 5, { sicherheit: 2, merkmale: ["kies", "geteilt", "kies"] }), { ...kandidat("pool", 0, 0, 3, 3), ort: undefined }, kandidat("beet", 0, 0, 3, 3), { quelle: "luftbild", objekt: { typ: "rasen", art: "kreis", center: P(1, 1), radius: 2 } }, null]);
-  pruefe("Unbrauchbare Kandidaten fallen weg (Beet, Kreis, null); Sicherheit außerhalb 0…1 gilt als 0,5; Merkmale je Typ; fehlt der Ort, ist er der Innenpunkt", gemischt.length === 2 && gemischt[0].sicherheit === 0.9 && gemischt[1].sicherheit === 0.5 && gleich(gemischt[1].merkmale, ["geteilt"]) && abstand(vonLngLat(gemischt[0].ort), [1.5, 1.5]) < 0.01, JSON.stringify(gemischt.map((v) => [v.objekt.typ, v.sicherheit, v.merkmale])));
+  // (Seit dem Einbau C8 steht der Rasen in Runde 2 vor dem Pool.)
+  pruefe("Unbrauchbare Kandidaten fallen weg (Beet, Kreis, null); Sicherheit außerhalb 0…1 gilt als 0,5; Merkmale je Typ; fehlt der Ort, ist er der Innenpunkt", gemischt.length === 2 && gemischt[0].objekt.typ === "rasen" && gemischt[0].sicherheit === 0.5 && gleich(gemischt[0].merkmale, ["geteilt"]) && gemischt[1].objekt.typ === "pool" && gemischt[1].sicherheit === 0.9 && abstand(vonLngLat(gemischt[1].ort), [1.5, 1.5]) < 0.01, JSON.stringify(gemischt.map((v) => [v.objekt.typ, v.sicherheit, v.merkmale])));
+  // Die Folge in Runde 2 (Einbau C8, Bauplan 8.5 und 8.6/11): Im Frühjahr
+  // tragen alle Rasen-Stücke die Sicherheit 0,55 (Festlegung F), das
+  // Befestigte mehr. Zwei Rasen, je in Stücken (aneinanderstoßend), die
+  // Größen durcheinander: Die Stücke eines Rasens kommen nacheinander, der
+  // größere Rasen zuerst, darin das größere Stück zuerst – danach Weg,
+  // Stellplatz, Terrasse und Pool nach Sicherheit.
+  const k8 = (typ, x0, y0, x1, y1, sicherheit, merkmale = []) => kandidat(typ, x0, y0, x1, y1, { sicherheit, merkmale });
+  const fruehjahr = FV.ordne([
+    k8("terrasse", 0, 40, 6, 44, 0.85, ["am-haus"]),
+    k8("rasen", 0, 0, 12, 10, 0.55, ["winterbild", "geteilt"]), // Rasen West, Stück 1 (120 m²)
+    k8("weg", 30, 40, 31, 52, 0.7),
+    k8("rasen", 40, 0, 47, 6, 0.55, ["winterbild", "geteilt"]), // Rasen Ost, Stück 1 (42 m²)
+    k8("rasen", 12, 0, 20, 10, 0.55, ["winterbild", "geteilt"]), // Rasen West, Stück 2 (80 m²) – stößt an Stück 1
+    k8("stellplatz", 60, 0, 65, 10, 0.8, ["an-grenze"]),
+    k8("rasen", 47, 0, 51, 6, 0.55, ["winterbild", "geteilt"]), // Rasen Ost, Stück 2 (24 m²)
+    k8("pool", 30, 20, 34, 24, 0.65),
+    k8("rasen", 20.1, 0, 22, 10, 0.55, ["winterbild", "geteilt"]), // Rasen West, Stück 3 (19 m², 0,1 m daneben – ein Schnitt nach dem Vereinfachen)
+  ], { objekte: [], erledigt: [] });
+  const fl = (v) => Math.round(M.objektFlaeche(v.objekt));
+  pruefe("Folge in Runde 2 (Frühjahrsbild): erst die Rasen-Stücke, die eines Rasens beieinander (West 120, 80, 19 m², dann Ost 42, 24 m²), danach Stellplatz 0,8 vor Weg 0,7 vor Pool 0,65 – und die Terrasse 0,85 zuerst unter dem Befestigten; alles einzeln (Runde 2), die Nummern 1 bis 9", gleich(fruehjahr.map((v) => `${v.objekt.typ}:${fl(v)}`), ["rasen:120", "rasen:80", "rasen:19", "rasen:42", "rasen:24", "terrasse:24", "stellplatz:50", "weg:12", "pool:16"]) && fruehjahr.every((v) => FV.runde(v) === 2) && gleich(fruehjahr.map((v) => v.rang), bis(1, 9)), fruehjahr.map((v) => `${v.rang} ${v.objekt.typ}:${fl(v)} (${v.sicherheit})`).join(" | "));
+  // Ein Rasen, den ein Weg (0,6 m breit) von einem anderen trennt, ist ein
+  // eigener: dort bleibt die Folge nach Sicherheit und Fläche der Rasen.
+  const getrennt = FV.ordne([
+    k8("rasen", 0, 0, 10, 10, 0.55, ["winterbild"]),
+    k8("rasen", 10.6, 0, 13, 10, 0.55, ["winterbild"]),
+    k8("rasen", 30, 0, 38, 10, 0.55, ["winterbild"]),
+  ], { objekte: [], erledigt: [] });
+  pruefe("… zwei Rasen, die ein 0,6 m breiter Weg trennt, sind zwei: die Rasen nach ihrer Fläche (100, 80, 24 m²)", gleich(getrennt.map(fl), [100, 80, 24]), getrennt.map(fl).join(" "));
+  // Runde 1 bleibt, wie sie war (F1): nur die sicheren Rasen, vorn.
+  const sommer = FV.ordne([
+    kandidat("pool", 30, 20, 34, 24, { sicherheit: 0.95 }),
+    kandidat("rasen", 0, 0, 12, 10, { sicherheit: 0.9, merkmale: ["geteilt"] }),
+    kandidat("rasen", 12, 0, 20, 10, { sicherheit: 0.9, merkmale: ["geteilt"] }),
+    kandidat("rasen", 40, 0, 41, 3, { sicherheit: 0.9 }),
+    kandidat("rasen", 50, 0, 60, 10, { sicherheit: 0.5 }),
+  ], { objekte: [], erledigt: [] });
+  pruefe("… im Sommer bleibt Runde 1, wie sie war: die sicheren Rasen ab 4 m² vorn (120, 80 m²) – danach der zu kleine (3 m²) und der unsichere Rasen, dann der Pool", gleich(sommer.map((v) => `${v.objekt.typ}:${fl(v)}:R${FV.runde(v)}`), ["rasen:120:R1", "rasen:80:R1", "rasen:3:R2", "rasen:100:R2", "pool:16:R2"]), sommer.map((v) => `${v.objekt.typ}:${fl(v)}:R${FV.runde(v)}`).join(" "));
   const geteilt = FV.ordne(kandidaten);
   pruefe("… das Objekt eines Vorschlags ist eine Kopie (ändert man es, bleibt der Kandidat unverändert)", (() => { geteilt[0].objekt.coords[0][0] = 0; return gleich(kandidaten, vorher); })());
 
