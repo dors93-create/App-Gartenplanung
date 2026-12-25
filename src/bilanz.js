@@ -427,25 +427,25 @@ function reichtAnsGrundstueck(hecke, grundstueck) {
   });
 }
 
+// Die Rundungen der Hecken-Bänder sind für die Verschneidung die schwierigste
+// Aufgabe. Scheitert sie daran einmal (an absichtlich schwierigen Gärten
+// ausprobiert: in etwa einem von 300), geht deshalb nicht gleich die ganze
+// Bilanz verloren: Der nächste Versuch macht die Hecken wenige Millimeter
+// schmaler oder breiter – dann treffen ihre Kanten andere Stellen, und an den
+// ganzen m² ändert das so gut wie nichts. Hülfe auch das nie, zählten sie
+// dieses eine Mal nicht mit; alle anderen Zahlen stünden trotzdem da.
+const VERSUCHE_MEHR = [0, -0.002, 0.004, -0.006, 0.008]; // Meter
+
 // Misst, wie viel vom Grundstück jede Gruppe bedeckt. Rückgabe: je Gruppe die
 // Fläche in m² ({ bebaut: …, befestigt: …, wasser: …, gruen: …, offen: … }) –
 // oder null, wenn es sich nicht berechnen lässt.
-//
-// Die Rundungen der Hecken-Bänder sind für die Verschneidung die schwierigste
-// Aufgabe. Sollte sie daran einmal scheitern, geht deshalb
-// nicht gleich die ganze Bilanz verloren: Ein zweiter Versuch macht die
-// Hecken 2 mm breiter (dann treffen ihre Kanten andere Stellen – an den
-// ganzen m² ändert das so gut wie nichts), und hilft auch das nicht, zählen
-// sie dieses eine Mal nicht mit. (An Tausenden zufälliger, absichtlich
-// schwieriger Gärten ausprobiert: Den zweiten Versuch braucht es etwa in
-// einem von 400, den dritten bei keinem.)
 function misseGruppen(grundstueck, objekte, verschneide) {
   if (!grundstueck || !grundstueck.length) return null;
   const flaechen = objekte.filter((o) => o.art === "flaeche");
-  const hecken = objekte.filter((o) => istHecke(o) && reichtAnsGrundstueck(o, grundstueck));
+  const hecken = objekte.filter((o) => istHecke(o) && o.coords.length > 1 && reichtAnsGrundstueck(o, grundstueck));
 
   if (hecken.length) {
-    for (const mehr of [0, 0.002]) {
+    for (const mehr of VERSUCHE_MEHR) {
       try {
         return misseStapel(grundstueck, flaechen, hecken, mehr, verschneide);
       } catch (fehler) {

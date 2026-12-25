@@ -438,6 +438,7 @@ pruefe("… auch nicht als „Grün 0 m²“ (Rand genau auf der Grenze): Die Bi
 fall("Hecke um die Ecke (rechter Winkel, 1 m breit): außen rund, innen nicht doppelt gezählt", [h([[10, 5], [20, 5], [20, 15]], 1)], { gruen: 20 - 0.25 + (PI * 0.25) / 4 + PI * 0.25 });
 fall("… rechts herum gezeichnet dasselbe", [h([[20, 15], [20, 5], [10, 5]], 1)], { gruen: 20 - 0.25 + (PI * 0.25) / 4 + PI * 0.25 });
 fall("… mit Zwischenpunkten auf der geraden Strecke und einem doppelten Punkt: nichts fehlt, nichts zählt doppelt", [h([[10, 10], [13, 10], [13, 10], [21, 10], [21.3, 10], [30, 10]], 1.2)], { gruen: 24 + PI * 0.36 });
+fall("… auch, wenn der erste und der letzte Punkt doppelt sind (nach Norden gezeichnet): beide Enden rund", [h([[10, 4], [10, 4], [10, 14], [10, 14]], 3)], { gruen: 30 + PI * 2.25 });
 fall("Hecke rundherum (geschlossen, 10 m × 8 m, 1 m breit): ein Ring – das Beet darin bleibt offen", [h(zu(kasten(20, 6, 10, 8)), 1)], { gruen: 11 * 9 - (4 - PI) * 0.25 - 9 * 7 });
 fall("… läuft sie auf demselben Weg zurück, zählt sie einmal", [h([[10, 10], [30, 10], [15, 10]], 1.2)], { gruen: 24 + PI * 0.36 });
 fall("Zwei Hecken, die sich kreuzen (je 10 m, 1 m breit): Die Kreuzung zählt einmal", [h([[15, 10], [25, 10]], 1), h([[20, 5], [20, 15]], 1)], { gruen: 19 + PI * 0.5 });
@@ -509,6 +510,32 @@ fall("Haus, Hecke, Pool, Terrasse und Beet am selben Fleck: Haus vor Hecke vor P
   const einmalKaputt = { difference: (...a) => { if (++anfragen === 2) throw new Error("kaputt"); return echt.difference(...a); } };
   const zweiter = messe(liste, einmalKaputt);
   pruefe("Scheitert die Verschneidung einmal an einer Hecke, klappt der zweite Versuch – mit derselben Fläche (auf 0,1 m²)", etwa(zweiter.gruen, 46 * 1.5 + PI * 0.5625, 0.15) && etwa(zweiter.bebaut, 100, 0.01) && anfragen === 4, `Grün ${zweiter.gruen.toFixed(2)} m², ${anfragen} Verschneidungen`);
+  // Und ein (erfundener) Garten, an dem die echte Verschneidung beim ersten
+  // Versuch wirklich scheitert: zwei Gebäude und zwei Hecken, 1 m und 2 m
+  // breit. Beim Ausprobieren zufälliger Gärten gefunden und verkleinert.
+  const echterRing = [[8.28, 51.84], [8.280530496415649, 51.84014611905092], [8.28035358234198, 51.84039258075139], [8.279823085926331, 51.840246461700474], [8.28, 51.84]];
+  const echte = [
+    { id: "e1", typ: "carport", art: "flaeche", coords: [[8.280033865514849, 51.84010772473407], [8.280179752029152, 51.840147907473074], [8.280144369214419, 51.84019719981317], [8.279998482700115, 51.84015701707416], [8.280033865514849, 51.84010772473407]] },
+    { id: "e2", typ: "haus", art: "flaeche", coords: [[8.280011745110507, 51.84016067005044], [8.280117844393637, 51.84018989386062], [8.280070667307324, 51.84025561698074], [8.279964568024194, 51.84022639317056], [8.280011745110507, 51.84016067005044]] },
+    { id: "e3", typ: "hecke", art: "linie", breite: 1, coords: [[8.28009912094512, 51.840198480042176], [8.28004815519927, 51.840135570713606]] },
+    { id: "e4", typ: "hecke", art: "linie", breite: 2, coords: [[8.280061026528303, 51.840201875144565], [8.280064371299328, 51.84017828892281], [8.28007989779581, 51.84015665332378], [8.280282899194551, 51.84022550200641]] },
+  ];
+  const stillesWarnen = console.warn;
+  let warnungen = 0;
+  console.warn = () => warnungen++;
+  const schwierig = b.berechneBilanz([[echterRing]], echte, 1200);
+  console.warn = stillesWarnen;
+  // Ausgezählt (in Metern um die Südecke, alle 5 cm ein Punkt).
+  const vonGrad = proj4("EPSG:4326", "+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs");
+  const [e0, n0] = vonGrad.forward(echterRing[0]);
+  const inMeter = (q) => { const [e, n] = vonGrad.forward([q[0], q[1]]); return [e - e0, n - n0]; };
+  const inM = echte.map((o) => ({ ...o, coords: o.coords.map(inMeter) })), ringM = echterRing.map(inMeter);
+  let gruenGezaehlt = 0;
+  for (let x = -20; x < 45; x += 0.05) for (let y = -20; y < 45; y += 0.05) {
+    const p = [x, y];
+    if (inM.slice(2).some((o) => o.coords.slice(1).some((q, i) => abstand(p, o.coords[i], q) <= o.breite / 2)) && imRing(p, ringM) && !inM.slice(0, 2).some((o) => imRing(p, o.coords))) gruenGezaehlt += 0.0025;
+  }
+  pruefe("… auch in einem Garten, an dem die echte Verschneidung im ersten Versuch scheitert, zählen die Hecken (wie ausgezählt, auf 0,3 m²)", warnungen >= 1 && gruenGezaehlt > 2 && etwa(teil(schwierig, "gruen").anteil * 1200, gruenGezaehlt, 0.3), `${warnungen} Versuch(e) gescheitert, Grün ${(teil(schwierig, "gruen").anteil * 1200).toFixed(2)} m², gezählt ${gruenGezaehlt.toFixed(2)} m²`);
   // (Mit Hecke bekommt die Verschneidung hier mehr als Grundstück und Haus.)
   const nieMitHecke = { difference: (...a) => { if (a.length > 2) throw new Error("kaputt"); return echt.difference(...a); } };
   const ohne = messe(liste, nieMitHecke);
