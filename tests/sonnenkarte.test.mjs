@@ -80,8 +80,8 @@ const rechteck = (west, sued, b, t) => ({ id: `erfunden-${west}`, ring25832: [[w
   // Der Ausschnitt wird auf ganze Meter nach außen gerundet: Auch 380 m, die
   // nicht auf einem ganzen Meter beginnen, wären mit 60 m Rand 501 m breit –
   // zu viel für hoehen.js.
-  const krumm = [rechteck(400000.4, 5700000.7, 380, 100)], { rand: r } = N.randFuer(krumm), { west, ost } = H.rahmenUm(krumm, r);
-  pruefe("Rand: so gemessen, wie der Ausschnitt wirklich wird (auf ganze Meter gerundet)", r === 59 && ost - west === 499, `${r} m, ${ost - west} m breit`);
+  const krumm = [rechteck(400000.4, 5700000.7, 380, 100)], passt = (r) => grundVon(() => H.rahmenUm(krumm, r)) === "kein Fehler";
+  pruefe("Rand: so gemessen, wie hoehen.js den Ausschnitt wirklich macht (auf ganze Meter gerundet)", N.randFuer(krumm).rand === 59 && passt(59) && !passt(60));
   pruefe("Rand: Über 470 m je Seite ist das Grundstück zu groß", grundVon(() => rand(400000, 5700000, 471, 20)) === "zu-gross" && grundVon(() => rand(400000, 5700000, 20, 600)) === "zu-gross");
   pruefe("Fehlt der Umriss des Grundstücks, sagt der Fehler das", [[], null, [{ id: "alt" }], [{ id: "leer", ring25832: [] }]].every((parcels) => grundVon(() => N.randFuer(parcels)) === "kein-grundstueck" && grundVon(() => N.ortVon(parcels)) === "kein-grundstueck"));
 }
@@ -90,7 +90,7 @@ const rechteck = (west, sued, b, t) => ({ id: `erfunden-${west}`, ring25832: [[w
   // wächst mit dem Abstand vom 9. Längengrad, der Mitte der Zone 32.
   const orte = { Aachen: [6.08, 50.78], "Kleve": [6.13, 51.79], Köln: [6.96, 50.94], Coesfeld: [7.17, 51.94], Siegen: [8.02, 50.87], Minden: [8.92, 52.29], Höxter: [9.38, 51.77] };
   const daneben = Object.values(orte).map(([laenge, breite]) => { const [o, n] = K.nachUtm([laenge, breite]); return N.ortVon([rechteck(o - 10, n - 10, 20, 20)]).nordAbweichung - Math.atan(Math.tan((9 - laenge) * RAD) * Math.sin(breite * RAD)) / RAD; });
-  pruefe("Ort: die Nordabweichung an sieben Orten in NRW auf 0,05° genau (Formel der Meridiankonvergenz)", daneben.every((d) => Math.abs(d) <= 0.05), `höchstens ${de(Math.max(...daneben.map(Math.abs)), 4)}° daneben`);
+  pruefe("Ort: die Nordabweichung an sieben Orten in NRW auf 0,05° genau (Formel der Meridiankonvergenz)", daneben.every((d) => Math.abs(d) <= 0.05), `höchstens ${de(Math.max(...daneben.map(Math.abs)), 6)}° daneben`);
   const zwei = [rechteck(400000, 5700000, 20, 30), rechteck(400020, 5700010, 40, 50)], ort = N.ortVon(zwei);
   pruefe("Ort: die Mitte aller Flurstücke zusammen – und die Drehung unter dem Namen, den sonne.js braucht", gleich(ort.mitteUtm, [400030, 5700030]) && K.nachUtm([ort.laenge, ort.breite]).every((v, i) => etwa(v, ort.mitteUtm[i], 0.01)) && ort.drehung === ort.nordAbweichung);
 }
@@ -135,21 +135,28 @@ K.FAELLE["zellarten"] = () => ({ groesse: [60, 40], objekte: [
   const nurPlan = (typ, mehr) => garten(e, {}, { gebaeude: [], planObjekte: [flaeche({ e }, typ, [-5, 5], [-5, 5], mehr)] });
   const haus = nurPlan("haus"), carport = nurPlan("carport"), terrasse = nurPlan("terrasse");
   pruefe("Gebäude des Plans zählen wie die des Katasters: dicht und ohne Stufe – auch der Carport, eine Terrasse nicht", [haus, carport].every((g) => g.raster.krone[im(g, 0, 0)] === 0 && !istZiel(g, im(g, 0, 0))) && terrasse.raster.krone[im(terrasse, 0, 0)] === 1);
-  const [gebaeude] = [e.gebaeude], unten = garten(frei, {}, { gebaeude: gebaeude.map((g) => ({ ...g, unterirdisch: true })) }), teil = garten(e, {}, { gebaeude: gebaeude.map((g) => ({ ...g, typ: null })) });
+  const unten = garten(frei, {}, { gebaeude: e.gebaeude.map((g) => ({ ...g, unterirdisch: true })) }), teil = garten(e, {}, { gebaeude: e.gebaeude.map((g) => ({ ...g, typ: null })) });
   pruefe("Eine Tiefgarage zählt nicht: Darüber ist Garten – ohne angenommene Höhe", istZiel(unten, im(unten, 0, 0)) && unten.raster.h[im(unten, 0, 0)] === 0 && unten.hinweise.length === 0);
   pruefe("Ein Bauteil (ohne Typ) gehört zum Gebäude: dicht und ohne Stufe", teil.raster.krone[im(teil, 0, 0)] === 0 && !istZiel(teil, im(teil, 0, 0)));
-  // Der Plan ist genauer: Was dort ein Gewächshaus ist, bleibt Glas – auch
-  // wenn das Kataster es ein Gebäude nennt.
-  const glas = K.eingabe("gewaechshaus", { stufen: "keine" }), umriss = { ring25832: K.quader ? glas.planObjekte[0].coords.map(K.nachUtm) : null, typ: "gartenhaus", unterirdisch: false }, beides = garten(glas, {}, { gebaeude: [umriss] });
-  pruefe("Nennt das Kataster ein Gewächshaus des Plans ein Gebäude, bleibt es Glas", istZiel(beides, im(beides, 0, 0)) && beides.raster.h[im(beides, 0, 0)] === 0 && beides.hinweise.length === 0);
+  // Der Plan ist genauer: Was dort ein Gewächshaus ist (4 m × 3 m), bleibt Glas
+  // – auch wenn das Kataster es ein Gebäude nennt und etwas größer zeichnet.
+  // Ein Haus mit einem gläsernen Anbau bleibt dagegen ein Haus, bis ans Glas.
+  K.FAELLE["wintergarten"] = () => ({ groesse: [30, 20], objekte: [K.gewaechshaus([-2, 2], [-1.5, 1.5]), K.quader([2, 8], [-1.5, 1.5], 3.2, { kataster: false })] });
+  const mitUmriss = (name, west, sued, ...masse) => { const f = K.eingabe(name, { stufen: "keine" }), [o, n] = f.ort.mitteUtm; return garten(f, {}, { gebaeude: [{ ...rechteck(o + west, n + sued, ...masse), typ: "gartenhaus", unterirdisch: false }] }); };
+  const glas = mitUmriss("gewaechshaus", -2.5, -2, 5, 4), anbau = mitUmriss("wintergarten", -2, -1.5, 10, 3), istGlas = (g, x, y) => istZiel(g, im(g, x, y)) && g.raster.h[im(g, x, y)] === 0;
+  pruefe("Nennt das Kataster ein Gewächshaus des Plans ein Gebäude, bleibt es Glas – samt dem Rand, um den es dort größer ist", istGlas(glas, 0, 0) && istGlas(glas, 2.25, 0) && gleich(glas.hinweise, []));
+  pruefe("Ein Haus mit gläsernem Anbau bleibt ein Haus – nur der Anbau ist Glas", istGlas(anbau, 0, 0) && !istZiel(anbau, im(anbau, 5, 0)) && anbau.raster.krone[im(anbau, 5, 0)] === 0 && etwa(anbau.raster.h[im(anbau, 5, 0)], 3.2, 0.001));
 }
 {
   // Ein Gewächshaus, dessen Dach im Höhenmodell 0,5 m über den Umriss ragt,
-  // daneben eine Hecke in 1,5 m Abstand; ein zweites unter einem Baum
-  K.FAELLE["glas"] = () => ({ groesse: [30, 20], objekte: [K.mauer([-10.5, -5.5], [-2, 2], 2.4), { ...K.gewaechshaus([-10, -6], [-1.5, 1.5], 2.5) }, K.hecke([-12, -4], [-5, -4], 2), { ...K.gewaechshaus([5, 9], [-1.5, 1.5], 2.5) }, K.baum([7, 0], 9, 4)] });
+  // daneben eine Hecke, 1 m vom Glas entfernt; ein zweites unter einem Baum
+  K.FAELLE["glas"] = () => ({ groesse: [30, 20], objekte: [K.mauer([-10.5, -5.5], [-2, 2], 2.4), K.gewaechshaus([-10, -6], [-1.5, 1.5]), K.hecke([-12, -4], [-3.5, -2.5], 2), K.gewaechshaus([5, 9], [-1.5, 1.5]), K.baum([7, 0], 9, 4)] });
   const g = garten("glas", { stufen: "keine" }), h = (x, y) => g.raster.h[zelle(g, x, y)];
-  pruefe("Gewächshaus: Auch der Rand seines Dachs wirft keinen Schatten, die Hecke daneben schon", h(-5.75, 0) === 0 && h(-8, 1.75) === 0 && etwa(h(-8, -4.5), 2, 0.001), `Rand ${h(-5.75, 0)} m, Hecke ${de(h(-8, -4.5))} m`);
+  pruefe("Gewächshaus: Auch der Rand seines Dachs wirft keinen Schatten, die Hecke daneben schon", h(-5.75, 0) === 0 && h(-8, 1.75) === 0 && etwa(h(-8, -2.75), 2, 0.001), `Rand ${h(-5.75, 0)} m, Hecke ${de(h(-8, -2.75))} m`);
   pruefe("Gewächshaus unter einem Baum: Der Baum bleibt", h(7, 0) > 8 && g.raster.krone[zelle(g, 7, 0)] === 1);
+  K.FAELLE["neues-glas"] = () => ({ groesse: [20, 20], objekte: [{ ...K.gewaechshaus([-2, 2], [-1.5, 1.5]), imModell: false }] });
+  const neu = garten("neues-glas");
+  pruefe("Gewächshaus, das im Höhenmodell fehlt: keine angenommene Höhe, kein Hinweis – es ist ja Glas", gleich(neu.hinweise, []) && neu.raster.h.every((v) => v < 0.1) && istZiel(neu, zelle(neu, 0, 0)));
 }
 
 // --- Bäume und Hecken ------------------------------------------------------------
@@ -195,19 +202,23 @@ K.FAELLE["zellarten"] = () => ({ groesse: [60, 40], objekte: [
   const { g } = band({ breite: 0.3 }, [[-8, -5], [8, 4]]), schmal = new Set(imRechteck(g, [-9, 9], [-9, 9]).filter((k) => !g.raster.krone[k])), offen = [[...schmal][0]], { spalten } = g.raster;
   for (const k of offen) { schmal.delete(k); for (const d of [-1, 1, -spalten, spalten, -spalten - 1, -spalten + 1, spalten - 1, spalten + 1]) if (schmal.has(k + d)) { schmal.delete(k + d); offen.push(k + d); } }
   pruefe("Hecken aus dem Plan: Auch eine 0,3 m schmale, schräge Hecke hat keine Lücken", schmal.size === 0 && offen.length >= 32, `${offen.length} Zellen am Stück`);
-  const e = K.eingabe("hohe-hecke-im-plan"), mit = garten(e), ohne = garten("hohe-hecke");
-  pruefe("Hecken aus dem Plan: Eine 4 m hohe Thuja ist dicht, mit und ohne Eintrag im Plan", [mit, ohne].every((h) => h.raster.krone.every((v) => v === 0)));
+  pruefe("Hecken aus dem Plan: Ist sie seit dem Eintrag gewachsen (von 3 auf 4 m), bleibt sie eine Hecke", band({ breite: 2.4, hoehe: 3 }).breit === 2.5);
+  pruefe("Hecken aus dem Plan: Eine 4 m hohe Thuja ist dicht, mit und ohne Eintrag im Plan", ["hohe-hecke-im-plan", "hohe-hecke"].every((name) => garten(name).raster.krone.every((v) => v === 0)));
 }
 {
-  // Unter dem Baum läuft die Hecke weiter: Die Krone reicht dort bis zum Boden
-  K.FAELLE["hecke-unterm-baum"] = () => ({ groesse: [40, 30], objekte: [K.hecke([-15, 15], [-1, 0], 1.8, { imPlan: true, breite: 1 }), K.baum([0, 0], 10, 4)] });
-  const e = K.eingabe("hecke-unterm-baum", { stufen: "keine" }), pruef = (g) => { const { krone, unten, h } = g.raster, u = zelle(g, 0, -0.5), n = zelle(g, 0, 1.5), f = zelle(g, -10, -0.5); return krone[u] === 1 && unten[u] === 0 && h[u] > 9 && krone[n] === 1 && etwa(unten[n], 2.5, 0.05) && krone[f] === 0 && etwa(h[f], 1.8, 0.001); };
-  pruefe("Hecke unter einem Baum: Die Krone reicht dort bis zum Boden, daneben nicht – und die Hecke bleibt eine Hecke", pruef(garten(e)) && pruef(garten(e, {}, { planObjekte: e.planObjekte.map((o) => ({ ...o, hoehe: 1.8 })) })));
-  // Steht die Höhe im Plan, entscheidet sie (und nicht, was darüber ragt)
-  const kurz = [linie({ e }, "hecke", [[-3, -0.5], [3, -0.5]], { breite: 1 })], hoehe = (h) => garten(e, {}, { planObjekte: kurz.map((o) => ({ ...o, hoehe: h })) }).raster.krone[zelle({ e, raster: garten(e).raster }, 0, -0.5)];
-  pruefe("Hecke ganz unter dem Baum: Steht ihre Höhe im Plan (1,8 m), ist darüber ein Baum", hoehe(1.8) === 1);
-  // 6,5 m ist die höchste Hecke (wie in erkennung.js)
-  pruefe("Hecke: Was über 6,5 m aufragt, ist immer ein Baum", hoehe(9) === 1);
+  // Eine 1,8-m-Hecke läuft unter zwei Bäumen durch (10 m und 5,5 m hoch): Die
+  // Kronen reichen dort bis zum Boden.
+  K.FAELLE["hecke-unter-baeumen"] = () => ({ groesse: [50, 30], objekte: [K.hecke([-20, 20], [-1, 0], 1.8, { imPlan: true, breite: 1 }), K.baum([0, 0], 10, 4), K.baum([12, 0], 5.5, 2.5)] });
+  const e = K.eingabe("hecke-unter-baeumen", { stufen: "keine" }), mit = (...hecken) => garten(e, {}, { planObjekte: hecken });
+  const da = (g, x, y = -0.5) => { const k = zelle(g, x, y); return { h: g.raster.h[k], krone: g.raster.krone[k], unten: g.raster.unten[k] }; };
+  const bisZumBoden = ({ h, krone, unten }) => h > 4.5 && krone === 1 && unten === 0, dicht = ({ krone }) => krone === 0;
+  const lang = [undefined, 1.8].map((hoehe) => mit(...e.planObjekte.map((o) => ({ ...o, hoehe }))));
+  pruefe("Hecke unter Bäumen: Die Kronen reichen dort bis zum Boden, daneben nicht – und die Hecke bleibt eine Hecke", lang.every((g) => bisZumBoden(da(g, 0)) && bisZumBoden(da(g, 12)) && etwa(da(g, 0, 1.5).unten, 2.5, 0.05) && dicht(da(g, -10)) && etwa(da(g, -10).h, 1.8, 0.001)));
+  // Eine kurze Hecke ganz unter dem kleinen Baum: Im Höhenmodell ist nur er zu
+  // sehen – was die Hecke ist, sagt ihre Höhe im Plan.
+  const kurz = (x, hoehe) => da(mit(linie({ e }, "hecke", [[x - 1.5, -0.5], [x + 1.5, -0.5]], { breite: 1, hoehe })), x);
+  pruefe("Hecke ganz unter einem Baum: Ihre Höhe im Plan entscheidet, was sie ist und was Baum – ohne die Angabe gilt alles als Hecke", bisZumBoden(kurz(12, 1.8)) && dicht(kurz(12, 5)) && dicht(kurz(12, undefined)));
+  pruefe("Hecke: Was über 6,5 m aufragt, ist immer ein Baum", bisZumBoden(kurz(0, 9)));
 }
 
 // --- Ziele: Wo wird die Sonne gebraucht? ------------------------------------------------

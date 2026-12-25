@@ -92,12 +92,11 @@ export const STANDARD = {
   // Hecken aus dem Plan: so breit, wenn im Plan keine Breite steht – so breit
   // zeichnet sie auch die App (HECKE_BREITE_M in typen.js).
   planHeckeBreiteM: 0.8,
-  // Wo über der Linie einer Hecke viel mehr aufragt, als die Hecke hoch ist
-  // (mehr als 1 m und mehr als anderthalbmal so viel) oder mehr als 6,5 m,
-  // steht ein Baum über ihr – dieselben Werte wie in erkennung.js.
-  heckeMaxHoeheM: 6.5,
-  heckeHoeherPlusM: 1,
+  // Wo über der Linie einer Hecke mehr als anderthalbmal so viel aufragt, wie
+  // die Hecke hoch ist, oder mehr als 6,5 m, steht ein Baum über ihr (dieselben
+  // Zahlen wie in erkennung.js).
   heckeHoeherFaktor: 1.5,
+  heckeMaxHoeheM: 6.5,
   // Hecken, die nicht im Plan stehen, verrät ihre Form: nirgends breiter als
   // 3,5 m und mindestens dreimal so lang wie breit. (0: jeder schmale Bereich
   // gilt als Hecke – so stand es zuerst im Plan. Dann aber wurde jeder kleine
@@ -482,12 +481,13 @@ function haeuser(h, gitter, kataster, planObjekte, s) {
 
   // Fehlt ein Gebäude im Höhenmodell? Beurteilen lässt sich das nur, wenn es
   // ganz im Bild liegt. (Dasselbe Gebäude steht oft im Plan und im Kataster –
-  // gemeldet wird es einmal.)
+  // gemeldet wird es einmal. Ein Gewächshaus bekommt keine Höhe: Es ist Glas,
+  // kein „haus“. Und ein Bauteil gehört zu einem Gebäude, das selbst zählt.)
   const { spalten } = gitter;
   const amBildrand = (k) => k < spalten || k >= zahl - spalten || k % spalten === 0 || k % spalten === spalten - 1;
   const angenommen = new Uint8Array(zahl), ohneHoehe = [];
   for (const { typ, name, zellen } of [...imPlan, ...imKataster]) {
-    if (!typ || typ === "gewaechshaus" || !zellen.length) continue;
+    if (!typ) continue;
     if (zellen.some((k) => gitter.werte[k] >= s.fehltImHoehenmodellUnterM || amBildrand(k))) continue;
     const hoehe = typ === "haus" ? s.angenommeneHoeheM.haus : s.angenommeneHoeheM.sonst;
     const neu = zellen.filter((k) => haus[k] && !angenommen[k]);
@@ -533,7 +533,7 @@ function heckenImPlan(h, gitter, planObjekte, s) {
     // Wie hoch ist sie? So, wie es im Plan steht – sonst der mittlere Wert
     // entlang ihrer Linie.
     const hoehe = o.hoehe || zellen.map((k) => h[k]).sort((a, b) => a - b)[zellen.length >> 1];
-    const hoechstens = Math.min(s.heckeMaxHoeheM, Math.max(hoehe + s.heckeHoeherPlusM, hoehe * s.heckeHoeherFaktor));
+    const hoechstens = Math.min(s.heckeMaxHoeheM, hoehe * s.heckeHoeherFaktor);
     for (const k of zellen) (h[k] <= hoechstens ? hecke : unterBaum)[k] = 1;
   }
   return { hecke, unterBaum };
