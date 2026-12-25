@@ -227,3 +227,32 @@ Die ursprünglichen Funde:
 - C11 läuft (wf_9102a2da-81c, ist4): Daten nach tests/daten/luftbild/,
   Wahrheit von Hand (Coesfeld, Roxel), Abstimmung, Frage 2, Tests, Prüfung.
   Frage 1 (Rasen in Stücken) danach mit echten Zahlen stellen.
+
+## Stand 25.12., 04:30 UTC
+
+- C11 fertig (wf_9102a2da-81c, 7 Agenten; claude/wip-schritt4 = b513639):
+  echte Luftbilder Coesfeld (Flug 07.04.2026) und Roxel (27.02.2026),
+  Wahrheit von Hand, STANDARD abgestimmt, zwei Prüfungen, 21 von 22 Funden
+  behoben (df9f61c). Roxel: 41 falsche Rasen (alle im Winterschatten) → 0;
+  neue Regel rasenInfrarot (NDVI nach Abzug des Dunkelwerts), zweiGruppen
+  statt harter Trennschärfe-Klippe, Rückfall im Frühjahr 0,15, Boden-Regel
+  unter Kronen nur für Rasen/Beet. luftbild-echt.test.mjs 40 Prüfungen.
+- Datenschutz-Fund (Prüfung): Vermerke der Wahrheit beschrieben Gegenstände
+  in privaten Gärten (Spielsachen, Möbel, Autofarben) – Repo ist öffentlich.
+  Selbst behoben (b513639): Vermerke allgemein gefasst, Klassen/Lage
+  unverändert, Prüfsummen in QUELLE.md. Alte Fassung steckt noch in der
+  Geschichte von claude/wip-schritt4 (ab 90cd4bb) → Schritt 4 beim
+  Veröffentlichen ZUSAMMENGEFASST (squash) in den Live-Zweig, die alte
+  Fassung nicht mitnehmen; danach fragen, ob der Arbeitszweig weg darf.
+- Frage 2 (Randzugabe): mit den Daten nicht zu entscheiden (Unterschied
+  < 1 Bildpunkt) – bleibt true, an C12 prüfen. Nicht der Nutzerin vorlegen.
+- Frage 1 (Rasen in Stücken) jetzt gestellt, mit echten Zahlen: Coesfelder
+  Block 1–11 Stücke je Garten (Median 6); Beispielgarten 8 Stücke, 283 m²
+  von 385 m² Rasen; großer Rasen in 5 Stücken. Empfehlung (c) Restfläche als
+  Rasen (fängt auch Rasen unter kahlen Kronen auf, den das Frühjahrsbild
+  verfehlt: 18 von 43 Punkten). Antwort vor C8/C9 nötig.
+- Offen für C12: Rasen unter kahlen Kronen, Zauberstab läuft an Wegen über
+  (Schattenmodell), Pool mit Infrarot, Rechenzeit iPhone (erkenneFlaechen
+  181 ms > 150, form 17–106 ms > 15 → Worker in C8).
+- Schritt 3 Endrunde (wf_2cc2a8cd-297): zusammenführen fertig (Kopf
+  feb7390), Prüfen läuft (tests:gesamt, pruef:zusammenspiel).
