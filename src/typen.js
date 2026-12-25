@@ -21,11 +21,13 @@
 // nicht als Fläche gerechnet – die eigenen und die Nachbarbäume getrennt
 // (siehe baeumeText in bilanz.js).
 //
-// Zaun und Hecke sind Linien: eine offene Folge von Punkten, ohne Fläche.
-// Sie gehören zu keiner Gruppe der Flächenbilanz – dort steht nur ihre
-// Länge. Ein Zaun ist auf der Karte ein dünner Strich: „breite“ ist seine
-// Strichstärke (in Bildpunkten). Eine Hecke ist so breit zu sehen, wie sie
-// wirklich ist – in Metern, siehe heckenBreite weiter unten.
+// Zaun und Hecke sind Linien: eine offene Folge von Punkten. Ein Zaun ist auf
+// der Karte ein dünner Strich: „breite“ ist seine Strichstärke (in
+// Bildpunkten). Er hat keine Fläche und gehört zu keiner Gruppe der
+// Flächenbilanz – dort steht nur seine Länge. Eine Hecke ist so breit zu
+// sehen, wie sie wirklich ist – in Metern, siehe heckenBreite weiter unten –,
+// und mit diesem Band zählt sie in der Flächenbilanz als „Grün“ (siehe
+// heckenBand in bilanz.js); ihre Länge steht dort auch.
 //
 // Garage und Überdachung kommen meist aus dem Kataster („Automatisch
 // erfassen“, siehe bestand.js). Sie stehen darum nicht in der Reihe der Typen
@@ -60,7 +62,7 @@ export const TYPEN = {
   rasen: { name: "Rasen", art: "flaeche", rang: 0, gruppe: "gruen", farbe: "#8cc06a", rand: "#5fa03f" },
   baum: { name: "Baum", art: "kreis", rang: 5, gruppe: "gruen", farbe: "#3f9b46", rand: "#2f7a34" },
   nachbarbaum: { name: "Nachbarbaum", art: "kreis", rang: 4.5, gruppe: "gruen", farbe: "#b5ddb0", rand: "#2f7a34", gestrichelt: true, inReihe: false },
-  hecke: { name: "Hecke", art: "linie", rang: 6, gruppe: null, farbe: "#2e6b35", rand: "#1f4d25" },
+  hecke: { name: "Hecke", art: "linie", rang: 6, gruppe: "gruen", farbe: "#2e6b35", rand: "#1f4d25" },
   zaun: { name: "Zaun", art: "linie", rang: 6, gruppe: null, farbe: "#7a5a3c", rand: "#5b422b", breite: 3 },
 };
 
@@ -112,7 +114,7 @@ export const GRUPPEN = [
 ];
 
 // Gruppe eines Objekts (unbekannte Typen zählen als „Befestigt“ – passend zu
-// ihrem Rang in der Mitte). Dasselbe gilt für einen Typ ohne Gruppe (Zaun,
-// Hecke), falls er doch einmal als Fläche vorkommt – etwa aus einer von Hand
+// ihrem Rang in der Mitte). Dasselbe gilt für einen Typ ohne Gruppe (den
+// Zaun), falls er doch einmal als Fläche vorkommt – etwa aus einer von Hand
 // bearbeiteten Datei: Auch dann geht die Flächenbilanz auf.
 export const gruppeVon = (o) => (istBekannt(o) && TYPEN[o.typ].gruppe) || "befestigt";

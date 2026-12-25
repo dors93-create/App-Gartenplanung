@@ -14,7 +14,8 @@
 //   Liste     je Gruppe eine Zeile: Farbfeld, Name, m² und Prozent
 //   Bäume     ihre Anzahl (sie haben in der Bilanz keine Fläche) – die
 //             eigenen und die des Nachbarn getrennt („1 Baum · 6 beim
-//             Nachbarn“), dahinter die Länge von Hecke und Zaun
+//             Nachbarn“), dahinter die Länge von Hecke und Zaun (die Fläche
+//             der Hecken steckt schon oben in „Grün“)
 //   Vorschläge  sind welche offen (siehe vorschlaege.js), sagt eine Zeile,
 //             dass sie nicht mitgezählt sind: „Nicht mitgezählt: 9 offene
 //             Vorschläge“ – erst „Stimmt“ macht aus einem Vorschlag ein
@@ -193,8 +194,8 @@ export function initBilanzKarte() {
       liste.hidden = !berechnet;
       elHinweis.hidden = berechnet;
 
-      // Unter der Liste, was keine Fläche hat: die Anzahl der Bäume und die
-      // Länge von Zaun und Hecke – z. B. „3 Bäume · Hecke 18 m · Zaun 42,5 m“.
+      // Unter der Liste, was sich nicht in m² sagt: die Anzahl der Bäume und
+      // die Länge von Zaun und Hecke – z. B. „3 Bäume · Hecke 18 m · Zaun 42,5 m“.
       // Nachbarbäume zählen für sich: „1 Baum · 6 beim Nachbarn“, ganz ohne
       // eigene Bäume „6 Nachbarbäume“ (siehe baeumeText in bilanz.js).
       const zusatz = [];

@@ -5027,7 +5027,8 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
 
   // Teil 76 (iPhone 13): Ein Etikett darf durch die breiten Hecken nicht
   // unlesbar werden – es rückt an der Hecke entlang, statt die Zahl eines
-  // Beets daneben zu verdecken; die Flächenbilanz bleibt, wie sie war.
+  // Beets daneben zu verdecken; in der Flächenbilanz zählen ihre Bänder als
+  // Grün.
   await teil(76, 'Etiketten neben breiten Hecken verdecken keine andere Zahl (iPhone 13)', { ...devices['iPhone 13'] }, async (page) => {
     await oeffneGarten(page, [garten([
       { id: 'haus', typ: 'haus', art: 'flaeche', coords: rechteckRing(22, 14, 34, 24) },
@@ -5044,7 +5045,12 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const [aufBand] = await farbenBei(page, [page.px(2.7, 12)]);
     await page.tippe('#bilanz-kopf'); await page.waitForTimeout(400);
     const b = await page.bilanz();
-    pruefe('EB51 … die Flächenbilanz bleibt trotz der breiten Bänder, wie sie war: Hecken zählen nur mit ihrer Länge („Hecke 67,4 m“), nicht als Grün', b.zusatz === 'Hecke 67,4 m' && b.qm.gruen === 27 && aufBand[1] > aufBand[0] + 25 && aufBand[1] < 160, JSON.stringify({ ...b, aufBand }));
+    // Von Hand gerechnet (Länge mal Breite und die beiden halben Kreise):
+    // Osthecke 18 · 1,5 + 1,77 = 28,8 m², Südhecke 17 · 0,8 + 0,5 = 14,1 m²,
+    // Westhecke 32,4 · 2,5 + 4,9 – an ihrer Ecke 0,3 weniger = 85,6 m²; dazu
+    // das Beet 26,6 m². Zusammen 155 m². (Bis zur Antwort der Nutzerin vom
+    // 25.12.2026 zählte nur das Beet: 27 m².)
+    pruefe('EB51 … in der Flächenbilanz zählen die breiten Bänder als Grün (mit dem Beet zusammen 155 m²), darunter steht ihre Länge („Hecke 67,4 m“)', b.zusatz === 'Hecke 67,4 m' && etwa(b.qm.gruen, 155, 1) && aufBand[1] > aufBand[0] + 25 && aufBand[1] < 160, JSON.stringify({ ...b, aufBand }));
   });
 
   // Teil 77 (Desktop): zwei Hecken nebeneinander. Das Etikett der südlichen

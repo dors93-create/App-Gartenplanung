@@ -132,7 +132,26 @@ abschnitt("P1 Zahlen wie die Flächenbilanz");
   const daneben = VERGLEICH.filter(([name, g]) => eigeneSumme(g) !== planVon(name).offenQm);
   pruefe("Gegenprobe: mit einer eigenen Summe statt der Zahl der Bilanz lägen Gärten um 1 m² daneben (der Bauplan maß 6 von 35) – die Prüfung oben ist also scharf", daneben.length > 0, `${daneben.length} von ${VERGLEICH.length}: ` + daneben.map(([name, g]) => `${name} ${eigeneSumme(g)} statt ${planVon(name).offenQm} m²`).join("; "));
   const p5 = planVon("Probeweg 5 (Beispielgarten)");
-  pruefe("Beispielgarten Probeweg 5: 836 m², noch offen 141 m² = 17 % (die Zahlen des Bauplans)", p5.flaeche === 836 && p5.offenQm === 141 && p5.offenProzent === 17, `${p5.flaeche} m², ${p5.offenQm} m², ${p5.offenProzent} %`);
+  // (Im Bauplan standen 141 m² = 17 % – damals hatten Hecken keine Fläche.
+  // Seit der Antwort der Nutzerin vom 25.12.2026 zählen sie als Grün.)
+  pruefe("Beispielgarten Probeweg 5: 836 m², noch offen 134 m² = 16 %", p5.flaeche === 836 && p5.offenQm === 134 && p5.offenProzent === 16, `${p5.flaeche} m², ${p5.offenQm} m², ${p5.offenProzent} %`);
+  {
+    // Die 7 m² Unterschied, von Hand gerechnet: Die Ligusterhecke (5,7 m lang,
+    // 0,6 m breit) steht ganz im offenen Vorgarten: 5,7 · 0,6 + π · 0,3² =
+    // 3,70 m². Die Hecke hinten (21 m lang, 0,9 m breit) steht auf dem Rasen;
+    // offen ist dort nur ein Streifen von 20 cm bis zur Grenze, davon bedeckt
+    // sie 15 cm: 21 · 0,15 = 3,15 m² – und mit ihren runden Enden, hinter dem
+    // Rasen und links und rechts von ihm, drei Kreisabschnitte (15 cm hoch)
+    // von je 0,07 m².
+    const g = B.beispielGarten();
+    const abschnittQm = 0.45 ** 2 * Math.acos(0.3 / 0.45) - 0.3 * Math.sqrt(0.45 ** 2 - 0.3 ** 2);
+    const soll = 5.7 * 0.6 + Math.PI * 0.3 ** 2 + 21 * 0.15 + 3 * abschnittQm;
+    const offenQm = (garten) => { const b = bilanzWieImEditor(garten); return offenTeil(b).anteil * gaerten.flaecheVon({ flurstuecke: garten.flurstuecke }); };
+    const ohneHecken = { ...g, objekte: g.objekte.filter((o) => o.typ !== "hecke") };
+    const weniger = offenQm(ohneHecken) - offenQm(g);
+    pruefe("… so viel weniger ist offen, wie die beiden Hecken vom offenen Rest bedecken (gerechnet 7,06 m²); ohne sie bleibt es bei 141 m² = 17 %", etwa(weniger, soll, 0.03) && etwa(soll, 7.06, 0.01) && pd.planAusGarten(ohneHecken).offenQm === 141 && pd.planAusGarten(ohneHecken).offenProzent === 17, `${z(weniger, 3)} m² gegen ${z(soll, 3)} m²`);
+    pruefe("… die Form des offenen Rests bleibt dabei, wie sie ist (die Hecke liegt auf dem Blatt darüber)", gleich(p5.offen, pd.planAusGarten(ohneHecken).offen) && p5.offen.length > 0);
+  }
   const hof = planVon("Hofweg 2 (zwei Flurstücke, Rest-Rasen)");
   pruefe("mit Rest-Rasen: nichts offen – 0 m², 0 %, keine Form", hof.offenQm === 0 && hof.offenProzent === 0 && hof.offen.length === 0);
   const b5 = bilanzWieImEditor(B.beispielGarten());
@@ -382,7 +401,7 @@ abschnitt("P12 Texte der Etiketten");
   const soll = { terrasse: "Terrasse · 28 m²", kraeuter: "Kräuterbeet · 12 m²", baum: "Ø 6 m", apfel: "Apfelbaum · Ø 6 m", nachbar: "Nachbarbaum · Ø 7 m", zaun: "Zaun · 32,1 m", rest: "Rasen · 412 m²", thuja: "Thujahecke · 9 m", weg: "Weg · 8 m²" };
   pruefe("„Terrasse · 28 m²“, „Kräuterbeet · 12 m²“, „Ø 6 m“, „Apfelbaum · Ø 6 m“, „Nachbarbaum · Ø 7 m“, „Zaun · 32,1 m“, „Rasen · 412 m²“ (dazu Hecke und Weg)", gleich(ist, soll), JSON.stringify(ist));
   const p5 = planVon("Probeweg 5 (Beispielgarten)");
-  pruefe("der noch offene Rest: „noch offen · 141 m²“ (die Zahl der Flächenbilanz)", pd.etikettText(pd.offenEintrag(p5)) === "noch offen · 141 m²", pd.etikettText(pd.offenEintrag(p5)));
+  pruefe("der noch offene Rest: „noch offen · 134 m²“ (die Zahl der Flächenbilanz)", pd.etikettText(pd.offenEintrag(p5)) === "noch offen · 134 m²", pd.etikettText(pd.offenEintrag(p5)));
   pruefe("Gebäude ohne Namen mit ihrem Typ („Garage · 33 m²“), mit Namen der Name („Scheune · 252 m²“)", pd.etikettText(p5.objekte.find((o) => o.typ === "garage")) === "Garage · 33 m²" && pd.etikettText(planVon("Hofweg 2 (zwei Flurstücke, Rest-Rasen)").objekte.find((o) => o.name === "Scheune")) === "Scheune · 252 m²");
   // Gemessen wie im Editor: dieselben Zahlen wie messen.js
   const g = B.etikettGarten();
@@ -514,7 +533,7 @@ abschnitt("P14 Steckbrief");
   const restQm = messen.objektFlaeche(editorObjekte(B.hofGarten()).find(bilanz.istRestRasen));
   pruefe("Rest-Rasen: Fläche (gemessen wie im Editor) und sein Satz – keine Herkunft (seine Form rechnet die App)", gleich(rest, { titel: "Rasen", typ: "", zeilen: [["Fläche", bs.fQm(restQm)], ["", "Füllt den freien Rest des Grundstücks und passt sich selbst an."]] }) && bs.fQm(restQm) === "6.735 m²", JSON.stringify(rest));
   const offen = pd.steckbriefVon(pd.offenEintrag(p), p);
-  pruefe("noch offen: Fläche (wie die Bilanz) und sein Satz", gleich(offen, { titel: "Noch offen", typ: "", zeilen: [["Fläche", "141 m²"], ["", "Hier ist noch nichts eingezeichnet."]] }), JSON.stringify(offen));
+  pruefe("noch offen: Fläche (wie die Bilanz) und sein Satz", gleich(offen, { titel: "Noch offen", typ: "", zeilen: [["Fläche", "134 m²"], ["", "Hier ist noch nichts eingezeichnet."]] }), JSON.stringify(offen));
   // Herkunft in allen Spielarten
   const mit = (herkunft, mehr = {}) => pd.steckbriefVon({ ...objektNach(planVon("Etikettweg 1"), "apfel"), herkunft, ...mehr }, p).zeilen.find(([n]) => n === "Herkunft")[1];
   const herkuenfte = [
@@ -559,8 +578,8 @@ abschnitt("P16 Kopf und Fuß");
 // =========================================================================
 {
   const p = planVon("Probeweg 5 (Beispielgarten)");
-  pruefe("Kopf: Titel = Gartenname, Unterzeile „Bestandsplan · 836 m² · 17 % noch offen“", gleich(pd.kopfVon(p), { titel: "Probeweg 5", unterzeile: "Bestandsplan · 836 m² · 17 % noch offen" }), JSON.stringify(pd.kopfVon(p)));
-  pruefe("schmal (unter 360 px): ohne „Bestandsplan · “", pd.kopfVon(p, { schmal: true }).unterzeile === "836 m² · 17 % noch offen", pd.kopfVon(p, { schmal: true }).unterzeile);
+  pruefe("Kopf: Titel = Gartenname, Unterzeile „Bestandsplan · 836 m² · 16 % noch offen“", gleich(pd.kopfVon(p), { titel: "Probeweg 5", unterzeile: "Bestandsplan · 836 m² · 16 % noch offen" }), JSON.stringify(pd.kopfVon(p)));
+  pruefe("schmal (unter 360 px): ohne „Bestandsplan · “", pd.kopfVon(p, { schmal: true }).unterzeile === "836 m² · 16 % noch offen", pd.kopfVon(p, { schmal: true }).unterzeile);
   const leer = planVon("Probeweg 7 (leer)");
   pruefe("leer: „Bestandsplan · 540 m² · noch leer“ (nicht „100 % noch offen“)", leer.leer === true && pd.kopfVon(leer).unterzeile === "Bestandsplan · 540 m² · noch leer", pd.kopfVon(leer).unterzeile);
   const hof = planVon("Hofweg 2 (zwei Flurstücke, Rest-Rasen)");
