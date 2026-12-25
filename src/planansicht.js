@@ -32,7 +32,7 @@
 // Aufbau: Das Blatt ist der <dialog id="plan"> aus index.html (dort steht
 // er leer; fehlt er, legt dieser Baustein ihn selbst an). Beim ersten Öffnen
 // baut planansicht.js den Inhalt hinein – so funktioniert auch die Testseite
-// (tests/planansicht-seite.html), bevor irgendetwas in die App eingebaut ist.
+// der Browser-Tests (tests/planansicht-seite.html), ganz ohne die App.
 // Mit showModal() liegt das Blatt über allem; der Rest der Seite ist
 // solange gesperrt, auch die Tasten des Editors (der fragt, ob ein
 // <dialog> offen ist). Kennt der Browser kein showModal (Safari vor 15.4),
