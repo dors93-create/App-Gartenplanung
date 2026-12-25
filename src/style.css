@@ -62,6 +62,20 @@
   display: none !important;
 }
 
+/* Zweimal schnell auf einen Knopf getippt („Größer“, „Rückgängig“):
+   Safari auf dem iPhone vergrößerte dabei die ganze Seite. Mit
+   „manipulation“ gibt es auf Knöpfen, Auswahlfeldern und Links keinen
+   Doppeltipp-Zoom mehr – Wischen (die Reihe der Typen) und Vergrößern mit
+   zwei Fingern gehen weiter. Die Karte selbst regelt das für sich, ebenso
+   das Blatt „Plan ansehen“ (siehe oben in planansicht.css) – seine Knöpfe
+   sind darum ausgenommen. */
+button:not(dialog.planansicht *),
+select:not(dialog.planansicht *),
+summary:not(dialog.planansicht *),
+a:not(dialog.planansicht *) {
+  touch-action: manipulation;
+}
+
 /* Nur für Vorlese-Programme: unsichtbar, aber nicht ausgeblendet – so wird
    der Text noch angesagt (etwa #plan-ansage, die Meldungen zu „Plan
    ansehen“). */
@@ -469,6 +483,27 @@ body {
   background: #fef2f2;
 }
 
+/* Gesperrte Knöpfe sehen gesperrt aus: blasser und ohne Mausfinger – etwa
+   „Automatisch ergänzen“, solange eine Suche läuft, „Ecke löschen“, bis die
+   nächste Ecke angetippt ist, oder „Größer“ auf der letzten Stufe. Ein
+   grüner Knopf wird dabei grau: Weiße Schrift auf blassem Grün wäre kaum zu
+   lesen. Mit der Maus darüber ändert sich nichts. (Der Knopf „Sommerbild“
+   und die runden Knöpfe haben eigene Regeln.) */
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.btn--primary:disabled {
+  background: var(--border);
+  color: var(--text);
+}
+.btn--ghost:disabled {
+  background: transparent;
+}
+.btn--zweit:disabled {
+  background: var(--bg);
+}
+
 /* Auf schmalen Handys: Text oben, Buttons darunter in voller Breite */
 @media (max-width: 480px) {
   .panel {
@@ -777,7 +812,8 @@ body {
    nebeneinander, wie ein Paar – so passen alle Knöpfe des Zauberstabs
    („Kleiner“, „Größer“, „Übernehmen“, „Abbrechen“, „Schließen“) auch am
    kleinsten Handy in zwei Reihen. Am Anfang oder Ende der Stufen ist einer
-   von beiden ausgegraut, ebenso „Übernehmen“ ohne Fläche. */
+   von beiden ausgegraut, ebenso „Übernehmen“ ohne Fläche (siehe
+   .btn:disabled). */
 .toolbar__stufen {
   display: inline-flex;
   gap: 2px;
@@ -790,11 +826,6 @@ body {
 }
 .toolbar__stufen .btn:last-child {
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-}
-.toolbar__stufen .btn:disabled,
-#ed-uebernehmen:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 
 /* Der Zauberstab lädt das Luftbild oder rechnet: ein kleiner Ring an der

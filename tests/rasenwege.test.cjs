@@ -43,6 +43,13 @@
 //       Winterbild sieht es aus wie Pflaster, und der Stellplatz stößt daran.
 //       „Automatisch ergänzen“: nichts davon noch einmal, nichts Befestigtes
 //       und kein Rasen im Beet – mit Web Worker wie ohne (Häppchen).
+//   LS  Die Leiste, solange Rasen und Wege noch gesucht werden (Funde der
+//       Abnahme): Endet Teil A, sagt sie „Alle Vorschläge geprüft: … Suche
+//       Rasen und Wege …“ (Teil 20); „Nichts Neues gefunden …“ steht nie
+//       davor (Teil 21); ohne Infrarot stimmt ihr Satz auch, wenn alles
+//       geprüft ist (Teil 23).
+//   UE  Übergang von Teil A zu Teil B am Handy: Der nächste Tipp an derselben
+//       Stelle trifft nicht gleich „Alle 7 übernehmen“ (Teil 22).
 //
 // Dazu die Funde der Abnahme von Schritt 4 (Teile 15 bis 19):
 //   NL  Die Seite wird neu geladen, während Teil A geprüft wird und Teil B
@@ -241,6 +248,8 @@ async function neueSeite(browser, optionen = {}, { ohneWorker = false } = {}) {
   page.text = (sel) => page.evaluate((s) => (document.querySelector(s) || {}).textContent || '', sel);
   page.sichtbar = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }, sel);
   page.hinweis = () => page.text('#ed-hint');
+  // Bis der Hinweis der Leiste so endet.
+  page.warteAufHinweis = (ende, ms = 20000) => page.waitForFunction((t) => document.getElementById('ed-hint').textContent.endsWith(t), ende, { timeout: ms });
   page.zeile = (id) => page.evaluate((i) => { const e = document.getElementById(i); return e && !e.hidden && e.getClientRects().length ? e.textContent : ''; }, id);
   page.garten = (id = 'g-suche') => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), 'gruenriss:garten:' + id);
   page.roh = (id = 'g-suche') => page.evaluate((k) => localStorage.getItem(k), 'gruenriss:garten:' + id);
@@ -606,7 +615,7 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     await antworte(page, SPAETER);
     const n = g1.flaechenvorschlaege.offen.length;
     const h1 = await page.hinweis();
-    pruefe('OI2 „Später“: „Rasen und Wege: n Vorschläge sind noch offen – …“ und dahinter „Das Infrarotbild ist gerade nicht abrufbar – Rasen nur einzeln prüfen.“', h1 === zusammen(FV.LEISTE.offen(n), FV.LEISTE.ohneInfrarot(true)), h1);
+    pruefe('OI2 „Später“: „Rasen und Wege: n Vorschläge sind noch offen – …“ und dahinter „Das Infrarotbild ist gerade nicht abrufbar – darum kommen Rasenflächen nur einzeln.“', h1 === zusammen(FV.LEISTE.offen(n), FV.LEISTE.ohneInfrarot(true)), h1);
   });
 
   await teil(6, 'Luftbild-Dienst aus: Teil A läuft normal, am Ende der Hinweis (Desktop)', {}, async (page) => {
@@ -1046,6 +1055,200 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     const rasen = g.objekte.filter((o) => o.typ === 'rasen');
     const ort = rasen.length === 1 ? oertlich(rasen[0].coords[0]).map((z) => Math.round(z * 10) / 10) : null;
     pruefe('NA1 „Ändern“ auf Rasen 1, auf Vorschlag 2 gezogen, dann die Seite neu geladen (statt „Fertig“): Vorschlag 2 ist nicht mehr offen – wie nach „Fertig“; die Antwort „geaendert“ ist gemerkt, EIN Rasen steht dort', J(g.flaechenvorschlaege.offen.map((v) => v.id)) === J([]) && J(g.flaechenvorschlaege.erledigt.map((e) => e.antwort)) === J(['geaendert']) && !!ort && Math.hypot(ort[0] - 20, ort[1] - 2) < 0.6, J({ offen: g.flaechenvorschlaege.offen.map((v) => v.id), erledigt: g.flaechenvorschlaege.erledigt.map((e) => e.antwort), ort }));
+  });
+
+  // =======================================================================
+  // Teile 20 bis 23: Funde der Abnahme (Bedienung)
+  // =======================================================================
+  // Der Luftbild-Dienst antwortet erst, wenn der Test es sagt – so steht
+  // fest, dass Rasen und Wege noch gesucht werden (nach einrichten rufen,
+  // vor der Suche; die Luftbild-Zeile hat ihr Datum dann schon). Rückgabe:
+  // eine Funktion, die die Antworten freigibt.
+  const haltLuftbildAn = async (page) => {
+    let frei;
+    const tor = new Promise((w) => (frei = w));
+    await page.route('**/www.wms.nrw.de/geobasis/wms_nw_dop**', async (r) => { await tor; await r.fallback().catch(() => {}); });
+    return frei;
+  };
+  // Wie sieht ein Knopf aus? Gesperrt, Deckkraft, Mauszeiger – und wie gut
+  // seine Schrift noch zu lesen ist (Kontrast auf der weißen Leiste).
+  const aussehen = (page, sel) => page.evaluate((s) => {
+    const e = document.querySelector(s); const st = getComputedStyle(e);
+    const zahlen = (f) => { const z = f.match(/[\d.]+/g).map(Number); return z.length < 4 ? [...z, 1] : z; };
+    const ueber = (vorn, hinten, a) => vorn.slice(0, 3).map((v, i) => v * a + hinten[i] * (1 - a));
+    const deck = Number(st.opacity), weiss = [255, 255, 255];
+    const g = zahlen(st.backgroundColor), f = zahlen(st.color);
+    const innen = ueber(g, weiss, g[3]);
+    const licht = (c) => { const [r, gr, b] = c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * gr + 0.0722 * b; };
+    const [h, d] = [licht(ueber(innen, weiss, deck)), licht(ueber(ueber(f, innen, f[3]), weiss, deck))].sort((a, b) => b - a);
+    return { gesperrt: e.disabled, deckkraft: deck, zeiger: st.cursor, kontrast: Math.round(((h + 0.05) / (d + 0.05)) * 10) / 10 };
+  }, sel);
+  const siehtGesperrtAus = (a) => a.gesperrt && a.deckkraft >= 0.4 && a.deckkraft <= 0.6 && a.zeiger === 'default' && a.kontrast >= 2.4;
+  // Der Garten „ohne Teil A“ – nur diese Funde von Teil A (Nummern in
+  // ERWARTET.fein, ab 0) sind noch nicht beantwortet.
+  const nurOffen = (nummern, mehr = {}) => { const g = ohneTeilA(mehr); g.vorschlaege.erledigt = g.vorschlaege.erledigt.filter((_, i) => !nummern.includes(i)); return g; };
+
+  await teil(20, 'Teil A ist durch, Rasen und Wege werden noch gesucht: Die Leiste sagt es (iPhone 13)', { ...devices['iPhone 13'] }, async (page) => {
+    await einrichten(page);
+    await oeffneGarten(page, [suchGarten(), nurOffen([0, 1, 2], { id: 'g-drei', name: 'Garten mit dreien' })], 'Suchgarten');
+    let frei = await haltLuftbildAn(page);
+    await page.tippe('#ed-auto');
+    await page.waitForTimeout(400);
+    const waehrend = await aussehen(page, '#ed-auto');
+    pruefe('LS1 „Automatisch erfassen“ sieht während der Suche gesperrt aus: blass, kein Mausfinger, die Schrift noch zu lesen', siehtGesperrtAus(waehrend), J(waehrend));
+    await page.warteAufKarte(/Vorschlag 1/);
+    await teilAAntworten(page);
+    const l1 = { karte: await page.karte(), hinweis: await page.hinweis(), knopf: await aussehen(page, '#ed-ergaenzen') };
+    pruefe('LS2 Alles von Teil A beantwortet, das Luftbild ist noch nicht da: „Alle Vorschläge geprüft: 3 übernommen, 3 verworfen. Suche Rasen und Wege im Luftbild …“', l1.karte === null && l1.hinweis === zusammen(V.LEISTE.allesGeprueft(3, 3), FV.LEISTE.sucheRasen), l1.hinweis);
+    pruefe('LS2 … „Automatisch ergänzen“ ist gesperrt und sieht auch so aus', siehtGesperrtAus(l1.knopf), J(l1.knopf));
+    await page.screenshot({ path: 'rw20-suche-laeuft.png' });
+    frei();
+    await page.warteAufKarte(/Rasen und Wege/);
+    pruefe('LS2 … dann kommt das Luftbild: Die Prüfung von Rasen und Wegen beginnt von selbst', (await page.karte()).status === FV.status('start', { gesamt: 12 }), J(await page.karte()));
+    // Dasselbe nach „Alle n übernehmen“ (nur die drei sicheren sind offen).
+    await antworte(page, SPAETER);
+    await page.tippe('#ed-close'); await page.waitForTimeout(700);
+    await oeffneAusListe(page, 'Garten mit dreien');
+    frei = await haltLuftbildAn(page);
+    await ergaenze(page);
+    await page.warteAufKarte(/Vorschlag 1/);
+    await antworte(page, ALLE);
+    const l2 = { karte: await page.karte(), hinweis: await page.hinweis() };
+    pruefe('LS3 Ebenso nach „Alle 3 übernehmen“: „3 Vorschläge übernommen – „Rückgängig“ nimmt sie zurück. Suche Rasen und Wege im Luftbild …“', l2.karte === null && l2.hinweis === zusammen(V.LEISTE.alleUebernommen(3), FV.LEISTE.sucheRasen), J(l2));
+    frei();
+    await page.warteAufKarte(/Rasen und Wege/);
+    await antworte(page, SPAETER);
+    const danach = await page.evaluate(() => { const e = document.getElementById('ed-ergaenzen'); return { gesperrt: e.disabled, deckkraft: getComputedStyle(e).opacity }; });
+    pruefe('LS3 … nach der Suche ist „Automatisch ergänzen“ wieder bedienbar und nicht mehr blass; die Leiste nennt die Suche nicht mehr', !danach.gesperrt && danach.deckkraft === '1' && !(await page.hinweis()).includes(FV.LEISTE.sucheRasen), J({ danach, hinweis: await page.hinweis() }));
+  });
+
+  await teil(21, 'Teil A findet nichts Neues: Die Leiste sagt das erst, wenn auch Rasen und Wege gesucht sind (Desktop)', {}, async (page) => {
+    const { luft, hoehen } = await einrichten(page);
+    await oeffneGarten(page, [ohneTeilA(), suchGarten(), suchGarten({ id: 'g-leer', name: 'Leerer Garten' })], 'Garten ohne Teil A');
+    // Alles, was die Leiste nacheinander sagt.
+    await page.evaluate(() => { window.__saetze = []; const e = document.getElementById('ed-hint'); new MutationObserver(() => window.__saetze.push(e.textContent)).observe(e, { childList: true, characterData: true, subtree: true }); });
+    const saetze = () => page.evaluate(() => window.__saetze.splice(0));
+    let frei = await haltLuftbildAn(page);
+    await ergaenze(page);
+    await page.warteAufHinweis(FV.LEISTE.sucheRasen);
+    await page.waitForTimeout(400);
+    const h1 = await page.hinweis();
+    frei();
+    await page.warteAufKarte(/Rasen und Wege/);
+    const s1 = await saetze();
+    pruefe('LS4 Bäume und Hecken sind alle schon geprüft: Solange Rasen und Wege gesucht werden, steht allein „Suche Rasen und Wege im Luftbild …“ da – nie „Nichts Neues gefunden …“ davor; dann kommen 12 Vorschläge', h1 === FV.LEISTE.sucheRasen && !s1.some((x) => x.includes('Nichts Neues')) && (await page.karte()).status === FV.status('start', { gesamt: 12 }), J({ h1, s1 }));
+    await antworte(page, SPAETER);
+    // Ein leerer Garten, ein Haus im Kataster, das Höhenmodell ganz flach:
+    // Der Satz zu Teil A stimmt schon jetzt – er bleibt.
+    await page.tippe('#ed-close'); await page.waitForTimeout(700);
+    hoehen.modus = 'flach';
+    await oeffneAusListe(page, 'Suchgarten');
+    frei = await haltLuftbildAn(page);
+    await page.tippe('#ed-auto');
+    await page.warteAufHinweis(FV.LEISTE.sucheRasen);
+    const h2 = await page.hinweis();
+    pruefe('LS5 „Automatisch erfassen“ mit einem Haus im Kataster, sonst nichts: „1 Gebäude … hat das Höhenmodell nicht gefunden. Suche Rasen und Wege im Luftbild …“ (dieser Satz stimmt schon – wie bisher)', h2 === zusammen(V.LEISTE.nichtsGefunden(1), FV.LEISTE.sucheRasen), h2);
+    frei();
+    await page.warteAufKarte(/Rasen und Wege/);
+    await antworte(page, SPAETER);
+    // Ganz leer: auch im Kataster nichts – und am Ende kein Luftbild.
+    await page.tippe('#ed-close'); await page.waitForTimeout(700);
+    page.kat.antwort = () => '<?xml version="1.0"?><wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:ave="urn:ave"></wfs:FeatureCollection>';
+    await oeffneAusListe(page, 'Leerer Garten');
+    frei = await haltLuftbildAn(page);
+    await saetze();
+    await page.tippe('#ed-auto');
+    await page.warteAufHinweis(FV.LEISTE.sucheRasen);
+    await page.waitForTimeout(400);
+    const h3 = await page.hinweis();
+    const s3 = await saetze();
+    luft.modus = 'aus';
+    frei();
+    await page.warteAufSuche(); await page.waitForTimeout(400);
+    const h4 = await page.hinweis();
+    pruefe('LS6 Leerer Garten ohne Gebäude, nichts im Höhenmodell: Während der Suche allein „Suche Rasen und Wege im Luftbild …“ – nicht schon „… nichts zu finden – jetzt selbst einzeichnen.“', h3 === FV.LEISTE.sucheRasen && !s3.some((x) => x.includes('selbst einzeichnen')), J({ h3, s3 }));
+    pruefe('LS6 … der Satz kommt am Ende (hier: das Luftbild war nicht abrufbar)', h4 === zusammen(V.LEISTE.nichtsGefunden(0), FV.LEISTE.nichtErreichbarLeer), h4);
+  });
+
+  await teil(22, 'Übergang zu Rasen und Wegen: Der nächste Tipp an derselben Stelle übernimmt nicht gleich alle (iPhone 13)', { ...devices['iPhone 13'] }, async (page) => {
+    await einrichten(page);
+    const namen = ['Takt eins', 'Takt zwei', 'Takt drei'];
+    await oeffneGarten(page, namen.map((name, i) => nurOffen([0], { id: `g-takt-${i + 1}`, name })), namen[0]);
+    // Tipps mit vorgegebenen Zeitstempeln (Sekunden nach dem ersten) – so
+    // hängt der Abstand nicht davon ab, wie beschäftigt die Seite gerade ist
+    // (wie page.doppeltipp im Test „zeichnen“).
+    const cdp = await page.context().newCDPSession(page);
+    const beginne = () => { const t0 = Date.now() / 1000; return async ([x, y], nach) => {
+      const warten = (t0 + nach) * 1000 - Date.now();
+      if (warten > 0) await page.waitForTimeout(warten);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: t0 + nach });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: t0 + nach });
+    }; };
+    const mitte = (sel) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+    const unter = ([x, y]) => page.evaluate(([px, py]) => { const k = document.elementFromPoint(px, py).closest('button'); return k ? k.id : null; }, [x, y]);
+    const rasen = async (id) => (await page.garten(id)).objekte.filter((o) => o.typ === 'rasen').length;
+    // Ein Garten, in dem von Teil A nur noch ein Baum offen ist – und Teil B
+    // schon bereitliegt.
+    const zumLetztenVonA = async () => { const n = (await page.arbeiter()).length; await ergaenze(page); await page.warteAufKarte(/Vorschlag 1/); await page.waitForFunction((k) => window.__arbeiter.length > k && window.__arbeiter[window.__arbeiter.length - 1].antwort !== null, n, { timeout: 25000 }); await page.waitForTimeout(700); };
+
+    await zumLetztenVonA();
+    const ort = await mitte(STIMMT);
+    let tipp = beginne();
+    await tipp(ort, 0);
+    await page.warteAufKarte(/Rasen und Wege/, 5000);
+    const drunter = await unter(ort);
+    await tipp(ort, 0.7);
+    await page.waitForTimeout(300);
+    const u1 = { karte: await page.karte(), rasen: await rasen('g-takt-1') };
+    pruefe('UE1 „Stimmt“ auf den letzten Vorschlag von Teil A – darunter liegt jetzt „Alle 7 übernehmen“; ein Tipp an derselben Stelle nach 0,7 s zählt nicht: kein Rasen im Plan, die Karte bleibt bei Vorschlag 1', drunter === 'pk-alle' && !!u1.karte && u1.karte.nummer === 'Vorschlag 1' && u1.karte.alle === FV.KNOEPFE.alle(7) && u1.rasen === 0, J({ drunter, ...u1 }));
+    // Ein neuer erster Tipp ist er damit auch nicht: Nach 1,1 s zählt er.
+    await tipp(ort, 1.1);
+    await page.waitForTimeout(500);
+    pruefe('UE2 … nach 1,1 s zählt ein Tipp dort: 7 Rasen im Plan', (await rasen('g-takt-1')) === 7, String(await rasen('g-takt-1')));
+
+    await antworte(page, SPAETER);
+    await page.tippe('#ed-close'); await page.waitForTimeout(700);
+    await oeffneAusListe(page, namen[1]);
+    await zumLetztenVonA();
+    const ort2 = await mitte(STIMMT);
+    tipp = beginne();
+    await tipp(ort2, 0);
+    await page.warteAufKarte(/Rasen und Wege/, 5000);
+    const daneben = [ort2[0] + 16, ort2[1]];
+    const drunter2 = await unter(daneben);
+    await tipp(daneben, 0.7);
+    await page.waitForTimeout(500);
+    pruefe('UE3 Ein Tipp an anderer Stelle (16 Bildpunkte daneben) zählt sofort: „Alle 7 übernehmen“ nach 0,7 s – 7 Rasen im Plan', drunter2 === 'pk-alle' && (await rasen('g-takt-2')) === 7, J({ drunter2, rasen: await rasen('g-takt-2') }));
+
+    await antworte(page, SPAETER);
+    await page.tippe('#ed-close'); await page.waitForTimeout(700);
+    await oeffneAusListe(page, namen[2]);
+    await zumLetztenVonA();
+    tipp = beginne();
+    await tipp(await mitte(STIMMT), 0);
+    // (Die Tastatur im selben Augenblick, in dem die Karte kommt – in der
+    // Seite selbst, damit die Sperre sicher noch gilt.)
+    await page.evaluate(() => new Promise((fertig) => { const warte = () => { const k = document.getElementById('pk-alle'); if (k.getClientRects().length && /Rasen und Wege/.test(document.getElementById('pk-status').textContent)) { k.click(); fertig(); } else setTimeout(warte, 10); }; warte(); }));
+    await page.waitForTimeout(500);
+    pruefe('UE4 Mit der Tastatur (Klick ohne Zeiger, Zählung 0) zählt „Alle 7 übernehmen“ sofort', (await rasen('g-takt-3')) === 7, String(await rasen('g-takt-3')));
+    await cdp.detach();
+  });
+
+  await teil(23, 'Ohne Infrarot alles beantwortet: Der Satz am Ende stimmt auch dann (Desktop)', {}, async (page) => {
+    const { luft } = await einrichten(page, { luftbild: 'ohne-cir' });
+    await oeffneGarten(page, [ohneTeilA(), ohneTeilA({ id: 'g-versatz', name: 'Garten mit Versatz' })], 'Garten ohne Teil A');
+    const allesVerwerfen = async () => { let n = 0; while (n < 40 && (await page.karte())) { await antworte(page, GIBT_ES_NICHT); n++; } return n; };
+    await ergaenze(page); await page.warteAufKarte(/Rasen und Wege/);
+    const n1 = await allesVerwerfen();
+    const h1 = await page.hinweis();
+    pruefe('LS7 Ohne Infrarot, alles beantwortet: „Rasen und Wege geprüft: … Das Infrarotbild ist gerade nicht abrufbar – darum kommen Rasenflächen nur einzeln.“', n1 > 0 && h1 === `Rasen und Wege geprüft: 0 übernommen, ${n1} verworfen. Das Infrarotbild ist gerade nicht abrufbar – darum kommen Rasenflächen nur einzeln.`, h1);
+    await page.tippe('#ed-close'); await page.waitForTimeout(700);
+    luft.modus = 'versatz';
+    await oeffneAusListe(page, 'Garten mit Versatz');
+    await ergaenze(page); await page.warteAufKarte(/Rasen und Wege/);
+    const n2 = await allesVerwerfen();
+    const h2 = await page.hinweis();
+    pruefe('LS7 … ebenso, wenn es nicht genau zum Farbbild passt', n2 > 0 && h2 === `Rasen und Wege geprüft: 0 übernommen, ${n2} verworfen. Das Infrarotbild passt nicht genau zum Farbbild – darum kommen Rasenflächen nur einzeln.`, h2);
   });
 
   const bad = ergebnisse.filter((e) => !e.ok);

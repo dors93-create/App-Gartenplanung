@@ -74,6 +74,12 @@
 //       Vorschau frei; Tipp und „Übernehmen“ mit dem Finger. Dazu ein
 //       Fenster (520 × 700), in dem die Leiste des Zauberstabs die höchste
 //       ist: Sie ist beim Einpassen mitgemessen.
+//   ZN  Nach „Übernehmen“ sagt die Leiste „Übernommen. Tippe in die nächste
+//       Fläche – …“; was schon eingezeichnet ist, wird nicht noch einmal
+//       angelegt – je Stück (Teile 28 und 29, Funde der Abnahme).
+//   ZF  Kein Seiten-Zoom beim Doppeltipp auf Knöpfe (touch-action), die Reihe
+//       der Typen lässt sich weiter ziehen; gesperrte Knöpfe sind blass
+//       (Teil 30).
 //
 // Ohne Netz: Luftbild (tests/luftbild-nachbau.cjs), Höhenmodell
 // (tests/hoehen-nachbau.cjs) und Kataster (katasterGml des Höhen-Nachbaus –
@@ -479,7 +485,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     pruefe('ZR3 … jedes mit Herkunft { quelle: „luftbild“, stand: „2025-06-18“ } (das Flugdatum des Nachbaus, Sommer)', neu.every((o) => JSON.stringify(o.herkunft) === JSON.stringify({ quelle: 'luftbild', stand: LN.FLUG.sommer })), JSON.stringify(neu.map((o) => o.herkunft)));
     pruefe('ZR3 … keines im Haus; der Tipp liegt in einem von ihnen', neu.every((o) => !imRing(T.haus, o.coords)) && neu.some((o) => imRing(T.rasen, o.coords)));
     const danach = await page.zauber();
-    pruefe('ZR3 … der Zauberstab bleibt gewählt (Typ und Segment), die Vorschau ist weg, die Leiste sagt wieder „Tippe in die Fläche …“; statt „Abbrechen“ steht „Fertig“ da', danach.typ === 'rasen' && danach.segment === 'ed-form-zauber' && danach.hinweis === L.zStart && danach.uebernehmen === null && danach.kleiner === null && danach.abbrechen === null && danach.fertig === 'an', JSON.stringify(danach));
+    pruefe('ZR3 … der Zauberstab bleibt gewählt (Typ und Segment), die Vorschau ist weg, die Leiste sagt „Übernommen. Tippe in die nächste Fläche – oder „Fertig“.“; statt „Abbrechen“ steht „Fertig“ da', danach.typ === 'rasen' && danach.segment === 'ed-form-zauber' && danach.hinweis === L.zWeiter && danach.uebernehmen === null && danach.kleiner === null && danach.abbrechen === null && danach.fertig === 'an', JSON.stringify(danach));
 
     // ---- Rückgängig / Wiederholen: ein Schritt ----
     pruefe('ZR4 „Rückgängig“ ist bedienbar, „Wiederholen“ nicht', (await page.verlauf()) === 'an/aus', await page.verlauf());
@@ -1143,7 +1149,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await page.warteAufHinweis(FV.LEISTE.sucheRasen);
     const derweil = await page.zauber();
     const gesperrt = await page.evaluate(() => document.getElementById('ed-ergaenzen').disabled);
-    pruefe('ZT12 Solange Rasen und Wege gesucht werden („… Suche Rasen und Wege im Luftbild …“): „Plan ansehen“ nicht da, „Automatisch ergänzen“ gesperrt', derweil.plan === null && gesperrt && derweil.hinweis.endsWith(FV.LEISTE.sucheRasen), JSON.stringify({ hinweis: derweil.hinweis, plan: derweil.plan, gesperrt }));
+    pruefe('ZT12 Solange Rasen und Wege gesucht werden (die Leiste sagt allein „Suche Rasen und Wege im Luftbild …“ – ohne „Nichts Neues gefunden …“ davor): „Plan ansehen“ nicht da, „Automatisch ergänzen“ gesperrt', derweil.plan === null && gesperrt && derweil.hinweis === FV.LEISTE.sucheRasen, JSON.stringify({ hinweis: derweil.hinweis, plan: derweil.plan, gesperrt }));
     await sucheFertig(page, 30000);
     await page.waitForTimeout(600);
     const danach = await page.zauber();
@@ -1210,6 +1216,124 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     const g = await page.garten();
     const p = await wiederOeffnen(page);
     pruefe('ZN3 Zauberstab gewählt (keine Vorschau), Rasen und Wege warten fertig, „Schließen“: Sie sind beim nächsten Öffnen da – „Rasen und Wege: 12 Vorschläge sind noch offen – …“, „Vorschläge prüfen (12)“', z.segment === 'ed-form-zauber' && z.uebernehmen === null && offeneB(g) === 12 && alleZwoelf(p), JSON.stringify({ offenB: offeneB(g), p }));
+  });
+
+  // =======================================================================
+  // Teile 28 bis 30: Funde der Abnahme (Bedienung)
+  // =======================================================================
+  const typenIm = async (page, id) => (await page.garten(id)).objekte.map((o) => o.typ);
+  const uebernimm = async (page) => { await page.tippe('#ed-uebernehmen'); await page.waitForTimeout(700); return page.zauber(); };
+
+  // Ein anderer Typ in der wischbaren Reihe: erst in die Mitte schieben (am
+  // Rand läge ein Blätter-Pfeil über dem Knopf).
+  const andererTyp = async (page, typ) => {
+    await page.evaluate((s) => document.querySelector(s).scrollIntoView({ inline: 'center', block: 'nearest' }), `.chip[data-typ="${typ}"]`); await page.waitForTimeout(200);
+    await page.tippe(`.chip[data-typ="${typ}"]`); await page.waitForTimeout(300);
+  };
+
+  await teil(28, 'Nach „Übernehmen“: ein eigener Satz, und nichts wird doppelt angelegt (iPhone 13)', { ...devices['iPhone 13'] }, {}, async (page) => {
+    // Ein Beet mitten im Rasen – unter ihm geht der Rasen weiter.
+    const BEET = { id: 'beet', typ: 'beet', art: 'flaeche', coords: rechteckRing(18, 2, 22, 5) };
+    await oeffneGarten(page, [garten([HAUS, BEET])]);
+    await zauberstabWaehlen(page, 'stellplatz');
+    await tippeZauber(page, T.nebenAuto);
+    const z1 = await uebernimm(page);
+    const g1 = await page.garten();
+    pruefe('ZS1 Einen Stellplatz übernommen: „Übernommen. Tippe in die nächste Fläche – oder „Fertig“.“', z1.hinweis === L.zWeiter && z1.fertig === 'an' && (await typenIm(page)).filter((t) => t === 'stellplatz').length === 1, JSON.stringify({ z1, typen: await typenIm(page) }));
+    // Derselbe Tipp noch einmal
+    await tippeZauber(page, T.nebenAuto);
+    const vorschau = await page.zauber();
+    const z2 = await uebernimm(page);
+    pruefe('ZS2 Derselbe Tipp und noch einmal „Übernehmen“: nichts doppelt – „Diese Fläche ist schon eingezeichnet.“, die Vorschau ist weg, der Plan unverändert, der Zauberstab weiter gewählt', vorschau.uebernehmen === 'an' && z2.hinweis === L.zSchonDa && z2.uebernehmen === null && z2.segment === 'ed-form-zauber' && z2.fertig === 'an' && JSON.stringify((await page.garten()).objekte) === JSON.stringify(g1.objekte), JSON.stringify({ z2, typen: await typenIm(page) }));
+    // „Rückgängig“ nimmt den Stellplatz zurück (es kam kein leerer Schritt
+    // dazu) – danach gilt keiner der beiden Sätze mehr.
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(700);
+    const nachRueck = await typenIm(page);
+    // (Beim nächsten Tipp mit demselben Typ sagt die Leiste nicht noch einmal
+    // kurz „Übernommen. …“ – das wäre nicht mehr wahr.)
+    await page.evaluate(() => { window.__saetze = []; const e = document.getElementById('ed-hint'); new MutationObserver(() => window.__saetze.push(e.textContent)).observe(e, { childList: true, characterData: true, subtree: true }); });
+    await tippeZauber(page, T.nebenAuto);
+    const saetze = await page.evaluate(() => window.__saetze);
+    pruefe('ZS3 Nach „Rückgängig“ gelten „Übernommen. …“ und „Diese Fläche ist schon eingezeichnet.“ nicht mehr: Beim nächsten Tipp steht „Tippe in die Fläche …“ da, dann die Vorschau', saetze[0] === L.zStart && !saetze.includes(L.zWeiter) && !saetze.includes(L.zSchonDa) && (await page.zauber()).uebernehmen === 'an', JSON.stringify(saetze));
+    await andererTyp(page, 'weg');
+    const wegTyp = await page.hinweis();
+    pruefe('ZS3 Ein „Rückgängig“ nimmt den Stellplatz zurück; mit einem anderen Typ steht wieder „Tippe in die Fläche …“ da', JSON.stringify(nachRueck) === JSON.stringify(['haus', 'beet']) && wegTyp === L.zStart, JSON.stringify({ nachRueck, wegTyp }));
+    // Eine andere Fläche geht weiter – auch dieselbe mit einem anderen Typ
+    await tippeZauber(page, T.weg);
+    const z3 = await uebernimm(page);
+    await andererTyp(page, 'terrasse');
+    await tippeZauber(page, T.weg);
+    const z4 = await uebernimm(page);
+    pruefe('ZS4 Ein Weg geht – und dieselbe Fläche danach mit einem anderen Typ (Terrasse) auch: Nur derselbe Typ zählt', z3.hinweis === L.zWeiter && z4.hinweis === L.zWeiter && (await typenIm(page)).slice(2).join(',') === 'weg,terrasse', JSON.stringify(await typenIm(page)));
+    // Ein Rasen unter dem Beet
+    await andererTyp(page, 'rasen');
+    await tippeZauber(page, [14, 6]);
+    const z5 = await uebernimm(page);
+    const rasen = (await page.garten()).objekte.filter((o) => o.typ === 'rasen');
+    pruefe('ZS5 Ein Rasen unter dem gezeichneten Beet geht weiter („Übernommen. …“)', z5.hinweis === L.zWeiter && rasen.length >= 1 && rasen.some((o) => imRing([20, 3.5], o.coords)), JSON.stringify({ hinweis: z5.hinweis, rasen: rasen.length }));
+    await page.screenshot({ path: 'zs28-uebernommen.png' });
+  });
+
+  await teil(29, 'Ein Rasen in Stücken: Nur das fehlende Stück kommt dazu (Desktop)', {}, {}, async (page) => {
+    await oeffneGarten(page);
+    await zauberstabWaehlen(page, 'rasen');
+    await tippeZauber(page, T.rasen);
+    await uebernimm(page);
+    const alle = (await page.garten()).objekte.filter((o) => o.typ === 'rasen');
+    // Eins der Stücke fehlt (aus dem gespeicherten Garten genommen, dann neu
+    // geladen und geöffnet).
+    const weg = alle[alle.length - 1];
+    await page.evaluate(([id]) => { const k = 'gruenriss:garten:g-zauber'; const g = JSON.parse(localStorage.getItem(k)); g.objekte = g.objekte.filter((o) => o.id !== id); localStorage.setItem(k, JSON.stringify(g)); }, [weg.id]);
+    await page.evaluate(() => document.getElementById('ed-confirm').click()); // (nichts Offenes mehr im Editor)
+    await oeffneGarten(page);
+    await zauberstabWaehlen(page, 'rasen');
+    await tippeZauber(page, T.rasen);
+    const z = await uebernimm(page);
+    const danach = (await page.garten()).objekte.filter((o) => o.typ === 'rasen');
+    const neue = danach.filter((o) => !alle.some((a) => a.id === o.id));
+    pruefe(`ZS6 Von ${alle.length} Rasen-Stücken fehlt eins – derselbe Tipp und „Übernehmen“: nur das fehlende Stück kommt dazu, so groß wie vorher`, alle.length >= 2 && neue.length === 1 && danach.length === alle.length && etwa(qmVon(neue[0].coords), qmVon(weg.coords), 0.5) && z.hinweis === L.zWeiter, JSON.stringify({ vorher: alle.length, danach: danach.length, neu: neue.map((o) => Math.round(qmVon(o.coords))), hinweis: z.hinweis }));
+  });
+
+  await teil(30, 'Kein Seiten-Zoom beim Doppeltipp auf Knöpfe; gesperrte Knöpfe (iPhone 13)', { ...devices['iPhone 13'] }, {}, async (page) => {
+    await oeffneGarten(page, [garten([HAUS, { id: 'beet', typ: 'beet', art: 'flaeche', coords: rechteckRing(17, 2, 27, 8) }])]);
+    await zauberstabWaehlen(page, 'weg');
+    await tippeZauber(page, T.weg);
+    const ta = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).touchAction : 'fehlt'; }, sel);
+    const werte = {};
+    for (const sel of ['#ed-groesser', '#ed-zurueck', '.chip[data-typ="weg"]', '#ed-typ', '#ed-form-zauber', '#ed-uebernehmen', '#pk-stimmt', '#luftbild-sommer', '#map a[href$="lizenzen.txt"]']) werte[sel] = await ta(sel);
+    pruefe('ZF1 Knöpfe, Auswahlfeld und Links haben „touch-action: manipulation“ – in Safari vergrößert ein Doppeltipp auf „Größer“, „Rückgängig“ oder einen Typ dann nicht die ganze Seite', Object.values(werte).every((w) => w === 'manipulation'), JSON.stringify(werte));
+    const karte = await page.evaluate(() => getComputedStyle(document.querySelector('.maplibregl-canvas')).touchAction);
+    pruefe('ZF1 … die Karte selbst bleibt, wie sie ist (MapLibre regelt sie: „none“)', karte === 'none', karte);
+    // Die Reihe der Typen lässt sich weiter mit dem Finger ziehen – auf den
+    // Knöpfen selbst angesetzt.
+    const chips = await page.rahmen('.toolbar__chips');
+    await page.evaluate(() => (document.querySelector('.toolbar__chips').scrollLeft = 0)); await page.waitForTimeout(200);
+    const vorher = await page.evaluate(() => document.querySelector('.toolbar__chips').scrollLeft);
+    const cdp = await page.context().newCDPSession(page);
+    const y = chips.o + 18;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: chips.l + 260, y }] });
+    for (let i = 1; i <= 10; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: chips.l + 260 - i * 18, y }] }); await page.waitForTimeout(16); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach(); await page.waitForTimeout(500);
+    const nachher = await page.evaluate(() => document.querySelector('.toolbar__chips').scrollLeft);
+    pruefe('ZF2 … und die Reihe der Typen lässt sich weiter mit dem Finger ziehen', nachher - vorher > 100, `${vorher} -> ${nachher}`);
+    // „Kleiner“ ist auf der ersten Stufe gesperrt – nur einmal blass.
+    const klein = await page.evaluate(() => { const e = document.getElementById('ed-kleiner'); let deck = 1; for (let k = e; k; k = k.parentElement) deck *= Number(getComputedStyle(k).opacity); return { gesperrt: e.disabled, deck, zeiger: getComputedStyle(e).cursor }; });
+    pruefe('ZF3 „Kleiner“ auf der ersten Stufe: gesperrt, blass (nicht doppelt) und ohne Mausfinger', klein.gesperrt && klein.deck === 0.5 && klein.zeiger === 'default', JSON.stringify(klein));
+    // „Ecke löschen“ bleibt nach dem Löschen einer Ecke stehen – gesperrt, bis
+    // die nächste angetippt ist. (Bis zur Abnahme sah er dabei aus wie sonst.)
+    await page.tippe('#ed-cancel'); await page.waitForTimeout(700);
+    await page.tippeMeter([22, 5]); await page.waitForTimeout(700);
+    await page.tippe('.ed-griff:not(.ed-griff--move)'); await page.waitForTimeout(700);
+    const eckeVor = await page.evaluate(() => { const e = document.getElementById('ed-ecke-weg'); return { da: e.getClientRects().length > 0, gesperrt: e.disabled, deck: getComputedStyle(e).opacity }; });
+    await page.tippe('#ed-ecke-weg'); await page.waitForTimeout(700);
+    const eckeNach = await page.evaluate(() => { const e = document.getElementById('ed-ecke-weg'); return { da: e.getClientRects().length > 0, gesperrt: e.disabled, deck: getComputedStyle(e).opacity }; });
+    pruefe('ZF3 „Ecke löschen“: mit einer angetippten Ecke wie gewohnt, gleich nach dem Löschen gesperrt und blass', eckeVor.da && !eckeVor.gesperrt && eckeVor.deck === '1' && eckeNach.da && eckeNach.gesperrt && eckeNach.deck === '0.5', JSON.stringify({ eckeVor, eckeNach }));
+    // Das Blatt „Plan ansehen“ bleibt, wie es ist.
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+    await page.tippe('#ed-plan'); await page.waitForFunction(() => document.querySelector('dialog.planansicht[open] button'), null, { timeout: 10000 });
+    const blatt = await page.evaluate(() => { const d = document.querySelector('dialog.planansicht'); return { blatt: getComputedStyle(d).touchAction, knoepfe: [...new Set([...d.querySelectorAll('button')].map((k) => getComputedStyle(k).touchAction))] }; });
+    pruefe('ZF4 Das Blatt „Plan ansehen“ bleibt, wie es ist („none“ für das ganze Blatt, seine Knöpfe ohne eigene Regel)', blatt.blatt === 'none' && JSON.stringify(blatt.knoepfe) === '["auto"]', JSON.stringify(blatt));
   });
 
   await browser.close();
