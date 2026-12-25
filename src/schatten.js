@@ -107,8 +107,8 @@ const FENSTER_FUER_M = 0.1;
 //   hoechste   die größte Höhe im Raster (hoechsteHoehe), sonst wird sie
 //              gesucht
 // Rückgabe: Float32Array mit einem Wert je Zelle: 1 = Sonne, tau = Schatten
-// einer Krone, 0 = Schatten. Sie gilt nur für die Ziele – alle anderen
-// Zellen behalten, was vorher dort stand.
+// einer Krone, 0 = Schatten. Lesen darf man nur die Ziele: Was in anderen
+// Zellen steht, hat keine Bedeutung (oft noch das Licht von vorher).
 export function lichtFuerStand(raster, stand, tau, { licht, hoechste } = {}) {
   const { spalten, zeilen, zelle, h, unten, krone, zielZ, zielZmax, box } = raster;
   if (!licht) licht = new Float32Array(spalten * zeilen);

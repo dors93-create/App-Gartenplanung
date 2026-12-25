@@ -1384,13 +1384,18 @@ nachgemessen wurde.
 
 ### 9.2 S2 – `src/schatten.js`
 
+Alle Messungen: Skripte und Ausgaben in `werkstatt5/bau/schatten/` (nicht im
+Projekt); die Gegenproben beider Stufen in `werkstatt5/bau/`.
+
 **Schnittstelle** (gegen 2.2):
 
 - `lichtFuerStand(raster, stand, tau, { licht, hoechste })` – statt
   `zaehler` (klein, wird je Aufruf angelegt) die größte Höhe im Raster
   (`hoechsteHoehe(raster)`; fehlt sie, wird sie gesucht). Das Licht gilt
-  **nur für die Ziele**: Zellen darüber hinaus behalten, was vorher in
-  `licht` stand.
+  **nur für die Ziele**: Was in anderen Zellen steht, hat keine Bedeutung
+  (oft noch das Licht von vorher).
+- Für S3: In den Worker müssen `spalten`, `zeilen`, `zelle`, `zielZmax` und
+  `box` mit – dazu die Kopien von `h`, `unten`, `krone`, `zielZ` und `ziele`.
 - Neu: `rechneInHaeppchen(raster, tage)` – dieselbe Rechnung als Funktion
   mit Haltestellen (Generator), eine vor jedem Sonnenstand. Für den Rückfall
   ohne Worker (N): `next()` rufen, bis 50 ms um sind, dann `setTimeout` –
@@ -1455,7 +1460,10 @@ Raster (0,1 m, genauer Strahl, Kronen überall ab 25 % der Baumhöhe) liegt
 schatten.js **Ø 8–19 min, −3 bis −16 min** (eher zu schattig), der genaue
 Strahl auf dem 0,5-m-Raster Ø 10–23 min, −8 bis −22 min. Der größere Teil
 davon kommt nicht vom Verfahren, sondern aus T6 (siehe unten); allein durch
-das 0,5-m-Raster sind es Ø 7–9 min, −1 bis −6 min.
+das 0,5-m-Raster sind es Ø 7–9 min, −1 bis −6 min. Am meisten macht das
+Raster dicht hinter schmalen Hecken und Mauern aus: Ihre Dicke rundet es auf
+halbe Meter (0,8 m → 1 m), bis 2 m dahinter bis gut eine Stunde daneben – das
+kann kein Verfahren auf diesem Raster besser.
 
 **Sollwerte (4.3, 4.4), angepasst:**
 
