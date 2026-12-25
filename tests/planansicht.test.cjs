@@ -19,6 +19,8 @@
 //   A3  Steckbriefe (Haus und Garage aus dem Kataster, Baum aus dem
 //       Höhenmodell, Nachbarbaum, Hecke, Rest-Rasen, noch offen); ein Tipp
 //       daneben schließt; das gewählte Objekt liegt nicht unter der Karte.
+//       Ein Doppeltipp auf ein Objekt zählt einmal – auch wenn der Plan
+//       nach dem ersten Tipp rückt (Teil 12r/12s).
 //   A4  Zoomen mit zwei Fingern: Maßstab, neue Etiketten, Grenzen (es
 //       federt zurück), die Bildmitte bleibt über dem Grundstück,
 //       „Einpassen“.
@@ -30,11 +32,15 @@
 //       Karte; am Rechner von Anfang an offen; quer rollt sie.
 //   A7  Schließen: Esc der Reihe nach, jeder Schließweg räumt seinen
 //       Eintrag im Verlauf ab, der Verlauf wächst nicht, Wiederöffnen gleich
-//       danach geht; Schutz vor dem Seitenzoom (soweit Chromium ihn prüfen
-//       kann – den Seitenzoom selbst kann es nicht nachstellen, den prüft
-//       die Vorschau am iPhone, D7).
+//       danach geht; solange das Blatt offen ist, ist die Seite darunter
+//       unsichtbar (Klasse „plan-offen“), nach jedem Schließweg wieder zu
+//       sehen; geht das Blatt mitten in einer Geste zu, bleibt von ihr
+//       nichts zurück (Teil 7d/7e); Schutz vor dem Seitenzoom (soweit
+//       Chromium ihn prüfen kann – den Seitenzoom selbst kann es nicht
+//       nachstellen, den prüft die Vorschau am iPhone, D7).
 //   A8  Drehen und Fenstergröße: neu eingepasst – außer man hat selbst
-//       gezoomt.
+//       gezoomt; gedreht, während ein Finger zieht: gleich in der neuen
+//       Lage und ganz gemalt (Teil 8d/8e).
 //   A9  Knöpfe: groß genug, jeder mit Namen; mit offener Karte bleiben
 //       „‹ Zurück“, Umschalter und Legende-Knopf antippbar.
 //   A10 Dunkles System: Das Blatt bleibt hell.
@@ -64,6 +70,10 @@
 // „selbst verschoben“, Legende beim Drehen, Tastatur, Neuladen bei offenem
 // Blatt, ein Browser ohne showModal, Ansage für Vorlese-Programme und die
 // Textbreiten im Browser (entwurf-schritt3/d-behebung.md).
+// Die Funde der Prüfung nach dem Einmischen der Ruckel-Behebung prüfen
+// Teil 7d/7e (Schließen mitten in einer Geste), 8d/8e (Drehen, während ein
+// Finger zieht), 12r/12s (Doppeltipp auf ein Objekt), dazu A7 und 12o (die
+// Seite unter dem Blatt) und in Teil B B1.5/B2.11, B5.2, B9.3 und B11.
 //
 // Teil B – in der App (seit dem Einbau, Stufe E8): „Meine Gärten“ und der
 // Editor, mit denselben erfundenen Gärten im Speicher des Browsers.
@@ -93,20 +103,31 @@
 //       Tipp auf „Fertig“ (die Warnung kommt erst nach dem Tipp – ein Fund
 //       des Einbaus, E8, im Editor von früher).
 //   B5  Bei offenem Blatt wirken die Tasten des Editors nicht; Esc schließt
-//       nur das Blatt (vorher den Steckbrief).
+//       nur das Blatt (vorher den Steckbrief). Enter auf „‹ Zurück“
+//       festgehalten: Das Blatt bleibt zu (B5.2).
 //   B6  Baustein nicht ladbar: eine Meldung, kein halbes Blatt.
 //   B7  Alter Plan ohne Umriss: eine Meldung; nach „Weiter planen“ geht es.
 //   B8  Beim ersten Öffnen nur eigene Dateien (Baustein, Caveat Latein),
 //       nichts von googleapis oder jsdelivr; danach auch ohne Netz. (Liest
 //       nur die Seite – lässt sich auch gegen den Bau laufen lassen.)
 //   B9  Zurück-Geste aus dem Editor (history.back()): Blatt zu, Editor
-//       unverändert, kein Eintrag des Blatts bleibt im Verlauf.
+//       unverändert, kein Eintrag des Blatts bleibt im Verlauf. Neuladen
+//       bei offenem Blatt: danach liegt kein Eintrag des Blatts oben, und
+//       schon der erste Schritt zurück verlässt die App (B9.3).
 //   B10 public/lizenzen.txt gleich der Ausgabe von
 //       werkzeuge/lizenzen-erzeugen.mjs (ohne Browser) – auch in einer
 //       Arbeitskopie, deren node_modules nur eine Verknüpfung ist. Der Link
 //       „Lizenzen“ in der Quellenangabe der Karte (iPhone SE, Rechner): neuer
 //       Tab, seine Adresse liefert genau diese Datei (Status 200), und die
 //       Quellenangabe verdeckt keinen Knopf der App.
+//   B11 Unter dem offenen Blatt ist die App unsichtbar: aus dem Editor des
+//       großen Testgartens (305 Etiketten) Karte, Etiketten, Leiste,
+//       Suchfeld und Flächenbilanz unsichtbar, wenige Ebenen (CDP
+//       LayerTree); nach dem Schließen alles wie vorher, Bildpunkt für
+//       Bildpunkt, der Fokus auf „Plan ansehen“.
+//   B1/B2 dazu: Der Fokus kommt auch dann auf „Plan ansehen“ zurück, wenn
+//       der Knopf beim Antippen keinen Fokus bekommt (wie in Safari,
+//       B1.5/B2.11).
 // Vom Luftbild kommen dabei nur nachgestellte, einfarbige Kacheln, sonst
 // ist der Dienst gesperrt (auch das Höhenmodell); die Adresssuche ist
 // nachgestellt, und das Kataster kommt immer aus dem Nachbau
@@ -1251,18 +1272,28 @@ async function teilSchliessen(page) {
   pruefe(`A7 ${L.name}: nach dem Schließen mit Esc liegt kein „gruenrissPlan“-Eintrag mehr oben im Verlauf`, !(await karten(page)).eintrag);
 
   // --- jeder Schließweg, je zweimal -----------------------------------------
+  // (Dazu, nach einem Fund der Prüfung nach dem Einmischen der
+  // Ruckel-Behebung: Solange das Blatt offen ist, ist die Seite darunter
+  // unsichtbar – Klasse „plan-offen“ am <html> –, nach jedem Schließweg
+  // wieder zu sehen.)
+  const darunter = () => page.evaluate(() => ({ klasse: document.documentElement.classList.contains('plan-offen'), liste: getComputedStyle(document.getElementById('liste')).visibility }));
   const fehler = [];
+  const fehlerDarunter = [];
   for (let runde = 1; runde <= 2; runde++) {
     for (const weg of WEGE) {
       await oeffne(page, 'beispiel');
       const auf = await karten(page);
+      const aufDarunter = await darunter();
       await schliesseUeber(page, weg);
       const zu = await karten(page);
+      const zuDarunter = await darunter();
       if (!(auf.offen && auf.eintrag && !zu.offen && !zu.eintrag)) fehler.push(`${weg} (Runde ${runde}): ${JSON.stringify({ auf, zu })}`);
+      if (!(aufDarunter.klasse && aufDarunter.liste === 'hidden' && !zuDarunter.klasse && zuDarunter.liste === 'visible')) fehlerDarunter.push(`${weg} (Runde ${runde}): ${JSON.stringify({ aufDarunter, zuDarunter })}`);
     }
   }
   const L2 = await laenge();
   pruefe(`A7 ${L.name}: jeder Schließweg (Knopf, Esc, history.back(), close() von außen, schliessePlan()) schließt das Blatt und räumt seinen Eintrag im Verlauf ab – je zweimal`, fehler.length === 0, fehler.join(' | '));
+  pruefe(`A7 ${L.name}: solange das Blatt offen ist, ist die Seite darunter unsichtbar (Klasse „plan-offen“, die Liste „hidden“) – nach jedem Schließweg wieder zu sehen`, fehlerDarunter.length === 0, fehlerDarunter.join(' | '));
   pruefe(`A7 ${L.name}: history.length wächst nicht – vor dem ersten Öffnen ${L0}, danach ${L1}, nach zehnmal Öffnen und Schließen ${L2}`, L1 === L0 + 1 && L2 === L1);
 
   // --- Wiederöffnen gleich nach dem Schließen --------------------------------
@@ -1319,6 +1350,56 @@ async function teilSchliessen(page) {
   pruefe(`A7 ${L.name}: solange das Blatt offen ist, sind die Gesten von Safari unterdrückt; das Blatt hat touch-action: none, die Karten pan-y – nach dem Schließen ist alles wieder frei`, schutz.gesten.every(Boolean) && schutz.blatt === 'none' && schutz.legende === 'pan-y' && schutz.steckbrief === 'pan-y' && frei, JSON.stringify({ ...schutz, frei }));
 }
 
+// A7 (Fund der Prüfung nach dem Einmischen der Ruckel-Behebung): Geht das
+// Blatt mitten in einer Geste zu – die Maus zieht und Esc (Rechner), ein
+// Finger zieht oder zwei zoomen und die Zurück-Geste (Handy) –, bleibt von
+// der Geste nichts zurück: keine Klasse „plan-zieht“ an der Planfläche und
+// keine Verschiebung des Plan-Bilds. Vorher zeigte der Mauszeiger über dem
+// Plan beim nächsten Öffnen die greifende Hand („grabbing“ statt „grab“),
+// bis der nächste Zug endete.
+async function teilSchliessenImZug(page) {
+  const L = page.L;
+  const flaecheStand = () => page.evaluate(() => {
+    const f = document.querySelector('.plan-flaeche');
+    return { zieht: f.classList.contains('plan-zieht'), verschiebung: document.querySelector('.plan-bild').style.transform, zeiger: getComputedStyle(f).cursor };
+  });
+  const faelle = L.finger ? [['ein Finger zieht', 1], ['zwei Finger zoomen', 2]] : [['die Maus zieht', 0]];
+  for (const [wie, finger] of faelle) {
+    await oeffne(page, 'beispiel');
+    await page.keyboard.press('+'); await warte(300); // (hineingezoomt lässt sich der Plan verschieben)
+    const z0 = await zustand(page);
+    const mx = (z0.frei.links + z0.breite - z0.frei.rechts) / 2, my = (z0.frei.oben + z0.hoehe - z0.frei.unten) / 2;
+    const vorher = await flaecheStand();
+    let mitten = null;
+    if (!finger) {
+      await page.mouse.move(mx, my);
+      await page.mouse.down();
+      for (let i = 1; i <= 5; i++) { await page.mouse.move(mx + i * 20, my); await warte(16); }
+      mitten = await flaecheStand();
+      await page.keyboard.press('Escape');
+      await warte(300);
+      await page.mouse.up();
+    } else {
+      const punkte = (d) => (finger === 1 ? [{ x: mx + d, y: my, id: 1 }] : [{ x: mx - 40 - d / 2, y: my, id: 1 }, { x: mx + 40 + d / 2, y: my, id: 2 }]);
+      await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: punkte(0) });
+      for (let i = 1; i <= 6; i++) { await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: punkte(i * 15) }); await warte(20); }
+      mitten = await flaecheStand();
+      await page.evaluate(() => history.back()); // die Zurück-Geste, während die Finger noch liegen
+      await warte(400);
+      await page.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+    await warte(300);
+    const zu = await flaecheStand();
+    const offen = await istOffen(page);
+    await oeffne(page, 'beispiel');
+    if (!finger) await page.mouse.move(mx, my + 20);
+    await warte(150);
+    const wieder = await flaecheStand();
+    pruefe(`A7 ${L.name}: ${wie}, und das Blatt geht mittendrin zu (${finger ? 'Zurück-Geste' : 'Esc'}) – danach keine Klasse „plan-zieht“, keine Verschiebung des Plan-Bilds; wieder geöffnet zeigt der Mauszeiger über dem Plan „${wieder.zeiger}“ wie vorher (mitten in der Geste: „${mitten.zeiger}“)`, mitten.zieht && !offen && !zu.zieht && zu.verschiebung === '' && !wieder.zieht && wieder.verschiebung === '' && wieder.zeiger === vorher.zeiger, JSON.stringify({ vorher, mitten, zu, offen, wieder }));
+    await esc(page);
+  }
+}
+
 // =========================================================================
 // Teil 8 – Drehen und Fenstergröße (A8)
 // =========================================================================
@@ -1364,6 +1445,66 @@ async function teilDrehen(page, andere) {
     const d = Math.hypot(m[0] - mitteVor[0], m[1] - mitteVor[1]);
     pruefe(`A8 ${L.name} selbst gezoomt und ${wie}: der Maßstab bleibt (${z.ansicht.s.toFixed(2)} px/m), dieselbe Stelle steht in der Mitte (${d.toFixed(3)} m daneben), „Einpassen“ steht da`, z.lage === lageVon(groesse) && z.selbstVerschoben && Math.abs(z.ansicht.s - vor.ansicht.s) < 1e-9 && d <= 0.05 && (await page.evaluate(() => !document.querySelector('.plan-einpassen').hidden)), JSON.stringify({ lage: z.lage, s: [vor.ansicht.s, z.ansicht.s], d }));
   }
+}
+
+// A8 (Fund der Prüfung nach dem Einmischen der Ruckel-Behebung): Das Handy
+// wird gedreht, während ein Finger zieht. Die Geste endet sofort (wie bei
+// einem Abbruch durch den Browser): Das Blatt steht gleich in der neuen Lage
+// und ist ganz gemalt – auch solange der Finger noch liegt und weiterzieht.
+// Vorher zeichnete es bis zum Abheben im alten Format weiter (am iPhone 13
+// rechts ein Streifen von 214 Bildpunkten ohne Plan, der Kopf über der
+// Zeichnung). Nach dem Abheben öffnet sich kein Steckbrief, und ein neuer
+// Zug verschiebt den Plan wie immer. Gemessen wird je gemaltem Bild der
+// breiteste Streifen der Planfläche ohne Plan (die Fläche jedes Mal neu –
+// sie ändert sich beim Drehen).
+async function teilDrehenImZug(page, andere) {
+  const L = page.L;
+  await oeffne(page, 'beispiel');
+  await page.keyboard.press('+'); await warte(300);
+  await page.keyboard.press('+'); await warte(300);
+  const z0 = await zustand(page);
+  const mx = (z0.frei.links + z0.breite - z0.frei.rechts) / 2, my = (z0.frei.oben + z0.hoehe - z0.frei.unten) / 2;
+  const messen = () => page.evaluate(() => {
+    const m = { laeuft: true, bilder: 0, luecken: 0, max: 0 };
+    window.__rand = m;
+    const schritt = () => {
+      if (!m.laeuft) return;
+      const a = document.querySelector('.plan-flaeche').getBoundingClientRect();
+      const svg = document.querySelector('.plan-plan svg');
+      const b = svg ? svg.getBoundingClientRect() : { left: 1e9, right: -1e9, top: 1e9, bottom: -1e9 };
+      const frei = Math.max(0, b.left - a.left, a.right - b.right, b.top - a.top, a.bottom - b.bottom);
+      m.bilder++;
+      if (frei > 0.5) m.luecken++;
+      m.max = Math.max(m.max, frei);
+      requestAnimationFrame(schritt);
+    };
+    requestAnimationFrame(schritt);
+  });
+  const finger = (typ, x, y) => page.cdp.send('Input.dispatchTouchEvent', { type: typ, touchPoints: typ === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  await finger('touchStart', mx, my);
+  for (let i = 1; i <= 5; i++) { await finger('touchMove', mx + i * 10, my); await warte(16); }
+  const vorher = await zustand(page);
+  await page.setViewportSize(andere); // gedreht – der Finger liegt noch
+  await messen();
+  // Der Finger zieht weiter (in der neuen Lage ist die Fläche anders geformt)
+  const nx = Math.min(mx + 50, andere.width - 30), ny = Math.min(my, andere.height - 30);
+  for (let i = 1; i <= 25; i++) { await finger('touchMove', Math.max(20, nx - i * 8), Math.max(20, ny - i * 4)); await warte(16); }
+  const rand = await page.evaluate(() => { window.__rand.laeuft = false; return window.__rand; });
+  const imZug = await zustand(page);
+  const zieht = await page.evaluate(() => document.querySelector('.plan-flaeche').classList.contains('plan-zieht'));
+  await finger('touchEnd');
+  await warte(400);
+  const danach = await zustand(page);
+  const soll = andere.width > andere.height ? 'quer' : 'hochkant';
+  pruefe(`A8 ${L.name}: gedreht (${andere.width} × ${andere.height}), während ein Finger zieht – die Geste endet, das Blatt steht gleich in der Lage „${soll}“ (Fläche ${imZug.breite} × ${imZug.hoehe}) und ist ganz gemalt, während der Finger weiterzieht (breitester Streifen ohne Plan ${Math.round(rand.max)} px, ${rand.luecken} von ${rand.bilder} Bildern); nach dem Abheben kein Steckbrief`, vorher.lage !== soll && imZug.lage === soll && imZug.breite === andere.width && !zieht && rand.bilder >= 5 && rand.max <= 0.5 && !danach.steckbrief && danach.wahl === null, JSON.stringify({ rand, lage: [vorher.lage, imZug.lage], flaeche: [imZug.breite, imZug.hoehe], zieht, steckbrief: danach.steckbrief }));
+  // Ein neuer Zug verschiebt den Plan wie immer
+  const [qx, qy] = [(danach.frei.links + danach.breite - danach.frei.rechts) / 2, (danach.frei.oben + danach.hoehe - danach.frei.unten) / 2];
+  await ziehe(page, qx, qy, -50, 30, 600);
+  const neu = await zustand(page);
+  const weg = Math.hypot(neu.ansicht.ox - danach.ansicht.ox, neu.ansicht.oy - danach.ansicht.oy);
+  pruefe(`A8 ${L.name}: … danach verschiebt ein neuer Zug den Plan wie immer (um ${Math.round(weg)} px)`, weg > 40 && !neu.steckbrief, JSON.stringify({ weg, steckbrief: neu.steckbrief }));
+  await page.setViewportSize({ width: L.w, height: L.h });
+  await warte(400);
 }
 
 // =========================================================================
@@ -1963,14 +2104,17 @@ async function teilOhneShowModal(page) {
   const L = page.L;
   await page.evaluate(() => { delete HTMLDialogElement.prototype.showModal; delete HTMLDialogElement.prototype.close; });
   const meldung = await oeffne(page, 'beispiel');
-  const auf = await page.evaluate(() => { const d = document.getElementById('plan'); return { open: d.hasAttribute('open'), versteckt: d.hidden, plan: !!document.querySelector('.plan-plan svg .pb-grundstueck') }; });
+  // (Auch hier ist die Seite darunter unsichtbar, solange das Blatt offen
+  // ist, und danach wieder zu sehen – ohne showModal räumt beimSchliessen
+  // sofort auf, vor dem Beobachter am Attribut „open“.)
+  const auf = await page.evaluate(() => { const d = document.getElementById('plan'); return { open: d.hasAttribute('open'), versteckt: d.hidden, plan: !!document.querySelector('.plan-plan svg .pb-grundstueck'), darunter: document.documentElement.classList.contains('plan-offen') }; });
   await page.keyboard.press('Escape'); await warte(400);
-  const zu = await page.evaluate(() => { const d = document.getElementById('plan'); return { open: d.hasAttribute('open'), versteckt: d.hidden, eintrag: !!(history.state && history.state.gruenrissPlan) }; });
+  const zu = await page.evaluate(() => { const d = document.getElementById('plan'); return { open: d.hasAttribute('open'), versteckt: d.hidden, eintrag: !!(history.state && history.state.gruenrissPlan), darunter: document.documentElement.classList.contains('plan-offen'), liste: getComputedStyle(document.getElementById('liste')).visibility }; });
   const wieder = await oeffne(page, 'gebaeude');
   const wiederAuf = await page.evaluate(() => document.getElementById('plan').hasAttribute('open'));
   await tippeAuf(page, '.plan-zurueck'); await warte(400);
   const wiederZu = await page.evaluate(() => !document.getElementById('plan').hasAttribute('open'));
-  pruefe(`A7 ${L.name}: ohne showModal und close (Safari vor 15.4) – das Blatt geht auf (Attribut „open“, mit Plan), mit Esc und „‹ Zurück“ wieder zu, kein Eintrag bleibt`, meldung === null && auf.open && !auf.versteckt && auf.plan && !zu.open && zu.versteckt && !zu.eintrag && wieder === null && wiederAuf && wiederZu, JSON.stringify({ meldung, auf, zu, wieder, wiederAuf, wiederZu }));
+  pruefe(`A7 ${L.name}: ohne showModal und close (Safari vor 15.4) – das Blatt geht auf (Attribut „open“, mit Plan), mit Esc und „‹ Zurück“ wieder zu, kein Eintrag bleibt; die Seite darunter ist solange unsichtbar und danach wieder zu sehen`, meldung === null && auf.open && !auf.versteckt && auf.plan && auf.darunter && !zu.open && zu.versteckt && !zu.eintrag && !zu.darunter && zu.liste === 'visible' && wieder === null && wiederAuf && wiederZu, JSON.stringify({ meldung, auf, zu, wieder, wiederAuf, wiederZu }));
 }
 
 // A9: Für Vorlese-Programme sagt das Blatt einen Steckbrief an (ein
@@ -2032,6 +2176,169 @@ async function teilTextbreiten(page) {
   pruefe(`A16 ${L.name}: jeder Text ist im Browser höchstens so breit wie sein Kasten (Schätzung + 4 px) – ${ergebnis.gemessen} Texte: Deutsch, Emoji, Ziffern im Kästchen, Türkisch, Polnisch, Russisch, Griechisch, Arabisch, Hebräisch, Thai, Hindi, Chinesisch; beide Schriften, beide Größen`, ergebnis.zuBreit.length === 0 && ergebnis.gemessen > 80, ergebnis.zuBreit.slice(0, 5).join(' | '));
 }
 
+// A3 (Fund der Prüfung nach dem Einmischen der Ruckel-Behebung): Ein
+// Doppeltipp auf ein Objekt zählt einmal. Liegt das Objekt unter der Karte
+// des Steckbriefs, rückt der Plan schon nach dem ersten Tipp – der zweite
+// Tipp eines Doppeltipps (gleiche Stelle, 160 ms) öffnete dann den
+// Steckbrief des Objekts, das jetzt dort liegt (am iPhone SE: ein
+// Doppeltipp auf die Einfahrt öffnete „Garage“). Ebenso, wenn ein Tipp
+// daneben den Steckbrief schließt und der Plan zurückrückt. Ein Tipp an
+// anderer Stelle zählt gleich, einer an derselben Stelle nach 0,5 s, und ein
+// Zug, der gleich nach dem Tipp dort beginnt, verschiebt den Plan.
+// Gesucht wird ein passender Fall im Beispielgarten: ein Objekt, bei dem ein
+// einfacher Tipp den Plan rücken lässt und ein Tipp an derselben Stelle
+// 0,8 s später ein anderes Objekt trifft – sonst prüfte der Teil nichts.
+async function teilDoppeltippObjekt(page) {
+  const L = page.L;
+  await oeffne(page, 'beispiel');
+  const steckbriefZu = async () => { for (let i = 0; i < 3 && (await zustand(page)).steckbrief; i++) await esc(page); };
+  const stelle = (p) => ({ x: p.x, y: p.y, frei: true });
+  // Helfer in der Seite: Was träfe ein Tipp an dieser Stelle (Bildpunkte im
+  // Fenster)? Wie im Baustein (tippe): erst ein Etikett bis 6 Bildpunkte
+  // daneben, sonst objektBei. Und: Wie weit ist es bis zum nächsten Etikett?
+  await page.evaluate(async () => {
+    const pd = await import('/src/plandaten.js');
+    const plan = pd.planAusGarten(window.planSeite.garten('beispiel'));
+    const abstand = ([x, y], ecken) => {
+      let drin = false, d = Infinity;
+      for (let i = 0, j = ecken.length - 1; i < ecken.length; j = i++) {
+        const [xi, yi] = ecken[i], [xj, yj] = ecken[j];
+        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) drin = !drin;
+        const dx = xj - xi, dy = yj - yi, l2 = dx * dx + dy * dy;
+        const t = l2 ? Math.max(0, Math.min(1, ((x - xi) * dx + (y - yi) * dy) / l2)) : 0;
+        d = Math.min(d, Math.hypot(x - xi - t * dx, y - yi - t * dy));
+      }
+      return drin ? 0 : d;
+    };
+    // Bildpunkt im Fenster -> Bildpunkt der Zeichnung (ohne die Vorschau)
+    const zeichnung = (x, y, z) => {
+      const fl = document.querySelector('.plan-flaeche').getBoundingClientRect();
+      return [(x - fl.left - z.css.tx) / z.css.k, (y - fl.top - z.css.ty) / z.css.k];
+    };
+    window.__plan = {
+      pd, plan, abstand, zeichnung,
+      trifft(x, y) {
+        const z = window.planSeite.zustand();
+        const [bx, by] = zeichnung(x, y, z);
+        let beste = null, naechste = Infinity;
+        for (const e of z.etiketten.gesetzt) { const d = abstand([bx, by], e.ecken); if (d <= 6 && d < naechste) [beste, naechste] = [e, d]; }
+        if (beste) return beste.id;
+        const { s, ox, oy } = z.ansicht;
+        const t = pd.objektBei(plan, [(bx - ox) / s, (oy - by) / s], s);
+        return t ? t.id || 'offen' : null;
+      },
+    };
+  });
+  // Die Objekte von unten nach oben (die Karte steht unten bzw. links unten)
+  const ids = await page.evaluate(() => window.planSeite.garten('beispiel').objekte
+    .map((o) => ({ id: o.id, p: window.planSeite.punktVon('beispiel', o.id) }))
+    .filter((o) => o.p).sort((a, b) => b.p.y - a.p.y).map((o) => o.id));
+  let fall = null;
+  for (const id of ids) {
+    await steckbriefZu();
+    const p = await punktVon(page, 'beispiel', id);
+    if (!p) continue;
+    await tippe(page, p.x, p.y);
+    await warte(300);
+    const z1 = await zustand(page);
+    if (z1.wahl !== id || !z1.ausweichen) continue; // (rückt nicht – oder ein Etikett gilt dort einem anderen)
+    await warte(500); // jetzt zählt ein Tipp an derselben Stelle wieder
+    await tippe(page, p.x, p.y);
+    await warte(300);
+    const z2 = await zustand(page);
+    if (z2.steckbrief && z2.wahl && z2.wahl !== id) { fall = { id, p, ausweichen: z1.ausweichen, danach: z2.wahl }; break; }
+  }
+  pruefe(`A3 ${L.name}: Im Beispielgarten gibt es ein Objekt, bei dem der Plan nach dem Antippen rückt und an der Stelle des Tipps danach ein anderes liegt (${fall ? `${fall.id} rückt um ${Math.round(fall.ausweichen.dx)}/${Math.round(fall.ausweichen.dy)} px, danach liegt dort ${fall.danach}` : 'keins gefunden'}) – ein Tipp dort 0,8 s nach dem ersten trifft dieses andere`, !!fall);
+  if (!fall) return;
+  // 1. Doppeltipp auf das Objekt
+  await steckbriefZu();
+  await doppeltippBei(page, stelle(fall.p), 160);
+  await warte(600);
+  const z = await zustand(page);
+  pruefe(`A3 ${L.name}: Doppeltipp (160 ms, gleiche Stelle) auf ${fall.id} – sein Steckbrief ist offen (nicht der von ${fall.danach}), der Plan ist gerückt`, z.steckbrief && z.wahl === fall.id && !!z.ausweichen, JSON.stringify({ steckbrief: z.steckbrief, wahl: z.wahl, ausweichen: z.ausweichen }));
+  // 2. Ein Tipp an anderer Stelle gleich danach zählt: auf ein Objekt, das
+  //    ein Tipp dort sicher trifft, mehr als 40 Bildpunkte daneben
+  await steckbriefZu();
+  await doppeltippBei(page, stelle(fall.p), 160);
+  await warte(250);
+  const anders = await page.evaluate(([liste, p0, ohne]) => {
+    for (const id of liste) {
+      if (id === ohne) continue;
+      const q = window.planSeite.punktVon('beispiel', id);
+      if (q && Math.hypot(q.x - p0.x, q.y - p0.y) > 40 && window.__plan.trifft(q.x, q.y) === id) return { id, x: q.x, y: q.y };
+    }
+    return null;
+  }, [ids, fall.p, fall.id]);
+  let zAnders = null;
+  if (anders) {
+    await tippe(page, anders.x, anders.y);
+    await warte(400);
+    zAnders = await zustand(page);
+  }
+  pruefe(`A3 ${L.name}: … ein Tipp an anderer Stelle gleich danach (binnen 0,5 s) zählt – er öffnet den Steckbrief von ${anders ? anders.id : '(kein Objekt gefunden)'}`, !!anders && zAnders.steckbrief && zAnders.wahl === anders.id, JSON.stringify({ anders, wahl: zAnders && zAnders.wahl }));
+  // 3. Doppeltipp daneben, wo nichts liegt: Der erste Tipp schließt den
+  //    Steckbrief, der Plan rückt zurück – der zweite öffnet dort keinen
+  //    Steckbrief, auch wenn jetzt ein Objekt an der Stelle liegt
+  await steckbriefZu();
+  await tippe(page, fall.p.x, fall.p.y);
+  await warte(400);
+  const leer = await page.evaluate(() => {
+    const { pd, plan, abstand } = window.__plan;
+    const z = window.planSeite.zustand();
+    const a = z.ausweichen;
+    if (!a || z.css.k !== 1 || z.css.tx || z.css.ty) return null;
+    const { s, ox, oy } = z.ansicht;
+    const meter = ([x, y], o) => [(x - o.ox) / s, (o.oy - y) / s];
+    const zurueck = { ox: ox - a.dx, oy: oy - a.dy };
+    const fl = document.querySelector('.plan-flaeche').getBoundingClientRect();
+    for (let y = z.frei.oben + 12; y < z.hoehe - z.frei.unten - 12; y += 4) {
+      for (let x = z.frei.links + 12; x < z.breite - z.frei.rechts - 12; x += 4) {
+        const nichts = [[0, 0], [-6, 0], [6, 0], [0, -6], [0, 6]].every(([dx, dy]) => !pd.objektBei(plan, meter([x + dx, y + dy], { ox, oy }), s));
+        if (!nichts || z.etiketten.gesetzt.some((e) => abstand([x, y], e.ecken) < 14)) continue;
+        const danach = pd.objektBei(plan, meter([x, y], zurueck), s);
+        if (!danach) continue;
+        const e = document.elementFromPoint(fl.left + x, fl.top + y);
+        if (!e || !e.closest('.plan-flaeche')) continue;
+        return { x: fl.left + x, y: fl.top + y, danach: danach.id || 'offen' };
+      }
+    }
+    return null;
+  });
+  if (leer) {
+    await doppeltippBei(page, stelle(leer), 160);
+    await warte(600);
+  }
+  const zLeer = await zustand(page);
+  pruefe(`A3 ${L.name}: … ein Doppeltipp daneben, wo nichts liegt (danach läge dort ${leer ? leer.danach : '(keine solche Stelle gefunden)'}) – der Steckbrief ist zu, der zweite Tipp öffnet keinen neuen`, !!leer && !zLeer.steckbrief && zLeer.wahl === null, JSON.stringify({ leer, steckbrief: zLeer.steckbrief, wahl: zLeer.wahl }));
+  // 4. Ein Zug, der gleich nach einem Tipp an derselben Stelle beginnt,
+  //    verschiebt den Plan (hineingezoomt – eingepasst federt er zurück);
+  //    der Steckbrief bleibt der des angetippten Objekts
+  await steckbriefZu();
+  await page.keyboard.press('+'); await warte(300);
+  await page.keyboard.press('+'); await warte(300);
+  // (ein Objekt, das jetzt zu sehen ist, von oben her – unten erschiene die
+  // Karte des Steckbriefs unter dem Finger, und der Zug begänne auf ihr)
+  const q = await page.evaluate((liste) => {
+    for (const id of liste.slice().reverse()) {
+      const p = window.planSeite.punktVon('beispiel', id);
+      if (p && window.__plan.trifft(p.x, p.y) === id) return p;
+    }
+    return null;
+  }, ids);
+  let vorZug = null, nachZug = null, verschoben = 0;
+  if (q) {
+    await tippe(page, q.x, q.y);
+    await warte(150);
+    vorZug = await zustand(page);
+    if (L.finger) await ziehe(page, q.x, q.y, -60, -40, 600);
+    else await mausZieht(page, q.x, q.y, -60, -40);
+    nachZug = await zustand(page);
+    verschoben = Math.hypot(nachZug.ansicht.ox - vorZug.ansicht.ox - vorZug.css.tx, nachZug.ansicht.oy - vorZug.ansicht.oy - vorZug.css.ty);
+  }
+  pruefe(`A3 ${L.name}: … ein Zug, der 150 ms nach einem Tipp an derselben Stelle beginnt, verschiebt den Plan (um ${Math.round(verschoben)} px) – der Steckbrief bleibt der von ${vorZug ? vorZug.wahl : '?'}`, !!q && verschoben > 40 && !!vorZug.wahl && nachZug.steckbrief && nachZug.wahl === vorZug.wahl, JSON.stringify({ q: !!q, verschoben, vor: vorZug && vorZug.wahl, nach: nachZug && nachZug.wahl }));
+  await steckbriefZu();
+}
+
 // =========================================================================
 // Teil B – in der App (Bauplan 6.3, Teil B; seit dem Einbau, Stufe E8)
 // -------------------------------------------------------------------------
@@ -2079,8 +2386,11 @@ const KACHEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElE
 const appHarmlos = (text) => /Failed to load resource|net::ERR_/.test(text) || (/Failed to fetch/.test(text) && /maplibre/.test(text)) || /GL Driver Message|GPU stall/.test(text);
 
 // Eine frische Seite der App (eigener Browser-Kontext), die Gärten vorab im
-// Speicher
-async function neueAppSeite(browser, L, { gaerten = [], dpr = 2 } = {}) {
+// Speicher. safariFokus: wie Safari (iPhone und Mac) – ein Knopf bekommt
+// beim Antippen und Anklicken keinen Fokus (nachgestellt: kein Fokuswechsel
+// beim Drücken der Maus bzw. dem Tipp auf einen Knopf); dazu merkt sich die
+// Seite in window.__fokusAufPlanKnopf, ob „Plan ansehen“ je den Fokus bekam.
+async function neueAppSeite(browser, L, { gaerten = [], dpr = 2, safariFokus = false } = {}) {
   const ctx = await browser.newContext({
     viewport: { width: L.w, height: L.h }, deviceScaleFactor: dpr, isMobile: L.finger, hasTouch: L.finger, locale: 'de-DE',
   });
@@ -2123,11 +2433,21 @@ async function neueAppSeite(browser, L, { gaerten = [], dpr = 2 } = {}) {
   await page.route('**/nominatim.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'application/json', body: '[]' }));
   // Die Gärten vorab in den Speicher – nur beim ersten Laden, nicht noch
   // einmal beim Neuladen
+  // (Nur auf der App selbst – eine leere Seite wie „about:blank“, auf die B9
+  // zurückgeht, hat keinen Speicher.)
   await page.addInitScript((liste) => {
+    if (!/^https?:$/.test(location.protocol)) return;
     if (localStorage.getItem('test:gesaet')) return;
     localStorage.setItem('test:gesaet', '1');
     for (const g of liste) localStorage.setItem('gruenriss:garten:' + g.id, JSON.stringify(g));
   }, gaerten);
+  if (safariFokus) {
+    await page.addInitScript(() => {
+      document.addEventListener('mousedown', (e) => { if (e.target && e.target.closest && e.target.closest('button')) e.preventDefault(); }, true);
+      window.__fokusAufPlanKnopf = [];
+      document.addEventListener('focusin', (e) => { if (e.target && e.target.closest && e.target.closest('.garten__aktion--plan, #ed-plan')) window.__fokusAufPlanKnopf.push(e.target.id || e.target.className); }, true);
+    });
+  }
   page.cdp = await ctx.newCDPSession(page);
   return page;
 }
@@ -3159,6 +3479,175 @@ async function teilBLizenzLink(page) {
     JSON.stringify({ start: start && { hoch: start.hoch, zeilen: start.zeilen, darunter: start.darunter }, editor: editor && { hoch: editor.hoch, zeilen: editor.zeilen, darunter: editor.darunter, frei: editor.link && editor.link.frei } }));
 }
 
+// B1/B2 – Der Fokus nach dem Schließen, wie in Safari (Fund der Prüfung
+// nach dem Einmischen der Ruckel-Behebung): Safari (iPhone und Mac) gibt
+// einem Knopf beim Antippen und Anklicken keinen Fokus – nachgestellt mit
+// safariFokus (siehe neueAppSeite). Trotzdem steht der Fokus nach dem
+// Schließen wieder auf „Plan ansehen“ – über „‹ Zurück“, Esc und die
+// Zurück-Geste, in „Meine Gärten“ und im Editor. Vorher lag er danach auf
+// der Seite selbst (body), und Vorlese-Programme fingen oben an.
+async function teilBFokusSafari(page) {
+  const L = page.L;
+  const wege = [
+    ['„‹ Zurück“', () => tippeKnopf(page, '#plan .plan-zurueck')],
+    ['Esc', () => page.keyboard.press('Escape')],
+    ['die Zurück-Geste', () => page.evaluate(() => history.back())],
+  ];
+  const runde = async (wo, oeffnen, soll) => {
+    const ergebnis = [];
+    for (const [wie, schliessen] of wege) {
+      await page.evaluate(() => { window.__fokusAufPlanKnopf.length = 0; });
+      await oeffnen();
+      await warteAufBlatt(page);
+      await warte(400);
+      const beimTipp = await page.evaluate(() => window.__fokusAufPlanKnopf.slice());
+      await schliessen();
+      await warteBlattZu(page);
+      await warte(400);
+      ergebnis.push({ wie, beimTipp, fokus: await fokusIst(page) });
+    }
+    pruefe(`B${wo === 'Editor' ? 2 : 1} ${L.name}, ${wo}, wie in Safari (der angetippte Knopf bekommt keinen Fokus): Nach dem Schließen über ${wege.map((w) => w[0]).join(', ')} steht der Fokus wieder auf „Plan ansehen“ – ${ergebnis.map((e) => `${e.wie}: ${e.fokus}`).join('; ')}`, ergebnis.every((e) => e.beimTipp.length === 0 && e.fokus === soll), JSON.stringify(ergebnis));
+  };
+  await runde('Meine Gärten', () => tippeImGarten(page, 'Probeweg 5', '.garten__aktion--plan'), 'Plan ansehen bei Probeweg 5');
+  await oeffneImEditor(page, 'Probeweg 5');
+  await runde('Editor', () => tippeKnopf(page, '#ed-plan'), 'ed-plan');
+}
+
+// B9 – Neuladen bei offenem Blatt (am iPhone lädt Safari Seiten im
+// Hintergrund oft neu) – Fund der Prüfung nach dem Einmischen der
+// Ruckel-Behebung: Danach liegt kein Eintrag des Blatts mehr oben im
+// Verlauf, und schon der erste Schritt zurück verlässt die App. Vorher blieb
+// der Eintrag liegen: Der erste Schritt zurück führte nur auf denselben
+// Stand darunter – es geschah nichts Sichtbares, erst der zweite verließ
+// die App. Das Blatt geht danach wie gewohnt auf und zu, der Verlauf wächst
+// nicht.
+async function teilBNeuladen(page) {
+  const L = page.L;
+  const laenge0 = await page.evaluate(() => history.length);
+  await tippeImGarten(page, 'Probeweg 5', '.garten__aktion--plan');
+  await warteAufBlatt(page);
+  await warte(400);
+  const offen = await blattStand(page);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelectorAll('#gaerten-liste .garten').length > 0, null, { timeout: 30000 });
+  await warte(800);
+  const nachLaden = await blattStand(page);
+  pruefe(`B9 ${L.name}: Neuladen bei offenem Blatt – danach ist das Blatt zu, und kein Eintrag des Blatts liegt mehr oben im Verlauf (Länge ${laenge0} → ${offen.laenge} → ${nachLaden.laenge})`, offen.offen && offen.eintrag && !nachLaden.offen && !nachLaden.eintrag && nachLaden.laenge === laenge0 + 1, JSON.stringify({ offen: { offen: offen.offen, eintrag: offen.eintrag }, nachLaden: { offen: nachLaden.offen, eintrag: nachLaden.eintrag, laenge: nachLaden.laenge } }));
+  // Das Blatt geht wie gewohnt auf und zu
+  await tippeImGarten(page, 'Probeweg 5', '.garten__aktion--plan');
+  await warteAufBlatt(page);
+  await warte(400);
+  const wieder = await blattStand(page);
+  await tippeKnopf(page, '#plan .plan-zurueck');
+  await warteBlattZu(page);
+  await warte(400);
+  const zu = await blattStand(page);
+  pruefe(`B9 ${L.name}: … danach öffnet „Plan ansehen“ das Blatt wie gewohnt (mit eigenem Eintrag), „‹ Zurück“ schließt es, der Verlauf wächst nicht (${zu.laenge})`, wieder.offen && wieder.eintrag && wieder.laenge === laenge0 + 1 && !zu.offen && !zu.eintrag && zu.laenge === laenge0 + 1, JSON.stringify({ wieder: { offen: wieder.offen, eintrag: wieder.eintrag, laenge: wieder.laenge }, zu: { offen: zu.offen, eintrag: zu.eintrag, laenge: zu.laenge } }));
+  // Schon der erste Schritt zurück verlässt die App (der Test begann auf
+  // einer leeren Seite – dorthin führt er)
+  const app = page.url();
+  await page.evaluate(() => { setTimeout(() => history.back(), 0); });
+  await page.waitForURL((u) => u.href !== app, { timeout: 5000 }).catch(() => {});
+  await warte(300);
+  const danach = page.url();
+  pruefe(`B9 ${L.name}: … und schon der erste Schritt zurück verlässt die App (jetzt: ${danach})`, danach !== app && !danach.startsWith(ADRESSE), danach);
+}
+
+// B5 – Enter auf „‹ Zurück“ festgehalten (Fund der Prüfung nach dem
+// Einmischen der Ruckel-Behebung): Hält man Enter fest, schickt der Browser
+// nach einer halben Sekunde Wiederholungen. Nach dem Schließen hat „Plan
+// ansehen“ wieder den Fokus – die nächste Wiederholung öffnete das Blatt
+// gleich wieder. Jetzt bleibt es zu, bis Enter losgelassen ist; ein neuer
+// Druck auf Enter öffnet es wie gewohnt. In „Meine Gärten“ und im Editor.
+async function teilBEnterFest(page) {
+  const L = page.L;
+  const enter = (art, wiederholung = false) => page.cdp.send('Input.dispatchKeyEvent', art === 'keyUp'
+    ? { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }
+    : { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, autoRepeat: wiederholung, text: '\r', unmodifiedText: '\r' });
+  const runde = async (wo, fokussiere, soll) => {
+    // „Plan ansehen“ mit der Tastatur öffnen
+    await fokussiere();
+    await page.keyboard.press('Enter');
+    await warteAufBlatt(page);
+    await warte(400);
+    await page.focus('#plan .plan-zurueck');
+    // Enter festhalten: erste Wiederholung nach 500 ms, dann alle 33 ms
+    await enter('keyDown');
+    for (let i = 0; i < 10; i++) { await warte(i === 0 ? 500 : 33); await enter('keyDown', true); }
+    await enter('keyUp');
+    await warte(1000);
+    const nach = await blattStand(page);
+    const fokus = await fokusIst(page);
+    // Ein neuer Druck auf Enter öffnet das Blatt wie gewohnt
+    await page.keyboard.press('Enter');
+    await warteAufBlatt(page).catch(() => {});
+    await warte(400);
+    const neu = await blattStand(page);
+    if (neu.offen) { await page.keyboard.press('Escape'); await warteBlattZu(page); await warte(300); }
+    pruefe(`B5 ${L.name}, ${wo}: Enter auf „‹ Zurück“ festgehalten (10 Wiederholungen) – das Blatt bleibt zu, kein Eintrag bleibt, der Fokus steht auf „Plan ansehen“ (${fokus}); ein neuer Druck auf Enter öffnet es wieder`, !nach.offen && !nach.eintrag && fokus === soll && neu.offen, JSON.stringify({ offen: nach.offen, eintrag: nach.eintrag, fokus, neu: neu.offen }));
+  };
+  await runde('Meine Gärten', () => page.evaluate(() => {
+    const zeile = [...document.querySelectorAll('#gaerten-liste .garten')].find((g) => g.querySelector('.garten__name').textContent === 'Probeweg 5');
+    zeile.querySelector('.garten__aktion--plan').focus();
+  }), 'Plan ansehen bei Probeweg 5');
+  await oeffneImEditor(page, 'Probeweg 5');
+  await runde('Editor', () => page.focus('#ed-plan'), 'ed-plan');
+}
+
+// B11 – Unter dem offenen Blatt ist die App unsichtbar (Fund der Prüfung
+// nach dem Einmischen der Ruckel-Behebung): Im Editor ist jedes Etikett auf
+// der Karte eine eigene Ebene des Browsers – im großen Testgarten (300
+// Objekte) 305; der Browser malte sie unter dem Blatt bei jedem Bild mit,
+// und Zoomen und Ziehen auf dem Blatt kamen schlechter mit als auf der
+// Testseite (320 Ebenen statt 9). Jetzt sind Karte, Etiketten, Leiste,
+// Suchfeld und Flächenbilanz unsichtbar, solange das Blatt offen ist, und
+// es bleiben wenige Ebenen. Nach dem Schließen steht der Editor genau so da
+// wie vorher (auch Bildpunkt für Bildpunkt), der Fokus auf „Plan ansehen“.
+async function ebenenZaehlen(page) {
+  await page.cdp.send('LayerTree.enable');
+  let letzte = null;
+  const horch = (e) => { if (e.layers) letzte = e.layers; };
+  page.cdp.on('LayerTree.layerTreeDidChange', horch);
+  // (eine kleine Änderung, damit der Browser den Baum neu meldet)
+  await page.evaluate(() => { document.body.style.outline = document.body.style.outline ? '' : '0px solid transparent'; });
+  await warte(800);
+  page.cdp.off('LayerTree.layerTreeDidChange', horch);
+  await page.cdp.send('LayerTree.disable');
+  return letzte ? { ebenen: letzte.length, gemalt: letzte.filter((l) => l.drawsContent).length } : null;
+}
+async function teilBDarunter(page, gross) {
+  const L = page.L;
+  const sichtbarkeit = () => page.evaluate(() => {
+    const vis = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).visibility : 'fehlt'; };
+    const marken = [...document.querySelectorAll('.maplibregl-marker')];
+    return {
+      klasse: document.documentElement.classList.contains('plan-offen'),
+      karte: vis('#map'), leiste: vis('#ed-toolbar'), suche: vis('.search'), bilanz: vis('#bilanz'), blatt: vis('#plan'),
+      etiketten: marken.length, etikettenZuSehen: marken.filter((m) => getComputedStyle(m).visibility === 'visible').length,
+    };
+  });
+  await oeffneImEditor(page, gross.name);
+  await warte(1500);
+  const vorher = await sichtbarkeit();
+  const bild0 = await editorBild(page, gross.id);
+  const foto0 = await page.screenshot();
+  await tippeKnopf(page, '#ed-plan');
+  await warteAufBlatt(page);
+  await warte(1500);
+  const offen = await sichtbarkeit();
+  const e = await ebenenZaehlen(page);
+  await tippeKnopf(page, '#plan .plan-zurueck');
+  await warteBlattZu(page);
+  await warte(800);
+  const nach = await sichtbarkeit();
+  const bild1 = await editorBild(page, gross.id);
+  const foto1 = await page.screenshot();
+  const fokus = await fokusIst(page);
+  notiere(`B11 ${L.name}: Ebenen bei offenem Blatt aus dem Editor des großen Testgartens: ${e ? `${e.ebenen} (gemalt ${e.gemalt})` : '?'}`);
+  pruefe(`B11 ${L.name}: Aus dem Editor des großen Testgartens (${vorher.etiketten} Etiketten auf der Karte) – bei offenem Blatt sind Karte, Etiketten, Leiste, Suchfeld und Flächenbilanz unsichtbar, das Blatt zu sehen, und der Browser malt nur wenige Ebenen (${e ? e.ebenen : '?'}, höchstens 20)`, vorher.etiketten >= 300 && vorher.etikettenZuSehen === vorher.etiketten && offen.klasse && offen.karte === 'hidden' && offen.leiste === 'hidden' && offen.suche === 'hidden' && offen.bilanz === 'hidden' && offen.blatt === 'visible' && offen.etikettenZuSehen === 0 && !!e && e.ebenen <= 20, JSON.stringify({ vorher, offen, e }));
+  pruefe(`B11 ${L.name}: … nach dem Schließen steht der Editor wieder da wie vorher – alles zu sehen, dieselben Etiketten an denselben Stellen, Bildpunkt für Bildpunkt gleich, der Fokus auf „Plan ansehen“`, !nach.klasse && nach.karte === 'visible' && nach.leiste === 'visible' && nach.etikettenZuSehen === vorher.etiketten && bild1 === bild0 && foto1.equals(foto0) && fokus === 'ed-plan', bildUnterschied(bild0, bild1) || JSON.stringify({ nach, fotoGleich: foto1.equals(foto0), fokus }));
+}
+
 // B10 – Die Lizenzliste public/lizenzen.txt ist gleich der Ausgabe von
 // werkzeuge/lizenzen-erzeugen.mjs für den aktuellen Bau, nennt mindestens
 // die Pakete aus dem Bauplan und kommt auch so aus dem Server
@@ -3274,10 +3763,14 @@ async function pruefeLizenzen() {
   await teil(7, 'Schließen und Verlauf – Rechner', ['A7'], lage('rechner'), {}, teilSchliessen);
   await teil('7b', 'Schließen und Verlauf – iPhone SE quer', ['A7'], lage('se-quer'), {}, teilSchliessen);
   await teil('7c', 'Schließen und Verlauf – iPhone 13', ['A7'], lage('i13'), {}, teilSchliessen);
+  await teil('7d', 'Schließen mitten im Zug – Rechner', ['A7'], lage('rechner'), {}, teilSchliessenImZug);
+  await teil('7e', 'Schließen mitten im Zug oder Zoom – iPhone 13', ['A7'], lage('i13'), {}, teilSchliessenImZug);
   // Teil 8: Drehen und Fenstergröße
   await teil(8, 'Drehen – iPhone 13', ['A8'], lage('i13'), {}, (page) => teilDrehen(page, { width: 844, height: 390 }));
   await teil('8b', 'Drehen – iPhone SE', ['A8'], lage('se'), {}, (page) => teilDrehen(page, { width: 568, height: 320 }));
   await teil('8c', 'Fenstergröße – Rechner', ['A8'], lage('rechner'), {}, (page) => teilDrehen(page, { width: 800, height: 500 }));
+  await teil('8d', 'Drehen, während ein Finger zieht – iPhone 13', ['A8'], lage('i13'), {}, (page) => teilDrehenImZug(page, { width: 844, height: 390 }));
+  await teil('8e', 'Drehen, während ein Finger zieht – iPhone SE', ['A8'], lage('se'), {}, (page) => teilDrehenImZug(page, { width: 568, height: 320 }));
   // Teil 9: dunkles System
   await teil(9, 'Dunkles System – iPhone 13', ['A10'], lage('i13'), { dunkel: true }, teilDunkel);
   await teil('9b', 'Dunkles System – Rechner', ['A10'], lage('rechner'), { dunkel: true }, teilDunkel);
@@ -3305,6 +3798,9 @@ async function pruefeLizenzen() {
   await teil('12o', 'Ohne showModal (Safari vor 15.4) – iPhone 13', ['A7', 'A11'], lage('i13'), {}, teilOhneShowModal);
   await teil('12p', 'Steckbrief für Vorlese-Programme – iPhone 13', ['A9'], lage('i13'), {}, teilVorlesen);
   await teil('12q', 'Textbreiten im Browser – Rechner', ['A16'], lage('rechner'), {}, teilTextbreiten);
+  // Funde der Prüfung nach dem Einmischen der Ruckel-Behebung
+  await teil('12r', 'Doppeltipp auf ein Objekt, das neben die Karte rückt – iPhone SE', ['A3'], lage('se'), {}, teilDoppeltippObjekt);
+  await teil('12s', 'Doppelklick auf ein Objekt, das neben die Karte rückt – Fenster 800 × 500', ['A3'], lage('800x500'), {}, teilDoppeltippObjekt);
   // Teil 13: Rückmeldung D7 (Ruckeln am iPhone)
   await teil(13, 'Flüssig am iPhone: Filter, Körnung, Zoomen, Ziehen – iPhone 13, Pixeldichte 3', ['A17', 'A18'], lage('i13'), { dpr: 3 }, teilFluessig);
   await teil('13b', 'Antippen: Steckbrief vor dem Neuzeichnen – iPhone SE', ['A19'], lage('se'), {}, teilTippVorZeichnen);
@@ -3360,6 +3856,15 @@ async function pruefeLizenzen() {
   await teilApp('B8', 'Dateien beim ersten Öffnen, dann ohne Netz – iPhone 13', ['B8'], I13, mit, teilBDateien);
   await teilApp('B9.1', 'Zurück-Geste aus dem Editor – iPhone 13', ['B9'], I13, mit, (page) => teilBZurueck(page, beispiel));
   await teilApp('B9.2', 'Zurück-Geste aus dem Editor – Rechner', ['B9'], RECHNER, mit, (page) => teilBZurueck(page, beispiel));
+  // (Funde der Prüfung nach dem Einmischen der Ruckel-Behebung: Fokus wie in
+  // Safari, Neuladen bei offenem Blatt, Enter festgehalten, die App unter
+  // dem offenen Blatt)
+  await teilApp('B1.5', 'Fokus nach dem Schließen, wie in Safari – iPhone 13', ['B1', 'B2'], I13, { ...mit, safariFokus: true }, teilBFokusSafari);
+  await teilApp('B2.11', 'Fokus nach dem Schließen, wie in Safari – Rechner', ['B1', 'B2'], RECHNER, { ...mit, safariFokus: true }, teilBFokusSafari);
+  await teilApp('B9.3', 'Neuladen bei offenem Blatt, dann Zurück – iPhone SE', ['B9'], SE, mit, teilBNeuladen);
+  await teilApp('B5.2', 'Enter auf „‹ Zurück“ festgehalten – Rechner', ['B5'], RECHNER, mit, teilBEnterFest);
+  const gross = B.grosserGarten(true);
+  await teilApp('B11', 'Unter dem offenen Blatt ist die App unsichtbar – großer Garten aus dem Editor, iPhone 13', ['B11'], I13, { gaerten: [...appGaerten, gross] }, (page) => teilBDarunter(page, gross));
   // (B3, die Leiste, prüft der Test „zeichnen“: Teile 66 bis 70.)
   await teilApp('B10.1', 'Link „Lizenzen“ in der Quellenangabe der Karte – iPhone SE', ['B10'], SE, mit, teilBLizenzLink);
   await teilApp('B10.2', 'Link „Lizenzen“ in der Quellenangabe der Karte – Rechner', ['B10'], RECHNER, mit, teilBLizenzLink);

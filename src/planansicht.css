@@ -66,6 +66,19 @@ dialog.planansicht {
 dialog.planansicht::backdrop {
   background: transparent;
 }
+/* Solange das Blatt offen ist, ist die App darunter unsichtbar (die Klasse
+   „plan-offen“ am <html> setzt planansicht.js, siehe
+   appDarunterVerstecken). Zu sehen war sie ohnehin nicht – das Blatt deckt
+   das ganze Fenster zu –, aber der Browser malte sie bei jedem Bild mit, im
+   Editor samt einer eigenen Ebene je Etikett auf der Karte; das Zoomen und
+   Ziehen auf dem Blatt kam dadurch schlechter mit. Ausgenommen sind die
+   Dialoge (das Blatt selbst und eine Rückfrage, die darüber aufginge) und
+   der unsichtbare Ansagebereich der App für Vorlese-Programme. Bewusst
+   ohne :has() – damit wurde in der Messung jedes Antippen und Neuzeichnen
+   des Blatts langsamer. */
+html.plan-offen body > :not(dialog):not(#plan-ansage) {
+  visibility: hidden;
+}
 /* Wie in style.css: „hidden“ hat immer Vorrang vor eigenen display-Angaben
    (hier noch einmal, falls das Blatt einmal ohne style.css läuft). */
 dialog.planansicht [hidden] {

@@ -833,6 +833,26 @@ function zeigeGaertenListe(gaerten) {
 // So wird der Start der App nicht langsamer; danach ist er da.
 const PLAN_LADEN = () => import("./planansicht.js");
 
+// Ein Eintrag des Blatts im Verlauf, der beim Start der App obenauf liegt:
+// Das Blatt legt beim Öffnen einen Eintrag an (die Zurück-Geste schließt es,
+// statt die App zu verlassen) und räumt ihn beim Schließen wieder ab. Wird
+// die Seite aber neu geladen, während es offen ist – am iPhone lädt Safari
+// Seiten im Hintergrund oft neu –, bleibt er liegen: Das Blatt ist zu, und
+// der erste Druck auf „Zurück“ führte nur auf denselben Stand der Seite
+// darunter – es geschah nichts Sichtbares, erst der zweite verließ die App
+// (gefunden bei der Prüfung nach dem Einmischen der Ruckel-Behebung). Darum
+// geht die App beim Start einen Schritt zurück, wenn so ein Eintrag oben
+// liegt – genau so räumt das Blatt selbst seinen Eintrag ab. (Ihn nur
+// umzuschreiben reichte nicht: Dann lägen zwei gleiche Einträge
+// übereinander.)
+function raeumeAltenPlanEintragAb() {
+  try {
+    if (history.state && history.state.gruenrissPlan === true) history.back();
+  } catch {
+    // ohne Verlauf (eingebettete Ansicht): nichts abzuräumen
+  }
+}
+
 // Wird das Blatt gerade geöffnet? Dann zählt ein weiterer Tipp auf „Plan
 // ansehen“ nicht (etwa der zweite eines Doppeltipps, solange der Baustein
 // noch lädt).
@@ -1444,7 +1464,10 @@ gaertenDatei.addEventListener("change", async () => {
   );
 });
 
-// Beim Start: Pläne aus der ersten Version übernehmen und die Liste zeigen.
+// Beim Start: einen liegen gebliebenen Eintrag des Blatts im Verlauf
+// abräumen (siehe raeumeAltenPlanEintragAb), Pläne aus der ersten Version
+// übernehmen und die Liste zeigen.
+raeumeAltenPlanEintragAb();
 uebernehmeAltePlaene();
 aktualisiereGaertenAnzeige();
 // Ließ sich ein alter Plan nicht übernehmen (der Speicher des Browsers ist

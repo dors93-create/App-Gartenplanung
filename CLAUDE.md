@@ -736,24 +736,39 @@ Sommerbild – steht direkt darüber.)
   erklärenden Satz. Das Objekt ist grün gestrichelt markiert und rückt
   neben die Karte; ein Tipp daneben schließt sie. Am Handy ist höchstens
   eine Karte offen (Steckbrief oder Legende), und keine verdeckt „‹ Zurück“,
-  „Skizze | Sauber“ oder „Legende“.
+  „Skizze | Sauber“ oder „Legende“. Ein Doppeltipp auf ein Objekt (oder
+  auf „ד einer Karte) zählt einmal: Der zweite Tipp (binnen 0,5 s,
+  höchstens 12 Bildpunkte daneben) trifft nicht, was nach dem ersten dort
+  liegt – rückt der Plan, öffnete er sonst den Steckbrief eines anderen
+  Objekts. Ein Zug, der dort beginnt, verschiebt den Plan wie immer.
 - Zoomen: am Handy mit zwei Fingern (ein Hinweis sagt es einmal je
   Sitzung), verschieben mit einem Finger; am Rechner Mausrad, + und −,
   Ziehen. Nie kleiner als eingepasst, höchstens sechsmal so groß – oder bis
   80 Bildpunkte je Meter, wenn das mehr ist. Danach ist alles wieder scharf,
   und Etiketten, die vorher keinen Platz hatten, erscheinen; „Einpassen“
   führt zurück. Wird das Handy gedreht, passt das Blatt neu ein – außer man
-  hat selbst gezoomt.
+  hat selbst gezoomt. Dreht man es, während ein Finger zieht, endet der Zug
+  dort (wie bei einem Abbruch durch den Browser): Das Blatt steht gleich
+  ganz gemalt in der neuen Lage, weiterziehen geht nach neuem Aufsetzen.
 - Schließen: „‹ Zurück“, die Zurück-Geste oder -Taste des Browsers oder Esc
   (der Reihe nach erst der Steckbrief, am Handy dann die Legende, dann das
   Blatt). Danach steht der Editor bzw. die Liste unverändert da, der Fokus
-  wieder auf „Plan ansehen“, und im Verlauf des Browsers bleibt kein
-  Eintrag des Blatts zurück – auch nach einem Doppeltipp auf „‹ Zurück“,
-  „Prüfen“ oder „Weiter planen“: Der zweite Tipp (binnen 0,5 s, höchstens
-  12 Bildpunkte daneben) trifft nicht die App darunter (er klappte sonst
-  etwa die Flächenbilanz auf); ein Tipp an anderer Stelle zählt gleich
-  wieder. Solange das Blatt offen ist, wirken die Tasten des Editors
-  nicht.
+  wieder auf „Plan ansehen“ (auch in Safari, wo ein angetippter Knopf
+  keinen Fokus bekommt – dann kommt er aus dem Tipp), und im Verlauf des
+  Browsers bleibt kein Eintrag des Blatts zurück – auch nach einem
+  Doppeltipp auf „‹ Zurück“, „Prüfen“ oder „Weiter planen“: Der zweite
+  Tipp (binnen 0,5 s, höchstens 12 Bildpunkte daneben) trifft nicht die
+  App darunter (er klappte sonst etwa die Flächenbilanz auf); ein Tipp an
+  anderer Stelle zählt gleich wieder. Ebenso zählt eine festgehaltene
+  Enter-Taste auf „‹ Zurück“ einmal (die Tastenwiederholung öffnete sonst
+  gleich wieder das Blatt). Geht das Blatt mitten in einem Zug zu, bleibt
+  nichts davon zurück. Wird die Seite neu geladen, während das Blatt offen
+  ist (am iPhone lädt Safari Seiten im Hintergrund oft neu), räumt die App
+  beim Start den liegen gebliebenen Eintrag des Blatts ab – schon der
+  erste Druck auf „Zurück“ tut dann, was man erwartet
+  (`raeumeAltenPlanEintragAb` in `main.js`). Solange das Blatt offen ist,
+  wirken die Tasten des Editors nicht, und die App darunter ist unsichtbar
+  (siehe „Grenzen“).
 - Laden: Die Planansicht (mit rough.js und Caveat) kommt als eigenes Paket
   erst beim ersten „Plan ansehen“ – der Start der App wird dadurch nicht
   langsamer. Dauert es länger als 0,3 s, steht „Plan wird geladen …“ da
@@ -778,7 +793,12 @@ Sommerbild – steht direkt darüber.)
   Farben sind vorab mit dem Papier gemischt (`koernung` in `STANDARD`).
   Beim Ziehen wird erst neu gezeichnet, wenn der gemalte Rand fast
   aufgebraucht ist, und beim Antippen erscheint der Steckbrief, bevor neu
-  gezeichnet wird. Ob es am iPhone wirklich flüssig ist und ob Safari
+  gezeichnet wird. Solange das Blatt offen ist, ist die App darunter
+  unsichtbar (Klasse `plan-offen` am `<html>`, die Regel in
+  `planansicht.css`): Der Browser malte sonst die Etiketten des Editors bei
+  jedem Bild mit – je Etikett eine Ebene, im großen Testgarten 305 –, und
+  aus dem Editor kam das Zoomen und Ziehen schlechter mit als auf der
+  Testseite. Ob es am iPhone wirklich flüssig ist und ob Safari
   dabei die ganze Seite vergrößert, zeigt nur das Gerät (die Testseite
   `public/planansicht-test.html`); die Zurück-Wischgeste in Safari ist am
   Gerät noch nicht geprüft. In sehr großen Gärten, ganz herausgezoomt
@@ -1016,7 +1036,9 @@ public/planansicht-test.html
                         Planansicht steckt jetzt auch in der App; die
                         Testseite bleibt, bis die Rückmeldung der Nutzerin
                         zum Ruckeln und zur Zurück-Wischgeste da ist, und
-                        kommt dann weg
+                        kommt dann weg. (Sie trägt die Bausteine im Stand
+                        der Rückmeldung D7 – die späteren Behebungen am
+                        Blatt, etwa beim Doppeltipp, stecken nur in der App.)
 CLAUDE.md             Diese Übersicht
 KEGELPEGEL.md         Bedienung und Einrichtung des Olympiade-Punktestands
 MEHRSPIELER.md        Zu zweit im Inselspiel: Code vergeben, beitreten,
@@ -1047,7 +1069,7 @@ npm test               # die Bausteine ohne Oberfläche (gaerten.js, bilanz.js,
                        # Zeitgrenze der Kataster-Abfrage; dazu die Nachbauten
                        # von Höhenmodell und Kataster, siehe unten), ohne
                        # Browser, Sekunden
-npm run test:browser   # alle Browser-Tests, knapp 50 Minuten
+npm run test:browser   # alle Browser-Tests, gut 50 Minuten
 TEST_PORT=5301 npm run test:browser   # dasselbe mit einem anderen Port für
                                       # den Dev-Server (sonst 5199)
 KATASTER=nachbau npm run test:browser # das Kataster aus dem Nachbau – ohne
@@ -1271,7 +1293,16 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   genau einmal und ohne Streifen ohne Plan; beim Antippen steht der
   Steckbrief da, bevor neu gezeichnet wird. (Die Zeiten selbst – etwa die
   längste Pause mit gebremstem Prozessor – prüft der Test nicht, er zählt
-  das Zeichnen; wie es sich am iPhone anfühlt, zeigt nur das Gerät.)
+  das Zeichnen; wie es sich am iPhone anfühlt, zeigt nur das Gerät.) Dazu
+  die Funde der Prüfung nach dem Einmischen der Ruckel-Behebung: Ein
+  Doppeltipp auf ein Objekt, nach dessen erstem Tipp der Plan rückt, öffnet
+  dessen Steckbrief, ein Doppeltipp daneben keinen (ein Tipp an anderer
+  Stelle zählt gleich, ein Zug gleich danach verschiebt); schließt das
+  Blatt mitten in einem Zug oder Zoom, bleibt nichts davon zurück (kein
+  Mauszeiger „grabbing“); gedreht, während ein Finger zieht, steht das
+  Blatt gleich ganz gemalt in der neuen Lage; die Seite unter dem Blatt ist
+  unsichtbar, solange es offen ist (nach jedem Schließweg wieder zu
+  sehen).
   Teil B in der App (Liste und Editor-Knopf, Doppeltipp – auch dort, wo
   auf dem Blatt danach der Plan liegt (iPhone 13 quer) –, eben getippter
   Name auch bei vollem Speicher – schon der erste Tipp auf „Fertig“
@@ -1287,7 +1318,15 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   öffnet einen anderen Garten oder tippt in der Liste „Weiter planen“, geht
   das Blatt danach nicht auf; ein Doppeltipp auf „‹ Zurück“ oder „Prüfen“
   (Handy und Rechner) trifft mit dem zweiten Tipp nicht die App darunter,
-  andere Tipps zählen gleich wieder.
+  andere Tipps zählen gleich wieder. Und die Funde der Prüfung nach dem
+  Einmischen der Ruckel-Behebung: Der Fokus kommt auch dann auf „Plan
+  ansehen“ zurück, wenn der Knopf beim Antippen keinen Fokus bekommt (wie
+  in Safari nachgestellt); nach dem Neuladen bei offenem Blatt verlässt
+  schon der erste Schritt zurück die App; Enter auf „‹ Zurück“
+  festgehalten öffnet das Blatt nicht gleich wieder; aus dem Editor des
+  großen Testgartens sind bei offenem Blatt Karte, Etiketten und Leiste
+  unsichtbar und es bleiben wenige Ebenen (vorher 320), danach steht der
+  Editor Bildpunkt für Bildpunkt wie vorher da.
 - `vorschlaege` prüft die Prüfung der Vorschläge – ohne Netz, am erfundenen
   Grundstück von `zeichnen` (40 m × 30 m), das als Garten mit offenen
   Vorschlägen im Speicher liegt (Desktop und iPhone SE, hochkant und
