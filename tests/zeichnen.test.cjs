@@ -2295,8 +2295,13 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       r0.vierEcken = { abstand: await unterZaun(), hinweis: await page.hinweis() };
       await page.tippe('#ed-cancel'); await page.waitForTimeout(300);
       // Als Rechteck – die zweite Ecke auf gleicher Höhe: Dann steht dort der
-      // lange Hinweis, wie es geht.
-      await page.tippe('.chip[data-typ="rasen"]'); await page.waitForTimeout(150);
+      // lange Hinweis, wie es geht. (Auf „Rechteck“ erst nach gut einer
+      // halben Sekunde: Am iPhone SE steht es – seit die Zeile auch
+      // „Zauberstab“ hat – fast genau dort, wo eben noch der Typ angetippt
+      // wurde; so kurz danach gälte der Tipp als zweiter eines Doppeltipps,
+      // und der zählt auf einem anderen Knopf nicht – siehe DOPPELKLICK_MS
+      // in editor.js.)
+      await page.tippe('.chip[data-typ="rasen"]'); await page.waitForTimeout(600);
       await page.tippe('#ed-form-rechteck'); await page.waitForTimeout(200);
       await page.tippeMeter(1, 0.5); await page.waitForTimeout(500);
       await page.tippeMeter(6, 0.5); await page.waitForTimeout(400);
