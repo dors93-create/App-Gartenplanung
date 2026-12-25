@@ -59,6 +59,13 @@
 //       den Regeln von Schritt 2 (auch wenn „Rückgängig“ beim Zauberstab
 //       eine Antwort auf Teil A wieder zeigt). Der Zauberstab rechnet im Web
 //       Worker – startet keiner, auf der Seite, mit demselben Ergebnis.
+//       Solange Teil B wartet, steht er schon im gespeicherten Garten; der
+//       Editor zählt ihn erst, wenn er kommt.
+//   ZN  Die Funde der Abnahme von Schritt 4 (Teile 25 bis 27): Kamen die
+//       Höhen erst später, nimmt der Zauberstab sie; „Schließen“
+//       verliert den fertigen Teil B nicht – mit einer Vorschau auf der
+//       Karte wie ohne. (Neuladen mit gewähltem Zauberstab: siehe NL3 im
+//       Test „rasenwege“.)
 //   ZH  Am iPhone SE (320 und 375 Bildpunkte breit): Die Zeile mit den drei
 //       Segmenten passt, „Kleiner“ und „Größer“ stehen dicht nebeneinander,
 //       alle Knöpfe des Zauberstabs in höchstens zwei Reihen, jeder Satz
@@ -221,8 +228,8 @@ async function neueSeite(browser, optionen = {}, nachbau = {}) {
   });
   page.on('dialog', async (d) => { page.fehler.push(`Unerwartetes Browser-Fenster (${d.type()}): ${d.message()}`); try { await d.dismiss(); } catch (e) { /* zu */ } });
   // Jeder Web Worker für Rasen und Wege und den Zauberstab
-  // (rasenwege-worker.js): wann er angelegt wurde, welche Aufträge er bekam
-  // und ob er beendet wurde. nachbau.ohneWorker: Dieser Worker startet
+  // (rasenwege-worker.js): wann er angelegt wurde, welche Aufträge er bekam,
+  // wie viele Antworten er schickte und ob er beendet wurde. nachbau.ohneWorker: Dieser Worker startet
   // nicht (wie in einem Browser, der keine Module im Worker kann).
   await page.addInitScript((ohne) => {
     window.__arbeiter = [];
@@ -234,8 +241,9 @@ async function neueSeite(browser, optionen = {}, nachbau = {}) {
         if (unserer && ohne) throw new Error('Test: kein Worker für Rasen, Wege und den Zauberstab');
         super(url, opt);
         if (!unserer) return;
-        const info = { url: String(url), typ: opt && opt.type, auftraege: [], beendet: false };
+        const info = { url: String(url), typ: opt && opt.type, auftraege: [], antworten: 0, beendet: false };
         window.__arbeiter.push(info);
+        this.addEventListener('message', () => { info.antworten++; });
         const sende = this.postMessage.bind(this);
         this.postMessage = (daten) => { info.auftraege.push((daten && daten.art) || 'rasenwege'); sende(daten); };
         const beende = this.terminate.bind(this);
@@ -1002,14 +1010,21 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await page.waitForTimeout(600);
     const derweil = await page.garten();
     const z0 = await page.zauber();
-    pruefe('ZT1 Die Suche ist fertig (Teil B gerechnet), der Zauberstab noch gewählt: Rasen und Wege warten – noch nichts davon im Garten, keine Prüf-Karte, „Plan ansehen“ nicht da', !!derweil && !derweil.flaechenvorschlaege && !(await pruefKarteZuSehen(page)) && z0.segment === 'ed-form-zauber' && z0.plan === null, JSON.stringify({ flaechenvorschlaege: !!(derweil && derweil.flaechenvorschlaege), z: z0 }));
+    // (Im gespeicherten Garten stehen sie schon – lädt die Seite neu, sind
+    // sie nicht verloren. Der Editor kennt sie noch nicht: Er zählt sie
+    // nicht, und für „Rückgängig“ gibt es nichts.)
+    const offenIm = (g) => (g && g.flaechenvorschlaege ? g.flaechenvorschlaege.offen.length : 0);
+    const bilanz0 = await page.sichtbar('#bilanz-vorschlaege');
+    const verlauf0 = await page.verlauf();
+    pruefe('ZT1 Die Suche ist fertig (Teil B gerechnet), der Zauberstab noch gewählt: Rasen und Wege warten – keine Prüf-Karte, keine Zeile „Nicht mitgezählt“, nichts für „Rückgängig“, „Plan ansehen“ nicht da; im gespeicherten Garten stehen die 12 schon', offenIm(derweil) === 12 && !bilanz0 && verlauf0 === 'aus/aus' && !(await pruefKarteZuSehen(page)) && z0.segment === 'ed-form-zauber' && z0.plan === null, JSON.stringify({ offenB: offenIm(derweil), bilanz0, verlauf0, z: z0 }));
     // Eine Fläche übernehmen – Teil B wartet weiter.
     await page.warteAufHinweis(L.zStart);
     await tippeZauber(page, T.rasen);
     await page.tippe('#ed-uebernehmen'); await page.waitForTimeout(600);
     const nachUebernehmen = await page.garten();
     const rasen = nachUebernehmen.objekte.filter((o) => o.typ === 'rasen').length;
-    pruefe('ZT1 … „Übernehmen“: die Rasenflächen im Plan – Rasen und Wege warten weiter (der Zauberstab ist noch gewählt)', rasen === SOLL.rasen.ringe[SOLL.rasen.start] && !nachUebernehmen.flaechenvorschlaege && !(await pruefKarteZuSehen(page)), JSON.stringify({ rasen, flaechenvorschlaege: !!nachUebernehmen.flaechenvorschlaege }));
+    const bilanz1 = await page.sichtbar('#bilanz-vorschlaege');
+    pruefe('ZT1 … „Übernehmen“: die Rasenflächen im Plan – Rasen und Wege warten weiter (der Zauberstab ist noch gewählt), im Speicher nur noch, was davon nicht schon im Plan ist', rasen === SOLL.rasen.ringe[SOLL.rasen.start] && offenIm(nachUebernehmen) > 0 && offenIm(nachUebernehmen) < 12 && !bilanz1 && !(await pruefKarteZuSehen(page)), JSON.stringify({ rasen, offenB: offenIm(nachUebernehmen), bilanz1 }));
     const anfragen = { farbe: page.luft.zahl('farbe'), infrarot: page.luft.zahl('infrarot'), hoehen: page.hoehen.zahl('karte-fein') };
     pruefe('ZT2 Suche (Teil A und Teil B) und Zauberstab teilen Luftbild und Höhen: je EINE Anfrage für Farb- und Infrarotbild und die Höhen', anfragen.farbe === 1 && anfragen.infrarot === 1 && anfragen.hoehen === 1, JSON.stringify(anfragen));
     // „Fertig“: Teil B kommt – als eigener Schritt, ohne Prüf-Karte.
@@ -1135,6 +1150,66 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     pruefe('ZT12 … danach beginnt die Prüfung von Rasen und Wegen von selbst (nichts von Teil A offen) – auch dabei kein „Plan ansehen“', (await pruefKarteZuSehen(page)) && /^Rasen und Wege/.test(await page.text('#pk-status')) && danach.plan === null, await page.text('#pk-status'));
     await page.tippe('#pk-spaeter'); await page.waitForTimeout(500);
     pruefe('ZT12 … nach „Später“ wieder in Ruhe: „Plan ansehen“ steht da', (await page.zauber()).plan === 'an');
+  });
+
+  // =======================================================================
+  // Teile 25 bis 27: Die Funde der Abnahme von Schritt 4 (Desktop)
+  // =======================================================================
+  const offeneB = (g) => (g && g.flaechenvorschlaege ? g.flaechenvorschlaege.offen.length : 0);
+  // Den Zaubergarten noch einmal aus „Meine Gärten“ öffnen und lesen, was
+  // die Leiste sagt.
+  const wiederOeffnen = async (page) => {
+    if (!(await page.sichtbar('.garten__oeffnen'))) { await page.tippe('#gaerten-knopf'); await page.waitForTimeout(300); }
+    await page.tippe('.garten__oeffnen:has-text("Zaubergarten")'); await page.warteAufEditor(); await page.waitForTimeout(300);
+    return { hinweis: await page.hinweis(), pruefen: await page.text('#ed-pruefen') };
+  };
+  const alleZwoelf = (p) => p.hinweis === FV.LEISTE.offen(12) && p.pruefen === V.KNOEPFE.pruefen(12);
+
+  await teil(25, 'Die Höhen kommen erst mit einer späteren Suche: Der Zauberstab nimmt sie (Desktop)', {}, { hoehen: 'aus' }, async (page) => {
+    await oeffneGarten(page, [ohneTeilA()]);
+    await zauberstabWaehlen(page, 'rasen');
+    await tippeZauber(page, T.krone);
+    const ohne = await page.zauber();
+    await page.tippe('#ed-cancel'); await page.waitForTimeout(600);
+    page.hoehen.modus = 'fein';
+    await page.tippe('#ed-ergaenzen'); await page.waitForTimeout(100);
+    await sucheFertig(page); await page.waitForTimeout(800);
+    await page.tippe('#pk-spaeter'); await page.waitForTimeout(500);
+    await zauberstabWaehlen(page, 'rasen');
+    await tippeZauber(page, T.krone);
+    const mit = await page.zauber();
+    const soll = SOLL.krone.saetze[SOLL.krone.start];
+    pruefe(`ZN1 Zauberstab ohne Höhenmodell, dann holt „Automatisch ergänzen“ die Höhen: Derselbe Tipp unter die Krone kennt sie jetzt – „${soll}“ (vorher blieb er bis „Schließen“ ohne Höhen)`, ohne.uebernehmen === 'an' && !ohne.hinweis.includes('laut Höhenmodell') && gleicherSatz(mit.hinweis, soll) && mit.hinweis.includes('laut Höhenmodell'), JSON.stringify({ ohne: ohne.hinweis, mit: mit.hinweis }));
+  });
+
+  await teil(26, '„Schließen“ mit einer Vorschau auf der Karte, während Rasen und Wege fertig warten (Desktop, Luftbild langsam)', {}, { luftbild: 'langsam' }, async (page) => {
+    await oeffneGarten(page, [ohneTeilA()]);
+    // Die Suche läuft, der Zauberstab wartet mit ihr auf das (langsame)
+    // Luftbild; getippt wird schon jetzt: So steht die Vorschau, wenn Teil B
+    // fertig ist – sein Ergebnis wartet, bis sie weg ist.
+    await page.tippe('#ed-ergaenzen'); await page.waitForTimeout(500);
+    await zauberstabWaehlen(page, 'rasen', { warten: false });
+    await page.tippeMeter([30, 3]);
+    await page.waitForFunction(() => window.__arbeiter.some((a) => a.auftraege.includes('rasenwege') && a.antworten > 0), null, { timeout: 30000 });
+    await page.waitForFunction(() => !document.querySelector('.zauber-warte') && document.getElementById('ed-uebernehmen').getClientRects().length > 0, null, { timeout: 15000 });
+    await page.waitForTimeout(700);
+    const z = await page.zauber();
+    await page.tippe('#ed-close'); await page.waitForTimeout(800);
+    const g = await page.garten();
+    const p = await wiederOeffnen(page);
+    pruefe('ZN2 Eine Vorschau auf der Karte, Rasen und Wege sind fertig gerechnet, „Schließen“: Die Vorschau verfällt (nichts davon im Plan), die 12 Vorschläge sind beim nächsten Öffnen da – „Vorschläge prüfen (12)“ (vorher waren sie still weg)', z.uebernehmen === 'an' && offeneB(g) === 12 && g.objekte.length === 1 && alleZwoelf(p), JSON.stringify({ hinweis: z.hinweis, offenB: offeneB(g), objekte: g.objekte.length, p }));
+  });
+
+  await teil(27, '„Schließen“ mit gewähltem Zauberstab ohne Vorschau, während Rasen und Wege fertig warten (Desktop)', {}, {}, async (page) => {
+    await oeffneGarten(page, [ohneTeilA()]);
+    await page.tippe('#ed-ergaenzen'); await page.waitForTimeout(100);
+    await zauberstabWaehlen(page, 'rasen', { warten: false });
+    await sucheFertig(page); await page.waitForTimeout(700);
+    const z = await page.zauber();
+    await page.tippe('#ed-close'); await page.waitForTimeout(800);
+    const g = await page.garten();
+    const p = await wiederOeffnen(page);
+    pruefe('ZN3 Zauberstab gewählt (keine Vorschau), Rasen und Wege warten fertig, „Schließen“: Sie sind beim nächsten Öffnen da – „Rasen und Wege: 12 Vorschläge sind noch offen – …“, „Vorschläge prüfen (12)“', z.segment === 'ed-form-zauber' && z.uebernehmen === null && offeneB(g) === 12 && alleZwoelf(p), JSON.stringify({ offenB: offeneB(g), p }));
   });
 
   await browser.close();
