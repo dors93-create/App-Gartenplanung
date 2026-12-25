@@ -369,3 +369,32 @@ Bewässerung).
 - Auto-Regel: Prüfung fand 1 hoch (kahle Sträucher im Winter = Auto), 3
   mittel (u. a. Schirm/Pavillon-Loch) → „beheben“ läuft (wf_89ebb62f-45a);
   danach als Patch in ist4e-c12, dann alles in ist4e.
+
+## Stand 25.12., 13:25 UTC
+
+- 10:06 UTC: Nutzungsgrenze, fünf Agenten abgebrochen; 12:40 zurückgesetzt,
+  Nutzerin: „Dann geht's jetzt weiter.“ Ungesicherte Arbeitsstände sind als
+  Commit-Objekte abgelegt (teilstand-*.txt im Arbeitsordner).
+- LEHRE: höchstens drei Abläufe zugleich; was die Nutzerin sieht (Hecken,
+  Schritt 4), geht vor Schritt 5 und Entwürfen. Agenten sichern früh.
+- Schritt 4: Einbau samt Beet-Regeln = claude/wip-schritt4-einbau 96d022b
+  (23 Node-Tests grün, rasenwege 79/79, zauberstab-bedienung 141/141; davor
+  auf f34a405 alle 13 Browser-Tests grün). Beschreibung in CLAUDE.md ergänzt.
+- Laufend:
+  - wwu4bbdr5 / wf_9e4c4c5f-0c5 – Hecken: Breite abschließen (Zwischenstand
+    6d48857, ist-hecke) + Fläche als Grün (claude/wip-hecke-bilanz),
+    Prüfungen, alle Tests → danach EIGENES Update live (Basis dcb030e).
+  - w5nnah6am / wf_01779980-770 – Schritt 4: Auto-Regel fertig + als
+    claude/wip-schritt4-einbau-auto in den Einbau; zwei Prüfungen von 96d022b
+    mit Gegenprüfung. Veröffentlicht nichts.
+  - ein Agent schließt den Entwurf Lücke 4 ab (claude/wip-luecke4).
+- DANACH für Schritt 4 (Behebe-Runde, noch zu starten): Auto-Zweig und den
+  neuen Live-Stand (Hecken) in ist4e einmischen – Konflikt in editor.js
+  erwartet –, Funde beheben, planansicht-test.html entfernen (#64) samt
+  Lizenzliste, alle Tests, Hol-Seiten-Test; dann Probe am Nachbargarten
+  (nur ich), Privatsphäre-Prüfung, live. Später luftbild-holen.html weg.
+- Schritt 5 (wf_aee3adfd-9c3) erst fortsetzen, wenn die Hecken live sind:
+  S1–S3 = b858594, S5 = f4cb081, S4 angefangen (src/sonnenkarte.js
+  ungesichert in ist5, Sicherung 6f35173), S6 offen.
+- Fragen an die Nutzerin gebündelt: Schritt 5 F1–F6, Lücke 4 F1–F5,
+  Bewässerung F1–F6.
