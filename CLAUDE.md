@@ -12,9 +12,10 @@ Zwei Zählungen: Die Grundlagen der App heißen „Schritt 1“, „Schritt 2“
 „Schritt 3a“ (so stehen sie auch im Code). Seit dem Ist-Zustand im Dezember
 2026 gilt für alles Weitere ein eigener **Fahrplan** in fünf Schritten:
 Fahrplan-Schritt 1 (Gebäude aus dem Kataster, Flugdatum, Sommerbild),
-Fahrplan-Schritt 2 (Bäume, Hecken, Gartenhäuser aus dem Höhenmodell) und
-Fahrplan-Schritt 3 (Planansicht „Plan ansehen“) sind umgesetzt, die
-Schritte 4 und 5 stehen unten unter „Geplant“.
+Fahrplan-Schritt 2 (Bäume, Hecken, Gartenhäuser aus dem Höhenmodell),
+Fahrplan-Schritt 3 (Planansicht „Plan ansehen“) und Fahrplan-Schritt 4
+(Rasen und Wege aus dem Luftbild, Zauberstab) sind umgesetzt, Schritt 5
+steht unten unter „Geplant“.
 
 **Schritt 1 ist umgesetzt:**
 
@@ -47,8 +48,9 @@ Schritte 4 und 5 stehen unten unter „Geplant“.
 
 - Nach „Garten erfassen" können Objekte selbst eingetragen werden:
   Flächen (Haus, Gartenhaus, Gewächshaus, Carport, Stellplatz, Terrasse, Weg,
-  Pool, Beet, Rasen) wahlweise frei zeichnen oder als Rechteck – es steht
-  gerade auf dem Bildschirm, auch auf einer gedrehten Karte. Werden die Ecken
+  Pool, Beet, Rasen) wahlweise frei zeichnen, als Rechteck – es steht
+  gerade auf dem Bildschirm, auch auf einer gedrehten Karte – oder mit dem
+  Zauberstab (siehe Fahrplan-Schritt 4). Werden die Ecken
   „über Kreuz“ angetippt, verbindet der Editor sie der Reihe nach (mit
   Hinweis). Bäume als Kreis (Mittelpunkt + Radius): Das Werkzeug bleibt
   gewählt, jeder Tipp setzt den nächsten Baum, so groß wie der Baum, dessen
@@ -242,8 +244,10 @@ Schritte 4 und 5 stehen unten unter „Geplant“.
   (das gilt für Gärten aus der Liste wie nach „Garten erfassen“). Beim
   Einpassen bleibt unten so viel frei, wie die Werkzeugleiste höchstens
   braucht – beim Bearbeiten (Zeile „Typ / Name“, Knopf „Ecke löschen“) wie
-  beim Zeichnen (Zeile „Frei zeichnen / Rechteck“, „Restfläche als Rasen“,
-  „Fläche fertig“), jeweils mit dem längsten Hinweis und den runden Knöpfen
+  beim Zeichnen (Zeile „Frei zeichnen / Rechteck / Zauberstab“,
+  „Restfläche als Rasen“, „Fläche fertig“, beim Zauberstab „Kleiner“,
+  „Größer“ und „Übernehmen“), jeweils mit dem längsten Hinweis und den
+  runden Knöpfen
   darüber, dazu etwas Rand (`GRIFF_RAND_PX` in `main.js`). So liegen auch die
   Griffe eines Objekts am unteren Rand des Grundstücks frei. Die runden
   Knöpfe stehen nur rechts über der Leiste: Ein schmales Grundstück (etwa ein
@@ -325,23 +329,27 @@ Schritte 4 und 5 stehen unten unter „Geplant“.
 - Pläne aus der ersten Version (Schlüssel `gruenriss:plan:…`) werden beim
   Start einmalig übernommen; das Original bleibt im Archiv
   (`gruenriss:archiv:…`). Logik und Speicherformat: `src/gaerten.js`.
-- Das Speicherformat hat eine Versionsnummer (`version`), jetzt 5 – seit ein
-  Garten seine Vorschläge aus dem Höhenmodell mitträgt (siehe
-  Fahrplan-Schritt 2 unten, „Speicherformat 5“). Version 4 brachte die
-  Typen Garage und
-  Überdachung und die Herkunft der Objekte (Gebäude aus dem Kataster:
-  `herkunft: { quelle: "kataster", stand, kennung, art }`), Version 3 Zaun
-  und Hecke (Linien) und Namen an den Objekten. Die Quelle „luftbild“ ist
-  schon vorbereitet – für einen späteren Schritt, ohne neue Versionsnummer.
-  Gärten und Dateien der Versionen 2 bis 4 werden weiter gelesen,
-  gespeichert wird immer Version 5. So lehnt eine ältere Fassung der App
-  (etwa in einem Browserfenster, das seit dem letzten Update offen ist)
-  einen neueren Garten beim Öffnen ab, statt Zaun und Hecke oder die
-  Vorschläge stillschweigend wegzulassen oder eine Garage oder einen
-  Nachbarbaum falsch zu zählen. Hat ein solches Fenster den Garten aber
-  schon offen, überschreibt es ihn bei seiner nächsten Änderung noch mit
-  seinem älteren Stand – so wie sich zwei offene Fenster auch sonst
-  gegenseitig überschreiben.
+- Das Speicherformat hat eine Versionsnummer (`version`), jetzt 6 – seit ein
+  Garten auch seine Vorschläge aus dem Luftbild mitträgt: das Feld
+  `flaechenvorschlaege` (Rasen und Wege, siehe Fahrplan-Schritt 4), gleich
+  aufgebaut wie `vorschlaege` (`{ stand, gesamt, offen, erledigt }` – der
+  Stand ist das Flugdatum des Luftbilds; offen höchstens 60, und nur
+  Flächen aus dem Luftbild: Rasen, Terrasse, Weg, Stellplatz, Pool), dazu
+  Objekte mit der Herkunft `{ quelle: "luftbild", stand: Flugdatum }`.
+  Version 5 brachte die Vorschläge aus dem Höhenmodell (siehe
+  Fahrplan-Schritt 2 unten, „Speicherformat 5“), Version 4 die Typen
+  Garage und Überdachung und die Herkunft der Objekte (Gebäude aus dem
+  Kataster: `herkunft: { quelle: "kataster", stand, kennung, art }`),
+  Version 3 Zaun und Hecke (Linien) und Namen an den Objekten. Gärten und
+  Dateien der Versionen 2 bis 5 werden weiter gelesen, gespeichert wird
+  immer Version 6 (auch in der Datei von „Als Datei sichern“). So lehnt
+  eine ältere Fassung der App (etwa in einem Browserfenster, das seit dem
+  letzten Update offen ist) einen neueren Garten beim Öffnen ab, statt Zaun
+  und Hecke oder die Vorschläge stillschweigend wegzulassen oder eine
+  Garage oder einen Nachbarbaum falsch zu zählen. Hat ein solches Fenster
+  den Garten aber schon offen, überschreibt es ihn bei seiner nächsten
+  Änderung noch mit seinem älteren Stand – so wie sich zwei offene Fenster
+  auch sonst gegenseitig überschreiben.
 
 **Fahrplan-Schritt 1 ist umgesetzt – Automatische Bestandsaufnahme:
 Gebäude, Flugdatum, Sommerbild** (im Code „Schritt 3b“):
@@ -577,9 +585,10 @@ Sommerbild – steht direkt darüber.)
     überflüssig – nicht ein kleiner eigener Baum, den man unter seine
     hereinragende Krone zeichnet.
   - Was von außen kommt (die Antwort des Katasters, die Ergebnisse einer
-    Suche), wartet, solange ein Griff gezogen wird oder „Ändern“ läuft: So
-    setzt „Rückgängig“ nichts auf eine Zwischenlage, und das Gekommene
-    bleibt ein eigener Schritt.
+    Suche), wartet, solange ein Griff gezogen wird, „Ändern“ läuft oder der
+    Zauberstab eine Vorschau zeigt (Fahrplan-Schritt 4): So setzt
+    „Rückgängig“ nichts auf eine Zwischenlage, und das Gekommene bleibt ein
+    eigener Schritt.
 - Das Sommerbild während der Prüfung: Bäume und Hecken erkennt man auf
   einem Luftbild ohne Laub schlecht. Ist das aktuelle Luftbild ohne Laub,
   schaltet die Prüfung darum von selbst auf das Sommerbild (siehe
@@ -591,7 +600,8 @@ Sommerbild – steht direkt darüber.)
   sucht, kommt es nicht mehr (`src/luftbildzeile.js`).
 - Die Suche im Einzelnen: Beide Knöpfe fragen erst das Kataster nach allen
   Gebäuden im Rahmen um das Grundstück (15 m Rand, eine Anfrage), dann das
-  Höhenmodell mit demselben Rand. Beim Erfassen kommen die eigenen Gebäude
+  Höhenmodell mit demselben Rand (und zugleich das Luftbild für Rasen und
+  Wege – siehe Fahrplan-Schritt 4). Beim Erfassen kommen die eigenen Gebäude
   gleich in den Plan (wie in Fahrplan-Schritt 1); die Leiste sagt
   nacheinander
   „Erfasse amtliche Gebäude …“ und „3 Gebäude aus dem Kataster übernommen.
@@ -680,8 +690,9 @@ Sommerbild – steht direkt darüber.)
 
 - „Plan ansehen“ zeigt einen Garten als Bestandsplan auf Papier – mit
   Legende, Maßstab, Nordpfeil, Etiketten und einem Steckbrief beim
-  Antippen. Nur zum Ansehen: Gespeichert wird nichts, das Speicherformat
-  bleibt 5, es gibt keinen neuen Eintrag im Speicher des Browsers.
+  Antippen. Nur zum Ansehen: Gespeichert wird nichts, am Speicherformat
+  ändert die Planansicht nichts, es gibt keinen neuen Eintrag im Speicher
+  des Browsers.
 - Zwei Wege hinein: in „Meine Gärten“ unter jedem Garten (an zweiter
   Stelle – ohne Karte und Luftbild, einmal geladen auch ohne Netz) und im
   Editor der Knopf „Plan ansehen“ hinter „Schließen“. Der steht nur in Ruhe
@@ -816,12 +827,195 @@ Sommerbild – steht direkt darüber.)
   noch offen, wie bei der Leiste im Querformat (siehe „Ausnahme, noch
   offen“ unter Schritt 3a; „HINWEIS (offen)“ im Test `zeichnen`).
 
+**Fahrplan-Schritt 4 ist umgesetzt – Rasen und Wege aus dem Luftbild,
+Zauberstab:**
+
+- „Automatisch erfassen“ und „Automatisch ergänzen“ suchen jetzt auch im
+  aktuellen Luftbild – nach Rasen, Terrassen, Wegen, Stellplätzen und
+  Pools („Rasen und Wege“, im Code „Teil B“; die Bäume, Hecken und
+  Gartenhäuser aus Fahrplan-Schritt 2 sind „Teil A“). Auch sie kommen als
+  Vorschläge zum Prüfen und zählen erst nach „Stimmt“. Beete und Teiche
+  schlägt Grünriss nicht vor (zu leicht mit Rasen, Pflaster oder Schatten
+  zu verwechseln). Dazu der **Zauberstab**: in eine Fläche tippen, Grünriss
+  fährt ihren Rand nach (siehe unten).
+- Die Daten: das Luftbild des Landes (WMS `wms_nw_dop`, dieselbe Adresse
+  wie für das Flugdatum, `DOP_ANALYSE_URL` oben in `src/main.js`) – das
+  Farbbild (`nw_dop_rgb`) und das Infrarotbild (`nw_dop_cir`), beide als
+  PNG mit genau demselben Rahmen (Grundstück mit 15 m Rand, 0,15 m je
+  Bildpunkt; Datenlizenz Deutschland – Zero). Gefragt wird nur auf
+  Knopfdruck (bzw. beim ersten Gebrauch des Zauberstabs), am Handy gut 1
+  bis 2 MB. Rasen ist, was im Infrarot grün und flach ist (die Grenze
+  zwischen grün und nicht grün sucht Grünriss je Garten im Bild selbst);
+  befestigt, was nicht grün, flach, kein Gebäude und nicht im Schatten
+  ist; ein Pool hellblau und ohne Infrarot. Dafür braucht es auch die
+  Höhen (Bäume, Hecken, Autos, Dächer) und die Gebäude des Katasters:
+  Ohne Höhenmodell sucht Grünriss keinen Rasen und keine Wege. Decken sich
+  Farb- und Infrarotbild nicht genau (schon 0,1 m Versatz stört), wird
+  ohne Infrarot gerechnet – Rasen dann nur einzeln. Für ein Grundstück
+  über etwa 65 × 65 m (samt Rand mehr als 400.000 Bildpunkte) sucht
+  Grünriss keinen Rasen und keine Wege, und den Zauberstab gibt es dort
+  nicht.
+- Luftbild und Höhen holt der Editor je Sitzung nur einmal (die Ablage der
+  Sitzung, `neueAblage` in `src/analysebild.js`): Bäume und Hecken, Rasen
+  und Wege und der Zauberstab teilen sie – je eine Anfrage, auch wenn alle
+  drei gleichzeitig laden; ein zweites „Automatisch ergänzen“ im selben
+  Editor fragt nichts noch einmal. Das Flugdatum, das die Zeile in der
+  Flächenbilanz schon kennt, wird nicht noch einmal gefragt. „Schließen“
+  (ebenso das Öffnen eines anderen Gartens) räumt die Ablage weg.
+- Der Ablauf der Suche: Nach dem Kataster laden Höhen und Luftbild
+  gleichzeitig. Bäume und Hecken beginnen, sobald die Höhen da sind – sie
+  warten nie auf das Luftbild. Rasen und Wege werden danach gerechnet, im
+  Hintergrund (in einem Web Worker; startet keiner, rechnet die Seite in
+  Häppchen): Die Seite bleibt dabei bedienbar. Solange sagt die Leiste
+  „Suche Rasen und Wege im Luftbild …“, und beide Knöpfe der Suche
+  bleiben gesperrt.
+- Geprüft wird in derselben Prüf-Karte, erst Teil A, dann Teil B – auch,
+  wenn Teil A nichts hat; nach „Später“ beim nächsten Mal wieder A vor B.
+  Die Statuszeile nennt den Teil: „Rasen und Wege: 12 Vorschläge – zählen
+  nach „Stimmt““, „Übernommen · Rasen und Wege 3 von 12“ (am kleinsten
+  Handy, wo sie sonst zweizeilig würde, kurz: „Rasen und Wege: 12
+  Vorschläge“). Kommt Teil B, während Teil A geprüft wird, wartet er, bis
+  Teil A durch ist (oder bis „Später“ oder „Schließen“) – ebenso, solange
+  der Zauberstab gewählt ist; erst dann wird er ein eigener Schritt für
+  „Rückgängig“. So nimmt „Rückgängig“ der Reihe nach zurück: die Antworten
+  auf Teil B, dann sein Eintreffen (ein Schritt), dann die Antworten auf
+  Teil A. Kommt er erst nach dem Zauberstab, beginnt seine Prüfung nicht
+  von selbst: Die Leiste sagt „Rasen und Wege: 5 Vorschläge sind noch
+  offen – sie zählen erst, wenn du sie bestätigst.“, „Vorschläge prüfen
+  (5)“ beginnt sie. Leiste, „Vorschläge prüfen (n)“, Flächenbilanz,
+  „Meine Gärten“ und das Blatt „Plan ansehen“ (mit „Prüfen“) zählen beide
+  Teile.
+- Runden: In Runde 1 stehen nur sichere Rasenflächen – aus einem
+  Sommerbild, mit Infrarot, ab 4 m², mit einer Sicherheit ab 0,6 – mit
+  „Alle n übernehmen“ (Entscheidung der Nutzerin). Terrassen, Wege,
+  Stellplätze und Pools kommen immer einzeln in Runde 2, nie über „Alle
+  übernehmen“. In Runde 2 zuerst die übrigen Rasen-Stücke, die Stücke
+  eines Rasens nebeneinander (der Rasen mit dem sichersten Stück zuerst),
+  dann Befestigtes und Pools nach Sicherheit. Höchstens 60 Vorschläge je
+  Garten, in Ladungen zu 10.
+- Rasen in Stücken (Entscheidung der Nutzerin): Ein Objekt des Plans hat
+  keine Löcher. Ein Rasen um Beete, Terrasse, Weg oder Pool herum kommt
+  darum in Stücken – jedes ein eigener Vorschlag und ein eigenes Objekt
+  („Teil einer größeren Rasenfläche, …“); eine Fläche hat höchstens 24
+  Ecken, sonst wird sie geteilt. Der Rasen läuft nicht unter Terrasse und
+  Weg durch, einen Rest-Rasen schlägt Grünriss nicht vor. „Restfläche als
+  Rasen“ macht offene Rasen-Vorschläge überflüssig (Befestigtes und Pools
+  bleiben).
+- Die Begründungen sagen ehrlich, was es auch sein könnte: „Nicht grün und
+  flach, am Haus. Auch Kies, kahle Erde oder Schatten möglich.“, „Hellblau
+  und ohne Infrarot – vermutlich Wasser. Auch eine blaue Plane möglich.“,
+  ein Weg mit Länge und Breite („Weg, rund 17 m lang“ · „Rund 1 m breit,
+  …“). Was schon im Plan liegt, kommt nicht (auch nicht, was man während
+  der Suche einzeichnet); was beantwortet ist, kommt nicht wieder – außer
+  das Land hat neu geflogen. Was man selbst einzeichnet – auch mit dem
+  Zauberstab –, macht einen offenen Vorschlag an derselben Stelle
+  überflüssig. „Automatisch ergänzen“ ersetzt die offenen Vorschläge von
+  Teil B, die Antworten bleiben. Übernommenes trägt seine Herkunft
+  (`herkunft: { quelle: "luftbild", stand: Flugdatum }` – nie das Datum
+  der Höhen), der Steckbrief auf dem Blatt „Plan ansehen“ sagt „aus dem
+  Luftbild (Stand 05.03.2026)“.
+- Das aktuelle Luftbild (Entscheidung der Nutzerin): Rasen und Wege werden
+  auf dem aktuellen Luftbild geprüft, nicht auf dem Sommerbild – nur so
+  passen die Ränder. Beim Übergang zu Teil B geht ein Sommerbild weg (das
+  von Teil A und auch eines, das man selbst eingeschaltet hat), während
+  Teil B kommt es nicht von selbst (auch nicht, wenn das Flugdatum spät
+  kommt), danach bleibt es aus – der Knopf „Sommerbild“ bringt es wieder.
+  Für Bäume und Hecken (Teil A) gilt weiter das Sommerbild wie in
+  Fahrplan-Schritt 2.
+- Winter- und Frühjahrsbild: Das Land fliegt meist ohne Laub (Februar bis
+  April). Ist das Luftbild nicht aus dem Sommer (Mai bis September) oder
+  fehlt sein Flugdatum, kommen Rasen nur einzeln, nicht in Runde 1 –
+  im April mit „Nicht aus dem Sommer – unter Bäumen kann Rasen fehlen,
+  Rand und Fläche bitte prüfen.“, im Oktober „Nicht aus dem Sommer –
+  schwächer grün, …“, von November bis März „Im Winterbild schwächer grün
+  – Rand und Fläche bitte prüfen.“. Ist kaum Grün zu sehen, schlägt
+  Grünriss keine Wege und Plätze vor (ohne Grün im Bild ist nicht zu
+  unterscheiden, was Pflaster und was brauner Rasen ist), Rasen nur, wo er
+  in der Sonne grün ist; kommt gar kein Vorschlag, sagt die Leiste „Im
+  Winterbild ist kaum Grün zu sehen – Rasen und Wege bitte mit dem
+  Zauberstab oder selbst einzeichnen.“.
+- Meldungen, je hinter dem Satz zu Bäumen und Hecken: „Das Luftbild ist
+  gerade nicht abrufbar – Rasen und Wege später über „Automatisch
+  ergänzen“.“ (Teil A läuft normal), „Für so ein großes Grundstück sucht
+  Grünriss keinen Rasen und keine Wege (bis etwa 65 × 65 m).“, „Das
+  Infrarotbild ist gerade nicht abrufbar – Rasen nur einzeln prüfen.“;
+  nichts Neues: „Rasen und Wege: nichts Neues im Luftbild gefunden.“ (sagen
+  beide Teile, dass nichts Neues kam, steht nur „Nichts Neues gefunden –
+  alles ist schon im Plan oder geprüft.“ da).
+  Alle Texte von Teil B und vom Zauberstab stehen in
+  `src/flaechenvorschlaege.js` (KNOEPFE, LEISTE, status, titel,
+  begruendung, zauberstabHinweis, tippText, LAENGSTE_TEXTE).
+- Der **Zauberstab**: Bei einer Fläche (etwa „Terrasse“) hat die Zeile
+  jetzt drei Teile, „Frei zeichnen | Rechteck | Zauberstab“. Mit dem
+  Zauberstab in die Fläche tippen: Gleich steht ein kleiner drehender Ring
+  an der Stelle, dann zeigt die Karte die umfahrene Fläche gestrichelt
+  in den Farben des Typs, und die Leiste sagt EINEN Satz dazu
+  („Terrasse, rund 18 m² – „Größer“ oder „Übernehmen“.“). „Kleiner“ und
+  „Größer“ (dicht nebeneinander) zeigen die nächste Stufe, „Übernehmen“
+  legt die Fläche in den Plan – in Stücken bis 24 Ecken, alle zusammen
+  ein Schritt für „Rückgängig“, mit der Herkunft aus dem Luftbild; sie
+  zählt wie selbst gezeichnet. Das Werkzeug bleibt gewählt wie beim
+  Setzen von Bäumen: Ein neuer Tipp setzt neu an, „Fertig“ (vorher das
+  rote „Abbrechen“) oder Esc beenden es; „Rückgängig“ nimmt zuerst eine
+  Vorschau zurück. Die Tasten + und − zoomen weiter die Karte, ein
+  Doppeltipp zoomt nicht und setzt nicht zweimal an, ein Doppelklick auf
+  „Übernehmen“ übernimmt einmal.
+- Der Zauberstab im Einzelnen: Beim ersten Gebrauch lädt er Luftbild und
+  Höhen („Luftbild für den Zauberstab wird geladen …“ – aus der Ablage,
+  dieselben wie die Suche); ohne Höhenmodell geht er auch, dann ohne
+  Höhenkante. Er rechnet in einem Fenster von 60 × 60 m um den Tipp, im
+  Hintergrund (derselbe Web Worker wie Rasen und Wege; gemessen mit
+  4-fach gedrosseltem Prozessor hing die Seite je Tipp sonst bis 0,4 s).
+  Gesperrt sind Gebäude – die des Katasters (auch die der Nachbarn) und
+  die des Plans, auch ein eben von Hand gezeichnetes Gartenhaus („Hier
+  steht ein Gebäude – für Gebäude einen Gebäude-Typ wählen.“) – und alles
+  außerhalb des Grundstücks („Tippe in dein Grundstück.“). Was am Tipp
+  hoch steht (ein Auto, ein Zelt im Höhenmodell), sperrt nie; bei Rasen
+  und Beet sagt die Leiste dann „… – laut Höhenmodell steht hier etwas über
+  0,5 m hoch: Form bitte prüfen.“. Was im Plan über dem Typ liegt (ein Beet
+  im Rasen, ein Pool in der Terrasse), wird nicht ausgespart. Die Karte
+  zeigt dabei das aktuelle Luftbild (wie bei Rasen und Wegen). Für ein zu
+  großes Grundstück ist „Zauberstab“ ausgegraut, ein Tipp darauf sagt
+  warum. Solange er gewählt ist, stehen „Restfläche als Rasen“ und „Plan
+  ansehen“ nicht da; in der Prüf-Karte (auch bei „Ändern“) ist er nicht
+  wählbar. Was von außen kommt, wartet, solange eine Vorschau zu sehen ist
+  (Rasen und Wege sogar, solange er gewählt ist – siehe oben). Am
+  kleinsten Handy (320 Bildpunkte breit) ragen mit seinem längsten Satz
+  die runden Knöpfe ein Stück in die Südost-Ecke des Grundstücks – beim
+  Bearbeiten ist es dort schon genauso (kommt mit der Überarbeitung der
+  Handy-Bedienung; der Test `zauberstab-bedienung` vermerkt es als
+  „HINWEIS (offen)“).
+- Ehrliche Grenzen (abgestimmt an echten Luftbildern zweier öffentlicher
+  Orte – Coesfeld im April, Münster-Roxel im Februar –, ein Sommerbild war
+  nicht dabei; Einzelheiten im Bauplan, Abschnitt 8): Im Frühjahrsbild
+  fehlt Rasen unter kahlen Bäumen teils – das Höhenmodell ist vom Sommer
+  und zeigt dort noch die Kronen (in einem Coesfelder Garten fehlten 18
+  von 43 Rasen-Punkten in der Sonne). Der Zauberstab läuft an manchen
+  Wegen und schmalen Rasenstreifen über (dann „Kleiner“ oder selbst
+  zeichnen). Ein abgedeckter Pool – oder einer, dessen Wasser im Infrarot
+  nicht dunkel genug ist – wird nicht gefunden; der Zauberstab umfährt
+  ihn. Ein dunkler Teich kann als Pflaster erscheinen; ein Dach, das weder
+  im Kataster noch im Höhenmodell steht (Gewächshaus, Vordach), oder ein
+  Auto kann als Terrasse oder Stellplatz vorgeschlagen werden – darum ist
+  Befestigtes immer einzeln zu prüfen. Im Winterbild bleiben Wege und
+  Plätze ohne Vorschlag, wenn kaum Grün zu sehen ist.
+- Bausteine (nur das Rechnen, ohne Karte und Oberfläche – je mit allen
+  Schwellen oben in `STANDARD`, der Grund jeder Änderung aus der
+  Abstimmung im Kommentar „C11“): `src/analysebild.js` (Bilder holen und
+  prüfen, ob sie sich decken; das Raster mit Grünmaß und Höhe je
+  Bildpunkt; die Ablage der Sitzung), `src/flaechen.js` (Rasen,
+  Befestigtes, Pools), `src/umriss.js` (Umrisse: nachfahren, vereinfachen,
+  teilen), `src/zauberstab.js`, `src/flaechenvorschlaege.js` (Vorschläge,
+  Runden, Antworten und alle Texte – dieselben Namen wie
+  `vorschlaege.js`, so zeigt die Prüf-Karte beide Teile),
+  `src/rasenwege.js` (die Kette für Rasen und Wege und das Rechnen hinter
+  einem Tipp des Zauberstabs), `src/rasenwege-worker.js` (der Web
+  Worker) und `src/hintergrund.js` (startet ihn – und rechnet auf der
+  Seite, wenn keiner startet). Den Ablauf der Prüfung rechnet
+  `src/pruefung.js` jetzt je Teil mit dessen Baustein (`pruefungMit`).
+
 **Geplant (jeweils als eigener, späterer Schritt des Fahrplans):**
 
-- Fahrplan-Schritt 4 – Rasen und Wege aus dem Luftbild (mit dem
-  Infrarotbild) und
-  ein „Zauberstab“: Rasen, Terrasse, Weg, Stellplatz und Pool als
-  Vorschläge zum Prüfen, wie die Bäume und Hecken aus Fahrplan-Schritt 2.
 - Fahrplan-Schritt 5 – Sonnenkarte und Boden.
 - Die Überarbeitung der Handy-Bedienung (u. a. die Leiste im Querformat,
   siehe die „HINWEIS (offen)“ der Tests).
@@ -835,6 +1029,14 @@ Sommerbild – steht direkt darüber.)
   und Gebäude.
 - **Höhenmodell:** WMS `wms_nw_ndom` (Geobasis NRW, nDOM: Höhe über dem
   Gelände, 0,5 m) für Bäume, Hecken und Gartenhäuser – nur auf Knopfdruck.
+- **Luftbild zum Rechnen:** WMS `wms_nw_dop` (Geobasis NRW, Datenlizenz
+  Deutschland – Zero), Farbbild `nw_dop_rgb` und Infrarotbild
+  `nw_dop_cir` als PNG mit 0,15 m je Bildpunkt – für Rasen und Wege und
+  den Zauberstab, nur auf Knopfdruck. Gelesen mit dem eigenen PNG-Leser
+  aus `hoehen.js` (in Node und im Browser gleich).
+- **Rechnen im Hintergrund:** ein Web Worker (`src/rasenwege-worker.js`,
+  von Vite als eigene Datei ausgeliefert) für Rasen und Wege und den
+  Zauberstab – startet keiner, rechnet die Seite selbst (in Häppchen).
 - **Umrechnung:** [proj4](https://github.com/proj4js/proj4js) (EPSG:25832 ↔ 4326).
 - **Schrift:** Geist (über `@fontsource-variable/geist` selbst gehostet); für
   die Skizze der Planansicht die Handschrift Caveat (OFL, über
@@ -862,8 +1064,9 @@ src/main.js           Karte, Luftbild-Layer, Adresssuche/-vervollständigung
 src/grundstueck.js    Schritt 2: Flurstück abrufen, ausblenden, bemaßen
 src/editor.js         Schritt 3a: Objekte zeichnen/setzen, bearbeiten (Griffe,
                       Drehen, Ecken, Typ und Name), bemaßen, speichern; die
-                      Prüfung der Vorschläge und die Suche („Automatisch
-                      erfassen“ / „Automatisch ergänzen“)
+                      Prüfung der Vorschläge beider Teile und die Suche
+                      („Automatisch erfassen“ / „Automatisch ergänzen“,
+                      auch nach Rasen und Wegen); der Zauberstab
 src/typen.js          Objekt-Typen (Name, Art, Farben, Stapelfolge, bei Linien
                       die Strichbreite, ob ein Typ in der Reihe zum
                       Zeichnen steht und ob sein Rand gestrichelt ist) und
@@ -892,9 +1095,11 @@ src/vorschlaege.js    Vorschläge: ordnen, Runden und Ladungen, Antworten –
                       und ALLE Texte der Prüfung (ohne Karte/Oberfläche)
 src/pruefung.js       Der Ablauf der Prüfung: was eine Antwort mit Plan und
                       Vorschlägen macht, welcher Vorschlag als nächster kommt
-                      (ohne Karte/Oberfläche)
+                      – je Teil mit seinem Baustein (pruefungMit; ohne
+                      Karte/Oberfläche)
 src/vorschlagkarte.js Die Prüf-Karte (steht während der Prüfung an Stelle
-                      der Leiste)
+                      der Leiste) – für Bäume und Hecken wie für Rasen und
+                      Wege
 src/luftbild.js       Flugdatum des Luftbilds und Sommerbild aus dem Archiv:
                       Anfragen bauen, Antworten lesen (ohne Karte/Oberfläche)
 src/luftbildzeile.js  Die Zeile mit dem Flugdatum in der Flächenbilanz und
@@ -917,15 +1122,44 @@ src/schriftmasse.js   Breite jedes Zeichens von Caveat und Geist (damit Test
 src/planansicht.js    Planansicht: das Blatt – öffnen und schließen, Zoomen,
 src/planansicht.css   Steckbrief, Legende, die drei Lagen (hochkant, quer,
                       breit); erst beim ersten „Plan ansehen“ geladen
+src/analysebild.js    Fahrplan-Schritt 4: das Luftbild zum Rechnen holen
+                      (Farb- und Infrarotbild, Flugdatum je Kachel), prüfen,
+                      ob beide sich decken, und daraus das Raster machen
+                      (Grünmaß, Helligkeit, Höhe je Bildpunkt); die Ablage
+                      der Sitzung (ohne Karte/Oberfläche)
+src/flaechen.js       Rasen, befestigte Flächen und Pools im Raster finden
+                      (nur das Rechnen)
+src/umriss.js         Umrisse aus Bildpunkten: nachfahren, vereinfachen
+                      (höchstens 24 Ecken), teilen (nur das Rechnen)
+src/zauberstab.js     Der Zauberstab: den Rand einer Fläche vom Tipp aus
+                      nachfahren, in Stufen (nur das Rechnen)
+src/flaechenvorschlaege.js
+                      Vorschläge für Rasen und Wege: ordnen, Runden,
+                      Antworten – und ALLE Texte von Rasen und Wegen und vom
+                      Zauberstab (dieselben Namen wie vorschlaege.js; ohne
+                      Karte/Oberfläche)
+src/rasenwege.js      Die Kette für Rasen und Wege (Raster → Flächen →
+                      Vorschläge) und das Rechnen hinter einem Tipp des
+                      Zauberstabs – nur Zahlen, so läuft sie im Web Worker
+src/rasenwege-worker.js
+                      Der Web Worker dafür (rechnet neben der Seite)
+src/hintergrund.js    Startet den Worker für Rasen und Wege und den
+                      Zauberstab – startet keiner, rechnet die Seite selbst
+                      (Rasen und Wege in Häppchen)
 tests/                Automatische Tests (siehe Abschnitt „Tests“) – dazu
                       die Nachbauten der Dienste für die Browser-Tests
                       (hoehen-nachbau.cjs, kataster-nachbau.cjs,
-                      firebase-nachbau.cjs), künstliche Gärten für die
-                      Erkennung (kuenstlich.mjs), kleine PNG-Bilder für die
+                      luftbild-nachbau.cjs, firebase-nachbau.cjs),
+                      künstliche Gärten für die Erkennung (kuenstlich.mjs)
+                      und künstliche Luftbilder mit bekannter Wahrheit
+                      (luftbild-kuenstlich.mjs), kleine PNG-Bilder für die
                       Tests (png-schreiben.mjs), echte Antworten der
-                      Dienste als Prüfdaten (daten/), die Testseite der
-                      Planansicht (planansicht-seite.html) mit erfundenen
-                      Gärten (daten/plan-beispiele.mjs)
+                      Dienste als Prüfdaten (daten/ – darin in
+                      daten/luftbild/ die Luftbilder zweier öffentlicher
+                      Orte mit von Hand gezeichneter Wahrheit, Herkunft und
+                      Lizenz in QUELLE.md; gelesen mit luftbild-echt.mjs),
+                      die Testseite der Planansicht (planansicht-seite.html)
+                      mit erfundenen Gärten (daten/plan-beispiele.mjs)
 src/style.css         Gestaltung (Design-Tokens, Suchleiste, Panel, Editor)
 public/inselspiel.html  Eigenständiges Insel-Aufbauspiel (Bonus): eine einzelne
                         Datei, läuft auch ohne Server; wird mit veröffentlicht.
@@ -1064,19 +1298,26 @@ Vor jeder Veröffentlichung laufen die automatischen Tests:
 npm test               # die Bausteine ohne Oberfläche (gaerten.js, bilanz.js,
                        # messen.js, verlauf.js, formen.js, luftbild.js,
                        # hoehen.js, erkennung.js, vorschlaege.js, pruefung.js,
-                       # plandaten.js, planblatt.js und aus bestand.js die
+                       # plandaten.js, planblatt.js, für Rasen und Wege und
+                       # den Zauberstab umriss.js, analysebild.js,
+                       # flaechen.js, zauberstab.js, flaechenvorschlaege.js,
+                       # luftbildzeile.js und rasenwege.js samt
+                       # hintergrund.js, dazu echte Luftbilder zweier
+                       # öffentlicher Orte, und aus bestand.js die
                        # Typen – auch mit Blick auf die Nachbarn – und die
                        # Zeitgrenze der Kataster-Abfrage; dazu die Nachbauten
-                       # von Höhenmodell und Kataster, siehe unten), ohne
-                       # Browser, Sekunden
-npm run test:browser   # alle Browser-Tests, gut 50 Minuten
+                       # von Höhenmodell, Kataster und Luftbild, siehe
+                       # unten), ohne Browser, zwei bis drei Minuten
+npm run test:browser   # alle Browser-Tests, rund eine Stunde
 TEST_PORT=5301 npm run test:browser   # dasselbe mit einem anderen Port für
                                       # den Dev-Server (sonst 5199)
 KATASTER=nachbau npm run test:browser # das Kataster aus dem Nachbau – ohne
                                       # jede Anfrage an www.wfs.nrw.de
 npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten,
-                                  # rasen-bilanz, zeichnen, planansicht,
-                                  # vorschlaege (Gartenplaner), inselspiel,
+                                  # rasen-bilanz, zeichnen,
+                                  # zauberstab-bedienung, planansicht,
+                                  # vorschlaege, rasenwege (Gartenplaner),
+                                  # inselspiel,
                                   # zuzweit,
                                   # zuzweit-verbindung
                                   # (Inselspiel) oder grundriss3d
@@ -1110,7 +1351,8 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Welt zu den Klick-Stellen der Tests passt, prüft
   `tests/kataster-nachbau.test.mjs` (in `npm test`). Die echte Verbindung
   zum Kataster prüft der Nachbau natürlich nicht.
-- Statt des Höhenmodells antwortet in `vorschlaege` und `zeichnen` der
+- Statt des Höhenmodells antwortet in `vorschlaege`, `zeichnen`,
+  `rasenwege` und `zauberstab-bedienung` der
   Nachbau des Höhen-Dienstes (`tests/hoehen-nachbau.cjs`) – mit einer
   erfundenen Szene auf dem Grundstück von `zeichnen` (40 m × 30 m): ein Haus
   (es steht auch im nachgestellten Kataster), zwei eigene Bäume, eine Hecke
@@ -1121,7 +1363,23 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   `tests/hoehen-nachbau.test.mjs` (in `npm test`). Er kann sich auch anders
   verhalten: nur das Standardbild (der Rückfall auf grobe Klassen), gar
   nicht erreichbar, langsam, ganz flach oder ganz durchsichtig (keine
-  einzige Höhe). Die echte Verbindung zum Höhenmodell prüft er nicht.
+  einzige Höhe); mit `{ auto: true }` steht ein 1,5 m hohes Auto auf dem
+  Stellplatz (nur im Höhenmodell – für den Zauberstab). Die echte
+  Verbindung zum Höhenmodell prüft er nicht.
+- Statt des Luftbild-Dienstes antwortet in `rasenwege` und
+  `zauberstab-bedienung` (und in den Tests ohne Browser) der Nachbau
+  `tests/luftbild-nachbau.cjs`: Farbbild, Infrarotbild (bitgleich wie beim
+  echten Dienst) und Flugdatum je Kachel – von einer erfundenen Szene auf
+  demselben Grundstück (die Szene des Höhen-Nachbaus, dazu Terrasse, Weg,
+  Stellplatz, Pool, Kies, ein Beet und sonst Rasen), gezeichnet mit dem
+  Generator künstlicher Luftbilder `tests/luftbild-kuenstlich.mjs`. Was
+  daraus werden muss, steht in seiner Liste `ERWARTET` (Sommer und
+  Winter); dass genau das herauskommt, prüft
+  `tests/luftbild-nachbau.test.mjs`. Er kann auch anders: Winterflug, ohne
+  Flugdatum, zwei Flüge, ohne Infrarot, Infrarot um 0,1 m versetzt,
+  Farbbild mit Status 500, gar nicht erreichbar, langsam. Die Antworten
+  des Archivs (Sommerbild) und die Kartenkacheln stellen die Tests selbst
+  nach. Die echte Verbindung zum Luftbild-Dienst prüft er nicht.
 - Die Bausteine von Fahrplan-Schritt 2 prüft `npm test` ohne Netz:
   `hoehen.test.mjs` (Höhenstufen und Farben, Farbstil und Anfrage – Zeichen
   für Zeichen so, wie der Dienst sie angenommen hat –, der Ausschnitt samt
@@ -1146,6 +1404,34 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   `tests/daten/hoehen/`, dazu ein Auszug des Katasters in
   `tests/daten/erkennung/`). Die Suche im Browser ist nur mit den
   Nachbauten geprüft.
+- Die Bausteine von Fahrplan-Schritt 4 prüft `npm test` ohne Netz – an
+  künstlichen Luftbildern mit bekannter Wahrheit
+  (`tests/luftbild-kuenstlich.mjs`, dazu Abwandlungen: Helligkeit, Grün,
+  Drehung, Unschärfe) und an echten: `umriss.test.mjs` (Umrisse
+  nachfahren, vereinfachen, teilen – höchstens 24 Ecken),
+  `analysebild.test.mjs` (Rahmen auf dem 0,15-m-Gitter, Grenze von
+  400.000 Bildpunkten, Anfragen, Flugdatum je Kachel, ob sich Farb- und
+  Infrarotbild decken, Laden mit Fehlern, Zeitgrenze und Abbruch, die
+  Ablage – einmal je Garten), `flaechen.test.mjs` (Rasen, Befestigtes und
+  Pools – im Sommer und Winter, ohne Infrarot, an Kachelgrenzen, im
+  Schatten, Beet und Teich nie, Rechenzeit), `zauberstab.test.mjs`
+  (Flutung und Stufen, Sperren – die Höhe sperrt nie –, „Kleiner“ und
+  „Größer“ ohne neue Flutung, Rechenzeit),
+  `flaechenvorschlaege.test.mjs` (Runden – Befestigtes nie in Runde 1 –,
+  „schon im Plan“, Antworten, alle Texte wörtlich, die längsten Texte),
+  `luftbildzeile.test.mjs` (Flugdaten je Kachel, das aktuelle Luftbild
+  für Rasen und Wege und den Zauberstab), `rasenwege.test.mjs` (die Kette
+  auf einmal und in Häppchen, im Worker – auch der Zauberstab, mit dem
+  echten Worker in Node nachgestellt –, Abbruch, Rückfall) und
+  `luftbild-echt.test.mjs`: die echten Luftbilder zweier öffentlicher
+  Orte (ein Wohnblock in Coesfeld im April, Münster-Roxel im Februar,
+  `tests/daten/luftbild/`, Datenlizenz Deutschland – Zero) mit von Hand
+  gezeichneter Wahrheit – wie viel Rasen und Befestigtes gefunden wird,
+  was nicht vorgeschlagen werden darf, der Zauberstab an Wegen und
+  Rasen, dazu Abwandlungen der echten Bilder (Helligkeit, Infrarot,
+  Dunst). Was dort noch nicht stimmt, vermerkt er als „HINWEIS (offen)“.
+  `speicher.test.mjs` prüft das Speicherformat 6 (das Feld
+  `flaechenvorschlaege`, die Versionen 2 bis 6).
 - Die Bausteine der Planansicht prüft `npm test` ohne Browser:
   `plandaten.test.mjs` (dieselben Zahlen wie die Flächenbilanz, der Garten
   bleibt unverändert, Norden, Antippen wie im Editor, alle Texte,
@@ -1383,6 +1669,34 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   erreichbar“; „7 Vorschläge offen“ in „Meine Gärten“; ein offener
   Nachbarbaum bleibt offen; „von 6“ bleibt; der Fokus folgt der
   Prüf-Karte (Tastatur); „Später“ trifft am Handy auch knapp daneben.
+- `rasenwege` prüft Rasen und Wege in der Suche und Prüfung – ohne Netz,
+  mit den Nachbauten von Luftbild, Höhenmodell und Kataster, am Grundstück
+  von `zeichnen` (Desktop und iPhone SE): der ganze Ablauf A → B (Teil B
+  wartet, solange Teil A geprüft wird; Runde 1 mit „Alle 7 übernehmen“,
+  jedes Rasen-Stück ein eigenes Objekt; Pool, Stellplatz, Weg und
+  Terrassen einzeln), „Rückgängig“ je Teil (auch, wenn Teil B ankommt,
+  während Teil A schon beantwortet wird), Neuladen, „Automatisch
+  ergänzen“ danach, Winterbild (Teil A mit Sommerbild, Teil B auf dem
+  aktuellen Luftbild – auch wenn das Sommerbild von Hand an war), ein
+  spätes Flugdatum, ohne Infrarot, Luftbild-Dienst aus, ein zu großes
+  Grundstück, die Rechnung im Web Worker (die Seite bleibt mit 4-fach
+  gedrosseltem Prozessor bedienbar; „Schließen“ beendet ihn), „Meine
+  Gärten“ und „Prüfen“ auf dem Blatt „Plan ansehen“, am iPhone SE die
+  kurze Statuszeile.
+- `zauberstab-bedienung` prüft den Zauberstab – ohne Netz, mit denselben
+  Nachbauten (Desktop, iPhone SE mit 320 und 375 Bildpunkten, ein Fenster
+  von 520 × 700): die Zeile mit drei Teilen, Vorschau, „Übernehmen“ als
+  ein Schritt, Kleiner und Größer, ein Auto im Höhenmodell, der Hinweis
+  „hoch“, Gebäude (auch von Hand gezeichnet und nur im Kataster),
+  außerhalb, keine Fläche, ein zu großes Grundstück, Laden (langsam, nicht
+  erreichbar, ohne Höhen), Esc und Abbrechen, Doppeltipp und Doppelklick,
+  das aktuelle Luftbild, was von außen kommt, wartet auf das Ende der
+  Vorschau, die Leiste am iPhone SE. Dazu das Zusammenspiel mit Rasen und
+  Wegen: Teil B wartet, solange der Zauberstab gewählt ist, und kommt nach
+  „Fertig“ als eigener Schritt; Suche und Zauberstab teilen Luftbild und
+  Höhen (je eine Anfrage); kein Zauberstab in der Prüf-Karte; das
+  Sommerbild mit Teil A, Teil B und Zauberstab; der Zauberstab rechnet im
+  Web Worker – ohne ihn auf der Seite.
 - `grundriss3d` prüft die 3D-Seite am Desktop und im Handy-Format: Szene wird
   gezeichnet, jedes Möbel steht in seinem Raum, keine Wände überlappen, weder
   Mauer noch Möbel ragen durchs Dach, nichts flackert (Fußböden und Teppiche
