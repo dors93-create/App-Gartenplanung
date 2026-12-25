@@ -454,3 +454,23 @@ Bewässerung).
   gebaut, nicht veröffentlicht – dafür erst die Nutzerin fragen (F6).
 - Als Nächstes live: Schritt 4 (Rasen, Wege, Zauberstab), dann die gebündelten
   Fragen zu Handy-Bedienung, Sonne/Boden und Bewässerung.
+
+## Stand 25.12., 20:00 UTC
+- LIVE (6c6a24e, Lauf 51839727369): Fahrplan-Schritt 4 – Rasen und Wege aus dem
+  Luftbild, Zauberstab. Die Testseite der Planansicht ist weg. Abnahme mit
+  vier Strängen, zwei unabhängigen Prüfungen und einer Schlussrunde; auf dem
+  Endstand alle 23 Node-Tests und alle 13 Browser-Tests grün (gaerten einmal
+  114 von 115 neben drei Gruppen, allein 115 von 115). Zusätzlich gegen die
+  gebaute Fassung unter /App-Gartenplanung/: rasenwege 140 von 140,
+  zauberstab-bedienung 163 von 163. Privater Gegencheck: wie erwartet.
+- Bekannte Grenzen stehen in CLAUDE.md („Ehrliche Grenzen“). Bewusst nicht
+  geändert: Ein verworfener Rasen kann im Winterbild in Teilen noch einmal
+  kommen (bräuchte den Umriss je Antwort im Speicher).
+- Noch zu tun nach der Rückmeldung der Nutzerin: public/luftbild-holen.html
+  entfernen. Der Doppeltipp-Test in gaerten (N Handy) und vorschlaege DS2
+  wackeln unter Last – feste Zeitstempel (page.doppeltipp) helfen.
+- CLAUDE.md ist sehr lang geworden (wird in jeder Sitzung geladen): später die
+  Einzelheiten in eigene Dateien unter docs/ auslagern.
+- Schritt 5: S1–S6 stehen (ed481cd), Prüfungen und Behebung laufen.
+- Als Nächstes: Handy-Bedienung (Lücke 4, Bauplan 27261a7) und Schritt 5
+  einbauen – die Fragen dazu gehen jetzt an die Nutzerin.
