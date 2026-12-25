@@ -49,6 +49,8 @@
 // Aufruf: npm test (oder node tests/flaechen.test.mjs)
 // =========================================================================
 
+import { bestzeit, bestzeiten, langsamer } from "./rechenzeit.mjs";
+
 const F = await import(new URL("../src/flaechen.js", import.meta.url).href);
 const A = await import(new URL("../src/analysebild.js", import.meta.url).href);
 const U = await import(new URL("../src/umriss.js", import.meta.url).href);
@@ -61,7 +63,6 @@ const KU = await import(new URL("./kuenstlich.mjs", import.meta.url).href);
 let ok = 0, bad = 0;
 const pruefe = (name, bedingung, detail = "") => { bedingung ? ok++ : bad++; console.log((bedingung ? "OK    " : "FEHLER") + " " + name + (detail ? "  -> " + detail : "")); };
 const hinweisOffen = (text) => console.log("HINWEIS (offen) " + text);
-const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 const rund = (z, n = 2) => Number(z.toFixed(n));
 const prozent = (z) => `${rund(100 * z, 1)} %`;
 const GRUENDLICH = process.env.GRUENDLICH === "1";
@@ -577,49 +578,38 @@ const PRUEF_FAELLE = ["testgarten", "familie", "reihenhaus", "loch", "nachbar", 
 // 8. Rechenzeit
 // -------------------------------------------------------------------------
 {
-  const zeit = (fall) => {
+  // Gemessen mit rechenzeit.mjs: die Rechenzeit des Prozessors (nicht die
+  // Uhr), das Schnellste aus 5 Läufen, geeicht im selben Moment – so stört
+  // nicht, was auf dem Rechner sonst noch läuft. Liegt es über dem Sollwert,
+  // wird weiter gemessen, bis zu 9-mal.
+  const zeit = (fall, soll) => {
     const x = rechne(fall);
-    const z = [];
-    for (let i = 0; i < 5; i++) {
-      const t = performance.now();
-      F.erkenneFlaechen(x.r, { jahreszeit: "sommer", flug: x.e.flug, grundstueck: x.e.grundstueck, gebaeude: x.e.gebaeude });
-      z.push(performance.now() - t);
-    }
-    return { ms: median(z), bildpunkte: x.r.breite * x.r.hoehe };
+    const z = bestzeit(() => F.erkenneFlaechen(x.r, { jahreszeit: "sommer", flug: x.e.flug, grundstueck: x.e.grundstueck, gebaeude: x.e.gebaeude }), { laeufe: 5, genug: (ms) => ms <= soll, hoechstens: 9 });
+    return { ...z, bildpunkte: x.r.breite * x.r.hoehe };
   };
-  const tg = zeit("testgarten"), vi = zeit("viele");
+  const tg = zeit("testgarten", 150), vi = zeit("viele", 400);
   // C12, nach der Prüfung: Die Grenze der Prüfung liegt (wie in
-  // luftbild-echt.test.mjs) beim Doppelten des Sollwerts – andere Abläufe
-  // rechnen oft nebenher, und unter Last lag der Median schon bei 172 bis
-  // 266 ms (testgarten) und 564 ms (viele), ohne dass sich etwas geändert
-  // hatte. Über dem Sollwert selbst steht ein Hinweis.
-  pruefe(`Rechenzeit: erkenneFlaechen für ${tg.bildpunkte.toLocaleString("de-DE")} Bildpunkte (testgarten) höchstens 300 ms (Median aus 5; Sollwert 150 ms)`, tg.ms <= 300, `${rund(tg.ms, 1)} ms`);
-  pruefe(`Rechenzeit: erkenneFlaechen für ${vi.bildpunkte.toLocaleString("de-DE")} Bildpunkte (viele, fast die Grenze) höchstens 800 ms (Sollwert 400 ms)`, vi.ms <= 800, `${rund(vi.ms, 1)} ms`);
-  if (tg.ms > 150 || vi.ms > 400) hinweisOffen(`Rechenzeit in Node über dem Sollwert (erkenneFlaechen 150 ms bei 190.000, 400 ms bei 400.000 Bildpunkten): testgarten ${Math.round(tg.ms)} ms, viele ${Math.round(vi.ms)} ms – unter Last gemessen?`);
+  // luftbild-echt.test.mjs) beim Doppelten des Sollwerts. Über dem Sollwert
+  // selbst steht ein Hinweis.
+  pruefe(`Rechenzeit: erkenneFlaechen für ${tg.bildpunkte.toLocaleString("de-DE")} Bildpunkte (testgarten) höchstens 300 ms (das Schnellste aus 5; Sollwert 150 ms)`, tg.ms <= 300, `${rund(tg.ms, 1)} ms${langsamer(tg)}`);
+  pruefe(`Rechenzeit: erkenneFlaechen für ${vi.bildpunkte.toLocaleString("de-DE")} Bildpunkte (viele, fast die Grenze) höchstens 800 ms (Sollwert 400 ms)`, vi.ms <= 800, `${rund(vi.ms, 1)} ms${langsamer(vi)}`);
+  if (tg.ms > 150 || vi.ms > 400) hinweisOffen(`Rechenzeit in Node über dem Sollwert (erkenneFlaechen 150 ms bei 190.000, 400 ms bei 400.000 Bildpunkten): testgarten ${Math.round(tg.ms)} ms, viele ${Math.round(vi.ms)} ms`);
   // Was die Auto-Regel (C12) kostet – abwechselnd mit und ohne sie gemessen,
-  // je das Schnellste aus 5: höchstens ein Viertel mehr in einem gewöhnlichen
-  // Garten. Rechnen nebenher andere Abläufe, reichen 5 nicht (dann schwankte
-  // das Verhältnis zwischen 0,6 und 2): Solange es über der Grenze liegt,
-  // wird weiter gemessen, bis zu 25-mal – das Schnellste nähert sich der
-  // wahren Zeit; kostet die Regel wirklich zu viel, bleibt es darüber. (Gemessen: testgarten etwa
-  // +9 %, einfahrt +2 %; im Fall „hof“ mit einem Dutzend Erhebungen etwa
+  // je das Schnellste aus 9: höchstens ein Viertel mehr in einem gewöhnlichen
+  // Garten. Solange es über der Grenze liegt, wird weiter gemessen, bis zu
+  // 40-mal – das Schnellste nähert sich der wahren Zeit; kostet die Regel
+  // wirklich zu viel, bleibt es darüber. (Gemessen: testgarten +5 bis +17 %,
+  // einfahrt +2 bis +9 %; im Fall „hof“ mit einem Dutzend Erhebungen etwa
   // +20 % – dort steht die Zahl nur zur Auskunft.)
-  const kosten = (fall) => {
-    const x = rechne(fall), mit = [], ohne = [];
+  const kosten = (fall, wie = {}) => {
+    const x = rechne(fall);
     const o = { jahreszeit: F.jahreszeitVon(x.e.flug.datum), flug: x.e.flug, grundstueck: x.e.grundstueck, gebaeude: x.e.gebaeude };
-    const verhaeltnis = () => Math.min(...mit) / Math.min(...ohne);
-    for (let i = 0; i < 5 || (i < 25 && verhaeltnis() > 1.25); i++) {
-      let t = performance.now();
-      F.erkenneFlaechen(x.r, o);
-      mit.push(performance.now() - t);
-      t = performance.now();
-      F.erkenneFlaechen(x.r, { ...o, einstellungen: { auto: null } });
-      ohne.push(performance.now() - t);
-    }
-    return verhaeltnis();
+    const z = bestzeiten({ mit: () => F.erkenneFlaechen(x.r, o), ohne: () => F.erkenneFlaechen(x.r, { ...o, einstellungen: { auto: null } }) }, wie);
+    return z.mit / z.ohne;
   };
-  const kTg = kosten("testgarten"), kEf = kosten("einfahrt"), kHof = kosten("hof");
-  pruefe("Rechenzeit der Auto-Regel (C12): erkenneFlaechen braucht mit ihr höchstens 25 % länger als ohne (testgarten, einfahrt; je das Schnellste aus 5, unter Last aus bis zu 25, abwechselnd gemessen)", kTg <= 1.25 && kEf <= 1.25, `testgarten ${rund(kTg, 2)}-fach, einfahrt ${rund(kEf, 2)}-fach (hof, zur Auskunft: ${rund(kHof, 2)}-fach)`);
+  const bisGenug = { genug: (z) => z.mit / z.ohne <= 1.25 };
+  const kTg = kosten("testgarten", bisGenug), kEf = kosten("einfahrt", bisGenug), kHof = kosten("hof", { laeufe: 5 });
+  pruefe("Rechenzeit der Auto-Regel (C12): erkenneFlaechen braucht mit ihr höchstens 25 % länger als ohne (testgarten, einfahrt; je das Schnellste aus 9, unter Last aus bis zu 40, abwechselnd gemessen)", kTg <= 1.25 && kEf <= 1.25, `testgarten ${rund(kTg, 2)}-fach, einfahrt ${rund(kEf, 2)}-fach (hof, zur Auskunft: ${rund(kHof, 2)}-fach)`);
 }
 
 // -------------------------------------------------------------------------
@@ -904,24 +894,19 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
   // Rechenzeit: 50 bekannte Flächen. Rein der Mehraufwand: 50 Flächen knapp
   // außerhalb des Grundstücks (im Rand des Ausschnitts) laufen durch alle
   // Schritte (Masken, Herausnehmen, verboten/frei je Familie), ändern am
-  // Ergebnis aber nichts. Gemessen 9-mal je ein Lauf mit „bekannt“ zwischen
-  // zwei Läufen ohne (Differenz zum Mittel der beiden); es zählt der Median
-  // der Differenzen – so mittelt sich die Last anderer Abläufe auf der
-  // Maschine heraus (ein Lauf dauert rund 80 ms und schwankt um ± 5 ms; die
-  // Schritte selbst kosten gemessen etwa 3 ms).
+  // Ergebnis aber nichts. Gemessen abwechselnd mit und ohne „bekannt“, je
+  // das Schnellste aus 15 (siehe rechenzeit.mjs) – so zählt nicht mit, was
+  // auf dem Rechner sonst noch läuft (ein Lauf dauert rund 80 ms; die
+  // Schritte selbst kosten gemessen etwa 3 ms). Liegt der Unterschied
+  // darüber, wird weiter gemessen, bis zu 40-mal.
   {
     const x = rechne("testgarten");
     const rand = Array.from({ length: 50 }, (_, i) => { const x0 = 0.4 + i * 0.78, y0 = -1.6; return [[x0, y0], [x0 + 0.5, y0], [x0 + 0.5, y0 + 0.5], [x0, y0 + 0.5], [x0, y0]].map((p) => x.e.szene.zuUtm(p)); });
     const bekannt = { rasen: rand, befestigt: rand, pool: rand };
     const opt = { jahreszeit: "sommer", flug: x.e.flug, grundstueck: x.e.grundstueck, gebaeude: x.e.gebaeude };
     const gleichesErgebnis = alsText(F.erkenneFlaechen(x.r, opt)) === alsText(F.erkenneFlaechen(x.r, { ...opt, bekannt }));
-    const lauf = (o) => { const t = performance.now(); F.erkenneFlaechen(x.r, o); return performance.now() - t; };
-    const ohne = [], mit = [], differenzen = [];
-    for (let i = 0; i < 9; i++) {
-      const a = lauf(opt), b = lauf({ ...opt, bekannt }), c = lauf(opt);
-      ohne.push(a, c); mit.push(b); differenzen.push(b - (a + c) / 2);
-    }
-    const mehr = median(differenzen);
+    const z50 = bestzeiten({ ohne: () => F.erkenneFlaechen(x.r, opt), mit: () => F.erkenneFlaechen(x.r, { ...opt, bekannt }) }, { laeufe: 15, genug: (z) => z.mit - z.ohne <= 10 });
+    const mehr = z50.mit - z50.ohne;
     // Dazu, wie es im Plan aussieht: 50 gezeichnete Platten im Fall „viele“
     // (dort ist ohnehin kein Rasen) – und 50 neue Beete im Rasen (je ein
     // neues Loch: Der Rasen kommt dann in mehr Stücken, das kostet so viel
@@ -930,7 +915,7 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
     const platten = v.e.wahrheit.flaechen.filter((f) => f.name.startsWith("platte")).slice(0, 50).map((f) => f.ring);
     const vOpt = { jahreszeit: "sommer", flug: v.e.flug, grundstueck: v.e.grundstueck, gebaeude: v.e.gebaeude };
     const beete = Array.from({ length: 50 }, (_, i) => { const x0 = 15 + (i % 10) * 2.2, y0 = 18 + Math.floor(i / 10) * 1.9; return [[x0, y0], [x0 + 1, y0], [x0 + 1, y0 + 1], [x0, y0 + 1], [x0, y0]].map((p) => x.e.szene.zuUtm(p)); });
-    const z = (raster, o) => { const l = []; for (let i = 0; i < 3; i++) { const t = performance.now(); F.erkenneFlaechen(raster, o); l.push(performance.now() - t); } return Math.min(...l); };
+    const z = (raster, o) => bestzeit(() => F.erkenneFlaechen(raster, o), 3).ms;
     const vOhne = z(v.r, vOpt), vMit = z(v.r, { ...vOpt, bekannt: { rasen: platten } });
     const bOhne = z(x.r, opt), bMit = z(x.r, { ...opt, bekannt: { rasen: beete, befestigt: beete } });
     // Die 50 Beete (je 1 m² – ein Loch, das bis 2 m² sonst gefüllt würde)
@@ -940,7 +925,7 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
     const unterRasen = L.anteilMaske(L.maskeAusRingen(x.r, beete), rasenB);
     pruefe("C12: 50 gezeichnete Beete von je 1 m² mitten im Rasen des Test-Gartens bleiben frei (höchstens 15 % unter dem Rasen, die Randbildpunkte) – „bekannt“ wirkt erst nach dem Füllen der Löcher (bis 2 m² würde gefüllt)", unterRasen <= 0.15, `${rund(100 * unterRasen, 1)} % unter dem Rasen, ${mitBeeten.rasen.length} Rasen-Teile`);
     pruefe(`C12 Rechenzeit: 50 bekannte Flächen kosten in erkenneFlaechen höchstens 10 ms mehr (Test-Garten, ${(x.r.breite * x.r.hoehe).toLocaleString("de-DE")} Bildpunkte, 50 Flächen in allen drei Familien, das Ergebnis gleich)`, gleichesErgebnis && mehr <= 10,
-      `Mehraufwand ${ss(mehr)} ms (Median der Differenzen; Läufe im Median ${ss(median(ohne))} → ${ss(median(mit))} ms) · zum Vergleich: 50 gezeichnete Platten im Fall „viele“ ${ss(vOhne)} → ${ss(vMit)} ms, 50 neue Beete im Rasen des Test-Gartens ${ss(bOhne)} → ${ss(bMit)} ms (mehr Rasen-Stücke)`);
+      `Mehraufwand ${ss(mehr)} ms (${ss(z50.ohne)} → ${ss(z50.mit)} ms, je das Schnellste aus ${z50.laeufe}) · zum Vergleich: 50 gezeichnete Platten im Fall „viele“ ${ss(vOhne)} → ${ss(vMit)} ms, 50 neue Beete im Rasen des Test-Gartens ${ss(bOhne)} → ${ss(bMit)} ms (mehr Rasen-Stücke)`);
   }
 }
 
@@ -1113,19 +1098,16 @@ function kleineSzene(seite, stoffBei, { rand = 15, hoeheBei = null } = {}) {
   // (f) Rechenzeit: Die Kante nachzuziehen kostet im Fall
   // „beetAmPflasterWinter“ (4 Beete, 0,3 m über das Pflaster gezeichnet)
   // gemessen gut 10 ms je Lauf (Abstände 3 ms, das Band 5 ms, „verboten“
-  // 2 ms; ein Lauf dauert 40 bis 100 ms – je nach Last). Gemessen wie oben:
-  // 9-mal ein Lauf mit den Beeten zwischen zwei ohne, der Median der
-  // Differenzen. Höchstens 50 ms mehr (ohne die Vergleichsfarben je Block
-  // wären es gut 80 ms).
+  // 2 ms; ein Lauf dauert 40 ms). Gemessen wie oben: abwechselnd mit und
+  // ohne die Beete, je das Schnellste aus 9. Höchstens 50 ms mehr (ohne die
+  // Vergleichsfarben je Block wären es gut 80 ms).
   {
     const xb = rechne("beetAmPflasterWinter");
     const b = beeteAmPflaster(xb.e, 0.3);
     const opt = { jahreszeit: "winter", flug: xb.e.flug, grundstueck: xb.e.grundstueck, gebaeude: xb.e.gebaeude };
-    const lauf = (o) => { const t = performance.now(); F.erkenneFlaechen(xb.r, o); return performance.now() - t; };
-    const differenzen = [];
-    for (let i = 0; i < 9; i++) { const a = lauf(opt), m = lauf({ ...opt, bekannt: { beete: b } }), c = lauf(opt); differenzen.push(m - (a + c) / 2); }
-    const mehr = median(differenzen);
-    pruefe(`C12 nach der Prüfung, Rechenzeit: 4 gezeichnete Beete im Winterbild (die Kante nachziehen) kosten in erkenneFlaechen höchstens 50 ms mehr (${(xb.r.breite * xb.r.hoehe).toLocaleString("de-DE")} Bildpunkte)`, mehr <= 50, `Mehraufwand ${z2(mehr)} ms (Median der Differenzen)`);
+    const z = bestzeiten({ ohne: () => F.erkenneFlaechen(xb.r, opt), mit: () => F.erkenneFlaechen(xb.r, { ...opt, bekannt: { beete: b } }) }, { genug: (s) => s.mit - s.ohne <= 50 });
+    const mehr = z.mit - z.ohne;
+    pruefe(`C12 nach der Prüfung, Rechenzeit: 4 gezeichnete Beete im Winterbild (die Kante nachziehen) kosten in erkenneFlaechen höchstens 50 ms mehr (${(xb.r.breite * xb.r.hoehe).toLocaleString("de-DE")} Bildpunkte)`, mehr <= 50, `Mehraufwand ${z2(mehr)} ms (${z2(z.ohne)} → ${z2(z.mit)} ms, je das Schnellste aus ${z.laeufe})`);
   }
 
   // (g) Ein von Hand gezeichnetes Gebäude über einem Pool (Gebäude sind für

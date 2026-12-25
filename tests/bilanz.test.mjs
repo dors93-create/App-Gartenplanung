@@ -12,6 +12,7 @@
 // =========================================================================
 import { isDeepStrictEqual as gleich } from "node:util";
 import proj4 from "proj4";
+import { bestzeit, langsamer } from "./rechenzeit.mjs";
 
 // Der Baustein meldet eine gescheiterte Verschneidung mit console.warn. Hier
 // ist das Scheitern Absicht – die Meldungen würden die Ausgabe nur unlesbar
@@ -493,10 +494,8 @@ fall("Haus, Hecke, Pool, Terrasse und Beet am selben Fleck: Haus vor Hecke vor P
   }
   const ist = messe(viele), gezaehlt = zaehle(viele);
   pruefe("60 Hecken mit je 10 Punkten kreuz und quer: jede Gruppe wie ausgezählt (auf 1 m²), zusammen 1.000 m² und 100 %", Object.keys(gezaehlt).every((g) => etwa(ist[g], gezaehlt[g], 1)) && ist.summeQm === 1000 && ist.summeProzent === 100, Object.keys(gezaehlt).map((g) => `${g} ${ist[g].toFixed(1)} (gezählt ${gezaehlt[g].toFixed(1)})`).join(" | "));
-  const objekte = alsObjekte(viele), zeiten = [];
-  for (let i = 0; i < 5; i++) { const t0 = performance.now(); b.berechneBilanz(G_HECKE, objekte, 1000); zeiten.push(performance.now() - t0); }
-  zeiten.sort((a, z) => a - z);
-  pruefe("… und schnell genug, um nach jedem Loslassen mitzurechnen: höchstens 800 ms (der schnellste von 5 Läufen)", zeiten[0] < 800, `${zeiten[0].toFixed(0)} ms, Mitte ${zeiten[2].toFixed(0)} ms`);
+  const objekte = alsObjekte(viele), zeit = bestzeit(() => b.berechneBilanz(G_HECKE, objekte, 1000), 5);
+  pruefe("… und schnell genug, um nach jedem Loslassen mitzurechnen: höchstens 800 ms (Rechenzeit, der schnellste von 5 Läufen)", zeit.ms < 800, `${zeit.ms.toFixed(0)} ms${langsamer(zeit)}`);
 }
 {
   // Zufällige Gärten, Punkt für Punkt ausgezählt (wie oben für die Flächen).

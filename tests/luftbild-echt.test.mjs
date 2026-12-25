@@ -51,6 +51,7 @@
 // =========================================================================
 import fs from "node:fs";
 import polygonClipping from "polygon-clipping";
+import { bestzeit } from "./rechenzeit.mjs";
 
 const L = await import(new URL("./luftbild-echt.mjs", import.meta.url).href);
 const F = await import(new URL("../src/flaechen.js", import.meta.url).href);
@@ -633,18 +634,19 @@ await teil("Zauberstab", async () => {
 
 // -------------------------------------------------------------------------
 // 6. Rechenzeit (Node; Sollwerte aus dem Bauplan 3.5, die Grenzen hier 2- bis
-// 3-mal so hoch – die Testmaschine kann ausgelastet sein; vorher lagen sie
-// 5- bis 30-mal über dem Gemessenen)
+// 3-mal so hoch; vorher lagen sie 5- bis 30-mal über dem Gemessenen).
+// Gezählt wird die Rechenzeit des Prozessors, der schnellste von fünf Läufen
+// (rechenzeit.mjs) – was auf dem Rechner sonst noch läuft, stört nicht.
 // -------------------------------------------------------------------------
 await teil("Rechenzeit", async () => {
-  const mal = (f, n = 3) => { const z = []; for (let i = 0; i < n; i++) { const t = performance.now(); f(); z.push(performance.now() - t); } return median(z); };
+  const mal = (f, n = 5) => bestzeit(f, n).ms;
   const tRaster = mal(() => L.raster(garten));
   const tGarten = mal(() => F.erkenneFlaechen(RG.R, { jahreszeit: garten.jahreszeit, flug: garten.flug, grundstueck: garten.grundstueck, gebaeude: garten.gebaeude }));
   const tRoxel = mal(() => F.erkenneFlaechen(RX.R, { jahreszeit: roxel.jahreszeit, flug: roxel.flug, grundstueck: roxel.grundstueck, gebaeude: roxel.gebaeude }));
   const tipps = [[373395, 5757280], [373404, 5757273], [373418, 5757263.5]];
   const tZ = mal(() => { for (const t of tipps) Z.zauberstab(RG.R, t, { typ: "rasen", grundstueck: garten.grundstueck, gebaeude: garten.gebaeude }); }) / tipps.length;
-  const tForm = median(tipps.map((t) => { const z = Z.zauberstab(RG.R, t, { typ: "rasen", grundstueck: garten.grundstueck, gebaeude: garten.gebaeude }); const s = performance.now(); z.form(z.start); return performance.now() - s; }));
-  pruefe("Rechenzeit (Median aus 3): analyseRaster Garten (199.000 Bildpunkte) höchstens 150 ms (Sollwert 60), erkenneFlaechen Garten höchstens 400 ms (Sollwert 150), Roxel (384.000 Bildpunkte) höchstens 800 ms (Sollwert 400), Zauberstab je Tipp höchstens 100 ms (Sollwert 40)", tRaster <= 150 && tGarten <= 400 && tRoxel <= 800 && tZ <= 100, `Raster ${Math.round(tRaster)} ms, Garten ${Math.round(tGarten)} ms, Roxel ${Math.round(tRoxel)} ms, Zauberstab ${Math.round(tZ)} ms je Tipp, Form ${Math.round(tForm)} ms`);
+  const tForm = median(tipps.map((t) => { const z = Array.from({ length: 3 }, () => Z.zauberstab(RG.R, t, { typ: "rasen", grundstueck: garten.grundstueck, gebaeude: garten.gebaeude })); return mal(() => { const v = z.pop(); v.form(v.start); }, 3); }));
+  pruefe("Rechenzeit (das Schnellste aus 5): analyseRaster Garten (199.000 Bildpunkte) höchstens 150 ms (Sollwert 60), erkenneFlaechen Garten höchstens 400 ms (Sollwert 150), Roxel (384.000 Bildpunkte) höchstens 800 ms (Sollwert 400), Zauberstab je Tipp höchstens 100 ms (Sollwert 40)", tRaster <= 150 && tGarten <= 400 && tRoxel <= 800 && tZ <= 100, `Raster ${Math.round(tRaster)} ms, Garten ${Math.round(tGarten)} ms, Roxel ${Math.round(tRoxel)} ms, Zauberstab ${Math.round(tZ)} ms je Tipp, Form ${Math.round(tForm)} ms`);
   if (tGarten > 150 || tRoxel > 400) hinweisOffen(`Rechenzeit in Node über dem Sollwert (erkenneFlaechen 150 ms bei 190.000, 400 ms bei 400.000 Bildpunkten): Garten ${Math.round(tGarten)} ms, Roxel ${Math.round(tRoxel)} ms.`);
   // Fest, aus der Messung am iPhone (Hol-Seite, 24.12.2026, im Web Worker,
   // Stand vor C11) – Node misst das nicht mit.

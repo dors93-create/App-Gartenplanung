@@ -22,6 +22,7 @@
 import { isDeepStrictEqual as gleich } from "node:util";
 import { createRequire } from "node:module";
 import { schreibePng } from "./png-schreiben.mjs";
+import { bestzeit, einmalZeit } from "./rechenzeit.mjs";
 
 const A = await import(new URL("../src/analysebild.js", import.meta.url).href);
 const H = await import(new URL("../src/hoehen.js", import.meta.url).href);
@@ -38,7 +39,9 @@ const pruefe = (name, bedingung, detail = "") => { bedingung ? ok++ : bad++; con
 const fehlerVon = async (f) => { try { await f(); return null; } catch (e) { return e; } };
 const istFehler = (e, grund) => e instanceof A.AnalyseFehler && e.grund === grund;
 const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
-const zeitMs = (f, laeufe = 5) => { const z = []; let erg; for (let i = 0; i < laeufe; i++) { const t = performance.now(); erg = f(); z.push(performance.now() - t); } return { ms: median(z), erg }; };
+// Rechenzeit des Prozessors, das Schnellste aus mehreren Läufen – wackelt
+// nicht, wenn der Rechner nebenher anderes tut (siehe rechenzeit.mjs).
+const zeitMs = (f, laeufe = 5) => { const { ms, ergebnis } = bestzeit(f, laeufe); return { ms, erg: ergebnis }; };
 const rund = (z, n = 2) => Number(z.toFixed(n));
 const warte = (ms, signal) => new Promise((ja, nein) => {
   if (signal && signal.aborted) return nein(new DOMException("abgebrochen", "AbortError"));
@@ -139,7 +142,7 @@ const VERSATZ = L.eingabe("versatz");
   const N = 632 * 632, f = new Uint8ClampedArray(4 * N), c = new Uint8ClampedArray(4 * N);
   for (let k = 0; k < N; k++) { f[4 * k] = (k * 7) % 251; f[4 * k + 1] = (k * 13) % 241; f[4 * k + 2] = 90; f[4 * k + 3] = 255; c[4 * k] = (k * 3) % 255; c[4 * k + 1] = f[4 * k]; c[4 * k + 2] = f[4 * k + 1]; c[4 * k + 3] = 255; }
   const { ms } = zeitMs(() => A.deckenSich({ breite: 632, hoehe: 632, rgba: f }, { breite: 632, hoehe: 632, rgba: c }));
-  pruefe("Rechenzeit: deckenSich für 399.424 Bildpunkte höchstens 30 ms (Median aus 5)", ms <= 30, `${rund(ms, 1)} ms`);
+  pruefe("Rechenzeit: deckenSich für 399.424 Bildpunkte höchstens 30 ms (das Schnellste aus 5)", ms <= 30, `${rund(ms, 1)} ms`);
 }
 
 // -------------------------------------------------------------------------
@@ -507,7 +510,7 @@ const TGR = rasterVon(TG);
   try { A.analyseRaster(TG.bild, { gitter: TG.gitter, grundstueck: [{ ring: TEST[0].ring25832 }] }); } catch (f) { nurRing = f; }
   pruefe("Masken: Flurstücke und Gebäude dürfen auch Objekte mit „ring25832“ sein; ein Objekt nur mit „ring“ ist ein Fehler im Programm (deutlich, nicht still übergangen)", gleich(alsObjekte.imGrund, TGR.imGrund) && gleich(alsObjekte.gebaeude, TGR.gebaeude) && nurRing instanceof Error && !(nurRing instanceof A.AnalyseFehler));
   const { ms } = zeitMs(() => rasterVon(TG));
-  pruefe("Rechenzeit: analyseRaster für 187.668 Bildpunkte höchstens 60 ms (Median aus 5)", ms <= 60, `${rund(ms, 1)} ms`);
+  pruefe("Rechenzeit: analyseRaster für 187.668 Bildpunkte höchstens 60 ms (das Schnellste aus 5)", ms <= 60, `${rund(ms, 1)} ms`);
 }
 {
   const r = TGR;
@@ -585,9 +588,7 @@ const TGR = rasterVon(TG);
   const zeiten = [];
   for (const name of Object.keys(L.FAELLE)) {
     if (name === "gross") continue;
-    const t = performance.now();
-    L.eingabe(name);
-    zeiten.push([name, performance.now() - t]);
+    zeiten.push([name, einmalZeit(() => L.eingabe(name)).ms]);
   }
   pruefe("Generator: jeder Fall in höchstens 1 s (Bilder, Höhen, Wahrheit)", zeiten.every(([, ms]) => ms <= 1000), zeiten.map(([n, ms]) => `${n} ${Math.round(ms)} ms`).join(", "));
   let grossFehler = null;
