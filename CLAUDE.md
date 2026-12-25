@@ -197,7 +197,7 @@ Schritte 4 und 5 stehen unten unter „Geplant“.
   Zeichnen, auch für Vorschläge und für die ausgewählte Hecke: Sie scheint
   durch, damit man im Luftbild sieht, ob die Breite passt, und der grüne Rand
   läuft um ihr Band. Ohne gespeicherte Breite gelten 0,8 m (`HECKE_BREITE_M`
-  in `typen.js` – ein Wert für Editor und Planansicht); das bloße Öffnen
+  in `typen.js` – ein Wert für Editor, Planansicht und Flächenbilanz); das bloße Öffnen
   eines Gartens speichert nichts.
   - Breite einstellen: Neben der ausgewählten Hecke steht ein runder Griff
     mit Doppelpfeil. Von ihr weg gezogen wird sie breiter, zu ihr hin
@@ -214,9 +214,11 @@ Schritte 4 und 5 stehen unten unter „Geplant“.
     Seite oder, bei einer kurzen, über ihr Ende hinaus (`breitenLage`). Noch
     offen: Am kleinsten Handy quer verdecken Leiste und Flächenbilanz fast
     die ganze Karte – dort ist er oft nicht zu erreichen.
-  - Jeder Tipp auf das Band trifft die Hecke – nur ein Baum, der schmaler
-    ist als die Hecke, in der er steht, geht vor (sonst käme man nicht mehr
-    an ihn heran). Ihr Etikett steht neben dem Band, nicht darauf, und
+  - Jeder Tipp auf das Band trifft die Hecke – nur ein Baum oder Beet, das
+    (fast) ganz darin liegt, geht dort vor (sonst käme man nicht mehr
+    heran): eines, das nirgends 14 Bildpunkte weit neben das Band ragt
+    (`kaumNebenBand`). Hineingezoomt ragt es weiter heraus; dann trifft man
+    es an seinem Rand, und die Mitte gehört wieder der Hecke. Ihr Etikett steht neben dem Band, nicht darauf, und
     weicht anderen Etiketten und anderen Hecken aus
     (`heckenEtikettenAusrichten`). Eine schmalere Linie liegt über einer
     breiteren: Ein Zaun, an dem eine Hecke wächst, bleibt zu sehen und
@@ -1325,14 +1327,16 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Hinweis; ihre Höhe nach dem Bauplan von Fahrplan-Schritt 3 – wo sie eine
   Reihe höher wird, sagt es „HINWEIS (Bauplan 6.4)“, und am kleinsten
   Handy quer, wo sie den Süden verdeckt, „HINWEIS (offen)“ mit ihrer Höhe
-  mit und ohne den Knopf); Hecken in echter Breite (Teile 71 bis 77, ihre
+  mit und ohne den Knopf); Hecken in echter Breite (Teile 71 bis 79, ihre
   Breite aus dem Bildschirmfoto gemessen, am Desktop bei drei Zoomstufen, am
   iPhone SE und 13 bei zwei: auch ohne Angabe und in Gärten von früher, der
   Zaun bleibt dünn; ein Tipp auf den Rand des Bands und knapp daneben; der
   Griff für die Breite mit Maus und Finger, auch auf gedrehter und gekippter
   Karte und an jedem Rand des Grundstücks; ein Schritt für „Rückgängig“, die
-  nächste Hecke gleich breit, Hecke ↔ Zaun; ein Zaun oder kleiner Baum im
-  Band bleibt antippbar; die Etiketten neben dem Band – auch
+  nächste Hecke gleich breit, Hecke ↔ Zaun; ein Zaun, ein Baum (auch einer,
+  der etwas breiter ist als die Hecke) oder ein Beet im Band bleibt
+  antippbar – ein Gartenhaus, das nur ein Stück darunter liegt, nimmt ihr
+  den Tipp nicht weg; die Etiketten neben dem Band – auch
   nicht auf dem einer anderen Hecke –, die Leiste nicht
   höher); am
   Handy Größen, Lage und Eingabe, die höhere Leiste beim

@@ -428,6 +428,7 @@ function fall(name, liste, soll) {
 fall("Hecke im Garten, 20 m lang und 1,2 m breit: Länge mal Breite und zwei halbe Kreise = 25,1 m² Grün", [h([[10, 10], [30, 10]], 1.2)], { gruen: 24 + PI * 0.36 });
 fall("… schräg, und 3 m breit", [h([[10, 5], [22, 14]], 3)], { gruen: 15 * 3 + PI * 2.25 });
 fall("… ohne gespeicherte Breite: 0,8 m", [h([[10, 10], [30, 10]])], { gruen: 16 + PI * 0.16 });
+fall("Eine kleine Hecke zählt auch: 3 m lang, 0,8 m breit = 2,9 m² Grün", [h([[10, 10], [13, 10]])], { gruen: 2.4 + PI * 0.16 });
 fall("Hecke auf der Grenze (2 m breit): Nur die Hälfte innen zählt", [h([[10, 0], [30, 0]], 2)], { gruen: 20 + PI / 2 });
 fall("… von Grundstücksecke zu Grundstücksecke", [h([[0, 0], [50, 0]], 2)], { gruen: 50 });
 fall("… auf der Grenze rundherum (geschlossen, 1 m breit): innen ein halber Meter ringsum", [h(zu(G_ECKEN), 1)], { gruen: 1000 - 49 * 19 });
@@ -450,6 +451,13 @@ fall("Hecke an der Hauswand (ihre Mitte läuft auf der Wand, 2 m breit): Neben d
 fall("… steht sie dicht davor (Rand an Rand), zählt sie ganz", [h([[21, 4], [29, 4]], 2), f("haus", kasten(20, 5, 10, 10))], { bebaut: 100, gruen: 16 + PI });
 fall("Hecke halb über einem Beet: Grün zählt einmal", [f("beet", kasten(20, 5, 10, 10)), h([[25, 10], [35, 10]], 1)], { gruen: 100 + 5 + PI * 0.125 });
 fall("Haus, Hecke, Pool, Terrasse und Beet am selben Fleck: Haus vor Hecke vor Pool vor Terrasse vor Beet", [f("beet", kasten(5, 2, 40, 16)), f("terrasse", kasten(10, 4, 30, 12)), f("pool", kasten(15, 6, 20, 8)), h([[2, 10], [48, 10]], 2), f("haus", kasten(20, 8, 4, 4))], { bebaut: 16, wasser: 160 - 16 - 2 * 16, befestigt: 360 - 160 - 2 * 10, gruen: 640 - 360 + 2 * 26 + 2 * 6 + PI });
+{
+  // Zwei Flurstücke (je 10 m × 10 m), die nicht aneinander liegen: Eine Hecke,
+  // die nur auf dem zweiten steht, zählt genauso.
+  const zwei = [kasten(0, 0, 10, 10), kasten(40, 0, 10, 10)].map((ecken) => [zu(ecken).map(utm)]);
+  const bi = b.berechneBilanz(zwei, alsObjekte([h([[42, 5], [48, 5]], 2)]), 200);
+  pruefe("Grundstück aus zwei getrennten Flurstücken, die Hecke (6 m × 2 m) nur auf dem zweiten: 15 m² Grün, 185 m² noch offen", etwa(teil(bi, "gruen").anteil * 200, 12 + PI, 0.05) && teil(bi, "gruen").qm === 15 && teil(bi, "offen").qm === 185, kurz(bi));
+}
 {
   // Der Rest-Rasen: Unter der Hecke geht er weiter; beides ist Grün.
   const haus = f("haus", kasten(20, 5, 10, 10)), quer = h([[2, 3], [48, 3]], 1.5);

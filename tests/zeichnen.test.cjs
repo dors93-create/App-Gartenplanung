@@ -36,7 +36,7 @@
 //      genau verschieben; an der Grundstücksgrenze steht ihr Etikett innen
 //      und im Bild, bei einem „L“ nicht auf dem anderen Schenkel.
 //   K  Was ein Tipp wählt: eine Linie neben einem Beet oder durch einen Baum.
-//   EB Hecken in echter Breite (Teile 71 bis 77, Rückmeldung der Nutzerin
+//   EB Hecken in echter Breite (Teile 71 bis 79, Rückmeldung der Nutzerin
 //      vom 25.12.2026): Im Bildschirmfoto gemessen ist jede Hecke so breit,
 //      wie sie ist – ohne Angabe 0,8 m, nie unter 5 Bildpunkten, bei
 //      mehreren Zoomstufen, mit runden Enden; ein Zaun bleibt dünn, auch
@@ -50,6 +50,7 @@
 //      „Rückgängig“, die nächste Hecke wird genauso breit – schon beim
 //      Zeichnen. Der Griff liegt frei: an jedem Rand des Grundstücks (iPhone
 //      SE und 13), bei sehr kurzen Hecken, auf gedrehter und gekippter Karte.
+//      Ein Baum oder Beet, das (fast) ganz im Band liegt, bleibt antippbar.
 //   Z  Was keine Fläche ergibt, wird nicht angelegt: ein Rechteck aus einer
 //      Linie, eine Fläche aus Ecken auf einer Linie, ein Punkt doppelt.
 //      Ecken, die schnell nacheinander und nah beieinander gesetzt werden,
@@ -4589,7 +4590,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   }
 
   // =======================================================================
-  // Teile 71–77: Hecken in echter Breite (Rückmeldung der Nutzerin vom
+  // Teile 71–79: Hecken in echter Breite (Rückmeldung der Nutzerin vom
   // 25.12.2026)
   // -----------------------------------------------------------------------
   // Eine Hecke ist so breit zu sehen, wie sie wirklich ist: ein Band im
@@ -4768,7 +4769,8 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const w = { zaun: await waehlt(5, 14.2), hecke: await waehlt(5, 16.1), farbeZaun };
     pruefe('EB5 Ein Zaun, der im Band der breiten Hecke läuft und vor ihr angelegt wurde, liegt über ihr: Er ist braun zu sehen, ein Tipp auf ihn wählt ihn, einer daneben auf das Band die Hecke', w.zaun === 'Zaun · 16 m' && w.hecke === 'Hecke · 16 m' && farbeZaun[0] > farbeZaun[1] + 10, JSON.stringify(w));
 
-    // Ein Baum, der schmaler ist als die Hecke, in der er steht.
+    // Ein Baum, der schmaler ist als die Hecke, in der er steht. (Einer, der
+    // etwas breiter ist: Teil 78.)
     const w2 = { baum: await waehlt(36, 8), daneben: await waehlt(33.5, 8.9) };
     pruefe('EB5 … ein Baum, der schmaler ist als die Hecke, in der er steht (Ø 2 m in 2,5 m), bleibt antippbar; daneben gilt ein Tipp auf das Band der Hecke', w2.baum === 'Ø 2 m' && w2.daneben === 'Hecke · 13 m', JSON.stringify(w2));
 
@@ -4860,7 +4862,13 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await zieheBreite(page, 0, Math.sign(g1.y - my) * 190);
     const groesste = (await objektMit(page, 'hecke')).breite;
     pruefe('EB20 Weit zur Hecke hin gezogen bleibt sie 0,3 m breit, weit von ihr weg höchstens 6 m', kleinste === 0.3 && groesste === 6, `${kleinste} / ${groesste}`);
-    await zurueck(page); await zurueck(page); // wieder 2,5 m (sie bleibt ausgewählt)
+    // Gleich nach dem Zug (ohne „Rückgängig“ dazwischen) die nächste Hecke.
+    await fertig(page);
+    const n3 = await zeichneHecke([34, 27], [34, 16]);
+    pruefe('EB20 … die gleich nach dem Zug gezeichnete Hecke wird genauso breit (6 m) – ohne dass dazwischen „Rückgängig“ gedrückt wurde', n3.breite === 6, JSON.stringify(n3));
+    await zurueck(page); await page.keyboard.press('Escape'); await page.waitForTimeout(250); // (die neue Hecke wieder weg)
+    await zurueck(page); await zurueck(page); // wieder 2,5 m
+    await page.tippeMeter(8, 20); await page.waitForTimeout(400);
 
     // ---- Hecke ↔ Zaun ----
     const zurAuswahl = { breite: (await objektMit(page, 'hecke')).breite, griff: !!(await breitenGriff(page)) };
@@ -5064,6 +5072,41 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const e = await page.werteRahmen(); const aufBand = aufBaendern(page, e, [[[5, 8], [34, 8], 0.8], [[5, 10], [30, 10], 0.8]]);
     const suedlich = e.find((x) => x.text === 'Hecke · 29 m'); const [, y] = page.px(19.5, 8);
     pruefe('EB52 Zwei Hecken 2 m nebeneinander: Das Etikett jeder steht neben ihrem Band und nicht auf dem der anderen – das der südlichen rückt auf ihre Südseite', e.length === 2 && aufBand.length === 0 && ueberdeckungen(e).length === 0 && !!suedlich && suedlich.rahmen.o >= y, JSON.stringify({ texte: texte(e), aufBand, suedlich, y }));
+  });
+
+  // Teil 78 (Desktop, iPhone SE und 13): Was im Band einer Hecke liegt, bleibt
+  // antippbar – auch ein Baum, der etwas breiter ist als sie (gefunden bei der
+  // Prüfung: Ø 2,6 bis 3,5 m in einer 2,5 m breiten Hecke war gar nicht mehr
+  // zu treffen), und ein Beet ganz unter ihr. Was nur ein Stück darunter
+  // liegt, nimmt ihr dagegen keinen Tipp weg.
+  for (const geraet of ['Desktop', 'iPhone SE', 'iPhone 13']) {
+    await teil(78, `Bäume und Beete im Band einer breiten Hecke antippen (${geraet})`, geraet === 'Desktop' ? {} : { ...devices[geraet] }, async (page) => {
+      const baum = (id, x, y, d) => ({ id, typ: 'baum', art: 'kreis', center: lngLat([x, y]), radius: d / 2 });
+      await oeffneGarten(page, [garten([
+        baum('b26', 8, 25, 2.6), baum('b30', 17, 25, 3), baum('b35', 26, 25, 3.5), baum('b80', 34, 16, 8),
+        { id: 'beet', typ: 'beet', art: 'flaeche', coords: rechteckRing(5, 15.6, 11, 16.4) },
+        { id: 'laube', typ: 'gartenhaus', art: 'flaeche', coords: rechteckRing(16, 12, 20, 15.75) },
+        linie('nord', 'hecke', [[3, 25], [37, 25]], { breite: 2.5 }),
+        linie('mitte', 'hecke', [[3, 16], [37, 16]], { breite: 2.5 }),
+      ], { version: 5 })]);
+      const waehlt = async (x, y) => { await page.tippeMeter(x, y); await page.waitForTimeout(400); const p = await page.pille(); await page.keyboard.press('Escape'); await page.waitForTimeout(350); return p ? p.text : '(nichts)'; };
+      const inDerMitte = { b26: await waehlt(8, 25), b30: await waehlt(17, 25), b35: await waehlt(26, 25), beet: await waehlt(8, 16) };
+      const amRand = { b30: await waehlt(17, 26.2), b35: await waehlt(26, 23.7) };
+      const hecke = 'Hecke · 34 m';
+      pruefe(`EB53 ${geraet}: Bäume, die etwas breiter sind als die 2,5 m breite Hecke, in der sie stehen (Ø 2,6, 3 und 3,5 m), lassen sich antippen – in der Mitte und am Rand der Krone; ebenso ein Beet, das ganz unter dem Band liegt`, inDerMitte.b26 === 'Ø 2,6 m' && inDerMitte.b30 === 'Ø 3 m' && inDerMitte.b35 === 'Ø 3,5 m' && amRand.b30 === 'Ø 3 m' && amRand.b35 === 'Ø 3,5 m' && inDerMitte.beet === '5 m²', JSON.stringify({ m: page.pxJeMeter.toFixed(1), inDerMitte, amRand }));
+      const band = { frei: await waehlt(12.5, 25), ueberLaube: await waehlt(18, 15.4), unterGrossemBaum: await waehlt(34, 16), laube: await waehlt(18, 13), grosserBaum: await waehlt(34, 19) };
+      pruefe(`EB53 ${geraet}: … sonst gilt jeder Tipp auf das Band der Hecke, auch dort, wo ein Gartenhaus oder ein großer Baum (Ø 8 m) nur zum Teil darunter liegt – die trifft man daneben`, band.frei === hecke && band.ueberLaube === hecke && band.unterGrossemBaum === hecke && /15 m²$/.test(band.laube) && band.grosserBaum === 'Ø 8 m', JSON.stringify(band));
+    });
+  }
+
+  // Teil 79 (iPhone 13): eine 4 m lange Hecke mitten an der Nordgrenze. Der
+  // nächste Platz neben ihr läge unter der Flächenbilanz – der Griff weicht
+  // aus.
+  await teil(79, 'Der Griff für die Breite weicht der Flächenbilanz aus (iPhone 13)', { ...devices['iPhone 13'] }, async (page) => {
+    await oeffneGarten(page, [garten([linie('nord', 'hecke', [[20, 29.3], [24, 29.3]], { breite: 1.5 })], { version: 5 })]);
+    await page.tippeMeter(20.6, 29.3); await page.waitForTimeout(500);
+    const g = await breitenGriff(page);
+    pruefe('EB54 iPhone 13: Bei einer kurzen Hecke mitten an der Nordgrenze steht der Griff frei – nicht unter der Flächenbilanz', !!g && g.frei && (await page.wasVerdeckt(g.rahmen)).length === 0, JSON.stringify(g));
   });
 
   const bad = ergebnisse.filter((e) => !e.ok);

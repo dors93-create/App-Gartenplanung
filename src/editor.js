@@ -4306,20 +4306,44 @@ export function initEditor(map, optionen = {}) {
     const flaechen = map.queryRenderedFeatures(e.point, { layers: [LAYER_FILL] });
     const genau = linienBei(LINIE_GENAU_PX);
     const keinRasen = flaechen.filter((f) => f.properties.typ !== "rasen");
-    // Ein Baum, der schmaler ist als die Hecke, in der er steht, läge ganz
-    // unter ihrem Band – man käme nicht mehr an ihn heran. Ihn trifft ein Tipp
-    // deshalb auch dort. (Ein Zaun hat keine Breite: Er geht immer vor.)
+    // Ein Baum oder Beet, das (fast) ganz im Band einer Hecke liegt, wäre sonst
+    // nicht zu erreichen: Dort geht es vor (siehe kaumNebenBand). Ein Zaun hat
+    // kein Band: Trifft der Tipp ihn genau, gilt immer er.
     const ausDemPlan = (f) => objekte.find((o) => o.id === f.properties.id);
-    const breite = Math.min(...genau.map((f) => heckenBreite(ausDemPlan(f))));
+    const hecken = genau.map(ausDemPlan);
     const imBand = keinRasen.filter((f) => {
       const o = ausDemPlan(f);
-      return o && objektFlaeche(o) < (Math.PI * breite ** 2) / 4;
+      return o && hecken.every((h) => istHecke(h) && kaumNebenBand(o, h));
     });
     let treffer;
     if (genau.length) treffer = imBand.length ? imBand : genau;
     else if (keinRasen.length) treffer = keinRasen;
     else treffer = [...linienBei(LINIEN_TREFFER_PX), ...flaechen];
     return kleinsterTreffer(treffer);
+  }
+
+  // Ragt ein Baum oder eine Fläche nirgends weit genug neben das Band einer
+  // Hecke, um dort bequem getroffen zu werden? Gleich neben dem Band
+  // (LINIE_GENAU_PX) gilt ein Tipp noch der Hecke; erst ein Rand, der
+  // LINIEN_TREFFER_PX weiter reicht, ist mit dem Finger gut zu treffen.
+  // Gemessen wird auf dem Bildschirm: Wer hineinzoomt, erreicht den Rand –
+  // dann gehört die Mitte wieder der Hecke. (Ist eine kurze Hecke selbst
+  // kleiner als der Baum über ihr, gilt sie: das Kleinere, wie sonst auch.)
+  function kaumNebenBand(o, hecke) {
+    const breite = heckenBreite(hecke);
+    const band = linienLaenge(hecke.coords) * breite + (Math.PI * breite ** 2) / 4;
+    if (objektFlaeche(o) > band) return false;
+    const mitte = hecke.coords.map((p) => map.project(p));
+    const rand = o.art === "kreis" ? kreisRing(o.center, o.radius) : o.coords;
+    // Der Punkt des Rands, der am weitesten von der Mittellinie entfernt ist.
+    const weit = Math.max(
+      ...rand.map((p) => {
+        const { x, y } = map.project(p);
+        return Math.min(...mitte.slice(1).map((q, i) => abstandZurStrecke(x, y, mitte[i], q)));
+      }),
+    );
+    const halb = bandRand(hecke, linienMitte(hecke.coords), 1, 0);
+    return weit < halb + LINIE_GENAU_PX + LINIEN_TREFFER_PX;
   }
 
   // Liegen unter dem Tipp mehrere Objekte übereinander, gilt das kleinste:
