@@ -412,3 +412,35 @@ Bewässerung).
   bleiben wie live – Doppelsätze kürzen, nicht das Grundstück.
 - Einmischen der Hecken in Schritt 4 probiert: Konflikte nur in editor.js
   (zwei Stellen, beide Seiten behalten) und CLAUDE.md.
+
+## Stand 25.12., 15:30 UTC
+- Hecken in echter Breite samt Fläche als Grün: zusammengeführt und Funde
+  behoben (claude/wip-hecke, Kopf b99a8e0); letzter Testlauf läuft. Danach
+  sofort live (eigenes Update vor Schritt 4).
+- Abnahme-Prüfung von Schritt 4 fertig (Einbau 96d022b, dazu Auto-Regel
+  d56a494): 14 Funde bestätigt, keiner „hoch“ im Ablauf; die Auto-Regel machte
+  aus Gegenständen auf dem Rasen eine Terrasse (A0). Behebung läuft in vier
+  Strängen (Abläufe, Bedienung, Einpassen und Tempo, Auto-Regel), danach
+  Zusammenführen mit den Hecken, Prüfung, alle Tests (Ablauf
+  „schritt4-behebung-abschluss“, wf_d639cc2b-9ea). Zweige:
+  claude/wip-schritt4-einbau, …-bedienung, …-tempo, …-einbau-auto.
+- Eigene Entscheidungen (technisch, nicht gefragt):
+  - Der fertige Teil B wird mitgespeichert, während er auf Teil A wartet.
+  - Hochkant darf das Grundstück nicht kleiner eingepasst werden als live;
+    dafür werden Doppelsätze nach der Suche kürzer.
+  - Auto-Regel nur, wenn ringsum Pflaster liegt (Ring 0,6–1,2 m); was die
+    Höhen-Suche als Hecke oder Baum kennt, ist kein Auto. Im Zweifel lieber
+    ein Loch in der Einfahrt als eine falsche Terrasse.
+  - Ein Auto genau in Nord-Süd- oder Ost-West-Richtung bleibt je nach Lage ein
+    Loch: bekannte Grenze, wird nicht weiter verfolgt.
+- Merkpunkte für Lücke 4 (Handy-Bedienung):
+  - Bricht der Browser eine Berührung auf einem Griff ab (touchcancel), bewegt
+    der nächste Zug über die Karte den Griff (schon live).
+  - Vorlese-Programme: die Hinweise der Leiste und der Stand der Prüfung
+    werden nicht angesagt, die Umschalter haben kein aria-pressed (F13).
+  - Test zeichnen, H13: Doppeltipp mit eigenen Zeitstempeln, sonst wackelt er
+    unter Last.
+- Schritt 5: S1–S3 und S5 fertig, S4 angefangen; geht weiter, sobald die
+  Hecken live sind und die Maschine Luft hat.
+- Geodienste: 7. Versuch 14:12 UTC weiter gesperrt, nächster 20:14 UTC,
+  längstens bis 27.12.
