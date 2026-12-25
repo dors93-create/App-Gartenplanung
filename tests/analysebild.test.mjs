@@ -339,6 +339,38 @@ const tick = () => new Promise((ja) => setTimeout(ja, 0));
   pruefe("Ablage: mit schon abgebrochenem Signal: „abgebrochen“, keine Anfrage", istFehler(e, "abgebrochen") && s.aufrufe.length === 3);
 }
 {
+  // Kam die Antwort nur halb, gilt sie für alle, die gerade warten – gemerkt
+  // wird sie nicht: Der nächste Versuch fragt neu. (Vorher blieb es bis
+  // „Schließen“ dabei, obwohl die Leiste zu einem zweiten „Automatisch
+  // ergänzen“ rät – Fund der Abnahme von Schritt 4.)
+  const FLUG = { datum: "2025-06-18" };
+  const HOEHEN = { genau: "fein", stand: { jahr: 2024 }, werte: [NaN, 1.5, NaN] };
+  const faelle = [
+    ["bild", "ohne Infrarot", { cir: null, flug: FLUG }, { cir: [1], flug: FLUG }],
+    ["bild", "ohne Flugdatum", { cir: [1], flug: { datum: null } }, { cir: [1], flug: FLUG }],
+    ["hoehen", "nur grobe Klassen", { ...HOEHEN, genau: "grob" }, HOEHEN],
+    ["hoehen", "ohne Stand", { ...HOEHEN, stand: null }, HOEHEN],
+    ["hoehen", "ohne eine einzige Höhe", { ...HOEHEN, werte: [NaN, NaN, NaN] }, HOEHEN],
+  ];
+  for (const [art, was, halb, ganz] of faelle) {
+    const s = steuerbarerLader();
+    const ablage = A.neueAblage({ laden: s.laden, ladeHoehen: s.laden, dienste: { luftbild: DIENST, hoehen: NB.DIENST } });
+    const p1 = ablage[art]("g", TEST), p2 = ablage[art]("g", TEST);
+    await tick();
+    const geteilt = s.aufrufe.length === 1;
+    s.aufrufe[0].ja(halb);
+    const [w1, w2] = [await p1, await p2];
+    const nichtGemerkt = ablage.vorhanden("g") === null;
+    const p3 = ablage[art]("g", TEST);
+    await tick();
+    const neuGefragt = s.aufrufe.length === 2;
+    if (neuGefragt) s.aufrufe[1].ja(ganz);
+    const w3 = await p3;
+    const w4 = await ablage[art]("g", TEST);
+    pruefe(`Ablage: ${art === "bild" ? "das Luftbild" : "die Höhen"} ${was} – zwei gleichzeitige Aufrufer teilen die eine Anfrage und bekommen, was kam; gemerkt wird es nicht, der nächste Versuch fragt neu; das Vollständige ist dann gemerkt`, geteilt && w1 === halb && w2 === halb && nichtGemerkt && neuGefragt && w3 === ganz && w4 === ganz && s.aufrufe.length === 2 && ablage.vorhanden("g")[art] === ganz, `${s.aufrufe.length} Anfragen`);
+  }
+}
+{
   const s = steuerbarerLader();
   const ablage = A.neueAblage({ laden: s.laden, dienste: { luftbild: DIENST } });
   const p0 = ablage.bild("fertig", TEST);

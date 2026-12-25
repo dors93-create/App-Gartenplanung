@@ -564,6 +564,7 @@ await teil("Teil 7 (Texte)", async () => {
   const H = FV.LEISTE;
   pruefe("Hinweise: „Suche Rasen und Wege im Luftbild …“ · „Rasen und Wege: nichts Neues im Luftbild gefunden.“ (heißt nichtsNeuesImLuftbild – „nichtsGefunden“ ist in Teil A eine Funktion mit anderer Bedeutung)", t(H.sucheRasen) === "Suche Rasen und Wege im Luftbild …" && t(H.nichtsNeuesImLuftbild) === "Rasen und Wege: nichts Neues im Luftbild gefunden." && !("nichtsGefunden" in H));
   pruefe("… wie in Teil A (gleiche Namen, gleiche Form): offen(n), alleUebernommen(n), allesGeprueft(u, v) – in Teil B mit „Rasen und Wege“ bzw. „Rasenflächen“", t(H.offen(1)) === "Rasen und Wege: 1 Vorschlag ist noch offen – er zählt erst, wenn du ihn bestätigst." && t(H.offen(7)) === "Rasen und Wege: 7 Vorschläge sind noch offen – sie zählen erst, wenn du sie bestätigst." && t(H.alleUebernommen(1)) === "1 Rasenfläche übernommen – „Rückgängig“ nimmt sie zurück." && t(H.alleUebernommen(8)) === "8 Rasenflächen übernommen – „Rückgängig“ nimmt sie zurück." && t(H.allesGeprueft(3, 2)) === "Rasen und Wege geprüft: 3 übernommen, 2 verworfen.");
+  pruefe("… „Rückgängig“ nimmt ihr Eintreffen zurück: „Die Vorschläge für Rasen und Wege sind zurückgenommen – „Wiederholen“ bringt sie wieder.“ – auch unter den längsten Texten der Leiste (mitgemessen)", t(H.zurueckgenommen) === "Die Vorschläge für Rasen und Wege sind zurückgenommen – „Wiederholen“ bringt sie wieder." && FV.LAENGSTE_TEXTE.leiste.includes(H.zurueckgenommen));
   pruefe("… kaum Grün: „Im Winterbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln.“ (ohne bekanntes Flugdatum „Im Luftbild ist …“)", t(H.kaumGruen(true)) === "Im Winterbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln." && t(H.kaumGruen(false)) === "Im Luftbild ist kaum Grün zu sehen – darum keine Wege und Plätze, Rasen nur einzeln.");
   // (C11: In Roxel – Winterbild ohne Rasen – kommt kein Vorschlag mehr;
   // „Rasen nur einzeln“ hieße dort nichts.)
@@ -626,7 +627,7 @@ await teil("Teil 7 (Texte)", async () => {
       else begr.push(FV.begruendung(vorschlag(typ, 0, 0, 5, 5, m)), FV.begruendung({ ...vorschlag(typ, 0, 0, 5, 5, m), objekt: { ...vorschlag(typ, 0, 0, 5, 5).objekt, herkunft: { quelle: "luftbild" } } }), ...["2026-04-07", WINTER].map((stand) => FV.begruendung({ ...vorschlag(typ, 0, 0, 5, 5, m), objekt: { ...vorschlag(typ, 0, 0, 5, 5).objekt, herkunft: { quelle: "luftbild", stand } } })));
     }
   }
-  const leiste = [...[H.sucheRasen, H.nichtsNeuesImLuftbild, H.nichtErreichbar, H.zuGross, H.ohneHoehen], H.kaumGruen(true), H.kaumGruen(false), H.kaumGruen(true, true), H.kaumGruen(false, true), H.ohneInfrarot(true), H.ohneInfrarot(false), ...bis(1, 60).flatMap((n) => [H.offen(n), H.allesGeprueft(n, 60 - n)]), ...bis(1, 10).map(H.alleUebernommen)];
+  const leiste = [...[H.sucheRasen, H.nichtsNeuesImLuftbild, H.zurueckgenommen, H.nichtErreichbar, H.zuGross, H.ohneHoehen], H.kaumGruen(true), H.kaumGruen(false), H.kaumGruen(true, true), H.kaumGruen(false, true), H.ohneInfrarot(true), H.ohneInfrarot(false), ...bis(1, 60).flatMap((n) => [H.offen(n), H.allesGeprueft(n, 60 - n)]), ...bis(1, 10).map(H.alleUebernommen)];
   // Jeder Satz des Zauberstabs: jeder Flächen-Typ, Flächen bis 9.000 m²,
   // bis 999 Teile, jede Lage der Stufe, mit und ohne Rand, „hoch“ bei Rasen
   // und Beet.

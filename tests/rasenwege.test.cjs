@@ -44,6 +44,20 @@
 //       „Automatisch ergänzen“: nichts davon noch einmal, nichts Befestigtes
 //       und kein Rasen im Beet – mit Web Worker wie ohne (Häppchen).
 //
+// Dazu die Funde der Abnahme von Schritt 4 (Teile 15 bis 19):
+//   NL  Die Seite wird neu geladen, während Teil A geprüft wird und Teil B
+//       fertig wartet (auch mit gewähltem Zauberstab): Seine Vorschläge
+//       sind danach offen. Bringt Teil B nichts Neues, wird dafür nichts
+//       gespeichert.
+//   GR  Über die Grenze A/B zurück und die letzte Frage neu beantwortet:
+//       Teil B kommt von selbst wieder; der Satz der Leiste nach dem ersten
+//       „Rückgängig“; nach „Später“ bleibt er zurückgenommen.
+//   HA  Halbe Antwort (kein Infrarotbild): Das nächste „Automatisch
+//       ergänzen“ fragt neu, danach nicht mehr.
+//   HZ  „Restfläche als Rasen“ und von Hand Gezeichnetes machen Vorschläge
+//       von Teil B überflüssig; „Rückgängig“ bringt sie wieder.
+//   NA  Neuladen mitten in „Ändern“ in Teil B.
+//
 // Alles ohne Netz: Luftbild (tests/luftbild-nachbau.cjs), Höhenmodell
 // (tests/hoehen-nachbau.cjs) und Kataster (das Haus der Szene aus
 // katasterGml im Höhen-Nachbau) sind nachgestellt; Adresssuche gesperrt.
@@ -375,7 +389,11 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     const k0 = await page.karte();
     pruefe('AB1 „Automatisch erfassen“: Erst kommt Teil A (Bäume, Hecken …: „6 Vorschläge – zählen erst nach „Stimmt““, Vorschlag 1 „Baum, etwa 8 m hoch“)', !!kA && kA.status === V.status('start', { gesamt: 6 }) && kA.titel === HN.ERWARTET.fein[0].titel, J(kA));
     pruefe('AB2 … Teil B wird im Hintergrund gerechnet: ein Web Worker (rasenwege-worker.js, als Modul), danach beendet', w.length === 1 && /rasenwege-worker/.test(w[0].url) && w[0].typ === 'module' && w[0].antwort !== null && w[0].beendet, J(w));
-    pruefe('AB3 … und wartet: Solange Teil A geprüft wird, bleibt die Prüf-Karte bei Teil A, und im Garten steht noch nichts von Teil B (kein Feld „flaechenvorschlaege“)', !!k0 && k0.nummer === 'Vorschlag 1' && k0.titel === kA.titel && !('flaechenvorschlaege' in g0) && luft.zahl('farbe') === 1 && luft.zahl('infrarot') === 1, J({ k0, felder: Object.keys(g0) }));
+    // (Im gespeicherten Garten steht er schon: Lädt die Seite neu, sind seine
+    // Vorschläge nicht verloren – siehe Teil 15. Der Editor kennt ihn noch
+    // nicht.)
+    const z0 = { offenB: ((g0.flaechenvorschlaege || {}).offen || []).length, bilanz: await page.zeile('bilanz-vorschlaege'), schilder: (await page.schilder()).length };
+    pruefe('AB3 … und wartet: Solange Teil A geprüft wird, bleibt die Prüf-Karte bei Teil A, und gezählt werden nur seine 6 Vorschläge („Nicht mitgezählt: 6 offene Vorschläge“, auf der Karte nur die 3 seiner Ladung) – im gespeicherten Garten stehen die 12 von Teil B schon', !!k0 && k0.nummer === 'Vorschlag 1' && k0.titel === kA.titel && k0.status === kA.status && z0.offenB === 12 && z0.bilanz === V.bilanzZeile(6) && z0.schilder === 3 && luft.zahl('farbe') === 1 && luft.zahl('infrarot') === 1, J({ k0, z0 }));
     // (C12) Der Rechnung wird mitgegeben, was in diesem Augenblick im Plan
     // steht – der Garten war beim Öffnen leer.
     const b0 = await page.bekannt();
@@ -446,7 +464,16 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     await page.waitForTimeout(500);
     const k2 = await page.karte();
     const g2 = await page.garten();
-    pruefe('RU1 Eine Antwort auf Teil A, bevor Teil B gerechnet ist; dann kommt Teil B an: Die Prüf-Karte bleibt bei Teil A (Vorschlag 2), im Garten noch nichts von Teil B', !frueh && !!k1 && k1.nummer === 'Vorschlag 2' && !!k2 && k2.nummer === 'Vorschlag 2' && k2.status === k1.status && !('flaechenvorschlaege' in g2), J({ k1, k2 }));
+    const bilanz2 = await page.zeile('bilanz-vorschlaege');
+    // Das Warten ist kein Schritt: „Rückgängig“ nimmt die Antwort auf Teil A
+    // zurück, nicht Teil B – und „Wiederholen“ bringt sie wieder.
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(500);
+    const kz = await page.karte();
+    const vz = await page.verlauf();
+    await page.tippe('#ed-vor'); await page.waitForTimeout(500);
+    const kw = await page.karte();
+    pruefe('RU1 Eine Antwort auf Teil A, bevor Teil B gerechnet ist; dann kommt Teil B an: Die Prüf-Karte bleibt bei Teil A (Vorschlag 2), die Flächenbilanz zählt nur seine 5 – im gespeicherten Garten stehen die 12 von Teil B schon', !frueh && !!k1 && k1.nummer === 'Vorschlag 2' && !!k2 && k2.nummer === 'Vorschlag 2' && k2.status === k1.status && bilanz2 === V.bilanzZeile(5) && ((g2.flaechenvorschlaege || {}).offen || []).length === 12, J({ k1, k2, bilanz2, felder: Object.keys(g2) }));
+    pruefe('RU1a … im Verlauf ist er noch kein Schritt: „Rückgängig“ nimmt die Antwort auf Vorschlag 1 zurück, „Wiederholen“ bringt sie wieder (weiter mit Vorschlag 2)', !!kz && kz.nummer === 'Vorschlag 1' && kz.status === 'Zurückgenommen · Vorschlag 1 von 6' && /an$/.test(vz) && !!kw && kw.nummer === 'Vorschlag 2', J({ kz, vz, kw }));
     await antworte(page, ALLE);
     for (let i = 0; i < 3; i++) await antworte(page, GIBT_ES_NICHT);
     const k3 = await page.karte();
@@ -802,6 +829,186 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     const { offen } = await wasSchonEingezeichnetIst(page, { nr: 'BK2', worker: false });
     if (listeMitWorker) pruefe('BK2f … genau dieselben Vorschläge wie mit dem Worker (Nummern, Typen, Umrisse)', J(offen.map((v) => [v.rang, v.objekt.typ, v.objekt.coords])) === J(listeMitWorker), `${offen.length} Vorschläge`);
   }, { ohneWorker: true });
+
+  // =======================================================================
+  // Teile 15 bis 19: Die Funde der Abnahme von Schritt 4 (Desktop)
+  // =======================================================================
+  const offenB = (g) => (g && g.flaechenvorschlaege ? g.flaechenvorschlaege.offen.length : null);
+  const offenA = (g) => (g && g.vorschlaege ? g.vorschlaege.offen.length : null);
+  // Örtliche Meter → Bildpunkte, aus den vier Seitenlängen des Grundstücks
+  // (nur, solange kein Objekt ausgewählt ist und die Karte ruht).
+  async function messe(page) {
+    const m = await page.evaluate(() => [...document.querySelectorAll('.maplibregl-marker')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent.trim(), x: r.left + r.width / 2, y: r.top + r.height / 2 }; }));
+    const lang = m.filter((e) => e.t === '40 m').map((e) => e.y), kurz = m.filter((e) => e.t === '30 m').map((e) => e.x);
+    if (lang.length !== 2 || kurz.length !== 2) throw new Error('Die vier Seitenlängen des Grundstücks sind nicht zu sehen: ' + J(m.map((e) => e.t)));
+    const west = Math.min(...kurz), ost = Math.max(...kurz), nord = Math.min(...lang), sued = Math.max(...lang);
+    // (Die Seitenlängen stehen auf der Mitte der Seiten.)
+    return (x, y) => [west + ((ost - west) * x) / BREITE, sued - ((sued - nord) * y) / TIEFE];
+  }
+  const zauberstabWaehlen = async (page) => { await page.tippe('.chip[data-typ="rasen"]'); await page.waitForTimeout(150); await page.tippe('#ed-form-zauber'); await page.waitForTimeout(150); };
+
+  await teil(15, 'Neu geladen, während Teil B fertig wartet: Seine Vorschläge sind offen (Desktop)', {}, async (page) => {
+    const { luft } = await einrichten(page);
+    await oeffneGarten(page, [suchGarten(), ohneTeilA()], 'Suchgarten');
+    await page.tippe('#ed-auto');
+    await page.warteAufKarte(/Vorschlag 1/);
+    await antworte(page, GIBT_ES_NICHT);
+    await page.warteAufWorker(); await page.waitForTimeout(500);
+    await page.reload(); await page.waitForTimeout(1200);
+    await oeffneAusListe(page, 'Suchgarten');
+    const p1 = { hinweis: await page.hinweis(), pruefen: await page.zeile('ed-pruefen') };
+    pruefe('NL1 Neu geladen, während Teil A geprüft wird (1 von 6 beantwortet) und Teil B fertig wartet: „17 Vorschläge sind noch offen – …“, „Vorschläge prüfen (17)“ – vorher fehlten Rasen und Wege ohne ein Wort', p1.hinweis === V.LEISTE.offen(17) && p1.pruefen === V.KNOEPFE.pruefen(17), J(p1));
+    await page.tippe(PRUEFEN); await page.waitForTimeout(700);
+    const kA = await page.karte();
+    for (let i = 0; i < 5; i++) await antworte(page, GIBT_ES_NICHT);
+    const kB = await page.karte();
+    pruefe('NL2 … „Vorschläge prüfen“: erst die 5 von Teil A, dann „Rasen und Wege: 12 Vorschläge – zählen nach „Stimmt““ – ohne neues Luftbild (es blieb bei einer Anfrage)', !!kA && kA.nummer === 'Vorschlag 2' && !!kB && kB.status === FV.status('start', { gesamt: 12 }) && kB.titel === ES[0].titel && luft.zahl('farbe') === 1, J({ kA, kB, farbe: luft.zahl('farbe') }));
+    await antworte(page, SPAETER);
+    await page.tippe('#ed-close'); await page.waitForTimeout(600);
+    // Dasselbe mit gewähltem Zauberstab
+    await oeffneAusListe(page, 'Garten ohne Teil A');
+    await ergaenze(page); await zauberstabWaehlen(page);
+    await page.warteAufSuche(); await page.waitForTimeout(500);
+    const waehrend = { karte: await page.karte(), bilanz: await page.zeile('bilanz-vorschlaege'), verlauf: await page.verlauf(), offenB: offenB(await page.garten('g-ohne-a')) };
+    await page.reload(); await page.waitForTimeout(1200);
+    await oeffneAusListe(page, 'Garten ohne Teil A');
+    const p3 = { hinweis: await page.hinweis(), pruefen: await page.zeile('ed-pruefen') };
+    pruefe('NL3 Teil B wartet auf den Zauberstab (im Editor noch nichts: keine Prüf-Karte, keine Zeile „Nicht mitgezählt“, nichts für „Rückgängig“), dann neu geladen: „Rasen und Wege: 12 Vorschläge sind noch offen – …“, „Vorschläge prüfen (12)“', waehrend.karte === null && waehrend.bilanz === '' && waehrend.verlauf === 'aus/aus' && waehrend.offenB === 12 && p3.hinweis === FV.LEISTE.offen(12) && p3.pruefen === V.KNOEPFE.pruefen(12), J({ waehrend, p3 }));
+    // Bringt Teil B nichts Neues, wird dafür nichts gespeichert – sonst käme
+    // ein leerer Garten in „Meine Gärten“, oder ein unveränderter bekäme ein
+    // neues Datum. Alle 12 beantwortet, dann noch einmal gesucht:
+    await page.tippe(PRUEFEN); await page.waitForTimeout(700);
+    await antworte(page, ALLE);
+    for (let i = 0; i < 5; i++) await antworte(page, GIBT_ES_NICHT);
+    const vorher = await page.roh('g-ohne-a');
+    await ergaenze(page); await zauberstabWaehlen(page);
+    await page.warteAufSuche(); await page.waitForTimeout(500);
+    const danach = await page.roh('g-ohne-a');
+    pruefe('NL4 Noch einmal gesucht, der Zauberstab gewählt, Teil B bringt nichts Neues: Für das Warten wird nichts gespeichert – der Garten Zeichen für Zeichen wie vorher (auch sein Datum)', offenB(JSON.parse(vorher)) === 0 && danach === vorher, J({ vorher: JSON.parse(vorher).geaendert, danach: JSON.parse(danach).geaendert }));
+    // … und ein Garten, der noch nicht gespeichert ist, kommt dabei nicht in
+    // den Speicher (nachgestellt: sein Eintrag ist weg, der Editor offen).
+    await page.tippe('#ed-cancel'); await page.waitForTimeout(400);
+    await page.evaluate(() => localStorage.removeItem('gruenriss:garten:g-ohne-a'));
+    await ergaenze(page); await zauberstabWaehlen(page);
+    await page.warteAufSuche(); await page.waitForTimeout(500);
+    pruefe('NL5 … ebenso ein Garten, der noch nicht im Speicher steht: Er kommt dadurch nicht in „Meine Gärten“', (await page.roh('g-ohne-a')) === null);
+  });
+
+  await teil(16, 'Über die Grenze A/B zurück: Die letzte Frage neu beantwortet – Teil B kommt wieder (Desktop)', {}, async (page) => {
+    const { luft } = await einrichten(page);
+    await oeffneGarten(page, [suchGarten()], 'Suchgarten');
+    await page.tippe('#ed-auto');
+    await page.warteAufKarte(/Vorschlag 1/);
+    await page.warteAufWorker(); await page.waitForTimeout(500);
+    await teilAAntworten(page);
+    const k1 = await page.karte();
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(500);
+    const r1 = { karte: await page.karte(), hinweis: await page.hinweis(), offenB: offenB(await page.garten()) };
+    pruefe('GR1 Teil A durch, Teil B offen; „Rückgängig“ nimmt sein Eintreffen zurück – die Leiste sagt es: „Die Vorschläge für Rasen und Wege sind zurückgenommen – „Wiederholen“ bringt sie wieder.“', !!k1 && k1.status === FV.status('start', { gesamt: 12 }) && r1.karte === null && r1.offenB === null && r1.hinweis === FV.LEISTE.zurueckgenommen, J(r1));
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(500);
+    const r2 = { karte: await page.karte(), bilanz: await page.zeile('bilanz-vorschlaege') };
+    await antworte(page, STIMMT); // (vorher „Gibt es nicht“)
+    const k3 = await page.karte();
+    const g3 = await page.garten();
+    pruefe('GR2 … noch einmal „Rückgängig“ (die letzte Antwort auf Teil A), dann anders beantwortet: Teil B kommt von selbst wieder – „Rasen und Wege: 12 Vorschläge – zählen nach „Stimmt““ (vorher war er still weg), ohne neues Luftbild', !!r2.karte && r2.karte.status === 'Zurückgenommen · Vorschlag 6 von 6' && r2.bilanz === V.bilanzZeile(1) && !!k3 && k3.status === FV.status('start', { gesamt: 12 }) && k3.titel === ES[0].titel && offenB(g3) === 12 && g3.vorschlaege.erledigt.length === 6 && luft.zahl('farbe') === 1, J({ r2, k3, offenB: offenB(g3) }));
+    // Dasselbe noch einmal: Er kommt nach jeder neuen Antwort, wieder als
+    // eigener Schritt.
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(500);
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(500);
+    await antworte(page, GIBT_ES_NICHT);
+    const k4 = await page.karte();
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(500);
+    const g4 = await page.garten();
+    pruefe('GR3 … und noch einmal: wieder da, wieder EIN eigener Schritt – „Rückgängig“ nimmt nur ihn zurück (die 6 Antworten auf Teil A bleiben)', !!k4 && k4.status === FV.status('start', { gesamt: 12 }) && offenB(g4) === null && g4.vorschlaege.erledigt.length === 6 && (await page.hinweis()) === FV.LEISTE.zurueckgenommen, J({ k4, offenB: offenB(g4) }));
+  });
+
+  await teil(17, 'Nach „Später“ zurückgenommen: Teil B bleibt weg; halbe Antwort (ohne Infrarot): Der nächste Versuch fragt neu (Desktop)', {}, async (page) => {
+    const { luft } = await einrichten(page, { luftbild: 'ohne-cir' });
+    await oeffneGarten(page, [suchGarten(), ohneTeilA()], 'Suchgarten');
+    await page.tippe('#ed-auto');
+    await page.warteAufKarte(/Vorschlag 1/);
+    await page.warteAufWorker(); await page.waitForTimeout(500);
+    await antworte(page, SPAETER);
+    const n = offenB(await page.garten());
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(500);
+    const p1 = { hinweis: await page.hinweis(), pruefen: await page.zeile('ed-pruefen'), offenB: offenB(await page.garten()) };
+    pruefe('GR4 „Später“ bringt Teil B (Teil A noch offen), „Rückgängig“ nimmt ihn zurück: Die Leiste sagt es, „Vorschläge prüfen (6)“, im Garten nichts mehr von Teil B', n > 0 && p1.hinweis === FV.LEISTE.zurueckgenommen && p1.pruefen === V.KNOEPFE.pruefen(6) && p1.offenB === null, J({ n, p1 }));
+    await page.tippe('#ed-close'); await page.waitForTimeout(600);
+    const g2 = await page.garten();
+    await oeffneAusListe(page, 'Suchgarten');
+    pruefe('GR5 … auch nach „Schließen“ und Öffnen bleibt er zurückgenommen: „6 Vorschläge sind noch offen – …“', offenA(g2) === 6 && offenB(g2) === null && (await page.hinweis()) === V.LEISTE.offen(6) && (await page.zeile('ed-pruefen')) === V.KNOEPFE.pruefen(6), await page.hinweis());
+    await page.tippe('#ed-close'); await page.waitForTimeout(600);
+    // Eine halbe Antwort gilt nur für diesen Versuch.
+    await oeffneAusListe(page, 'Garten ohne Teil A');
+    const zahl0 = luft.zahl('farbe');
+    await ergaenze(page); await page.warteAufKarte(/Rasen und Wege/);
+    const k3 = await page.karte();
+    await antworte(page, SPAETER);
+    luft.modus = 'sommer';
+    await ergaenze(page); await page.warteAufSuche(); await page.warteAufKarte(/Rasen und Wege/);
+    const k4 = await page.karte();
+    const zahl1 = luft.zahl('farbe') - zahl0;
+    pruefe('HA1 „Automatisch ergänzen“ ohne Infrarotbild: jeder Rasen einzeln (kein „Alle n übernehmen“). Ist es wieder da, fragt „Automatisch ergänzen“ im selben Editor neu – jetzt „Alle 7 übernehmen“ (vorher blieb es bis „Schließen“ bei 0)', !!k3 && k3.alle === null && !!k4 && k4.alle === FV.KNOEPFE.alle(7) && k4.titel === ES[0].titel && zahl1 === 2, J({ k3, k4, anfragen: zahl1 }));
+    await antworte(page, SPAETER);
+    await ergaenze(page); await page.warteAufSuche(); await page.warteAufKarte(/Rasen und Wege/);
+    pruefe('HA2 … das Vollständige ist gemerkt: Ein drittes „Automatisch ergänzen“ holt kein neues Luftbild', luft.zahl('farbe') - zahl0 === 2 && ((await page.karte()) || {}).alle === FV.KNOEPFE.alle(7), `${luft.zahl('farbe') - zahl0} Anfragen`);
+  });
+
+  await teil(18, '„Restfläche als Rasen“ und von Hand Gezeichnetes: Was damit überflüssig ist, entfällt (Desktop)', {}, async (page) => {
+    await einrichten(page);
+    await oeffneGarten(page, [ohneTeilA()], 'Garten ohne Teil A');
+    await page.waitForTimeout(400);
+    const px = await messe(page);
+    await ergaenze(page); await page.warteAufKarte(/Rasen und Wege/);
+    await antworte(page, SPAETER);
+    const lies = async () => { const g = await page.garten('g-ohne-a'); return { offen: offenB(g), rasen: g.flaechenvorschlaege.offen.filter((v) => v.objekt.typ === 'rasen').length, kies: g.flaechenvorschlaege.offen.some((v) => v.rang === 12), objekte: g.objekte.map((o) => o.typ + (o.rest ? ' (Rest)' : '')).join(', '), bilanz: await page.zeile('bilanz-vorschlaege') }; };
+    const p0 = await lies();
+    await page.tippe('.chip[data-typ="rasen"]'); await page.waitForTimeout(200);
+    await page.tippe('#ed-rest'); await page.waitForTimeout(700);
+    const p1 = await lies();
+    pruefe('HZ1 12 Vorschläge offen (7 Rasen), dann „Restfläche als Rasen“: Die 7 Rasen-Vorschläge entfallen, 5 bleiben offen („Nicht mitgezählt: 5 offene Vorschläge“)', p0.offen === 12 && p0.rasen === 7 && p1.offen === 5 && p1.rasen === 0 && p1.objekte === 'haus, rasen (Rest)' && p1.bilanz === V.bilanzZeile(5), J({ p0, p1 }));
+    await page.waitForTimeout(600);
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(500);
+    const p2 = await lies();
+    pruefe('HZ2 … „Rückgängig“: Der Rest-Rasen ist weg, alle 12 sind wieder offen', p2.offen === 12 && p2.rasen === 7 && p2.objekte === 'haus', J(p2));
+    // Die Terrasse aus Kies (Vorschlag 12, 34 … 37 m × 2 … 6 m) selbst
+    // gezeichnet
+    if (await page.sichtbar('#ed-confirm')) { await page.tippe('#ed-confirm'); await page.waitForTimeout(400); }
+    await page.tippe('.chip[data-typ="terrasse"]'); await page.waitForTimeout(200);
+    await page.tippe('#ed-form-rechteck'); await page.waitForTimeout(700);
+    const [x0, y0, x1, y1] = LN.BODEN.kies.rechteck;
+    await page.mouse.click(...px(x0, y0)); await page.waitForTimeout(700);
+    await page.mouse.click(...px(x1, y1)); await page.waitForTimeout(700);
+    const p3 = await lies();
+    pruefe('HZ3 Die Terrasse aus Kies (Vorschlag 12) selbst gezeichnet: Genau dieser Vorschlag entfällt, 11 bleiben offen', p3.offen === 11 && !p3.kies && p3.rasen === 7 && p3.objekte === 'haus, terrasse' && p3.bilanz === V.bilanzZeile(11), J(p3));
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(600);
+    const p4 = await lies();
+    pruefe('HZ4 … „Rückgängig“: Vorschlag 12 ist wieder offen (12)', p4.offen === 12 && p4.kies && p4.objekte === 'haus', J(p4));
+  });
+
+  await teil(19, 'Neuladen mitten in „Ändern“ in Teil B: Der Vorschlag, auf den der Rasen gezogen wurde, ist nicht mehr offen (Desktop)', {}, async (page) => {
+    await einrichten(page);
+    const zwei = [vb('vb-r1', 1, 'rasen', [2, 2, 12, 8], 0.9), vb('vb-r2', 2, 'rasen', [20, 2, 30, 8], 0.9)];
+    await oeffneGarten(page, [suchGarten({ objekte: [kopie(HAUS)], flaechenvorschlaege: { stand: '2025-06-18', gesamt: 2, offen: zwei, erledigt: [] } })], 'Suchgarten');
+    await page.waitForTimeout(400);
+    const px = await messe(page);
+    await page.tippe(PRUEFEN); await page.waitForTimeout(700);
+    await antworte(page, AENDERN);
+    // Das Etikett „… m²“ in der Mitte des Rasens ist der Griff zum
+    // Verschieben: 18 m nach Osten, genau auf Vorschlag 2.
+    const [mx, my] = px(7, 5);
+    const pille = await page.evaluate(([x, y]) => { const e = [...document.querySelectorAll('.maplibregl-marker')].filter((k) => k.getClientRects().length && /m²/.test(k.textContent)).map((k) => { const r = k.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; return e || null; }, [mx, my]);
+    if (!pille || Math.hypot(pille.x - mx, pille.y - my) > 25) throw new Error('Der Rasen hat keine Pille zum Verschieben: ' + J({ pille, mx, my }));
+    const weit = px(25, 5)[0] - mx;
+    await page.mouse.move(pille.x, pille.y); await page.mouse.down();
+    for (let i = 1; i <= 20; i++) { await page.mouse.move(pille.x + (weit * i) / 20, pille.y); await page.waitForTimeout(20); }
+    await page.mouse.up(); await page.waitForTimeout(500);
+    await page.reload(); await page.waitForTimeout(1200);
+    const g = await page.garten();
+    const rasen = g.objekte.filter((o) => o.typ === 'rasen');
+    const ort = rasen.length === 1 ? oertlich(rasen[0].coords[0]).map((z) => Math.round(z * 10) / 10) : null;
+    pruefe('NA1 „Ändern“ auf Rasen 1, auf Vorschlag 2 gezogen, dann die Seite neu geladen (statt „Fertig“): Vorschlag 2 ist nicht mehr offen – wie nach „Fertig“; die Antwort „geaendert“ ist gemerkt, EIN Rasen steht dort', J(g.flaechenvorschlaege.offen.map((v) => v.id)) === J([]) && J(g.flaechenvorschlaege.erledigt.map((e) => e.antwort)) === J(['geaendert']) && !!ort && Math.hypot(ort[0] - 20, ort[1] - 2) < 0.6, J({ offen: g.flaechenvorschlaege.offen.map((v) => v.id), erledigt: g.flaechenvorschlaege.erledigt.map((e) => e.antwort), ort }));
+  });
 
   const bad = ergebnisse.filter((e) => !e.ok);
   console.log(`\nERGEBNIS: ${ergebnisse.length - bad.length} von ${ergebnisse.length} Prüfungen bestanden` + (bad.length ? ' – FEHLER: ' + bad.map((b) => b.name).join(' ; ') : ''));

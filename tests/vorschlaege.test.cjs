@@ -1615,6 +1615,15 @@ function abweichungen(V, offen, erwartet, genau) {
     const g2 = await page.garten('g-suche');
     const p2 = { hinweis: await page.hinweis(), objekte: g2.objekte.map((o) => o.typ), vorschlaege: 'vorschlaege' in g2, karte: await page.karte() };
     pruefe('HL2 … „Automatisch erfassen“ im leeren Garten: Das Haus kommt, die Leiste sagt „1 Gebäude aus dem Kataster übernommen. Das Höhenmodell ist gerade nicht erreichbar – später „Automatisch ergänzen“.“ – keine Prüf-Karte, keine Vorschläge', p2.hinweis === V.LEISTE.hoehenNichtErreichbar(1) && J(p2.objekte) === J(['haus']) && !p2.vorschlaege && p2.karte === null, J(p2));
+    // Der Rat der Leiste („später „Automatisch ergänzen““) hilft auch: Das
+    // Leere hat sich die Sitzung nicht gemerkt, der zweite Versuch fragt neu.
+    const bilderVorher = dienst.zahl('karte-fein');
+    dienst.modus = 'fein';
+    await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(500);
+    const k3 = await page.karte();
+    const g3 = await page.garten('g-suche');
+    const p3 = { karte: k3, offen: ((g3.vorschlaege || {}).offen || []).length, bilder: dienst.zahl('karte-fein') - bilderVorher };
+    pruefe('HL3 … liefert der Dienst danach wieder Höhen, bringt „Automatisch ergänzen“ im selben Editor die 6 Vorschläge – er wird neu gefragt (vorher hieß es bis „Schließen“ immer wieder „nicht erreichbar“)', p3.offen === 6 && !!k3 && k3.status === V.status('start', { gesamt: 6 }) && p3.bilder === 1, J(p3));
   });
 
   // -----------------------------------------------------------------------
