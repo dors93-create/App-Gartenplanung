@@ -265,7 +265,10 @@ luftbild-nachbau 66 Prüfungen (vor der Behebung 62 / 95 / 46 / 53 / 166 /
   Trennung (Trennschärfe 0,91) – Rasen mit Zuschlag (1); mit trennschaerfeMin
   0,95 gilt die feste Schwelle – ohne Zuschlag (höchstens 0,85)“ (Mutanten F7
   und F-ZuschlagFest getötet). Ob die Sicherheiten zu echten Bildern passen:
-  C11.
+  C11. **C11 (25.12.2026): nicht prüfbar** – beide echten Bilder sind kein
+  Sommerbild (Rasen dort ohnehin höchstens 0,55, keine Runde 1); offen bis
+  C12 (Bauplan 8.6/9). Seit der Prüfung der Abstimmung gibt es den Zuschlag
+  auch, wenn Otsu über „zwei Gruppen“ gilt (`zweiGruppen`, nicht fest).
 
 ### 9 (niedrig) Text „Keinen klaren Rand gefunden – „Kleiner“ …“ — behoben
 
