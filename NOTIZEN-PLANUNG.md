@@ -317,3 +317,15 @@ Laufen gleichzeitig (7):
   wip-bewaesserung).
 Fragen an die Nutzerin danach GEBÜNDELT stellen (Schritt 5, Lücke 4,
 Bewässerung).
+
+## Stand 25.12., 08:15 UTC
+
+- Schritt 5 vorbereitet (wbhigdafa fertig): claude/wip-schritt5 = 8d72f95,
+  Fragen F1–F6 (Empfehlung überall a) – noch NICHT gestellt, gebündelt mit
+  Lücke 4 und Bewässerung. F6: Hol-Seite standort-holen.html auf die
+  Live-Adresse nur mit Zustimmung.
+- Bausteine S1–S6 laufen: w3yw6pfds / wf_aee3adfd-9c3 (ist5, ist5-b,
+  werkstatt5; Ports 5411–5414), nur neue Dateien, nichts veröffentlichen.
+- Stand der übrigen: Schritt 3 Endrunde „beheben“; Schritt 4 C8/C9 laufen;
+  Beet-Regeln „beheben“; Auto-Regel „bauen“; Lücke 4 „messen“; Bewässerung
+  „entwurf“.
