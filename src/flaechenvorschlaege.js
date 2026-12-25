@@ -317,8 +317,8 @@ function innenpunktLngLat(coords) {
 // erledige und die Prüfung mit derselben Funktion.
 // Für etwas anderes als eine Fläche (kommt in Teil B nicht vor): wie
 // ortVon in vorschlaege.js.
-// Den Innenpunkt zu suchen dauert (je Fläche einige Millisekunden), und
-// gefragt wird oft nach derselben Fläche – bei jeder Antwort, für jedes
+// Den Innenpunkt zu suchen kostet Rechenzeit (am Handy mit vielen
+// Vorschlägen spürbar), und gefragt wird oft nach derselben Fläche – bei jeder Antwort, für jedes
 // Schild auf der Karte. Darum merkt sich ortVon das Ergebnis je Eckenliste
 // (ORTE; was niemand mehr braucht, räumt der Browser selbst weg). Es ist
 // Zeichen für Zeichen dasselbe wie neu gerechnet – darauf verlässt sich die
@@ -1073,7 +1073,7 @@ export function maskeDarueber(raster, objekte, typ) {
 export function zauberstabObjekte(form, typ, flug, { nachLngLat = utmNachLngLat } = {}) {
   pruefeFlaechenTyp(typ, "zauberstabObjekte");
   const objekte = [];
-  // Den Innenpunkt zu suchen dauert – nötig ist er nur, wenn es darauf
+  // Den Innenpunkt zu suchen kostet Rechenzeit – nötig ist er nur, wenn es darauf
   // ankommt, in welcher Kachel ein Ring liegt: Tragen alle Kacheln dasselbe
   // gültige Flugdatum wie der Flug im Ganzen, gilt es überall. (Eine Kachel
   // ohne Datum zählt als „verschieden“ – ihre Flächen bekommen keinen Stand.)
