@@ -52,7 +52,8 @@
 //       „Übernehmen“ hinweg – und kommt erst nach „Fertig“ als eigener
 //       Schritt für „Rückgängig“ (ohne dass seine Prüfung von selbst
 //       beginnt); Suche, Teil B und Zauberstab teilen Luftbild und Höhen
-//       (je EINE Anfrage); „Plan ansehen“ steht nie dabei. Während der
+//       (je EINE Anfrage); „Plan ansehen“ steht nie dabei (auch nicht,
+//       solange Rasen und Wege noch gesucht werden). Während der
 //       Prüf-Karte (auch bei „Ändern“) ist der Zauberstab nicht wählbar.
 //       Das Sommerbild: Teil A mit, Teil B und Zauberstab ohne, danach nach
 //       den Regeln von Schritt 2 (auch wenn „Rückgängig“ beim Zauberstab
@@ -1116,6 +1117,24 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await page.tippe('#ed-uebernehmen'); await page.waitForTimeout(500);
     const g = await page.garten();
     pruefe('ZT11 Startet kein Worker: Der Zauberstab rechnet auf der Seite – dieselben Sätze wie in Node nachgerechnet (auch „Größer“), „Übernehmen“ legt den Weg in den Plan', (await page.arbeiter()).length === 0 && gleicherSatz(satz, SOLL.weg.saetze[SOLL.weg.start]) && gleicherSatz(groesser, SOLL.weg.saetze[SOLL.weg.start + 1]) && g.objekte.some((o) => o.typ === 'weg'), `${satz} · ${groesser}`);
+  });
+
+  await teil(24, '„Plan ansehen“ während der Suche nach Rasen und Wegen (Desktop, Luftbild langsam)', {}, { luftbild: 'langsam' }, async (page) => {
+    await oeffneGarten(page, [ohneTeilA()]);
+    pruefe('ZT12 In Ruhe (Garten mit Objekten): „Plan ansehen“ steht da', (await page.zauber()).plan === 'an');
+    await page.tippe('#ed-ergaenzen');
+    // Bäume und Hecken sind gleich durch (nichts Neues) – Rasen und Wege
+    // warten noch auf das (langsame) Luftbild.
+    await page.warteAufHinweis(FV.LEISTE.sucheRasen);
+    const derweil = await page.zauber();
+    const gesperrt = await page.evaluate(() => document.getElementById('ed-ergaenzen').disabled);
+    pruefe('ZT12 Solange Rasen und Wege gesucht werden („… Suche Rasen und Wege im Luftbild …“): „Plan ansehen“ nicht da, „Automatisch ergänzen“ gesperrt', derweil.plan === null && gesperrt && derweil.hinweis.endsWith(FV.LEISTE.sucheRasen), JSON.stringify({ hinweis: derweil.hinweis, plan: derweil.plan, gesperrt }));
+    await sucheFertig(page, 30000);
+    await page.waitForTimeout(600);
+    const danach = await page.zauber();
+    pruefe('ZT12 … danach beginnt die Prüfung von Rasen und Wegen von selbst (nichts von Teil A offen) – auch dabei kein „Plan ansehen“', (await pruefKarteZuSehen(page)) && /^Rasen und Wege/.test(await page.text('#pk-status')) && danach.plan === null, await page.text('#pk-status'));
+    await page.tippe('#pk-spaeter'); await page.waitForTimeout(500);
+    pruefe('ZT12 … nach „Später“ wieder in Ruhe: „Plan ansehen“ steht da', (await page.zauber()).plan === 'an');
   });
 
   await browser.close();
