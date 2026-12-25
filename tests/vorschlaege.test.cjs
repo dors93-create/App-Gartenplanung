@@ -1897,8 +1897,13 @@ function abweichungen(V, offen, erwartet, genau) {
   await teil(31, 'Abgebrochene Berührung: Was wartet, kommt an die Reihe; „Ändern“ geht weiter (iPhone 13)', { ...devices['iPhone 13'] }, async (page) => {
     const cdp = await page.context().newCDPSession(page);
     const finger = (type, punkte = []) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte.map(([x, y], i) => ({ x, y, id: i + 1 })) });
-    const { dienst } = await sucheEinrichten(page, { hoehen: 'langsam' });
-    dienst.verzoegerung = 1800;
+    await sucheEinrichten(page);
+    // Das Höhenmodell antwortet erst auf ein Zeichen: wenn die Ecke schon
+    // gezogen wird. (Nach einer festen Zeit käme die Antwort auf einem
+    // ausgelasteten Rechner auch einmal vor dem Zug.)
+    let hoehenFrei; const tor = new Promise((weiter) => { hoehenFrei = weiter; });
+    await page.route('**/www.wms.nrw.de/geobasis/wms_nw_ndom**', async (r) => { await tor; await r.fallback().catch(() => {}); });
+    let hoehenDa = 0; page.on('requestfinished', (r) => { if (r.url().includes('wms_nw_ndom')) hoehenDa++; });
     const haus = { id: 'haus', typ: 'haus', art: 'flaeche', coords: ring(4, 17, 15, 26), herkunft: { quelle: 'kataster', stand: '2024-10-15', kennung: 'DENWTEST0000HAUS', art: 'Wohngebäude' } };
     const beet = { id: 'beet', typ: 'beet', art: 'flaeche', coords: ring(2, 3, 9, 8) };
     await oeffneGarten(page, [suchGarten({ objekte: [haus, beet] })], 'Suchgarten');
@@ -1909,13 +1914,19 @@ function abweichungen(V, offen, erwartet, genau) {
     await page.tippeMeter(5.5, 5.5); await page.waitForTimeout(400);
     const [ex, ey] = page.px(9, 8);
     await finger('touchStart', [[ex, ey]]);
-    const t0 = Date.now();
-    while (Date.now() - t0 < 2600) { await finger('touchMove', [[ex + 10 + ((Date.now() - t0) / 2600) * 12, ey - 6]]); await page.waitForTimeout(80); }
+    for (let i = 1; i <= 6; i++) { await finger('touchMove', [[ex + i * 5, ey - 6]]); await page.waitForTimeout(30); }
+    // (Solange ein Griff gezogen wird, nimmt er selbst keine Tipps an – daran
+    // ist zu sehen, dass der Zug läuft.)
+    await page.waitForFunction(() => [...document.querySelectorAll('.ed-griff')].some((e) => e.style.pointerEvents === 'none'), null, { timeout: 5000 });
+    hoehenFrei();
+    // Weiterziehen, bis die Antworten da sind (das Höhenbild und sein Stand)
+    // und noch gut eine Sekunde – dann ist auch die Erkennung durch.
+    for (let i = 0, danach = 0; danach < 14 && i < 250; i++) { await finger('touchMove', [[ex + 24 + (i % 12), ey - 6]]); await page.waitForTimeout(80); if (hoehenDa >= 2) danach++; }
     const waehrend = (await page.garten('g-suche')).vorschlaege || null;
-    await finger('touchCancel'); await page.waitForTimeout(900);
+    await finger('touchCancel'); await page.warteAufSuche().catch(() => {}); await page.waitForTimeout(400);
     const g1 = await page.garten('g-suche');
-    const p1 = { waehrend: waehrend && waehrend.offen.length, offen: g1.vorschlaege ? g1.vorschlaege.offen.length : 0, hinweis: await page.hinweis(), auswahl: (await page.griffe()).length };
-    pruefe('BA1 Die Vorschläge der Suche kamen, während eine Ecke gezogen wurde; dann bricht das Handy die Berührung ab: Sie kommen gleich an die Reihe (6 offen), die Suche ist zu Ende – das Beet bleibt ausgewählt', p1.waehrend === null && p1.offen === 6 && p1.hinweis === mitLuftbild(V.LEISTE.offen(6)) && p1.auswahl >= 4, J(p1));
+    const p1 = { antworten: hoehenDa, waehrend: waehrend && waehrend.offen.length, offen: g1.vorschlaege ? g1.vorschlaege.offen.length : 0, hinweis: await page.hinweis(), auswahl: (await page.griffe()).length };
+    pruefe('BA1 Die Vorschläge der Suche kamen, während eine Ecke gezogen wurde; dann bricht das Handy die Berührung ab: Sie kommen gleich an die Reihe (6 offen), die Suche ist zu Ende – das Beet bleibt ausgewählt', p1.antworten === 2 && p1.waehrend === null && p1.offen === 6 && p1.hinweis === mitLuftbild(V.LEISTE.offen(6)) && p1.auswahl >= 4, J(p1));
     await zurueck(page); const z1 = await page.garten('g-suche');
     await zurueck(page); const z2 = await page.garten('g-suche');
     pruefe('BA2 … als eigener Schritt: Das erste „Rückgängig“ nimmt die Vorschläge zurück, das zweite den abgebrochenen Zug', !z1.vorschlaege && beetVon(z1) === beetVon(g1) && beetVon(z2) === J(beet.coords), J({ vorschlaege: !!z1.vorschlaege, zugBleibt: beetVon(z1) === beetVon(g1), wieVorher: beetVon(z2) === J(beet.coords) }));

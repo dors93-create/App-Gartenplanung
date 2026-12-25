@@ -1354,9 +1354,20 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
         if (bereich) new MutationObserver(lies).observe(bereich, { childList: true, characterData: true, subtree: true });
       });
     });
-    // Das Gehörte seit dem letzten Mal (angesagt wird eine Zehntelsekunde
-    // später – darum erst kurz warten).
-    const gehoert = async () => { await page.waitForTimeout(350); return page.evaluate(() => window.__gehoert.splice(0)); };
+    // Das Gehörte seit dem letzten Mal. Angesagt wird eine Zehntelsekunde
+    // später – darum erst kurz warten; muss etwas zu hören sein (mindestens
+    // so viele Ansagen), bis es da ist (auf einem ausgelasteten Rechner
+    // dauert das auch einmal länger).
+    const gehoert = async (mindestens = 0) => {
+      await page.waitForFunction((n) => window.__gehoert.length >= n, mindestens, { timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      return page.evaluate(() => window.__gehoert.splice(0));
+    };
+    // … und nach mehreren Sätzen hintereinander: bis dieser zu hören war.
+    const gehoertBis = async (satz) => {
+      await page.waitForFunction((t) => window.__gehoert[window.__gehoert.length - 1] === t, satz, { timeout: 5000 }).catch(() => {});
+      return gehoert();
+    };
     const gleich = (a, b) => J(a) === J(b);
     await einrichten(page, { hoehen: 'langsam' });
     page.kat.warten = 700;
@@ -1365,36 +1376,36 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     await gehoert();
 
     await page.tippe('#ed-auto'); await page.warteAufKarte(/Vorschlag 1/);
-    const suche = await gehoert();
+    const suche = await gehoert(2);
     pruefe('VO1 „Automatisch erfassen“: Zu hören ist, wie weit die Suche ist – „Erfasse amtliche Gebäude …“, dann „1 Gebäude aus dem Kataster übernommen. Suche jetzt Bäume, …“', gleich(suche, [V.LEISTE.erfasse, V.LEISTE.sucheNachKataster(1)]), J(suche));
 
     await antworte(page, ALLE); await antworte(page, GIBT_ES_NICHT); await antworte(page, GIBT_ES_NICHT);
     const waehrend = await gehoert(); const status = (await page.karte()).status;
     await antworte(page, GIBT_ES_NICHT);
-    const satzA = await page.hinweis(); const endeA = await gehoert();
+    const satzA = await page.hinweis(); const endeA = await gehoert(1);
     pruefe('VO2 Solange die Prüf-Karte offen ist, sagt nur ihre Statuszeile etwas; ist Teil A durch, ist das zu hören – und dass Rasen und Wege noch gesucht werden', gleich(waehrend, []) && !!status && gleich(endeA, [satzA]) && satzA === zusammen(V.LEISTE.allesGeprueft(3, 3), FV.LEISTE.sucheRasen), J({ waehrend, status, endeA }));
 
     frei(); await page.warteAufKarte(/Rasen/, 30000); await page.waitForTimeout(400);
     const beimEintreffen = await gehoert();
-    await page.tippe(SPAETER); await page.waitForTimeout(600); const spaeter = await gehoert();
+    await page.tippe(SPAETER); await page.waitForTimeout(600); const spaeter = await gehoert(1);
     pruefe('VO3 „Später“: „12 Vorschläge sind noch offen – …“ ist zu hören (beim Eintreffen von Teil B sprach nur die Prüf-Karte)', gleich(beimEintreffen, []) && gleich(spaeter, [FV.LEISTE.offen(12)]), J({ beimEintreffen, spaeter }));
 
     await page.tippe(PRUEFEN); await page.waitForTimeout(700); await antworte(page, ALLE);
     for (let i = 0; i < 5; i++) await antworte(page, GIBT_ES_NICHT);
-    const satzB = await page.hinweis(); const endeB = await gehoert();
+    const satzB = await page.hinweis(); const endeB = await gehoert(1);
     pruefe('VO4 Alles beantwortet: Das Ende der Prüfung ist zu hören („Rasen und Wege geprüft: …“)', gleich(endeB, [satzB]) && satzB === FV.LEISTE.allesGeprueft(7, 5), J(endeB));
 
     // Danach zeigt die Leiste wieder ihren gewöhnlichen Hinweis – der Bereich
     // ist leer. (Ein Typ gewählt und wieder abgewählt.)
     await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(600); await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(600);
     const gewoehnlich = await gehoert();
-    await ergaenze(page); await page.warteAufSuche(30000); const satzC = await page.hinweis(); const nichts = await gehoert();
+    await ergaenze(page); await page.warteAufSuche(30000); const satzC = await page.hinweis(); const nichts = await gehoertBis(satzC);
     pruefe('VO5 „Automatisch ergänzen“ ohne etwas Neues: „Suche Bäume, …“, „Suche Rasen und Wege …“ und am Ende „Nichts Neues gefunden – …“ – jeder Satz einmal, der gewöhnliche Hinweis davor nicht', gleich(gewoehnlich, []) && nichts[0] === V.LEISTE.sucheErgaenzen && nichts[nichts.length - 1] === V.LEISTE.nichtsNeues && satzC === V.LEISTE.nichtsNeues && new Set(nichts).size === nichts.length && nichts.every((t) => [V.LEISTE.sucheErgaenzen, FV.LEISTE.sucheRasen, V.LEISTE.nichtsNeues].includes(t)), J(nichts));
 
     // Das Kataster schickt nur eine Fehlerseite: Auch das ist zu hören.
     page.erlaubt.push(/Die Antwort ist keine Liste von Gebäuden/);
     page.kat.antwort = () => '<html>Wartung</html>';
-    await ergaenze(page); await page.warteAufSuche(30000); const satzD = await page.hinweis(); const fehler = await gehoert();
+    await ergaenze(page); await page.warteAufSuche(30000); const satzD = await page.hinweis(); const fehler = await gehoertBis(satzD);
     pruefe('VO6 Das Kataster ist nicht erreichbar: Die Meldung ist zu hören', gleich(fehler, [V.LEISTE.sucheErgaenzen, satzD]) && /Kataster/.test(satzD), J(fehler));
   });
 

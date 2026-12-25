@@ -1328,28 +1328,34 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
         constructor(...w) { super(...w); const sende = this.postMessage.bind(this); this.postMessage = (daten) => { setTimeout(() => sende(daten), 400); }; }
       };
     });
-    // Das Gehörte seit dem letzten Mal (angesagt wird eine Zehntelsekunde
-    // später – darum erst kurz warten).
-    const gehoert = async () => { await page.waitForTimeout(350); return page.evaluate(() => window.__gehoert.splice(0)); };
+    // Das Gehörte seit dem letzten Mal. Angesagt wird eine Zehntelsekunde
+    // später – darum erst kurz warten; muss etwas zu hören sein (mindestens
+    // so viele Ansagen), bis es da ist (auf einem ausgelasteten Rechner
+    // dauert das auch einmal länger).
+    const gehoert = async (mindestens = 0) => {
+      await page.waitForFunction((n) => window.__gehoert.length >= n, mindestens, { timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      return page.evaluate(() => window.__gehoert.splice(0));
+    };
     const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     await oeffneGarten(page, [garten(), grosserGarten()]);
     await gehoert();
     await zauberstabWaehlen(page, 'weg');
-    const laden = await gehoert();
+    const laden = await gehoert(2);
     pruefe('ZM1 „Zauberstab“ gewählt: Zu hören ist „Luftbild für den Zauberstab wird geladen …“, dann „Tippe in die Fläche – …“', gleich(laden, [L.zLaedt, L.zStart]), JSON.stringify(laden));
 
-    await tippeZauber(page, T.aussen); const aussen1 = await gehoert();
+    await tippeZauber(page, T.aussen); const aussen1 = await gehoert(1);
     await tippeZauber(page, T.aussen); const aussen2 = await gehoert();
-    await tippeZauber(page, T.haus); const haus = await gehoert();
+    await tippeZauber(page, T.haus); const haus = await gehoert(1);
     pruefe('ZM2 Warum ein Tipp nicht ging: „Tippe in dein Grundstück.“ – einmal, auch wenn man noch einmal danebentippt –, dann „Hier steht ein Gebäude – …“; solange gerechnet wird, ist nichts zu hören', gleich(aussen1, [L.zAusserhalb]) && gleich(aussen2, []) && gleich(haus, [L.zGebaeude]), JSON.stringify({ aussen1, aussen2, haus }));
 
-    await tippeZauber(page, T.weg); const vorschau = await gehoert(); const satz1 = await page.hinweis();
-    await page.tippe('#ed-groesser'); await page.waitForTimeout(500); const groesser = await gehoert(); const satz2 = await page.hinweis();
+    await tippeZauber(page, T.weg); const vorschau = await gehoert(1); const satz1 = await page.hinweis();
+    await page.tippe('#ed-groesser'); const groesser = await gehoert(1); const satz2 = await page.hinweis();
     pruefe('ZM3 Die Vorschau: genau der Satz, der in der Leiste steht – und nach „Größer“ der neue', gleicherSatz(satz1, SOLL.weg.saetze[SOLL.weg.start]) && gleich(vorschau, [satz1]) && satz2 !== satz1 && gleich(groesser, [satz2]), JSON.stringify({ vorschau, groesser }));
 
-    await page.tippe('#ed-uebernehmen'); await page.waitForTimeout(600); const uebernommen = await gehoert();
-    await tippeZauber(page, T.rasen); const naechste = await gehoert(); const satz3 = await page.hinweis();
-    await page.tippe('#ed-zurueck'); await page.waitForTimeout(400); const zurueck = await gehoert();
+    await page.tippe('#ed-uebernehmen'); await page.waitForTimeout(600); const uebernommen = await gehoert(1);
+    await tippeZauber(page, T.rasen); const naechste = await gehoert(1); const satz3 = await page.hinweis();
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(400); const zurueck = await gehoert(1);
     pruefe('ZM4 „Übernehmen“: „Übernommen. Tippe in die nächste Fläche – …“; der nächste Tipp sagt gleich seine Vorschau, „Rückgängig“ wieder „Tippe in die Fläche – …“', gleich(uebernommen, [L.zWeiter]) && gleich(naechste, [satz3]) && gleich(zurueck, [L.zStart]), JSON.stringify({ uebernommen, naechste, zurueck }));
     await page.tippe('#ed-confirm'); await page.waitForTimeout(600); const ende = await gehoert();
     const danach = await page.evaluate(() => document.getElementById('ed-ansage')?.textContent);
@@ -1360,7 +1366,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     // (Ausgegraut mit aria-disabled – darum ein Tipp auf seine Stelle, wie in
     // Teil 7.)
     const grau = await page.rahmen('#ed-form-zauber');
-    await page.tippeAuf(grau.l + grau.b / 2, grau.o + grau.h / 2); const gross = await gehoert();
+    await page.tippeAuf(grau.l + grau.b / 2, grau.o + grau.h / 2); const gross = await gehoert(1);
     pruefe('ZM6 Ein zu großes Grundstück: Ein Tipp auf den ausgegrauten „Zauberstab“ sagt, warum es ihn hier nicht gibt', gleich(gross, [L.zZuGross]), JSON.stringify(gross));
   });
 

@@ -5327,9 +5327,15 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       }
     });
   });
-  // Das Gehörte seit dem letzten Mal. (Angesagt wird eine Zehntelsekunde
-  // später – darum erst kurz warten.)
-  const gehoert = async (page, id = 'ed-ansage') => { await page.waitForTimeout(300); return page.evaluate((i) => window.__gehoert[i].splice(0), id); };
+  // Das Gehörte seit dem letzten Mal. Angesagt wird eine Zehntelsekunde
+  // später – darum erst kurz warten; muss etwas zu hören sein (mindestens so
+  // viele Ansagen), bis es da ist (auf einem ausgelasteten Rechner dauert das
+  // auch einmal länger).
+  const gehoert = async (page, mindestens = 0, id = 'ed-ansage') => {
+    await page.waitForFunction(([i, n]) => window.__gehoert[i].length >= n, [id, mindestens], { timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(300);
+    return page.evaluate((i) => window.__gehoert[i].splice(0), id);
+  };
   const ansageJetzt = (page) => page.evaluate(() => { const e = document.getElementById('ed-ansage'); return e ? e.textContent : '(kein Ansagebereich)'; });
   const gleicheListe = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const WARNUNG_VOLL = 'Achtung: Der Plan konnte nicht gespeichert werden – der Speicher des Browsers ist voll oder gesperrt.';
@@ -5375,10 +5381,10 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     // ---- Warum ein Tipp nicht zählte: einmal, nicht bei jedem Tipp ----
     await typ('beet', 'frei');
     await page.tippeMeter(24, 22); await page.waitForTimeout(700);
-    await page.tippeMeter(24, 22); const nah1 = await gehoert(page);
+    await page.tippeMeter(24, 22); const nah1 = await gehoert(page, 1);
     await page.waitForTimeout(500); await page.tippeMeter(24, 22); const nah2 = await gehoert(page);
     await page.waitForTimeout(500); await page.tippeMeter(30, 22); const weiter = await gehoert(page); const leer = await ansageJetzt(page);
-    await page.waitForTimeout(500); await page.tippeMeter(30, 22); const nah3 = await gehoert(page);
+    await page.waitForTimeout(500); await page.tippeMeter(30, 22); const nah3 = await gehoert(page, 1);
     pruefe('VL2 Ein Tipp zu nah an der letzten Ecke: Der Grund ist zu hören – einmal; noch ein solcher Tipp sagt dasselbe nicht noch einmal', gleicheListe(nah1, [HINWEIS_ZU_NAH_ECKE]) && gleicheListe(nah2, []) && (await page.hinweis()) === HINWEIS_ZU_NAH_ECKE, JSON.stringify({ nah1, nah2 }));
     pruefe('VL2 … nach der nächsten richtigen Ecke ist der Bereich leer (der gewöhnliche Hinweis kommt nicht hinein), und beim nächsten Tipp zu nah ist der Grund wieder zu hören', gleicheListe(weiter, []) && leer === '' && gleicheListe(nah3, [HINWEIS_ZU_NAH_ECKE]), JSON.stringify({ weiter, leer, nah3 }));
     await abbrechen();
@@ -5387,7 +5393,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const soll = async (name, text, ablauf) => {
       await gehoert(page);
       await ablauf();
-      const da = await gehoert(page);
+      const da = await gehoert(page, 1);
       pruefe(`VL3 ${name}: „${text}“ steht in der Leiste und ist zu hören`, (await page.hinweis()) === text && gleicheListe(da, [text]), `gehört: ${da.join(' | ') || 'nichts'} · in der Leiste: ${await page.hinweis()}`);
     };
     await soll('Rechteck ohne Fläche', HINWEIS_RECHTECK_SCHRAEG, async () => { await typ('weg', 'rechteck'); await page.tippeMeter(24, 20); await page.waitForTimeout(600); await page.tippeMeter(34, 20); });
@@ -5406,14 +5412,14 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     // ---- „nicht gespeichert“: einmal, wenn die Warnung erscheint ----
     await typ('baum'); await gehoert(page);
     await page.evaluate(() => { window.speicherVoll = true; });
-    await page.tippeMeter(37, 27); const voll1 = await gehoert(page); const warnt = await page.sichtbar('#ed-warnung');
+    await page.tippeMeter(37, 27); const voll1 = await gehoert(page, 1); const warnt = await page.sichtbar('#ed-warnung');
     await page.waitForTimeout(400); await page.tippeMeter(37, 16); const voll2 = await gehoert(page);
     await page.evaluate(() => { window.speicherVoll = false; });
     await page.waitForTimeout(400); await page.tippeMeter(37, 11); const wieder = await gehoert(page); const weg = !(await page.sichtbar('#ed-warnung'));
     pruefe('VL4 Der Speicher ist voll: „… konnte nicht gespeichert werden …“ ist zu hören, sobald die Warnung erscheint – einmal, nicht bei jedem weiteren Baum; klappt das Speichern wieder, ist nichts zu hören', warnt && weg && gleicheListe(voll1, [WARNUNG_VOLL]) && gleicheListe(voll2, []) && gleicheListe(wieder, []), JSON.stringify({ warnt, voll1, voll2, weg, wieder }));
     await fertig(page); await page.waitForTimeout(600); await gehoert(page);
     await page.evaluate(() => { window.speicherVoll = true; });
-    await page.tippe('#ed-zurueck'); const beides = await gehoert(page);
+    await page.tippe('#ed-zurueck'); const beides = await gehoert(page, 1);
     pruefe('VL4 Kommt sie zusammen mit einer Meldung („Rückgängig“ bei vollem Speicher), sind beide zu hören – die Warnung zuerst', gleicheListe(beides, [`${WARNUNG_VOLL} ${HINWEIS_ZURUECK}`]), beides.join(' | '));
 
     // ---- Schließen und wieder öffnen ----
@@ -5421,14 +5427,14 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.evaluate(() => { document.getElementById('ed-vor').click(); document.getElementById('ed-close').click(); });
     const zu = await gehoert(page);
     pruefe('VL5 „Schließen“ gleich nach einer Meldung: Danach ist nichts mehr zu hören, der Bereich ist leer', gleicheListe(zu, []) && (await ansageJetzt(page)) === '' && !(await page.sichtbar('#ed-toolbar')), JSON.stringify(zu));
-    await page.tippe('#gp-aktion'); await page.warteAufEditor(); const wiederAuf = await gehoert(page);
+    await page.tippe('#gp-aktion'); await page.warteAufEditor(); const wiederAuf = await gehoert(page, 1);
     pruefe('VL5 Den noch immer nicht gespeicherten Garten wieder geöffnet: Die Warnung steht da und ist wieder zu hören', (await page.sichtbar('#ed-warnung')) && gleicheListe(wiederAuf, [WARNUNG_VOLL]), JSON.stringify(wiederAuf));
     await page.evaluate(() => { window.speicherVoll = false; });
 
     // ---- „Plan ansehen“ hat seinen eigenen Ansagebereich ----
-    await gehoert(page, 'plan-ansage'); await page.tippe('#ed-plan');
+    await gehoert(page, 0, 'plan-ansage'); await page.tippe('#ed-plan');
     await page.waitForFunction(() => /nicht öffnen/.test(document.getElementById('ed-hint').textContent)); const satz = await page.hinweis();
-    const plan = await gehoert(page, 'plan-ansage'); const leiste = await gehoert(page);
+    const plan = await gehoert(page, 1, 'plan-ansage'); const leiste = await gehoert(page);
     pruefe('VL6 „Plan ansehen“ lässt sich nicht laden: Die Meldung steht in der Leiste, zu hören ist sie einmal (aus #plan-ansage), nicht doppelt', plan.filter((t) => t === satz).length === 1 && gleicheListe(leiste, []) && /neu laden/.test(satz), JSON.stringify({ satz, plan, leiste }));
   });
 
@@ -5451,8 +5457,17 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.doppeltipp(bx, by); // (genau dieselbe Stelle: ein Baum, ohne Meldung)
     const genau = await gehoert(page);
     const [cx, cy] = page.px(20, 4).map(Math.round);
-    await page.touchscreen.tap(cx, cy); await page.waitForTimeout(100); await page.touchscreen.tap(cx + 10, cy); await page.waitForTimeout(400);
-    const daneben = await gehoert(page);
+    // (Der zweite Tipp 10 Bildpunkte daneben, 130 ms später – die Zeitstempel
+    // vorgegeben wie in page.doppeltipp, damit das auch auf einem
+    // ausgelasteten Rechner ein Doppeltipp bleibt.)
+    const cdp = await page.context().newCDPSession(page); const beginn = Date.now() / 1000;
+    for (const [x, zeit] of [[cx, beginn], [cx + 10, beginn + 0.13]]) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: cy }], timestamp: zeit });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: zeit });
+      await page.waitForTimeout(130);
+    }
+    await cdp.detach();
+    const daneben = await gehoert(page, 1);
     pruefe('VL8 iPhone 13: Bäume setzen – ein Doppeltipp knapp daneben: „Doppeltipp – es bleibt bei einem Baum. …“ ist zu hören; ein Doppeltipp genau auf dieselbe Stelle sagt nichts', gleicheListe(genau, []) && gleicheListe(daneben, [HINWEIS_DOPPELTIPP_BAUM]), JSON.stringify({ genau, daneben }));
     await fertig(page); await page.waitForTimeout(600);
 
@@ -5460,7 +5475,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await typ('weg', 'frei'); await gehoert(page);
     const [ax, ay] = page.px(20, 12).map(Math.round);
     for (const [x, y] of [[ax, ay], [ax + 33, ay], [ax + 33, ay - 7], [ax, ay - 5]]) { await page.touchscreen.tap(x, y); await page.waitForTimeout(650); }
-    const erste = await gehoert(page);
+    const erste = await gehoert(page, 1);
     pruefe('VL8 … ein Tipp zu nah an der ersten Ecke: „Zu nah an der ersten Ecke – …“ ist zu hören', gleicheListe(erste, [HINWEIS_ZU_NAH_ERSTE_ECKE]), JSON.stringify({ erste, leiste: await page.hinweis() }));
     await page.tippe('#ed-cancel'); await page.waitForTimeout(600);
 
@@ -5469,7 +5484,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippeAuf(...page.px(-1, -1)); await page.waitForTimeout(600); await page.tippeAuf(...page.px(41, 31)); await page.waitForTimeout(600);
     await fertig(page); await page.waitForTimeout(600);
     await typ('rasen', 'frei'); await gehoert(page);
-    await page.tippe('#ed-rest'); const nichtsFrei = await gehoert(page);
+    await page.tippe('#ed-rest'); const nichtsFrei = await gehoert(page, 1);
     pruefe('VL8 … „Restfläche als Rasen“ ohne freie Fläche: „Es ist keine freie Fläche mehr übrig.“ ist zu hören', gleicheListe(nichtsFrei, [HINWEIS_NICHTS_FREI]), JSON.stringify({ nichtsFrei, leiste: await page.hinweis() }));
   });
 
