@@ -474,3 +474,21 @@ Bewässerung).
 - Schritt 5: S1–S6 stehen (ed481cd), Prüfungen und Behebung laufen.
 - Als Nächstes: Handy-Bedienung (Lücke 4, Bauplan 27261a7) und Schritt 5
   einbauen – die Fragen dazu gehen jetzt an die Nutzerin.
+
+## Stand 25.12., 20:30 UTC
+- Frage an die Nutzerin gestellt (20:05 UTC, Antwort offen): Handy-Bedienung
+  wie empfohlen bauen (F2 a, F3 a) und Sonnenplan wie empfohlen (F1 a, F2 a,
+  F3 a, F4 a, F5 a) samt Hol-Seite standort-holen.html vorübergehend auf der
+  Live-Adresse (F6 a). Bis dahin beides NICHT bauen und nichts davon
+  veröffentlichen. Noch nicht gefragt: Lücke 4 F1/F5 (womit und wie benutzt),
+  F4 (Vorschau als Testseite), Bewässerung F1–F6.
+- Läuft unabhängig davon: Ablauf „aufraeumen-vor-den-naechsten-schritten“
+  (wibtvz7ka / wf_3c7d1ec1-d93, Skript in ablaeufe/): vier kleine Fehler am
+  Live-Stand (ist6k → claude/wip-korrekturen), festere und schnellere Tests
+  (ist6t → claude/wip-tests), CLAUDE.md kurz plus docs/ (ist6d →
+  claude/wip-doku), Vorher-Messung fürs Handy (ist6m →
+  claude/wip-luecke4-bau). Danach selbst prüfen und als kleines Update live.
+- Schritt 5: Prüfung „Rechnen“ läuft noch, dann Behebung (wk6dbqpp8 /
+  wf_aee3adfd-9c3).
+- Geodienste: 8. Versuch 20:14 UTC weiter gesperrt, nächster 26.12. 02:16 UTC
+  (trig_01Eu7AaZS1R3vTf93Dq6Swnn), längstens bis 27.12.
