@@ -334,6 +334,24 @@ abschnitt("Z2 nur der Ausschnitt – mit gemalter Kulisse");
     const riesig = pd.planAusGarten(RIESIG), l13 = LAGEN["iPhone 13"], fitR = pb.eingepassteAnsicht(riesig, l13);
     const dicht = zeichne(riesig, "sauber", l13, { ansicht: ansichtUm(l13, fitR.s * 3, [100, 100]) });
     pruefe(`Kulisse ${K} px (STANDARD.kulissePx); bei sehr vielen Objekten im Bild ${pd.STANDARD.kulisseDichtPx} px – riesiger Garten 3-fach gezoomt: ${dicht.kulisse} px, das SVG passt dazu`, r.kulisse === K && K === 240 && dicht.dicht === true && dicht.kulisse === pd.STANDARD.kulisseDichtPx && dicht.svg.includes(`viewBox="-${dicht.kulisse} -${dicht.kulisse} `) && dicht.svg.includes(`data-kulisse="${dicht.kulisse}"`));
+    // Funde der Prüfung nach D7: Auch wo die breite Kulisse viele Objekte
+    // zusätzlich ins Bild brächte (großer Garten, hineingezoomt), bleibt sie
+    // schmal – sonst wuchs das SVG dort auf bis 1,74 MB. Wo sie nichts
+    // dazubringt (eingepasst: der ganze Garten ist schon im Bild), bleibt
+    // sie breit; ebenso in jedem üblichen Garten, wie weit auch gezoomt.
+    const gross = pd.planAusGarten(GROSS["groß (300 Objekte)"]), fitG = pb.eingepassteAnsicht(gross, l13);
+    const mitteG = [(gross.rahmen.x1 + gross.rahmen.x2) / 2, (gross.rahmen.y1 + gross.rahmen.y2) / 2];
+    const kulisseBei = (plan, f, mitte) => zeichne(plan, "sauber", l13, { ansicht: ansichtUm(l13, pb.eingepassteAnsicht(plan, l13).s * f, mitte) });
+    const g1 = zeichne(gross, "sauber", l13, { ansicht: fitG }), g4 = kulisseBei(gross, 4, mitteG);
+    const ueblich = [];
+    for (const name of ["Probeweg 5 (Beispielgarten)", "Hofweg 2 (zwei Flurstücke, Rest-Rasen)", "Lindenweg 7"]) {
+      const plan = neuerPlan(name), mitte = [(plan.rahmen.x1 + plan.rahmen.x2) / 2, (plan.rahmen.y1 + plan.rahmen.y2) / 2];
+      for (const f of [1, 3, 6, 10]) ueblich.push(kulisseBei(plan, f, mitte).kulisse);
+    }
+    const mittel = pd.planAusGarten(B.mittlererGarten()), mitteM = [(mittel.rahmen.x1 + mittel.rahmen.x2) / 2, (mittel.rahmen.y1 + mittel.rahmen.y2) / 2];
+    for (const f of [1, 2, 3, 4.5, 6]) ueblich.push(kulisseBei(mittel, f, mitteM).kulisse);
+    pruefe(`großer Garten (300 Objekte): eingepasst Kulisse ${g1.kulisse} px (sie brächte nichts dazu), 4-fach gezoomt ${g4.kulisse} px (sie brächte viele Objekte dazu, ${g4.objekte.length} im Bild); übliche Gärten (Beispielgarten, Hofweg, Lindenweg, mittlerer Garten mit 60 Objekten) 1- bis 10-fach immer ${K} px`,
+      g1.kulisse === K && g4.kulisse === pd.STANDARD.kulisseDichtPx && !g4.dicht && g4.svg.includes(`viewBox="-${g4.kulisse} -${g4.kulisse} `) && ueblich.length === 17 && ueblich.every((k) => k === K), JSON.stringify({ g1: g1.kulisse, g4: g4.kulisse, ueblich }));
   }
   pruefe("die Objekte stehen in EINER Gruppe, die um (ox, oy) verschoben ist; die Etiketten ebenso", Math.abs(vx - ansicht.ox) < 0.006 && Math.abs(vy - ansicht.oy) < 0.006 && schriftEbene(r.svg) && schriftEbene(r.svg).versatz === versatz[1] + " " + versatz[2]);
   // Ganz woanders hingeschaut: kein Objekt, nur Papier
@@ -848,6 +866,27 @@ abschnitt("Z11 Rechenzeit (Node)");
     }
   }
   pruefe("riesig am iPhone 13, 1- bis 8-fach gezoomt: SVG höchstens 1,5 MB – auch, solange fast der ganze Garten im Bild ist", pb.STILE.every((st) => groesste[st].kb <= 1.5 * 1024), pb.STILE.map((st) => `${st} höchstens ${z(groesste[st].kb, 0)} KB (${groesste[st].f}-fach, ${groesste[st].n} Objekte, dicht ${groesste[st].dicht})`).join("; "));
+  // Funde der Prüfung nach D7: Auch der große Garten (300 Objekte, nie
+  // „dicht“) blieb gezoomt nicht unter 1,5 MB – mit der breiten Kulisse
+  // wuchs sein SVG auf bis 1,74 MB (4,5-fach). Geprüft: iPhone 13, 1- bis
+  // 8-fach gezoomt um die Mitte, in der Skizze auch um zwei Punkte am Rand
+  // des Gartens (dort bringt die Kulisse auf einer Seite nichts dazu).
+  {
+    const gross = pd.planAusGarten(GROSS["groß (300 Objekte)"]), fitG = pb.eingepassteAnsicht(gross, l13);
+    const rg = gross.rahmen, breiteG = rg.x2 - rg.x1, tiefeG = rg.y2 - rg.y1;
+    const groessteG = {};
+    for (const stil of pb.STILE) {
+      groessteG[stil] = { kb: 0 };
+      const mitten = stil === "skizze" ? [[0.5, 0.5], [0.2, 0.5], [0.2, 0.8]] : [[0.5, 0.5]];
+      for (const [ax, ay] of mitten) {
+        for (const f of [1, 1.5, 2, 2.25, 2.5, 3, 3.5, 4, 4.5, 5, 6, 8]) {
+          const r = zeichne(gross, stil, l13, { ansicht: ansichtUm(l13, fitG.s * f, [rg.x1 + breiteG * ax, rg.y1 + tiefeG * ay]) });
+          if (r.svg.length / 1024 > groessteG[stil].kb) groessteG[stil] = { kb: r.svg.length / 1024, f, bei: `${ax}/${ay}`, n: r.objekte.length, kulisse: r.kulisse };
+        }
+      }
+    }
+    pruefe("groß (300 Objekte) am iPhone 13, 1- bis 8-fach gezoomt: SVG höchstens 1,5 MB – die Kulisse bleibt schmal, wo sie viele Objekte dazubrächte", pb.STILE.every((st) => groessteG[st].kb <= 1.5 * 1024), pb.STILE.map((st) => `${st} höchstens ${z(groessteG[st].kb, 0)} KB (${groessteG[st].f}-fach um ${groessteG[st].bei}, ${groessteG[st].n} Objekte, Kulisse ${groessteG[st].kulisse} px)`).join("; "));
+  }
   const locker = zeichne(neuerPlan("Probeweg 5 (Beispielgarten)"), "skizze", LAGEN["iPhone 13"]);
   pruefe("… „dicht“ gilt nur bei sehr vielen Objekten: der Beispielgarten nie, der riesige eingepasst schon", !locker.dicht && sk.r.dicht === true);
   // Verschieben im gleichen Maßstab (Nachzeichnen während des Ziehens):

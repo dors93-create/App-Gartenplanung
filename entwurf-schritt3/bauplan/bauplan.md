@@ -52,6 +52,13 @@ Umgang je Fund in `bauplan/aenderungen.md`). Neue eigene Messungen:
   ist höchstens eine Karte offen, und keine verdeckt die Bedienknöpfe.
   Datenfarben werden geprüft (Farbe oder Symbol verschieden), die Lizenzliste
   wird aus dem Bau erzeugt.
+- **Nach der Rückmeldung D7 geändert** („beim Zoomen und Bewegen extrem
+  verruckelt“, `d7-ruckeln.md`): keine SVG-Filter und kein Mischmodus mehr
+  (`koernung` „kachel“, die Körnung als Rasterkachel auf einer festen
+  Ebene), die Kulisse ist 240 px breit (schmal nur in großen, dicht
+  belegten Gärten), nachgezeichnet wird beim Ziehen erst, wenn drei Viertel
+  von ihr aufgebraucht sind, und der Steckbrief erscheint, bevor neu
+  gezeichnet wird.
 - **Reihenfolge:** Jetzt, parallel zu Schritt 2 und 4, nur neue Dateien
   (D1–D8; D7 ist eine Vorschau fürs iPhone). Der Einbau (E0–E9) kommt erst,
   wenn Schritt 2 veröffentlicht ist, und nicht gleichzeitig mit dem Einbau von
@@ -335,18 +342,30 @@ Seitenlängen, fester Zufall je Objekt aus seiner Kennung, eindeutige Kennungen
 im SVG je `idPraefix`. Entfällt dort: `bereiteVor` (jetzt `plandaten.js`),
 Kopf, Legenden-Spalte und Maßstab im Blatt (jetzt Bedienelemente), Steckbrief
 (jetzt `plandaten.js`). Neu: Eingabe `ansicht`; gezeichnet wird nur, was im
-Bild liegt (+`STANDARD.kulissePx`). **Die Kulisse wird wirklich gemalt:** Das
+Bild liegt (+`STANDARD.kulissePx`, 240 px; schmal mit
+`STANDARD.kulisseDichtPx`, 120 px, nur in großen, dicht belegten Gärten:
+bei „dicht“ und wenn mit der breiten Kulisse mehr als 100 Objekte im Bild
+lägen und sie mehr als 20 davon dazubrächte – `kulisseFuer`; so seit D7 und
+der Prüfung danach). **Die Kulisse wird wirklich gemalt:** Das
 SVG ist in jede Richtung `kulissePx` größer als die Planfläche und liegt um
 `kulissePx` nach links oben versetzt (Papier, Filterbereich und
 `transform-origin` passend) – sonst schneidet der Rand des SVG sie ab, und beim
 Ziehen erscheint sofort leeres Papier (so in der Attrappe, 1.3). Die Objekte
 stehen in einer Gruppe mit `transform="translate(ox oy)"` und eigenen
 Koordinaten (x·s, −y·s): Verschieben ändert nur diese eine Angabe, jedes Objekt
-bleibt Strich für Strich gleich (Z3). Auch die Papier-Körnung hängt am Plan,
-nicht am Bildschirm – sie springt nach dem Verschieben nicht. Etiketten und
+bleibt Strich für Strich gleich (Z3). Die Papier-Körnung liegt seit D7 nicht
+mehr im Plan: Mit `STANDARD.koernung` „kachel“ (Vorgabe) legt die
+Planansicht sie als Rasterkachel auf eine feste Ebene über der Planfläche
+(4.6) – sie bewegt sich nie und wird nie neu gemalt. Etiketten und
 Seitenlängen stehen in Bildschirm-Koordinaten (sie werden für jeden Ausschnitt
-neu gesetzt). `STANDARD.koernung`: „filter“ = Papier- und Stift-Filter wie im
-Prototyp, „leicht“ = nur die Papier-Körnung, „aus“ = keine Filter.
+neu gesetzt). `STANDARD.koernung`: „kachel“ (Vorgabe seit D7) = keine
+SVG-Filter und kein Mischmodus – die Farben sind vorab mit dem Papier
+multipliziert (`aufsPapier`, ergibt auf dem einfarbigen Papier dasselbe Bild
+wie der Mischmodus); „filter“ = Papier- und Stift-Filter wie im Prototyp,
+„leicht“ = nur die Papier-Körnung, „aus“ = keine Filter (diese drei mit
+Mischmodus „multiply“; sie bleiben zum Vergleich). Am iPhone ruckelte das
+Blatt mit „filter“ beim Zoomen und Verschieben stark (Rückmeldung D7: Safari
+rechnet SVG-Filter Bildpunkt für Bildpunkt, bei jedem Neuzeichnen).
 
 - **Option `etikettenBehalten`:** zeichnet nur Papier und Objekte neu und
   übernimmt die Etiketten der vorigen Zeichnung (um den Versatz verschoben) –
@@ -424,21 +443,42 @@ export function istPlanOffen() {}
   begrenzen und neu zeichnen. Beim Verkleinern in der Geste kann am Rand kurz
   Papier ohne Zeichnung erscheinen; nach dem Loslassen ist alles da.
 - **Ziehen mit einem Finger (gleicher Maßstab):** Das Bild folgt per
-  CSS-`transform`. Sobald die halbe Kulisse aufgebraucht ist (60 px) und die
-  letzte Zeichnung fertig ist, wird **schon während der Geste nachgezeichnet**
-  – höchstens alle `STANDARD.nachzeichnenImZugMs` (120 ms), mit
+  CSS-`transform`. Erst wenn **drei Viertel der Kulisse aufgebraucht** sind
+  (bei 240 px nach 180 px – ganz gleich, wie schnell der Finger ist) und
+  seit der letzten Zeichnung `STANDARD.nachzeichnenImZugMs` (120 ms)
+  vergangen sind, wird **schon während der Geste nachgezeichnet**, mit
   `etikettenBehalten` (die Etiketten wandern mit und werden erst nach dem
   Loslassen neu gesetzt). Die vorhandenen Objekte bleiben Strich für Strich
-  gleich (Z3), neue kommen am Rand dazu. Gemessen an der Attrappe: kein
-  Streifen ohne Plan (0 px statt bis 291 px), ungebremst kein Ruckeln (1.3).
+  gleich (Z3), neue kommen am Rand dazu. Warum so spät (nach D7 und der
+  Prüfung danach): Bis ein neues Bild gemalt ist, steht das Bild still – der
+  Zug läuft über die Ereignisse des Fingers, und die warten so lange; früher
+  nachzuzeichnen brächte nichts, ließe aber jeden zügigen Zug und jeden
+  schnellen Wischer ruckeln. So kommt ein üblicher Zug (auch 150 px mit
+  1000 px/s, auch ein Wischer mit 2500 px/s) ganz ohne Neuzeichnen aus, ein
+  langer Zug von 300 px zeichnet einmal nach (vorher: ab 60 px Kulisse alle
+  120 ms; dann zwischenzeitlich nach dem Tempo des Fingers). Gemessen an der
+  Attrappe: kein Streifen ohne Plan (0 px statt bis 291 px), ungebremst kein
+  Ruckeln (1.3).
 - **Feste Papier-Ebene:** Hinter dem Plan liegt eine Ebene mit Papierfarbe
-  und Körnung über die ganze Planfläche, gezeichnet nur beim Öffnen, beim
-  Wechsel des Stils und bei neuer Fenstergröße. Erscheint doch einmal ein
-  Streifen ohne Zeichnung (schneller Zug auf einem langsamen Gerät,
-  Verkleinern in der Geste), zeigt er Papier mit Körnung statt einer glatten
-  Fläche mit harter Kante (Bild `messungen/bilder/p1-zug-E-…png`). Das Plan-SVG
-  behält sein eigenes Papier (darauf wirkt der Buntstift-Effekt, 4.5); die
-  feste Ebene liegt nur dahinter.
+  über die ganze Planfläche (mit „filter“, „leicht“ und „aus“ als SVG samt
+  Körnung, gezeichnet nur beim Öffnen, beim Wechsel des Stils und bei neuer
+  Fenstergröße). Erscheint doch einmal ein Streifen ohne Zeichnung
+  (schneller Zug auf einem langsamen Gerät, Verkleinern in der Geste), zeigt
+  er Papier mit Körnung statt einer glatten Fläche mit harter Kante (Bild
+  `messungen/bilder/p1-zug-E-…png`). Das Plan-SVG behält sein eigenes Papier.
+- **Körnung als Rasterkachel** (`koernung` „kachel“, seit D7): zwei kleine
+  Bilder (feine Flecken mit hellen Stift-Pünktchen 96 px, große weiche
+  Flecken 640 px), einmal je Seite erzeugt – dasselbe Rauschen wie die Filter
+  des Prototyps (feTurbulence nach der SVG-Spezifikation nachgerechnet) –,
+  als CSS-Hintergrund einer **festen Ebene über der Planfläche** (über dem
+  Plan, unter allen Bedienelementen, fängt keine Finger). Sie bewegt sich
+  nie und wird nie neu gemalt; beim Ziehen gleitet die Zeichnung unter ihr
+  hindurch.
+- **Antippen** (seit D7): Der Steckbrief erscheint beim Abheben sofort. Liegt
+  das Objekt unter seiner Karte, rückt der Plan zuerst nur per CSS (in der
+  gemalten Kulisse) und wird erst nach dem nächsten Bild neu gezeichnet; jede
+  andere Handlung vorher (Finger, Zoomen, Steckbrief zu) holt das nach. Das
+  Symbol des Steckbriefs kommt aus einem Zwischenspeicher.
 - Die CSS benutzt die Tokens aus `style.css` (`--accent`, `--shadow-lift`,
   `--radius` …); die Papierfarbe setzt `planansicht.js` aus `STANDARD.papier`
   als `--plan-papier`. Das Blatt bleibt auch bei dunklem System hell
@@ -527,13 +567,18 @@ export const STANDARD = Object.freeze({
   offenSauber: "#e3e6ea", // „noch offen“ in Sauber = --bilanz-offen der Flächenbilanz
   auswahlFarbe: "#16a34a",// Akzentfarbe der App (Bedienung, keine Datenfarbe)
   etikettRandPx: 26,      // Platz um das Grundstück für die Seitenlängen
-  kulissePx: 120,         // so weit über den Bildrand hinaus wird gezeichnet – das SVG ist
-                          // in jede Richtung so viel größer (gemessen: 60 px reichen beim
-                          // Ziehen knapp nicht, 200 px kosten 4-fach gebremst +20 % je Zeichnung)
-  nachzeichnenImZugMs: 120, // beim Ziehen höchstens so oft neu zeichnen, sobald die halbe
-                          // Kulisse aufgebraucht ist (Etiketten wandern dabei nur mit)
+  kulissePx: 240,         // so weit über den Bildrand hinaus wird gezeichnet – das SVG ist
+                          // in jede Richtung so viel größer (seit D7 240 statt 120 px: ein
+                          // üblicher Zug kommt ohne Neuzeichnen aus; außerhalb des
+                          // Grundstücks ist die Kulisse fast nur Papier)
+  kulisseDichtPx: 120,    // schmale Kulisse in großen, dicht belegten Gärten („dicht“, und wenn
+                          // die breite mit über 100 Objekten im Bild über 20 dazubrächte –
+                          // kulisseFuer in planblatt.js; sonst SVG bis 1,86 MB)
+  nachzeichnenImZugMs: 120, // beim Ziehen höchstens so oft neu zeichnen – und erst, wenn drei
+                          // Viertel der Kulisse aufgebraucht sind (Etiketten wandern nur mit)
   vereinfachtUnterPxJeM: 3, // darunter keine Streupunkte, Blüten, Halme, Splitt-Körner
-  koernung: "filter",     // "filter" (Prototyp) | "leicht" (nur Papier) | "aus" – Rückfall nach D7
+  koernung: "kachel",     // "kachel" (seit D7: keine SVG-Filter, kein Mischmodus, Körnung als
+                          // Rasterkachel) | "filter" (Prototyp) | "leicht" (nur Papier) | "aus"
   // --- Bedienung -----------------------------------------------------------
   stilBeimStart: "skizze",
   einpassenHoechstensPxJeM: 60,  // ein winziges Grundstück nicht riesig zeigen
@@ -735,7 +780,7 @@ Höxter (nur Koordinaten, keine Adressen) und die 30 erzeugten Gärten aus
 | Nr | Prüfung | Sollwert |
 |---|---|---|
 | Z1 | gültiges SVG | beide Stile wohlgeformt; keine Kennung doppelt (Fehler, den der Entwurf schon einmal hatte), auch nicht mit zwei `idPraefix` auf einer Seite |
-| Z2 | Ausschnitt | jedes Objekt im Bild (+120 px Kulisse) hat eine Gruppe `data-id`; Objekte weiter weg fehlen; das SVG ist in jede Richtung 120 px größer als die Planfläche (`viewBox` beginnt bei −120 −120), Papier und Filterbereich decken es ganz |
+| Z2 | Ausschnitt | jedes Objekt im Bild (+240 px Kulisse) hat eine Gruppe `data-id`; Objekte weiter weg fehlen; das SVG ist in jede Richtung um die Kulisse größer als die Planfläche (`viewBox` beginnt bei −240 −240), das Papier deckt es ganz (mit „filter“ auch Körnung und beide Filterbereiche); Kulisse 240 px, schmal (120 px) beim riesigen Garten 3-fach gezoomt („dicht“) und beim großen Garten 4-fach gezoomt (die breite brächte viele Objekte dazu), eingepasst breit; übliche Gärten (auch der mittlere mit 60 Objekten) 1- bis 10-fach immer 240 px |
 | Z3 | ruhiges Bild | zweimal gezeichnet → gleicher Text; ein Objekt verschoben → alle anderen Gruppen gleich; gleiche Ansicht verschoben (gleicher Maßstab) → jede Objekt-Gruppe gleich; mit `etikettenBehalten` dieselben Etiketten, nur um den Versatz verschoben |
 | Z4 | Etiketten | keine Überdeckung (2 px Abstand), alle im `etikettRahmen`; Text = `etikettText` |
 | Z5 | Etiketten-Menge | Ansicht 1000 × 700 px: Beispielgarten 12 von 12; iPhone SE eingepasst: Skizze ≥ 6, Sauber ≥ 9; 3-fach gezoomt um den Teich: „Gartenteich“ gesetzt |
@@ -744,7 +789,7 @@ Höxter (nur Koordinaten, keine Adressen) und die 30 erzeugten Gärten aus
 | Z8 | noch offen | Schraffur (Skizze) bzw. Füllung `#e3e6ea` (Sauber); Etikett mit `plan.offenQm` |
 | Z9 | Legende, Nordpfeil, Maßstab | `legendenSymbol` für jeden Typ, „noch offen“ und „Grundstück“ gültig; Maßstab 1/2/5/10/20/50 m, Balken ≤ `maxPx` |
 | Z10 | Formen aus dem Kataster | gedrehtes L-Haus, Rest-Rasen mit Löchern, über Kreuz: gezeichnet ohne Fehler, Walmdach nur bei (fast) Rechtecken |
-| Z11 | Rechenzeit (Node, 1000 × 700) | Beispielgarten Skizze ≤ 100 ms (gemessen 26 ms als ganzes Blatt); großer Garten Skizze ≤ 600 ms (232–290 ms); riesig, eingepasst wie am iPhone (390 px breit): Skizze ≤ 800 ms, Sauber ≤ 600 ms, SVG ≤ 1,5 MB (ganzes Blatt heute ohne Vereinfachung 411 / 267 ms, 1,24 MB) |
+| Z11 | Rechenzeit (Node, 1000 × 700) | Beispielgarten Skizze ≤ 100 ms (gemessen 26 ms als ganzes Blatt); großer Garten Skizze ≤ 600 ms (232–290 ms); riesig, eingepasst wie am iPhone (390 px breit): Skizze ≤ 800 ms, Sauber ≤ 600 ms, SVG ≤ 1,5 MB (ganzes Blatt heute ohne Vereinfachung 411 / 267 ms, 1,24 MB); riesig und groß (300 Objekte) am iPhone 13, 1- bis 8-fach gezoomt (groß in der Skizze auch um zwei Punkte am Rand): SVG ≤ 1,5 MB (groß gemessen höchstens 1.319 KB, mit breiter Kulisse überall waren es 1.738 KB) |
 | Z12 | Datenfarben (Fund 11) | je zwei Typen und „noch offen“: ΔE00 ≥ 10 – im Grundton und so, wie die Fläche in „Sauber“ auf dem Papier erscheint, jeweils bei normalem Sehen und nachgestellter Protanopie, Deuteranopie, Tritanopie (Machado 2009, Rechnung wie `werkzeuge/p11-farben.mjs`) – **oder** verschiedene `kennung`. Heute scheitert nur Carport/Überdachung; mit dem eigenen Symbol der Überdachung (4.5) keines |
 | Z13 | vereinfacht (Fund 7) | riesig eingepasst (unter 3 px/m): keine Streupunkte, Blüten, Halme und Splitt-Körner im SVG; Beispielgarten bei 14 px/m: alles da; die Vorprüfung der Etiketten-Plätze ändert nichts daran, welche Etiketten gesetzt werden (Vergleich mit und ohne, alle Beispielgärten) |
 
@@ -759,7 +804,7 @@ mit erfundenen Gärten):
 | A2 | Kopf | Name und Unterzeile nicht gekürzt (`scrollWidth` ≤ `clientWidth`) – alle 6 Gärten in allen 7 Fenstergrößen, auch mit 4 offenen Vorschlägen; die Hinweis-Karte steht unter dem Titel; „…“ nur bei einem Namen, der länger ist als der ganze Kopf; Text wie 5.5 |
 | A3 | Steckbriefe | Haus (Kataster), Nachbarbaum, Hecke, offener Rest wie P14; Tipp daneben schließt |
 | A4 | Zoom mit zwei Fingern | 50 → 160 px Abstand: Maßstab × 3,2 ± 0,2; vorher fehlendes Etikett erscheint; Grenze `max(6 × eingepasst, 80 px/m)`; unter eingepasst federt zurück; Bildmitte bleibt über dem Grundstück; „Einpassen“ erscheint und wirkt |
-| A4b | Ziehen nach dem Zoomen (Fund 1) | 3,2-fach gezoomt, ein Finger zieht 300 px – einmal mit 300, einmal mit 1000 px/s: in keinem Bild ein Streifen ohne Plan (das Plan-SVG deckt die Planfläche ganz; Probe 0 px, bisher bis 291 px); längste Pause zwischen zwei Bildern ≤ 60 ms (ungebremst; Probe 33–50 ms); nach dem Loslassen Etiketten neu gesetzt |
+| A4b | Ziehen nach dem Zoomen (Fund 1) | 3,2-fach gezoomt, ein Finger zieht 300 px – einmal mit 300, einmal mit 1000 px/s: in keinem Bild ein Streifen ohne Plan (das Plan-SVG deckt die Planfläche ganz; Probe 0 px, bisher bis 291 px); längste Pause zwischen zwei Bildern ≤ 60 ms (ungebremst; Probe 33–50 ms); nach dem Loslassen Etiketten neu gesetzt. Zwei Finger schieben (Teil 12c/12d): schon in der Geste nachgezeichnet nur, wenn der Zug weiter reicht als die Kulisse (seit D7) |
 | A5 | Rechner | Mausrad: Punkt unter der Maus bleibt (Versatz ≤ 0,05 m); + und −; Ziehen verschiebt |
 | A6 | Legende | nur Vorkommendes; kein Name abgeschnitten; am Handy (hochkant und quer) nie zugleich mit dem Steckbrief; der Zoom-Hinweis liegt nie über einer Karte und ist nach dem ersten Berühren weg; breit von Anfang an offen; quer rollbar |
 | A7 | Schließen | Esc der Reihe nach: Steckbrief, Legende, Blatt – auch quer mit offenem Steckbrief und offener Legende (dreimal Esc); `history.back()` schließt das Blatt; nach jedem Schließweg (Knopf, Esc, `history.back()`, `close()` von außen) liegt kein `gruenrissPlan`-Eintrag mehr oben, und `history.length` wächst über mehrere Öffnen/Schließen nicht (Testseite 1.3: bleibt 3); Wiederöffnen gleich nach dem Schließen lässt das Blatt offen. Den Seitenzoom kann Chromium nicht nachstellen (1.3) – den prüft D7 |
@@ -772,6 +817,9 @@ mit erfundenen Gärten):
 | A14 | Schrift | Etiketten in „Caveat Variable“ bzw. „Geist Variable“ (`document.fonts.check`) |
 | A15 | Farbsehschwäche (Fund 11) | Bildschirmfotos von Legende und Beispielgarten je Stil mit nachgestellter Protanopie, Deuteranopie und Tritanopie (Chromium `Emulation.setEmulatedVisionDeficiency`) – für die Durchsicht mit der Nutzerin in D7; automatisch geprüft wird Z12 |
 | A16 | Etiketten mit Emoji (Fund 13) | Beispielgarten mit dem Emoji-Namen in beiden Stilen: Die gesetzten Etiketten überdecken sich auch nach `getBBox()` des Browsers nicht und bleiben im `etikettRahmen` |
+| A17 | Filter und Körnung (D7) | im geöffneten Blatt kein SVG-Filter und kein Mischmodus (Plan, Legende, Steckbrief-Symbol, Nordpfeil und Maßstab); die Körnung als feste Ebene über der ganzen Planfläche (zwei Rasterbilder, fängt keine Finger), unbewegt beim Zoomen und Ziehen, in „Sauber“ keine |
+| A18 | Zoomen und Ziehen (D7 und Prüfung danach) | iPhone 13, Pixeldichte 3, 3,2-fach gezoomt: Zwei-Finger-Zoom je Bild nur der CSS-Transform (kein Layout, kein Neuzeichnen, höchstens eine Stilberechnung je Bewegung); ein Zug von 150 px mit 500 und mit 1000 px/s ohne Neuzeichnen, ohne Layout, ohne Streifen, danach Etiketten neu; schnelle Wischer (40, 80 und 150 px mit 1500 und 2500 px/s, alle 8 ms ein Ereignis) ohne Neuzeichnen; ein langer Zug (300 px mit 1000 px/s) zeichnet genau einmal nach, ohne Streifen |
+| A19 | Antippen (D7) | iPhone SE, Haus (liegt unter der Karte): Als der Steckbrief erscheint, ist noch nicht neu gezeichnet (der Plan nur per CSS gerückt), gleich danach schon; der Plan steht neben der Karte; nach „×“ wieder eingepasst; zwei Tipps gleich hintereinander holen das ausstehende Neuzeichnen nach |
 
 **Teil B – in der App** (ab E8):
 
@@ -839,7 +887,7 @@ diesen Befehl (5.5); er steht auch im Kopf jeder neuen Testdatei.
 | D4 | `src/planblatt.js` (aus zeichnen, umgebaut auf Plan-Daten und `ansicht`; mit gemalter Kulisse, `etikettenBehalten`, Vereinfachung unter 3 px/m, `kennung` je Typ und eigenem Symbol der Überdachung), `tests/planblatt.test.mjs` | Z1–Z13 grün |
 | D5 | `src/planansicht.js`, `src/planansicht.css`, `tests/planansicht-seite.html` (lädt den Baustein mit `import()`; fehlen rough.js oder Caveat, zeigt sie die deutsche Meldung aus 5.5) | Testseite im Entwicklungsserver bedienbar |
 | D6 | `tests/planansicht.test.cjs` Teil A | A1–A16 grün (A15 liefert die Bilder für D7) (`node tests/planansicht.test.cjs <Adresse>` gegen einen eigenen Vite-Server) |
-| D7 | Vorschau fürs iPhone: die Testseite als eine Datei (Bausteine, rough.js und Schriften eingebettet, nur erfundene Gärten, keine fremden Server), als Artefakt bereitgestellt. Die Nutzerin prüft: (1) Blatt erscheint in höchstens etwa 2 s; (2) beim Zoomen folgt das Bild flüssig und ist nach dem Loslassen in etwa einer halben Sekunde scharf; (3) Schrift lesbar, Steckbrief kommt sofort; (4) nach dem Schließen ist nichts vergrößert; (5) nach dem Zoomen mit einem Finger ziehen: kein leerer Rand, das Bild folgt flüssig; (6) Zwei-Finger-Zug und Doppeltipp auf Kopf, Fuß, Knöpfen und Karten vergrößern die Seite nicht (das kann nur das Gerät zeigen, 1.3); (7) in „Sauber“ und in der Legende sind alle Typen auseinanderzuhalten (dazu die Bilder aus A15); (8) Garten mit offenen Vorschlägen: Name und Unterzeile ganz zu lesen. Die Datei trägt am Ende die vollen Lizenztexte (MIT für rough.js und seine vier Bausteine, OFL 1.1 mit den Copyright-Zeilen von Caveat und Geist). Zurück-Wischgeste und Verlauf lassen sich in der eingebetteten Vorschau nicht echt prüfen – dafür F4 | Rückmeldung da. Ruckelt es beim Zoomen: `koernung` auf „leicht“ (nur Papier) bzw. „aus“; ruckelt es beim Ziehen: `nachzeichnenImZugMs` größer (etwa 200 ms) – dann noch einmal prüfen lassen. Bei F4 „ja“: dieselbe Datei als Testseite auf der Live-Adresse, die Nutzerin prüft die Zurück-Wischgeste, danach kommt die Seite wieder weg |
+| D7 | Vorschau fürs iPhone: die Testseite als eine Datei (Bausteine, rough.js und Schriften eingebettet, nur erfundene Gärten, keine fremden Server), als Artefakt bereitgestellt. Die Nutzerin prüft: (1) Blatt erscheint in höchstens etwa 2 s; (2) beim Zoomen folgt das Bild flüssig und ist nach dem Loslassen in etwa einer halben Sekunde scharf; (3) Schrift lesbar, Steckbrief kommt sofort; (4) nach dem Schließen ist nichts vergrößert; (5) nach dem Zoomen mit einem Finger ziehen: kein leerer Rand, das Bild folgt flüssig; (6) Zwei-Finger-Zug und Doppeltipp auf Kopf, Fuß, Knöpfen und Karten vergrößern die Seite nicht (das kann nur das Gerät zeigen, 1.3); (7) in „Sauber“ und in der Legende sind alle Typen auseinanderzuhalten (dazu die Bilder aus A15); (8) Garten mit offenen Vorschlägen: Name und Unterzeile ganz zu lesen. Die Datei trägt am Ende die vollen Lizenztexte (MIT für rough.js und seine vier Bausteine, OFL 1.1 mit den Copyright-Zeilen von Caveat und Geist). Zurück-Wischgeste und Verlauf lassen sich in der eingebetteten Vorschau nicht echt prüfen – dafür F4 | Rückmeldung da. Rückmeldung vom 24.12.2026: beim Zoomen und Bewegen „extrem verruckelt“, beim Antippen ein leichter Verzug. Statt des vorgesehenen Rückfalls (`koernung` „leicht“/„aus“, `nachzeichnenImZugMs` größer) behoben mit `koernung` „kachel“ (keine SVG-Filter, kein Mischmodus), Kulisse 240 px mit der Regel „erst nachzeichnen, wenn drei Viertel aufgebraucht sind“ und dem Steckbrief vor dem Neuzeichnen (`entwurf-schritt3/d7-ruckeln.md`) – dann noch einmal prüfen lassen. Bei F4 „ja“: dieselbe Datei als Testseite auf der Live-Adresse, die Nutzerin prüft die Zurück-Wischgeste, danach kommt die Seite wieder weg |
 | D8 | Sicherung, kurzer Bericht | alles auf `claude/wip-schritt3` |
 
 ### 7.2 Einbau nach der Veröffentlichung von Schritt 2
@@ -931,13 +979,13 @@ Safari-Fragen in D7, die Zurück-Wischgeste nach dem Veröffentlichen.)
 
 | Risiko | Wie groß | Was dagegen hilft | wo geprüft |
 |---|---|---|---|
-| Buntstift-Filter am iPhone zu langsam (Safari rechnet Filter oft ohne Grafikkarte; in Chromium verdoppeln bis verdreifachen sie das Malen) | hoch, ungemessen | in der Geste nur CSS-Vorschau; Filter nur über dem Bildausschnitt; Rückfall `koernung` „leicht“/„aus“ | D7 am Gerät, A12 |
+| Buntstift-Filter am iPhone zu langsam (Safari rechnet Filter oft ohne Grafikkarte; in Chromium verdoppeln bis verdreifachen sie das Malen) | eingetreten (D7: „extrem verruckelt“) | `koernung` „kachel“: keine SVG-Filter und kein Mischmodus mehr, Körnung als Rasterkachel auf fester Ebene (4.5, 4.6); in der Geste nur CSS-Vorschau | D7 am Gerät, A17, A12 |
 | Großer und riesiger Garten brauchen lange (riesig, 4 ha mit 1000 Objekten: 411 ms Rechnen + 50 ms Darstellen ungebremst; 4-fach gebremst gut 1,8 s) | mittel | nur den Ausschnitt zeichnen (hilft eingepasst nicht – dann ist alles im Bild); vereinfacht unter 3 px/m und Vorprüfung der Etiketten-Plätze (4.5); Hinweis „Plan wird gezeichnet …“; bei Bedarf später ein Web Worker (`planblatt.js` braucht kein DOM) | A12, Z11, Z13 |
 | Ruhe-Leiste wird mit den Knöpfen von Schritt 2 höher (+46 px am iPhone 13 bei zwei Knöpfen) | mittel | Ruhe-Zustand in `platzFuerLeiste`; Sollwert 6.4; Rückfall Knopftext „Plan“ | E5 |
 | Schritt 2 noch nicht fertig: Rang/Name des Nachbarbaums, Feld der offenen Vorschläge, Name der Prüf-Karte können sich ändern | mittel | Rückfall in `STANDARD`, beim Einbau abgleichen (E3, E5) | P9, B2 |
 | Verlaufseintrag ist neu in der App (Zusammenspiel mit offener Zeichnung, Rückfrage, Neuladen) | mittel | Eintrag ohne Adresse; nur das Blatt nutzt ihn; Esc im `keydown`, jedes `close` räumt den Eintrag ab (in Chromium nachgemessen, 1.3); Rückfall ohne Eintrag | A7, B9; Zurück-Wischgeste in Safari nur am Gerät (F4) |
 | Seitenzoom von Safari bleibt nach dem Schließen | mittel | eigene Gesten; das ganze Blatt `touch-action: none` (nur Rollbares `pan-y`); `gesturestart`/`gesturechange` am Dokument unterdrückt, solange das Blatt offen ist | nur D7: Chromium vergrößert in den Tests nicht einmal eine Seite ganz ohne Schutz (1.3) |
-| Nachzeichnen beim Ziehen ruckelt auf langsamen Geräten | mittel | gemessen 4-fach gebremst 1–3 Bilder à 133–150 ms je Zug von 300 px, ungebremst keins; Etiketten werden dabei nicht neu gesetzt (spart Zeit); höchstens alle 120 ms; Rückfall: `nachzeichnenImZugMs` größer oder `koernung` leichter | A4b, D7 |
+| Nachzeichnen beim Ziehen ruckelt auf langsamen Geräten | mittel | Kulisse 240 px, nachgezeichnet erst nach drei Vierteln (4.6): ein üblicher Zug und ein schneller Wischer ohne Neuzeichnen, 300 px einmal (4-fach gebremst gemessen: längste Pause 150 px mit 1000 px/s 21 ms statt 111 ms, 300 px 101 statt 145 ms); Etiketten werden dabei nicht neu gesetzt; höchstens alle 120 ms. Bleibt: ein langer Zug steht einmal kurz | A4b, A18, D7 |
 | Etiketten am Handy: eingepasst fallen manche weg (Beispielgarten 5 von 12 in der Skizze) | gering | Zoom zeigt mehr; Steckbrief hat alle Angaben; Hinweis „Mit zwei Fingern vergrößern“ | Z5, A4 |
 | Textbreiten aus der Tabelle; lädt die Schrift nicht, stehen Etiketten etwas anders | gering | höchstens 2 s warten, neu zeichnen, wenn sie kommt; Zuschlag 3 % | A14 |
 | Nach einem Update fehlt die alte Datei in einem offenen Fenster | gering | Meldung „bitte die Seite neu laden“ | B6 |

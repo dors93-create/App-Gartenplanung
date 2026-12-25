@@ -32,12 +32,12 @@
 //   Ein Punkt [x, y] des Plans (Blattmeter: x nach Osten, y nach Norden)
 //   steht auf dem Bildschirm bei  x_px = ox + x·s,  y_px = oy − y·s.
 // Gezeichnet wird nur, was im Bild liegt – und ein Streifen von
-// STANDARD.kulissePx (240 px; bei sehr vielen Objekten im Bild
-// STANDARD.kulisseDichtPx, 120 px) rundherum, die „Kulisse“. Sie wird
-// wirklich gemalt: Das SVG ist in jede Richtung so viel größer als die
-// Planfläche und liegt um so viel nach links oben versetzt. Zieht die
-// Nutzerin den Plan mit dem Finger, verschiebt die Planansicht das fertige
-// Bild – und am Rand kommt gemalter Plan herein statt leerem Papier.
+// STANDARD.kulissePx (240 px; in großen, dicht belegten Gärten
+// STANDARD.kulisseDichtPx, 120 px – siehe kulisseFuer) rundherum, die
+// „Kulisse“. Sie wird wirklich gemalt: Das SVG ist in jede Richtung so viel
+// größer als die Planfläche und liegt um so viel nach links oben versetzt.
+// Zieht die Nutzerin den Plan mit dem Finger, verschiebt die Planansicht das
+// fertige Bild – und am Rand kommt gemalter Plan herein statt leerem Papier.
 //
 // Ruhiges Bild: Jedes Objekt hat seinen eigenen, festen Zufall (aus seiner
 // Kennung). Die Objekte stehen in einer Gruppe, die als Ganzes um (ox, oy)
@@ -1815,7 +1815,8 @@ export function eingepassteAnsicht(plan, { breite, hoehe, frei = {} } = {}) {
 //                versetzt – das steht schon im SVG: position, left, top
 //                und transform-origin)
 //   kulisse      so viele Bildpunkte über den Rand hinaus ist gemalt
-//                (STANDARD.kulissePx, „dicht“: STANDARD.kulisseDichtPx)
+//                (STANDARD.kulissePx oder STANDARD.kulisseDichtPx, siehe
+//                kulisseFuer)
 //   stil, ansicht, breite, hoehe, vereinfacht, dicht (siehe
 //                hoechstensImBild)
 //   objekte      die Kennungen der gezeichneten Objekte (unten zuerst)
@@ -1886,6 +1887,38 @@ function hoechstensImBild(plan, s, breite, hoehe) {
   return hoechstens;
 }
 
+// Wie breit ist die Kulisse (Bildpunkte über den Bildrand hinaus)? Breit
+// (STANDARD.kulissePx, 240 px) – beim Ziehen kommt ein üblicher Zug dann
+// ohne Neuzeichnen aus. Schmal (STANDARD.kulisseDichtPx, 120 px) nur in
+// großen, dicht belegten Gärten:
+//   - bei sehr vielen Objekten im Bild („dicht“, der riesige Garten
+//     gezoomt), oder
+//   - wenn mit der breiten Kulisse mehr als KULISSE_VIELE Objekte im Bild
+//     lägen und sie davon mehr als KULISSE_DAZU zusätzlich brächte (ein
+//     großer Garten, hineingezoomt: Ringsum liegen überall Objekte).
+// Warum: Jedes Objekt in der Kulisse macht das SVG größer und jedes
+// Neuzeichnen langsamer. Im großen Garten (300 Objekte) wuchs das SVG
+// gezoomt mit der breiten Kulisse auf bis 1,74 MB (Fund der Prüfung nach
+// D7); so bleibt es wie vor D7 bei höchstens etwa 1,3 MB. In einem üblichen
+// Garten liegt in der Kulisse kaum etwas (außerhalb des Grundstücks ist sie
+// nur Papier) – dort bleibt sie immer breit. Gezählt wird wie bei imBild in
+// zeichnePlan (umgebendes Rechteck, etwas Luft für Striche).
+const KULISSE_VIELE = 100;
+const KULISSE_DAZU = 20;
+function kulisseFuer(plan, s, ox, oy, breite, hoehe, dicht) {
+  const breit = STANDARD.kulissePx, schmal = STANDARD.kulisseDichtPx;
+  if (dicht) return schmal;
+  if (breit <= schmal || plan.objekte.length <= KULISSE_VIELE) return breit;
+  const trifft = (u, K) => u.x2 * s + 6 >= -K - ox && u.x1 * s - 6 <= breite + K - ox && -u.y1 * s + 6 >= -K - oy && -u.y2 * s - 6 <= hoehe + K - oy;
+  let alle = 0, dazu = 0;
+  for (const o of plan.objekte) {
+    if (!trifft(o.umriss, breit)) continue;
+    alle++; // im Bild samt breiter Kulisse …
+    if (!trifft(o.umriss, schmal)) dazu++; // … und nur dank ihr
+  }
+  return alle > KULISSE_VIELE && dazu > KULISSE_DAZU ? schmal : breit;
+}
+
 // Die Geometrie eines Objekts in Bildpunkten der verschobenen Gruppe
 // (x·s, −y·s) – unabhängig davon, wo der Ausschnitt liegt.
 function geometrieVon(o, s) {
@@ -1923,10 +1956,11 @@ export function zeichnePlan(plan, optionen = {}) {
   const vereinfacht = s < STANDARD.vereinfachtUnterPxJeM;
   const dicht = plan.objekte.length > DICHT_AB_OBJEKTEN && hoechstensImBild(plan, s, breite, hoehe) > DICHT_AB_OBJEKTEN;
   // Die Kulisse (so weit über den Bildrand hinaus wird gezeichnet): breit
-  // (STANDARD.kulissePx) – nur bei sehr vielen Objekten im Bild schmal
-  // (STANDARD.kulisseDichtPx), sonst wüchse das SVG über 1,5 MB. Die
-  // Planansicht liest sie aus dem Ergebnis („kulisse“).
-  const K = dicht ? STANDARD.kulisseDichtPx : STANDARD.kulissePx;
+  // (STANDARD.kulissePx) – schmal (STANDARD.kulisseDichtPx) bei sehr vielen
+  // Objekten im Bild und wenn sie viele Objekte zusätzlich ins Bild brächte
+  // (siehe kulisseFuer), sonst wüchse das SVG über 1,5 MB. Die Planansicht
+  // liest sie aus dem Ergebnis („kulisse“).
+  const K = kulisseFuer(plan, s, ox, oy, breite, hoehe, dicht);
   const vorpruefung = optionen.vorpruefung !== false;
   const rahmenS = optionen.etikettRahmen
     ? { x1: optionen.etikettRahmen.x1, y1: optionen.etikettRahmen.y1, x2: optionen.etikettRahmen.x2, y2: optionen.etikettRahmen.y2 }

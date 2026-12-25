@@ -244,7 +244,12 @@ function baueListe() {
 //              zu dem Bild, in dem der Steckbrief gemalt ist (Punkt 3 – nach
 //              der Rückmeldung D7: „beim Antippen ein leichter Verzug“)
 // „Gemalt“ heißt hier: zwei Bilder später (requestAnimationFrame) – das
-// erste Bild rechnet und malt, das zweite beginnt erst danach.
+// erste Bild rechnet und malt, das zweite beginnt erst danach. Nur beim
+// Steckbrief gleich nach dem ersten Bild (nachDemBild): Liegt das Objekt
+// unter der Karte, rückt der Plan erst nur per CSS und wird gleich nach
+// diesem Bild neu gezeichnet (spaeterZeichnen in planansicht.js) – das
+// gehört nicht mehr zur Zeit bis zum Steckbrief. Bis zur Prüfung zählte die
+// Messung dieses Neuzeichnen mit und meldete so etwa die doppelte Zeit.
 // Die Zahlen stehen nur auf der Seite; nichts wird gespeichert oder
 // gesendet.
 // =========================================================================
@@ -256,6 +261,9 @@ let bildUhr = 0;
 let letztesBild = 0;
 
 const zweiBilder = () => new Promise((weiter) => requestAnimationFrame(() => requestAnimationFrame(() => weiter())));
+// Gleich nachdem das nächste Bild gemalt ist: requestAnimationFrame kommt
+// vor dem Malen, ein setTimeout darin gleich danach.
+const nachDemBild = () => new Promise((weiter) => requestAnimationFrame(() => setTimeout(weiter, 0)));
 const gezeichnet = () => Number(dialog.dataset.gezeichnet || 0);
 
 function starteMessung(eintrag) {
@@ -307,15 +315,26 @@ function zeigerWeg(ev) {
   } catch {
     // nur eine Messung – egal
   }
-  zweiBilder().then(() => {
+  // Der Steckbrief: gleich nach dem Bild, in dem er gemalt ist. Diese
+  // Messung meldet sich hier an, vor der Planansicht (Phase „capture“) – ihr
+  // setTimeout kommt darum vor dem Neuzeichnen, das die Planansicht nach
+  // diesem Bild nachholt, wenn der Plan neben die Karte rückt.
+  let aufgeschoben = false;
+  nachDemBild().then(() => {
     if (m !== messung) return;
     try {
       const z = planZustand();
       if (z && z.steckbrief && z.wahl !== wahlVorher) m.tippMs = Math.max(m.tippMs || 0, performance.now() - um);
+      // Steht dieses Neuzeichnen noch aus? Dann war der Plan nie unscharf
+      // (nur per CSS gerückt) – es zählt nicht als „nach dem Loslassen
+      // scharf“.
+      aufgeschoben = !!(z && z.spaeter);
     } catch {
       // nur eine Messung – egal
     }
-    if (gezeichnet() <= vorher) return;
+  });
+  zweiBilder().then(() => {
+    if (m !== messung || aufgeschoben || gezeichnet() <= vorher) return;
     m.scharfMs = Math.max(m.scharfMs || 0, performance.now() - um);
     // … und wie lange davon das Rechnen der (letzten) Zeichnung dauerte
     try {
