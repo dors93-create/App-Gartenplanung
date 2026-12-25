@@ -2008,7 +2008,7 @@ dialog.planansicht.lage-breit .plan-steckbrief {
 
     <section class="karte pruefliste" aria-labelledby="pruefliste-titel">
       <h2 id="pruefliste-titel">So testest du</h2>
-      <p><b>Neu in dieser Fassung:</b> Zoomen, Verschieben und Antippen sollen jetzt flüssig sein (dein Hinweis „verruckelt“). Bitte besonders die Punkte 2, 3 und 5 noch einmal prüfen.</p>
+      <p><b>Neu in dieser Fassung:</b> Zoomen, Verschieben und Antippen sollen jetzt flüssig sein (dein Hinweis „verruckelt“). Bitte besonders die Punkte 2, 3 und 5 noch einmal prüfen. Dafür sind die Buntstift-Striche von Nahem etwas glatter als vorher – fehlt dir der Buntstift, sag es gern.</p>
       <p>Am iPhone, hochkant und quer: unten bei „Probeweg 5“ auf <b>Plan ansehen</b> tippen.</p>
       <ol>
         <li><b>Öffnen:</b> Der Plan ist nach höchstens etwa 2 Sekunden da – auch bei den Testgärten.</li>
@@ -2717,7 +2717,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
    limitations under the License.</pre>
     </details>
 
-    <p class="seite__stand">Stand 24.12.2026 · Bausteine aus cf2a3b9 (mit Änderungen) · Prüfsumme 24e21205d5</p>
+    <p class="seite__stand">Stand 25.12.2026 · Bausteine aus 017196e · Prüfsumme 6319847c69</p>
   </main>
 
   <!-- Planansicht (Schritt 3): genau so leer, wie der Dialog in index.html
@@ -13919,17 +13919,19 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     // So weit über den Bildrand hinaus wird gezeichnet – das SVG ist in jede
     // Richtung so viel größer. Seit der Rückmeldung D7 („beim Bewegen extrem
     // verruckelt“) 240 statt 120 px: Ein üblicher Zug mit einem Finger (bis
-    // gut 150 px) kommt so ganz ohne Neuzeichnen aus – jedes Neuzeichnen
-    // ersetzt das ganze Bild und kostet am iPhone spürbar Zeit. Billig, weil
-    // die Kulisse außerhalb des Grundstücks fast nur Papier ist (gemessen:
-    // Rechnen und Malen kaum langsamer als mit 120 px).
+    // 180 px, auch ein schneller Wischer) kommt so ganz ohne Neuzeichnen aus –
+    // jedes Neuzeichnen ersetzt das ganze Bild und kostet am iPhone spürbar
+    // Zeit. Billig, weil die Kulisse außerhalb des Grundstücks fast nur Papier
+    // ist (gemessen: Rechnen und Malen kaum langsamer als mit 120 px).
     kulissePx: 240,
-    // Nur bei sehr vielen Objekten im Bild (über 400, etwa der riesige
-    // Garten gezoomt – „dicht“ in planblatt.js) bleibt die Kulisse schmal:
-    // Dort wüchse das SVG mit 240 px über 1,5 MB (gemessen 1,86 MB).
+    // Nur in großen, dicht belegten Gärten bleibt die Kulisse schmal: bei sehr
+    // vielen Objekten im Bild (über 400, etwa der riesige Garten gezoomt –
+    // „dicht“) und wenn die breite Kulisse viele Objekte zusätzlich ins Bild
+    // brächte (der große Garten gezoomt – kulisseFuer in planblatt.js). Dort
+    // wüchse das SVG mit 240 px über 1,5 MB (gemessen bis 1,86 MB).
     kulisseDichtPx: 120,
-    // Beim Ziehen höchstens so oft neu zeichnen – und nur, wenn die Kulisse
-    // aufgebraucht zu werden droht (planansicht.js, nachzeichnenImZug; die
+    // Beim Ziehen höchstens so oft neu zeichnen – und nur, wenn drei Viertel
+    // der Kulisse aufgebraucht sind (planansicht.js, nachzeichnenImZug; die
     // Etiketten wandern dabei nur mit).
     nachzeichnenImZugMs: 120,
     vereinfachtUnterPxJeM: 3,
@@ -16753,6 +16755,21 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     }
     return hoechstens;
   }
+  var KULISSE_VIELE = 100;
+  var KULISSE_DAZU = 20;
+  function kulisseFuer(plan, s2, ox, oy, breite, hoehe, dicht) {
+    const breit = STANDARD.kulissePx, schmal = STANDARD.kulisseDichtPx;
+    if (dicht) return schmal;
+    if (breit <= schmal || plan.objekte.length <= KULISSE_VIELE) return breit;
+    const trifft = (u2, K2) => u2.x2 * s2 + 6 >= -K2 - ox && u2.x1 * s2 - 6 <= breite + K2 - ox && -u2.y1 * s2 + 6 >= -K2 - oy && -u2.y2 * s2 - 6 <= hoehe + K2 - oy;
+    let alle = 0, dazu = 0;
+    for (const o2 of plan.objekte) {
+      if (!trifft(o2.umriss, breit)) continue;
+      alle++;
+      if (!trifft(o2.umriss, schmal)) dazu++;
+    }
+    return alle > KULISSE_VIELE && dazu > KULISSE_DAZU ? schmal : breit;
+  }
   function geometrieVon(o2, s2) {
     const p2 = ([x2, y2]) => [x2 * s2, -y2 * s2];
     if (o2.mitte) {
@@ -16782,7 +16799,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     const filter = filterWahl(stil, optionen.koernung);
     const vereinfacht = s2 < STANDARD.vereinfachtUnterPxJeM;
     const dicht = plan.objekte.length > DICHT_AB_OBJEKTEN && hoechstensImBild(plan, s2, breite, hoehe) > DICHT_AB_OBJEKTEN;
-    const K2 = dicht ? STANDARD.kulisseDichtPx : STANDARD.kulissePx;
+    const K2 = kulisseFuer(plan, s2, ox, oy, breite, hoehe, dicht);
     const vorpruefung = optionen.vorpruefung !== false;
     const rahmenS = optionen.etikettRahmen ? { x1: optionen.etikettRahmen.x1, y1: optionen.etikettRahmen.y1, x2: optionen.etikettRahmen.x2, y2: optionen.etikettRahmen.y2 } : { x1: 0, y1: 0, x2: breite, y2: hoehe };
     const bildL = { x1: -K2 - ox, y1: -K2 - oy, x2: breite + K2 - ox, y2: hoehe + K2 - oy };
@@ -17082,8 +17099,6 @@ polygon-clipping/dist/polygon-clipping.umd.js:
   var ID = { plan: "pa", papier: "pp", rand: "pr", legende: "pl", steckbrief: "ps" };
   var KORN = { px: 96 };
   var WOLKEN = { px: 640, rechenPx: 80 };
-  var NACHZEICHNEN_VORLAUF_MS = 150;
-  var TEMPO_FENSTER_MS = 100;
   var KULISSE_RESERVE = 0.25;
   var Z3 = {
     dialog: null,
@@ -17994,7 +18009,6 @@ polygon-clipping/dist/polygon-clipping.umd.js:
     if (!zeiger.has(ev.pointerId) || !geste) return;
     const p2 = punktVon(ev);
     zeiger.set(ev.pointerId, p2);
-    geste.zeit = ev.timeStamp;
     if (geste.art === "zwei" && zeiger.size >= 2) {
       if (!geste.bild) geste.bild = requestAnimationFrame(zweiFingerSchritt);
     } else if (zeiger.size === 1 && geste.art !== "zwei") {
@@ -18006,7 +18020,6 @@ polygon-clipping/dist/polygon-clipping.umd.js:
       }
       if (geste.art === "ziehen") {
         setzeCss(geste.k0, geste.tx0 + dx, geste.ty0 + dy);
-        merkeSpur(p2.x, p2.y, ev.timeStamp);
         nachzeichnenImZug(p2);
       }
     }
@@ -18029,35 +18042,13 @@ polygon-clipping/dist/polygon-clipping.umd.js:
       Z3.el.flaeche.classList.add("plan-zieht");
       geste.klasse = true;
     }
-    if (!geste.zoomt) {
-      merkeSpur(m2[0], m2[1], geste.zeit);
-      nachzeichnenImZug({ x: m2[0], y: m2[1] });
-    }
-  }
-  function merkeSpur(x2, y2, zeit) {
-    const t2 = Number.isFinite(zeit) && zeit > 0 ? zeit : performance.now();
-    const spur = geste.spur || (geste.spur = []);
-    if (spur.length && t2 < spur[spur.length - 1].t) spur.length = 0;
-    spur.push({ t: t2, x: x2, y: y2 });
-    while (spur.length > 2 && t2 - spur[0].t > TEMPO_FENSTER_MS) spur.shift();
-  }
-  function fingerTempo() {
-    const spur = geste && geste.spur;
-    if (!spur || spur.length < 2) return [0, 0];
-    const a2 = spur[0], b2 = spur[spur.length - 1], dt = b2.t - a2.t;
-    return dt > 0 ? [(b2.x - a2.x) / dt, (b2.y - a2.y) / dt] : [0, 0];
+    if (!geste.zoomt) nachzeichnenImZug({ x: m2[0], y: m2[1] });
   }
   function nachzeichnenImZug(p2) {
     if (Z3.css.k !== 1) return;
     if (performance.now() - Z3.letzteZeichnungUm < STANDARD.nachzeichnenImZugMs) return;
-    const K2 = kulisse(), vorlauf = NACHZEICHNEN_VORLAUF_MS;
-    const [vx, vy] = fingerTempo();
-    const knapp = (t2, v2) => {
-      const uebrig = K2 - Math.abs(t2);
-      if (uebrig < K2 * KULISSE_RESERVE) return true;
-      return t2 * v2 > 0 && uebrig < Math.abs(v2) * vorlauf;
-    };
-    if (!knapp(Z3.css.tx, vx) && !knapp(Z3.css.ty, vy)) return;
+    const bis = kulisse() * (1 - KULISSE_RESERVE);
+    if (Math.abs(Z3.css.tx) < bis && Math.abs(Z3.css.ty) < bis) return;
     const vorher = Z3.ansicht;
     Z3.ansicht = { s: vorher.s, ox: vorher.ox + Z3.css.tx, oy: vorher.oy + Z3.css.ty };
     if (!zeichneSicher({ etikettenBehalten: true })) {
@@ -18880,6 +18871,7 @@ polygon-clipping/dist/polygon-clipping.umd.js:
   var bildUhr = 0;
   var letztesBild = 0;
   var zweiBilder = () => new Promise((weiter) => requestAnimationFrame(() => requestAnimationFrame(() => weiter())));
+  var nachDemBild = () => new Promise((weiter) => requestAnimationFrame(() => setTimeout(weiter, 0)));
   var gezeichnet = () => Number(dialog.dataset.gezeichnet || 0);
   function starteMessung(eintrag) {
     messung = { key: eintrag.key, titel: eintrag.titel, oeffnenMs: null, scharfMs: null, rechnenMs: null, pauseMs: null, tippMs: null, gesten: 0 };
@@ -18917,14 +18909,18 @@ polygon-clipping/dist/polygon-clipping.umd.js:
       wahlVorher = z2 ? z2.wahl : null;
     } catch {
     }
-    zweiBilder().then(() => {
+    let aufgeschoben = false;
+    nachDemBild().then(() => {
       if (m2 !== messung) return;
       try {
         const z2 = planZustand();
         if (z2 && z2.steckbrief && z2.wahl !== wahlVorher) m2.tippMs = Math.max(m2.tippMs || 0, performance.now() - um);
+        aufgeschoben = !!(z2 && z2.spaeter);
       } catch {
       }
-      if (gezeichnet() <= vorher) return;
+    });
+    zweiBilder().then(() => {
+      if (m2 !== messung || aufgeschoben || gezeichnet() <= vorher) return;
       m2.scharfMs = Math.max(m2.scharfMs || 0, performance.now() - um);
       try {
         const z2 = planZustand();

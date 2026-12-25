@@ -429,9 +429,12 @@ stehen bei den Funden. Die erste Runde:
   Buntstift-Striche von Nahem etwas glatter als vorher – fehlt dir der
   Buntstift, sag es gern.“ (der letzte Satz nach der Prüfung, Fund 4)
 - Nach der Prüfung neu erzeugt (Bausteine der zweiten Runde, Messung des
-  Antippens berichtigt – Fund 2): Prüfungen des Werkzeugs grün;
-  `F/pruefe-vorschau.cjs` (Kopie von `W/pruefe-vorschau.cjs`, Port 5345) →
-  271 von 271; `F/pruefe-tippzeit.cjs` → 5 von 5.
+  Antippens berichtigt – Fund 2): „Stand 25.12.2026 · Bausteine aus 017196e ·
+  Prüfsumme 6319847c69“, 1629 KB, alle Prüfungen des Werkzeugs grün
+  (dieselben A15-Bilder); `F/pruefe-vorschau.cjs` (Kopie von
+  `W/pruefe-vorschau.cjs`, Port 5345) → 271 von 271; `F/pruefe-tippzeit.cjs`
+  → 5 von 5 (gemeldet 32/17/26 ms, das Bild mit dem Steckbrief beginnt nach
+  24/16/24 ms, das Neuzeichnen ist nach 87/78/77 ms fertig).
 
 ## Offen
 
@@ -470,15 +473,16 @@ fünf der sieben Dateien selbst geändert (`planansicht.js`, `plandaten.js`
 und alle drei Tests); eine Kopie drehte das zurück (etwa `tippZeit` und
 `ersterTippAus` in `planansicht.js`, den Wegfall von `ersatzTypen`).
 Stattdessen im Einbau die Commits übernehmen – `b0838e5` und den Commit der
-zweiten Runde (nicht den Commit, der nur die Vorschau neu erzeugt):
-`git cherry-pick b0838e5 <zweite Runde>`. Was dabei zu tun ist, steht im
+zweiten Runde, `017196e` (nicht den Commit danach, der nur die Vorschau neu
+erzeugt): `git cherry-pick b0838e5 017196e`. Was dabei zu tun ist, steht im
 Abschnitt „Übernahme in den Einbau, nachgeprüft“ (unten).
 
 ## Übernahme in den Einbau, nachgeprüft
 
 In einer eigenen Kopie des Repos (`F/klon`, nicht im Einbau-Ordner)
 durchgespielt: Stand des Einbaus `e63ff76`, darauf `git cherry-pick b0838e5`
-und danach die zweite Runde.
+und danach die zweite Runde (`017196e`; durchgespielt mit demselben Inhalt
+als eigenem Probe-Commit in der Kopie).
 
 - **`b0838e5`:** zwei kleine Konflikte, sonst ohne Zutun.
   - `src/planansicht.js`, an derselben Stelle: die Funktionen `tippZeit`,
