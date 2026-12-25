@@ -28,18 +28,20 @@ const kataster = require('./kataster-nachbau.cjs');
 const WURZEL = path.join(__dirname, '..');
 const PORT = Number(process.env.TEST_PORT) || 5199;
 const ADRESSE = `http://127.0.0.1:${PORT}/`;
-// Die ersten sieben prüfen den Gartenplaner (rasen-bilanz: der Rasen, der
+// Die ersten neun prüfen den Gartenplaner (rasen-bilanz: der Rasen, der
 // mitrechnet, und die Flächenbilanz; zeichnen: die Werkzeuge des Editors;
-// planansicht: das Blatt „Plan ansehen“ – Teil A an der Testseite, Teil B
-// in der App; vorschlaege: die Prüfung der Vorschläge; rasenwege: Rasen und
-// Wege aus dem Luftbild, Teil B der Prüfung (Fahrplan-Schritt 4) – diese
-// vier brauchen kein Netz, planansicht nimmt für das Kataster immer den
-// Nachbau, rasenwege die Nachbauten von Luftbild, Höhen und Kataster), die
+// zauberstab-bedienung: der Zauberstab (Fahrplan-Schritt 4) mit den
+// Nachbauten von Luftbild, Höhenmodell und Kataster; planansicht: das Blatt
+// „Plan ansehen“ – Teil A an der Testseite, Teil B in der App; vorschlaege:
+// die Prüfung der Vorschläge; rasenwege: Rasen und Wege aus dem Luftbild,
+// Teil B der Prüfung (Fahrplan-Schritt 4) – diese fünf brauchen kein Netz,
+// planansicht nimmt für das Kataster immer den Nachbau, zauberstab-bedienung
+// und rasenwege die Nachbauten von Luftbild, Höhen und Kataster), die
 // nächsten drei das Inselspiel (public/inselspiel.html). Die Spiel-Tests
 // brauchen kein Netz: Die Firebase-Datenbank wird nachgebaut
 // (tests/firebase-nachbau.cjs). grundriss3d prüft das Obergeschoss in 3D
 // (public/grundriss-3d.html).
-const TESTS = ['ablauf', 'feinheiten', 'gaerten', 'rasen-bilanz', 'zeichnen', 'planansicht', 'vorschlaege', 'rasenwege', 'inselspiel', 'zuzweit', 'zuzweit-verbindung', 'grundriss3d'];
+const TESTS = ['ablauf', 'feinheiten', 'gaerten', 'rasen-bilanz', 'zeichnen', 'zauberstab-bedienung', 'planansicht', 'vorschlaege', 'rasenwege', 'inselspiel', 'zuzweit', 'zuzweit-verbindung', 'grundriss3d'];
 // Diese Tests fragen das Kataster (echt oder Nachbau, siehe oben).
 const MIT_KATASTER = ['ablauf', 'feinheiten', 'gaerten', 'rasen-bilanz'];
 

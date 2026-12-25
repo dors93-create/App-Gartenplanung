@@ -22,7 +22,10 @@
 //   8. Die ganze Kette wie in der App: ladeHoehen → erkenne →
 //      ausErkennung → ordne → ladung ergibt genau ERWARTET – im Normalfall,
 //      im Rückfall, bei „Automatisch ergänzen“ (mit der Garage aus dem
-//      Kataster), mit der flachen Szene, bei „aus“ und „langsam“.
+//      Kataster), mit der flachen Szene, bei „aus“ und „langsam“ – und mit
+//      dem Auto auf dem Stellplatz ({ auto: true }, nur im Höhenmodell):
+//      dieselben Vorschläge, und der Zauberstab umfährt den Stellplatz des
+//      Luftbild-Nachbaus trotzdem ganz (Teil 8g).
 // Jeder Teil läuft für sich: Wirft darin etwas (etwa weil der Nachbau eine
 // kaputte Antwort liefert), zählt das als gescheiterte Prüfung, und der Test
 // läuft weiter bis zum ERGEBNIS.
@@ -133,7 +136,7 @@ const hoechste = (x, y, d) => {
 // -------------------------------------------------------------------------
 await teil("Teil 1 (Angebot und Lage)", async () => {
   const funktionen = ["baueAntwort", "gebaeudeGml", "hoehenNachbau", "katasterGml", "szeneHoehen", "wo"];
-  const werte = ["ARTEN", "BETRIEBSARTEN", "BREITE", "DIENST", "EBENE_HOEHEN", "EBENE_INFO", "ERWARTET", "GARAGE", "GRUNDSTUECK_RING", "MAX_BILDPUNKTE", "MUSTER", "NORD0", "OST0", "STAND", "SZENE", "TIEFE", "VERZOEGERUNG_MS", "WEICH_M", "ZELLE"];
+  const werte = ["ARTEN", "AUTO", "BETRIEBSARTEN", "BREITE", "DIENST", "EBENE_HOEHEN", "EBENE_INFO", "ERWARTET", "GARAGE", "GRUNDSTUECK_RING", "MAX_BILDPUNKTE", "MUSTER", "NORD0", "OST0", "STAND", "SZENE", "TIEFE", "VERZOEGERUNG_MS", "WEICH_M", "ZELLE"];
   pruefe("Der Nachbau bietet genau diese Funktionen und Werte an", funktionen.every((n) => typeof N[n] === "function") && gleich(Object.keys(N).sort(), [...funktionen, ...werte].sort()), Object.keys(N).sort().join(", "));
   pruefe("… Adresse und Muster wie im Bauplan (6.2): wms_nw_ndom, Ebenen und Zelle wie in hoehen.js, Weichzeichnen wie in kuenstlich.mjs (0,5 m)", N.DIENST === "https://www.wms.nrw.de/geobasis/wms_nw_ndom" && N.MUSTER === "**/www.wms.nrw.de/geobasis/wms_nw_ndom**" && N.EBENE_HOEHEN === H.EBENE_HOEHEN && N.EBENE_INFO === H.EBENE_INFO && N.ZELLE === H.ZELLE_M && N.WEICH_M === 0.5);
   pruefe("… die Betriebsarten fein, nur-standard, aus, langsam, flach, leer; „langsam“ wartet 3 s", gleich(N.BETRIEBSARTEN, ["fein", "nur-standard", "aus", "langsam", "flach", "leer"]) && N.VERZOEGERUNG_MS === 3000 && gleich(N.ARTEN, ["karte-fein", "karte-standard", "stand", "fremd"]));
@@ -603,6 +606,65 @@ await teil("Teil 8f (aus und langsam)", async () => {
   // Ohne Abbruch dauerte es 5 s je Bild; mit Abbruch nur so lange, wie das
   // Rechnen braucht (gut 0,1 s – auch unter Last weit unter 3 s).
   pruefe("… länger als die Zeitgrenze von hoehen.js: „nicht-erreichbar“ – der Nachbau bricht das Warten mit ab (kein Hängen)", grund2 === "nicht-erreichbar" && dauer2 < 3000, `${grund2}, ${dauer2} ms`);
+});
+
+// --- Das Auto auf dem Stellplatz ({ auto: true }, nur im Höhenmodell) ---
+// Für den Browser-Test „zauberstab-bedienung“ (Bauplan Schritt 4, C10): Beim
+// Flug fürs Höhenmodell stand ein Auto auf dem Stellplatz, im Luftbild ist er
+// leer. Es darf weder ein Vorschlag werden noch den Zauberstab stören.
+await teil("Teil 8g (Auto im Höhenmodell)", async () => {
+  const a = N.AUTO;
+  const L = require("./luftbild-nachbau.cjs");
+  const [x0, y0, x1, y1] = L.BODEN.stellplatz.rechteck;
+  // Das Auto: 4,5 m lang (Nord–Süd, winkel 90), 1,8 m breit, 1,5 m hoch –
+  // ganz auf dem Stellplatz und nicht in der Szene (die zeichnet auch der
+  // Luftbild-Nachbau – das Auto gehört nicht ins Luftbild).
+  pruefe("Das Auto: 1,5 m hoch, längs (winkel 90) mitten auf dem Stellplatz des Luftbild-Nachbaus – mit allen vier Ecken darauf; nicht in SZENE; „wo“ nennt seine Mitte; unveränderlich",
+    a.hoehe === 1.5 && a.winkel === 90 && a.x - 0.9 > x0 && a.x + 0.9 < x1 && a.y - 2.25 > y0 && a.y + 2.25 < y1 && !("auto" in N.SZENE) && gleich(N.wo("auto"), [a.x, a.y]) && Object.isFrozen(a), JSON.stringify({ auto: a, stellplatz: L.BODEN.stellplatz.rechteck }));
+  const mit = await N.szeneHoehen(RAHMEN, { auto: true });
+  const ohne = SZENE || (await N.szeneHoehen(RAHMEN));
+  // Wo unterscheiden sich die Szenen? Nur am Auto (samt dem weichen Rand,
+  // 1,5 m – drei sigma).
+  let anders = 0, ausserhalb = 0;
+  for (let r = 0; r < mit.zeilen; r++) for (let c = 0; c < mit.spalten; c++) {
+    const k = r * mit.spalten + c;
+    if (mit.werte[k] === ohne.werte[k]) continue;
+    anders++;
+    const x = (mit.i0 + c + 0.5) * N.ZELLE - N.OST0, y = (mit.j1 - r + 0.5) * N.ZELLE - N.NORD0;
+    if (Math.abs(x - a.x) > 0.9 + 1.6 || Math.abs(y - a.y) > 2.25 + 1.6) ausserhalb++;
+  }
+  pruefe("… im Höhenmodell (weichgezeichnet) gut 1,2 m hoch; die übrige Szene Zelle für Zelle unverändert", zwischen(bei(a.x, a.y, mit), 1.2, 1.5) && bei(a.x, a.y, ohne) === 0 && anders > 0 && ausserhalb === 0 && bei(2.5, 10.5, mit) === 0, `${z2(bei(a.x, a.y, mit))} m, ${anders} Zellen anders, ${ausserhalb} davon weit weg`);
+  // Als Option und als Eigenschaft des Dienstes (jederzeit umstellbar)
+  const dienst = N.hoehenNachbau({ auto: true });
+  const umgestellt = N.hoehenNachbau();
+  umgestellt.auto = true;
+  const gitter = await ladeMit(dienst);
+  const gitter2 = await ladeMit(umgestellt);
+  const zelle = (g, x, y) => g.werte[Math.floor((g.nord - (N.NORD0 + y)) / g.zelle) * g.spalten + Math.floor((N.OST0 + x - g.west) / g.zelle)];
+  pruefe("… über ladeHoehen gelesen (Bild mit Farbstil): am Auto eine Stufe von gut 1,2 m, daneben auf dem Stellplatz Boden – mit hoehenNachbau({ auto: true }) wie mit dienst.auto = true", gitter.genau === "fein" && zwischen(zelle(gitter, a.x, a.y), 1.2, 1.5) && zelle(gitter, 2.5, 10.5) < 0.1 && gleich(gitter.stufe, gitter2.stufe) && !gleich(gitter.stufe, GITTER.stufe), `${z2(zelle(gitter, a.x, a.y))} m am Auto`);
+  // Die ganze Kette: dieselben Vorschläge wie ohne Auto (ERWARTET.auto)
+  const erg = E.erkenne({ gitter, grundstueck: [N.GRUNDSTUECK_RING], gebaeude: [HAUS.ring25832] });
+  const offen = V.ordne(V.ausErkennung(erg, { stand: H.standAlsDatum(gitter.stand), genau: gitter.genau }), { objekte: [alsPlanObjekt(HAUS, "haus")], erledigt: [], stand: "2024-06-29" });
+  const funde = abweichungen(offen, N.ERWARTET.auto, gitter.genau);
+  pruefe("… „Automatisch erfassen“ mit dem Auto: genau die Liste ERWARTET.auto – dieselbe wie ERWARTET.fein (das Auto wird kein Vorschlag)", funde.length === 0 && gleich(N.ERWARTET.auto, N.ERWARTET.fein), funde.join(" | ") || offen.map((v) => `${v.rang} ${V.titel(v)}`).join(" | "));
+  // Der Zauberstab am Stellplatz des Luftbild-Nachbaus – mit und ohne Auto
+  // im Höhenmodell (die Höhe am Tipp lehnt nie ab; was nur im Höhenmodell
+  // steht, wird als Loch gefüllt – Bauplan 1.2/1 und 2.4).
+  const A = await import(new URL("../src/analysebild.js", import.meta.url).href);
+  const Z = await import(new URL("../src/zauberstab.js", import.meta.url).href);
+  const bild = await A.ladeAnalysebild(PARCELS, { dienst: L.DIENST, holen: L.luftbildNachbau().holen });
+  const flurstueck = [{ ring25832: N.GRUNDSTUECK_RING }], gebaeude = [HAUS.ring25832];
+  const form = (g, tipp, typ = "stellplatz") => {
+    const raster = A.analyseRaster(bild, { gitter: g, grundstueck: flurstueck, gebaeude });
+    const z = Z.zauberstab(raster, utm(tipp), { typ, grundstueck: flurstueck, gebaeude });
+    if (!z.geht) return { geht: false, grund: z.grund };
+    const f = z.form(z.start);
+    return { geht: true, start: z.start, stufen: z.stufen.length, hinweis: z.hinweis, ringe: f.ringe.length, flaeche: f.flaeche };
+  };
+  const ohneAuto = form(GITTER, [a.x, a.y]), aufAuto = form(gitter, [a.x, a.y]), nebenAuto = form(gitter, [2.5, 10.5]), rasenAufAuto = form(gitter, [a.x, a.y], "rasen");
+  const ganz = (f) => f.geht && f.start === 0 && f.ringe === 1 && zwischen(f.flaeche, 47, 53);
+  pruefe("… Zauberstab „Stellplatz“: ohne Auto ein Ring von rund 50 m² (der Stellplatz, 5 m × 10 m) – Start auf der kleinsten Stufe; mit dem Auto im Höhenmodell derselbe, ob auf das Auto getippt oder daneben (sein Loch wird gefüllt), ohne Hinweis", ganz(ohneAuto) && ganz(aufAuto) && ganz(nebenAuto) && aufAuto.hinweis === null && nebenAuto.hinweis === null && Math.abs(aufAuto.flaeche - ohneAuto.flaeche) < 1 && Math.abs(nebenAuto.flaeche - ohneAuto.flaeche) < 1, JSON.stringify({ ohneAuto, aufAuto, nebenAuto }));
+  pruefe("… mit Typ „Rasen“ auf das Auto getippt: dieselbe Form, aber der Hinweis „hoch“ (laut Höhenmodell steht dort etwas – nie eine Sperre)", ganz(rasenAufAuto) && rasenAufAuto.hinweis === "hoch", JSON.stringify(rasenAufAuto));
 });
 
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);

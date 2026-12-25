@@ -194,12 +194,18 @@
 
       <div id="ed-chips" class="toolbar__chips"></div>
 
-      <!-- Form-Umschalter für Flächen (nur sichtbar, wenn eine Fläche gewählt ist) -->
+      <!-- Form-Umschalter für Flächen (nur sichtbar, wenn eine Fläche gewählt
+           ist): frei zeichnen, als Rechteck – oder mit dem Zauberstab
+           (Fahrplan-Schritt 4: in die Fläche tippen, Grünriss fährt ihren
+           Rand im Luftbild nach; src/editor.js, „Der Zauberstab“). Ist das
+           Grundstück zu groß dafür, ist „Zauberstab“ ausgegraut
+           (aria-disabled). -->
       <div id="ed-form" class="seg-group" hidden>
         <button id="ed-form-frei" class="seg is-active" type="button">
           Frei zeichnen
         </button>
         <button id="ed-form-rechteck" class="seg" type="button">Rechteck</button>
+        <button id="ed-form-zauber" class="seg" type="button">Zauberstab</button>
       </div>
 
       <!-- Typ und Name des ausgewählten Objekts (nur beim Bearbeiten). Zur
@@ -254,6 +260,17 @@
         </button>
         <button id="ed-finish" class="btn btn--primary" type="button" hidden>
           Fläche fertig
+        </button>
+        <!-- Der Zauberstab (Fahrplan-Schritt 4, src/editor.js): Solange er
+             eine Fläche als Vorschau zeigt, stehen hier „Kleiner“ und
+             „Größer“ (dicht nebeneinander, wie ein Paar) und „Übernehmen“.
+             Beschriftungen aus src/flaechenvorschlaege.js (KNOEPFE). -->
+        <div id="ed-zauber-stufen" class="toolbar__stufen" hidden>
+          <button id="ed-kleiner" class="btn btn--zweit" type="button">Kleiner</button>
+          <button id="ed-groesser" class="btn btn--zweit" type="button">Größer</button>
+        </div>
+        <button id="ed-uebernehmen" class="btn btn--primary" type="button" hidden>
+          Übernehmen
         </button>
         <button id="ed-confirm" class="btn btn--primary" type="button" hidden>
           Fertig
