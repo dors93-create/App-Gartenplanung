@@ -278,6 +278,13 @@ const WISCHEN_AB_PX = 20;
 const KLICK_SPAETESTENS_MS = 350;
 const KNOPF_NAH_PX = 32;
 
+// Die Warnung „nicht gespeichert“ unter den Knöpfen der Leiste kommt (oder
+// geht) erst, wenn ein Tipp vorbei ist – sie schöbe die Knöpfe sonst unter
+// dem Finger weg (siehe zeigeSpeicherWarnung). Spätestens so lange
+// (Millisekunden) nach dem Drücken gilt ein Tipp als vorbei: falls das
+// Loslassen den Browser nie erreicht.
+const WARNUNG_SPAETESTENS_MS = 2000;
+
 // Wird ein Griff unter der Maus um so viele Bildpunkte bewegt, ist das ein
 // Ziehen – kein Klick. (So rechnet auch die Karte selbst.) Ein Finger
 // verrutscht beim Tippen leicht ein paar Bildpunkte mehr: Auf einem Gerät,
@@ -882,7 +889,7 @@ export function initEditor(map, optionen = {}) {
         // – auch wenn der Editor zwischendurch geschlossen und wieder
         // geöffnet wird.
         speicherFehler = !speichereGarten(garten);
-        warnung.hidden = !speicherFehler;
+        zeigeSpeicherWarnung();
       }
     }
     // (Erst nach dem Speichern: Beim allerersten Speichern kann der Garten
@@ -895,6 +902,52 @@ export function initEditor(map, optionen = {}) {
       offeneVorschlaege: offeneZahl(),
     });
   }
+
+  // Die Warnung „nicht gespeichert“ zeigen oder wegnehmen (je nach
+  // speicherFehler). Sie steht unter den Knöpfen der Leiste: Kommt oder geht
+  // sie, rücken die Knöpfe ein Stück hoch oder hinunter (am Handy hat sie
+  // zwei Zeilen). Mitten in einem Tipp darf das nicht geschehen: Tippt man
+  // nach einem Namen gleich auf „Fertig“, verlässt der Name das Feld, sobald
+  // der Knopf gedrückt ist, und wird gespeichert. Klappt das nicht (Speicher
+  // voll) und erschiene die Warnung sofort, rückte „Fertig“ unter dem Finger
+  // weg – das Loslassen träfe die Warnung, und erst ein zweiter Tipp wirkte
+  // (gefunden beim Einbau von Fahrplan-Schritt 3). Darum wartet die Warnung,
+  // bis der Tipp vorbei ist – nur einen Augenblick.
+  //
+  // Läuft gerade ein Tipp oder Klick? Vom Drücken („mousedown“ – der Browser
+  // meldet es auch für einen Tipp mit dem Finger, gleich nach dem Abheben)
+  // bis nach dem Klick, der mit dem Loslassen („mouseup“) im selben
+  // Augenblick kommt: „setTimeout“ wartet, bis auch er bei seinem Ziel war.
+  // Wir hören vor allen anderen zu („true“) – noch bevor das Drücken den
+  // Fokus verschiebt und damit den Namen speichert. Spätestens nach
+  // WARNUNG_SPAETESTENS_MS gilt der Tipp als vorbei.
+  let tippLaeuft = false;
+  let tippTimer = null;
+  let warnungWartet = false; // soll sie nach dem laufenden Tipp kommen (oder gehen)?
+  function zeigeSpeicherWarnung() {
+    if (tippLaeuft) {
+      warnungWartet = true;
+      return;
+    }
+    warnung.hidden = !speicherFehler;
+  }
+  function tippZuEnde() {
+    clearTimeout(tippTimer);
+    tippLaeuft = false;
+    if (!warnungWartet) return;
+    warnungWartet = false;
+    warnung.hidden = !speicherFehler;
+  }
+  document.addEventListener(
+    "mousedown",
+    () => {
+      tippLaeuft = true;
+      clearTimeout(tippTimer);
+      tippTimer = setTimeout(tippZuEnde, WARNUNG_SPAETESTENS_MS);
+    },
+    true,
+  );
+  document.addEventListener("mouseup", () => setTimeout(tippZuEnde, 0), true);
 
   // Wie viele Vorschläge sind noch offen?
   const offeneZahl = () => (vorschlaege ? vorschlaege.offen.length : 0);

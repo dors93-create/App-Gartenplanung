@@ -89,7 +89,9 @@
 //       (B1, B6, B7).
 //   B3  Die Leiste: prüft der Test „zeichnen“ (Teile 66 bis 70).
 //   B4  Ein eben getippter Name steht auf dem Blatt – auch, wenn das
-//       Speichern scheitert (voller Speicher).
+//       Speichern scheitert (voller Speicher). Dabei wirkt schon der erste
+//       Tipp auf „Fertig“ (die Warnung kommt erst nach dem Tipp – ein Fund
+//       des Einbaus, E8, im Editor von früher).
 //   B5  Bei offenem Blatt wirken die Tasten des Editors nicht; Esc schließt
 //       nur das Blatt (vorher den Steckbrief).
 //   B6  Baustein nicht ladbar: eine Meldung, kein halbes Blatt.
@@ -2853,15 +2855,23 @@ async function teilBName(page, gartenMitNamen) {
   await warte(600);
   await tippeKnopf(page, '#ed-name');
   await page.keyboard.type('Tomatenhaus', { delay: 20 });
-  // Erst Enter: Das versucht zu speichern, und die Warnung erscheint. (Mit
-  // dem Tipp auf „Fertig“ allein erschiene sie erst beim Verlassen des
-  // Felds – sie schiebt die Leiste dabei ein Stück höher, und der Tipp ginge
-  // daneben. Das ist ein Verhalten des Editors von früher, nicht Teil der
-  // Planansicht; der Bericht zu E8 nennt es.)
-  await page.keyboard.press('Enter');
-  await warte(400);
+  // Gleich „Fertig“ (ohne Enter): Mit dem Tipp verlässt der Name das Feld,
+  // der Editor versucht zu speichern, und die Warnung erscheint. Sie steht
+  // unter den Knöpfen und schob die Leiste früher mitten im Tipp ein Stück
+  // höher (am Rechner um 25 px, am iPhone 13 um 42 px): Das Loslassen traf
+  // die Warnung bzw. die Leiste, und erst ein zweiter Tipp wirkte (gefunden
+  // beim Einbau, E8 – ein Verhalten des Editors von früher). Jetzt kommt die
+  // Warnung erst nach dem Tipp, und der erste Tipp auf „Fertig“ wirkt.
   await tippeKnopf(page, '#ed-confirm');
   await warte(500);
+  const erster = await leisteStand(page);
+  pruefe(`B4 ${L.name}: Speicher voll, nach dem Namen gleich „Fertig“ (ohne Enter) – schon der erste Tipp beendet die Bearbeitung, danach steht die Warnung da`, erster.warnung && !erster.eigenschaften && !erster.knoepfe.includes('Fertig'), JSON.stringify({ warnung: erster.warnung, eigenschaften: erster.eigenschaften, knoepfe: erster.knoepfe }));
+  // (Wirkte er nicht, beendet ein zweiter Tipp die Bearbeitung – damit der
+  // Rest des Teils trotzdem prüfen kann, was auf dem Blatt steht.)
+  if (erster.eigenschaften) {
+    await tippeKnopf(page, '#ed-confirm');
+    await warte(500);
+  }
   const l = await leisteStand(page);
   const speicherNachher = await page.evaluate(() => localStorage.getItem('gruenriss:garten:g-beispiel'));
   await tippeKnopf(page, '#ed-plan');
