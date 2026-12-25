@@ -13,6 +13,8 @@
 //                                                 schattig je Stelle
 //                               → stelle        → eine angetippte Stelle
 //                               → objektSonne   → ein ganzes Beet, ein Rasen
+//   Licht zu einer Uhrzeit      → uhrzeitStufen → Sonne oder Schatten je
+//                                                 Stelle
 //
 // Das Raster hat Zellen von 0,5 m × 0,5 m, genau die des Höhenmodells. Je
 // Zelle kennt Grünriss nur eine Zahl: wie hoch dort etwas über dem Boden
@@ -553,9 +555,9 @@ function baeume(h, gitter, dach, hecke, s) {
 
 // Welche zusammenhängenden hohen Bereiche sind Hecken? Schmal: Nirgends passt
 // ein Kreis hinein, der breiter ist als eine Hecke. Und lang: mindestens
-// dreimal so lang wie breit (die Länge von Ecke zu Ecke gemessen, die Breite
-// als Fläche durch Länge – so zählt auch eine Hecke über Eck). Sie ziehen von
-// „baum“ nach „hecke“ um.
+// dreimal so lang wie breit. Die Länge ist die größte Ausdehnung in irgendeiner
+// Richtung, die Breite die Fläche geteilt durch sie – so zählt auch eine Hecke
+// über Eck. Sie ziehen von „baum“ nach „hecke“ um.
 function heckenAnDerForm(baum, hecke, { spalten, zeilen, zelle }, s) {
   const drin = (x, y) => x >= 0 && y >= 0 && x < spalten && y < zeilen;
   // Der Kreis, von außen nach innen (außen ist er am ehesten zu Ende): Von der
@@ -566,6 +568,17 @@ function heckenAnDerForm(baum, hecke, { spalten, zeilen, zelle }, s) {
   for (let dy = -weit; dy <= weit; dy++) for (let dx = -weit; dx <= weit; dx++) if (dx * dx + dy * dy <= weit * weit) kreis.push([dx, dy]);
   kreis.sort((a, b) => Math.hypot(...b) - Math.hypot(...a));
   const passtKreis = (x, y) => kreis.every(([dx, dy]) => !drin(x + dx, y + dy) || baum[(y + dy) * spalten + x + dx]);
+  // In 12 Richtungen, alle 15°, wird die Ausdehnung gemessen (in Zellen).
+  const richtungen = Array.from({ length: 12 }, (_, i) => [Math.cos((i * Math.PI) / 12), Math.sin((i * Math.PI) / 12)]);
+  const ausdehnung = (bereich) => Math.max(...richtungen.map(([rx, ry]) => {
+    let von = Infinity, bis = -Infinity;
+    for (const k of bereich) {
+      const wo = (k % spalten) * rx + Math.floor(k / spalten) * ry;
+      von = Math.min(von, wo);
+      bis = Math.max(bis, wo);
+    }
+    return bis - von + 1;
+  }));
 
   const gesehen = new Uint8Array(baum.length), umzug = [];
   for (let anfang = 0; anfang < baum.length; anfang++) {
@@ -573,10 +586,9 @@ function heckenAnDerForm(baum, hecke, { spalten, zeilen, zelle }, s) {
     // Der ganze Bereich, von einer Zelle aus: Nachbarn auch über Eck
     const bereich = [anfang];
     gesehen[anfang] = 1;
-    let breit = false, x0 = spalten, x1 = 0, y0 = zeilen, y1 = 0;
+    let breit = false;
     for (const k of bereich) {
       const x = k % spalten, y = Math.floor(k / spalten);
-      [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
       breit = breit || passtKreis(x, y);
       for (let yy = y - 1; yy <= y + 1; yy++) {
         for (let xx = x - 1; xx <= x + 1; xx++) {
@@ -587,8 +599,9 @@ function heckenAnDerForm(baum, hecke, { spalten, zeilen, zelle }, s) {
         }
       }
     }
-    const laenge = zelle * Math.hypot(x1 - x0 + 1, y1 - y0 + 1), breite = (bereich.length * zelle * zelle) / laenge;
-    if (!breit && laenge >= s.heckeLaengeJeBreite * breite) umzug.push(bereich);
+    if (breit) continue;
+    const laenge = ausdehnung(bereich), breite = bereich.length / laenge;
+    if (laenge >= s.heckeLaengeJeBreite * breite) umzug.push(bereich);
   }
   for (const bereich of umzug) {
     for (const k of bereich) {

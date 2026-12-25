@@ -33,8 +33,15 @@ export const STANDARD = {
 // 1. Fehler
 // -------------------------------------------------------------------------
 // Ein Fehler mit Grund, wie HoehenFehler in hoehen.js:
-//   abgebrochen   Die Rechnung wird nicht mehr gebraucht (Option „signal“).
-//   rechnen       Weder der Worker noch die Seite kam zu einem Ergebnis.
+//   abgebrochen       Die Rechnung wird nicht mehr gebraucht (Option
+//                     „signal“).
+//   rechnen           Weder der Worker noch die Seite kam zu einem Ergebnis.
+// Schon vor der Rechnung, aus sonnenkarte.js:
+//   kein-grundstueck  Der Umriss des Grundstücks fehlt.
+//   zu-gross          Das Grundstück misst samt dem kleinsten Rand über 500 m.
+//   keine-hoehen      Für das Grundstück gibt es keine einzige Höhe (eine
+//                     Lücke im Höhenmodell).
+// Was die Nutzerin dazu liest, steht in standorttexte.js (fehlerText).
 export class SonnenFehler extends Error {
   constructor(grund, text) {
     super(text);
