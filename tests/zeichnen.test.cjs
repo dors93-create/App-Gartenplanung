@@ -168,6 +168,13 @@
 //      6.4)“). Am kleinsten Handy quer kann das Einpassen sie nicht ganz
 //      einrechnen (unten bleibt höchstens gut die Hälfte frei): Verdeckt
 //      sie dort den Süden, sagt es „HINWEIS (offen)“.
+//   GR Das Grundstück bleibt so groß zu sehen wie vor Fahrplan-Schritt 4
+//      (Teile 90 bis 92, Funde P0 und F11 der Abnahme): in acht
+//      Handy-Größen und am Rechner, ohne und mit offenen Vorschlägen, 40 m
+//      und 12 m breit – mindestens die Maße des Stands davor, und jeder
+//      Hinweis, den die Leiste nach einer Suche zeigen kann, hat darüber
+//      Platz. Das Ausmessen der Leiste (beim Öffnen und beim Drehen)
+//      braucht nur wenige Layouts des Browsers, nicht eins je Hinweis.
 //
 // Der Test braucht kein Netz: Luftbild und Kataster sind blockiert, die
 // Adresssuche ist nachgestellt (ebenso die Antworten des Katasters in
@@ -4579,6 +4586,125 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       }
     });
   }
+
+  // =======================================================================
+  // Teile 90–92: Das Grundstück bleibt so groß, und das Ausmessen ist kurz
+  // -----------------------------------------------------------------------
+  // Fund P0 der Abnahme von Fahrplan-Schritt 4: Das Einpassen hält unten
+  // Platz für jeden möglichen Hinweis frei – mit den doppelten Sätzen nach
+  // der Suche („99 Gebäude … nicht gefunden. Im Winterbild ist kaum Grün zu
+  // sehen – …“, bis 211 Zeichen) wurde das Grundstück am iPhone 13 in Safari
+  // darum fast ein Zehntel kleiner. Seitdem stehen zwei Sätze nur
+  // hintereinander, wenn sie zusammen nicht länger sind als der längste
+  // einzelne von Teil A (hinweiseZusammen in src/editor.js).
+  // =======================================================================
+  // So groß war das Grundstück vor Fahrplan-Schritt 4 zu sehen (gemessen am
+  // Stand dcb030e, 25.12.2026; Bildpunkte, aus den Seitenlängen auf der
+  // Karte: Breite, Höhe) – je Fenster für vier Gärten:
+  //   [40 m × 30 m ohne, mit offenen Vorschlägen, 12 m × 30 m ohne, mit]
+  const GROESSE_VORHER = {
+    '390x844': [[328, 246], [328, 246], [184, 459], [178, 446]],
+    '390x664': [[318, 239], [302, 227], [112, 279], [106, 266]], // iPhone 13 in Safari
+    '375x667': [[313, 235], [305, 230], [113, 282], [107, 269]],
+    '375x553': [[211, 159], [211, 159], [67, 169], [63, 160]],
+    '320x568': [[220, 166], [220, 166], [66, 166], [66, 166]],
+    '844x390': [[178, 134], [178, 134], [54, 135], [54, 135]],
+    '750x342': [[150, 112], [150, 112], [46, 114], [46, 114]],
+    '568x320': [[74, 55], [74, 55], [22, 56], [22, 56]],
+    '1280x800': [[564, 424], [564, 424], [186, 466], [186, 466]],
+  };
+  const GROESSE_SPIEL = 2; // so viele Bildpunkte darf es darunter liegen
+  const FVB = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'flaechenvorschlaege.js')).href);
+  // Zwei offene Rasen-Vorschläge (Teil B) – am linken Rand, so passen sie
+  // auch in das schmale Grundstück.
+  const vorschlaegeB = () => ({ stand: '2025-06-18', gesamt: 2, offen: [[2, 2, 9, 9], [2, 10, 9, 14]].map((r, i) => ({ id: `b${i + 1}`, rang: i + 1, quelle: 'luftbild', sicherheit: 0.8, merkmale: [], objekt: { typ: 'rasen', art: 'flaeche', coords: rechteckRing(...r), herkunft: { quelle: 'luftbild', stand: '2025-06-18' } } })), erledigt: [] });
+  const vorschlaegeA = (breite) => ({ stand: '2024-06-29', genau: 'fein', gesamt: 3, offen: [[0.75, 10, 3], [0.55, 6, 2], [0.65, 24, 2]].map(([x, y, r], i) => ruheVorschlag(`v${i + 1}`, i + 1, x * breite, y, r)), erledigt: [] });
+  const groessenGaerten = () => [
+    ['40 m × 30 m ohne Vorschläge', BREITE, garten([ruheHaus()], { version: 5 })],
+    ['40 m × 30 m mit offenen Vorschlägen (Bäume, Rasen)', BREITE, garten([ruheHaus()], { version: 6, vorschlaege: vorschlaegeA(BREITE), flaechenvorschlaege: vorschlaegeB() })],
+    ['12 m × 30 m ohne Vorschläge', 12, garten([{ ...ruheHaus(), coords: rechteckRing(1, 17, 11, 26) }], { version: 5, flurstuecke: [kopie(ZWOELF)] })],
+    ['12 m × 30 m mit offenen Vorschlägen (Bäume, Rasen)', 12, garten([{ ...ruheHaus(), coords: rechteckRing(1, 17, 11, 26) }], { version: 6, flurstuecke: [kopie(ZWOELF)], vorschlaege: vorschlaegeA(12), flaechenvorschlaege: vorschlaegeB() })],
+  ].map(([wie, breite, g], i) => [wie, breite, { ...g, id: `g-groesse-${i + 1}`, name: `Größengarten ${i + 1}` }]);
+  // Jeder Hinweis, den die Leiste in Ruhe zeigen kann: der gewohnte, jeder
+  // einzelne beider Teile und jedes Paar – nach derselben Regel wie in der
+  // App (hinweiseZusammen; dass sie so gilt, prüft der Test „rasenwege“ am
+  // echten Ablauf).
+  const laengsterEinzelner = Math.max(...V.LAENGSTE_TEXTE.leiste.map((x) => x.length));
+  const alleHinweise = [...new Set([HINWEIS_NEUTRAL, ...V.LAENGSTE_TEXTE.leiste, ...FVB.LAENGSTE_TEXTE.leiste,
+    ...[...V.LAENGSTE_TEXTE.leiste, V.LEISTE.nichtsGefunden(3), V.LEISTE.offen(9), V.LEISTE.allesGeprueft(3, 2), ...FVB.LAENGSTE_TEXTE.leiste].flatMap((x) => FVB.LAENGSTE_TEXTE.leiste.map((y) => (`${x} ${y}`.length <= laengsterEinzelner ? `${x} ${y}` : y)))])];
+  const groessenTeil = async (page, groessen) => {
+    // (Alle vier Gärten liegen im Speicher; geöffnet wird je einer frisch aus
+    // „Meine Gärten“.)
+    const alle = groessenGaerten();
+    for (const [i, [name, breite, g]] of alle.entries()) {
+      const [w0, h0] = groessen[0].split('x').map(Number);
+      await page.setViewportSize({ width: w0, height: h0 });
+      await oeffneGarten(page, alle.map((x) => x[2]), g.name, breite, TIEFE);
+      const zuKlein = [], zuHoch = [], masse = [];
+      for (const groesse of groessen) {
+        const [w, h] = groesse.split('x').map(Number);
+        await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(450);
+        await page.messeGrundstueck(breite, TIEFE);
+        const s = await page.seiten();
+        const b = Math.max(...s.map((e) => e.x)) - Math.min(...s.map((e) => e.x)), t = Math.max(...s.map((e) => e.y)) - Math.min(...s.map((e) => e.y));
+        const [sollB, sollH] = GROESSE_VORHER[groesse][i];
+        masse.push(`${groesse}: ${Math.round(b)} × ${Math.round(t)}`);
+        if (b < sollB - GROESSE_SPIEL || t < sollH - GROESSE_SPIEL) zuKlein.push(`${groesse}: ${Math.round(b)} × ${Math.round(t)} statt ${sollB} × ${sollH}`);
+        // Der höchste Hinweis: Bleibt darüber der Rand, den das Einpassen
+        // vorsieht? (Wie L1 in den Teilen 66–70 – nicht, wo die Grenze „unten
+        // höchstens 55 % frei“ greift.)
+        const m = await page.evaluate((hinweise) => {
+          const leiste = document.getElementById('ed-toolbar'), el = document.getElementById('ed-hint'), karte = document.getElementById('map').getBoundingClientRect();
+          const runde = leiste.querySelector('.toolbar__verlauf'); const vorher = el.textContent; const erg = { leiste: 0, mitKnoepfen: 0, text: '' };
+          for (const text of hinweise) {
+            el.textContent = text;
+            const o = leiste.getBoundingClientRect().top, k = runde.getBoundingClientRect();
+            if (karte.bottom - o > erg.leiste) { erg.leiste = karte.bottom - o; erg.text = text; }
+            erg.mitKnoepfen = Math.max(erg.mitKnoepfen, karte.bottom - Math.min(o, k.top)); erg.links = k.left;
+          }
+          el.textContent = vorher;
+          return { ...erg, unten: karte.bottom, hoehe: karte.height };
+        }, alleHinweise);
+        const ecken = [[0, 0], [breite, 0], [breite, TIEFE], [0, TIEFE]].map(([x, y]) => page.px(x, y));
+        const suedkante = Math.max(...ecken.map((e) => e[1])), neben = Math.max(...ecken.map((e) => e[0])) < m.links;
+        const hoch = neben ? m.leiste : m.mitKnoepfen, soll = neben ? ETIKETT_RAND_UNTEN_PX : GRIFF_RAND_PX;
+        const rand = m.unten - hoch - suedkante;
+        if (hoch + soll <= UNTEN_HOECHSTENS * m.hoehe && rand < soll - 2) zuHoch.push(`${groesse}: Rand ${Math.round(rand)} statt ${soll} bei „${m.text}“`);
+      }
+      pruefe(`GR1 ${name}: Das Grundstück ist mindestens so groß zu sehen wie vor Fahrplan-Schritt 4 (${groessen.length} Fenstergröße(n), ${GROESSE_SPIEL} Bildpunkte Spiel)`, zuKlein.length === 0, zuKlein.join(' · ') || masse.join(' · '));
+      pruefe(`GR2 ${name}: … und jeder der ${alleHinweise.length} Hinweise, die die Leiste in Ruhe und nach einer Suche zeigen kann, passt in den Platz, den das Einpassen freihält`, zuHoch.length === 0, zuHoch.join(' · '));
+    }
+  };
+  await teil(90, 'Das Grundstück bleibt so groß wie vor Fahrplan-Schritt 4 (acht Handy-Größen, gedreht wie am Gerät)', { ...devices['iPhone 13'] }, (page) => groessenTeil(page, Object.keys(GROESSE_VORHER).filter((g) => g !== '1280x800')));
+  await teil(91, 'Das Grundstück bleibt so groß wie vor Fahrplan-Schritt 4 (Rechner, 1280 × 800)', {}, (page) => groessenTeil(page, ['1280x800']));
+
+  // Fund F11: Beim Öffnen und bei jedem Drehen maß der Editor die Leiste mit
+  // jedem möglichen Satz einzeln aus – 408 bis 667 Layouts des Browsers. Seit
+  // der Behebung stehen alle Sätze einmal nebeneinander (messeFassungen in
+  // src/vorschlagkarte.js). Gezählt wird mit dem Zähler des Browsers
+  // (LayoutCount) – keine Zeitgrenze, die unter Last wackelte.
+  await teil(92, 'Drehen des Handys: wenige Layouts statt eins je möglichem Satz (iPhone 13)', { ...devices['iPhone 13'] }, async (page) => {
+    const LAYOUTS_HOECHSTENS = 100;
+    const cdp = await page.context().newCDPSession(page); await cdp.send('Performance.enable');
+    const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value;
+    const drehen = async () => {
+      const zahlen = [];
+      for (const [width, height] of [[844, 390], [390, 844]]) {
+        const vorher = await layouts();
+        await page.setViewportSize({ width, height }); await page.waitForTimeout(700);
+        zahlen.push((await layouts()) - vorher);
+      }
+      return zahlen;
+    };
+    const [, , g] = groessenGaerten()[1];
+    await oeffneGarten(page, [{ ...g, vorschlaege: undefined }], g.name);
+    const ruhe = await drehen();
+    pruefe(`GR3 In Ruhe: höchstens ${LAYOUTS_HOECHSTENS} Layouts je Drehung (vorher über 400)`, ruhe.every((n) => n > 0 && n <= LAYOUTS_HOECHSTENS), ruhe.join(', '));
+    await page.tippe('#ed-pruefen'); await page.waitForTimeout(600);
+    const offen = await page.sichtbar('#ed-pruefkarte');
+    const karte = await drehen();
+    pruefe(`GR3 Mit der Prüf-Karte für Rasen und Wege: ebenso (vorher über 650)`, offen && karte.every((n) => n > 0 && n <= LAYOUTS_HOECHSTENS), karte.join(', '));
+  });
 
   const bad = ergebnisse.filter((e) => !e.ok);
   console.log(`\nERGEBNIS: ${ergebnisse.length - bad.length} von ${ergebnisse.length} Prüfungen bestanden` + (bad.length ? ' – FEHLER: ' + bad.map((b) => b.name).join(' ; ') : ''));

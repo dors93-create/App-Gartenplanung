@@ -340,8 +340,12 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
   const V = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'vorschlaege.js')).href);
   const FV = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'flaechenvorschlaege.js')).href);
   const ES = LN.ERWARTET.sommer, EW = LN.ERWARTET.winter;
-  // Zwei Hinweise hintereinander (wie hinweiseZusammen in editor.js).
-  const zusammen = (a, b) => [a, b].filter(Boolean).join(' ');
+  // Zwei Hinweise hintereinander (wie hinweiseZusammen in editor.js): nur,
+  // wenn sie zusammen nicht länger sind als der längste einzelne von Teil A –
+  // sonst steht nur der zweite da (Fund P0 der Abnahme: Für die doppelten
+  // Sätze hielt das Einpassen Platz frei, und das Grundstück wurde kleiner).
+  const laengsterEinzelner = Math.max(...V.LAENGSTE_TEXTE.leiste.map((x) => x.length));
+  const zusammen = (a, b) => (!a || !b ? a || b : `${a} ${b}`.length <= laengsterEinzelner ? `${a} ${b}` : b);
 
   async function teil(nr, name, optionen, ablauf, seite = {}) {
     if (NUR.length && !NUR.includes(nr)) return;
@@ -578,7 +582,7 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     await antworte(page, SPAETER);
     const n = g1.flaechenvorschlaege.offen.length;
     const h1 = await page.hinweis();
-    pruefe('OI2 „Später“: „Rasen und Wege: n Vorschläge sind noch offen – …“ und dahinter „Das Infrarotbild ist gerade nicht abrufbar – Rasen nur einzeln prüfen.“', h1 === zusammen(FV.LEISTE.offen(n), FV.LEISTE.ohneInfrarot(true)), h1);
+    pruefe('OI2 „Später“: „Das Infrarotbild ist gerade nicht abrufbar – Rasen nur einzeln prüfen.“ – nur dieser Satz (mit „… sind noch offen – …“ davor wäre er zu lang für die Leiste am Handy); dass sie offen sind, sagt „Vorschläge prüfen (n)“', h1 === FV.LEISTE.ohneInfrarot(true) && h1 === zusammen(FV.LEISTE.offen(n), FV.LEISTE.ohneInfrarot(true)) && (await page.text('#ed-pruefen')).trim() === V.KNOEPFE.pruefen(n), h1);
   });
 
   await teil(6, 'Luftbild-Dienst aus: Teil A läuft normal, am Ende der Hinweis (Desktop)', {}, async (page) => {
@@ -592,7 +596,7 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     await page.waitForTimeout(400);
     const p = { karte: await page.karte(), hinweis: await page.hinweis(), garten: await page.garten(), arbeiter: await page.arbeiter() };
     pruefe('DA1 Das Luftbild ist nicht abrufbar: Teil A läuft normal (Vorschlag 1 „Baum, etwa 8 m hoch“, alle sechs beantwortet)', !!kA && kA.titel === HN.ERWARTET.fein[0].titel && p.garten.vorschlaege.erledigt.length === 6, J(kA));
-    pruefe('DA2 … am Ende „Alle Vorschläge geprüft: 3 übernommen, 3 verworfen.“ und dahinter „Das Luftbild ist gerade nicht abrufbar – Rasen und Wege später über „Automatisch ergänzen“.“; nichts von Teil B im Garten, kein Worker', p.karte === null && p.hinweis === zusammen(V.LEISTE.allesGeprueft(3, 3), FV.LEISTE.nichtErreichbar) && !('flaechenvorschlaege' in p.garten) && p.arbeiter.length === 0 && luft.liste.some((a) => a.abgebrochen), J({ hinweis: p.hinweis, arbeiter: p.arbeiter }));
+    pruefe('DA2 … am Ende „Das Luftbild ist gerade nicht abrufbar – Rasen und Wege später über „Automatisch ergänzen“.“ – nur dieser Satz (mit „Alle Vorschläge geprüft …“ davor wäre er zu lang für die Leiste am Handy); nichts von Teil B im Garten, kein Worker', p.karte === null && p.hinweis === FV.LEISTE.nichtErreichbar && p.hinweis === zusammen(V.LEISTE.allesGeprueft(3, 3), FV.LEISTE.nichtErreichbar) && !('flaechenvorschlaege' in p.garten) && p.arbeiter.length === 0 && luft.liste.some((a) => a.abgebrochen), J({ hinweis: p.hinweis, arbeiter: p.arbeiter }));
   });
 
   await teil(7, 'Ein Grundstück zu groß für das Luftbild (70 m × 70 m): kein Bild, der Hinweis (Desktop)', {}, async (page) => {
@@ -604,7 +608,7 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     let karte = await page.karte();
     if (karte) { await antworte(page, SPAETER); karte = await page.karte(); }
     const h1 = await page.hinweis();
-    pruefe('ZG1 Zu groß für das Luftbild (Ausschnitt samt Rand über 400.000 Bildpunkte): Teil A läuft (die Höhen gehen); dahinter „Für so ein großes Grundstück sucht Grünriss keinen Rasen und keine Wege (bis etwa 65 × 65 m).“', karte === null && h1.endsWith(' ' + FV.LEISTE.zuGross) && h1.length > FV.LEISTE.zuGross.length, h1);
+    pruefe('ZG1 Zu groß für das Luftbild (Ausschnitt samt Rand über 400.000 Bildpunkte): Teil A läuft (die Höhen gehen); danach „Für so ein großes Grundstück sucht Grünriss keinen Rasen und keine Wege (bis etwa 65 × 65 m).“', karte === null && h1 === FV.LEISTE.zuGross, h1);
     pruefe('ZG2 … kein Farb- und kein Infrarotbild angefragt, kein Worker, nichts von Teil B im Garten', luft.zahl('farbe') === 0 && luft.zahl('infrarot') === 0 && (await page.arbeiter()).length === 0 && !('flaechenvorschlaege' in ((await page.garten('g-gross')) || {})), J({ farbe: luft.zahl('farbe'), infrarot: luft.zahl('infrarot') }));
   });
 

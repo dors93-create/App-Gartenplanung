@@ -62,8 +62,8 @@
 //   ZH  Am iPhone SE (320 und 375 Bildpunkte breit): Die Zeile mit den drei
 //       Segmenten passt, „Kleiner“ und „Größer“ stehen dicht nebeneinander,
 //       alle Knöpfe des Zauberstabs in höchstens zwei Reihen, jeder Satz
-//       des Zauberstabs (FV.LAENGSTE_TEXTE.zauberstab) in höchstens drei
-//       (320) bzw. zwei (375) Zeilen; das Grundstück liegt auch mit der
+//       des Zauberstabs (FV.LAENGSTE_TEXTE.zauberstab) in höchstens zwei
+//       Zeilen; das Grundstück liegt auch mit der
 //       Vorschau frei; Tipp und „Übernehmen“ mit dem Finger. Dazu ein
 //       Fenster (520 × 700), in dem die Leiste des Zauberstabs die höchste
 //       ist: Sie ist beim Einpassen mitgemessen.
@@ -822,9 +822,11 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
   // Bauplan C9: Die Zeile „Frei zeichnen / Rechteck / Zauberstab“ war bei
   // 320 Bildpunkten 7 Bildpunkte zu breit; „Kleiner“ und „Größer“ stehen
   // dicht nebeneinander, damit die Knöpfe in zwei Reihen passen; jeder Satz
-  // des Zauberstabs höchstens drei Zeilen bei 320, zwei bei 375 Bildpunkten
+  // des Zauberstabs höchstens zwei Zeilen (bei 320 Bildpunkten waren es bis
+  // zur Abnahme drei – die runden Knöpfe lagen dann 21 Bildpunkte im
+  // Grundstück, Fund P0)
   // – und die Leiste ist beim Einpassen des Grundstücks mitgemessen.
-  for (const [nr, geraet, zeilenMax] of [[15, devices['iPhone SE'], 3], [16, devices['iPhone SE (3rd gen)'], 2]]) {
+  for (const [nr, geraet, zeilenMax] of [[15, devices['iPhone SE'], 2], [16, devices['iPhone SE (3rd gen)'], 2]]) {
     const breite = geraet.viewport.width;
     await teil(nr, `Leiste am iPhone SE (${breite} Bildpunkte breit)`, { ...geraet }, {}, async (page) => {
       await oeffneGarten(page);
