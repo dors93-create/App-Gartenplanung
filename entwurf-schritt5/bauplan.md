@@ -1350,7 +1350,41 @@ Zielen (die Vorausschau von K1 und das Leeren des Zählers um sie).
 
 ---
 
-## 9 Quellen
+## 9 Nach dem Bau
+
+Was beim Bau anders oder zusätzlich entstanden ist – mit Grund – und was
+nachgemessen wurde.
+
+### 9.1 S1 – `src/sonne.js`
+
+- **Zusätzlich** zu den Funktionen aus 2.1:
+  - `standZurUhrzeit(tag, stunde, ort)` – der eine Sonnenstand für F5
+    (`lichtZurZeit` braucht ihn), `null`, wenn die Sonne dann tiefer als 5°
+    steht; `uhrzeitMoeglich` fragt genau das.
+  - `tagFuerUhrzeiten(heute)` und `STANDARD.uhrzeitenErsatz` – „heute, von
+    November bis Februar der 15. März“ (F5) stand in 1.1, hatte aber in 2.1
+    keinen Platz; Rückgabe mit `ersatz: true`, damit der Text „Mitte März“
+    sagen kann.
+  - `minuteOrt(zeitMs)` und `bezugsjahr()` (das laufende Jahr, wenn
+    `STANDARD.bezugsjahr` leer ist).
+- **`ort`** ist überall `{ breite, laenge, drehung }`; `drehung` ist die
+  `nordAbweichung` aus `ortVon` (S4).
+- Azimut über `atan2` statt `acos` (kürzer, ohne Sonderfälle; gleiche
+  Werte). Wo die Sonne nicht auf- oder untergeht (Polarkreis), steht `null`.
+- Eine Uhrzeit, die es in der Nacht der Umstellung nicht oder zweimal gibt:
+  eine Stunde später bzw. die zweite (für 10–19 Uhr ohne Belang).
+- **Vergleichswerte** (`tests/daten/sonne/`): dazu 400 verstreute Zeiten und
+  Orte (2025–2044, ganz NRW) – sonst bliebe ein Fehler unbemerkt, der nur an
+  einem Ort nicht auffällt. Gemessen: Höhe ≤ 0,0103°, Azimut ≤ 0,0140°,
+  Auf- und Untergang ≤ 5 s neben astronomy-engine; SPA-Prüffall −0,0030°
+  (Zenit) und +0,0023° (Azimut); 0,7 µs je Sonnenstand, 6,5 µs je Uhrzeit.
+- Sonnenbogen bei 51,5° N: 48,9°/311,1° im Juni, 128,4°/231,6° im Dezember
+  (Sonnenmitte bei −0,833°; die 129°/231° in 2.1 waren gerundet aus einer
+  anderen Festlegung des Aufgangs).
+
+---
+
+## 10 Quellen
 
 - Recherchen (Werkstatt, nicht im Projekt): `werkstatt5/sonne/versuche/`
   (Sonnenstand, Verfahren, Einflüsse, Siedlung, Schattenprobe, Zeit),
