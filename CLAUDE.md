@@ -921,6 +921,15 @@ Zauberstab:**
   (dort kommt auch ein Weg durchs Gemüsebeet). Was man zeichnet, während
   gerechnet wird, zählt beim Eintragen der Vorschläge; den Rand eines
   Rasens richtet erst das nächste „Automatisch ergänzen“ danach.
+- Autos aus dem Sommerflug: Das Höhenmodell stammt aus einem anderen Flug
+  als das Luftbild. Was damals auf der Einfahrt stand – meist ein Auto –,
+  ist darin eine Erhebung, auch wenn das Luftbild dort nur Pflaster zeigt.
+  Früher bekam der Stellplatz an der Stelle ein Loch oder zerfiel in
+  Stücke; jetzt gilt eine Erhebung, die nach Höhe und Größe ein Auto sein
+  kann und auf Pflaster steht, als Pflaster, und die Einfahrt kommt als
+  eine Fläche. Büsche, Hecken und kahle Beet-Erde bleiben, was sie sind,
+  und in einem gezeichneten Beet ändert die Regel nichts (Abschnitt 5b in
+  `src/flaechen.js`, `STANDARD.auto`).
 - Die Begründungen sagen ehrlich, was es auch sein könnte: „Nicht grün und
   flach, am Haus. Auch Kies, kahle Erde oder Schatten möglich.“, „Hellblau
   und ohne Infrarot – vermutlich Wasser. Auch eine blaue Plane möglich.“,
@@ -1025,7 +1034,19 @@ Zauberstab:**
   und Belag gleich aus (ein Holzsteg an brauner Erde), gilt die gezeichnete
   Kante; ein deutlich zu schmal gezeichnetes Beet kann am Rasen einen
   schmalen „Weg“ übrig lassen; ein Weg mitten durch ein Beet, das als eine
-  Fläche gezeichnet ist, kommt im Winterbild nicht.
+  Fläche gezeichnet ist, kommt im Winterbild nicht. Autos aus dem
+  Sommerflug: Ob dort ein Auto stand, sieht Grünriss nicht – es urteilt
+  nach Höhe, Größe und dem Boden ringsum. Anderes in dieser Größe
+  kann darum auch als Pflaster gelten (ein Trampolin am Rand des Hofs,
+  ein Holzstapel oder eine Mauer schräg an der Pflasterkante). Wie bisher
+  überdeckt eine Pflasterfläche auch, was ganz von ihr umgeben ist und
+  nicht im Kataster steht (ein kleiner Schuppen, ein Container), und ein
+  kahler Strauch über Kies sieht im Winterbild aus wie Kies. Umgekehrt
+  bleibt das Loch, wo ein Auto dicht an etwas Höherem stand, das nicht im
+  Kataster steht (Carport, Baumkrone, Hecke), oder mehr als zwei Autos
+  dicht nebeneinander; mit dem Standardbild der Höhen (grobe Klassen)
+  findet die Regel weniger Autos, und ist kaum Grün zu sehen, ändert sie
+  nichts.
 - Bausteine (nur das Rechnen, ohne Karte und Oberfläche – je mit allen
   Schwellen oben in `STANDARD`, der Grund jeder Änderung aus der
   Abstimmung im Kommentar „C11“): `src/analysebild.js` (Bilder holen und
@@ -1446,8 +1467,12 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   Ablage – einmal je Garten), `flaechen.test.mjs` (Rasen, Befestigtes und
   Pools – im Sommer und Winter, ohne Infrarot, an Kachelgrenzen, im
   Schatten, Beet und Teich nie; was schon eingezeichnet ist – gezeichnete
-  Beete, auch ungenau gezeichnet, im Winter- und im Sommerbild –,
-  Rechenzeit), `zauberstab.test.mjs`
+  Beete, auch ungenau gezeichnet, im Winter- und im Sommerbild –; Autos
+  aus dem Sommerflug: Die Einfahrt kommt als eine Fläche, Strauch, Hecke,
+  Schuppen, Pool und kahle Erde bleiben, jede Schwelle der Regel hat ihre
+  eigene Prüfung, ohne passende Erhebung ändert die Regel nichts, und ein
+  gezeichnetes Beet neben einem Auto bleibt Beet; in Schritten kommt
+  dasselbe heraus wie am Stück; Rechenzeit), `zauberstab.test.mjs`
   (Flutung und Stufen, Sperren – die Höhe sperrt nie –, „Kleiner“ und
   „Größer“ ohne neue Flutung, Rechenzeit),
   `flaechenvorschlaege.test.mjs` (Runden – Befestigtes nie in Runde 1 –,

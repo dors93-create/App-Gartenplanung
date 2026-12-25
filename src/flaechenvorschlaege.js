@@ -21,6 +21,9 @@
 //                    Beete für sich, für die Option „bekannt“ von
 //                    erkenneFlaechen (flaechen.js): Das wird nicht noch
 //                    einmal erkannt
+//   gehoelzFuerAutos die Hecken, Zäune und Bäume aus dem Plan und aus der
+//                    Höhen-Suche in UTM, für die Option „gehoelz“ von
+//                    erkenneFlaechen: Sie sind keine abgestellten Autos
 //   ordne            Kandidaten → offene Vorschläge, nummeriert – ohne das,
 //                    was schon im Plan liegt oder schon beantwortet ist
 //   runde, ladung,   welche Vorschläge gerade auf die Karte gehören (Runde 1:
@@ -671,6 +674,46 @@ export function bekanntAusPlan(objekte) {
       .filter((ring) => ring.length >= 4 && ring.every(istPunkt));
     for (const f of familien) for (const ring of ringe) aus[f].push(ring.map((p) => [p[0], p[1]]));
   }
+  return aus;
+}
+
+// gehoelzFuerAutos(objekte, funde) → { linien: [{ punkte, breite }],
+//   kreise: [{ mitte, radius }] } in UTM – die Option „gehoelz“ von
+//   erkenneFlaechen (flaechen.js, Abschnitt 5b): Was überwiegend darunter
+//   liegt, gilt nie als abgestelltes Auto (im Winterbild sieht eine kahle
+//   Hecke auf graubrauner Erde sonst so aus, und das Beet würde Stellplatz).
+//   objekte  der Plan: alle Hecken, Zäune, Bäume und Nachbarbäume
+//   funde    die Kandidaten der Höhen-Suche (ausErkennung in vorschlaege.js),
+//            noch ehe die Nutzerin sie geprüft hat: Bäume und Hecken. Eine
+//            kurze Hecke (unter HECKE_KEIN_AUTO_AB_M) zählt hier nicht: Ein
+//            Auto auf einer Einfahrt entlang der Grenze sieht im Höhenmodell
+//            genauso aus und kommt meist selbst als kurze „Hecke“ in Runde 2
+//            (gemessen an künstlichen Autos: 3 bis 3,5 m lang, in gut der
+//            Hälfte der Lagen) – sonst schaltete die Suche nach Hecken die
+//            Auto-Regel gerade dort ab. Bestätigt die Nutzerin eine kurze
+//            Hecke, steht sie im Plan und zählt dann doch.
+const HECKE_KEIN_AUTO_AB_M = 5.5; // wie heckeAutoLaenge in erkennung.js
+// Wie breit eine Linie des Plans gerechnet wird, die keine Breite trägt.
+// (Beim Zusammenführen mit den Hecken in echter Breite: Dort gibt es
+// heckenBreite und HECKE_BREITE_M in typen.js – für Hecken dann die nehmen;
+// für Zäune bleibt dieser Wert. Nur diese Funktion ist umzustellen.)
+const LINIE_BREITE_M = 0.8;
+const linienBreite = (o) => (o.typ === "hecke" && Number.isFinite(o.breite) && o.breite > 0 ? o.breite : LINIE_BREITE_M);
+export function gehoelzFuerAutos(objekte, funde = []) {
+  const aus = { linien: [], kreise: [] };
+  const nimm = (o, istFund) => {
+    if (!o || typeof o !== "object") return;
+    if (o.art === "kreis" && (o.typ === "baum" || o.typ === "nachbarbaum") && istPunkt(o.center) && o.radius > 0) {
+      aus.kreise.push({ mitte: nachUtm(o.center), radius: o.radius });
+    } else if (o.art === "linie" && (o.typ === "hecke" || o.typ === "zaun") && Array.isArray(o.coords) && o.coords.length >= 2 && o.coords.every(istPunkt)) {
+      const punkte = o.coords.map(nachUtm);
+      const laenge = punkte.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - punkte[i - 1][0], p[1] - punkte[i - 1][1]) : 0), 0);
+      if (istFund && laenge < HECKE_KEIN_AUTO_AB_M) return;
+      aus.linien.push({ punkte, breite: linienBreite(o) });
+    }
+  };
+  for (const o of liste(objekte)) nimm(o, false);
+  for (const f of liste(funde)) nimm(f && f.objekt, true);
   return aus;
 }
 
