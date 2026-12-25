@@ -8,13 +8,15 @@
 //
 //   gruenriss:garten:<id>   der Garten selbst (Aufbau siehe unten)
 //
-// Aufbau eines Gartens (FORMAT_VERSION 5):
+// Aufbau eines Gartens (FORMAT_VERSION 6):
 //   {
-//     format: "gruenriss-garten", version: 5,
+//     format: "gruenriss-garten", version: 6,
 //     id, name, geaendert (Zeitstempel in Millisekunden),
 //     flurstuecke: [{ id, info, lage, amtlicheFlaeche, ring25832 }],
 //     objekte: [ … so, wie der Editor sie anlegt … ],
 //     vorschlaege: { … }  (nur, wenn schon einmal gesucht wurde; siehe unten)
+//     flaechenvorschlaege: { … }  (Rasen und Wege aus dem Luftbild – nur,
+//                         wenn dort schon einmal gesucht wurde; siehe unten)
 //   }
 //
 // Ein Objekt hat einen Typ (siehe typen.js), eine Art und – je nach Art –
@@ -33,10 +35,12 @@
 //   herkunft: { quelle: "kataster", stand: "2024-10-15",
 //               kennung: "DENW…", art: "Gebäude zum Parken" }
 //   herkunft: { quelle: "hoehenmodell", stand: "2024-06-29", genau: "grob" }
-// (quelle = woher es stammt, stand = Datum der Daten dort, kennung = die
-// Nummer des Objekts dort, art = wie es dort heißt; genau: "grob" heißt, das
-// Höhenmodell lieferte nur grobe Höhenklassen wie „5 bis 10 m“ – die Höhe
-// ist dann die Mitte der Klasse. Nur quelle ist Pflicht.)
+//   herkunft: { quelle: "luftbild", stand: "2026-03-05" }
+// (quelle = woher es stammt, stand = Datum der Daten dort – beim Luftbild
+// das Flugdatum –, kennung = die Nummer des Objekts dort, art = wie es dort
+// heißt; genau: "grob" heißt, das Höhenmodell lieferte nur grobe
+// Höhenklassen wie „5 bis 10 m“ – die Höhe ist dann die Mitte der Klasse.
+// Nur quelle ist Pflicht.)
 // Quellen sind das Kataster, das Höhenmodell und das Luftbild des Landes.
 //
 // Vorschläge (seit Version 5): Was die automatische Bestandsaufnahme im
@@ -77,6 +81,27 @@
 // (eine Suche ohne Fund speichert es nicht, siehe vorschlaegeEintragen in
 // editor.js) – so auch bei allen Gärten bis Version 4.
 //
+// Vorschläge für Rasen und Wege (seit Version 6, Fahrplan-Schritt 4): Was
+// die Suche im aktuellen Luftbild des Landes findet – Rasen, Terrassen,
+// Wege, Stellplätze und Pools („Teil B“, siehe flaechenvorschlaege.js) –,
+// wartet ebenso als Vorschlag. Es steht in einem eigenen Feld, aufgebaut
+// wie „vorschlaege“:
+//   flaechenvorschlaege: {
+//     stand: "2026-03-05",        das FLUGDATUM des Luftbilds (nie das
+//                                 Datum der Höhen; fehlt es, fehlt stand)
+//     offen: [{ id, rang, quelle: "luftbild", sicherheit, merkmale, objekt, ort }],
+//     erledigt: [{ typ, ort, antwort, stand }]
+//   }
+// (gesamt ist wie oben erlaubt.) Ein offener Vorschlag muss hier aus dem
+// Luftbild stammen und eine Fläche eines dieser Typen sein: Rasen,
+// Terrasse, Weg, Stellplatz oder Pool – nur solche zeigt die Prüfung von
+// Teil B (sonst stünde ein Vorschlag da, den sie nicht zeigen könnte).
+// Ein eigenes Feld, weil „Automatisch ergänzen“ die offenen Vorschläge der
+// Bäume, Hecken und Gartenhäuser ersetzt – die für Rasen und Wege bleiben
+// davon unberührt (Bauplan von Schritt 4, Festlegung C).
+// Fehlt das Feld, wurde in dem Garten noch nicht im Luftbild gesucht – so
+// auch bei allen Gärten bis Version 5.
+//
 // Dieselbe Form hat auch die Datei, die „Als Datei sichern“ erzeugt.
 //
 // Ältere Pläne (Version 1) lagen als nackte Objektliste unter
@@ -103,21 +128,26 @@ export const FORMAT_NAME = "gruenriss-garten";
 //      aus dem Höhenmodell) und der Typ Nachbarbaum (eine Fassung mit
 //      Version 4 kennt ihn nicht: Sie zeigte ihn grau und zählte ihn als
 //      eigenen Baum – einen Garten mit Version 5 lehnt sie aber ohnehin ab)
+//   6  dazu die Vorschläge für Rasen und Wege aus dem Luftbild
+//      (flaechenvorschlaege) und ihre Merkmale (siehe VORSCHLAG_MERKMALE) –
+//      Fahrplan-Schritt 4
 // Gelesen wird jede Version bis zur aktuellen; gespeichert wird immer die
 // aktuelle. Wozu die neue Nummer? Eine ältere Fassung von Grünriss – etwa in
 // einem Browserfenster, das seit dem letzten Update offen ist – kennt keine
 // Linien: Sie ließe sie beim Lesen weg und hätte sie beim nächsten Speichern
 // verloren. (Ebenso kennt eine Fassung vor Version 4 keine Garage: Sie
 // zeigte sie unter ihrem Kürzel und zählte sie in der Flächenbilanz falsch.
-// Und eine Fassung mit Version 4 ließe die Vorschläge und die Angabe
-// „genau“ still fallen – sie übernimmt nur die Felder, die sie kennt.)
+// Eine Fassung mit Version 4 ließe die Vorschläge und die Angabe „genau“
+// still fallen – sie übernimmt nur die Felder, die sie kennt. Und eine
+// Fassung mit Version 5 ließe die Vorschläge für Rasen und Wege fallen –
+// samt den Antworten darauf: Verworfenes käme bei der nächsten Suche wieder.)
 // Einen Garten mit höherer Nummer lehnt sie dagegen beim Lesen ab
 // und lässt ihn unverändert. Das schützt aber nur beim Öffnen: Hat ein altes
 // Fenster den Garten schon im Editor, speichert es bei seiner nächsten
 // Änderung die eigene Kopie und überschreibt den neueren Stand – so wie sich
 // zwei offene Fenster auch sonst gegenseitig überschreiben (speichereGarten
 // liest vor dem Schreiben nicht nach).
-export const FORMAT_VERSION = 5;
+export const FORMAT_VERSION = 6;
 
 const PRAEFIX = "gruenriss:garten:";
 const PRAEFIX_ALT = "gruenriss:plan:"; // Pläne der ersten Version
@@ -137,23 +167,28 @@ const HERKUNFT_TEXT_MAX = 80;
 
 // Woher ein übernommenes Objekt (oder ein Vorschlag) stammen kann – siehe
 // „herkunft“ oben. Aus dem Kataster kommen Gebäude, aus dem Höhenmodell
-// Bäume, Hecken und Gartenhäuser. Das Luftbild steht schon hier, obwohl die
-// App es noch nicht als Quelle nutzt: So geht eine solche Herkunft beim
-// Lesen nicht verloren.
+// Bäume, Hecken und Gartenhäuser, aus dem Luftbild Rasen, Terrassen, Wege,
+// Stellplätze und Pools (Fahrplan-Schritt 4: die Vorschläge für Rasen und
+// Wege und der Zauberstab).
 const QUELLEN = ["kataster", "hoehenmodell", "luftbild"];
+// Die Typen, die Rasen und Wege aus dem Luftbild vorschlagen (Teil B, siehe
+// TYPEN_B in flaechenvorschlaege.js – dort mit ihren Familien). Nur einen
+// solchen offenen Vorschlag kann die Prüfung von Teil B zeigen.
+const TYPEN_LUFTBILD = ["rasen", "terrasse", "weg", "stellplatz", "pool"];
 // Höhe eines Objekts in Metern: mehr ist kein Baum und kein Haus im Garten.
 const HOEHE_MAX = 100;
 // Breite einer Hecke in Metern: breiter ist keine Hecke mehr.
 const BREITE_MAX = 20;
 
 // Woran die Erkennung einen Vorschlag festmacht – feste Kennwörter (die
-// Worte dazu, die die Prüf-Karte zeigt, stehen in vorschlaege.js). Was nicht
-// in dieser Liste steht, fällt beim Lesen weg.
+// Worte dazu, die die Prüf-Karte zeigt, stehen in vorschlaege.js und – für
+// Rasen und Wege – in flaechenvorschlaege.js). Was nicht in dieser Liste
+// steht, fällt beim Lesen weg.
 export const VORSCHLAG_MERKMALE = [
   // beim Baum
   "nachbar", // die höchste Stelle der Krone liegt jenseits der Grenze
-  "an-grenze", // … höchstens 1 m von der Grenze
-  "am-haus", // er steht dicht am Haus
+  "an-grenze", // … höchstens 1 m von der Grenze (auch beim Stellplatz, siehe unten)
+  "am-haus", // er steht dicht am Haus (auch bei der Terrasse, siehe unten)
   "laenglich", // länglich – vielleicht mehrere Bäume
   "flach", // oben flach – vielleicht ein Dach
   "eckig", // eckig – vielleicht ein Gebäude
@@ -163,6 +198,16 @@ export const VORSCHLAG_MERKMALE = [
   "aussen", // beim Nachbarn
   // beim Gartenhaus
   "anbau", // es steht am Gebäude
+  // bei Rasen und Wegen aus dem Luftbild (seit Version 6 – MERKMALE_B in
+  // flaechenvorschlaege.js; dazu „am-haus“ bei der Terrasse und
+  // „an-grenze“ beim Stellplatz, siehe oben)
+  "winterbild", // kein Sommerbild (oder Flugdatum unbekannt) – Rasen einzeln prüfen
+  "ohne-infrarot", // ohne Infrarotbild gerechnet – Rasen einzeln prüfen
+  "gemischt", // die Fläche reicht über Luftbilder aus zwei Flügen
+  "schatten", // zu einem guten Teil im Schatten
+  "kies", // hell und körnig wie Kies
+  "unter-baum", // ein Teil liegt unter Baumkronen (dort angenommen)
+  "geteilt", // Teil einer größeren Fläche (höchstens 24 Ecken je Fläche)
 ];
 // Wie genau die Höhen bei der Suche waren: „fein“ (die echten Höhen) oder
 // „grob“ (im Rückfall nur Höhenklassen wie „5 bis 10 m“).
@@ -522,6 +567,25 @@ export function bereinigeVorschlaege(v) {
   return sauber;
 }
 
+// Die Vorschläge für Rasen und Wege aus dem Luftbild prüfen (Feld
+// „flaechenvorschlaege“, seit Version 6 – Aufbau siehe oben). Genau wie
+// bereinigeVorschlaege, nur strenger bei den offenen: Ein offener Vorschlag
+// muss aus dem Luftbild stammen (quelle „luftbild“) und eine Fläche eines
+// der Typen aus TYPEN_LUFTBILD sein. Einen anderen – etwa einen Baum aus
+// einer von Hand geänderten Datei – könnte die Prüfung von Teil B nicht
+// zeigen (flaechenvorschlaege.js übergeht ihn): Dann stünde „Vorschläge
+// prüfen (1)“ da, und nichts geschähe. Er fällt darum still weg.
+// Rückgabe: die sauberen Vorschläge oder null (Feld fehlt oder ist kein
+// Objekt – dann bleibt es am Garten weg).
+export function bereinigeFlaechenvorschlaege(v) {
+  const sauber = bereinigeVorschlaege(v);
+  if (!sauber) return null;
+  sauber.offen = sauber.offen.filter(
+    (x) => x.quelle === "luftbild" && x.objekt.art === "flaeche" && TYPEN_LUFTBILD.includes(x.objekt.typ),
+  );
+  return sauber;
+}
+
 // Ein gespeichertes Flurstück prüfen. Der Umriss (ring25832) darf fehlen –
 // bei übernommenen alten Plänen wird er beim Öffnen vom Kataster nachgeladen.
 function bereinigeFlurstueck(f) {
@@ -543,7 +607,8 @@ function bereinigeFlurstueck(f) {
 // Macht aus gelesenen Daten einen gültigen Garten – oder null, wenn sie
 // keiner sind. Das Zusatzfeld „verworfen“ nennt die Zahl unlesbarer Objekte;
 // es wird nicht mitgespeichert. Die Vorschläge kommen mit, wenn es welche
-// gibt (siehe bereinigeVorschlaege).
+// gibt (siehe bereinigeVorschlaege) – ebenso die für Rasen und Wege (siehe
+// bereinigeFlaechenvorschlaege).
 export function bereinigeGarten(daten) {
   if (!daten || typeof daten !== "object" || Array.isArray(daten)) return null;
   if (daten.format !== FORMAT_NAME) return null;
@@ -579,17 +644,22 @@ export function bereinigeGarten(daten) {
   };
   const vorschlaege = bereinigeVorschlaege(daten.vorschlaege);
   if (vorschlaege) garten.vorschlaege = vorschlaege;
+  const flaechenvorschlaege = bereinigeFlaechenvorschlaege(daten.flaechenvorschlaege);
+  if (flaechenvorschlaege) garten.flaechenvorschlaege = flaechenvorschlaege;
   return garten;
 }
 
 // Die Form, in der ein Garten gespeichert und als Datei ausgegeben wird:
-// ohne das Zusatzfeld „verworfen“ – und ohne „vorschlaege“, solange es
-// keine gibt (das Feld fehlt dann, wie bei einem Garten, in dem noch keine
-// Suche etwas vorgeschlagen hat). So steht ein Garten immer gleich im
-// Speicher und in der Datei.
+// ohne das Zusatzfeld „verworfen“ – und ohne „vorschlaege“ bzw.
+// „flaechenvorschlaege“, solange es keine gibt (das Feld fehlt dann, wie bei
+// einem Garten, in dem noch keine Suche etwas vorgeschlagen hat). So steht
+// ein Garten immer gleich im Speicher und in der Datei.
 function zumSpeichern(garten) {
-  const { verworfen, vorschlaege, ...rest } = garten;
-  return vorschlaege ? { ...rest, vorschlaege } : rest;
+  const { verworfen, vorschlaege, flaechenvorschlaege, ...rest } = garten;
+  const form = { ...rest };
+  if (vorschlaege) form.vorschlaege = vorschlaege;
+  if (flaechenvorschlaege) form.flaechenvorschlaege = flaechenvorschlaege;
+  return form;
 }
 
 // -------------------------------------------------------------------------
@@ -639,9 +709,10 @@ export function loescheGarten(id) {
 
 // Legt einen neuen, leeren Garten für die gewählten Flurstücke an (noch nicht
 // gespeichert – das übernimmt speichereGarten). Vorschläge hat er noch
-// keine: Das Feld „vorschlaege“ fehlt. Der Editor setzt es mit der ersten
-// Suche, die etwas vorschlägt; speichereGarten schreibt es dann mit (auch in
-// die Datei von „Als Datei sichern“).
+// keine: Die Felder „vorschlaege“ und „flaechenvorschlaege“ fehlen. Der
+// Editor setzt sie mit der ersten Suche, die etwas vorschlägt;
+// speichereGarten schreibt sie dann mit (auch in die Datei von „Als Datei
+// sichern“).
 export function neuerGarten(flurstuecke, name) {
   return {
     format: FORMAT_NAME,
@@ -674,8 +745,11 @@ export function alsGespeichertesFlurstueck(f) {
 //
 // Sind es dabei andere Flurstücke als bisher (die Reihenfolge zählt nicht),
 // gehören die offenen Vorschläge zum alten Grundstück: Sie fallen weg –
-// gesucht werden kann jederzeit neu. Was schon beantwortet ist (erledigt),
-// bleibt: Es soll auch auf dem neuen Grundstück nicht wiederkommen.
+// gesucht werden kann jederzeit neu. Das gilt für beide Felder, die
+// Vorschläge aus dem Höhenmodell (vorschlaege) und die für Rasen und Wege
+// aus dem Luftbild (flaechenvorschlaege). Was schon beantwortet ist
+// (erledigt), bleibt: Es soll auch auf dem neuen Grundstück nicht
+// wiederkommen.
 // Gespeichert wird hier nichts (das übernimmt speichereGarten).
 export function setzeFlurstuecke(garten, flurstuecke) {
   const kennungen = (liste) => new Set(liste.filter(Boolean).map((f) => f.id));
@@ -684,10 +758,12 @@ export function setzeFlurstuecke(garten, flurstuecke) {
   const nachher = kennungen(garten.flurstuecke);
   const andere =
     vorher.size !== nachher.size || [...vorher].some((id) => !nachher.has(id));
-  if (andere && garten.vorschlaege) {
+  if (!andere) return;
+  for (const feld of ["vorschlaege", "flaechenvorschlaege"]) {
+    if (!garten[feld]) continue;
     // (Mit den offenen Vorschlägen gilt auch ihre Zahl „gesamt“ nicht mehr.)
-    const { gesamt, ...rest } = garten.vorschlaege;
-    garten.vorschlaege = { ...rest, offen: [] };
+    const { gesamt, ...rest } = garten[feld];
+    garten[feld] = { ...rest, offen: [] };
   }
 }
 

@@ -17,8 +17,9 @@
 //      (auch Pool in gezeichneter Terrasse und Rest-Rasen), „schon
 //      beantwortet“ per Innenpunkt und Familie, neueres Flugdatum;
 //   4. runde, ladung, gesamtzahl – auch nach dem Lesen mit gaerten.js
-//      (bereinigeVorschlaege; Merkmale, die gaerten.js erst ab C7 kennt,
-//      stehen als „HINWEIS (offen)“ in der Ausgabe);
+//      (bereinigeVorschlaege; die Merkmale von Teil B kennt gaerten.js seit
+//      dem Einbau C7 – vorher fielen sie beim Lesen weg, das stand hier als
+//      „HINWEIS (offen)“);
 //   5. alsObjekt und zauberstabObjekte bestehen pruefeObjekte (gaerten.js);
 //   6. erledige (ohne Ersatz-Stand), neuerZustand, entfallenDurch;
 //   7. alle Texte wörtlich (Titel, Begründung, Stand, Statuszeile samt
@@ -315,9 +316,15 @@ await teil("Teil 4 (Runden und Ladungen)", async () => {
   const gelesen = G.bereinigeVorschlaege({ stand: STAND, offen, erledigt: [] });
   pruefe("Nach dem Lesen mit gaerten.js (bereinigeVorschlaege): alle 16 da – Kennung, Nummer, Quelle „luftbild“, Sicherheit, Ort und Objekt samt Herkunft (Flugdatum)", gelesen.offen.length === 16 && gelesen.offen.every((v, i) => v.id === offen[i].id && v.rang === offen[i].rang && v.quelle === "luftbild" && v.sicherheit === offen[i].sicherheit && gleich(v.ort, offen[i].ort) && gleich(v.objekt, offen[i].objekt)));
   pruefe("… Runden wie vorher: Runde 1 nur die 3 sicheren Sommer-Rasen; der Winter-Rasen bleibt einzeln (Sicherheit 0,55), Befestigtes ohnehin", gleich(gelesen.offen.map((v) => FV.runde(v)), offen.map((v) => FV.runde(v))) && gleich(FV.ladung(gelesen.offen), l1));
+  // Seit dem Einbau C7 (Speicherformat 6) kennt gaerten.js die Merkmale von
+  // Teil B: Sie bleiben beim Lesen – und mit ihnen die Begründung. (Vorher
+  // fielen sie weg: Der Winter-Rasen blieb zwar einzeln – Sicherheit 0,55,
+  // Festlegung F –, bekam aber die Begründung eines Sommer-Rasens; das stand
+  // hier als „HINWEIS (offen)“.)
   const verloren = [...new Set(offen.flatMap((v) => v.merkmale).filter((m) => !G.VORSCHLAG_MERKMALE.includes(m)))];
+  const winterVorher = offen.find((v) => v.sicherheit === 0.55);
   const winterGelesen = gelesen.offen.find((v) => v.sicherheit === 0.55);
-  if (verloren.length) hinweisOffen(`gaerten.js kennt die Merkmale von Teil B noch nicht (${FV.MERKMALE_B.filter((m) => !G.VORSCHLAG_MERKMALE.includes(m)).join(", ")}) – sie fallen beim Lesen weg, bis C7 sie an VORSCHLAG_MERKMALE anhängt. Der Winter-Rasen bleibt trotzdem einzeln (Sicherheit 0,55); seine Begründung lautet bis dahin aber „${FV.begruendung(winterGelesen)}“ statt „${FV.begruendung(offen.find((v) => v.sicherheit === 0.55))}“.`);
+  pruefe("… gaerten.js kennt alle Merkmale von Teil B (seit C7): keines fällt beim Lesen weg – jeder Vorschlag behält seine Merkmale und seine Begründung, auch der Winter-Rasen („winterbild“)", verloren.length === 0 && FV.MERKMALE_B.every((m) => G.VORSCHLAG_MERKMALE.includes(m)) && gelesen.offen.every((v, i) => gleich(v.merkmale, offen[i].merkmale) && FV.begruendung(v) === FV.begruendung(offen[i])) && !!winterGelesen && winterGelesen.merkmale.includes("winterbild") && FV.begruendung(winterGelesen) === FV.begruendung(winterVorher), verloren.join(", ") || (winterGelesen && FV.begruendung(winterGelesen)));
   pruefe("… „am-haus“ und „an-grenze“ (aus Teil A) kennt gaerten.js schon – sie bleiben", (() => { const g = G.bereinigeVorschlaege({ offen: FV.ordne([kandidat("terrasse", 0, 0, 4, 4, { merkmale: ["am-haus"] }), kandidat("stellplatz", 0, 10, 4, 16, { merkmale: ["an-grenze"] })]), erledigt: [] }); return gleich(g.offen.map((v) => [v.objekt.typ, v.merkmale]).sort(), [["stellplatz", ["an-grenze"]], ["terrasse", ["am-haus"]]]); })());
   const ohneStand = FV.ordne([{ ...kandidat("pool", 0, 0, 4, 4), objekt: { ...kandidat("pool", 0, 0, 4, 4).objekt, herkunft: { quelle: "luftbild" } } }]);
   const zz = FV.erledige({ ...FV.neuerZustand(null), offen: ohneStand }, ohneStand[0].id, "stimmt");

@@ -5,16 +5,23 @@
 // Übernahme alter Pläne (auch nach einem gescheiterten Versuch), Speichern und
 // Wiederfinden, Prüfung von Objekten und Flurstücken, die Suche nach dem
 // passenden Garten, eindeutige Namen, beschädigte Einträge, Sichern und Laden
-// als Datei, voller oder gesperrter Speicher – und das Speicherformat 5:
+// als Datei, voller oder gesperrter Speicher – das Speicherformat 5:
 // Vorschläge im Garten (offen und erledigt – auch so, wie vorschlaege.js sie
 // liefert: mit Ort, die Quelle vielleicht nur in der Herkunft des Objekts),
 // Höhe und Breite an Objekten, Herkunft aus dem Höhenmodell (auch grob),
-// Versionen 2 bis 6, Umstellen eines Gartens auf andere Flurstücke (auch
-// auf gleich viele, aber andere) und der Typ Nachbarbaum (Lesen, Datei,
-// Speicher, Umstellen).
+// Umstellen eines Gartens auf andere Flurstücke (auch auf gleich viele,
+// aber andere) und der Typ Nachbarbaum (Lesen, Datei, Speicher, Umstellen)
+// – und das Speicherformat 6 (Fahrplan-Schritt 4): die Vorschläge für Rasen
+// und Wege aus dem Luftbild (flaechenvorschlaege – so, wie
+// flaechenvorschlaege.js sie liefert), ihre Merkmale, Objekte mit Herkunft
+// aus dem Luftbild, das Umstellen auf andere Flurstücke, die Versionen 2
+// bis 7 – und dass eine Fassung, die nur Version 5 kennt, einen Garten der
+// Version 6 ablehnt.
 // Aufruf: npm test
 // =========================================================================
 import { isDeepStrictEqual as gleich } from "node:util";
+import fs from "node:fs";
+import { pathToFileURL } from "node:url";
 
 // Der nachgebaute Speicher. Störungen lassen sich einschalten:
 //   globalThis.__voll = true      jedes Schreiben scheitert (Speicher voll)
@@ -262,8 +269,8 @@ pruefe("doppelt genanntes Flurstück zählt nur einmal (sonst stimmte die Fläch
 garten = g.bereinigeGarten(rohGarten({ flurstuecke: [{ id: "A", info: 5, lage: null, amtlicheFlaeche: "201", ring25832: ring, ringLngLat: ringLL, fremd: true }] }));
 pruefe("unbrauchbare Angaben eines Flurstücks werden geleert, Fremdes fällt weg", gleich(garten.flurstuecke[0], { id: "A", info: "", lage: "", amtlicheFlaeche: null, ring25832: ring }));
 garten = g.bereinigeGarten({ format: "gruenriss-garten", version: 1, flurstuecke: [{ id: "A" }] });
-pruefe("fehlende Angaben eines Gartens werden ergänzt (Name, Kennung, Datum, leerer Plan)", garten !== null && garten.name === "Mein Garten" && /^g-/.test(garten.id) && garten.version === 5 && typeof garten.geaendert === "number" && gleich(garten.objekte, []) && garten.verworfen === 0);
-pruefe("kein Garten: fremdes Format, neuere Version, Version fehlt, gar kein Objekt", g.bereinigeGarten(rohGarten({ format: "anderes" })) === null && g.bereinigeGarten(rohGarten({ version: 6 })) === null && g.bereinigeGarten(rohGarten({ version: "2" })) === null && g.bereinigeGarten(null) === null && g.bereinigeGarten([rohGarten()]) === null && g.bereinigeGarten("Garten") === null);
+pruefe("fehlende Angaben eines Gartens werden ergänzt (Name, Kennung, Datum, leerer Plan)", garten !== null && garten.name === "Mein Garten" && /^g-/.test(garten.id) && garten.version === 6 && typeof garten.geaendert === "number" && gleich(garten.objekte, []) && garten.verworfen === 0);
+pruefe("kein Garten: fremdes Format, neuere Version, Version fehlt, gar kein Objekt", g.bereinigeGarten(rohGarten({ format: "anderes" })) === null && g.bereinigeGarten(rohGarten({ version: 7 })) === null && g.bereinigeGarten(rohGarten({ version: "2" })) === null && g.bereinigeGarten(null) === null && g.bereinigeGarten([rohGarten()]) === null && g.bereinigeGarten("Garten") === null);
 pruefe("Name wird gekürzt (80 Zeichen) und von Leerzeichen am Rand befreit", g.bereinigeGarten(rohGarten({ name: "  " + "N".repeat(90) })).name === "N".repeat(80) && g.bereinigeGarten(rohGarten({ name: "   " })).name === "Mein Garten" && g.bereinigeGarten(rohGarten({ name: 5 })).name === "Mein Garten");
 
 // -------------------------------------------------------------------------
@@ -392,26 +399,26 @@ pruefe("in der Datei steht kein Feld „verworfen“; das Lesen einer Datei schr
 const reich = rohGarten({ id: "g-reich", name: "Großer Garten", geaendert: 1234567890123, flurstuecke: [flurstueck("A", { info: "Flur 26", lage: "Mozartstraße 3", amtlicheFlaeche: 2149 }), flurstueck("B", { ring25832: null })], objekte: [flaeche(ringLL, { id: "h", typ: "haus" }), flaeche(undefined, { id: "r", typ: "rasen", multi: [[ringLL, ringLL], [ringLL]] }), kreis({ id: "b" })] });
 delete reich.objekte[1].coords;
 const reichZurueck = g.ausDateiText(g.alsDateiText(g.bereinigeGarten(reich))).garten;
-// (reich ist ein Garten der Version 2; zurück kommt er als aktuelle Version 5)
-pruefe("… auch mit mehreren Flurstücken, zusammengesetzter Fläche und Baum", gleich(reichZurueck, { ...reich, version: 5, verworfen: 0 }), JSON.stringify(reichZurueck));
+// (reich ist ein Garten der Version 2; zurück kommt er als aktuelle Version 6)
+pruefe("… auch mit mehreren Flurstücken, zusammengesetzter Fläche und Baum", gleich(reichZurueck, { ...reich, version: 6, verworfen: 0 }), JSON.stringify(reichZurueck));
 const ohneId = rohGarten();
 delete ohneId.id;
 pruefe("Datei ohne Kennung wird abgelehnt (sonst entstünde bei jedem Laden ein weiterer Garten)", g.ausDateiText(JSON.stringify(ohneId)).fehler === "Die Datei enthält keinen lesbaren Garten." && !g.ausDateiText(JSON.stringify(ohneId)).garten && /keinen lesbaren Garten/.test(g.ausDateiText(JSON.stringify(rohGarten({ id: "" }))).fehler) && /keinen lesbaren Garten/.test(g.ausDateiText(JSON.stringify(rohGarten({ id: 7 }))).fehler));
 pruefe("Datei mit Kennung wird ein Garten mit genau dieser Kennung", g.ausDateiText(JSON.stringify(rohGarten({ id: "g-meiner" }))).garten.id === "g-meiner" && !g.ausDateiText(JSON.stringify(rohGarten({ id: "g-meiner" }))).fehler);
-pruefe("Datei aus einer neueren Version wird mit Meldung abgelehnt", /neueren Version/.test(g.ausDateiText(JSON.stringify(rohGarten({ version: 6 }))).fehler) && !g.ausDateiText(JSON.stringify(rohGarten({ version: 6 }))).garten && /neueren Version/.test(g.ausDateiText(JSON.stringify({ format: "gruenriss-garten", version: 6 })).fehler));
+pruefe("Datei aus einer neueren Version wird mit Meldung abgelehnt", /neueren Version/.test(g.ausDateiText(JSON.stringify(rohGarten({ version: 7 }))).fehler) && !g.ausDateiText(JSON.stringify(rohGarten({ version: 7 }))).garten && /neueren Version/.test(g.ausDateiText(JSON.stringify({ format: "gruenriss-garten", version: 7 })).fehler));
 // Version 3 kam mit Zaun und Hecke. Ältere Gärten und Dateien (Version 2)
-// werden weiter gelesen – gespeichert wird immer die aktuelle Version (5), damit eine ältere
+// werden weiter gelesen – gespeichert wird immer die aktuelle Version (6), damit eine ältere
 // Fassung von Grünriss einen Garten mit Linien ablehnt, statt die Linien
 // stillschweigend wegzulassen.
 const mitZaun = rohGarten({ id: "g-zaun", objekte: [{ id: "z", typ: "zaun", art: "linie", coords: [[8.28, 51.84], [8.2802, 51.84]] }] });
 const ausV2 = g.ausDateiText(JSON.stringify(mitZaun));
 pruefe("Garten und Datei der Version 2 werden weiter gelesen (samt Linie)", !!g.bereinigeGarten(mitZaun) && !!ausV2.garten && ausV2.garten.objekte.length === 1 && ausV2.garten.objekte[0].art === "linie", JSON.stringify(ausV2.fehler || ""));
-pruefe("… gespeichert und gesichert wird als Version 5", g.speichereGarten(ausV2.garten) === true && JSON.parse(speicher.get(GARTEN + "g-zaun")).version === 5 && JSON.parse(g.alsDateiText(ausV2.garten)).version === 5);
+pruefe("… gespeichert und gesichert wird als Version 6", g.speichereGarten(ausV2.garten) === true && JSON.parse(speicher.get(GARTEN + "g-zaun")).version === 6 && JSON.parse(g.alsDateiText(ausV2.garten)).version === 6);
 g.loescheGarten("g-zaun");
 // Linie und Baum mit Namen: als Datei sichern und wieder laden.
 const mitNamen = rohGarten({ id: "g-namen", objekte: [{ id: "h", typ: "hecke", art: "linie", coords: [[8.28, 51.84], [8.2802, 51.8401], [8.2804, 51.84]], name: "Thujahecke" }, { id: "b", typ: "baum", art: "kreis", center: [8.2801, 51.8401], radius: 2.5, name: "Apfelbaum" }] });
 const namenZurueck = g.ausDateiText(g.alsDateiText(g.bereinigeGarten(mitNamen))).garten;
-pruefe("Hecke und Baum mit Namen: als Datei gesichert und wieder geladen – dieselben Objekte samt Namen", !!namenZurueck && gleich(namenZurueck.objekte, mitNamen.objekte) && namenZurueck.version === 5, JSON.stringify(namenZurueck && namenZurueck.objekte));
+pruefe("Hecke und Baum mit Namen: als Datei gesichert und wieder geladen – dieselben Objekte samt Namen", !!namenZurueck && gleich(namenZurueck.objekte, mitNamen.objekte) && namenZurueck.version === 6, JSON.stringify(namenZurueck && namenZurueck.objekte));
 
 // Version 4 kam mit Garage, Überdachung und der Herkunft der Objekte (Gebäude
 // aus dem Kataster). Gärten der Version 3 werden weiter gelesen.
@@ -420,7 +427,7 @@ pruefe("Hecke und Baum mit Namen: als Datei gesichert und wieder geladen – die
   const herkunft = { quelle: "kataster", stand: "2024-10-15", kennung: "DENW36AL1000K6mQBL", art: "Gebäude zum Parken" };
   const v3 = rohGarten({ version: 3, id: "g-v3", objekte: [gebaeude("h", "haus")] });
   const gelesenV3 = g.bereinigeGarten(v3);
-  pruefe("Garten der Version 3 wird weiter gelesen – zurück kommt er als Version 5", !!gelesenV3 && gelesenV3.version === 5 && gelesenV3.objekte.length === 1 && !("herkunft" in gelesenV3.objekte[0]), JSON.stringify(gelesenV3 && gelesenV3.objekte));
+  pruefe("Garten der Version 3 wird weiter gelesen – zurück kommt er als Version 6", !!gelesenV3 && gelesenV3.version === 6 && gelesenV3.objekte.length === 1 && !("herkunft" in gelesenV3.objekte[0]), JSON.stringify(gelesenV3 && gelesenV3.objekte));
   const mitHerkunft = g.bereinigeGarten(rohGarten({ version: 4, id: "g-v4", objekte: [gebaeude("ga", "garage", herkunft), gebaeude("ue", "ueberdachung", { quelle: "kataster" })] }));
   const zurueck = mitHerkunft && g.ausDateiText(g.alsDateiText(mitHerkunft)).garten;
   pruefe("Garage und Überdachung mit Herkunft: gelesen, als Datei gesichert und wieder geladen – alles bleibt", !!zurueck && gleich(zurueck.objekte, mitHerkunft.objekte) && zurueck.objekte[0].typ === "garage" && gleich(zurueck.objekte[0].herkunft, herkunft) && gleich(zurueck.objekte[1].herkunft, { quelle: "kataster" }), JSON.stringify(zurueck && zurueck.objekte));
@@ -511,17 +518,18 @@ pruefe("löschen entfernt den Garten", g.ladeGarten(neu.id) === null);
   // woher er stammt)
   const ohneHerkunft = ({ herkunft, ...rest }) => rest;
 
-  // --- Versionen: 5 wird geschrieben, 2 bis 4 werden gelesen, 6 wird abgelehnt
-  const neu5 = g.neuerGarten([flurstueck("A")], "Neu");
-  neu5.objekte.push(kreis());
-  pruefe("Version 5 wird geschrieben: ein neuer Garten, im Speicher und in der Datei", g.FORMAT_VERSION === 5 && neu5.version === 5 && g.speichereGarten(neu5) === true && JSON.parse(speicher.get(GARTEN + neu5.id)).version === 5 && JSON.parse(g.alsDateiText(neu5)).version === 5);
-  [2, 3, 4].forEach((version) => lege("g-alt" + version, ["A"], 1000 + version, { version, objekte: [kreis()] }));
-  const ausDateien = [2, 3, 4].map((version) => g.ausDateiText(JSON.stringify(rohGarten({ version, id: "g-datei" + version, objekte: [kreis()] }))));
-  pruefe("Gärten der Versionen 2, 3 und 4 werden weiter gelesen – aus dem Speicher und aus einer Datei; zurück kommen sie als Version 5", [2, 3, 4].every((version) => { const garten = g.ladeGarten("g-alt" + version); return garten && garten.version === 5 && garten.objekte.length === 1; }) && ausDateien.every((d) => d.garten && !d.fehler && d.garten.version === 5 && d.garten.objekte.length === 1), JSON.stringify(ausDateien.map((d) => d.fehler || d.garten.version)));
-  const v6 = JSON.stringify(rohGarten({ version: 6, id: "g-v6", name: "Aus der Zukunft" }));
-  speicher.set(GARTEN + "g-v6", v6);
-  pruefe("Version 6 wird abgelehnt: im Speicher übersprungen – der Eintrag bleibt unberührt liegen", g.ladeGarten("g-v6") === null && !g.alleGaerten().some((x) => x.id === "g-v6") && g.alleGaerten().length === 4 && speicher.get(GARTEN + "g-v6") === v6 && g.bereinigeGarten(JSON.parse(v6)) === null);
-  pruefe("… und als Datei mit Meldung", /neueren Version/.test(g.ausDateiText(v6).fehler) && !g.ausDateiText(v6).garten);
+  // --- Versionen: 6 wird geschrieben (seit Fahrplan-Schritt 4, siehe den
+  // Block „Version 6“ unten), 2 bis 5 werden gelesen, 7 wird abgelehnt
+  const neu6 = g.neuerGarten([flurstueck("A")], "Neu");
+  neu6.objekte.push(kreis());
+  pruefe("Version 6 wird geschrieben: ein neuer Garten, im Speicher und in der Datei", g.FORMAT_VERSION === 6 && neu6.version === 6 && g.speichereGarten(neu6) === true && JSON.parse(speicher.get(GARTEN + neu6.id)).version === 6 && JSON.parse(g.alsDateiText(neu6)).version === 6);
+  [2, 3, 4, 5].forEach((version) => lege("g-alt" + version, ["A"], 1000 + version, { version, objekte: [kreis()] }));
+  const ausDateien = [2, 3, 4, 5].map((version) => g.ausDateiText(JSON.stringify(rohGarten({ version, id: "g-datei" + version, objekte: [kreis()] }))));
+  pruefe("Gärten der Versionen 2, 3, 4 und 5 werden weiter gelesen – aus dem Speicher und aus einer Datei; zurück kommen sie als Version 6", [2, 3, 4, 5].every((version) => { const garten = g.ladeGarten("g-alt" + version); return garten && garten.version === 6 && garten.objekte.length === 1; }) && ausDateien.every((d) => d.garten && !d.fehler && d.garten.version === 6 && d.garten.objekte.length === 1), JSON.stringify(ausDateien.map((d) => d.fehler || d.garten.version)));
+  const v7 = JSON.stringify(rohGarten({ version: 7, id: "g-v7", name: "Aus der Zukunft" }));
+  speicher.set(GARTEN + "g-v7", v7);
+  pruefe("Version 7 wird abgelehnt: im Speicher übersprungen – der Eintrag bleibt unberührt liegen", g.ladeGarten("g-v7") === null && !g.alleGaerten().some((x) => x.id === "g-v7") && g.alleGaerten().length === 5 && speicher.get(GARTEN + "g-v7") === v7 && g.bereinigeGarten(JSON.parse(v7)) === null);
+  pruefe("… und als Datei mit Meldung", /neueren Version/.test(g.ausDateiText(v7).fehler) && !g.ausDateiText(v7).garten);
 
   // --- Objekte: Herkunft aus dem Höhenmodell, Höhe, Breite
   pruefe("Baum, Hecke und Gartenhaus aus dem Höhenmodell (mit Höhe, Breite und Herkunft) bleiben, wie sie sind", gleich(g.pruefeObjekte([baumHM, heckeHM, hausHM]), { objekte: [baumHM, heckeHM, hausHM], verworfen: 0 }));
@@ -539,7 +547,7 @@ pruefe("löschen entfernt den Garten", g.ladeGarten(neu.id) === null);
   pruefe("Vorschläge: ein Garten mit offenen und erledigten Vorschlägen wird genau so gelesen, wie er gespeichert ist", !!garten5 && gleich(garten5.vorschlaege, VORSCHLAEGE) && gleich(garten5.objekte, [baumHM, heckeHM, hausHM]) && garten5.verworfen === 0, JSON.stringify(garten5 && garten5.vorschlaege));
   const text5 = g.alsDateiText(garten5);
   const zurueck5 = g.ausDateiText(text5);
-  pruefe("… als Datei gesichert und wieder geladen bleibt alles: Objekte mit Höhe, Breite und Herkunft, Vorschläge offen und erledigt – auch Zeichen für Zeichen", !zurueck5.fehler && gleich(zurueck5.garten, garten5) && g.alsDateiText(zurueck5.garten) === text5 && gleich(JSON.parse(text5).vorschlaege, VORSCHLAEGE) && JSON.parse(text5).version === 5 && !text5.includes("verworfen"));
+  pruefe("… als Datei gesichert und wieder geladen bleibt alles: Objekte mit Höhe, Breite und Herkunft, Vorschläge offen und erledigt – auch Zeichen für Zeichen", !zurueck5.fehler && gleich(zurueck5.garten, garten5) && g.alsDateiText(zurueck5.garten) === text5 && gleich(JSON.parse(text5).vorschlaege, VORSCHLAEGE) && JSON.parse(text5).version === 6 && !text5.includes("verworfen"));
   pruefe("… ebenso im Speicher: gespeichert und wieder gelesen ist er derselbe", g.speichereGarten(garten5) === true && gleich(g.ladeGarten("g-v5"), garten5) && gleich(JSON.parse(speicher.get(GARTEN + "g-v5")).vorschlaege, VORSCHLAEGE));
   const ohne = g.bereinigeGarten(rohGarten({ version: 5, id: "g-ohne", objekte: [kreis()] }));
   const neuOhne = g.neuerGarten([flurstueck("B")], "Ohne Vorschläge");
@@ -580,7 +588,7 @@ pruefe("löschen entfernt den Garten", g.ladeGarten(neu.id) === null);
   pruefe("Sicherheit: eine Zahl von 0 bis 1 bleibt (auch genau 0 und 1), sonst gilt 0,5", gleich(sicherheiten, [0, 1, 0.42, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]), JSON.stringify(sicherheiten));
   const merkmaleVon = (merkmale) => offenMit({ ...offenerBaum, merkmale })[0].merkmale;
   pruefe("Merkmale: nur bekannte, jedes einmal, in ihrer Reihenfolge; keine Liste heißt keine Merkmale", gleich(merkmaleVon(["am-haus", "laenglich", "rund", 7, "am-haus", null, "nachbar", "Flach"]), ["am-haus", "laenglich", "nachbar"]) && gleich(merkmaleVon("nachbar"), []) && gleich(merkmaleVon(undefined), []) && gleich(merkmaleVon({ 0: "nachbar" }), []), JSON.stringify(merkmaleVon(["am-haus", "laenglich", "rund", 7, "am-haus", null, "nachbar", "Flach"])));
-  pruefe("… bekannt sind genau die zehn Kennwörter der Erkennung (VORSCHLAG_MERKMALE) – sie alle bleiben", gleich(g.VORSCHLAG_MERKMALE, ["nachbar", "an-grenze", "am-haus", "laenglich", "flach", "eckig", "innen", "grenze", "aussen", "anbau"]) && gleich(merkmaleVon(g.VORSCHLAG_MERKMALE), g.VORSCHLAG_MERKMALE));
+  pruefe("… bekannt sind genau die zehn Kennwörter der Erkennung und – seit Version 6 – die sieben von Rasen und Wege (VORSCHLAG_MERKMALE) – sie alle bleiben", gleich(g.VORSCHLAG_MERKMALE, ["nachbar", "an-grenze", "am-haus", "laenglich", "flach", "eckig", "innen", "grenze", "aussen", "anbau", "winterbild", "ohne-infrarot", "gemischt", "schatten", "kies", "unter-baum", "geteilt"]) && gleich(merkmaleVon(g.VORSCHLAG_MERKMALE), g.VORSCHLAG_MERKMALE));
   const [mitNamenUndKennung] = offenMit({ ...offenerBaum, objekt: { id: "o-7", name: "Apfelbaum", ...offenerBaum.objekt, hoehe: 101, breite: 2, herkunft: { quelle: "hoehenmodell", stand: "29.06.2024", genau: "fein", mehr: 1 } } });
   pruefe("das Objekt eines Vorschlags wird geprüft wie jedes Objekt – ohne Kennung (die bekommt es erst mit „Stimmt“) und ohne Namen", gleich(mitNamenUndKennung.objekt, { typ: "baum", art: "kreis", center: [8.2802, 51.8402], radius: 3.8, herkunft: { quelle: "hoehenmodell" } }), JSON.stringify(mitNamenUndKennung.objekt));
   pruefe("… ein Objekt ohne Kennung bekommt beim Lesen auch keine (sonst ergäbe jedes Lesen eine andere)", !("id" in offenMit(offenerBaum)[0].objekt) && gleich(offenMit(offenerBaum), offenMit(offenerBaum)));
@@ -661,17 +669,18 @@ pruefe("löschen entfernt den Garten", g.ladeGarten(neu.id) === null);
   g.setzeFlurstuecke(ohneVorschlaege, [flurstueck("B")]);
   pruefe("… ein Garten ohne Vorschläge bekommt beim Umstellen keine", !("vorschlaege" in ohneVorschlaege) && kennungen(ohneVorschlaege.flurstuecke) === "B");
 
-  // --- Der Nachbarbaum (B7): ein eigener Typ im Format 5 – ohne neue
-  // Versionsnummer (5 ist noch nicht veröffentlicht). Ein Kreis wie der Baum.
+  // --- Der Nachbarbaum (B7): ein eigener Typ seit Format 5 – damals ohne
+  // neue Versionsnummer (5 war noch nicht veröffentlicht). Ein Kreis wie der
+  // Baum.
   const nachbarbaumHM = { id: "nb", typ: "nachbarbaum", art: "kreis", center: [8.2803, 51.8403], radius: 4, name: "Walnuss", hoehe: 14, herkunft: HM };
   const offenerNachbarbaum = { id: "v-5", rang: 5, quelle: "hoehenmodell", sicherheit: 0.8, merkmale: ["nachbar"], objekt: { typ: "nachbarbaum", art: "kreis", center: [8.2807, 51.8407], radius: 3.5, hoehe: 12.5, herkunft: HM }, ort: [8.2807, 51.8407] };
   const erledigtNachbarbaum = { typ: "nachbarbaum", ort: [8.2808, 51.8408], antwort: "gibt-es-nicht", stand: "2024-06-29" };
   const VORSCHLAEGE_NB = { stand: "2024-06-29", genau: "fein", offen: [offenerNachbarbaum, offeneHecke], erledigt: [erledigtNachbarbaum, erledigtBaum] };
   const nb5 = g.bereinigeGarten(rohGarten({ version: 5, id: "g-nb", name: "Mit Nachbarbaum", objekte: [nachbarbaumHM, baumHM], vorschlaege: VORSCHLAEGE_NB }));
-  pruefe("Nachbarbaum (Format 5, Version bleibt 5): ein Objekt vom Typ „nachbarbaum“ wird gelesen, wie es ist – Kreis, Name, Höhe, Herkunft; ebenso ein offener Vorschlag und eine erledigte Antwort mit diesem Typ", !!nb5 && g.FORMAT_VERSION === 5 && nb5.version === 5 && gleich(nb5.objekte, [nachbarbaumHM, baumHM]) && gleich(nb5.vorschlaege, VORSCHLAEGE_NB) && nb5.verworfen === 0, JSON.stringify(nb5 && { objekte: nb5.objekte, vorschlaege: nb5.vorschlaege }));
+  pruefe("Nachbarbaum (seit Format 5): ein Objekt vom Typ „nachbarbaum“ wird gelesen, wie es ist – Kreis, Name, Höhe, Herkunft; ebenso ein offener Vorschlag und eine erledigte Antwort mit diesem Typ", !!nb5 && nb5.version === g.FORMAT_VERSION && gleich(nb5.objekte, [nachbarbaumHM, baumHM]) && gleich(nb5.vorschlaege, VORSCHLAEGE_NB) && nb5.verworfen === 0, JSON.stringify(nb5 && { objekte: nb5.objekte, vorschlaege: nb5.vorschlaege }));
   const textNb = g.alsDateiText(nb5);
   const zurueckNb = g.ausDateiText(textNb);
-  pruefe("… als Datei gesichert und wieder geladen: derselbe Garten, Zeichen für Zeichen (der Typ „nachbarbaum“ steht in der Datei)", !zurueckNb.fehler && gleich(zurueckNb.garten, nb5) && g.alsDateiText(zurueckNb.garten) === textNb && JSON.parse(textNb).objekte[0].typ === "nachbarbaum" && JSON.parse(textNb).version === 5);
+  pruefe("… als Datei gesichert und wieder geladen: derselbe Garten, Zeichen für Zeichen (der Typ „nachbarbaum“ steht in der Datei)", !zurueckNb.fehler && gleich(zurueckNb.garten, nb5) && g.alsDateiText(zurueckNb.garten) === textNb && JSON.parse(textNb).objekte[0].typ === "nachbarbaum" && JSON.parse(textNb).version === 6);
   pruefe("… im Speicher: gespeichert und wieder gelesen derselbe – auch in der Liste „Meine Gärten“", g.speichereGarten(nb5) === true && gleich(g.ladeGarten("g-nb"), nb5) && gleich(g.alleGaerten().find((x) => x.id === "g-nb").objekte[0], nachbarbaumHM));
   const nbUmzug = g.ladeGarten("g-nb");
   g.setzeFlurstuecke(nbUmzug, [flurstueck("A"), flurstueck("C")]);
@@ -681,11 +690,144 @@ pruefe("löschen entfernt den Garten", g.ladeGarten(neu.id) === null);
 }
 
 // -------------------------------------------------------------------------
+// Version 6 (Fahrplan-Schritt 4): Vorschläge für Rasen und Wege aus dem
+// Luftbild (flaechenvorschlaege) – so, wie flaechenvorschlaege.js sie
+// liefert –, ihre Merkmale, Objekte aus dem Luftbild, das Umstellen auf
+// andere Flurstücke; und eine Fassung, die nur Version 5 kennt, lehnt einen
+// Garten der Version 6 ab.
+// -------------------------------------------------------------------------
+{
+  speicher.clear();
+  const FV = await import(new URL("../src/flaechenvorschlaege.js", import.meta.url).href);
+  const FLUG = "2026-03-05"; // Flugdatum eines Winterbilds (März)
+  const SOMMER = "2025-06-18"; // … und eines Sommerbilds
+  // Ein Punkt dx Meter östlich und dy Meter nördlich von (8,28° | 51,84°) –
+  // dort liegt auch das Flurstück dieses Tests – und ein Rechteck daraus.
+  const LL = (dx, dy) => [8.28 + dx / 68900, 51.84 + dy / 111200];
+  const rechteck = (x0, y0, x1, y1) => [LL(x0, y0), LL(x1, y0), LL(x1, y1), LL(x0, y1), LL(x0, y0)];
+  // Ein Kandidat, wie ausFlaechen ihn liefert (Quelle „luftbild“, Herkunft
+  // mit dem Flugdatum – ohne Flugdatum ohne „stand“)
+  const kandidat = (typ, x0, y0, x1, y1, { merkmale = [], sicherheit = 0.8, stand = FLUG } = {}) => ({
+    quelle: "luftbild",
+    sicherheit,
+    merkmale,
+    objekt: { typ, art: "flaeche", coords: rechteck(x0, y0, x1, y1), herkunft: stand ? { quelle: "luftbild", stand } : { quelle: "luftbild" } },
+  });
+  // Acht Vorschläge: ein sicherer Sommer-Rasen (Runde 1), drei Rasen, die
+  // einzeln zu prüfen sind (Winterbild, ohne Infrarot, zwei Flüge), dazu
+  // Terrasse, Weg, Stellplatz und Pool – zusammen tragen sie alle sieben
+  // Merkmale von Teil B und „am-haus“ und „an-grenze“ aus Teil A.
+  const offenB = FV.ordne([
+    kandidat("rasen", 0, 0, 12, 10, { sicherheit: 0.9, stand: SOMMER }),
+    kandidat("rasen", 14, 0, 24, 8, { merkmale: ["winterbild", "geteilt"], sicherheit: 0.55 }),
+    kandidat("rasen", 26, 0, 32, 6, { merkmale: ["ohne-infrarot", "schatten", "unter-baum"], sicherheit: 0.5 }),
+    kandidat("rasen", 34, 0, 40, 6, { merkmale: ["gemischt"], sicherheit: 0.45 }),
+    kandidat("terrasse", 0, 12, 6, 16, { merkmale: ["am-haus", "kies"] }),
+    kandidat("weg", 8, 12, 9, 22, { merkmale: ["kies", "geteilt"] }),
+    kandidat("stellplatz", 12, 12, 17, 18, { merkmale: ["an-grenze"] }),
+    kandidat("pool", 20, 12, 24, 16, { merkmale: ["ohne-infrarot"] }),
+  ], { objekte: [], erledigt: [] });
+  // (ordne nummeriert neu: Runde 1 zuerst, dann nach Sicherheit und Fläche –
+  // darum sucht der Test jeden Vorschlag nach Typ und Merkmal.)
+  const nach = (liste, typ, merkmal) => liste.find((v) => v.objekt.typ === typ && (!merkmal || v.merkmale.includes(merkmal)));
+  // Zwei Antworten (erledigt): ein verworfener Pool mit Flugdatum und ein
+  // übernommener Rasen ohne (dann ohne Stand – nie das Datum der Höhen)
+  const beantwortet = FV.ordne([kandidat("pool", 50, 0, 54, 4), kandidat("rasen", 56, 0, 66, 8, { stand: null })], { objekte: [], erledigt: [] });
+  const poolWeg = nach(beantwortet, "pool"), rasenOhneFlug = nach(beantwortet, "rasen");
+  let zustand = { ...FV.neuerZustand(FLUG), gesamt: offenB.length, offen: [...offenB, ...beantwortet] };
+  zustand = FV.erledige(zustand, poolWeg.id, "gibt-es-nicht");
+  zustand = FV.erledige(zustand, rasenOhneFlug.id, "stimmt");
+  const FLAECHEN = zustand;
+  // Teil A daneben (Bäume, Hecken, Gartenhäuser aus dem Höhenmodell)
+  const HM = { quelle: "hoehenmodell", stand: "2024-06-29" };
+  const VORSCHLAEGE_A = { stand: "2024-06-29", genau: "fein", offen: [{ id: "v-1", rang: 1, quelle: "hoehenmodell", sicherheit: 0.8, merkmale: ["an-grenze"], objekt: { typ: "baum", art: "kreis", center: LL(30, 30), radius: 3, hoehe: 7, herkunft: HM }, ort: LL(30, 30) }], erledigt: [] };
+  // Objekte aus dem Luftbild im Plan: ein übernommener Rasen (mit dem
+  // Flugdatum) und eine Terrasse aus dem Zauberstab ohne Flugdatum
+  const rasenLB = FV.alsObjekt(rasenOhneFlug, "lb-rasen");
+  const terrasseLB = { id: "lb-terrasse", typ: "terrasse", art: "flaeche", coords: rechteck(0, 24, 6, 28), herkunft: { quelle: "luftbild" } };
+  const sommerRasen = FV.alsObjekt(nach(offenB, "rasen"), "lb-sommer"); // Nummer 1: der sichere Sommer-Rasen
+  const v6 = (mehr = {}) => rohGarten({ version: 6, id: "g-v6", name: "Rasenweg 6", objekte: [rasenLB, terrasseLB, sommerRasen], vorschlaege: VORSCHLAEGE_A, flaechenvorschlaege: FLAECHEN, ...mehr });
+  const flaechenMit = (...liste) => g.bereinigeFlaechenvorschlaege({ offen: liste }).offen;
+
+  pruefe("Version 6 – Vorschläge für Rasen und Wege (so, wie flaechenvorschlaege.js sie liefert): acht offene, zwei erledigte (mit und ohne Stand), Stand = Flugdatum, „gesamt“", offenB.length === 8 && FLAECHEN.offen.length === 8 && FLAECHEN.erledigt.length === 2 && FLAECHEN.stand === FLUG && FLAECHEN.gesamt === 8 && FLAECHEN.erledigt[0].stand === FLUG && !("stand" in FLAECHEN.erledigt[1]), JSON.stringify({ offen: FLAECHEN.offen.length, erledigt: FLAECHEN.erledigt }));
+  const garten6 = g.bereinigeGarten(v6());
+  pruefe("… ein Garten mit ihnen wird genau so gelesen, wie er gespeichert ist: Kennung, Nummer, Quelle „luftbild“, Sicherheit, Merkmale, Ort und Objekt samt Flugdatum – und die Vorschläge aus dem Höhenmodell daneben unverändert", !!garten6 && gleich(garten6.flaechenvorschlaege, FLAECHEN) && gleich(garten6.vorschlaege, VORSCHLAEGE_A) && garten6.verworfen === 0 && garten6.version === 6, JSON.stringify(garten6 && garten6.flaechenvorschlaege).slice(0, 300));
+  const text6 = g.alsDateiText(garten6);
+  const zurueck6 = g.ausDateiText(text6);
+  pruefe("… als Datei gesichert und wieder geladen bleibt alles – Zeichen für Zeichen; in der Datei steht das Feld „flaechenvorschlaege“ und Version 6", !zurueck6.fehler && gleich(zurueck6.garten, garten6) && g.alsDateiText(zurueck6.garten) === text6 && gleich(JSON.parse(text6).flaechenvorschlaege, FLAECHEN) && JSON.parse(text6).version === 6);
+  pruefe("… ebenso im Speicher: gespeichert und wieder gelesen ist er derselbe – auch in der Liste „Meine Gärten“", g.speichereGarten(garten6) === true && gleich(g.ladeGarten("g-v6"), garten6) && gleich(JSON.parse(speicher.get(GARTEN + "g-v6")).flaechenvorschlaege, FLAECHEN) && gleich(g.alleGaerten().find((x) => x.id === "g-v6").flaechenvorschlaege, FLAECHEN));
+
+  // --- Die Merkmale von Teil B (bis Version 5 fielen sie beim Lesen weg)
+  const alleMerkmaleB = [...new Set([...FV.MERKMALE_B, ...Object.values(FV.MERKMALE_JE_TYP).flat()])];
+  pruefe("Merkmale: gaerten.js kennt alle Merkmale von Rasen und Wege (MERKMALE_B und alle aus MERKMALE_JE_TYP, auch „am-haus“ und „an-grenze“)", alleMerkmaleB.every((m) => g.VORSCHLAG_MERKMALE.includes(m)) && FV.MERKMALE_B.length === 7, alleMerkmaleB.filter((m) => !g.VORSCHLAG_MERKMALE.includes(m)).join(", "));
+  const gelesenB = garten6.flaechenvorschlaege.offen;
+  pruefe("… nach dem Lesen trägt jeder Vorschlag noch genau seine Merkmale – alle sieben von Teil B kommen darin vor", gelesenB.every((v, i) => gleich(v.merkmale, offenB[i].merkmale)) && FV.MERKMALE_B.every((m) => gelesenB.some((v) => v.merkmale.includes(m))), JSON.stringify(gelesenB.map((v) => v.merkmale)));
+  const winterRasen = nach(gelesenB, "rasen", "winterbild");
+  pruefe("… darum lautet jede Begründung nach dem Lesen genau wie vorher (etwa beim Rasen aus dem Winterbild)", gelesenB.every((v, i) => FV.begruendung(v) === FV.begruendung(offenB[i])) && !!winterRasen && /Winterbild|Sommer/.test(FV.begruendung(winterRasen)), winterRasen && FV.begruendung(winterRasen));
+  pruefe("… und die Runden bleiben: Runde 1 nur der sichere Sommer-Rasen, alles andere einzeln (Runde 2)", gleich(gelesenB.map((v) => FV.runde(v)), offenB.map((v) => FV.runde(v))) && gleich(gelesenB.map((v) => FV.runde(v)), [1, 2, 2, 2, 2, 2, 2, 2]) && gleich(FV.ladung(gelesenB), FV.ladung(offenB)), JSON.stringify(gelesenB.map((v) => FV.runde(v))));
+
+  // --- Fehlt das Feld, bleibt es weg; die beiden Felder sind unabhängig
+  const nurA = g.bereinigeGarten(v6({ id: "g-nur-a", flaechenvorschlaege: undefined }));
+  const nurB = g.bereinigeGarten(v6({ id: "g-nur-b", vorschlaege: undefined }));
+  pruefe("fehlen die Vorschläge für Rasen und Wege, bleibt das Feld weg – beim Lesen, in der Datei und im Speicher; die Vorschläge aus dem Höhenmodell sind davon unberührt (und umgekehrt)", !("flaechenvorschlaege" in nurA) && gleich(nurA.vorschlaege, VORSCHLAEGE_A) && !g.alsDateiText(nurA).includes("flaechenvorschlaege") && g.speichereGarten(nurA) === true && !speicher.get(GARTEN + "g-nur-a").includes("flaechenvorschlaege") && !("vorschlaege" in nurB) && gleich(nurB.flaechenvorschlaege, FLAECHEN) && !g.alsDateiText(nurB).includes('"vorschlaege"'));
+  pruefe("… auch ein neuer Garten hat keins, und „nichts“ am Garten (null, undefined) wird nicht geschrieben", !("flaechenvorschlaege" in g.neuerGarten([flurstueck("B")], "x")) && !g.alsDateiText({ ...nurA, flaechenvorschlaege: null }).includes("flaechenvorschlaege") && !g.alsDateiText({ ...nurA, flaechenvorschlaege: undefined }).includes("flaechenvorschlaege"));
+  pruefe("Gärten bis Version 5 haben das Feld nicht – auch wenn eines darin stünde, wird es gelesen (Version 5 wird ja als 6 gespeichert)", !("flaechenvorschlaege" in g.bereinigeGarten(rohGarten({ version: 5 }))) && gleich(g.bereinigeGarten(rohGarten({ version: 5, flaechenvorschlaege: FLAECHEN })).flaechenvorschlaege, FLAECHEN));
+
+  // --- Strenger als bei Teil A: nur Flächen aus dem Luftbild in den fünf
+  // Typen von Teil B. Andere könnte die Prüfung von Teil B nicht zeigen.
+  const rasenV = nach(offenB, "rasen"), terrasseV = nach(offenB, "terrasse"), wegV = nach(offenB, "weg");
+  const baumHM = { ...VORSCHLAEGE_A.offen[0], id: "f-baum" };
+  const beetLB = { ...terrasseV, id: "f-beet", objekt: { ...terrasseV.objekt, typ: "beet" } };
+  const hausKat = { ...terrasseV, id: "f-haus", quelle: "kataster", objekt: { ...terrasseV.objekt, typ: "haus", herkunft: { quelle: "kataster" } } };
+  const rasenAusHM = { ...rasenV, id: "f-hm", quelle: "hoehenmodell" };
+  const vielteilig = { ...rasenV, id: "f-multi", objekt: { typ: "rasen", art: "flaeche", multi: [[rechteck(0, 0, 4, 4)]], herkunft: { quelle: "luftbild" } } };
+  pruefe("ein offener Vorschlag, der keine Fläche aus dem Luftbild in einem der Typen Rasen, Terrasse, Weg, Stellplatz, Pool ist (ein Baum aus dem Höhenmodell, ein Beet, ein Haus aus dem Kataster, eine Quelle „hoehenmodell“, ein Rasen als „multi“), fällt still weg – die übrigen bleiben in ihrer Reihenfolge", kennungen(flaechenMit(rasenV, baumHM, beetLB, hausKat, rasenAusHM, vielteilig, wegV)) === `${rasenV.id},${wegV.id}`, kennungen(flaechenMit(rasenV, baumHM, beetLB, hausKat, rasenAusHM, vielteilig, wegV)));
+  pruefe("… jeder der fünf Typen von Teil B bleibt (TYPEN_B in flaechenvorschlaege.js)", gleich(flaechenMit(...offenB).map((v) => v.objekt.typ), offenB.map((v) => v.objekt.typ)) && FV.TYPEN_B.every((typ) => offenB.some((v) => v.objekt.typ === typ)));
+  const ohneQuelle = { ...wegV, quelle: undefined };
+  pruefe("… fehlt die Quelle am Vorschlag, gilt die Herkunft seines Objekts (Luftbild) – er bleibt, mit Quelle „luftbild“", flaechenMit(ohneQuelle).length === 1 && flaechenMit(ohneQuelle)[0].quelle === "luftbild");
+  const mitKaputtenB = g.ausDateiText(JSON.stringify(v6({ flaechenvorschlaege: { ...FLAECHEN, offen: [rasenV, null, "x", { ...wegV, id: "" }, { ...wegV, id: "r0", rang: 0 }, beetLB, wegV], erledigt: [...FLAECHEN.erledigt, { typ: "mauer", ort: LL(1, 1), antwort: "stimmt" }, null] } })));
+  pruefe("unlesbare Vorschläge für Rasen und Wege fallen still weg (aus Datei und Speicher) – der Garten bleibt, „verworfen“ zählt nur Objekte, die Vorschläge aus dem Höhenmodell bleiben", !!mitKaputtenB.garten && kennungen(mitKaputtenB.garten.flaechenvorschlaege.offen) === `${rasenV.id},${wegV.id}` && gleich(mitKaputtenB.garten.flaechenvorschlaege.erledigt, FLAECHEN.erledigt) && mitKaputtenB.garten.verworfen === 0 && gleich(mitKaputtenB.garten.vorschlaege, VORSCHLAEGE_A), JSON.stringify(mitKaputtenB.fehler || kennungen(mitKaputtenB.garten.flaechenvorschlaege.offen)));
+  pruefe("… ein Feld, das gar kein Objekt ist (Text, Zahl, Liste, null), fällt still weg", ["kaputt", 7, [rasenV], null].every((flaechenvorschlaege) => { const x = g.bereinigeGarten(v6({ flaechenvorschlaege })); return x && !("flaechenvorschlaege" in x) && x.verworfen === 0; }) && g.bereinigeFlaechenvorschlaege(undefined) === null && gleich(g.bereinigeFlaechenvorschlaege({}), { offen: [], erledigt: [] }));
+
+  // --- Objekte aus dem Luftbild: die Herkunft bleibt (mit dem Flugdatum)
+  pruefe("Objekte aus dem Luftbild (Rasen aus einem Vorschlag, Terrasse aus dem Zauberstab ohne Flugdatum) bleiben samt Herkunft – mit Flugdatum als „stand“", gleich(garten6.objekte, [rasenLB, terrasseLB, sommerRasen]) && gleich(sommerRasen.herkunft, { quelle: "luftbild", stand: SOMMER }) && gleich(rasenLB.herkunft, { quelle: "luftbild" }) && gleich(g.pruefeObjekte([sommerRasen]).objekte[0].herkunft, { quelle: "luftbild", stand: SOMMER }));
+
+  // --- Umstellen auf andere Flurstücke (setzeFlurstuecke)
+  const umzug = g.bereinigeGarten(v6({ id: "g-umzug6" }));
+  g.setzeFlurstuecke(umzug, [{ ...flurstueck("A"), lage: "Rasenweg 6" }]);
+  pruefe("dieselben Flurstücke neu gesetzt: die Vorschläge für Rasen und Wege bleiben, wie sie sind", gleich(umzug.flaechenvorschlaege, FLAECHEN) && gleich(umzug.vorschlaege, VORSCHLAEGE_A));
+  g.setzeFlurstuecke(umzug, [flurstueck("A"), flurstueck("C")]);
+  const { gesamt: _ohneGesamt, ...ohneGesamt } = FLAECHEN;
+  pruefe("auf andere Flurstücke umgestellt: die offenen Vorschläge für Rasen und Wege fallen weg – samt „gesamt“; die Antworten und das Flugdatum bleiben (ebenso bei den Vorschlägen aus dem Höhenmodell)", gleich(umzug.flaechenvorschlaege, { ...ohneGesamt, offen: [] }) && gleich(umzug.vorschlaege, { ...VORSCHLAEGE_A, offen: [] }) && umzug.objekte.length === 3, JSON.stringify(umzug.flaechenvorschlaege));
+  pruefe("… so wird er auch gespeichert", g.speichereGarten(umzug) === true && gleich(g.ladeGarten("g-umzug6").flaechenvorschlaege, { ...ohneGesamt, offen: [] }));
+  const ohneB = g.bereinigeGarten(v6({ id: "g-ohne-b", flaechenvorschlaege: undefined }));
+  g.setzeFlurstuecke(ohneB, [flurstueck("B")]);
+  pruefe("… ein Garten ohne Vorschläge für Rasen und Wege bekommt beim Umstellen keine", !("flaechenvorschlaege" in ohneB) && gleich(ohneB.vorschlaege, { ...VORSCHLAEGE_A, offen: [] }));
+
+  // --- Eine Fassung, die nur Version 5 kennt (so die veröffentlichte bis
+  // Fahrplan-Schritt 3), lehnt einen Garten der Version 6 ab – beim Öffnen
+  // aus dem Speicher und aus einer Datei – und lässt den Eintrag unberührt:
+  // Sie ließe sonst die Vorschläge für Rasen und Wege still fallen.
+  // Nachgestellt mit genau diesem Baustein, nur mit FORMAT_VERSION 5 (Lesen
+  // und Ablehnen sind dort gleich gebaut: „version > FORMAT_VERSION“).
+  const bausteinUrl = process.argv[2] ? pathToFileURL(process.argv[2]) : new URL("../src/gaerten.js", import.meta.url);
+  const quelltext = fs.readFileSync(bausteinUrl, "utf8");
+  const alsFuenf = quelltext
+    .replace(/export const FORMAT_VERSION = \d+;/, "export const FORMAT_VERSION = 5;")
+    .replace('from "./typen.js"', `from "${new URL("./typen.js", bausteinUrl).href}"`);
+  const g5 = await import("data:text/javascript;charset=utf-8," + encodeURIComponent(alsFuenf));
+  const eintrag6 = speicher.get(GARTEN + "g-v6");
+  lege("g-fuenf", ["A"], 1, { version: 5, objekte: [kreis()] });
+  pruefe("eine Fassung mit Version 5 (nachgestellt) liest Gärten der Version 5 – und lehnt den Garten der Version 6 im Speicher ab: nicht geöffnet, nicht in „Meine Gärten“, der Eintrag bleibt Zeichen für Zeichen", g5.FORMAT_VERSION === 5 && !!g5.ladeGarten("g-fuenf") && g5.ladeGarten("g-v6") === null && !g5.alleGaerten().some((x) => x.id === "g-v6") && speicher.get(GARTEN + "g-v6") === eintrag6 && JSON.parse(eintrag6).version === 6);
+  pruefe("… und die Datei der Version 6 mit Meldung („neueren Version“)", /neueren Version/.test(g5.ausDateiText(text6).fehler || "") && !g5.ausDateiText(text6).garten);
+}
+
+// -------------------------------------------------------------------------
 // Was der Baustein nach außen anbietet
 // -------------------------------------------------------------------------
 pruefe("findeGartenFuer gibt es nicht mehr (ersetzt durch sucheGaertenFuer)", !("findeGartenFuer" in g) && typeof g.sucheGaertenFuer === "function");
-const erwartet = ["alleGaerten", "alsDateiText", "alsGespeichertesFlurstueck", "ausDateiText", "bereinigeGarten", "bereinigeVorschlaege", "dateiName", "flaecheVon", "freierName", "ladeGarten", "loescheGarten", "neuerGarten", "pruefeObjekte", "setzeFlurstuecke", "speichereGarten", "sucheGaertenFuer", "uebernehmeAltePlaene"];
-pruefe("alle Funktionen, die die Oberfläche braucht, sind vorhanden", erwartet.every((name) => typeof g[name] === "function") && g.FORMAT_NAME === "gruenriss-garten" && g.FORMAT_VERSION === 5 && Array.isArray(g.VORSCHLAG_MERKMALE), erwartet.filter((name) => typeof g[name] !== "function").join(", "));
+const erwartet = ["alleGaerten", "alsDateiText", "alsGespeichertesFlurstueck", "ausDateiText", "bereinigeFlaechenvorschlaege", "bereinigeGarten", "bereinigeVorschlaege", "dateiName", "flaecheVon", "freierName", "ladeGarten", "loescheGarten", "neuerGarten", "pruefeObjekte", "setzeFlurstuecke", "speichereGarten", "sucheGaertenFuer", "uebernehmeAltePlaene"];
+pruefe("alle Funktionen, die die Oberfläche braucht, sind vorhanden", erwartet.every((name) => typeof g[name] === "function") && g.FORMAT_NAME === "gruenriss-garten" && g.FORMAT_VERSION === 6 && Array.isArray(g.VORSCHLAG_MERKMALE), erwartet.filter((name) => typeof g[name] !== "function").join(", "));
 
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);
 process.exit(bad ? 1 : 0);
