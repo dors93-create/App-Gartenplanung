@@ -4136,7 +4136,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   // Durchmesser oder Länge der anderen Objekte (und die Pille). Die
   // Etiketten des Grundstücks und die Seitenlängen des ausgewählten Objekts
   // zählen nicht (siehe typNurMitPlatz in src/editor.js; so steht es auch in
-  // CLAUDE.md). Am Desktop liegt das Etikett des Hauses auf dem mit der
+  // docs/editor.md). Am Desktop liegt das Etikett des Hauses auf dem mit der
   // Fläche des Grundstücks („1.200 m²“); ist das Haus angetippt, liegt das
   // der Garage an seiner Ostwand auf seiner Seitenlänge „9 m“. Beide
   // behalten ihren Typ.
@@ -4478,7 +4478,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   //     der Leiste, den runden Knöpfen oder der Flächenbilanz (siehe
   //     platzFuerLeiste in src/editor.js; gemessen wie in den Teilen 20–23
   //     und im Test „vorschlaege“). Am Handy quer ist die Leiste dafür schon
-  //     lange zu hoch (der offene Punkt aus CLAUDE.md, „kommt mit der
+  //     lange zu hoch (der offene Punkt aus docs/editor.md, „kommt mit der
   //     Überarbeitung der Handy-Bedienung“): Verdeckt sie dort den Süden,
   //     sagt das eine Zeile „HINWEIS (offen)“.
   //     Dazu genauer: Über der Leiste in Ruhe bleibt so viel Rand, wie das

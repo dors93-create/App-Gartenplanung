@@ -643,8 +643,8 @@ for (const [stoerung, wasKommt] of [["netz", "Netzfehler"], ["status", "Status 5
   // das feine Bild, dann noch einmal auf das Standardbild (der Rückfall gilt
   // auch nach der Zeitgrenze – ein großer Ausschnitt mit Farbstil kann zu
   // Recht langsam sein). Zusammen also gut das Doppelte; so steht es auch in
-  // CLAUDE.md („bis 40 Sekunden“, Fund der Prüfung von Schritt 2: dort stand
-  // „höchstens 20 Sekunden“).
+  // docs/baeume-und-hecken.md („bis 40 Sekunden“, Fund der Prüfung von
+  // Schritt 2: dort stand „höchstens 20 Sekunden“).
   const { holen: haengt2, protokoll: protokoll2 } = nachbauHolen({ fein: "haengt", grob: "haengt", info: "haengt" });
   const t2 = performance.now();
   const ergebnis2 = await wirft(() => H.ladeHoehen([imBlock], { dienst: DIENST, holen: haengt2, wartezeit: 300 }), "nicht-erreichbar");
