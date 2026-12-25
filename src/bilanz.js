@@ -354,6 +354,11 @@ const RUNDUNG_SCHRITT = (2 * Math.PI) / 32;
 // aufeinander, statt sich um den Hauch eines Rechenrests zu kreuzen: Daran
 // kann die Verschneidung scheitern.
 const aufMillimeter = (grad) => Math.round(grad * 1e8) / 1e8;
+// Eine Hecke, die ganz knapp neben der Grenze oder über einer Terrasse endet,
+// kann dadurch einen Streifen von einem halben Millimeter übrig lassen – auf
+// 50 m Länge gut 0,02 m². Unter diesem Wert (m²) ist das keine Fläche, sonst
+// stünde in der Bilanz „Grün 0 m²“.
+const HECKEN_REST_QM = 0.05;
 
 // Das Band einer Hecke als Liste seiner Stücke (jedes ein Vieleck). „mehr“
 // macht es um so viele Meter breiter (siehe misseGruppen).
@@ -500,8 +505,9 @@ function misseStapel(grundstueck, flaechen, hecken, mehr, verschneide) {
   gemessen[restRasen ? gruppeVon(restRasen) : "offen"] += frei;
 
   // Rechenreste sind keine Flächen.
+  const kleinstes = hecken.length ? HECKEN_REST_QM : RECHENREST_QM;
   GRUPPEN.forEach((gruppe) => {
-    if (gemessen[gruppe.id] < RECHENREST_QM) gemessen[gruppe.id] = 0;
+    if (gemessen[gruppe.id] < kleinstes) gemessen[gruppe.id] = 0;
   });
   return gemessen;
 }

@@ -233,10 +233,17 @@ Schritte 4 und 5 stehen unten unter „Geplant“.
   Grundstücksfläche bzw. 100 ergeben; darunter die Zahl der Bäume – eigene
   und Nachbarbäume getrennt („1 Baum · 6 beim Nachbarn“, ganz ohne eigene
   „6 Nachbarbäume“; wer nur eigene hat, sieht „3 Bäume“ wie bisher) – und
-  die Länge von Hecke und Zaun (Linien haben keine Fläche). Wo sich Flächen
-  überlappen, zählt die obere; was über die Grundstücksgrenze ragt, zählt
-  nicht. Am Handy ist die Karte zugeklappt (ein Tipp auf den Kopf klappt sie
-  auf); im Querformat steht sie schmal in der linken Ecke, damit das
+  die Länge von Hecke und Zaun. Eine Hecke zählt außerdem mit ihrer Fläche
+  als Grün: mit dem Band, das der Editor zeichnet – Länge mal Breite, mit
+  runden Enden, ohne gespeicherte Breite 0,8 m (`heckenBand` in `bilanz.js`);
+  zieht man sie breiter, folgt die Bilanz. Ein Zaun hat keine Fläche. Wo sich
+  Flächen überlappen, zählt die obere – eine Hecke also vor Terrasse, Pool
+  und Beet, über einem Gebäude aber das Gebäude; was über die
+  Grundstücksgrenze ragt, zählt nicht (von einer Hecke auf der Grenze nur
+  der Teil innen, von einer beim Nachbarn nichts). Der Rest-Rasen und die
+  Etiketten ändern sich durch eine Hecke nicht; „noch offen“ in der
+  Planansicht ist dieselbe Zahl wie hier. Am Handy ist die Karte
+  zugeklappt (ein Tipp auf den Kopf klappt sie auf); im Querformat steht sie schmal in der linken Ecke, damit das
   Grundstück daneben Platz hat. Wird das Handy gedreht, passt die Karte das
   Grundstück neu ein – außer man hat die Karte inzwischen selbst verschoben
   (das gilt für Gärten aus der Liste wie nach „Garten erfassen“). Beim
@@ -1175,8 +1182,9 @@ npm run test:browser -- gaerten   # nur einen davon: ablauf, feinheiten, gaerten
   danach, spart der Rest-Rasen die Gebäude aus, und die Leiste rät nicht,
   „Rasen“ zu wählen (ihre Texte stehen in `vorschlaege.js`). Der
   Rasen folgt
-  beim Zeichnen, Ziehen und Löschen; Gärten von früher werden umgestellt, ohne
-  dass das bloße Öffnen etwas speichert; die Zahlen der Bilanz gehen genau auf
+  beim Zeichnen, Ziehen und Löschen; eine Hecke zählt als Grün, auch nach
+  einem Zug an ihrem Breiten-Griff (Teil 12); Gärten von früher
+  werden umgestellt, ohne dass das bloße Öffnen etwas speichert; die Zahlen der Bilanz gehen genau auf
   und passen zu den Etiketten auf der Karte (der Editor misst wie das
   Kataster); über Kreuz angetippte Ecken; ein Garten mit Objekten weit
   weg von NRW öffnet sich trotzdem; die Karte am Handy hochkant und quer und

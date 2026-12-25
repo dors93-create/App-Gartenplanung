@@ -155,7 +155,8 @@ function baueGarten(g) {
 
 // 1. Der Beispielgarten: fast alles, was ein Bestandsplan zeigen soll.
 //    22 m × 38 m (836 m², amtlich 838 m²), Straße im Süden, der Vorgarten
-//    ist noch offen (141 m², 17 %). 23 Objekte. Mit „emoji: true“ heißt das
+//    ist noch offen (134 m², 16 % – im Bauplan 141 m², 17 %: damals zählten
+//    Hecken noch nicht als Grün). 23 Objekte. Mit „emoji: true“ heißt das
 //    Gemüsebeet EMOJI_NAME.
 export function beispielGarten({ emoji = false } = {}) {
   return baueGarten({

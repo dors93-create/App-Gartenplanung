@@ -10,7 +10,9 @@
 //      umgestellt – ohne dass das bloße Öffnen etwas speichert.
 //   2. Die Flächenbilanz: die Karte oben im Editor, die zeigt, wie sich das
 //      Grundstück aufteilt (Bebaut, Befestigt, Wasser, Grün, Noch offen) –
-//      samt der amtlichen Fläche, auch im unteren Bedienfeld.
+//      samt der amtlichen Fläche, auch im unteren Bedienfeld. Eine Hecke
+//      zählt darin mit ihrem Band als Grün, auch beim Ziehen am Griff für
+//      ihre Breite (Teil 12).
 //
 // Luftbild blockiert, Adresssuche nachgestellt. Das Kataster ist echt, jede
 // Abfrage geht aber nur EINMAL hinaus (drei in diesem Test): Die Antwort wird
@@ -959,6 +961,81 @@ async function loescheEineFlaeche(page) {
       pruefe(nb(`B5 Fenster ${breite}x${hoehe}, aufgeklappt: alle fünf Gruppen, ganz im Bild, Werkzeugleiste und Zoom-Knöpfe frei`), b.zeilen.length === 5 && summeQm(b) === QM_A && karte.l >= 0 && karte.o >= 0 && karte.r <= breite && karte.u <= hoehe && !!leiste && !ueberlappt(karte, leiste) && !ueberlappt(karte, zoom), JSON.stringify({ karte, leiste, zoom }));
     });
   }
+
+  // =======================================================================
+  // Teil 12: eine Hecke zählt mit ihrer Fläche als Grün – und die Bilanz
+  // folgt, wenn man am Griff für die Breite zieht (Antwort der Nutzerin,
+  // 25.12.2026: „Ja, als Grün mitzählen“)
+  // =======================================================================
+  await teil(12, 'Hecke in der Flächenbilanz: Sie zählt als Grün, auch beim Ziehen am Breiten-Griff (Desktop)', {}, async (page) => {
+    const M = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'messen.js')).href);
+    const haeuser = gebaeudeAusKataster(brauche(gartenAuto, 'Garten nach „Automatisch erfassen“'));
+    await saeen(page, [garten(gartenAuto, 'g-hecke', LAGE_A, 1, { objekte: haeuser })]);
+    await waehleGrundstueck(page, [A]);
+    await page.click('#gp-aktion'); await page.warteAufEditor();
+    let b = await page.bilanz(); const offen0 = qmVon(b, 'offen');
+    pruefe('H1 Vorher: nur Gebäude – kein „Grün“ in der Bilanz', namen(b) === 'Bebaut – Noch offen', kurz(b));
+
+    // Die Hecke im Speicher und die Fläche ihres Bands: Länge mal Breite, dazu
+    // die beiden halben Kreise an den Enden (ohne Angabe 0,8 m breit).
+    const heckeImPlan = async () => (await page.garten('g-hecke')).objekte.find((o) => o.art === 'linie');
+    const breiteVon = (o) => (o.breite === undefined ? 0.8 : o.breite);
+    const bandQm = (o) => M.linienLaenge(o.coords) * breiteVon(o) + Math.PI * (breiteVon(o) / 2) ** 2;
+    const inWorten = (o) => `Hecke ${M.linienLaenge(o.coords).toFixed(1)} m × ${breiteVon(o)} m = ${bandQm(o).toFixed(1)} m²`;
+    // Am Griff neben der (waagerechten) Hecke ziehen: „weg“ Bildpunkte von ihr
+    // fort – negativ: zu ihr hin.
+    const HECKE_Y = 310;
+    const zieheBreite = async (weg) => {
+      const griff = await page.rahmen('.ed-breite');
+      if (!griff) throw new Error('Neben der Hecke ist kein Griff für die Breite.');
+      const x = (griff.l + griff.r) / 2; const y = (griff.o + griff.u) / 2;
+      await page.mouse.move(x, y); await page.mouse.down();
+      await page.mouse.move(x, y + Math.sign(y - HECKE_Y) * weg, { steps: 12 });
+      await page.mouse.up(); await page.waitForTimeout(500);
+    };
+
+    // ---- Zeichnen ----
+    await page.click('.chip[data-typ="hecke"]'); await page.waitForTimeout(150);
+    for (const x of [855, 915]) { await page.mouse.click(x, HECKE_Y); await page.waitForTimeout(350); }
+    await page.click('#ed-finish'); await page.waitForTimeout(500);
+    b = await page.bilanz(); let o = await heckeImPlan(); const gezeichnet = o;
+    const gruen0 = qmVon(b, 'gruen');
+    pruefe(nb('H1 Eine Hecke gezeichnet: Ihr Band zählt als „Grün“ (Länge mal 0,8 m), „Noch offen“ ist um so viel kleiner; Summe 2.146 m² und 100 %'), namen(b) === 'Bebaut – Grün – Noch offen' && o.breite === undefined && gruen0 > 5 && etwa(gruen0, bandQm(o)) && etwa(offen0 - qmVon(b, 'offen'), bandQm(o)) && qmVon(b, 'bebaut') === bebautAuto && summeQm(b) === QM_A && summeProzent(b) === 100 && balkenPasst(b), `${inWorten(o)} | ${kurz(b)}`);
+    pruefe('H1 … ihre Länge steht wie bisher in der Zeile darunter', b.baeume === `Hecke ${M.linienLaenge(o.coords).toLocaleString('de-DE', { maximumFractionDigits: 1 })} m`, b.baeume);
+
+    // ---- Breiter, schmaler, rückgängig ----
+    await zieheBreite(40);
+    b = await page.bilanz(); o = await heckeImPlan(); const gruenBreit = qmVon(b, 'gruen');
+    pruefe(nb('H2 Am Griff breiter gezogen: Die Bilanz folgt – „Grün“ ist jetzt Länge mal neue Breite, „Noch offen“ um so viel kleiner; Summe 2.146 m² und 100 %'), breiteVon(o) >= 2 && gruenBreit > gruen0 + 8 && etwa(gruenBreit, bandQm(o)) && etwa(offen0 - qmVon(b, 'offen'), bandQm(o)) && summeQm(b) === QM_A && summeProzent(b) === 100, `${inWorten(o)} | ${kurz(b)}`);
+    await page.screenshot({ path: 'r12-desktop-hecke-breit.png' });
+    await zieheBreite(-16);
+    b = await page.bilanz(); const schmaler = await heckeImPlan();
+    pruefe('H2 … schmaler gezogen: „Grün“ geht mit zurück', breiteVon(schmaler) < breiteVon(o) - 0.4 && etwa(qmVon(b, 'gruen'), bandQm(schmaler)) && qmVon(b, 'gruen') < gruenBreit - 3 && summeQm(b) === QM_A, `${inWorten(schmaler)} | ${kurz(b)}`);
+    await page.click('#ed-zurueck'); await page.waitForTimeout(500); b = await page.bilanz();
+    const einmal = qmVon(b, 'gruen');
+    await page.click('#ed-zurueck'); await page.waitForTimeout(500); b = await page.bilanz();
+    pruefe('H2 … „Rückgängig“ nimmt Zug für Zug zurück – die Bilanz nennt wieder dieselben Zahlen wie davor', einmal === gruenBreit && qmVon(b, 'gruen') === gruen0 && (await heckeImPlan()).breite === undefined, `${einmal} / ${qmVon(b, 'gruen')} m²`);
+    await page.click('#ed-vor'); await page.waitForTimeout(500);
+    b = await page.bilanz(); o = await heckeImPlan();
+    pruefe('H2 … „Wiederholen“ macht sie wieder breit', qmVon(b, 'gruen') === gruenBreit && breiteVon(o) >= 2, kurz(b));
+    if (await page.sichtbar('#ed-confirm')) await fertig(page);
+
+    // ---- Terrasse darunter: Dort zählt die Hecke ----
+    await zeichneRechteck(page, 'terrasse', FREI_1, FREI_2); await fertig(page);
+    b = await page.bilanz();
+    const terrasse = M.objektFlaeche((await page.garten('g-hecke')).objekte.find((x) => x.typ === 'terrasse'));
+    // Die Hecke ragt an einem Ende in die Terrasse hinein (gut zwei Drittel
+    // ihrer Länge liegen darauf): Beide zusammen bedecken weniger als die
+    // Summe ihrer Flächen.
+    pruefe(nb('H3 Eine Terrasse unter der Hecke: „Grün“ bleibt, wie es ist; „Befestigt“ zählt nur, was neben der Hecke liegt; Summe 2.146 m²'), etwa(qmVon(b, 'gruen'), gruenBreit, 1) && qmVon(b, 'befestigt') < terrasse - 0.5 * bandQm(o) && qmVon(b, 'befestigt') > terrasse - bandQm(o) - 1 && etwa(offen0 - qmVon(b, 'offen'), qmVon(b, 'befestigt') + qmVon(b, 'gruen'), 1) && summeQm(b) === QM_A, `Terrasse ${terrasse.toFixed(1)} m² | ${kurz(b)}`);
+
+    // ---- Aus der Hecke wird ein Zaun: keine Fläche mehr ----
+    await page.mouse.click(910, HECKE_Y); await page.waitForTimeout(400); // das freie Ende der Hecke
+    await page.selectOption('#ed-typ', 'zaun'); await page.waitForTimeout(500);
+    b = await page.bilanz(); o = await heckeImPlan();
+    pruefe('H4 Aus der Hecke wird ein Zaun (die Angabe ihrer Breite bleibt gespeichert): kein „Grün“ mehr, „Befestigt“ ist wieder die ganze Terrasse; unten steht der Zaun mit seiner Länge', o.typ === 'zaun' && o.breite >= 2 && namen(b) === 'Bebaut – Befestigt – Noch offen' && etwa(qmVon(b, 'befestigt'), terrasse) && /^Zaun /.test(b.baeume) && summeQm(b) === QM_A, `${kurz(b)} | ${b.baeume}`);
+    pruefe('   (dieselbe Linie wie am Anfang)', JSON.stringify(o.coords) === JSON.stringify(gezeichnet.coords));
+  });
 
   if (nachbau) {
     pruefe('Nachbau des Katasters: Er hat jede Anfrage verstanden (keine fremde Anfrage, kein Fehler in ihm)', nachbau.fehler.length === 0 && nachbau.anfragen > 0, `${nachbau.anfragen} Anfragen` + (nachbau.fehler.length ? ' | ' + nachbau.fehler.join(' | ') : ''));
