@@ -23,7 +23,9 @@
 //
 // Zaun und Hecke sind Linien: eine offene Folge von Punkten, ohne Fläche.
 // Sie gehören zu keiner Gruppe der Flächenbilanz – dort steht nur ihre
-// Länge. „breite“ ist ihre Strichstärke auf der Karte (in Bildpunkten).
+// Länge. Ein Zaun ist auf der Karte ein dünner Strich: „breite“ ist seine
+// Strichstärke (in Bildpunkten). Eine Hecke ist so breit zu sehen, wie sie
+// wirklich ist – in Metern, siehe heckenBreite weiter unten.
 //
 // Garage und Überdachung kommen meist aus dem Kataster („Automatisch
 // erfassen“, siehe bestand.js). Sie stehen darum nicht in der Reihe der Typen
@@ -58,7 +60,7 @@ export const TYPEN = {
   rasen: { name: "Rasen", art: "flaeche", rang: 0, gruppe: "gruen", farbe: "#8cc06a", rand: "#5fa03f" },
   baum: { name: "Baum", art: "kreis", rang: 5, gruppe: "gruen", farbe: "#3f9b46", rand: "#2f7a34" },
   nachbarbaum: { name: "Nachbarbaum", art: "kreis", rang: 4.5, gruppe: "gruen", farbe: "#b5ddb0", rand: "#2f7a34", gestrichelt: true, inReihe: false },
-  hecke: { name: "Hecke", art: "linie", rang: 6, gruppe: null, farbe: "#2e6b35", rand: "#1f4d25", breite: 7 },
+  hecke: { name: "Hecke", art: "linie", rang: 6, gruppe: null, farbe: "#2e6b35", rand: "#1f4d25" },
   zaun: { name: "Zaun", art: "linie", rang: 6, gruppe: null, farbe: "#7a5a3c", rand: "#5b422b", breite: 3 },
 };
 
@@ -74,6 +76,27 @@ export const typNameVon = (typ) => (istBekannterTyp(typ) ? TYPEN[typ].name : Str
 
 // Rang eines Objekts (unbekannte Typen landen in der Mitte).
 export const rangVon = (o) => (istBekannt(o) ? TYPEN[o.typ].rang : 2);
+
+// -------------------------------------------------------------------------
+// Die Breite einer Hecke (in Metern)
+// -------------------------------------------------------------------------
+// Eine Hecke ist im Editor und auf dem Blatt „Plan ansehen“ so breit zu
+// sehen, wie sie wirklich ist. Ihre Breite steht am Objekt („breite“): aus
+// dem Höhenmodell oder am Griff neben ihr eingestellt (siehe editor.js).
+// Ohne Angabe – so bei jeder Hecke von früher – gilt dieser eine Wert:
+export const HECKE_BREITE_M = 0.8;
+
+// Ist dieses Objekt eine Hecke? (Aus einer von Hand bearbeiteten Datei
+// könnte auch eine Fläche mit diesem Typ kommen – die hat keine Breite.)
+export const istHecke = (o) => !!o && o.typ === "hecke" && o.art === "linie";
+
+// Wie breit ist diese Hecke? Alles andere hat keine Breite (0) – auch ein
+// Zaun, der früher eine Hecke war: Er trägt ihre Breite noch (stellt man ihn
+// zurück, ist die Hecke wieder so breit wie vorher), aber sie zählt nicht.
+export function heckenBreite(o) {
+  if (!istHecke(o)) return 0;
+  return Number.isFinite(o.breite) && o.breite > 0 ? o.breite : HECKE_BREITE_M;
+}
 
 // -------------------------------------------------------------------------
 // Gruppen der Flächenbilanz – in genau dieser Reihenfolge erscheinen sie.

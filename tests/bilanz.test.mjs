@@ -55,7 +55,14 @@ pruefe("Gruppen in fester Reihenfolge: Bebaut – Befestigt – Wasser – Grün
 const zuordnung = { haus: "bebaut", gartenhaus: "bebaut", gewaechshaus: "bebaut", carport: "bebaut", terrasse: "befestigt", weg: "befestigt", stellplatz: "befestigt", pool: "wasser", rasen: "gruen", beet: "gruen" };
 pruefe("jeder Flächen-Typ gehört zur vereinbarten Gruppe", Object.entries(zuordnung).every(([typ, gruppe]) => t.gruppeVon({ typ }) === gruppe), Object.keys(zuordnung).filter((typ) => t.gruppeVon({ typ }) !== zuordnung[typ]).join(", "));
 pruefe("jeder Flächen- und Kreis-Typ nennt eine Gruppe, die es gibt", Object.values(t.TYPEN).filter((typ) => typ.art !== "linie").every((typ) => t.GRUPPEN.some((g) => g.id === typ.gruppe)));
-pruefe("Zaun und Hecke sind Linien ohne Gruppe, mit eigener Strichstärke (Hecke breiter)", ["zaun", "hecke"].every((typ) => t.TYPEN[typ].art === "linie" && t.TYPEN[typ].gruppe === null) && t.TYPEN.hecke.breite > t.TYPEN.zaun.breite);
+pruefe("Zaun und Hecke sind Linien ohne Gruppe; der Zaun hat eine feste Strichstärke (3 Bildpunkte), die Hecke keine – sie ist so breit, wie sie ist", ["zaun", "hecke"].every((typ) => t.TYPEN[typ].art === "linie" && t.TYPEN[typ].gruppe === null) && t.TYPEN.zaun.breite === 3 && !("breite" in t.TYPEN.hecke));
+{
+  // Die Breite einer Hecke in Metern (Rückmeldung der Nutzerin, 25.12.2026).
+  const hecke = (mehr = {}) => ({ id: "h", typ: "hecke", art: "linie", coords: [[8, 51], [8.001, 51]], ...mehr });
+  pruefe("Breite einer Hecke: die gespeicherte (1,5 m) – ohne Angabe 0,8 m (HECKE_BREITE_M)", t.HECKE_BREITE_M === 0.8 && t.heckenBreite(hecke({ breite: 1.5 })) === 1.5 && t.heckenBreite(hecke()) === 0.8, `${t.heckenBreite(hecke({ breite: 1.5 }))} / ${t.heckenBreite(hecke())}`);
+  pruefe("… eine unbrauchbare Angabe (0, negativ, kein Zahlenwert) gilt wie keine: 0,8 m", [0, -1, NaN, Infinity, "2", null].every((breite) => t.heckenBreite(hecke({ breite })) === 0.8));
+  pruefe("… alles andere hat keine Breite – auch ein Zaun nicht, der früher eine Hecke war und ihre Angabe noch trägt", t.heckenBreite(hecke({ typ: "zaun", breite: 1.5 })) === 0 && t.heckenBreite(hecke({ art: "flaeche", breite: 1.5 })) === 0 && t.heckenBreite({ typ: "baum", art: "kreis", radius: 3 }) === 0 && !t.istHecke(hecke({ typ: "zaun" })) && t.istHecke(hecke()) && !t.istHecke(null));
+}
 pruefe("… kommt ein Zaun doch als Fläche vor (von Hand bearbeitete Datei), zählt er als „Befestigt“", t.gruppeVon({ typ: "zaun" }) === "befestigt" && t.gruppeVon({ typ: "hecke" }) === "befestigt");
 pruefe("unbekannter Typ (auch ein Name wie „toString“): Gruppe „Befestigt“, Rang in der Mitte", t.gruppeVon({ typ: "sandkasten" }) === "befestigt" && t.gruppeVon({ typ: "toString" }) === "befestigt" && t.rangVon({ typ: "sandkasten" }) === 2 && t.rangVon({ typ: "toString" }) === 2);
 pruefe("Stapelfolge wie bisher: Rasen < Beet < Terrasse < Pool < Haus < Baum", ["rasen", "beet", "terrasse", "pool", "haus", "baum"].map((typ) => t.rangVon({ typ })).join() === "0,1,2,3,4,5");

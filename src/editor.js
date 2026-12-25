@@ -13,6 +13,8 @@
 //     wie der Baum, nur heller und gestrichelt; aus einem Baum wird er beim
 //     Bearbeiten in der Zeile „Typ“.
 //   Linien (Zaun, Hecke): Punkte nacheinander antippen, dann "Linie fertig".
+//     Ein Zaun ist ein dünner Strich, eine Hecke ein Band – so breit, wie sie
+//     wirklich ist (siehe „Hecken in echter Breite“).
 //
 //   Bearbeiten: Objekt antippen -> es erscheinen ziehbare Griffe.
 //     - Ecken verschieben (Flächen, Linien), Radius ziehen (Bäume), ganzes
@@ -20,6 +22,8 @@
 //       (Flächen). Ein Rechteck bleibt dabei ein Rechteck.
 //     - An den kleinen Punkten zwischen zwei Ecken zieht man eine neue Ecke
 //       heraus; eine angetippte Ecke entfernt „Ecke löschen“.
+//     - Am runden Griff mit dem Doppelpfeil neben einer Hecke zieht man sie
+//       breiter oder schmaler.
 //     - Typ und Name stehen in einer eigenen Zeile der Werkzeugleiste.
 //     - "Löschen" (rot) entfernt das Objekt.
 //
@@ -80,7 +84,7 @@ import { HoehenFehler, RAND_M, ladeHoehen, standAlsDatum } from "./hoehen.js";
 import { erkenne } from "./erkennung.js";
 import { speichereGarten } from "./gaerten.js";
 // Objekt-Typen (Name, Art, Farben) und ihre Stapelfolge („rang“).
-import { TYPEN, gruppeVon, istBekannterTyp, rangVon, typNameVon } from "./typen.js";
+import { TYPEN, gruppeVon, heckenBreite, istBekannterTyp, istHecke, rangVon, typNameVon } from "./typen.js";
 // Rest-Rasen: freie Fläche berechnen, nachführen, ältere Gärten umstellen.
 import {
   freieFlaeche,
@@ -104,6 +108,8 @@ import {
   kreisRing,
   linienLaenge,
   linienMitte,
+  meterJeGrad,
+  nachUtm,
   objektFlaeche,
   radiusPunkt,
   ringFlaeche,
@@ -153,6 +159,7 @@ import {
   rechteckAus,
   richtung,
   schliesstRundum,
+  zieheHeckenBreite,
   zieheRechteckEcke,
 } from "./formen.js";
 
@@ -176,9 +183,26 @@ const NAMENS_BEISPIEL = { flaeche: "Kräuterbeet", kreis: "Apfelbaum", linie: "T
 // Linien sind schmal; mit dem Finger trifft man sie selten genau. Liegt der
 // Tipp dabei auf einer anderen Fläche (etwa einem Beet oder Baum neben dem
 // Zaun), gewinnt die Linie nur, wenn er sie fast genau trifft
-// (LINIE_GENAU_PX).
+// (LINIE_GENAU_PX). Bei einer Hecke trifft jeder Tipp auf ihr Band; beide
+// Abstände zählen ab dem Rand des Bands.
 const LINIEN_TREFFER_PX = 10;
 const LINIE_GENAU_PX = 4;
+
+// Hecken in echter Breite (Rückmeldung der Nutzerin, 25.12.2026): Eine Hecke
+// ist auf der Karte ein Band, so breit, wie sie wirklich ist (heckenBreite in
+// typen.js, in Metern) – aber nie schmaler als HECKE_MIN_PX Bildpunkte, damit
+// man sie auch von weitem sieht. Ist sie ausgewählt, steht neben ihr ein Griff
+// für die Breite: ein runder Knopf mit einem Doppelpfeil, BREITE_GRIFF_PX groß
+// (wie in style.css) und BREITE_ABSTAND_PX neben dem Rand des Bands – so liegt
+// er auch am Handy weder auf den Ecken noch auf den kleinen Punkten dazwischen
+// (die sitzen auf der Mittellinie) und lässt sich gut greifen.
+const HECKE_MIN_PX = 5;
+const BREITE_GRIFF_PX = 30;
+const BREITE_ABSTAND_PX = 34;
+// Die Karte kennt nur Bildpunkte. Jede Hecke bringt deshalb mit, wie breit sie
+// bei dieser Zoomstufe wäre („band“, siehe alsFeature) – je Stufe mehr ist es
+// doppelt so viel (siehe bandBreite).
+const BAND_ZOOM = 20;
 
 // Ein Tipp (fast) an derselben Stelle wie der zuletzt gesetzte Punkt oder
 // Baum zählt nicht. Sonst lägen nach einem versehentlichen Doppeltipp zwei
@@ -337,6 +361,14 @@ const HINWEIS_GRIFFE = "Griffe ziehen zum Anpassen. „Fertig“ schließt die B
 const HINWEIS_GRIFFE_FLAECHE =
   HINWEIS_GRIFFE + " Am Pfeil drehen, an den kleinen Punkten neue Ecken herausziehen.";
 const HINWEIS_GRIFFE_LINIE = HINWEIS_GRIFFE + " An den kleinen Punkten neue Ecken herausziehen.";
+// … und einer Hecke: zuerst, wie breit sie ist („1,2 m breit“). (So kurz, dass
+// die Leiste davon auf keinem Bildschirm höher wird als mit dem Hinweis für
+// eine Linie – gemessen, auch am kleinsten Handy. Auf dem Etikett stünde die
+// Breite nur ohne Namen gut: Mit einem langen wäre es dort breiter als das
+// Bild.)
+const breiteText = (o) => `${fMeter(heckenBreite(o))} breit`;
+const hinweisHecke = (o) =>
+  `${breiteText(o)} – zum Ändern am Doppelpfeil ziehen. An den kleinen Punkten neue Ecken herausziehen, dann „Fertig“.`;
 const HINWEIS_REST_RASEN =
   "Dieser Rasen füllt die freie Fläche von selbst – er passt sich an, sobald du etwas einzeichnest oder änderst.";
 // Gleich nachdem eine Ecke gelöscht wurde:
@@ -388,13 +420,30 @@ const SRC_VOR = "ed-vorschlaege";
 const LAYER_VOR_FILL = "ed-vor-fill"; // Flächen und Kronen
 const LAYER_VOR_RAND = "ed-vor-rand"; // ihr gestrichelter Rand
 const LAYER_VOR_LINIE = "ed-vor-linie"; // Hecken
+const LAYER_VOR_LINIE_RAND = "ed-vor-linie-rand"; // ihr gestrichelter Rand
 // Das Schild „Vorschlag 3“ am gezeigten Vorschlag: so hoch ist es und so
 // weit steht es von ihm ab (Bildpunkte, siehe .vorschlag-nr in style.css).
 const SCHILD_HOEHE_PX = 24;
 const SCHILD_ABSTAND_PX = 4;
 
-// Alle Arten von Griffen (Ecken und Verschieben, Zwischenpunkte, Drehen).
-const GRIFFE = ".ed-griff, .ed-zwischen, .ed-dreh";
+// Alle Arten von Griffen (Ecken und Verschieben, Zwischenpunkte, Drehen, die
+// Breite einer Hecke).
+const GRIFFE = ".ed-griff, .ed-zwischen, .ed-dreh, .ed-breite";
+
+// Die Strichstärke der Linien-Objekte für die Karte („line-width“): eine Hecke
+// maßstäblich, bei jeder Zoomstufe – mit jeder Stufe wird die Karte doppelt so
+// groß, das Band also auch („exponential“ mit 2 rechnet genauso dazwischen) –,
+// aber nie unter HECKE_MIN_PX. „sonst“ gilt für Linien ohne Band (der Zaun):
+// eine feste Stärke. (Die Zoomstufe darf bei der Karte nur ganz außen stehen,
+// darum steht die Rechnung hier je Stufe.)
+function bandBreite(sonst) {
+  const stufen = [];
+  for (let zoom = 10; zoom <= 24; zoom++) {
+    const massstab = 2 ** (zoom - BAND_ZOOM);
+    stufen.push(zoom, ["case", ["has", "band"], ["max", HECKE_MIN_PX, ["*", ["get", "band"], massstab]], sonst]);
+  }
+  return ["interpolate", ["exponential", 2], ["zoom"], ...stufen];
+}
 
 // -------------------------------------------------------------------------
 // Hauptfunktion: richtet den Editor ein.
@@ -510,7 +559,13 @@ export function initEditor(map, optionen = {}) {
   let parcelGeom = null; // Grundstücksfläche (für Rest-Rasen und Flächenbilanz)
   let parcelsData = []; // die gewählten Flurstücke (für die Auto-Erfassung)
   let massMarker = []; // Beschriftungen (Seitenlängen, Flächen)
+  let heckenEtiketten = []; // davon die der Hecken (siehe heckenEtikettenAusrichten)
   let baumRadius = BAUM_RADIUS; // Größe des nächsten Baums: wie der zuletzt gesetzte
+  // Breite der nächsten Hecke (Meter): wie die zuletzt eingestellte – oder
+  // „undefined“, solange noch keine eingestellt wurde (dann bekommt sie keine
+  // eigene Angabe, siehe heckenBreite in typen.js).
+  let heckeBreite;
+  let breiteZieht = false; // wird gerade am Griff für die Breite gezogen?
   let griffSatz = null; // die Griffe des ausgewählten Objekts, nach Aufgabe geordnet
   let etikettGriff = null; // Etikett des ausgewählten Objekts, das zugleich Griff ist
   // Angetippte Ecke des ausgewählten Objekts: { id, nr } – oder, gleich
@@ -704,25 +759,33 @@ export function initEditor(map, optionen = {}) {
       paint: { "line-color": randFarbe, "line-width": 2, "line-dasharray": [3, 2] },
     });
 
-    // Linien-Objekte (Zaun, Hecke): je Typ in eigener Farbe und Stärke – über
-    // den Flächen.
+    // Linien-Objekte (Zaun, Hecke): je Typ in eigener Farbe – über den
+    // Flächen. Ein Zaun ist ein Strich in fester Stärke, eine Hecke ein Band
+    // in ihrer echten Breite, mit runden Enden und Ecken (siehe bandBreite).
     const linienFarbe = ["match", ["get", "typ"]];
-    const linienBreite = ["match", ["get", "typ"]];
+    const strichStaerke = ["match", ["get", "typ"]];
     Object.entries(TYPEN)
       .filter(([, t]) => t.art === "linie")
       .forEach(([k, t]) => {
         linienFarbe.push(k, t.farbe);
-        linienBreite.push(k, t.breite);
+        if (t.breite) strichStaerke.push(k, t.breite);
       });
     linienFarbe.push("#6b7280");
-    linienBreite.push(3);
+    strichStaerke.push(3);
+    const linienBreite = bandBreite(strichStaerke);
     map.addLayer({
       id: LAYER_LINIEN,
       type: "line",
       source: SRC_OBJ,
       filter: ["==", ["get", "art"], "linie"],
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": linienFarbe, "line-width": linienBreite, "line-opacity": 0.9 },
+      paint: {
+        "line-color": linienFarbe,
+        "line-width": linienBreite,
+        // (Die ausgewählte Hecke scheint durch: So sieht man im Luftbild
+        // darunter, ob ihre Breite passt.)
+        "line-opacity": ["case", ["==", ["get", "gewaehlt"], true], 0.55, 0.9],
+      },
     });
 
     // Die offenen Vorschläge der Ladung, die gerade geprüft wird – in den
@@ -748,16 +811,33 @@ export function initEditor(map, optionen = {}) {
       filter: keineLinie,
       paint: { "line-color": randFarbe, "line-width": ["case", gezeigt, 3, 2], "line-dasharray": [2, 1.5] },
     });
+    // Eine Hecke ist auch als Vorschlag so breit zu sehen, wie sie erkannt
+    // wurde: ein durchscheinendes Band – und an seinen beiden Längsseiten der
+    // gestrichelte Rand, wie bei Bäumen und Häusern („line-gap-width“: Die
+    // Karte zeichnet den Strich dann links und rechts neben dem Band).
+    map.addLayer({
+      id: LAYER_VOR_LINIE_RAND,
+      type: "line",
+      source: SRC_VOR,
+      filter: ["==", ["get", "art"], "linie"],
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": randFarbe,
+        "line-gap-width": linienBreite,
+        "line-width": ["case", gezeigt, 3, 2],
+        "line-dasharray": [2, 1.5],
+      },
+    });
     map.addLayer({
       id: LAYER_VOR_LINIE,
       type: "line",
       source: SRC_VOR,
       filter: ["==", ["get", "art"], "linie"],
+      layout: { "line-cap": "round", "line-join": "round" },
       paint: {
         "line-color": linienFarbe,
         "line-width": linienBreite,
-        "line-opacity": ["case", gezeigt, 0.95, 0.6],
-        "line-dasharray": [1.2, 0.8],
+        "line-opacity": ["case", gezeigt, 0.7, 0.45],
       },
     });
 
@@ -766,9 +846,29 @@ export function initEditor(map, optionen = {}) {
       id: "ed-sel-linie",
       type: "line",
       source: SRC_SEL,
+      filter: ["!", ["has", "band"]],
       paint: { "line-color": "#16a34a", "line-width": 4 },
     });
+    // … bei einer Hecke rund um ihr Band (wie um eine Fläche), so breit sie ist.
+    map.addLayer({
+      id: "ed-sel-hecke",
+      type: "line",
+      source: SRC_SEL,
+      filter: ["has", "band"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#16a34a", "line-gap-width": bandBreite(HECKE_MIN_PX), "line-width": 4 },
+    });
 
+    // Gerade gezeichnete Hecke: ihr Band, so breit, wie sie wird – es scheint
+    // durch und liegt unter der gestrichelten Linie.
+    map.addLayer({
+      id: "ed-prog-hecke",
+      type: "line",
+      source: SRC_PROG,
+      filter: ["has", "band"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": TYPEN.hecke.farbe, "line-width": bandBreite(HECKE_MIN_PX), "line-opacity": 0.6 },
+    });
     // Gerade gezeichnete Fläche.
     map.addLayer({
       id: "ed-prog-linie",
@@ -811,18 +911,37 @@ export function initEditor(map, optionen = {}) {
       // Fläche zählt.
       geometry = { type: "MultiPolygon", coordinates: teilstuecke(o.coords) };
     }
-    return { type: "Feature", properties: { id: o.id, typ: o.typ, art: o.art }, geometry };
+    const properties = { id: o.id, typ: o.typ, art: o.art };
+    if (istHecke(o)) properties.band = bandMass(o);
+    return { type: "Feature", properties, geometry };
+  }
+
+  // Wie breit (Bildpunkte) ist das Band dieser Hecke bei der Zoomstufe
+  // BAND_ZOOM? Dort ist die ganze Welt – 360 Längengrade – 512 · 2^BAND_ZOOM
+  // Bildpunkte breit; wie viele Meter ein Grad an dieser Stelle misst, weiß
+  // messen.js.
+  function bandMass(o) {
+    const pxJeGrad = (512 * 2 ** BAND_ZOOM) / 360;
+    return (heckenBreite(o) * pxJeGrad) / meterJeGrad(o.coords[0])[0];
   }
 
   function zeichneObjekte() {
     ebenenSicherstellen();
     // In Stapelfolge zeichnen (siehe „rang“ in TYPEN): Was später in der
     // Liste steht, liegt auf der Karte oben. Bei gleichem Rang bleibt die
-    // Reihenfolge des Anlegens erhalten.
-    const gestapelt = [...objekte].sort((a, b) => rangVon(a) - rangVon(b));
+    // Reihenfolge des Anlegens erhalten – nur liegt eine schmalere Linie über
+    // einer breiteren: Sonst verschwände ein Zaun unter dem Band der Hecke,
+    // die an ihm wächst.
+    const gestapelt = [...objekte].sort(
+      (a, b) => rangVon(a) - rangVon(b) || heckenBreite(b) - heckenBreite(a),
+    );
     map.getSource(SRC_OBJ).setData({
       type: "FeatureCollection",
-      features: gestapelt.map(alsFeature),
+      features: gestapelt.map((o) => {
+        const f = alsFeature(o);
+        if (istHecke(o) && o.id === selektiertId) f.properties.gewaehlt = true;
+        return f;
+      }),
     });
     // Auswahl-Hervorhebung mitführen.
     const sel = objekte.find((o) => o.id === selektiertId);
@@ -837,10 +956,11 @@ export function initEditor(map, optionen = {}) {
     ebenenSicherstellen();
     const features = [];
     if (punkte.length >= 2) {
-      features.push({
-        type: "Feature",
-        geometry: { type: "LineString", coordinates: punkte },
-      });
+      const linie = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: punkte } };
+      // Eine Hecke ist schon beim Zeichnen so breit zu sehen, wie sie wird.
+      const hecke = neueLinie();
+      if (modus === "linie" && istHecke(hecke)) linie.properties.band = bandMass(hecke);
+      features.push(linie);
     }
     // Ab drei Ecken schließt ein Tipp auf die erste die Fläche (siehe Klick
     // auf die Karte): Sie ist dann etwas größer zu sehen – wenn ein Tipp auf
@@ -1055,6 +1175,12 @@ export function initEditor(map, optionen = {}) {
     objekte.forEach((o) => {
       const alt = o.art === "kreis" && vorher.find((v) => v.id === o.id && v.art === "kreis");
       if (alt && alt.radius !== o.radius) baumRadius = o.radius;
+    });
+    // Ebenso bei einer Hecke, deren Breite zurückgenommen wurde: Die nächste
+    // wird wieder so breit wie sie.
+    objekte.filter(istHecke).forEach((o) => {
+      const alt = vorher.find((v) => v.id === o.id && istHecke(v));
+      if (alt && alt.breite !== o.breite) heckeBreite = o.breite;
     });
     fuehreNach(true); // speichern und Flächenbilanz nachführen
     letzterStand = planAlsText();
@@ -1737,7 +1863,7 @@ export function initEditor(map, optionen = {}) {
       // Ein Objekt bearbeiten – ohne und mit „Ecke löschen“:
       {
         knoepfe: [eigenschaften, btnConfirm, btnDelete],
-        hinweise: [HINWEIS_GRIFFE_FLAECHE, HINWEIS_REST_RASEN],
+        hinweise: [HINWEIS_GRIFFE_FLAECHE, HINWEIS_REST_RASEN, hinweisHecke({ typ: "hecke", art: "linie", breite: 19.9 })],
       },
       {
         knoepfe: [eigenschaften, btnConfirm, btnDelete, btnEckeWeg],
@@ -1900,6 +2026,7 @@ export function initEditor(map, optionen = {}) {
   function massWeg() {
     massMarker.forEach((m) => m.remove());
     massMarker = [];
+    heckenEtiketten = [];
   }
   // Ein Etikett an einen Punkt der Karte setzen. „versatz“ (freiwillig)
   // rückt es ein Stück zur Seite: eine Funktion, die aus Breite und Höhe des
@@ -1961,6 +2088,68 @@ export function initEditor(map, optionen = {}) {
       if (von > bis) return false;
     }
     return true;
+  }
+
+  // Ein Rechteck { l, o, r, u } ringsum um „rand“ Bildpunkte größer.
+  const umRand = (k, rand) => ({ l: k.l - rand, o: k.o - rand, r: k.r + rand, u: k.u + rand });
+
+  // Wie weit (Bildpunkte) reicht das Band einer Hecke an dieser Stelle ihrer
+  // Mittellinie in die Richtung (nx, ny)? (Ein Zaun hat kein Band: 0.) Das
+  // Band entsteht, als führe eine runde Scheibe die Linie entlang – so breit
+  // wie die Hecke. Gefragt ist also, wie weit diese Scheibe auf dem Bildschirm
+  // reicht: Das stimmt auch auf einer gedrehten oder gekippten Karte.
+  function bandRand(o, punkt, nx, ny) {
+    if (!istHecke(o)) return 0;
+    const m = map.project(punkt);
+    return kreisRing(punkt, heckenBreite(o) / 2, 24)
+      .map((p) => map.project(p))
+      .reduce((weit, q) => Math.max(weit, (q.x - m.x) * nx + (q.y - m.y) * ny), HECKE_MIN_PX / 2);
+  }
+
+  // Der beste Platz neben einer Hecke – für ihr Etikett und für den Griff
+  // ihrer Breite (siehe heckenEtikettenAusrichten und breitenLage). Von ihrer
+  // Mitte aus werden in kleinen Schritten Stellen entlang der Hecke verglichen,
+  // auf beiden Seiten, jede mit „Kosten“ in Bildpunkten: So weit ist sie von
+  // der Mitte weg; auf der anderen Seite als der Punkt „bezug“ kommen 120
+  // dazu, über das Ende der Hecke hinaus 80 – und was „stoert“ meldet. Die
+  // billigste Stelle gewinnt.
+  //   bild     die Punkte der Hecke auf dem Bildschirm
+  //   abstand  (nx, ny) → so weit neben der Mittellinie, wenn es in diese
+  //            Richtung (Länge 1) geht
+  //   ueber    so weit darf es über die Enden der Hecke hinausgehen
+  //   stoert   (Stelle) → zusätzliche Kosten (0: Dort ist frei)
+  // Rückgabe: die Stelle { x, y, fuss: { x, y }, nx, ny, nr } – „fuss“ ist der
+  // Punkt auf der Mittellinie, neben dem sie liegt (in Richtung nx, ny), „nr“
+  // sein Abschnitt.
+  function platzNeben(bild, bezug, abstand, ueber, stoert) {
+    const laengen = bild.slice(1).map((q, i) => Math.hypot(q.x - bild[i].x, q.y - bild[i].y));
+    const halb = laengen.reduce((summe, l) => summe + l, 0) / 2;
+    const schritt = Math.max(4, halb / 100);
+    let beste = null;
+    for (let weg = 0; weg <= halb + ueber && (!beste || weg < beste.kosten); weg += schritt) {
+      for (const vorwaerts of weg ? [1, -1] : [1]) {
+        // Auf welchem Abschnitt liegt diese Stelle, und wo auf ihm (t)?
+        let nr = 0;
+        let t = halb + vorwaerts * weg;
+        while (nr < laengen.length - 1 && t > laengen[nr]) t -= laengen[nr++];
+        const l = laengen[nr];
+        const ux = l ? (bild[nr + 1].x - bild[nr].x) / l : 1; // die Richtung des Abschnitts
+        const uy = l ? (bild[nr + 1].y - bild[nr].y) / l : 0;
+        const fuss = { x: bild[nr].x + ux * t, y: bild[nr].y + uy * t };
+        for (const seite of [1, -1]) {
+          const nx = -uy * seite;
+          const ny = ux * seite;
+          const drueben = nx * (bezug.x - fuss.x) + ny * (bezug.y - fuss.y) < 0;
+          let kosten = weg + (drueben ? 120 : 0) + (weg > halb ? 80 : 0);
+          if (beste && kosten >= beste.kosten) continue;
+          const weit = abstand(nx, ny);
+          const stelle = { x: fuss.x + nx * weit, y: fuss.y + ny * weit, fuss, nx, ny, nr };
+          kosten += stoert(stelle);
+          if (!beste || kosten < beste.kosten) beste = { ...stelle, kosten };
+        }
+      }
+    }
+    return beste;
   }
 
   // Der Schwerpunkt einiger Punkte auf dem Bildschirm.
@@ -2083,7 +2272,9 @@ export function initEditor(map, optionen = {}) {
   // „pille“ (freiwillig, bei Linien): wo das Etikett zum Verschieben steht
   // (Bildpunkte). Bei einer geraden Linie gibt es kein „außen“ – dann kommen
   // die Seitenlängen auf die andere Seite als dieses Etikett.
-  function seitenEtiketten(punkte, nebenDerSeite = true, pille = null) {
+  // „hecke“ (freiwillig): Bei einer Hecke stehen sie neben ihrem Band (siehe
+  // heckenEtikettenAusrichten).
+  function seitenEtiketten(punkte, nebenDerSeite = true, pille = null, hecke = null) {
     // (Bei einem Ring zählt der Schlusspunkt nicht doppelt.)
     const ende = punkte[punkte.length - 1];
     const ring = punkte.length > 3 && ende[0] === punkte[0][0] && ende[1] === punkte[0][1];
@@ -2107,6 +2298,7 @@ export function initEditor(map, optionen = {}) {
       }
       const text = fMeter(abstandMeter(punkte[i], punkte[i + 1]));
       massEtikett(mitte, text, "", nebenDerSeite ? daneben(nx, ny, ETIKETT_ABSTAND_PX) : null);
+      if (istHecke(hecke)) heckenEtikettMerken(hecke, i, nx, ny);
     }
   }
 
@@ -2138,13 +2330,17 @@ export function initEditor(map, optionen = {}) {
         return;
       }
       if (o.art === "linie") {
-        // Eine Linie: ihre Länge in der Mitte. Ausgewählt und mit mehreren
+        // Eine Linie: ihre Länge in der Mitte – bei einer Hecke neben ihrem
+        // Band (siehe heckenEtikettenAusrichten). Ausgewählt und mit mehreren
         // Abschnitten: dazu an jedem Abschnitt seine Länge – auf der anderen
         // Seite als das Etikett zum Verschieben.
-        if (!aufDemGriff) massEtikett(linienMitte(o.coords), etikettText(o), "masslabel--wert");
+        if (!aufDemGriff) {
+          massEtikett(linienMitte(o.coords), etikettText(o), "masslabel--wert");
+          if (istHecke(o)) heckenEtikettMerken(o);
+        }
         if (gewaehlt && o.coords.length > 2) {
           const pille = aufDemGriff && griffSatz ? map.project(griffSatz.verschieben.getLngLat()) : null;
-          seitenEtiketten(o.coords, true, pille);
+          seitenEtiketten(o.coords, true, pille, o);
         }
         return;
       }
@@ -2173,6 +2369,107 @@ export function initEditor(map, optionen = {}) {
       // anderen zusammengesetzten Flächen, siehe griffeZeigen).
       if (gewaehlt) polys.forEach((p) => seitenEtiketten(p[0], !o.multi));
     });
+    etikettenAusrichten();
+  }
+
+  // Die Etiketten einer Hecke stehen neben ihrem Band, nicht darauf – sonst
+  // verdeckten sie ein Stück der Hecke:
+  //   - ihr Etikett („Hecke · 12 m“) am liebsten neben ihrer Mitte, auf der
+  //     Seite, auf der es auch als Pille stünde (siehe linienSeite: an der
+  //     Grundstücksgrenze also innen);
+  //   - ist sie ausgewählt, die Länge jedes Abschnitts neben dessen Mitte,
+  //     außen.
+  // Läge es dort auf einem anderen Etikett (der Zahl einer Terrasse etwa), auf
+  // einem anderen Schenkel der Hecke, unter der Leiste, den runden Knöpfen
+  // oder der Flächenbilanz oder nicht ganz im Bild, rückt es ein Stück an der
+  // Hecke entlang oder auf ihre andere Seite (siehe platzNeben) – ebenso, wenn
+  // es dort auf dem Band einer anderen Hecke läge: Es sähe sonst aus, als
+  // gehörte es zu ihr.
+  // Jedes merkt sich dafür seine Hecke und, bei einer Länge, den Abschnitt
+  // („nr“) und die Richtung nach außen.
+  function heckenEtikettMerken(hecke, nr = null, nx = 0, ny = 0) {
+    heckenEtiketten.push({ marker: massMarker[massMarker.length - 1], hecke, nr, nx, ny });
+  }
+  function heckenEtikettenAusrichten() {
+    if (!heckenEtiketten.length) return;
+    const karte = map.getContainer();
+    const bereich = freierBereich();
+    // Erst alles lesen, dann setzen – so rechnet der Browser die Lage der
+    // Etiketten nur einmal neu aus. (Die Seitenlängen eines ausgewählten
+    // Hauses oder Beets zählen nicht mit: Sonst rückte das Etikett der Hecke
+    // daneben bei jedem Antippen hin und her.)
+    const eigene = new Set(heckenEtiketten.map(({ marker }) => marker.getElement()));
+    const laengen = new Set(massMarker.map((m) => m.getElement()).filter((el) => !el.classList.contains("masslabel--wert")));
+    const { left, top } = karte.getBoundingClientRect();
+    const rahmenVon = (auswahl) =>
+      [...karte.querySelectorAll(auswahl)]
+        .filter((el) => !eigene.has(el) && !laengen.has(el))
+        .map((el) => el.getBoundingClientRect())
+        .map((r) => ({ l: r.left - left, r: r.right - left, o: r.top - top, u: r.bottom - top }));
+    const andere = rahmenVon(".masslabel, .masslabel--wert");
+    const griffBreite = rahmenVon(".ed-breite");
+    const alle = heckenEtiketten.map((e) => {
+      const el = e.marker.getElement();
+      return { ...e, b: el.offsetWidth, h: el.offsetHeight, laenge: linienLaenge(e.hecke.coords) };
+    });
+    // Wo alle Hecken gerade auf dem Bildschirm sind und wie weit ihr Band
+    // neben ihre Mittellinie reicht.
+    const hecken = objekte.filter(istHecke).map((o) => ({
+      o,
+      bild: o.coords.map((p) => map.project(p)),
+      band: bandRand(o, linienMitte(o.coords), 1, 0),
+    }));
+
+    const setze = ({ marker, hecke, nr, nx, ny, b, h }) => {
+      const bild = hecke.coords.map((p) => map.project(p));
+      // Das Stück der Hecke, zu dem es gehört, und seine Mitte und Seite.
+      const stueck = nr === null ? bild : [bild[nr], bild[nr + 1]];
+      const seite = nr === null ? linienSeite(hecke.coords) : { mitte: linienMitte([hecke.coords[nr], hecke.coords[nr + 1]]), nx, ny };
+      const m = map.project(seite.mitte);
+      const band = bandRand(hecke, seite.mitte, seite.nx, seite.ny);
+      const kasten = (x, y) => ({ l: x - b / 2, r: x + b / 2, o: y - h / 2, u: y + h / 2 });
+      const platz = platzNeben(
+        stueck,
+        { x: m.x + seite.nx * 1000, y: m.y + seite.ny * 1000 },
+        (x, y) => band + ETIKETT_ABSTAND_PX + (Math.abs(x) * b + Math.abs(y) * h) / 2,
+        // (Neben einer sehr kurzen Hecke ist kaum Platz: Ihr Etikett darf auch
+        // ein Stück über ihr Ende hinausrücken.)
+        nr === null ? 30 : 0,
+        (p) => {
+          const k = kasten(p.x, p.y);
+          const verdeckt = andere.filter((a) => k.l < a.r && a.l < k.r && k.o < a.u && a.o < k.u).length;
+          const eigenerNr = (nr || 0) + p.nr;
+          const aufSchenkel = bild.slice(1).some((q, i) => i !== eigenerNr && streckeTrifftKasten(bild[i], q, umRand(k, band)));
+          const aufAnderer = hecken.some(
+            (x) => x.o !== hecke && x.bild.slice(1).some((q, i) => streckeTrifftKasten(x.bild[i], q, umRand(k, x.band))),
+          );
+          const schlecht = verdeckt + (aufSchenkel ? 1 : 0) + (liegtFrei(bereich, p.x, p.y, b, h) ? 0 : 1);
+          return 1000 * schlecht + (aufAnderer ? 300 : 0);
+        },
+      );
+      // Es hängt am Rand des Bands – so bleibt es daneben, auch während man
+      // zoomt.
+      const rand = { x: platz.fuss.x + platz.nx * band, y: platz.fuss.y + platz.ny * band };
+      marker.setLngLat(map.unproject([rand.x, rand.y])).setOffset([platz.x - rand.x, platz.y - rand.y]);
+      andere.push(kasten(platz.x, platz.y)); // (dem weicht das nächste aus)
+    };
+    // Die kürzeste Hecke zuerst: Eine lange hat mehr Platz zum Ausweichen.
+    // Danach die Längen der Abschnitte – auch neben dem Griff für die Breite.
+    alle.filter((e) => e.nr === null).sort((a, z) => a.laenge - z.laenge).forEach(setze);
+    andere.push(...griffBreite);
+    alle.filter((e) => e.nr !== null).forEach(setze);
+  }
+
+  // Die Etiketten an die Karte anpassen: Erst rücken die der Hecken neben ihr
+  // Band, dann entscheidet sich, wo Platz für den Typ ist (siehe
+  // typNurMitPlatz). Dabei weichen die Hecken den Gebäuden aus, nicht
+  // umgekehrt: Gemessen werden deren Etiketten deshalb mit ihrem Typ.
+  function etikettenAusrichten() {
+    massMarker
+      .map((m) => m.getElement())
+      .filter((el) => el.dataset.mitTyp)
+      .forEach((el) => (el.textContent = el.dataset.mitTyp));
+    heckenEtikettenAusrichten();
     typNurMitPlatz();
   }
 
@@ -2243,14 +2540,16 @@ export function initEditor(map, optionen = {}) {
   //                  zwischen je zwei Ecken ein kleiner Punkt, an dem man eine
   //                  neue Ecke herauszieht; eine Fläche hat außerdem einen
   //                  Dreh-Griff über sich. (Eine Linie dreht man, indem man
-  //                  ihre Punkte zieht.)
+  //                  ihre Punkte zieht.) Eine Hecke hat neben sich einen
+  //                  Griff für ihre Breite (siehe breitenGriffAnlegen).
   // Der Griff zum Verschieben ist zugleich das Etikett des Objekts (Fläche,
   // Durchmesser oder Länge): eine kleine „Pille“, die man anfasst und zieht.
   // So stehen Zahl und Griff nicht übereinander – und die Zahl läuft beim
   // Ziehen mit.
   // Klassen: „ed-griff“ für Ecken und Verschieben (die Pille zusätzlich
   // „ed-griff--etikett“), „ed-zwischen“ für die kleinen Punkte, „ed-dreh“ für
-  // den Dreh-Griff (Gestaltung: style.css).
+  // den Dreh-Griff, „ed-breite“ für die Breite einer Hecke (Gestaltung:
+  // style.css).
   function griffeWeg() {
     griffe.forEach((g) => g.remove());
     griffe = [];
@@ -2258,6 +2557,7 @@ export function initEditor(map, optionen = {}) {
     etikettGriff = null;
     eckeGewaehlt = null;
     ziehtGerade = false; // (ohne Griffe zieht auch niemand mehr)
+    breiteZieht = false;
     gedrueckterGriff = null;
     griffWartet = false;
     // Wartet noch etwas auf das Ende eines Ziehens, das jetzt abgebrochen ist?
@@ -2333,9 +2633,11 @@ export function initEditor(map, optionen = {}) {
     return marker;
   }
 
-  // Während des Ziehens: die Zahl auf dem Etikett-Griff erneuern.
+  // Während des Ziehens: die Zahl auf dem Etikett-Griff erneuern. (Zieht man
+  // am Griff für die Breite einer Hecke, steht so lange die Breite darauf:
+  // „1,2 m breit“ – gleich neben dem Finger.)
   function etikettNachziehen(obj) {
-    if (etikettGriff) etikettGriff.textContent = etikettText(obj);
+    if (etikettGriff) etikettGriff.textContent = breiteZieht ? breiteText(obj) : etikettText(obj);
   }
 
   // Einen ziehbaren Marker erzeugen (und in „griffe“ vermerken).
@@ -2420,6 +2722,111 @@ export function initEditor(map, optionen = {}) {
       y = unten + DREH_ABSTAND_PX;
     }
     return map.unproject([x, y]).toArray();
+  }
+
+  // Wo der Griff für die Breite einer Hecke steht: neben ihrem Band, mit
+  // BREITE_ABSTAND_PX Abstand zu seinem Rand. Am liebsten nah an der Mitte der
+  // Hecke und auf derselben Seite wie das Etikett zum Verschieben (die Pille) –
+  // das steht bei einer Hecke an der Grundstücksgrenze innen, wo Platz ist –,
+  // aber neben ihm. Geht das nicht, weiter entlang der Hecke, auf ihrer
+  // anderen Seite oder, bei einer sehr kurzen, ein Stück über ihr Ende hinaus
+  // (siehe platzNeben).
+  // Rückgabe:
+  //   lage     wo der Griff steht [lng, lat]
+  //   winkel   in welche Richtung sein Doppelpfeil zeigt: quer zur Hecke
+  //            (Grad auf dem Bildschirm)
+  //   quer     Funktion: wie weit ein Punkt [lng, lat] quer neben der Hecke
+  //            liegt (Meter, auf der Seite des Griffs positiv)
+  //   pxJeM    wie viele Bildpunkte dort ein Meter groß ist
+  function breitenLage(o, pille) {
+    const bereich = freierBereich();
+    const bild = o.coords.map((p) => map.project(p));
+    const { mitte, nx, ny } = linienSeite(o.coords);
+    const weit = bandRand(o, mitte, nx, ny) + BREITE_ABSTAND_PX;
+    const g = BREITE_GRIFF_PX;
+    // Die Pille – samt Platz für den Finger drum herum.
+    const p = map.project(pille.getLngLat());
+    const pb = pille.getElement().offsetWidth / 2 + g * 0.75;
+    const ph = pille.getElement().offsetHeight / 2 + g * 0.75;
+    const platz = platzNeben(bild, p, () => weit, 100, ({ x, y, nr }) => {
+      let mehr = 0;
+      if (Math.abs(x - p.x) < pb && Math.abs(y - p.y) < ph) mehr += 1000; // auf der Pille
+      // Auf einem anderen Abschnitt der Hecke, seinen Ecken und Punkten?
+      const zuNah = (q, i) => i !== nr && abstandZurStrecke(x, y, bild[i], q) < weit - 8;
+      if (bild.slice(1).some(zuNah)) mehr += 1000;
+      // Nicht ganz im Bild oder unter Leiste, runden Knöpfen, Bilanz?
+      if (!liegtFrei(bereich, x, y, g, g)) mehr += 5000;
+      return mehr;
+    });
+    const { x, y, fuss, nr } = platz;
+    const lage = map.unproject([x, y]).toArray();
+    // Quer zur Hecke wird auf dem Boden gemessen, in Metern (UTM) – so stimmt
+    // es auch auf einer gedrehten oder gekippten Karte.
+    const [e1, n1] = nachUtm(o.coords[nr]);
+    const [e2, n2] = nachUtm(o.coords[nr + 1]);
+    const laenge = Math.hypot(e2 - e1, n2 - n1) || 1;
+    const seitlich = (punkt) => {
+      const [e, n] = nachUtm(punkt);
+      return ((e2 - e1) * (n - n1) - (n2 - n1) * (e - e1)) / laenge;
+    };
+    const abstand = seitlich(lage);
+    return {
+      lage,
+      winkel: (Math.atan2(platz.ny, platz.nx) * 180) / Math.PI,
+      quer: (punkt) => (abstand < 0 ? -seitlich(punkt) : seitlich(punkt)),
+      pxJeM: Math.hypot(x - fuss.x, y - fuss.y) / Math.max(Math.abs(abstand), 0.01),
+    };
+  }
+
+  // Wie weit ist der Punkt x|y von der Strecke a–b entfernt (Bildpunkte)?
+  function abstandZurStrecke(x, y, a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const anteil = ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1);
+    const t = Math.min(Math.max(anteil, 0), 1);
+    return Math.hypot(x - a.x - t * dx, y - a.y - t * dy);
+  }
+
+  // Der Griff für die Breite einer Hecke (siehe breitenLage): von ihr weg
+  // gezogen wird sie breiter, zu ihr hin schmaler – nach beiden Seiten
+  // (zieheHeckenBreite in formen.js). Er folgt dabei dem Finger und steht nach
+  // dem Loslassen wieder an seinem Platz. Wie breit sie gerade ist, steht so
+  // lange auf ihrem Etikett und in der Leiste.
+  function breitenGriffAnlegen(obj, satz) {
+    let platz = breitenLage(obj, satz.verschieben);
+    const g = griff(platz.lage, "ed-breite");
+    g.getElement().title = "Ziehen: Hecke breiter oder schmaler";
+    satz.breite = g;
+    satz.setzeBreite = () => {
+      platz = breitenLage(obj, satz.verschieben);
+      g.setLngLat(platz.lage).setRotation(platz.winkel);
+    };
+    satz.setzeBreite();
+    let start = null; // { angabe, breite, quer } beim Anfassen
+    g.on("dragstart", () => {
+      nameUebernehmen();
+      breiteZieht = true;
+      // (Gemessen wird ab hier – der Finger ist dann schon ein paar Bildpunkte
+      // gewandert, siehe ZIEHEN_AB_PX_FINGER. So springt die Breite nicht.)
+      start = { angabe: obj.breite, breite: heckenBreite(obj), quer: platz.quer(g.getLngLat().toArray()) };
+    });
+    g.on("drag", () => {
+      const weg = platz.quer(g.getLngLat().toArray()) - start.quer;
+      const neu = zieheHeckenBreite(start.breite, weg, platz.pxJeM);
+      // Wieder so breit wie vorher? Dann ist auch die Angabe wieder dieselbe
+      // (oder fehlt wieder) – es gibt nichts zurückzunehmen.
+      if (neu !== start.breite) obj.breite = neu;
+      else if (start.angabe === undefined) delete obj.breite;
+      else obj.breite = start.angabe;
+      satz.nachziehen(g);
+      zeichneObjekte();
+      hint.textContent = hinweisHecke(obj);
+    });
+    g.on("dragend", () => {
+      breiteZieht = false;
+      heckeBreite = obj.breite; // die nächste Hecke wird genauso breit
+      gespeichertMass();
+    });
   }
 
   // Einen Winkel (Bogenmaß) als Text in Grad, z. B. „12°“ (immer die kürzere
@@ -2535,10 +2942,12 @@ export function initEditor(map, optionen = {}) {
       const el = satz.verschieben ? satz.verschieben.getElement() : null;
       if (!offen) return etikettAufObjekt(ringMitte(ring), el, bildRahmen(ring));
       const { mitte, nx, ny } = linienSeite(ring);
-      if (!el) return versetzt(mitte, nx * (PILLE_ABSTAND_PX + 12), ny * (PILLE_ABSTAND_PX + 12));
+      const band = bandRand(obj, mitte, nx, ny); // (bei einer Hecke: ab dem Rand ihres Bands)
+      const frei = band + PILLE_ABSTAND_PX;
+      if (!el) return versetzt(mitte, nx * (frei + 12), ny * (frei + 12));
       const b = el.offsetWidth;
       const h = el.offsetHeight;
-      const weit = PILLE_ABSTAND_PX + (Math.abs(nx) * b) / 2 + (Math.abs(ny) * h) / 2;
+      const weit = frei + (Math.abs(nx) * b) / 2 + (Math.abs(ny) * h) / 2;
       const m = map.project(mitte);
       const bereich = freierBereich();
       const bild = ring.map((p) => map.project(p));
@@ -2551,7 +2960,7 @@ export function initEditor(map, optionen = {}) {
         const x = m.x + seite * nx * weit;
         const y = m.y + seite * ny * weit;
         if (!liegtFrei(bereich, x, y, b, h)) return 0;
-        const kasten = { l: x - b / 2 - 2, r: x + b / 2 + 2, o: y - h / 2 - 2, u: y + h / 2 + 2 };
+        const kasten = umRand({ l: x - b / 2, r: x + b / 2, o: y - h / 2, u: y + h / 2 }, band + 2);
         return bild.slice(1).some((q, i) => streckeTrifftKasten(bild[i], q, kasten)) ? 1 : 2;
       };
       const seite = guete(-1) > guete(1) ? -1 : 1;
@@ -2565,7 +2974,7 @@ export function initEditor(map, optionen = {}) {
       ring.length = neu.length;
     };
 
-    const satz = { ecken: [], zwischen: [], verschieben: null, dreh: null };
+    const satz = { ecken: [], zwischen: [], verschieben: null, dreh: null, breite: null };
     // Wo der Griff zum Verschieben und der Dreh-Griff zuletzt hingesetzt
     // wurden (bzw. nach dem Ziehen stehen blieben). Daran misst das Ziehen,
     // wie weit gezogen wurde – nicht an einer neu berechneten Stelle: Die kann
@@ -2590,6 +2999,8 @@ export function initEditor(map, optionen = {}) {
       satz.zwischen.forEach((g, i) => g !== ausser && g.setLngLat(lageZwischen(i)));
       if (!bleibtStehen(satz.verschieben, ausser)) setzeVerschieben(lageVerschieben());
       if (satz.dreh && !bleibtStehen(satz.dreh, ausser)) setzeDreh(drehLage(ring));
+      // (Zuletzt: Er weicht dem Griff zum Verschieben aus.)
+      if (satz.breite && !bleibtStehen(satz.breite, ausser)) satz.setzeBreite();
     };
     griffSatz = satz;
 
@@ -2695,6 +3106,9 @@ export function initEditor(map, optionen = {}) {
       gespeichertMass();
     });
 
+    // ---- die Breite (nur Hecken) ----
+    if (istHecke(obj)) breitenGriffAnlegen(obj, satz);
+
     // ---- drehen (nur Flächen): um die Mitte, so weit wie der Griff um sie
     // herumgeführt wird ----
     if (offen) return;
@@ -2750,9 +3164,10 @@ export function initEditor(map, optionen = {}) {
   // wenn der Editor geschlossen ist – die Etiketten bleiben ja stehen. Und
   // es gilt beim Öffnen eines Gartens aus der Liste: Dort entstehen die
   // Etiketten, bevor die Karte auf das Grundstück springt.
-  map.on("zoomend", typNurMitPlatz);
-  map.on("rotateend", typNurMitPlatz);
-  map.on("pitchend", typNurMitPlatz);
+  // Ebenso rücken dann die Etiketten der Hecken wieder neben ihr Band.
+  map.on("zoomend", etikettenAusrichten);
+  map.on("rotateend", etikettenAusrichten);
+  map.on("pitchend", etikettenAusrichten);
 
   // Dasselbe, wenn die Werkzeugleiste ihre Größe ändert (ein anderer
   // Hinweis, ein Knopf mehr oder weniger – etwa nach dem Antippen einer Ecke)
@@ -2841,6 +3256,8 @@ export function initEditor(map, optionen = {}) {
     const obj = gewaehltesObjekt();
     if (!obj || obj.typ === auswahlTyp.value) return;
     obj.typ = auswahlTyp.value;
+    // Eine Hecke hat einen Griff für ihre Breite, ein Zaun nicht.
+    if (obj.art === "linie") griffeZeigen(obj);
     speichere(); // auch die Flächenbilanz zieht mit
     zeichneObjekte();
     aktualisiereMasse();
@@ -3086,8 +3503,9 @@ export function initEditor(map, optionen = {}) {
             : "Eine Fläche braucht mindestens drei Ecken.";
       } else if (gewaehlt && gewaehlt.coords) {
         // Fläche oder Linie: auch neue Ecken (und bei Flächen das Drehen)
-        // erwähnen.
-        hint.textContent = gewaehlt.art === "linie" ? HINWEIS_GRIFFE_LINIE : HINWEIS_GRIFFE_FLAECHE;
+        // erwähnen – bei einer Hecke zuerst, wie breit sie ist.
+        if (istHecke(gewaehlt)) hint.textContent = hinweisHecke(gewaehlt);
+        else hint.textContent = gewaehlt.art === "linie" ? HINWEIS_GRIFFE_LINIE : HINWEIS_GRIFFE_FLAECHE;
       } else {
         hint.textContent = HINWEIS_GRIFFE;
       }
@@ -3117,6 +3535,15 @@ export function initEditor(map, optionen = {}) {
     punkte = [];
     zeichneFortschritt();
     selektiere(obj.id); // direkt anpassbar
+  }
+
+  // Eine neue Linie (Zaun, Hecke) aus den gesetzten Punkten. Eine Hecke wird
+  // so breit wie die, deren Breite zuletzt eingestellt wurde (siehe
+  // heckeBreite).
+  function neueLinie() {
+    const linie = { id: neueId(), typ: aktiverTyp, art: "linie", coords: [...punkte] };
+    if (istHecke(linie) && heckeBreite) linie.breite = heckeBreite;
+    return linie;
   }
 
   // Ein neuer Rest-Rasen mit dieser Form (zusammengesetzte Fläche). Die
@@ -3238,8 +3665,8 @@ export function initEditor(map, optionen = {}) {
   }
 
   // Der Rahmen { l, o, r, u } um einen Vorschlag, so wie er gerade auf dem
-  // Bildschirm steht (Bildpunkte der Karte): beim Baum um seine Krone, sonst
-  // um seine Ecken bzw. Punkte.
+  // Bildschirm steht (Bildpunkte der Karte): beim Baum um seine Krone, bei
+  // einer Hecke um ihr Band, sonst um seine Ecken bzw. Punkte.
   function vorschlagRahmen(o) {
     if (o.art === "kreis") {
       const c = map.project(o.center);
@@ -3247,7 +3674,9 @@ export function initEditor(map, optionen = {}) {
       const r = Math.hypot(p.x - c.x, p.y - c.y);
       return { l: c.x - r, r: c.x + r, o: c.y - r, u: c.y + r };
     }
-    return bildRahmen(o.coords);
+    const r = bildRahmen(o.coords);
+    const band = bandRand(o, linienMitte(o.coords), 0, 1);
+    return { l: r.l - band, r: r.r + band, o: r.o - band, u: r.u + band };
   }
 
   // Ein Tipp auf einen Vorschlag während der Prüfung (sein Schild oder seine
@@ -3860,7 +4289,8 @@ export function initEditor(map, optionen = {}) {
   });
 
   // Welches Objekt des Plans liegt unter einem Tipp auf die Karte? Linien
-  // sind schmal: Für sie zählt auch ein Tipp knapp daneben. Liegt dort aber
+  // sind schmal: Für sie zählt auch ein Tipp knapp daneben (bei einer Hecke:
+  // neben ihrem Band – die Karte kennt seine Breite). Liegt dort aber
   // eine andere Fläche als Rasen unter dem Finger (ein Beet oder Baum neben
   // dem Zaun), ist eher die gemeint – die Linie gewinnt dann nur, wenn der
   // Tipp sie fast genau trifft. Rückgabe: seine Kennung oder null.
@@ -3876,8 +4306,17 @@ export function initEditor(map, optionen = {}) {
     const flaechen = map.queryRenderedFeatures(e.point, { layers: [LAYER_FILL] });
     const genau = linienBei(LINIE_GENAU_PX);
     const keinRasen = flaechen.filter((f) => f.properties.typ !== "rasen");
+    // Ein Baum, der schmaler ist als die Hecke, in der er steht, läge ganz
+    // unter ihrem Band – man käme nicht mehr an ihn heran. Ihn trifft ein Tipp
+    // deshalb auch dort. (Ein Zaun hat keine Breite: Er geht immer vor.)
+    const ausDemPlan = (f) => objekte.find((o) => o.id === f.properties.id);
+    const breite = Math.min(...genau.map((f) => heckenBreite(ausDemPlan(f))));
+    const imBand = keinRasen.filter((f) => {
+      const o = ausDemPlan(f);
+      return o && objektFlaeche(o) < (Math.PI * breite ** 2) / 4;
+    });
     let treffer;
-    if (genau.length) treffer = genau;
+    if (genau.length) treffer = imBand.length ? imBand : genau;
     else if (keinRasen.length) treffer = keinRasen;
     else treffer = [...linienBei(LINIEN_TREFFER_PX), ...flaechen];
     return kleinsterTreffer(treffer);
@@ -3941,7 +4380,7 @@ export function initEditor(map, optionen = {}) {
     const merken = () => (zuletztFertig = { ...zeichnung, nachher: letzterStand });
     if (modus === "linie") {
       if (punkte.length >= 2) {
-        neuesObjekt({ id: neueId(), typ: aktiverTyp, art: "linie", coords: [...punkte] });
+        neuesObjekt(neueLinie());
         merken();
       }
       return;
@@ -4523,6 +4962,7 @@ export function initEditor(map, optionen = {}) {
       einmalHinweis = null;
       hinweisNachPruefung = null;
       baumRadius = BAUM_RADIUS;
+      heckeBreite = undefined;
 
       aktiv = true;
       modus = "neutral";

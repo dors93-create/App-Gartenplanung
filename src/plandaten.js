@@ -51,8 +51,9 @@ import {
   mitAktuellemRestRasen,
   mitEinemRestRasen,
 } from "./bilanz.js";
-// Name, Stapelfolge und Gruppe eines Typs wie im Editor.
-import { gruppeVon, rangVon, typNameVon } from "./typen.js";
+// Name, Stapelfolge und Gruppe eines Typs wie im Editor – und wie breit eine
+// Hecke ist.
+import { HECKE_BREITE_M, gruppeVon, heckenBreite, istHecke, rangVon, typNameVon } from "./typen.js";
 // Die Grundstücksfläche wie in „Meine Gärten“ und in der Flächenbilanz.
 import { flaecheVon } from "./gaerten.js";
 // Zahlen und Namen auf Etiketten wie im Editor.
@@ -73,7 +74,7 @@ export const STANDARD = tiefGefroren({
   umgebungM: 15, // so weit um das Grundstück zählt Hereinragendes (RAND_M in hoehen.js)
   randM: 1, // Rand um alles Gezeichnete
   nordOben: true, // geografisch Nord oben (Drehung um die Abweichung zu Gitter-Nord)
-  heckeBreiteM: 0.8, // Hecke ohne Angabe „breite“
+  heckeBreiteM: HECKE_BREITE_M, // Hecke ohne Angabe „breite“ (0,8 m – derselbe Wert wie im Editor, typen.js)
   zaunBreiteM: 0.15, // so breit wird ein Zaun gezeichnet
   // --- Antippen (wie im Editor) -------------------------------------------
   linieTrefferPx: 10, // LINIEN_TREFFER_PX
@@ -293,7 +294,10 @@ function planObjekt(o, nr, ausGrad) {
   };
   if (typeof o.name === "string" && o.name) p.name = o.name;
   if (Number.isFinite(o.hoehe) && o.hoehe > 0) p.hoehe = o.hoehe;
-  if (o.art === "linie" && Number.isFinite(o.breite) && o.breite > 0) p.breite = o.breite;
+  // (Die Breite zählt nur bei einer Hecke. Ein Zaun, der früher eine Hecke
+  // war, trägt sie noch – er ist trotzdem ein dünner Zaun, und der Steckbrief
+  // nennt keine Breite.)
+  if (istHecke(o) && Number.isFinite(o.breite) && o.breite > 0) p.breite = o.breite;
   if (o.herkunft && typeof o.herkunft === "object") p.herkunft = { ...o.herkunft };
   if (istRestRasen(o)) p.rest = true;
 
@@ -310,7 +314,7 @@ function planObjekt(o, nr, ausGrad) {
   }
   if (o.art === "linie") {
     const punkte = o.coords.map(ausGrad);
-    const zeichenBreite = p.breite !== undefined ? p.breite : o.typ === "hecke" ? STANDARD.heckeBreiteM : STANDARD.zaunBreiteM;
+    const zeichenBreite = istHecke(o) ? heckenBreite(o) : STANDARD.zaunBreiteM;
     return {
       ...p,
       punkte,

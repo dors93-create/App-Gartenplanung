@@ -5,8 +5,9 @@
 // Geprüft: Drehen verändert weder Längen noch Fläche; ein Rechteck aus zwei
 // Tipps steht gerade (auch auf gedrehter Karte); eine gezogene Ecke lässt ein
 // Rechteck ein Rechteck bleiben; über Kreuz angetippte Ecken werden entwirrt;
-// Länge und Mitte einer Linie; wann ein Tipp neben der ersten Ecke eine
-// Fläche schließt (schmale Wege, L-Formen, kleine Dreiecke, runde Formen).
+// die Breite einer Hecke, am Griff gezogen; Länge und Mitte einer Linie; wann
+// ein Tipp neben der ersten Ecke eine Fläche schließt (schmale Wege, L-Formen,
+// kleine Dreiecke, runde Formen).
 // Aufruf: npm test
 // =========================================================================
 import proj4 from "proj4";
@@ -133,6 +134,26 @@ pruefe("Ein gedrehtes Rechteck ist ein Rechteck – ein um 5 cm verzogenes nicht
   pruefe("… ganz zusammenschieben geht nicht: Es bleiben 10 cm Breite", Math.min(...seiten(platt)) > 0.099 && Math.min(...seiten(platt)) < 0.101 && m.ringFlaeche(platt) > 0.5, seiten(platt).map((s) => z(s)).join(" · "));
   const aufDieFeste = f.zieheRechteckEcke(start, 2, start[0]);
   pruefe("… auch nicht auf die feste Ecke selbst (10 cm × 10 cm)", seiten(aufDieFeste).every((s) => etwa(s, 0.1, 0.001)), seiten(aufDieFeste).map((s) => z(s)).join(" · "));
+}
+
+// -------------------------------------------------------------------------
+// Die Breite einer Hecke am Griff ziehen
+// -------------------------------------------------------------------------
+{
+  const breiter = f.zieheHeckenBreite;
+  // „quer“ in Metern; bei 8 Bildpunkten je Meter (ein Garten am Handy) sind
+  // 10 Bildpunkte 1,25 m.
+  const px = (n, jeM) => n / jeM;
+  pruefe("Heckenbreite: nicht gezogen (oder weniger als ein halber Schritt) bleibt sie genau, wie sie war – auch 1,37 m", breiter(0.8, 0, 8) === 0.8 && breiter(1.37, 0, 8) === 1.37 && breiter(1.37, px(0.9, 8), 8) === 1.37 && breiter(1.37, -px(0.9, 8), 8) === 1.37);
+  pruefe("… von der Hecke weg gezogen wird sie breiter, zu ihr hin schmaler: am Handy (8 Bildpunkte je Meter) je 2 Bildpunkte um 0,1 m", breiter(0.8, px(2, 8), 8) === 0.9 && breiter(0.8, px(10, 8), 8) === 1.3 && breiter(1.5, -px(10, 8), 8) === 1 && breiter(0.8, px(34, 8), 8) === 2.5, [2, 10, 34].map((n) => breiter(0.8, px(n, 8), 8)).join(" / "));
+  pruefe("… weit hineingezoomt (60 Bildpunkte je Meter) folgt der Rand genau dem Finger: 0,25 m gezogen, 0,5 m breiter (beide Seiten)", breiter(1, 0.25, 60) === 1.5 && breiter(1, 0.25, 40) === 1.5 && breiter(1, 0.25, 20) < 1.5, `${breiter(1, 0.25, 60)} / ${breiter(1, 0.25, 40)} / ${breiter(1, 0.25, 20)}`);
+  // Alle Breiten, die sich ergeben, wenn man von ganz innen bis weit nach
+  // außen zieht: jeder Schritt von 0,1 m, von 0,3 bis 6 – glatte Zahlen.
+  const alle = [];
+  for (let n = -60; n <= 240; n += 0.5) { const b = breiter(0.8, px(n, 8), 8); if (alle[alle.length - 1] !== b) alle.push(b); }
+  const soll = Array.from({ length: 58 }, (_, i) => (i + 3) / 10);
+  pruefe("… in Schritten von 0,1 m, von 0,3 m bis 6 m: Kein Schritt fehlt, keiner liegt daneben, lauter glatte Zahlen", JSON.stringify(alle) === JSON.stringify(soll) && f.HECKE_BREITE_MIN_M === 0.3 && f.HECKE_BREITE_MAX_M === 6, `${alle[0]} … ${alle[alle.length - 1]} (${alle.length} Breiten)`);
+  pruefe("… eine breiter erkannte Hecke (8 m) bleibt, wie sie ist, bis man sie schmaler zieht – dann höchstens 6 m; eine schmalere (0,2 m) ebenso", breiter(8, 0, 8) === 8 && breiter(8, 1, 8) === 8 && breiter(8, -px(2, 8), 8) === 6 && breiter(0.2, -1, 8) === 0.2 && breiter(0.2, px(2, 8), 8) === 0.3, `${breiter(8, 1, 8)} / ${breiter(8, -px(2, 8), 8)} / ${breiter(0.2, px(2, 8), 8)}`);
 }
 
 // -------------------------------------------------------------------------

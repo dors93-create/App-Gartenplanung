@@ -661,6 +661,18 @@ abschnitt("Weitere Fälle");
   const hecke = p.objekte.find((o) => o.typ === "hecke" && !o.name), zaun = p.objekte.find((o) => o.typ === "zaun");
   const ohneBreite = pd.planAusGarten({ ...B.beispielGarten(), objekte: B.beispielGarten().objekte.map((o) => (o.typ === "hecke" ? (({ breite, ...rest }) => rest)(o) : o)) });
   pruefe("gezeichnete Breite: Hecke so breit, wie sie ist (0,9 m), ohne Angabe 0,8 m; ein Zaun 0,15 m", hecke.zeichenBreite === 0.9 && ohneBreite.objekte.filter((o) => o.typ === "hecke").every((o) => o.zeichenBreite === 0.8 && o.breite === undefined) && zaun.zeichenBreite === 0.15);
+  // Aus der Hecke wurde ein Zaun (Zeile „Typ“ im Editor): Er trägt ihre
+  // Breite noch, sie zählt aber nicht – ein dünner Zaun wie jeder andere.
+  const umgestellt = pd.planAusGarten({ ...B.beispielGarten(), objekte: B.beispielGarten().objekte.map((o) => (o.typ === "hecke" ? { ...o, typ: "zaun", breite: 2.5 } : o)) });
+  const zaeune = umgestellt.objekte.filter((o) => o.typ === "zaun");
+  const zaunAlt = zaeune.find((o) => o.id === hecke.id);
+  pruefe("aus einer 2,5 m breiten Hecke wurde ein Zaun: gezeichnet dünn (0,15 m), der Steckbrief nennt keine Breite", zaeune.length > 1 && zaeune.every((o) => o.zeichenBreite === 0.15 && o.breite === undefined) && !pd.steckbriefVon(zaunAlt, umgestellt).zeilen.some(([n]) => n === "Breite") && etwa(zaunAlt.umriss.x2 - zaunAlt.umriss.x1, hecke.umriss.x2 - hecke.umriss.x1 - 0.9 + 0.15, 1e-6), JSON.stringify(pd.steckbriefVon(zaunAlt, umgestellt).zeilen));
+  pruefe("die Hecke selbst: der Steckbrief nennt ihre Breite („0,9 m“) wie bisher; ohne Angabe keine", pd.steckbriefVon(hecke, p).zeilen.some(([n, wert]) => n === "Breite" && wert === "0,9 m") && ohneBreite.objekte.filter((o) => o.typ === "hecke").every((o) => !pd.steckbriefVon(o, ohneBreite).zeilen.some(([n]) => n === "Breite")));
+  // Die Zahl steht nur in typen.js – weder plandaten.js noch editor.js hat
+  // eine eigene (Kommentare zählen nicht).
+  const ohneKommentare = (datei) => readFileSync(new URL("../src/" + datei, import.meta.url), "utf8").replace(/\/\/.*$/gm, "");
+  const eigeneZahl = ["plandaten.js", "editor.js"].filter((d) => /heck\w*breite\w*\s*[:=]\s*\d/i.test(ohneKommentare(d)));
+  pruefe("die Breite ohne Angabe (0,8 m) steht an EINER Stelle: HECKE_BREITE_M in typen.js – Planansicht und Editor haben keine eigene Zahl dafür", typen.HECKE_BREITE_M === 0.8 && pd.STANDARD.heckeBreiteM === typen.HECKE_BREITE_M && eigeneZahl.length === 0, eigeneZahl.join(", "));
   const jedes = [...PLAENE.values()].every((plan) => plan.objekte.every((o) => ["id", "typ", "art", "typName", "rang", "umriss", "flaeche"].every((k) => k in o) && (o.art !== "kreis" || (o.mitte && o.radius > 0 && o.durchmesser === 2 * o.radius)) && (o.art !== "linie" || (o.punkte.length >= 2 && o.laenge > 0)) && (o.art !== "flaeche" || (o.form.length > 0 && o.gruppe))));
   pruefe("jedes Objekt jedes Plans trägt die Felder aus Abschnitt 3.3 (Kennung, Typ, Art, Typname, Rang, Umriss, Fläche; je Art Form, Mitte und Radius oder Punkte und Länge)", jedes);
   const unbekannt = pd.planAusGarten({ ...B.fernerGarten(0), objekte: [...B.fernerGarten(0).objekte, { id: "x", typ: "teich", art: "flaeche", coords: B.fernerGarten(0).objekte[0].coords }] }).objekte.find((o) => o.id === "x");
