@@ -5015,8 +5015,9 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       await fertig(page);
 
       // Hineinzoomen (Doppeltipp auf eine freie Stelle): wieder im Maßstab.
-      await page.tippeMeter(27, 5); await page.waitForTimeout(130); await page.tippeMeter(27, 5);
-      await page.waitForTimeout(1500); await page.messeGrundstueck();
+      // (Mit eigenen Zeitstempeln, siehe page.doppeltipp: Ist der Rechner sehr
+      // beschäftigt, wären es sonst zwei einzelne Tipps.)
+      await page.doppeltipp(...page.px(27, 5)); await page.waitForTimeout(1500); await page.messeGrundstueck();
       const m2 = page.pxJeMeter; const weit2 = (b) => (b * m2) / 2 + 4.5;
       const [sued2, zaun2] = await breitenAufDerKarte(page, [{ ort: [32, 1], quer: [0, 1], weit: weit2(2.5) }, { ort: [28, 9], quer: [0, 1], weit: 6 }]);
       pruefe(`EB45 ${geraet}: Eine Stufe hineingezoomt – das Band ist doppelt so breit, wieder im Maßstab; der Zaun nicht`, m2 > 1.8 * b1.m && etwa(sued2.breite, 2.5 * m2, 0.7) && etwa(zaun2.breite, 3, 0.7), JSON.stringify({ m2: Number(m2.toFixed(2)), sued: sued2.breite, zaun: zaun2.breite }));
