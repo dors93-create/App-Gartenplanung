@@ -51,7 +51,8 @@
 //       gespeichert.
 //   GR  Über die Grenze A/B zurück und die letzte Frage neu beantwortet:
 //       Teil B kommt von selbst wieder; der Satz der Leiste nach dem ersten
-//       „Rückgängig“; nach „Später“ bleibt er zurückgenommen.
+//       „Rückgängig“; nach „Später“ bleibt er zurückgenommen; „Plan
+//       ansehen“ zählt derweil wie der Editor.
 //   HA  Halbe Antwort (kein Infrarotbild): Das nächste „Automatisch
 //       ergänzen“ fragt neu, danach nicht mehr.
 //   HZ  „Restfläche als Rasen“ und von Hand Gezeichnetes machen Vorschläge
@@ -896,7 +897,7 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
 
   await teil(16, 'Über die Grenze A/B zurück: Die letzte Frage neu beantwortet – Teil B kommt wieder (Desktop)', {}, async (page) => {
     const { luft } = await einrichten(page);
-    await oeffneGarten(page, [suchGarten()], 'Suchgarten');
+    await oeffneGarten(page, [suchGarten(), ohneTeilA()], 'Suchgarten');
     await page.tippe('#ed-auto');
     await page.warteAufKarte(/Vorschlag 1/);
     await page.warteAufWorker(); await page.waitForTimeout(500);
@@ -920,6 +921,43 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     await page.tippe('#ed-zurueck'); await page.waitForTimeout(500);
     const g4 = await page.garten();
     pruefe('GR3 … und noch einmal: wieder da, wieder EIN eigener Schritt – „Rückgängig“ nimmt nur ihn zurück (die 6 Antworten auf Teil A bleiben)', !!k4 && k4.status === FV.status('start', { gesamt: 12 }) && offenB(g4) === null && g4.vorschlaege.erledigt.length === 6 && (await page.hinweis()) === FV.LEISTE.zurueckgenommen, J({ k4, offenB: offenB(g4) }));
+    await page.tippe('#ed-close'); await page.waitForTimeout(600);
+    // Teil B wartet, und die Leiste ist in Ruhe: Offen ist nur ein Baum von
+    // Teil A. Er wird selbst gezeichnet (und entfällt), während das Luftbild
+    // noch lädt; dann kommt Teil B. „Rückgängig“ nimmt erst Teil B, dann den
+    // Baum zurück – der Vorschlag ist wieder offen, Teil B liegt bereit. Im
+    // Speicher steht er schon mit; „Plan ansehen“ zählt wie der Editor.
+    await page.evaluate(() => {
+      const k = 'gruenriss:garten:g-ohne-a';
+      const g = JSON.parse(localStorage.getItem(k));
+      g.vorschlaege.erledigt.shift(); // (die Antwort auf den ersten Baum)
+      localStorage.setItem(k, JSON.stringify(g));
+    });
+    luft.modus = 'langsam';
+    await page.reload(); await page.waitForTimeout(1200);
+    await oeffneAusListe(page, 'Garten ohne Teil A');
+    await page.waitForTimeout(400);
+    const px = await messe(page);
+    await ergaenze(page); await page.warteAufKarte(/1 Vorschlag/);
+    await antworte(page, SPAETER);
+    await page.tippe('.chip[data-typ="baum"]'); await page.waitForTimeout(600);
+    await page.mouse.click(...px(...HN.wo(HN.ERWARTET.fein[0].teil))); await page.waitForTimeout(600);
+    await page.tippe('#ed-confirm');
+    await page.warteAufKarte(/Rasen und Wege/); await page.waitForTimeout(600);
+    await antworte(page, SPAETER);
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(600);
+    await page.tippe('#ed-zurueck'); await page.waitForTimeout(600);
+    const g5 = await page.garten('g-ohne-a');
+    const p5 = { hinweis: await page.hinweis(), pruefen: await page.zeile('ed-pruefen'), offenA: offenA(g5), offenB: offenB(g5), objekte: g5.objekte.map((o) => o.typ).join(', ') };
+    await page.tippe('#ed-plan');
+    await page.waitForFunction(() => /noch nicht geprüft/.test(document.getElementById('plan').textContent), null, { timeout: 15000 });
+    const blatt = await page.evaluate(() => (document.getElementById('plan').textContent.match(/[\d.]+ Vorschl(?:ag|äge) noch nicht geprüft/) || [''])[0]);
+    pruefe('GR6 Teil B liegt wieder bereit, offen ist im Editor nur ein Baum von Teil A („Vorschläge prüfen (1)“): „Plan ansehen“ zählt wie der Editor – „1 Vorschlag noch nicht geprüft“ –, auch wenn die Vorschläge für Rasen und Wege im Speicher schon mit drinstehen', p5.pruefen === V.KNOEPFE.pruefen(1) && p5.offenA === 1 && p5.offenB > 0 && p5.objekte === 'haus' && blatt === '1 Vorschlag noch nicht geprüft', J({ p5, blatt }));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(600);
+    await page.tippe(PRUEFEN); await page.waitForTimeout(700);
+    await antworte(page, GIBT_ES_NICHT);
+    const k6 = await page.karte();
+    pruefe('GR7 … den Baum beantwortet: Rasen und Wege kommen von selbst wieder', !!k6 && /^Rasen und Wege: 12 Vorschläge/.test(k6.status), J(k6));
   });
 
   await teil(17, 'Nach „Später“ zurückgenommen: Teil B bleibt weg; halbe Antwort (ohne Infrarot): Der nächste Versuch fragt neu (Desktop)', {}, async (page) => {
