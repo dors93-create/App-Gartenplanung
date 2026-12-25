@@ -4289,6 +4289,7 @@ export function initEditor(map, optionen = {}) {
   // gebracht hat, geht), dann beginnt die von Teil B.
   function pruefungZeigen(teil, id, status) {
     const neuerTeil = !pruefung || pruefung.teil !== teil;
+    const ersteKarte = !pruefung; // (die Prüfung beginnt – oder „Rückgängig“ öffnet sie wieder)
     if (!pruefung) {
       punkte = [];
       zeichneFortschritt();
@@ -4320,6 +4321,9 @@ export function initEditor(map, optionen = {}) {
     selektiertId = null;
     pruefung = { teil, gezeigt: id, status };
     modus = "pruefen";
+    // Wartet Teil B jetzt (wieder) auf diese Prüfung, zählt ihn die
+    // Flächenbilanz nicht mehr mit (siehe wartenderTeilB).
+    if (ersteKarte && teilBBereit) fuehreNach(false);
     const { T, P } = TEILE[teil];
     const z = vorschlaegeVon(teil);
     const offen = z.offen;
