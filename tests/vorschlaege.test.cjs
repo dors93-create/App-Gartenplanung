@@ -443,6 +443,15 @@ function abweichungen(V, offen, erwartet, genau) {
   const browser = await chromium.launch();
   // Die Texte der App – genau so, wie src/vorschlaege.js sie bildet.
   const V = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'vorschlaege.js')).href);
+  // Seit Fahrplan-Schritt 4 sucht „Automatisch erfassen / ergänzen“ nach den
+  // Bäumen und Hecken (Teil A) auch Rasen und Wege im Luftbild (Teil B,
+  // src/flaechenvorschlaege.js). Das Luftbild ist in diesem Test gesperrt –
+  // dann läuft Teil A wie bisher, und wo die Suche endet (am Ende der
+  // Prüfung, nach „Später“, ohne Prüfung), sagt die Leiste das hinter ihrem
+  // Satz zu Teil A: „Das Luftbild ist gerade nicht abrufbar – …“. Rasen und
+  // Wege selbst prüft tests/rasenwege.test.cjs.
+  const FV = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'flaechenvorschlaege.js')).href);
+  const mitLuftbild = (text) => text + ' ' + FV.LEISTE.nichtErreichbar;
   const texteVon = (v) => ({ nummer: `Vorschlag ${v.rang}`, titel: V.titel(v, 'fein'), stand: V.standAngabe(v), begruendung: V.begruendung(v) });
   const S7 = SIEBEN();
 
@@ -1075,7 +1084,10 @@ function abweichungen(V, offen, erwartet, genau) {
     // ---- Später, Neuladen, weiter ----
     await antworte(page, SPAETER);
     const p11 = { hinweis: await page.hinweis(), pruefen: await page.zeile('ed-pruefen'), knoepfe: await page.suchKnoepfe(), karte: await page.karte(), tipp: await page.evaluate(() => document.getElementById('ed-ergaenzen').title) };
-    pruefe('SU11 „Später“: „3 Vorschläge sind noch offen – …“, daneben „Automatisch ergänzen“ (bedienbar, am Rechner mit dem Hinweis aus vorschlaege.js) und „Vorschläge prüfen (3)“', p11.hinweis === V.LEISTE.offen(3) && p11.pruefen === V.KNOEPFE.pruefen(3) && !!p11.knoepfe.ergaenzen && p11.knoepfe.ergaenzen.an && p11.knoepfe.ergaenzen.text === V.KNOEPFE.ergaenzen && p11.tipp === V.KNOEPFE.ergaenzenTipp && p11.knoepfe.erfassen === null && p11.karte === null, J(p11));
+    // (Seit Fahrplan-Schritt 4 nennt der Hinweis unter der Maus auch Rasen
+    // und Wege – aus flaechenvorschlaege.js; und hinter dem Satz steht, dass
+    // das Luftbild nicht abrufbar war, siehe mitLuftbild.)
+    pruefe('SU11 „Später“: „3 Vorschläge sind noch offen – …“ (dahinter: das Luftbild war nicht abrufbar), daneben „Automatisch ergänzen“ (bedienbar, am Rechner mit dem Hinweis aus flaechenvorschlaege.js) und „Vorschläge prüfen (3)“', p11.hinweis === mitLuftbild(V.LEISTE.offen(3)) && p11.pruefen === V.KNOEPFE.pruefen(3) && !!p11.knoepfe.ergaenzen && p11.knoepfe.ergaenzen.an && p11.knoepfe.ergaenzen.text === V.KNOEPFE.ergaenzen && p11.tipp === FV.KNOEPFE.ergaenzenTipp && p11.knoepfe.erfassen === null && p11.karte === null, J(p11));
     await page.reload(); await page.waitForTimeout(1200);
     await oeffneAusListe(page, 'Suchgarten');
     const p12 = { hinweis: await page.hinweis(), pruefen: await page.zeile('ed-pruefen') };
@@ -1113,12 +1125,12 @@ function abweichungen(V, offen, erwartet, genau) {
     pruefe('SU16 „Stimmt“ auf die Garage: im Plan mit ihrer Herkunft aus dem Kataster (Stand, Kennung, Bezeichnung) – weiter in Runde 2: „Weitere, etwas unsicherer · Vorschlag 2 von 3“', !!garage && J(garage.herkunft) === J({ quelle: 'kataster', stand: '2024-10-15', kennung: 'DENWTEST0000GARAGE', art: 'Gebäude zum Parken' }) && !!k16 && k16.status === 'Weitere, etwas unsicherer · Vorschlag 2 von 3', J({ garage: garage && garage.herkunft, k16 }));
     await antworte(page, GIBT_ES_NICHT); await antworte(page, GIBT_ES_NICHT);
     const p17 = { karte: await page.karte(), hinweis: await page.hinweis(), pruefen: await page.sichtbar(PRUEFEN), knoepfe: await page.suchKnoepfe() };
-    pruefe('SU17 Alles geprüft: „Alle Vorschläge geprüft: 1 übernommen, 2 verworfen.“ (gezählt seit dieser Suche) – „Automatisch ergänzen“ steht wieder da', p17.karte === null && p17.hinweis === V.LEISTE.allesGeprueft(1, 2) && !p17.pruefen && !!p17.knoepfe.ergaenzen && p17.knoepfe.ergaenzen.an, J(p17));
+    pruefe('SU17 Alles geprüft: „Alle Vorschläge geprüft: 1 übernommen, 2 verworfen.“ (gezählt seit dieser Suche; dahinter: das Luftbild war nicht abrufbar) – „Automatisch ergänzen“ steht wieder da', p17.karte === null && p17.hinweis === mitLuftbild(V.LEISTE.allesGeprueft(1, 2)) && !p17.pruefen && !!p17.knoepfe.ergaenzen && p17.knoepfe.ergaenzen.an, J(p17));
     const vorher18 = await roh(page, 'g-suche');
     const anfragen18 = dienst.anfragen, kataster18 = page.kat.rahmen.length;
     await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(400);
     const p18 = { hinweis: await page.hinweis(), karte: await page.karte(), gleich: (await roh(page, 'g-suche')) === vorher18 };
-    pruefe('SU18 Noch einmal „Automatisch ergänzen“: „Nichts Neues gefunden – alles ist schon im Plan oder geprüft.“ – keine Prüf-Karte, der Garten bleibt Zeichen für Zeichen, wie er war', p18.hinweis === V.LEISTE.nichtsNeues && p18.karte === null && p18.gleich, J(p18));
+    pruefe('SU18 Noch einmal „Automatisch ergänzen“: „Nichts Neues gefunden – alles ist schon im Plan oder geprüft.“ (dahinter: das Luftbild war nicht abrufbar) – keine Prüf-Karte, der Garten bleibt Zeichen für Zeichen, wie er war', p18.hinweis === mitLuftbild(V.LEISTE.nichtsNeues) && p18.karte === null && p18.gleich, J(p18));
     // Seit Fahrplan-Schritt 4 holt die Suche die Höhen über die Ablage der
     // Sitzung (editor.js): im selben Editor nur einmal.
     const p18b = { hoehen: dienst.anfragen - anfragen18, kataster: page.kat.rahmen.length - kataster18 };
@@ -1131,7 +1143,7 @@ function abweichungen(V, offen, erwartet, genau) {
     await oeffneAusListe(page, 'Suchgarten');
     await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(400);
     const p19 = { hoehen: dienst.anfragen - anfragen19, arten: dienst.liste.slice(anfragen19).map((a) => a.art).sort(), hinweis: await page.hinweis() };
-    pruefe('SU19 Editor geschlossen und denselben Garten wieder geöffnet: Die Ablage der Sitzung ist geleert – „Automatisch ergänzen“ fragt das Höhenmodell neu (Höhenbild und Stand) und findet wieder nichts Neues', p19.hoehen === 2 && J(p19.arten) === J(['karte-fein', 'stand']) && p19.hinweis === V.LEISTE.nichtsNeues, J(p19));
+    pruefe('SU19 Editor geschlossen und denselben Garten wieder geöffnet: Die Ablage der Sitzung ist geleert – „Automatisch ergänzen“ fragt das Höhenmodell neu (Höhenbild und Stand) und findet wieder nichts Neues', p19.hoehen === 2 && J(p19.arten) === J(['karte-fein', 'stand']) && p19.hinweis === mitLuftbild(V.LEISTE.nichtsNeues), J(p19));
   });
 
   // =======================================================================
@@ -1217,7 +1229,7 @@ function abweichungen(V, offen, erwartet, genau) {
     await page.warteAufSuche(); await page.waitForTimeout(400);
     const g1 = await page.garten('g-suche');
     const p1 = { vorAntwort, hinweis: await page.hinweis(), karte: await page.karte(), chip: await page.evaluate(() => { const c = document.querySelector('.chip.is-active'); return c ? c.dataset.typ : null; }), punktZurueck: await page.sichtbar('#ed-undo'), offen: g1.vorschlaege.offen.map((v) => v.objekt.typ + (v.merkmale.length ? '(' + v.merkmale.join(',') + ')' : '')) };
-    pruefe('SZ1 Die Antwort des Höhenmodells kommt, während eine Terrasse gezeichnet wird (2 Ecken): Die Zeichnung bleibt (Werkzeug, Ecken, „Punkt zurück“), keine Prüf-Karte – die Leiste sagt einmal „5 Vorschläge sind noch offen – …“', p1.vorAntwort === '2 Punkt(e) – weiter tippen oder „Fläche fertig“.' && p1.hinweis === V.LEISTE.offen(5) && p1.karte === null && p1.chip === 'terrasse' && p1.punktZurueck, J(p1));
+    pruefe('SZ1 Die Antwort des Höhenmodells kommt, während eine Terrasse gezeichnet wird (2 Ecken): Die Zeichnung bleibt (Werkzeug, Ecken, „Punkt zurück“), keine Prüf-Karte – die Leiste sagt einmal „5 Vorschläge sind noch offen – …“ (dahinter: das Luftbild war nicht abrufbar)', p1.vorAntwort === '2 Punkt(e) – weiter tippen oder „Fläche fertig“.' && p1.hinweis === mitLuftbild(V.LEISTE.offen(5)) && p1.karte === null && p1.chip === 'terrasse' && p1.punktZurueck, J(p1));
     pruefe('SZ2 … der Baum, der während der Suche von Hand auf den kleineren Baum der Szene gesetzt wurde, kommt nicht noch einmal als Vorschlag: 5 statt 6', J(p1.offen) === J(['baum', 'hecke(innen)', 'baum(nachbar,an-grenze)', 'nachbarbaum(nachbar)', 'gartenhaus']), J(p1.offen));
     await page.tippeMeter(8, 7); await page.waitForTimeout(300);
     const dritte = await page.hinweis();
@@ -1335,7 +1347,7 @@ function abweichungen(V, offen, erwartet, genau) {
     pruefe('SH3 „Alle 3 übernehmen“ mit dem Finger: die beiden Bäume und die Hecke im Plan (mit Herkunft aus dem Höhenmodell) – weiter in Runde 2: „Weitere, etwas unsicherer · Vorschlag 4 von 6“', g2.objekte.filter((o) => o.herkunft && o.herkunft.quelle === 'hoehenmodell').map((o) => o.typ).sort().join() === 'baum,baum,hecke' && !!k2 && k2.status === 'Weitere, etwas unsicherer · Vorschlag 4 von 6', J({ typen: g2.objekte.map((o) => o.typ), k2 }));
     await antworte(page, SPAETER);
     const l4 = await misseLeiste();
-    pruefe('SH4 „Später“: Die Leiste zeigt „Automatisch ergänzen“, „Vorschläge prüfen (3)“, „Schließen“ und „Plan ansehen“, der Hinweis „3 Vorschläge sind noch offen – …“ steht ganz da; nichts ragt heraus, die runden Knöpfe stehen frei über der Leiste', J(l4.sichtbar) === J([V.KNOEPFE.ergaenzen, V.KNOEPFE.pruefen(3), 'Schließen', 'Plan ansehen']) && l4.hinweis === V.LEISTE.offen(3) && l4.hinweisGanz && !l4.ueberlauf && l4.knoepfe.u <= l4.leiste.o && !ueberlappt(l4.knoepfe, l4.bilanz), J(l4));
+    pruefe('SH4 „Später“: Die Leiste zeigt „Automatisch ergänzen“, „Vorschläge prüfen (3)“, „Schließen“ und „Plan ansehen“, der Hinweis „3 Vorschläge sind noch offen – …“ (dahinter: das Luftbild war nicht abrufbar) steht ganz da; nichts ragt heraus, die runden Knöpfe stehen frei über der Leiste', J(l4.sichtbar) === J([V.KNOEPFE.ergaenzen, V.KNOEPFE.pruefen(3), 'Schließen', 'Plan ansehen']) && l4.hinweis === mitLuftbild(V.LEISTE.offen(3)) && l4.hinweisGanz && !l4.ueberlauf && l4.knoepfe.u <= l4.leiste.o && !ueberlappt(l4.knoepfe, l4.bilanz), J(l4));
     await page.screenshot({ path: 'v14-iphone-se.png' });
   });
 
@@ -1370,7 +1382,7 @@ function abweichungen(V, offen, erwartet, genau) {
     const g1 = await page.garten('g-suche');
     const beetNach = g1.objekte.find((o) => o.typ === 'beet').coords.map(meter);
     const p1 = { waehrend: waehrend && waehrend.offen.length, offen: g1.vorschlaege ? g1.vorschlaege.offen.length : 0, hinweis: await page.hinweis(), karte: await page.karte(), auswahl: (await page.griffe()).length };
-    pruefe('SZ11 Die Antwort des Höhenmodells kam, während eine Ecke des Beets gezogen wurde: Die Vorschläge kommen erst nach dem Loslassen – das Beet bleibt ausgewählt, keine Prüf-Karte; die Leiste sagt einmal „6 Vorschläge sind noch offen – …“', p1.waehrend === null && p1.offen === 6 && p1.hinweis === V.LEISTE.offen(6) && p1.karte === null && p1.auswahl >= 4, J(p1));
+    pruefe('SZ11 Die Antwort des Höhenmodells kam, während eine Ecke des Beets gezogen wurde: Die Vorschläge kommen erst nach dem Loslassen – das Beet bleibt ausgewählt, keine Prüf-Karte; die Leiste sagt einmal „6 Vorschläge sind noch offen – …“ (dahinter: das Luftbild war nicht abrufbar)', p1.waehrend === null && p1.offen === 6 && p1.hinweis === mitLuftbild(V.LEISTE.offen(6)) && p1.karte === null && p1.auswahl >= 4, J(p1));
     await zurueck(page);
     const z1 = await page.garten('g-suche');
     const beetZ1 = z1.objekte.find((o) => o.typ === 'beet').coords.map(meter);

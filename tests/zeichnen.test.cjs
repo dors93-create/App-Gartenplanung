@@ -3948,12 +3948,16 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await oeffneGarten(page);
     const roh = () => page.evaluate(() => localStorage.getItem('gruenriss:garten:g-probe'));
     const vorher = await roh();
-    const nichtsDa = V.LEISTE.nichtsGefunden(0);
+    // (Seit Fahrplan-Schritt 4 sucht die Suche danach auch Rasen und Wege im
+    // Luftbild – das ist hier gesperrt; im leeren Plan sagt die Leiste das
+    // dahinter mit „… bitte später noch einmal.“, aus flaechenvorschlaege.js.)
+    const FV = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'flaechenvorschlaege.js')).href);
+    const nichtsDa = V.LEISTE.nichtsGefunden(0) + ' ' + FV.LEISTE.nichtErreichbarLeer;
     await page.tippe('#ed-auto');
     await page.waitForFunction((t) => document.getElementById('ed-hint').textContent === t, nichtsDa, { timeout: 8000 });
     const nachher = await roh();
     const k1 = { hinweis: await page.hinweis(), gleich: nachher === vorher, knopf: (await page.knopf('#ed-auto')).da, verlauf: await page.verlauf() };
-    pruefe('V4 Kennt das Kataster keine Gebäude (und findet das Höhenmodell nichts): „Im Kataster und im Höhenmodell ist nichts zu finden – jetzt selbst einzeichnen.“ (Text aus vorschlaege.js) – der gespeicherte Garten bleibt, wie er war (nicht neu geschrieben, keine neue Versionsnummer), nichts zum Zurücknehmen', k1.hinweis === nichtsDa && k1.gleich && k1.knopf && k1.verlauf === 'aus/aus', JSON.stringify(k1));
+    pruefe('V4 Kennt das Kataster keine Gebäude (und findet das Höhenmodell nichts): „Im Kataster und im Höhenmodell ist nichts zu finden – jetzt selbst einzeichnen.“ (Text aus vorschlaege.js; dahinter: das Luftbild für Rasen und Wege war nicht abrufbar) – der gespeicherte Garten bleibt, wie er war (nicht neu geschrieben, keine neue Versionsnummer), nichts zum Zurücknehmen', k1.hinweis === nichtsDa && k1.gleich && k1.knopf && k1.verlauf === 'aus/aus', JSON.stringify(k1));
     // Ein Garten, der noch nicht gespeichert ist (so wie gleich nach „Garten
     // erfassen“): Auch dann landet er nicht leer in „Meine Gärten“.
     await page.evaluate(() => localStorage.removeItem('gruenriss:garten:g-probe'));
