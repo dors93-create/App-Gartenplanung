@@ -55,6 +55,7 @@ Format 5, `hoehen.js`, `luftbild.js`, `luftbildzeile.js`, `editor.js`).
 | F3 | Eigener Garten als Probegarten. | C12. Seine Daten bleiben in der Sitzung – nie in Code, Tests, Doku, Commits. |
 | F4 | Rasen und Wege werden auf dem **aktuellen** Luftbild geprüft (Bäume, Hecken, Gartenhäuser weiter auf dem Sommerbild). | `STANDARD.teilBSommerbild = false`; Analyse aus `wms_nw_dop`; während Teil B und beim Zauberstab zeigt die Karte das aktuelle Luftbild. |
 | F5 | (Reihenfolge) Oberfläche bauen, veröffentlichen erst nach den Proben am echten Dienst. | C13 erst nach C11 und C12. |
+| F6 | (Frage 1, 25.12.2026) Ein Rasen um Beete, Terrasse, Weg und Pool herum kommt **in Stücken** – jedes Stück ein eigener Vorschlag und ein eigenes Objekt („Rasen in Stücken“, Antwort (a) aus Abschnitt 7). | Keine Änderung an `flaechen.js`/`flaechenvorschlaege.js`; C8 zeigt jedes Stück für sich in der Prüf-Karte (wie gebaut). Kein Rest-Rasen als Vorschlag, der Rasen läuft nicht unter Terrasse und Weg durch. |
 
 ### 1.2 Ergebnisse der früheren Bauplan-Prüfung (ebenso verbindlich)
 
@@ -1219,9 +1220,11 @@ beheben. Nach jeder Stufe sichern (`claude/wip-schritt4`).
 
 ---
 
-## 7 Offene Fragen an die Nutzerin (aus der Prüfung, vor C8/C9)
+## 7 Fragen an die Nutzerin (aus der Prüfung, vor C8/C9)
 
-1. **Ein Rasen in vielen Stücken.** Ein Plan-Objekt hat keine Löcher; darum
+1. **Ein Rasen in vielen Stücken. – Entschieden am 25.12.2026: (a) so lassen
+   („Rasen in Stücken“, siehe F6 in 1.1).** Gefragt mit den Zahlen unten und
+   mit (c) als Empfehlung; die Nutzerin wollte die genaue Form. Ein Plan-Objekt hat keine Löcher; darum
    wird ein Rasen um jedes Beet, jede Terrasse, jeden Pool herum geteilt (im
    Test-Garten 7 Stücke, bei 20 Beeten in einem Rasen 18). Splitter unter
    4 m² kommen schon zum Nachbarstück (behoben); ein klügerer Schnitt durch
@@ -1232,8 +1235,7 @@ beheben. Nach jeder Stufe sichern (`claude/wip-schritt4`).
    ausgespart (keine Beete vorschlagen); (c) deckt der gefundene Rasen fast
    die ganze freie Fläche, statt der Stücke „Restfläche als Rasen“ anbieten
    (der Rest-Rasen darf Löcher haben).
-   **Gezählt an den echten Orten (C11, nur berichtet – entscheiden muss die
-   Nutzerin):** In den 17 Wohngärten des Coesfelder Blocks (April) kommen 1
+   **Gezählt an den echten Orten (C11):** In den 17 Wohngärten des Coesfelder Blocks (April) kommen 1
    bis 11 Rasen-Stücke je Garten, im Median 6, zusammen 99. Im Garten
    „coesfeld-garten“ (844 m², 385 m² Rasen laut Wahrheit) sind es 8 Stücke
    mit 283 m²: der große Rasen (356 m²) in 5 Stücken, der Streifen am Haus
@@ -1242,7 +1244,9 @@ beheben. Nach jeder Stufe sichern (`claude/wip-schritt4`).
 2. **Breite der Wege mit Randzugabe – mit den Daten aus C11 nicht zu
    entscheiden** (nach der Prüfung berichtigt; vorher stand hier
    „entschieden: mit Randzugabe“). `zauberstab.js` `randzugabe: true` bleibt
-   vorerst – **offen für den Probegarten (C12) und die Nutzerin.** Gemessen
+   vorerst – **offen für den Probegarten (C12)**; der Nutzerin nicht
+   vorgelegt (der Unterschied ist kleiner als ein Bildpunkt – eine Frage
+   der Messung, nicht des Geschmacks). Gemessen
    mit dem Zauberstab (Typ Weg, Tipp in der Mitte der Querlinie, Breite der
    ersten Form entlang der Linie; seit der Prüfung zählen aneinanderstoßende
    Teile der Form zusammen – vorher wurde nur eins gemessen, an W1.1 ohne
@@ -1533,15 +1537,17 @@ berichtet 35/50 – Punkt 163 zählte zur Straße).
    echten Bildern nicht geprüft (`behebung.md`, Fund 8): Im April und
    Winter sind sie ohnehin auf 0,55 begrenzt, Runde 1 gibt es nur im
    Sommer – dafür fehlt ein Sommerbild (offen für C12).
-10. **Frage 2 (Randzugabe)** ist offen (7/2) – für den Probegarten und die
-    Nutzerin.
+10. **Frage 2 (Randzugabe)** ist offen (7/2) – für den Probegarten.
 11. **Die Reihenfolge in der Prüf-Karte:** Im April kommen im Garten zuerst
     15 befestigte Vorschläge, dann 8 Rasen-Stücke (alle nach Sicherheit) –
     für C8 zu bedenken.
-12. **Datenschutz:** `coesfeld-wahrheit.json` beschreibt Gegenstände im
-    Garten des Flurstücks 50 (Vermerke); die Wahrheit wird nicht geändert –
-    ob das Repository öffentlich ist und die Vermerke gekürzt werden
-    sollen, entscheidet die Nutzerin.
+12. **Datenschutz – erledigt (25.12.2026):** `coesfeld-wahrheit.json`
+    beschrieb Gegenstände in privaten Gärten genauer als nötig; das
+    Repository ist öffentlich. Die Vermerke sind allgemein gefasst (Klassen,
+    Lage, Flächen unverändert; Grund und neue Prüfsummen in
+    `tests/daten/luftbild/QUELLE.md`). Die alte Fassung steht noch in der
+    Geschichte des Arbeitszweigs – Schritt 4 kommt darum zusammengefasst
+    in den Live-Zweig (C13).
 
 ### 8.7 Fragliche Punkte der Wahrheit (die Datei bleibt unverändert)
 
