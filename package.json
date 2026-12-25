@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/speicher.test.mjs && node tests/bilanz.test.mjs && node tests/messen.test.mjs && node tests/verlauf.test.mjs && node tests/formen.test.mjs && node tests/luftbild.test.mjs && node tests/hoehen.test.mjs && node tests/erkennung.test.mjs && node tests/vorschlaege.test.mjs && node tests/pruefung.test.mjs && node tests/hoehen-nachbau.test.mjs && node tests/kataster-nachbau.test.mjs && node tests/plandaten.test.mjs && node tests/planblatt.test.mjs && node tests/sonne.test.mjs && node tests/schatten.test.mjs",
+    "test": "node tests/speicher.test.mjs && node tests/bilanz.test.mjs && node tests/messen.test.mjs && node tests/verlauf.test.mjs && node tests/formen.test.mjs && node tests/luftbild.test.mjs && node tests/hoehen.test.mjs && node tests/erkennung.test.mjs && node tests/vorschlaege.test.mjs && node tests/pruefung.test.mjs && node tests/hoehen-nachbau.test.mjs && node tests/kataster-nachbau.test.mjs && node tests/plandaten.test.mjs && node tests/planblatt.test.mjs && node tests/sonne.test.mjs && node tests/schatten.test.mjs && node tests/sonnenrechner.test.mjs",
     "test:browser": "node tests/browser.cjs"
   },
   "dependencies": {

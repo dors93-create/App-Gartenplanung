@@ -1526,6 +1526,37 @@ wirken unter Bäumen stärker als alles am Verfahren):
   von mehr als einer Stunde (Haus oder Baum dazwischen) – besser „Im Sommer
   letzte Sonne gegen 20 Uhr“.
 
+### 9.3 S3 – `src/sonnenrechner.js`, `src/sonnenlauf.js`
+
+- **`sonnenlauf.js` schon jetzt** (geplant für S8): Abbruch und Rückfall
+  stecken auf der Seite, nicht im Worker – ohne den echten Code dazu ließen
+  sie sich in Node nicht prüfen. Für S8 bleibt die Probe im Browser; auch die
+  Hol-Seite (P5: einmal mit, einmal ohne Worker) kann ihn so nehmen.
+- **Schnittstelle:** `starteRechnung(raster, tage, { onFortschritt, signal,
+  neuerWorker })` → Promise auf dasselbe wie `rechneTage`, sonst
+  `SonnenFehler` mit `"abgebrochen"` oder `"rechnen"`. `neuerWorker` legt den
+  Worker an (die Hol-Seite: aus einem Blob); wirft es einen Fehler, rechnet
+  gleich die Seite.
+- **Nachrichten** wie in 2.3. Dazu: Auch ein unbekannter oder kaputter Auftrag
+  bekommt genau eine Antwort (`fehler`) – sonst wartete die Seite vergeblich.
+- **Neu: Zeitgrenze** `STANDARD.wartezeitMs` (20 s) auf jedes Lebenszeichen.
+  Das Programm des Workers ist eine eigene Datei, die über das Netz kommt, und
+  ein Handy kann einen Worker still beenden; ohne Grenze bliebe „Sonne wird
+  berechnet …“ dann für immer stehen.
+- **Rückfall:** dieselbe Rechnung in Häppchen von 50 ms
+  (`rechneInHaeppchen`), auch wenn der Worker erst mittendrin ausfällt. Der
+  gemeldete Fortschritt geht dabei nie zurück.
+- **Geprüft** in Node mit einem echten Thread statt des Web Workers
+  (`tests/worker-nachbau.mjs`: auch dort sind übergebene Reihen beim Absender
+  danach leer; sechs Arten auszufallen) – 35 Prüfungen, 28 Gegenproben, alle
+  rot. Dazu einmal in der Werkstatt mit Vite gebaut und in Chromium probiert:
+  Der Worker wird eine eigene Datei (3,6 KB), das Ergebnis ist gleich, die
+  Seite steht nie länger als 14 ms still (in Häppchen gut 50 ms); lädt sein
+  Programm nicht, rechnet die Seite.
+- **Speicher** beim größten Rahmen (1 Mio. Zellen, 507.659 Ziele, 8 Monate):
+  höchstens 66 MB, gemessen 62 MB – Raster 14 MB auf der Seite und 14 MB als
+  Kopie, im Worker 13 MB zum Rechnen, Ergebnis 25 MB (geschätzt waren 55–60).
+
 ---
 
 ## 10 Quellen
