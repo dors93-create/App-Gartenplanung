@@ -112,6 +112,57 @@ der Hol-Seite) der bereinigten und der abgeleiteten Dateien:
 | Farbbild des Gartens (→ Block + `coesfeld-garten-farbe-rest.png`) | `eab810a2103e795f8fe09e9062f92856f9eb43be11dccb6fcd874e8fc0224d1c` (556.196 Bytes) |
 | Infrarotbild des Gartens (→ Block + `coesfeld-garten-infrarot-rest.png`) | `42c2f729aa0b0a9863ea53609c0a0665b093bb1570ba4a82920aad375bd68791` (575.065 Bytes) |
 
+## Die Wahrheit – von Hand eingezeichnet (25.12.2026)
+
+Zum Messen der Bausteine gibt es für Coesfeld und Roxel je eine **von Hand
+eingezeichnete Wahrheit** – gezeichnet am 25.12.2026, **unabhängig von den
+Bausteinen**: Wer sie zeichnete, hat `flaechen.js`, `zauberstab.js`,
+`flaechenvorschlaege.js` und `umriss.js` weder gelesen noch aufgerufen und
+ihre Ergebnisse nicht angesehen. Grundlage waren nur die Dateien oben (Farb-
+und Infrarotbild, Höhen, Flugdatum, Kataster).
+
+So ist sie entstanden:
+
+- **Stichprobe:** zufällig gezogene Bildpunkte (Startwert 20261225, ohne
+  Zurücklegen, nicht mitten in Gebäuden des Katasters). Coesfeld: 320 Punkte
+  über den ganzen Block, geschichtet – 107 im Garten `coesfeld-garten`
+  (Flurstück 50, ein Punkt je 6,7 m²), 197 auf den übrigen Wohnflurstücken
+  (einer je 34,8 m²), 16 auf Straßenflurstücken (einer je 51 m²); das Gewicht
+  für Flächenanteile steht je Punkt (`dichte_je_m2`). Roxel: 280 Punkte,
+  187 im gedachten Grundstück, 93 im Rand (Straßen und Wege mit Gewicht
+  0,35, Mindestabstand 5 Bildpunkte).
+- **Angesehen:** jeder Punkt in vergrößerten Ausschnitten (4- bis 9-fach),
+  Farbe und Infrarot nebeneinander, dunkle Ausschnitte aufgehellt, dazu die
+  Höhe; danach alles noch einmal über dem Farbbild nachgeprüft und
+  nachgebessert.
+- **Klassen** je Punkt: `rasen`, `rasen-schatten`, `befestigt`,
+  `befestigt-schatten`, `pool`, `wasser` (Teich), `beet-erde`, `gehoelz`,
+  `dach` (auch nicht im Kataster und Dachüberstände), `strasse`,
+  `fahrzeug`, `sonstiges`, `unklar` – je mit `sicher` (ja/nein) und einem
+  Vermerk. Unsicher sind in Coesfeld 190 von 320 Punkten, in Roxel 161 von
+  280 (vor allem Schatten, kahle Kronen, Kanten). Es gab keinen zweiten,
+  unabhängigen Zeichner.
+- **Flächen** (Umrisse auf 1–2 Bildpunkte, UTM und Bildlage): Coesfeld 10
+  (Pool, zwei Wege, drei Rasen, Stellplatz, Terrasse, Beet und Teich – die
+  beiden letzten „nicht vorschlagen“), Roxel 7 (Stellplätze, Platz, Wege,
+  Hochbeete „nicht vorschlagen“). Rasen ist in Roxel keiner zu sehen.
+- **Wege-Breiten** als Querlinien (Kanten auf halber Höhe des
+  Helligkeitsprofils): Coesfeld 6 Wege (0,9 bis 1,6 m), Roxel 2 Wege mit je
+  3 Querlinien (1,05 bis 1,15 m und 0,9 m).
+- Keine Gerätedaten, keine Adressen.
+
+| Datei | Bytes | SHA-256 |
+|---|---|---|
+| `coesfeld-wahrheit.json` | 158.684 | `4c005ca484ed519a459157f00af0e56637fec5596a5f444f12eee2fbfec62b8c` |
+| `roxel-wahrheit.json` | 161.240 | `129168d43f6ba71dc7b80bfab120d9d52ac88bb67335c092f161cc152514fc6d` |
+
+Die Wahrheit wird nicht nachträglich geändert – auch nicht, wo sie
+unbequem ist. Hält jemand einen Punkt für falsch beschriftet, gehört das in
+den Bericht der Abstimmung (Bauplan, Abschnitt „C11 – Ergebnis“), nicht in
+die Datei.
+
+## Prüfsummen der Bildpunkte
+
 Prüfsummen der Bildpunkte (RGBA, Zeile für Zeile von Nordwest), wie das
 iPhone sie mit dem PNG-Leser von `hoehen.js` gelesen hat – der Lader prüft
 sie bei jedem Laden:
