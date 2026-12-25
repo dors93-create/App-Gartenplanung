@@ -1870,6 +1870,88 @@ Vorlesetext für das Blatt im Thema Sonne.
   kann, ausgelöst statt erfunden. 30 Gegenproben (eine Seite nennt etwas
   anders oder in einer anderen Einheit), alle rot.
 
+### 9.7 S6 – Hol-Seite `public/standort-holen.html` (nicht veröffentlicht)
+
+Eine einzelne Datei (543 KB), wie die Hol-Seite von Schritt 4 aus den
+Bausteinen der App gebündelt. Auf die Live-Adresse kommt sie erst nach F6;
+der Sicherungszweig veröffentlicht nichts.
+
+- **Was sie tut:** P1–P13, P17 und P18 in 25 Einträgen, zuerst P6 – 83
+  bis 84 Anfragen, höchstens fünf zugleich, geschätzt 3 MB. Die Nutzerin sieht
+  „Proben starten“, eine Liste mit Fortschritt (✓ da, – geht nicht, ✗
+  fehlt), „Abbrechen“, „Schon sichern, was da ist“ und am Ende „Datei
+  sichern“ (PDF, daneben eine Textdatei), „Nochmal versuchen“ (fragt nur,
+  was fehlt) und „Mit Mobilfunk wiederholen“ (P17, 12 Anfragen). Der
+  Bildschirm bleibt wach; gespeichert und hochgeladen wird nichts.
+- **Anfragen wie die App:** Höhen, Gebäude und Boden fragen die Bausteine
+  selbst (`ladeHoehen`, `holeGebaeude`, `bodenAdresse`; je Ort Mitte und
+  vier Nachbarpunkte zugleich). Beim ersten Mal gelten die Zeitgrenzen der
+  App, danach längere; ab dem zweiten Versuch geht es am Zwischenspeicher
+  des Browsers vorbei.
+- **„Darf der Browser lesen?“ (P6):** Scheitert eine Anfrage sofort, fragt
+  die Seite einmal „ohne Freigabe“ nach. Antwortet der Dienst dann, fehlt
+  die Freigabe – das prüft sie am Ende der Runde noch einmal und schreibt
+  es als Ergebnis auf. Eine Fehlerseite ohne Freigabe sieht im Browser
+  genauso aus; darum vor der Entscheidung zu F4 an einem anderen Tag noch
+  einmal probieren.
+- **Die Datei:** jede Antwort als eigener Anhang, Byte für Byte – nur
+  Straßen (`lagebeztxt`), Gebäudenamen (`name`), Ansprechpartner und
+  E-Mail-Adressen sind geleert, und der Bericht nennt, wie oft. Dazu
+  `bericht.json` (je Anfrage Status, Art, Größe, Dauer, lesbar; je Eintrag
+  das Ergebnis; Gerät und Browser) und `sonne-ergebnis.json` (die Stunden,
+  die das iPhone für Flurstück 13 gerechnet hat).
+
+**Anders als in `proben.md`:**
+
+| dort | gebaut | Grund |
+|---|---|---|
+| P2: 500 m um die Mitte des Blocks | Rahmen verschoben | vier Ecken in vier Kacheln des Landes (1 km), sonst fragte P3 fünfmal dasselbe; P1 liegt ganz darin |
+| P3: vier andere Orte | neun | geflogen wird, was an der Reihe ist; eine Antwort hat nur 1 KB |
+| P7–P9: alle Ebenen, `FEATURE_COUNT` offen | bis zu 50 Einträge je Antwort (die App fragt 5) | mit allen Ebenen auf einmal ginge sonst etwas verloren |
+| P17: ganzes P7 (1) | nur die Frage der App (Mitte und vier Nachbarn) | die Dauer der App zählt; etwa 1 MB statt 0,5 MB |
+| P18: 40 × 40 m | 240 m (Friedhofsmauer in Bonn) und 200 m (Lärmschutzwand in Troisdorf) | die Lage ist nur auf 50–100 m bekannt |
+| rund 70 Anfragen | 83–84 | die Punkte oben |
+
+- **Orte:** aus Breite und Länge bekannter Stellen umgerechnet, ohne Karte
+  und ohne Netz (Liste oben in der Seitenlogik). Vor dem Veröffentlichen
+  einmal auf der Karte ansehen – vor allem die zwei Orte von P18.
+- **Ausfälle:** Bleibt ein Dienst zweimal stumm, fragt die Seite ihn in
+  dieser Runde nicht weiter; kam nach sieben Einträgen gar nichts an, hört
+  sie auf. Was sich nicht lesen lässt („Wartungsarbeiten“ mit Status 200),
+  gilt nicht als beantwortet. Ausnahme: eine solche Seite auf eine einzelne
+  Bodenfrage – sie steht dann als Antwort in der Datei.
+- **Angenommen:** die Adressen des Geländemodells (P12). Gibt es sie so
+  nicht, steht genau das im Ergebnis.
+- **Lizenzen:** Die Seite nimmt dieselben Paketdateien wie die App und
+  trägt deren Merkzeilen; `public/lizenzen.txt` bleibt gleich
+  (`--pruefen`: aktuell).
+
+**Geprüft** (Playwright, nachgestellte Dienste, Rechner und
+iPhone-Kennung, hoch und quer, keine echte Anfrage):
+
+- `test-lokal.mjs`: 237 Prüfungen – alles kommt an; ein Dienst fehlt, ist
+  langsam, ohne Freigabe, schickt Fehlermeldungen mit Status 200;
+  Abbrechen, „Nochmal versuchen“, kein Netz; Teilen erlaubt, abgebrochen,
+  verboten; nichts Fremdes gefragt, nichts gespeichert.
+- `test-auspacken.mjs`: 15 Prüfungen – beschädigte Dateien und
+  durchgerutschte Adressen fallen auf.
+- 67 Gegenproben, alle rot (zwei erst, nachdem die Prüfung schärfer war:
+  Breite am Handy, „Abbrechen“ bei hängender Anfrage).
+- **P5 nachgerechnet:** Das Ergebnis der Seite weicht von Node höchstens
+  0,0004 h ab (3.258 Zellen). Rechenzeit in Chromium auf der ausgelasteten
+  Maschine: Garten 0,2–0,3 s (Node 0,15 s), sehr groß 1,5–1,9 s, der
+  größte 8–11 s – unter den Sollwerten für das iPhone (0,8 / 3 / 13 s).
+  Wie schnell das iPhone wirklich ist, zeigt erst P5.
+- **Nicht geprüft:** Safari selbst (hier gibt es nur Chromium). Packen,
+  Teilen und Wachhalten sind dieselben Mittel wie bei der Hol-Seite von
+  Schritt 4.
+
+**Werkzeuge** (nur in der Werkstatt der Sitzung, `werkstatt5/hol/`):
+`erzeugen.mjs` baut die Seite aus `quelle/`; `auspacken.py DATEI ZIEL`
+packt aus, prüft Prüfsummen und Datenschutz, zählt die Höhenbilder nach
+und druckt die Übersicht; `nachrechnen.mjs ZIEL` rechnet P5 nach;
+`test-lokal.mjs`, `gegenproben-seite.mjs`, `test-auspacken.mjs`.
+
 ---
 
 ## 10 Quellen

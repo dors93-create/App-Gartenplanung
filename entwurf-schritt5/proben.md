@@ -16,14 +16,14 @@ prüft darum wie bei Schritt 4 eine kleine **Hol-Seite** (Bauplan S6).
   wieder weg. Am Gartenplaner selbst ändert sie nichts.
 - Du öffnest sie in Safari, tippst **„Proben starten“** und danach
   **„Datei sichern“** und hängst die Datei im Chat an. Ein Durchgang
-  dauert etwa **2 bis 4 Minuten** im WLAN, rund **70 Anfragen** mit
+  dauert etwa **2 bis 4 Minuten** im WLAN, rund **85 Anfragen** mit
   zusammen etwa **3 MB** (geschätzt; das meiste ist das größte Höhenbild
   in P2 und die Gebäude der Innenstadt in P4). Bitte währenddessen auf der
   Seite bleiben; sie hält den Bildschirm wach (wie bei Schritt 4). Die
   Seite zeigt den Fortschritt und hält jedes Ergebnis sofort fest: Bricht
   der Durchgang ab, sichert „Datei sichern“ alles bis dahin.
 - Ein zweiter Knopf **„Mit Mobilfunk wiederholen“** (WLAN aus) wiederholt
-  nur P1, P4 und P7 (1) – etwa 0,5 MB (P17).
+  nur P1, P4 und P7 (1) – etwa 1 MB (P17).
 - Sie stellt **genau die Anfragen der App** (gebaut aus denselben
   Bausteinen, Bauplan S1–S5), speichert nichts, lädt nichts hoch und
   fragt nur bei `www.wms.nrw.de` und `www.wfs.nrw.de` an (bei der
@@ -39,6 +39,9 @@ prüft darum wie bei Schritt 4 eine kleine **Hol-Seite** (Bauplan S6).
 - Je Anfrage hält die Seite fest: Status, Art der Antwort
   (Content-Type), ob der Browser lesen durfte (CORS), Größe, Dauer und –
   bei Text – den vollständigen Text.
+- **Gebaut** ist die Hol-Seite seit dem 25.12.2026, veröffentlicht nicht.
+  Was anders ist als unten beschrieben – die Orte von P3 und P18, der
+  Rahmen von P2 –, steht mit Grund im Bauplan, Abschnitt 9.7.
 - **Ein Durchgang reicht:** Alles, was die Hol-Seite braucht, steht vorher
   fest (auch die Nachbarpunkte von P9). Nur die Testseite P19 kommt
   später, wenn der Sonnenplan gebaut ist.
@@ -277,7 +280,8 @@ den Pfad `/gd/` nirgends dokumentiert.
 ### P17 Dauer im Mobilfunk (Soll)
 
 - P1, P4 und P7 (1) einmal mit Mobilfunk wiederholen (zweiter Knopf,
-  etwa 0,5 MB).
+  etwa 1 MB). Vom Boden fragt die Seite dabei nur, was die App fragt
+  (Mitte und vier Nachbarpunkte).
 - **Wir lernen:** ob die Zeitgrenzen der App (Höhen 20 s, Gebäude 20 s,
   Boden 10 s) unterwegs reichen.
 
