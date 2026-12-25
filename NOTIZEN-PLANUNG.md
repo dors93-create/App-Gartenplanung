@@ -398,3 +398,17 @@ Bewässerung).
   ungesichert in ist5, Sicherung 6f35173), S6 offen.
 - Fragen an die Nutzerin gebündelt: Schritt 5 F1–F6, Lücke 4 F1–F5,
   Bewässerung F1–F6.
+
+## Stand 25.12., 14:20 UTC
+
+- Lücke 4: Entwurf, Bauplan, Vorschau und Fragen fertig – claude/wip-luecke4
+  27261a7 (26 von 26 Funden behoben). Fragen gebündelt stellen, bauen erst
+  nach Schritt 4.
+- FÜR DIE BEHEBE-RUNDE VON SCHRITT 4 (zusätzlich zu den Funden der Prüfung):
+  das Grundstück wird hochkant kleiner eingepasst als live – iPhone 13 in
+  Safari (390 × 664) 304 × 230 → 278 × 210, SE 2./3. Generation 308 × 233 →
+  282 × 212. Grund: platzFuerLeiste misst die Doppelsätze nach der Suche mit
+  (HINWEISE_NACH_SUCHE, bis 211 Zeichen). Entscheidung: Es soll so groß
+  bleiben wie live – Doppelsätze kürzen, nicht das Grundstück.
+- Einmischen der Hecken in Schritt 4 probiert: Konflikte nur in editor.js
+  (zwei Stellen, beide Seiten behalten) und CLAUDE.md.
