@@ -97,13 +97,16 @@ was überall gilt.
   Ziehen, ein „Ändern“ oder eine Vorschau des Zauberstabs. Sie sind ein eigener
   Schritt für „Rückgängig“.
 - **Doppeltipps:** Rückt nach einem Tipp etwas anderes an dieselbe Stelle, trifft
-  der zweite Tipp es nicht (binnen 0,5 s, höchstens 12 Bildpunkte daneben).
-- **Das bloße Öffnen eines Gartens speichert nichts.** Seine Flurstücke werden
-  nie stillschweigend geändert.
+  der zweite Tipp es nicht – im Editor und auf dem Blatt binnen 0,5 s und höchstens
+  12 Bildpunkte daneben (die Grundstückswahl hat eigene Werte in ihrer Datei).
+- **Das bloße Öffnen eines Gartens speichert nichts** – außer, was das Kataster
+  dabei neu zu seinen Flurstücken liefert (etwa den Umriss, der einem alten Plan
+  noch fehlt). Welche Flurstücke dazugehören, ändert sich nie stillschweigend.
 - **Das Speicherformat nur mit neuer Versionsnummer ändern** (jetzt 6, in
   `src/gaerten.js`). Ältere Gärten und Dateien bleiben lesbar.
-- **Überall dieselben Zahlen:** Gemessen wird wie im Kataster (`src/messen.js`),
-  Zahlen und Namen schreibt `src/beschriftung.js`.
+- **Überall dieselben Zahlen:** Gemessen wird wie im Kataster (`src/messen.js`).
+  Zahlen und Namen auf den Etiketten schreibt `src/beschriftung.js`, im Editor wie
+  auf dem Blatt.
 - **Ein Wert für die Heckenbreite:** Ohne gespeicherte Breite gilt überall
   `HECKE_BREITE_M` aus `src/typen.js` – Editor, Planansicht und Flächenbilanz.
 - **Alle Texte einer Sache stehen an einer Stelle:** die Suche und die Prüfung in
@@ -122,6 +125,12 @@ was überall gilt.
   und Zauberstab teilen sie sich; gemerkt wird nur, was vollständig ankam.
 - **Farben für Daten nur gemeinsam und geprüft ändern** – auch für Farbsehschwäche:
   `--bilanz-…` in `src/style.css`, `PLAN_TYPEN` in `src/planblatt.js`.
+- **Die Adresssuche schonen** – ein kostenloser Dienst, den sich viele teilen: nie
+  bei jedem Tastendruck fragen, sondern nach einer Pause beim Tippen, und eine
+  zweite Anfrage erst nach einer Sekunde (`src/main.js`).
+- **Das Repository ist öffentlich:** Keine echten Adressen, keine Namen, keine
+  Koordinaten privater Gärten in Code, Tests, Kommentaren oder Commits – nur
+  erfundene Gärten und die öffentlichen Prüfdaten in `tests/daten/`.
 - **`hidden` hat Vorrang:** Was im HTML so markiert ist, bleibt unsichtbar (die
   Regel oben in `src/style.css` nicht entfernen).
 - **Die Planansicht kommt ohne SVG-Filter aus** (Bildeffekte des Browsers) – mit
@@ -297,6 +306,9 @@ Vorschau davon: `npm run preview`.
 
 - Code und Kommentare auf Deutsch, ausführlich kommentiert.
 - Einfachheit vor Cleverness – verständlich für Nicht-Programmierer:innen.
-- Konfigurierbare Werte (URLs, Zoomstufen) stehen gesammelt oben in `main.js`.
+- Einstellbare Werte stehen gesammelt oben in ihrer Datei: Zoomstufen und die
+  Adressen von Luftbild und Höhenmodell in `main.js`, die Adresse des Katasters in
+  `bestand.js` und `grundstueck.js`. (Nur die der Adresssuche steht bei ihrer
+  Anfrage, `frageNominatim` in `main.js`.)
 - Ein- und Ausblenden läuft über das HTML-Attribut `hidden`. Eine Regel oben in
   `style.css` gibt ihm Vorrang vor eigenen `display`-Angaben – nicht entfernen.

@@ -30,13 +30,20 @@ Link zu ihr steht in der Quellenangabe der Karte.
   Vorschlägen während des Tippens. Die Suche ist auf NRW begrenzt (nur dort gibt
   es Luftbild und Kataster); unter den Treffern steht die Quellenangabe für
   OpenStreetMap. Die Karte fliegt sanft zur Adresse.
+- Die Adresssuche ist ein kostenloser Dienst, den sich viele teilen. Darum fragt
+  Grünriss erst ab drei Zeichen und nach einer Pause beim Tippen (0,4 s). Liegen
+  alle Treffer außerhalb von NRW, fragt es ein zweites Mal mit „Nordrhein-Westfalen“
+  – frühestens eine Sekunde nach der ersten Anfrage.
 - Oberfläche komplett auf Deutsch.
 
 ## Grundstück auswählen (Schritt 2)
 
 - Über das untere Bedienfeld auf das eigene Grundstück tippen. Mehrere
   Flurstücke sind möglich: erneutes Antippen eines markierten Flurstücks hebt
-  die Markierung wieder auf (Umschalten).
+  die Markierung wieder auf (Umschalten). Ein Doppeltipp zählt dabei einmal (der
+  zweite Tipp binnen 0,6 s, keine 30 Bildpunkte daneben). Und wechselt das
+  Bedienfeld, nehmen seine Knöpfe 0,4 s lang nichts an – ein Doppelklick träfe
+  sonst den nächsten Knopf an derselben Stelle.
 - Das amtliche Flurstück wird aus dem NRW-Kataster (ALKIS) geholt: WFS
   `wfs_nw_alkis_vereinfacht`, Objektart `ave:Flurstueck`. Der Dienst erlaubt
   direkten Browser-Zugriff (CORS) und liefert GML (XML) in EPSG:25832 (UTM,

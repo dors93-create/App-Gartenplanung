@@ -36,6 +36,13 @@ Darunter stehen klein „Weiter planen“, „Plan ansehen“ (siehe
 einer Zeile (passen sie am Handy nicht nebeneinander, rücken die letzten – eine
 oder zwei – in eine zweite Reihe).
 
+Das bloße Öffnen speichert nichts – mit einer Ausnahme (`aktualisiereFlurstuecke`
+in `src/main.js`): Was das Kataster dabei neu zu den Flurstücken liefert, kommt
+gleich mit in den Garten. Das ist der Umriss, wenn er einem alten Plan noch fehlt,
+und nach „Garten erfassen“ alles, was sich an Umriss, Lage oder amtlicher Fläche
+geändert hat. Heißt der Garten nur „Mein Garten“ oder „Flurstück 544“, bekommt er
+dabei die amtliche Lagebezeichnung als Namen.
+
 ## Vorhandener Garten oder neuer?
 
 Wer nach der Grundstückswahl „Garten erfassen“ drückt, landet in seinem
