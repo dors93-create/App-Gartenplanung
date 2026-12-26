@@ -172,7 +172,8 @@ einen lokalen Server, die längsten zuerst; `zeichnen` und `planansicht` dabei i
 Abschnitten (`tests/abschnitt.cjs`). Am Ende prüft `browser.cjs`, dass zusammen
 wirklich jeder Teil gelaufen ist. Die Ausgabe eines Tests steht am Stück da,
 darunter eine Übersicht mit der Dauer je Test. Rot ist ein Test auch, wenn seine
-Schlusszeile fehlt oder er hängen bleibt.
+Schlusszeile fehlt, wenn eine Prüfung erst nach ihr scheitert oder wenn er
+hängen bleibt (dieselben Regeln wie bei `npm test`, `tests/ausfuehren.cjs`).
 
 Ein neuer Browser-Test gehört in die Liste `TESTS` in `browser.cjs`; ein neuer
 Teil von `zeichnen` oder `planansicht` kommt von selbst in einen Abschnitt.

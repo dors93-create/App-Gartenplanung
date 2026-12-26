@@ -30,6 +30,12 @@
 // Anderer Port für den Entwicklungsserver (etwa wenn 5199 belegt ist):
 // TEST_PORT=5301 npm run test:browser
 // =========================================================================
+// Die langen Tests teilt dieser Lauf selbst in Abschnitte. Ist TEST_ABSCHNITT
+// noch gesetzt (etwa von einem einzelnen Test davor), gilt es hier nicht:
+// Sonst liefe von ihnen nur dieser Bruchteil, und am Ende stünde trotzdem
+// „Alle Browser-Tests bestanden“. (Vor allem anderen – abschnitt.cjs liest
+// die Angabe schon beim Laden.)
+delete process.env.TEST_ABSCHNITT;
 const { spawn } = require('child_process');
 const http = require('http');
 const path = require('path');

@@ -9,7 +9,9 @@
 // Zeile „ERGEBNIS: 23 von 23 Prüfungen bestanden“, hat mindestens eine
 // Prüfung, alle sind bestanden, und das Programm meldet keinen Fehler. Fehlt
 // die Zeile, ist der Test unterwegs stehen geblieben – auch dann, wenn das
-// Programm so tut, als wäre alles gut.
+// Programm so tut, als wäre alles gut. Und keine Zeile beginnt mit „FEHLER“:
+// Scheitert eine Prüfung, auf die der Test nicht gewartet hat, erst nach der
+// Schlusszeile, zählt diese sie nicht mit.
 // =========================================================================
 const { spawn } = require('child_process');
 const os = require('os');
@@ -56,6 +58,7 @@ function beurteile(ausgabe, rueckgabe, signal) {
     : !zeilen.length ? `abgestürzt – die Schlusszeile fehlt (Rückgabe ${rueckgabe})`
     : !gesamt ? 'prüft nichts'
     : bestanden < gesamt ? `${gesamt - bestanden} von ${gesamt} Prüfungen gescheitert`
+    : /^FEHLER/m.test(ausgabe) ? 'eine Zeile „FEHLER“, die in der Schlusszeile fehlt'
     : rueckgabe !== 0 ? `alle Prüfungen bestanden, aber Rückgabe ${rueckgabe}`
     : '';
   return { gut: !grund, grund, gesamt };

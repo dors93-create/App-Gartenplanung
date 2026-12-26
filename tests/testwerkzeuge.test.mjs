@@ -4,10 +4,12 @@
 // Ein Test, der grün meldet, obwohl etwas nicht stimmt, ist schlimmer als
 // keiner. Darum prüft diese Datei die Werkzeuge der anderen Tests:
 // - alle.mjs und ausfuehren.cjs („npm test“): Der Lauf ist rot, sobald eine
-//   Datei scheitert, abstürzt, still abbricht, nichts prüft oder hängt; er
-//   findet jede Testdatei selbst, und die Ausgabe je Datei bleibt am Stück –
-//   geprüft an kleinen erfundenen Testdateien in einem eigenen Ordner;
-// - browser.cjs kennt jeden Browser-Test;
+//   Datei scheitert (auch erst nach ihrer Schlusszeile), abstürzt, still
+//   abbricht, nichts prüft oder hängt; er findet jede Testdatei selbst, und
+//   die Ausgabe je Datei bleibt am Stück – geprüft an kleinen erfundenen
+//   Testdateien in einem eigenen Ordner;
+// - browser.cjs kennt jeden Browser-Test und lässt sich von einem
+//   TEST_ABSCHNITT, das noch gesetzt ist, nicht verkürzen;
 // - abschnitt.cjs: Ein langer Test in Abschnitten führt zusammen jeden Teil
 //   genau einmal aus, und es fällt auf, wenn einer fehlt;
 // - rechenzeit.mjs: Gezählt wird das Rechnen, nicht das Warten;
@@ -57,6 +59,8 @@ const urteil = (text, name) => { const m = new RegExp(`^(OK    |FEHLER) ${name} 
     "gut-b": langsam("gut-b"),
     gescheitert: `console.log("OK    eins");\nconsole.log("FEHLER zwei");\n${SCHLUSS(1, 2)}\nprocess.exit(1);`,
     verschwiegen: `console.log("OK    eins");\nconsole.log("FEHLER zwei");\n${SCHLUSS(1, 2)}`,
+    // Eine Prüfung, auf die niemand wartet, scheitert erst nach der Schlusszeile
+    nachzuegler: `setTimeout(() => console.log("FEHLER drei"), 50);\nconsole.log("OK    eins");\n${SCHLUSS(1, 1)}`,
     wirft: `console.log("OK    eins");\nthrow new Error("kaputt");`,
     bricht_ab: `console.log("OK    eins");\nprocess.exit(0);`,
     bleibt_stehen: `console.log("OK    eins");\nawait new Promise(() => {});\n${SCHLUSS(1, 1)}`,
@@ -73,6 +77,7 @@ const urteil = (text, name) => { const m = new RegExp(`^(OK    |FEHLER) ${name} 
     "gut-b": "OK: 3 Prüfungen",
     gescheitert: "FEHLER: 1 von 2 Prüfungen gescheitert",
     verschwiegen: "FEHLER: 1 von 2 Prüfungen gescheitert",
+    nachzuegler: "FEHLER: eine Zeile „FEHLER“, die in der Schlusszeile fehlt",
     wirft: "FEHLER: abgestürzt – die Schlusszeile fehlt (Rückgabe 1)",
     bricht_ab: "FEHLER: abgestürzt – die Schlusszeile fehlt (Rückgabe 0)",
     bleibt_stehen: "FEHLER: abgestürzt – die Schlusszeile fehlt (Rückgabe 13)",
@@ -87,7 +92,7 @@ const urteil = (text, name) => { const m = new RegExp(`^(OK    |FEHLER) ${name} 
   const schluss = alles.text.trimEnd().split("\n").pop();
   const rote = Object.keys(ERWARTET).filter((n) => ERWARTET[n].startsWith("FEHLER"));
   pruefe("npm test: Der ganze Lauf ist rot (Rückgabe 1), die Schlusszeile nennt genau die roten Dateien; was nicht auf .test.mjs endet, läuft nicht mit",
-    alles.code === 1 && /^FEHLGESCHLAGEN: (.*) \(10 Dateien, [\d,]+ s, 3 nebeneinander\)$/.test(schluss) && RegExp.$1.split(", ").sort().join() === [...rote].sort().join() && !alles.text.includes("Ich bin kein Test"), schluss);
+    alles.code === 1 && /^FEHLGESCHLAGEN: (.*) \(11 Dateien, [\d,]+ s, 3 nebeneinander\)$/.test(schluss) && RegExp.$1.split(", ").sort().join() === [...rote].sort().join() && !alles.text.includes("Ich bin kein Test"), schluss);
   pruefe("npm test: Bei jeder roten Datei steht der Grund auch gleich unter ihrer Ausgabe", rote.every((n) => alles.text.includes(`>>>>> ${n}: ${ERWARTET[n].replace("FEHLER: ", "")}`)));
 
   // Einzelne Dateien wählen (mit und ohne Endung, auch mit Pfad)
@@ -123,6 +128,9 @@ const urteil = (text, name) => { const m = new RegExp(`^(OK    |FEHLER) ${name} 
   const browser = starte([path.join(HIER, "browser.cjs"), "gibt-es-nicht"]);
   const moeglich = (/Möglich sind: (.*)/.exec(browser.text) || ["", ""])[1].split(", ").sort().join(", ");
   pruefe("„npm run test:browser“ kennt jede Datei tests/*.test.cjs; ein unbekannter Name bricht ab (Rückgabe 1)", browser.code === 1 && moeglich === vorhanden(".test.cjs"), moeglich);
+  // (Wer TEST_ABSCHNITT sieht, sagt am Ende, was er ausgeführt hat – siehe 3.)
+  const mitAbschnitt = starte([path.join(HIER, "browser.cjs"), "gibt-es-nicht"], { TEST_ABSCHNITT: "1/9" });
+  pruefe("… ein TEST_ABSCHNITT, das noch gesetzt ist, gilt dort nicht: Sonst liefe von „zeichnen“ nur ein Neuntel, und alles wäre grün", mitAbschnitt.code === 1 && mitAbschnitt.text === browser.text, (/^ABSCHNITT.*$/m.exec(mitAbschnitt.text) || [""])[0]);
 }
 
 // --- 3. Ein langer Test in Abschnitten -------------------------------------
