@@ -112,6 +112,8 @@ was überall gilt.
 - **Neue lange Texte gehören auch in `LAENGSTE_TEXTE`** am Ende ihrer Datei – wenn
   sie in der Leiste unten oder in der Prüf-Karte stehen. Damit misst der Editor,
   wie viel Platz sie brauchen, bevor er das Grundstück einpasst.
+- **Neue Meldungen im Editor** gehen über `zeigeMeldung` oder `einmalHinweis`
+  (`src/editor.js`). Nur dann hören sie auch Vorlese-Programme (VoiceOver).
 - **Schwellen der Erkennung und Maße des Blatts** stehen oben in ihrer Datei unter
   `STANDARD`, der Grund einer Änderung daneben im Kommentar.
 - **Luftbild und Höhen holt der Editor nur einmal,** bis man ihn schließt. Suche
@@ -184,7 +186,9 @@ src/                       die App
 tests/                     die automatischen Tests
   *.test.mjs               prüfen die Bausteine ohne Browser (npm test)
   *.test.cjs               bedienen die App im Browser (npm run test:browser)
-  browser.cjs              startet dafür die App und beendet sie danach wieder
+  alle.mjs · browser.cjs   starten sie; browser.cjs startet dafür auch die App
+  ausfuehren.cjs · abschnitt.cjs  gemeinsamer Teil der beiden Startprogramme
+  tippen.cjs · geduld.cjs · rechenzeit.mjs  Helfer gegen wacklige Prüfungen
   *-nachbau.cjs            antworten statt der echten Dienste (Kataster, Höhen, Luftbild …)
   kuenstlich.mjs · luftbild-kuenstlich.mjs  künstliche Gärten und Luftbilder
   luftbild-echt.mjs        liest die echten Luftbilder öffentlicher Orte aus daten/
@@ -233,9 +237,11 @@ sie ohne weitere Rückfrage in den Live-Branch
 Vor jeder Veröffentlichung laufen die automatischen Tests:
 
 ```bash
-npm test                               # die Bausteine, ohne Browser: wenige Minuten
+npm test                               # ohne Browser, etwa anderthalb Minuten
+npm test -- bilanz umriss              # nur einzelne Dateien davon
 npm run test:browser                   # alle Browser-Tests, rund eine Stunde
-TEST_PORT=5301 npm run test:browser    # dasselbe mit einem anderen Port (sonst 5199)
+TEST_NEBENEINANDER=3 npm run test:browser  # drei zugleich, gut 20 Minuten
+TEST_PORT=5301 npm run test:browser    # mit einem anderen Port (sonst 5199)
 KATASTER=nachbau npm run test:browser  # ohne jede Anfrage an das echte Kataster
 npm run test:browser -- gaerten        # nur einen davon (die Namen stehen unten)
 ```
@@ -250,7 +256,8 @@ npm run test:browser -- gaerten        # nur einen davon (die Namen stehen unten
 - Nur das Kataster wird echt gefragt, mit wenigen Anfragen. Antwortet es nicht,
   springt ein Nachbau ein. Alle anderen Dienste sind nachgestellt oder gesperrt.
 - Neue Funktionen bekommen eigene Prüfungen; ein Fehler, der einmal gefunden
-  wurde, bekommt eine Prüfung, damit er nicht zurückkommt.
+  wurde, bekommt eine Prüfung, damit er nicht zurückkommt. Für schnelle Tipps,
+  Zeitgrenzen und späte Antworten der Dienste gibt es gemeinsame Helfer.
 - Ein Seitenfehler oder ein unerwartetes Browser-Fenster lässt den Test
   scheitern – auch wenn sonst alles stimmt.
 - „HINWEIS (offen)“ in der Ausgabe ist eine bekannte Schwäche, kein Fehler.

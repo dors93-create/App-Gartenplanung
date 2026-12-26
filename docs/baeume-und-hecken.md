@@ -295,7 +295,8 @@ Höhenmodell ist gerade nicht erreichbar – später „Automatisch ergänzen“
 Ergänzen ändert sich nichts („… bitte später noch einmal.“). Dasselbe gilt, wenn
 es ein Bild ohne eine einzige Höhe für das Grundstück schickt (etwa eine Lücke
 im Datenbestand) – „nichts gefunden“ wäre dann falsch, und die offenen
-Vorschläge blieben nicht.
+Vorschläge blieben nicht; der nächste Versuch fragt neu (eine Regel für Suche
+und Ablage: `warumLeer` in `erkennung.js`).
 
 War während der Suche die Prüf-Karte offen (sie lässt sich währenddessen
 öffnen), kommt die Meldung, sobald die Prüfung endet.

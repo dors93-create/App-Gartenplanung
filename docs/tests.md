@@ -1,15 +1,19 @@
 # Die Tests: was sie prüfen und wie die Nachbauten arbeiten
 
 Worum es geht: `npm test` prüft die Rechen-Bausteine ohne Browser (die Dateien
-`tests/*.test.mjs`), `npm run test:browser` bedient die App im Browser (die
-Dateien `tests/*.test.cjs`, gestartet von `tests/browser.cjs`). Die Befehle und
-die Regeln stehen in [CLAUDE.md](../CLAUDE.md) unter „Tests“; hier steht, was
-jeder Test prüft – neue Prüfungen bitte beim passenden Test nachtragen.
+`tests/*.test.mjs`, gestartet von `tests/alle.mjs`), `npm run test:browser`
+bedient die App im Browser (die Dateien `tests/*.test.cjs`, gestartet von
+`tests/browser.cjs`). Die Befehle und die Regeln stehen in
+[CLAUDE.md](../CLAUDE.md) unter „Tests“; hier steht, was jeder Test prüft – neue
+Prüfungen bitte beim passenden Test nachtragen.
 
 ## Dateien im Code
 
-- `tests/` – Automatische Tests – dazu die Nachbauten der Dienste für die
-  Browser-Tests (hoehen-nachbau.cjs, kataster-nachbau.cjs, luftbild-nachbau.cjs,
+- `tests/` – Automatische Tests – dazu die Startprogramme (alle.mjs für „npm
+  test“, browser.cjs für die Browser-Tests; gemeinsam: ausfuehren.cjs,
+  abschnitt.cjs), die Helfer gegen wacklige Prüfungen (tippen.cjs, geduld.cjs,
+  rechenzeit.mjs), die Nachbauten der Dienste für die Browser-Tests
+  (hoehen-nachbau.cjs, kataster-nachbau.cjs, luftbild-nachbau.cjs,
   firebase-nachbau.cjs), künstliche Gärten für die Erkennung (kuenstlich.mjs)
   und künstliche Luftbilder mit bekannter Wahrheit (luftbild-kuenstlich.mjs),
   kleine PNG-Bilder für die Tests (png-schreiben.mjs), echte Antworten der
@@ -27,8 +31,14 @@ den Zauberstab umriss.js, analysebild.js, flaechen.js, zauberstab.js,
 flaechenvorschlaege.js, luftbildzeile.js und rasenwege.js samt hintergrund.js,
 dazu echte Luftbilder zweier öffentlicher Orte, und aus bestand.js die Typen –
 auch mit Blick auf die Nachbarn – und die Zeitgrenze der Kataster-Abfrage; dazu
-die Nachbauten von Höhenmodell, Kataster und Luftbild, siehe unten), ohne
-Browser, zwei bis drei Minuten.
+die Nachbauten von Höhenmodell, Kataster und Luftbild, siehe unten, und die
+Helfer der Tests selbst, `testwerkzeuge.test.mjs`), ohne Browser – bis zu drei
+Dateien nebeneinander, etwa anderthalb Minuten.
+
+Eine neue Datei `tests/<name>.test.mjs` läuft bei `npm test` von selbst mit
+(`tests/alle.mjs`) – sie muss nirgends eingetragen werden, nur mit der Zeile
+„ERGEBNIS: 23 von 23 Prüfungen bestanden“ enden. Mit `npm test -- bilanz umriss`
+laufen nur einzelne Dateien.
 
 ### Speichern, Rechnen, Messen
 
@@ -64,8 +74,9 @@ Die Bausteine von Fahrplan-Schritt 2 prüft `npm test` ohne Netz:
 - `erkennung.test.mjs` (künstliche Gärten aus `tests/kuenstlich.mjs`, je in
   mehreren Rasterlagen und teils unter Messrauschen: Kronen, Hecken über Eck und
   über einen Baum hinweg, Autos, Carports, Schuppen, Häuser ohne Eintrag im
-  Kataster; dazu die Rechenzeit großer Grundstücke – sie wächst mit der Fläche,
-  nicht mit Fläche mal Fläche),
+  Kataster; wann Höhen für das Grundstück gar nichts taugen (`warumLeer`); dazu
+  die Rechenzeit großer Grundstücke – sie wächst mit der Fläche, nicht mit
+  Fläche mal Fläche),
 - `vorschlaege.test.mjs` (jede Regel für „schon im Plan“ und „schon beantwortet“
   – auch, dass ein kleiner Baum unter der Krone eines Nachbarbaums ihn nicht
   überflüssig macht und bei „Automatisch ergänzen“ offen bleibt, was offen war
@@ -106,7 +117,8 @@ Abwandlungen: Helligkeit, Grün, Drehung, Unschärfe) und an echten:
 - `analysebild.test.mjs` (Rahmen auf dem 0,15-m-Gitter, Grenze von 400.000
   Bildpunkten, Anfragen, Flugdatum je Kachel, ob sich Farb- und Infrarotbild
   decken, Laden mit Fehlern, Zeitgrenze und Abbruch, die Ablage – einmal je
-  Garten, halbe Antworten werden geteilt, aber nicht gemerkt),
+  Garten, halbe Antworten werden geteilt, aber nicht gemerkt, auch Höhen mit
+  einer Lücke genau auf dem Grundstück),
 - `flaechen.test.mjs` (Rasen, Befestigtes und Pools – im Sommer und Winter, ohne
   Infrarot, an Kachelgrenzen, im Schatten, Beet und Teich nie; was schon
   eingezeichnet ist – gezeichnete Beete, auch ungenau gezeichnet, im Winter- und
@@ -155,6 +167,16 @@ Die Browser-Tests (`tests/*.test.cjs`) bedienen die App wie ein Mensch – am
 Desktop und im Handy-Format – und prüfen jeden Schritt. `tests/browser.cjs`
 startet dafür die App lokal und beendet sie danach wieder.
 
+Mit `TEST_NEBENEINANDER=3` laufen drei Browser-Tests gleichzeitig gegen den
+einen lokalen Server, die längsten zuerst; `zeichnen` und `planansicht` dabei in
+Abschnitten (`tests/abschnitt.cjs`). Am Ende prüft `browser.cjs`, dass zusammen
+wirklich jeder Teil gelaufen ist. Die Ausgabe eines Tests steht am Stück da,
+darunter eine Übersicht mit der Dauer je Test. Rot ist ein Test auch, wenn seine
+Schlusszeile fehlt oder er hängen bleibt.
+
+Ein neuer Browser-Test gehört in die Liste `TESTS` in `browser.cjs`; ein neuer
+Teil von `zeichnen` oder `planansicht` kommt von selbst in einen Abschnitt.
+
 Sie brauchen Playwright mit Chromium (in den Claude-Sitzungen vorinstalliert,
 bewusst nicht in `package.json`) und Netzzugriff auf `www.wfs.nrw.de`: Das
 Kataster wird echt abgefragt (wenige Anfragen).
@@ -165,6 +187,31 @@ auch nicht: Wo eine Suche Höhen braucht, antwortet der Nachbau
 „Automatisch erfassen“ „… Das Höhenmodell ist gerade nicht erreichbar – …“.
 
 Bildschirmfotos der Tests landen in `tests/ausgabe/` (nicht im Git).
+
+## Damit Prüfungen nicht wackeln
+
+Damit eine Prüfung nicht scheitert, nur weil der Rechner gerade viel zu tun hat,
+gibt es drei gemeinsame Helfer (geprüft in `testwerkzeuge.test.mjs`) – bitte
+auch in neuen Prüfungen benutzen:
+
+- `tippen.cjs` – zwei schnelle Tipps, Klicks oder Tastendrücke (`doppeltipp`,
+  `doppelklick`, `zweimalTaste`) mit vorgegebenen Zeitpunkten. Playwright
+  schickt jedes Ereignis erst, wenn die Seite das vorige verarbeitet hat;
+  zeichnete sich die Karte gerade neu, lagen zwei Tipps sonst manchmal mehr als
+  0,5 s auseinander. Ein echter Finger kennt das nicht; der Editor rechnet mit
+  dem Zeitpunkt der Berührung. Auch die Uhr der Seite wartet dabei auf den
+  zweiten Tipp: Sperren wie „0,4 s nach dem Öffnen zoomt die Karte nicht“ sind
+  so auf jedem Rechner gleich zu prüfen – und auf Wunsch steht sie danach noch
+  einmal still, damit der Test in Ruhe nachsehen kann (`nachsehen`).
+- `geduld.cjs` – Zeitgrenzen im Browser: Es zählt der beste von mehreren
+  Versuchen (`besterVersuch`), und was andere Programme gerade an Rechenzeit
+  wegnehmen, wird herausgerechnet (`gedraenge`). Dazu die Schranke für die
+  Nachbauten: Nach `dienst.schranke.zu()` halten sie ihre Antworten zurück, bis
+  `dienst.schranke.auf()` sie freigibt – so sieht ein Test in Ruhe nach, was
+  währenddessen zu sehen ist, statt feste Sekunden zu warten.
+- `rechenzeit.mjs` – Rechenzeiten in den Tests ohne Browser: die Zeit des
+  Prozessors statt der Uhr, der schnellste von mehreren Läufen, geeicht an einer
+  kleinen Rechnung im selben Moment.
 
 ## Die Nachbauten der Dienste
 
@@ -205,8 +252,9 @@ in seiner Liste `ERWARTET`; dass genau das herauskommt, prüft
 `tests/hoehen-nachbau.test.mjs` (in `npm test`).
 
 Er kann sich auch anders verhalten: nur das Standardbild (der Rückfall auf grobe
-Klassen), gar nicht erreichbar, langsam, ganz flach oder ganz durchsichtig
-(keine einzige Höhe); mit `{ auto: true }` steht ein 1,5 m hohes Auto auf dem
+Klassen), gar nicht erreichbar, langsam, ganz flach, ganz durchsichtig (keine
+einzige Höhe) oder mit einer Lücke genau auf dem Grundstück (`luecke` – ringsum
+sind Höhen da); mit `{ auto: true }` steht ein 1,5 m hohes Auto auf dem
 Stellplatz (nur im Höhenmodell – für den Zauberstab). Die echte Verbindung zum
 Höhenmodell prüft er nicht.
 
@@ -399,15 +447,16 @@ das als Garten im Speicher liegt:
   Stück darunter liegt, nimmt ihr den Tipp nicht weg; die Etiketten neben dem
   Band – auch nicht auf dem einer anderen Hecke –, die Leiste nicht höher);
 - am Handy Größen, Lage und Eingabe, die höhere Leiste beim Bearbeiten, die
-  aufgeklappte Flächenbilanz – und das Drehen des Handys.
-
-In `zeichnen` stellt `page.doppeltipp` einen Doppeltipp mit vorgegebenen
-Zeitstempeln nach (Teile 47 und 49, ein Doppeltipp auf eine Ecke nah an der
-ersten): Playwright schickt jedes Ereignis erst, wenn die Seite das vorige
-verarbeitet hat – zeichnete sich die Karte gerade neu, lagen die beiden Tipps
-für den Browser sonst manchmal mehr als 0,5 s auseinander, und die Prüfung
-scheiterte ohne Fehler in der App. Ein echter Finger kennt das nicht; der Editor
-rechnet mit dem Zeitpunkt der Berührung.
+  aufgeklappte Flächenbilanz – und das Drehen des Handys;
+- eine abgebrochene Berührung an jeder der sechs Arten Griff – mitten im Zug und
+  bevor er beginnt, auch mit zwei Fingern – und die Maustaste, die über der
+  Leiste, der Flächenbilanz oder außerhalb des Fensters losgelassen wird (Teile
+  80 und 81: gespeichert, ein Schritt für „Rückgängig“, der nächste Zug bewegt
+  nur die Karte);
+- was Vorlese-Programme hören (Teile 82 bis 84: Der Test schreibt mit, was in
+  den Ansagebereich kommt – jede Meldung einmal, nie die gewöhnlichen Hinweise
+  und nie die Texte zum Ausmessen, auch nicht beim Drehen des Handys;
+  `aria-pressed` ist auf jedem Weg genau dort gesetzt, wo der Knopf grün ist).
 
 ### `zauberstab-bedienung`
 
@@ -434,6 +483,11 @@ dieselbe Fläche nicht doppelt (mit einem anderen Typ oder unter einem Beet geht
 sie weiter), von einem Rasen in Stücken nur das fehlende Stück; `touch-action`
 an Knöpfen, Auswahlfeld und Link, die Reihe der Typen lässt sich weiter mit dem
 Finger ziehen, gesperrte Knöpfe (auch „Ecke löschen“) sind blass.
+
+Dazu: neu geladen mit einer Vorschau auf der Karte, während Rasen und Wege
+gerade fertig wurden (Teile 31 und 32: Ihre Vorschläge sind offen, die Vorschau
+ist nicht gespeichert, kein Schritt für „Rückgängig“), und was Vorlese-Programme
+vom Zauberstab hören (Teil 33).
 
 ### `planansicht`
 
@@ -553,6 +607,10 @@ mit gestricheltem Rand, auch am Rand des Bands antippbar (Prüf-Karte und Leiste
 nennen dieselbe Breite); nach „Stimmt“ genauso breit im Plan; mit „Ändern“ am
 Griff eingestellt – ein Schritt für „Rückgängig“.
 
+Dazu eine abgebrochene Berührung, während „Ändern“ läuft (Teil 31: was wartete,
+kommt danach an die Reihe), und eine Lücke im Höhenbild genau auf dem Grundstück
+(Teil 32: „nicht erreichbar“, das nächste „Automatisch ergänzen“ fragt neu).
+
 ### `rasenwege`
 
 `rasenwege` prüft Rasen und Wege in der Suche und Prüfung – ohne Netz, mit den
@@ -601,6 +659,10 @@ Nachbarbaum die Karte verschoben hatte (selbst verschoben bleibt sie stehen).
 Und breite Hecken im Plan (Teil 24): Rasen und Wege kommen daneben wie sonst,
 die Rechnung kennt ihre wirkliche Breite, und wo sie auf dem übernommenen Rasen
 liegen, zählt die Flächenbilanz nichts doppelt.
+
+Dazu: neu geladen mitten in „Ändern“, während Teil B gerade fertig wurde (Teil
+29: Seine Vorschläge sind offen), und was Vorlese-Programme von Suche und
+Prüfung hören (Teil 30).
 
 ### `grundriss3d`
 

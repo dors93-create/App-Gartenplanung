@@ -194,6 +194,11 @@ Bearbeiten: Objekt antippen → ziehbare Griffe als native MapLibre-Marker:
 - eine Fläche am Pfeil über ihr drehen (ist darüber kein Platz, steht der Pfeil
   darunter; ändern Leiste oder Flächenbilanz ihre Höhe, rückt er mit).
 
+Bricht das Handy die Berührung ab – Kontrollzentrum, Anruf, Wisch vom
+Bildschirmrand – oder lässt man die Maustaste neben der Karte los, gilt das als
+Loslassen: Das Objekt bleibt, wo es gerade ist, gespeichert, ein Schritt für
+„Rückgängig“. Das gilt für jeden Griff, auch für die Pille.
+
 Nach „Ecke löschen“ bleibt der Knopf ausgegraut an seinem Platz, bis die nächste
 Ecke angetippt ist: Ein zweiter Klick oder ein zweites Entf löscht nie die ganze
 Fläche. Wird die Fläche danach anders geändert (etwa verschoben), verschwinden
@@ -415,6 +420,25 @@ Gemessen wird wie beim Grundstück in UTM-Metern – so passen die Maße der Obj
 zu denen des Grundstücks und zur Flächenbilanz. Wurde eine Fläche „über Kreuz“
 gezeichnet (ihre Kanten kreuzen sich), zählen alle ihre Schleifen – auf dem
 Etikett, auf der Karte und in der Bilanz gleich.
+
+## Vorlese-Programme (VoiceOver)
+
+Den Hinweis der Leiste sagen Vorlese-Programme nicht an – er ändert sich beim
+Zeichnen mit jeder Ecke. Was man hören muss, schreibt der Editor zusätzlich in
+einen unsichtbaren Ansagebereich (`#ed-ansage` in `index.html`, `sageAn` in
+`editor.js`): die Sätze des Zauberstabs, was die Suche tut und findet, das Ende
+der Prüfung und einmalige Meldungen (warum ein Tipp nicht zählte, „Die letzte
+Änderung ist zurückgenommen.“, „nicht gespeichert“) – nie die gewöhnlichen
+Hinweise beim Zeichnen.
+
+Dieselbe Meldung zweimal hintereinander wird einmal angesagt; solange die
+Prüf-Karte offen ist, spricht nur ihre Statuszeile.
+
+Welcher Typ und welche Art zu zeichnen gewählt ist, sagt `aria-pressed` – immer
+zusammen mit dem Grün gesetzt (`zeigeGewaehlt`).
+
+Eine neue einmalige Meldung geht über `zeigeMeldung` oder `einmalHinweis`, dann
+ist sie auch zu hören.
 
 ## Speichern
 

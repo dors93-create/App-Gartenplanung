@@ -76,12 +76,13 @@ gleichzeitig laden; ein zweites „Automatisch ergänzen“ im selben Editor hol
 nicht noch einmal (nur das Kataster wird jedes Mal gefragt).
 
 Gemerkt wird aber nur Vollständiges: Fehlten das Infrarotbild oder das
-Flugdatum, kamen die Höhen nur grob, ohne Stand oder ganz leer, gilt das für
-diesen Versuch, und der nächste fragt neu – der Rat der Leiste „später
-„Automatisch ergänzen““ hilft also auch ohne „Schließen“. Der Zauberstab nimmt,
-was eine Suche so nachgeholt hat. Das Flugdatum, das die Zeile in der
-Flächenbilanz schon kennt, wird nicht noch einmal gefragt. „Schließen“ (ebenso
-das Öffnen eines anderen Gartens) räumt die Ablage weg.
+Flugdatum, kamen die Höhen nur grob, ohne Stand oder ohne eine einzige Höhe für
+das Grundstück (auch, wenn ringsum welche da sind), gilt das für diesen Versuch,
+und der nächste fragt neu – der Rat der Leiste „später „Automatisch ergänzen““
+hilft also auch ohne „Schließen“. Der Zauberstab nimmt, was eine Suche so
+nachgeholt hat. Das Flugdatum, das die Zeile in der Flächenbilanz schon kennt,
+wird nicht noch einmal gefragt. „Schließen“ (ebenso das Öffnen eines anderen
+Gartens) räumt die Ablage weg.
 
 ## Erst Bäume und Hecken, dann Rasen und Wege
 
@@ -110,7 +111,9 @@ Kommt Teil B, während Teil A geprüft wird, wartet er, bis Teil A durch ist (od
 bis „Später“ oder „Schließen“) – ebenso, solange der Zauberstab gewählt ist;
 erst dann wird er ein eigener Schritt für „Rückgängig“. Im gespeicherten Garten
 steht er schon, während er wartet: Lädt die Seite neu (am iPhone tut Safari das
-oft), sind seine Vorschläge offen statt weg.
+oft), sind seine Vorschläge offen statt weg – auch, wenn er hinter einer
+Vorschau des Zauberstabs oder hinter „Ändern“ wartet (`sichereTeilB` in
+`editor.js`; die Vorschau selbst wird nicht gespeichert).
 
 Der Editor zählt ihn erst, wenn er kommt – oder wenn gar keine Prüfung mehr
 läuft: Nimmt „Rückgängig“ das Eintreffen von Teil A zurück, während Teil B
