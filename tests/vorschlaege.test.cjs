@@ -12,13 +12,15 @@
 //       Texte aus src/vorschlaege.js; auf der Karte die Ladung der Runde 1
 //       gestrichelt und nummeriert. „Stimmt“ (mit Herkunft in den Plan),
 //       „Gibt es nicht“, je ein Schritt für „Rückgängig“ und „Wiederholen“
-//       (auch Strg + Z); ein Doppelklick auf „Stimmt“ beantwortet nur einen
-//       Vorschlag; Runde 2 sagt „Weitere, etwas unsicherer“; „Überspringen“,
+//       (auch Strg + Z); Runde 2 sagt „Weitere, etwas unsicherer“; „Überspringen“,
 //       ein Tipp auf einen Vorschlag auf der Karte (Schild oder Krone),
 //       „Später“ (auch Esc), nach dem Neuladen sagt die Leiste wieder, dass
 //       Vorschläge offen sind. „Vorschlag 2“ steht unter seiner Krone, wenn
 //       darüber kein Platz ist; ragt ein Vorschlag aus dem Bild, rückt die
 //       Karte nur so weit wie nötig (die übrigen Schilder bleiben antippbar).
+//       Ein Doppelklick oder Doppeltipp auf eine Antwort (PK8, Teile 33 und
+//       34: „Stimmt“, „Gibt es nicht“, „Alle 3 übernehmen“) zählt einmal –
+//       auch wenn danach wieder ein Knopf an derselben Stelle liegt.
 //   AL  „Alle 3 übernehmen“ ist EIN Schritt; Ladungen zu je höchstens 10 in
 //       Runde 2; am Ende „Alle Vorschläge geprüft: 5 übernommen, 8
 //       verworfen.“ bzw. „2 Vorschläge übernommen – …“; „Rückgängig“ danach
@@ -566,10 +568,10 @@ function abweichungen(V, offen, erwartet, genau) {
     const ky = await page.karte();
     pruefe('PK7 … Strg + Z bringt Vorschlag 2 zurück („Zurückgenommen · Vorschlag 2 von 7“), Strg + Y verwirft ihn wieder', kz && kz.nummer === 'Vorschlag 2' && kz.status === 'Zurückgenommen · Vorschlag 2 von 7' && ky && ky.nummer === 'Vorschlag 3' && ky.status === 'Wiederhergestellt · Vorschlag 2 von 7', J({ kz, ky }));
 
-    // ---- Doppelklick auf „Stimmt“: nur eine Antwort ----
-    await doppelklick(page, STIMMT); await page.waitForTimeout(700);
+    // ---- Die letzte Antwort der Runde 1 ----
+    await antworte(page, STIMMT);
     const g6 = await page.garten(); const k6 = await page.karte();
-    pruefe('PK8 Ein Doppelklick auf „Stimmt“ (Vorschlag 3) beantwortet nur ihn – nicht auch den nächsten, den noch niemand gesehen hat', g6.vorschlaege.erledigt.length === 3 && g6.vorschlaege.offen.length === 4 && g6.objekte.some((o) => o.typ === 'hecke'), J(g6.vorschlaege.erledigt.map((e) => e.typ + ':' + e.antwort)));
+    pruefe('PK9 „Stimmt“ (Vorschlag 3): Die Hecke ist im Plan – 3 beantwortet, 4 noch offen', g6.vorschlaege.erledigt.length === 3 && g6.vorschlaege.offen.length === 4 && g6.objekte.some((o) => o.typ === 'hecke'), J(g6.vorschlaege.erledigt.map((e) => e.typ + ':' + e.antwort)));
     pruefe('PK9 Runde 1 ist durch: Vorschlag 4 („Baum, etwa 8 m hoch“, „… steht auf der Grenze – vielleicht ein Nachbarbaum.“) mit „Weitere, etwas unsicherer · Vorschlag 4 von 7“; auf der Karte jetzt die Runde 2 (4 bis 7)',
       !!k6 && k6.nummer === 'Vorschlag 4' && k6.begruendung === texteVon(S7[3]).begruendung && k6.status === 'Weitere, etwas unsicherer · Vorschlag 4 von 7' && J((await page.schilder()).map((s) => s.text).sort()) === J(['5', '6', '7', 'Vorschlag 4']), J({ k6, schilder: (await page.schilder()).map((s) => s.text) }));
 
@@ -2012,6 +2014,42 @@ function abweichungen(V, offen, erwartet, genau) {
     await ergaenze(page); await page.warteAufSuche(); await page.waitForTimeout(400);
     pruefe('HG3 … das vollständige Bild merkt sich die Sitzung: Ein weiteres „Automatisch ergänzen“ holt es nicht noch einmal', dienst.zahl('karte-fein') === p1.bilder + p2.bilder, `${dienst.zahl('karte-fein')} Bilder`);
   });
+
+  // =======================================================================
+  // Teile 33 und 34: Zweimal schnell auf eine Antwort
+  // -----------------------------------------------------------------------
+  // Nach einer Antwort zeigt die Karte schon den nächsten Vorschlag, und meist
+  // liegt derselbe Knopf wieder unter der Maus oder dem Finger: Der zweite
+  // Klick beantwortete einen Vorschlag, den noch niemand gesehen hat. Dass
+  // dort wirklich wieder ein Knopf liegt, prüft der Test mit („dort“). Rückt
+  // die Karte nämlich nach der Antwort – die Reihe „Alle n übernehmen“
+  // verschwindet –, geht der zweite Klick ins Leere, und die Prüfung merkte
+  // nicht, wenn der Schutz fehlt. (Genau so war es früher: Geprüft wurde nur
+  // „Stimmt“ auf den letzten Vorschlag der Runde 1.)
+  // =======================================================================
+  for (const [nr, geraet, optionen, zweimal] of [
+    [33, 'Doppelklick am Desktop', {}, doppelklick],
+    [34, 'Doppeltipp am iPhone 13', { ...devices['iPhone 13'] }, doppeltipp],
+  ]) {
+    await teil(nr, `Zweimal schnell auf „Stimmt“, „Gibt es nicht“ oder „Alle 3 übernehmen“ zählt einmal (${geraet})`, optionen, async (page) => {
+      await oeffneGarten(page, [vorschlagGarten(DREIZEHN())]);
+      await page.tippe(PRUEFEN); await page.waitForTimeout(600);
+      const zweimalAuf = async (knopf) => {
+        const ort = await page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, knopf);
+        await zweimal(page, ort); await page.waitForTimeout(700);
+        const dort = await page.evaluate(([x, y]) => { const k = document.elementFromPoint(x, y).closest('button'); return k ? k.id : null; }, ort);
+        return { antworten: (await page.garten()).vorschlaege.erledigt.map((e) => e.antwort).join(), zeigt: ((await page.karte()) || {}).nummer, dort };
+      };
+      const stimmt = await zweimalAuf(STIMMT);
+      pruefe(`PK8 ${geraet} auf „Stimmt“ (Vorschlag 1): Nur er ist beantwortet, die Karte zeigt Vorschlag 2 – obwohl an derselben Stelle wieder „Stimmt“ liegt`, J(stimmt) === J({ antworten: 'stimmt', zeigt: 'Vorschlag 2', dort: 'pk-stimmt' }), J(stimmt));
+      await zurueck(page); await page.waitForTimeout(400);
+      const nicht = await zweimalAuf(GIBT_ES_NICHT);
+      pruefe(`PK8 … auf „Gibt es nicht“ (wieder Vorschlag 1): Nur er ist verworfen, obwohl dort wieder „Gibt es nicht“ liegt`, J(nicht) === J({ antworten: 'gibt-es-nicht', zeigt: 'Vorschlag 2', dort: 'pk-gibt-es-nicht' }), J(nicht));
+      await zurueck(page); await page.waitForTimeout(400);
+      const alle = await zweimalAuf(ALLE);
+      pruefe(`PK8 … auf „Alle 3 übernehmen“: genau die drei der Runde 1 – die Karte bleibt bei Vorschlag 4, obwohl dort jetzt „Überspringen“ liegt`, J(alle) === J({ antworten: 'stimmt,stimmt,stimmt', zeigt: 'Vorschlag 4', dort: 'pk-ueberspringen' }), J(alle));
+    });
+  }
 
   const bad = ergebnisse.filter((e) => !e.ok);
   console.log(`\nERGEBNIS: ${ergebnisse.length - bad.length} von ${ergebnisse.length} Prüfungen bestanden` + (bad.length ? ' – FEHLER: ' + bad.map((b) => b.name).join(' ; ') : ''));

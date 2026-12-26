@@ -556,9 +556,10 @@ im Speicher liegt (Desktop und iPhone SE, hochkant und quer):
   die Prüf-Karte mit genau den Texten aus `vorschlaege.js`, gestrichelte und
   nummerierte Vorschläge auf der Karte, „Stimmt“ (mit Herkunft), „Gibt es
   nicht“, „Überspringen“, „Später“ (auch Esc, auch nach dem Neuladen), ein Tipp
-  auf Schild oder Krone (auch mit dem Finger), ein Doppelklick auf „Stimmt“,
-  Runde 1 und 2 in Ladungen zu höchstens 10, „Alle n übernehmen“ als ein
-  Schritt, der Hinweis am Ende;
+  auf Schild oder Krone (auch mit dem Finger), ein Doppelklick oder Doppeltipp
+  auf eine Antwort (Teile 33 und 34: Er zählt einmal, auch wenn danach wieder
+  ein Knopf an derselben Stelle liegt), Runde 1 und 2 in Ladungen zu höchstens
+  10, „Alle n übernehmen“ als ein Schritt, der Hinweis am Ende;
 - „Ändern“ (Griffe, ein Schritt mit allem Ziehen, ein winziger Zug am Griff
   beendet es nicht, „Löschen“, Rückgängig mitten darin) – und die beiden Fallen
   aus dem ersten Bau: Eine kleine Korrektur lässt den überlappenden Nachbarbaum
