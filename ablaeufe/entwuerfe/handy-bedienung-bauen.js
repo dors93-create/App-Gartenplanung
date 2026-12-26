@@ -10,16 +10,18 @@ export const meta = {
 }
 
 // args: S = Scratchpad, BASIS = veröffentlichter Stand, auf dem gebaut wird (voller Hash),
-//       PLAN = Bauplan samt Abschnitt 13, ZUSATZ = was die Vorher-Messung dazu ergeben hat (Text)
-const S = args.S, BASIS = args.BASIS, PLAN = args.PLAN, ZUSATZ = args.ZUSATZ || '(nichts)'
+// Der Bauplan samt Abschnitt 13 (Vorher-Messung, H0) liegt in der Arbeitskopie ist6m (Zweig claude/wip-luecke4-bau).
+const S = args.S, BASIS = args.BASIS
+const PLAN = `${S}/ist6m/entwurf-luecke4/bauplan.md`
 const W = `${S}/ist7`, WT = `${S}/ist7t`, WS = `${S}/werkstatt7`
 
 const RAHMEN = `
 ## Rahmen (gilt für dich – bitte genau einhalten)
 - Projekt „Grünriss“ (Gartenplaner für NRW, reines JavaScript, Vite, MapLibre). Die Nutzerin ist keine Programmiererin und benutzt die App am iPhone 13 in Safari (hochkant etwa 390 × 664 sichtbar, quer etwa 844 × 342 mit Rändern). Code und Kommentare auf Deutsch, ausführlich kommentiert, Einfachheit vor Cleverness; CLAUDE.md und die Dateien in docs/ gelten (vor einer Änderung an einem Bereich dessen Datei lesen).
-- Auftrag: Lücke 4, die Handy-Bedienung. Der geprüfte Bauplan ist ${PLAN} – lies ihn ganz, auch Abschnitt 12 (Änderungen nach der Prüfung) und 13 (Stand vor dem Einbau, gemessen). Er entscheidet; wo er nicht zum Code passt, wählst du die einfachste Lösung, die seine Sollwerte (Abschnitt 2) erreicht, und nennst die Abweichung. Zeilennummern darin sind alt – nach Namen suchen. Dazu Entwurf und Vorschau: im selben Ordner entwurf.md und vorschau/ (anklickbar, mit window.__masse()).
+- Auftrag: Lücke 4, die Handy-Bedienung. Der geprüfte Bauplan ist ${PLAN} (nur lesen) – lies ihn ganz, vor allem Abschnitt 13 (Stand vor dem Einbau, gemessen): Wo 13 den Abschnitten 0 bis 12 widerspricht, gilt 13. Er entscheidet; wo er nicht zum Code passt, wählst du die einfachste Lösung, die seine Sollwerte (Abschnitt 2) erreicht, und nennst die Abweichung. Zeilennummern darin sind alt – nach Namen suchen. Dazu Entwurf und Vorschau: im selben Ordner entwurf.md und vorschau/ (anklickbar, mit window.__masse()).
 - Entschieden (nicht neu aufrollen): Rückgängig, Wiederholen und „Plan“ stehen am Handy oben neben dem Gartennamen (F3 a); quer steht rechts eine Spalte, das Grundstück links daneben (F2 a); Rechner und Tablet ab 600 × 481 bleiben Bildpunkt für Bildpunkt, wie sie sind.
-- Aus der Vorher-Messung: ${ZUSATZ}
+- Fallen aus der Vorher-Messung, die leicht übersehen werden: Vier CSS-Regeln aus 3.1 wirken nicht wie gedacht, richtig stehen sie in 13.9 – eine davon ließe wörtlich übernommen JEDEN Tipp in „Meine Gärten“ den Knopf „Löschen“ treffen; passeKarteEin braucht hochkant einen eigenen Zweig (13.5, Punkt 1); in Safari quer zählen die Ränder neben der Kamera für Pille, Griffe, Schild und freie Rechtecke mit (13.5, Punkt 12) und können beim Drehen später kommen als die neue Größe (Punkt 13); die Quellenangabe klappt erst beim Öffnen des Editors zu (Punkt 2).
+- Dazu gehört auch der Startbildschirm: „Meine Gärten“, Suche mit Tastatur und Grundstückswahl quer nach dem Vorschlag in 13.6 (Treffer einzeilig neben dem Feld), hochkant am kleinsten Handy 5 Bildpunkte mehr für die Liste, und der Hinweis „Gefunden. …“ verschwindet, sobald gewählt ist. Das Rückfrage-Fenster bleibt.
 - Ausgangsstand ${BASIS.slice(0, 7)} (veröffentlicht). Arbeitskopien: ${W} (Bau, Zweig arbeit-handy) und ${WT} (Test, Zweig arbeit-handy-tests), jede mit eigenem node_modules. Nebenher läuft der Einbau des Sonnenplans in ${S}/ist8 und ${S}/ist8t – nicht anfassen; an src/planansicht.*, src/plandaten.js und src/planblatt.js ändert Lücke 4 nichts. Skripte, Protokolle, Fotos nach ${WS}/ (dein Unterordner steht in der Aufgabe).
 - Netz – streng: keine Anfrage an www.wms.nrw.de, www.wfs.nrw.de oder einen anderen Dienst des Landes, auch nicht zum Ausprobieren. Browser-Tests immer mit KATASTER=nachbau und deinen Ports (TEST_PORT=…); eigene Playwright-Skripte sperren fremde Adressen oder benutzen die Nachbauten aus tests/.
 - Datenschutz – streng: ${S}/eigener-garten/ und /root/.claude/uploads/ NIE öffnen. Nur erfundene Gärten, keine echten Adressen in Code, Tests, Commits oder Berichten.
@@ -82,7 +84,7 @@ const testBau = agent(`${RAHMEN}
 Eine andere Aufgabe baut gleichzeitig in ${W} (Zweig arbeit-handy, dasselbe Repository). Du schreibst die Prüfungen dazu aus dem Bauplan, unabhängig vom Code – so fallen Missverständnisse auf.
 1. tests/handy.test.cjs nach 7.3 (Geräte gestaffelt, alle Zustände, H1 bis H8) und 7.4 (Rechner-Grundlinie tests/daten/handy-grundlinie.json ± 1 Bildpunkt). Benutze vorhandene Helfer und Nachbauten, die erfundenen Gärten aus werkzeuge/handy-messen.cjs, vorgegebene Zeitstempel für schnelle Tipps und Schranken statt fester Wartezeiten (so arbeiten die übrigen Tests seit der letzten Überarbeitung – siehe docs/tests.md). Der Test nimmt Teile als Argument wie zeichnen, damit er in Abschnitten nebeneinander laufen kann; trage ihn in tests/browser.cjs ein. Ziel höchstens 15 Minuten allein: Zustände bündeln, nicht jede Seite neu laden.
 2. tests/lage.test.mjs nach 7.5.
-3. Prüfungen aus 7.1 (die Vermerke „HINWEIS (offen)“ werden echte Prüfungen) dort, wo sie heute stehen, oder im neuen Test – nichts doppelt.
+3. Prüfungen aus 7.1 (die Vermerke „HINWEIS (offen)“ werden echte Prüfungen; heutige Stellen in 13.7) dort, wo sie heute stehen, oder im neuen Test – nichts doppelt. Dazu die Punkte aus 13.5 (3, 5, 8, 12, 13), 13.6 (mindestens zwei Gärten und ein Treffer ganz zu sehen, das Flurstück daneben antippbar) und 13.9 (ein Tipp auf den Namen eines Gartens öffnet ihn, „Löschen“ trifft nur sich selbst). Die Rechner-Grundlinie misst werkzeuge/handy-messen.cjs (messeGarten, vergleicheGrundlinie) – benutzen statt nachbauen.
 4. Sieh nach, was arbeit-handy schon hat (\`git log arbeit-handy\`), mische es ein, sobald dort H1/H2 und später H3/H4 committet sind, und lass deinen Test dagegen laufen. Rot, weil der Bau noch fehlt: in Ordnung, nennen. Rot, weil der Bau vom Plan abweicht: genau aufschreiben (Gerät, Zustand, gemessen, verlangt), nicht in ${W} ändern und die Prüfung nicht aufweichen. Warte nicht länger als nötig: Ist dein Test fertig und der Bau noch nicht, schließt du ab.
 5. Beweise, dass die Prüfungen greifen: auf dem Ausgangsstand ${BASIS.slice(0, 7)} müssen H1, H2, H3 und H5 rot sein, H6 grün.
 Sichern: \`git -C ${WT} push -q origin HEAD:claude/wip-handy-tests\`. Unter „kopf“ den vollen Hash.`, { label: 'Test „handy“', phase: 'Bauen', schema: BAU }).catch(() => null)
@@ -90,8 +92,9 @@ Sichern: \`git -C ${WT} push -q origin HEAD:claude/wip-handy-tests\`. Unter „k
 const quer = await agent(`${RAHMEN}
 
 ## Deine Aufgabe: H1 und H2 – quer und Kopfzeile – in ${W}, Ports 5611 bis 5615, Werkstatt ${WS}/quer/
-H1 Gerüst quer: src/lage.js (L1), CSS-Abschnitt 13 (quer: Spalte rechts, L2, L10, L11, L13), Einpassen quer (L9, 3.3), freierBereich/freieRechtecke/freieMitte je Lage (3.2), Bedienelemente der Karte (L13).
-H2 Kopfzeile: index.html, ordneNachLage (Umzug von Rückgängig/Wiederholen und „Plan ansehen“, L3, L4), alle Stellen, die die runden Knöpfe in der Leiste suchen, Typen-Reihe quer, Luftbild-Zeile, aufgeklappte Bilanz (L12) und die Zeile mit der amtlichen Fläche.
+H1 Gerüst quer: src/lage.js (L1), CSS-Abschnitt 13 (quer: Spalte rechts, L2, L10, L11, L13; Berichtigungen in 13.9), Einpassen quer (L9, 3.3), freierBereich/freieRechtecke/freieMitte je Lage (3.2) samt Rändern (13.5, Punkte 7 und 12), Bedienelemente der Karte (L13).
+H2 Kopfzeile: index.html, ordneNachLage (Umzug von Rückgängig/Wiederholen und „Plan ansehen“, L3, L4), alle Stellen, die die runden Knöpfe in der Leiste suchen, der eigene Zweig in passeKarteEin (13.5, Punkt 1), Quellenangabe (Punkt 2), Kopf der Bilanz während der Prüfung (Punkt 8), Drehen (Punkte 11 und 13), Typen-Reihe quer, Luftbild-Zeile, aufgeklappte Bilanz (L12) und die Zeile mit der amtlichen Fläche.
+Als Vorlage für beides taugt die Probe aus der Vorher-Messung: ${S}/werkstatt6/messen/umbau-probe.cjs (Regeln und Rechnungen, im Browser ausprobiert, alle Sollwerte erreicht) – lesen, verstehen, sauber neu schreiben, nicht kopieren.
 Sieh dir jeden Zustand aus Abschnitt 4 auf SE quer, SE 2./3. quer und iPhone 13 quer (mit Rändern) selbst auf Fotos an – nicht nur Zahlen: Wirkt es aufgeräumt, ist die Hauptaktion klar, steht nichts gequetscht? Miss mit werkzeuge/handy-messen.cjs gegen die Sollwerte. Prüfe zwischendurch mit den vorhandenen Tests, dass am Rechner nichts anders ist.
 Die Knöpfe ziehen nur um, wenn kein Finger und kein Zug aktiv ist; Drehen mitten im Ziehen, Zeichnen, „Ändern“ und mit dem Zauberstab ausprobieren.
 Am Handy hochkant darf nach diesem Schritt schon die Kopfzeile stehen; der Rest von hochkant folgt (H3).
@@ -104,7 +107,7 @@ const hoch = await agent(`${RAHMEN}
 
 ## Deine Aufgabe: H3 und H4 – hochkant aufräumen, Zauberstab und Rasen/Wege in beiden Lagen – in ${W}, Ports 5611 bis 5615, Werkstatt ${WS}/hoch/
 Bericht der Aufgabe davor (H1, H2 – derselbe Zweig): ${kurz(quer, 9000)}
-H3: Hinweis über den Knöpfen (L5), Auswahl „Typ“ und Platzhalter (L6), Begründung ganz (L7), Tippflächen 44 px ohne Überlappung (L8 – in beiden Lagen), „Kleiner“/„Größer“ mit Abstand, Tipp auf die Karte klappt die Bilanz zu (L12), Seitenlängen hereinrücken und Rand unten (L9), dazu was die Vorher-Messung bei „Meine Gärten“, der Suche und der Grundstückswahl gefunden hat (Rahmen oben).
+H3: Hinweis über den Knöpfen (L5), Auswahl „Typ“ und Platzhalter (L6), Begründung ganz (L7), Tippflächen 44 px ohne Überlappung (L8 – in beiden Lagen), „Kleiner“/„Größer“ mit Abstand, Tipp auf die Karte klappt die Bilanz zu (L12 und 13.5, Punkt 5), Seitenlängen hereinrücken und Rand unten (L9, 13.5, Punkte 6 und 14), „Alle n übernehmen“ mit seiner Sperre (Punkt 4), dazu der Startbildschirm nach 13.6: „Meine Gärten“, Suche und Grundstückswahl quer, die zwei Kleinigkeiten hochkant.
 H4: Zauberstab, Vorschau, Prüf-Karte für Rasen und Wege, Statuszeile und laufende Suche in der Spalte und hochkant; platzFuerLeiste hochkant neu messen – das Grundstück darf nirgends kleiner sein als vorher.
 Danach alle Geräte und Zustände messen (werkzeuge/handy-messen.cjs) und auf Fotos ansehen. Lass die vorhandenen Browser-Tests laufen, die der Umbau berührt; was rot ist, weil es die alte Anordnung beschreibt (Bauplan 7.2), listest du auf – anpassen wird es die nächste Aufgabe.
 Sichern: \`git -C ${W} push -q origin HEAD:claude/wip-handy\`. Unter „kopf“ den vollen Hash.`, { label: 'Hochkant und Zauberstab', phase: 'Bauen', schema: BAU })
@@ -170,7 +173,7 @@ const fertig = await agent(`${RAHMEN}
 Funde: ${JSON.stringify(funde).slice(0, 45000)}
 - Prüfe jeden Fund selbst nach. Stimmt er, behebe die Ursache klein und sauber, mit einer Prüfung, die ohne die Behebung rot ist (Gegenprobe ausführen). Stimmt er nicht, begründet unter „offen“.
 - Danach alles auf dem Endstand: \`npm test\`, alle Browser-Tests (KATASTER=nachbau, TEST_NEBENEINANDER=3), Lizenzliste, \`npx vite build\` in die Werkstatt.
-- Vorher/nachher mit werkzeuge/handy-messen.cjs auf allen Geräten; Fotos für die Nutzerin (deviceScaleFactor 2): iPhone 13 hochkant und quer, je Ruhe, Bearbeiten und Prüf-Karte, veröffentlichter Stand und neuer Stand nebeneinander als eine PNG je Lage in ${WS}/abschluss/fotos/.
+- Vorher/nachher mit werkzeuge/handy-messen.cjs auf allen Geräten (Vorher-Werte: ${S}/ist6m/entwurf-luecke4/messung-vorher.json; dazu die Rechner-Grundlinie, 13.8); Fotos für die Nutzerin (deviceScaleFactor 2): iPhone 13 hochkant und quer, je Ruhe, Bearbeiten und Prüf-Karte, veröffentlichter Stand und neuer Stand nebeneinander als eine PNG je Lage in ${WS}/abschluss/fotos/.
 - Beschreibung nachziehen, wo sich etwas geändert hat.
 Sichern: \`git -C ${W} push -q origin HEAD:claude/wip-handy\`. Unter „kopf“ den vollen Hash; git status sauber, kein Server von dir läuft mehr.`, { label: 'Beheben und Abschluss', phase: 'Beheben', schema: FERTIG })
 
