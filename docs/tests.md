@@ -339,9 +339,11 @@ kleinsten Handy (320 × 568), je mit einer frischen Seite:
   einmal, auch anders geschrieben, nach einem Fehler aber wieder; im Speicher
   des Browsers steht nichts davon; gemerkt werden höchstens 50 Antworten
   (Teil 11);
-- „Meine Gärten“ (Teile 9 und 10): Ein Garten, während einer Suche geöffnet,
-  bricht sie ab; sein Name im Feld bekommt keinen Knopf „Suchen“; solange der
-  Editor offen ist, fragt das ausgeblendete Feld nichts.
+- „Meine Gärten“ (Teile 9 und 10): Eine laufende Suche bricht ab, wenn man die
+  Liste aufschlägt, darin „Plan ansehen“ wählt oder einen Garten öffnet, „Garten
+  erfassen“ tippt oder einen Garten aus einer Datei lädt – ihre Treffer
+  verdrängen nichts davon; der Name eines Gartens im Feld bekommt keinen Knopf
+  „Suchen“; solange der Editor offen ist, fragt das ausgeblendete Feld nichts.
 
 Dass die Tastatur am iPhone wirklich zugeht und ihre Taste „Suchen“ heißt, zeigt
 nur das Gerät.

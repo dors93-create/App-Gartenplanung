@@ -54,7 +54,9 @@ Lizenzliste und ihr Link von `planansicht` (B10). Was jeder Test prüft:
   die Treffer haben Platz. Am Rechner bleibt er dort – zweimal Enter sucht also
   und wählt den obersten Treffer.
 - Ändert sich der Text, sind die alten Treffer sofort weg, und eine laufende
-  Suche bricht ab. Auch das Öffnen eines Gartens bricht sie ab.
+  Suche bricht ab. Ebenso, wenn man inzwischen etwas anderes tut: „Meine Gärten“
+  aufschlägt, einen Garten öffnet, erfasst oder aus einer Datei lädt, „Plan
+  ansehen“ wählt. Sonst schöben sich ihre Treffer davor.
 - Antwortet der Dienst nicht binnen 15 Sekunden, sagt die App das.
 - Hinweise und Meldungen unter dem Feld stehen auf weißem Grund: So sind sie
   auch über einem dunklen Luftbild zu lesen.

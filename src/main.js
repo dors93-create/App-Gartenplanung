@@ -643,7 +643,9 @@ function selectPlace(place) {
 let laufendeSuche = null;
 
 // Eine laufende Suche abbrechen, samt der Nachfrage, die vielleicht noch
-// wartet. Ihre Antwort zählt danach nicht mehr.
+// wartet. Ihre Antwort zählt danach nicht mehr. So geschieht es, sobald man
+// etwas anderes tut: weitertippt, „Meine Gärten“ aufschlägt, einen Garten
+// öffnet, erfasst oder aus einer Datei lädt, „Plan ansehen“ wählt.
 function brichSucheAb() {
   if (!laufendeSuche) return;
   laufendeSuche.abort();
@@ -1020,6 +1022,7 @@ async function zeigePlanAusListe(id, klick) {
     aktualisiereGaertenAnzeige(); // der Eintrag ist inzwischen weg
     return;
   }
+  brichSucheAb(); // Ihre Treffer verdrängten die Liste – und damit das Blatt.
   const meldung = await zeigePlanFuer(garten, "liste", klick);
   if (meldung) showHint(meldung, true);
 }
@@ -1150,6 +1153,7 @@ gaertenKnopf.addEventListener("click", () => {
     gaertenDatei.click();
     return;
   }
+  brichSucheAb(); // Ihre Treffer verdrängten sonst gleich wieder die Liste.
   gaertenOffen = true;
   clearResults(); // blendet dabei auch die Liste ein
 });
@@ -1443,6 +1447,7 @@ function frageZuUeberschneidung(garten, parcels) {
 //      stillschweigend geändert.
 //   d) Sonst: ein neuer Garten.
 async function oeffneEditorFuer(parcels) {
+  brichSucheAb(); // Im Editor ist die Suchleiste weg – ihre Suche gilt nicht mehr.
   const { genau, teilweise } = sucheGaertenFuer(parcels.map((p) => p.id));
 
   // a) Derselbe Garten wie eben.
@@ -1545,6 +1550,7 @@ gaertenDatei.addEventListener("change", async () => {
   const datei = gaertenDatei.files[0];
   gaertenDatei.value = ""; // dieselbe Datei soll sich erneut wählen lassen
   if (!datei) return;
+  brichSucheAb(); // Ihre Treffer verdrängten sonst die Liste und den Hinweis.
 
   let text;
   try {

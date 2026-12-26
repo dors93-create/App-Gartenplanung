@@ -133,7 +133,7 @@ async function neueSeite(browser, groesse) {
   page.stand = () => page.evaluate(() => {
     const da = (sel) => { const e = document.querySelector(sel); return !!e && e.getClientRects().length > 0; };
     const feld = document.getElementById('search-input');
-    return { feld: feld.value, fokus: document.activeElement === feld, knopf: da('#search-knopf'), spinner: da('#search-spinner'), treffer: da('#search-results') ? document.querySelectorAll('.results__item').length : 0, hinweis: da('#search-hint') ? document.getElementById('search-hint').textContent.trim() : '', bedienfeld: da('#gp-panel') };
+    return { feld: feld.value, fokus: document.activeElement === feld, knopf: da('#search-knopf'), spinner: da('#search-spinner'), treffer: da('#search-results') ? document.querySelectorAll('.results__item').length : 0, hinweis: da('#search-hint') ? document.getElementById('search-hint').textContent.trim() : '', bedienfeld: da('#gp-panel'), liste: da('#gaerten') };
   });
   // Die Treffer: Steht jeder ganz in der Liste (über der Quellenangabe) und im
   // Fenster? Und trifft ein Tipp auf seine Mitte wirklich ihn?
@@ -427,26 +427,67 @@ async function neueSeite(browser, groesse) {
     const garten = { format: 'gruenriss-garten', version: 6, id: 'g-suche', name: 'Probegarten', geaendert: 1765000000000, flurstuecke: [{ id: 'TEST-0001', info: 'Flurstück 1, Flur 1, Gemarkung Probe', lage: 'Probeweg 1', amtlicheFlaeche: 1200, ring25832: GRUNDSTUECK_RING }], objekte: [] };
     await page.addInitScript((g) => localStorage.setItem('gruenriss:garten:' + g.id, JSON.stringify(g)), garten);
     await oeffneApp(page, finger);
-    // Mitten in einer Suche doch lieber einen Garten öffnen
-    page.schranke.zu();
-    await sucheAdresse(page, 'Beispielweg 12, Musterstadt'); await page.frageRaus(0);
-    await page.tippe('#gaerten-knopf'); await page.waitForTimeout(250);
-    await page.tippe('.garten__oeffnen'); await page.waitForFunction(() => !document.getElementById('ed-toolbar').hidden); await page.waitForTimeout(500);
-    page.schranke.auf(); await page.waitForTimeout(500);
+    const editorOffen = async () => { await page.waitForFunction(() => !document.getElementById('ed-toolbar').hidden); await page.waitForTimeout(500); };
+
+    // ---- Etwas anderes tun, während eine Suche läuft: Sie bricht ab ----
+    // Der Dienst antwortet hier immer erst, wenn das andere schon getan ist.
+    // Rückgabe: Was ist danach zu sehen, und hat die Seite die Anfrage
+    // abgebrochen (und keine weitere geschickt)?
+    const waehrendEinerSuche = async (suche, was) => {
+      const n = page.fragen.length;
+      page.schranke.zu(); await suche(); await page.frageRaus(n);
+      await was();
+      page.schranke.auf(); await page.waitForTimeout(500);
+      return { ...(await page.stand()), abgebrochen: page.fragen.length === n + 1 && page.fragen[n].abgebrochen };
+    };
+    const tippeUndSuche = () => sucheAdresse(page, 'Beispielweg 12, Musterstadt');
+    // Steht die Liste schon da, geht es nur mit dem Knopf: Tippen klappt sie zu.
+    const sucheMitKnopf = () => page.tippe('#search-knopf');
+
+    const g1 = await waehrendEinerSuche(tippeUndSuche, async () => { await page.tippe('#gaerten-knopf'); await page.waitForTimeout(250); });
+    pruefe('AS14 „Meine Gärten“ aufgeschlagen, während eine Adresssuche läuft: Die Suche bricht ab – die Liste bleibt stehen, statt gleich wieder den Treffern zu weichen', g1.abgebrochen && g1.liste && g1.treffer === 0 && !g1.spinner && g1.knopf, JSON.stringify(g1));
+    // „Plan ansehen“ lädt beim ersten Mal seinen Baustein – hier so lange, bis
+    // auch die Antwort des Adressdienstes da wäre.
+    const baustein = neueSchranke(); baustein.zu();
+    await page.route(/planansicht[^/]*\.js/, async (r) => { await baustein.offen(); return r.continue().catch(() => {}); });
+    const g2 = await waehrendEinerSuche(sucheMitKnopf, () => page.tippe('.garten__aktion--plan'));
+    baustein.auf();
+    const blatt = await page.waitForSelector('#plan[open]', { timeout: 8000 }).then(() => true, () => false);
+    if (blatt) { await page.waitForTimeout(600); await page.keyboard.press('Escape'); await page.waitForSelector('#plan[open]', { state: 'hidden' }); }
+    const g2b = await page.stand();
+    pruefe('AS14 … „Plan ansehen“ in der Liste: Das Blatt geht auf, und danach steht die Liste noch da', g2.abgebrochen && blatt && g2b.liste && g2b.treffer === 0 && g2b.knopf, JSON.stringify({ abgebrochen: g2.abgebrochen, blatt, ...g2b }));
+    const g3 = await waehrendEinerSuche(sucheMitKnopf, async () => { await page.tippe('.garten__oeffnen'); await editorOffen(); });
     const imEditor = await page.evaluate(() => ({ leiste: !document.querySelector('.search').hidden, treffer: document.querySelectorAll('.results__item').length, spinner: !document.getElementById('search-spinner').hidden }));
-    pruefe('AS14 Ein Garten aus „Meine Gärten“, während eine Adresssuche läuft: Die Suche bricht ab, ihre Treffer kommen nicht mehr', page.fragen.length === 1 && page.fragen[0].abgebrochen && !imEditor.leiste && imEditor.treffer === 0 && !imEditor.spinner, JSON.stringify({ abgebrochen: page.fragen[0].abgebrochen, ...imEditor }));
+    pruefe('AS14 … ein Garten aus der Liste geöffnet: Die Suche bricht ab, ihre Treffer kommen nicht mehr', g3.abgebrochen && !imEditor.leiste && imEditor.treffer === 0 && !imEditor.spinner, JSON.stringify({ abgebrochen: g3.abgebrochen, ...imEditor }));
+
     // Der Editor ist offen, die Suchleiste ausgeblendet: Dort sucht nichts –
     // auch nicht, wenn der Browser das Formular trotzdem abschickt.
+    let n = page.fragen.length;
     await page.evaluate(() => { const feld = document.getElementById('search-input'); feld.value = 'Beispielweg 13'; feld.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('search-form').requestSubmit(); feld.value = 'Probegarten'; }); await page.waitForTimeout(1300);
-    pruefe('AS14 … solange der Editor offen ist, fragt das ausgeblendete Suchfeld nichts', page.fragen.length === 1, `${page.fragen.length} Anfrage(n)`);
+    pruefe('AS14 … solange der Editor offen ist, fragt das ausgeblendete Suchfeld nichts', page.fragen.length === n, `${page.fragen.length - n} Anfrage(n)`);
+
     // Noch einmal von vorn, damit das Feld unberührt ist
     await page.reload(); await page.waitForTimeout(1200);
-    await page.tippe('.garten__oeffnen'); await page.waitForFunction(() => !document.getElementById('ed-toolbar').hidden); await page.waitForTimeout(500);
+    await page.tippe('.garten__oeffnen'); await editorOffen();
     await page.tippe('#ed-close'); await page.waitForTimeout(500);
     const zu = await page.stand();
     await page.tippe('#search-input'); await page.keyboard.press('End'); await page.keyboard.type(' 5');
     const weiter = await page.stand();
     pruefe('AS14 … danach steht sein Name im Suchfeld – ohne den Knopf „Suchen“; er kommt, sobald man tippt', zu.feld === 'Probegarten' && !zu.knopf && weiter.feld === 'Probegarten 5' && weiter.knopf, JSON.stringify({ zu, weiter }));
+
+    // Unten steht nach „Schließen“ noch „Garten erfassen“. Hier wartet gerade
+    // die Nachfrage mit dem Bundesland auf ihre Sekunde.
+    n = page.fragen.length;
+    await sucheAdresse(page, 'Nebenan 12'); await page.frageRaus(n); await page.waitForTimeout(200);
+    const wartet = await page.stand();
+    await page.tippe('#gp-aktion'); await editorOffen(); await page.waitForTimeout(1200);
+    const gefragt = page.fragen.slice(n).map((f) => f.q).join(' | ');
+    await page.tippe('#ed-close'); await page.waitForTimeout(500);
+    const danach = await page.stand();
+    pruefe('AS14 „Garten erfassen“, während eine Adresssuche läuft: Auch sie bricht ab – die Nachfrage geht nicht mehr hinaus, und nach „Schließen“ stehen keine Treffer da', wartet.spinner && gefragt === 'Nebenan 12' && danach.treffer === 0 && !danach.spinner && danach.knopf && danach.feld === 'Nebenan 12', JSON.stringify({ gefragt, ...danach }));
+    const datei = { name: 'dateigarten.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...garten, id: 'g-datei', name: 'Dateigarten' })) };
+    const g4 = await waehrendEinerSuche(tippeUndSuche, async () => { await page.setInputFiles('#gaerten-datei', datei); await page.waitForTimeout(250); });
+    pruefe('AS14 … ebenso „Garten aus Datei laden“: Die Liste und „„Dateigarten“ wurde geladen. …“ bleiben stehen', g4.abgebrochen && g4.liste && g4.treffer === 0 && /^„Dateigarten“ wurde geladen\./.test(g4.hinweis), JSON.stringify(g4));
   };
   await teil(9, '„Meine Gärten“ und der offene Editor', DESKTOP, mitGarten);
   await teil(10, '„Meine Gärten“ und der offene Editor', HANDY, mitGarten);
