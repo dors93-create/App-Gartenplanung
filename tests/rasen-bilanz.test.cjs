@@ -34,6 +34,8 @@ const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const kataster = require('./kataster-nachbau.cjs');
+// Eine Adresse suchen (Enter – beim Tippen fragt die App nicht)
+const { waehleAdresse } = require('./adresse.cjs');
 // Bildschirmfotos landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -317,7 +319,7 @@ function verzeiheAussetzer(page) {
 // den Klick-Stellen antippen, „OK, übernehmen“.
 async function waehleGrundstueck(page, stellen) {
   await page.goto(URL_APP); await page.waitForTimeout(1200);
-  await page.fill('#search-input', 'Mozartstraße'); await page.waitForSelector('.results__item'); await page.click('.results__item');
+  await waehleAdresse(page, 'Mozartstraße');
   await warteAufFlug(page);
   await page.click('#gp-aktion'); await page.waitForTimeout(600); // „Grundstück auswählen“
   for (let i = 0; i < stellen.length; i++) {

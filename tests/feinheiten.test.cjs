@@ -18,6 +18,8 @@ const kataster = require('./kataster-nachbau.cjs');
 // Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
 const { doppeltipp, doppelklick } = require('./tippen.cjs');
 const { neueSchranke } = require('./geduld.cjs');
+// Eine Adresse suchen (Enter – beim Tippen fragt die App nicht)
+const { sucheAdresse, sucheFertig, waehleAdresse } = require('./adresse.cjs');
 // Bildschirmfotos und heruntergeladene Dateien landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -87,38 +89,41 @@ async function suchAttrappe(page, protokoll) {
   const sichtbar = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }, sel);
 
   // Wartet, bis nach den ersten n Anfragen an die Adresssuche eine weitere
-  // hinausgegangen ist (0,4 s nach dem Tippen).
+  // hinausgegangen ist (gleich nach Enter – oder erst, wenn seit der vorigen
+  // eine Sekunde um ist).
   const frageRaus = async (n) => { for (let i = 0; i < 250 && fragen.length <= n; i++) await warte(20); };
 
   await page.goto(URL_APP); await page.waitForTimeout(1200);
 
   // ---- Suche ----
-  await page.fill('#search-input', 'Weiler Test'); await page.waitForSelector('.results__item');
+  await sucheAdresse(page, 'Weiler Test'); await page.waitForSelector('.results__item');
   pruefe('Suche: zuerst wird genau wie getippt gefragt', fragen.at(-1).q === 'Weiler Test', fragen.at(-1).q);
   pruefe('Suche: Haus ohne Straßennamen heißt „Dorfweiler 12“', (await text('.results__title')) === 'Dorfweiler 12', `Titel „${await text('.results__title')}“`);
   await page.waitForTimeout(600);
   let n0 = fragen.length;
-  await page.fill('#search-input', 'Nachbarweg 1,'); await page.waitForFunction(() => (document.querySelector('.results__title') || {}).innerText === 'Nachbarweg', null, { timeout: 8000 });
+  await sucheAdresse(page, 'Nachbarweg 1,'); await page.waitForFunction(() => (document.querySelector('.results__title') || {}).innerText === 'Nachbarweg', null, { timeout: 8000 });
   const neu = fragen.slice(n0);
   pruefe('Suche: nur Nachbarland-Treffer -> EINE Nachfrage mit Bundesland, ohne doppeltes Komma', neu.length === 2 && neu[1].q === 'Nachbarweg 1, Nordrhein-Westfalen' && (await text('.results__title')) === 'Nachbarweg', JSON.stringify(neu.map((f) => f.q)));
   // (Wann der Browser sie losgeschickt hat – nicht, wann sie hier ankamen.)
   const [erste, zweite] = neu.map((f) => f.anfrage.timing().startTime);
   pruefe('Suche: die Nachfrage kommt frühestens 1 s nach der ersten Anfrage', neu.length === 2 && erste > 0 && zweite - erste >= 950, neu.length === 2 ? `${Math.round(zweite - erste)} ms` : '');
   n0 = fragen.length;
-  await page.fill('#search-input', 'Fremdweg 1'); await page.waitForTimeout(2600);
+  await sucheAdresse(page, 'Fremdweg 1'); await sucheFertig(page);
   pruefe('Suche: auch mit Bundesland nichts in NRW -> NRW-Meldung, höchstens 2 Anfragen', fragen.length - n0 === 2 && (await anzahl('.results__item')) === 0 && /nur für Nordrhein-Westfalen/.test(await text('#search-hint')), `Anfragen ${fragen.length - n0} | ${await text('#search-hint')}`);
   n0 = fragen.length;
-  await page.fill('#search-input', 'Landweg 1, nordrhein-westfalen'); await page.waitForTimeout(2200);
+  await sucheAdresse(page, 'Landweg 1, nordrhein-westfalen'); await sucheFertig(page);
   pruefe('Suche: Bundesland schon getippt -> keine Nachfrage', fragen.length - n0 === 1 && /nur für Nordrhein-Westfalen/.test(await text('#search-hint')), `Anfragen ${fragen.length - n0}`);
-  // Nachfrage wird verworfen, wenn inzwischen weitergetippt wurde
+  // Nachfrage wird verworfen, wenn inzwischen weitergetippt (und neu gesucht)
+  // wurde. (Eine neue Adresse: An die Antwort auf „Weiler Test“ erinnert sich
+  // die App noch – sie fragte nicht.)
   n0 = fragen.length;
-  await page.fill('#search-input', 'Nachbarweg 2'); await frageRaus(n0); // erste Anfrage raus, Nachfrage wartet noch
-  await page.fill('#search-input', 'Weiler Test'); await page.waitForSelector('.results__item'); await page.waitForTimeout(1500);
-  pruefe('Suche: Weitertippen verwirft die wartende Nachfrage', fragen.slice(n0).map((f) => f.q).join(' | ') === 'Nachbarweg 2 | Weiler Test' && (await text('.results__title')) === 'Dorfweiler 12', fragen.slice(n0).map((f) => f.q).join(' | '));
+  await sucheAdresse(page, 'Nachbarweg 2'); await frageRaus(n0); // erste Anfrage raus, Nachfrage wartet noch
+  await sucheAdresse(page, 'Weiler Neu'); await page.waitForSelector('.results__item'); await page.waitForTimeout(1500);
+  pruefe('Suche: Weitertippen verwirft die wartende Nachfrage', fragen.slice(n0).map((f) => f.q).join(' | ') === 'Nachbarweg 2 | Weiler Neu' && (await text('.results__title')) === 'Dorfweiler 12', fragen.slice(n0).map((f) => f.q).join(' | '));
   // Enter während genau diese Suche schon läuft: keine zweite Anfrage
   n0 = fragen.length;
   langsam.zu(); // (die Antwort kommt erst, wenn der Test nachgesehen hat)
-  await page.fill('#search-input', 'Langsam Test'); await frageRaus(n0);
+  await sucheAdresse(page, 'Langsam Test'); await frageRaus(n0);
   await page.press('#search-input', 'Enter'); await page.waitForTimeout(250);
   pruefe('Suche: Enter während laufender gleicher Suche fragt nicht doppelt', fragen.length - n0 === 1 && (await sichtbar('#search-spinner')), `Anfragen: ${fragen.length - n0}`);
   langsam.auf();
@@ -128,7 +133,7 @@ async function suchAttrappe(page, protokoll) {
   // Hängende Suche: nach dem Zeitlimit Meldung, danach geht Enter wieder
   n0 = fragen.length;
   fehler.erlaubt = [/AbortError/]; // das Zeitlimit bricht die Suche ab – die App schreibt das in die Konsole
-  await page.fill('#search-input', 'Haengt Test'); await frageRaus(n0);
+  await sucheAdresse(page, 'Haengt Test'); await frageRaus(n0);
   await page.press('#search-input', 'Enter'); await page.waitForTimeout(300);
   pruefe('Suche: hängende Suche – Enter fragt (noch) nicht doppelt, Spinner läuft', fragen.length - n0 === 1 && (await sichtbar('#search-spinner')));
   await page.waitForTimeout(15200);
@@ -138,7 +143,7 @@ async function suchAttrappe(page, protokoll) {
   pruefe('Suche: danach startet Enter die Suche wieder', fragen.length - n0 === 2, `Anfragen ${fragen.length - n0}`);
 
   // ---- Zur Testadresse ----
-  await page.fill('#search-input', 'Mozartstraße'); await page.waitForSelector('.results__item'); await page.click('.results__item');
+  await waehleAdresse(page, 'Mozartstraße');
   await page.waitForTimeout(7000);
 
   // Doppelklick auf „Grundstück auswählen“ darf nicht gleich wieder abbrechen
@@ -218,7 +223,7 @@ async function suchAttrappe(page, protokoll) {
   await page.route('**/www.wfs.nrw.de/**', async (r) => { await warte(3000); try { await kataster.weiter(r); } catch (e) {} });
   await page.click('#ed-auto'); await page.waitForTimeout(300);
   await page.click('#ed-close'); await page.waitForTimeout(300);
-  await page.fill('#search-input', 'Zweite Straße'); await page.waitForSelector('.results__item'); await page.click('.results__item');
+  await waehleAdresse(page, 'Zweite Straße');
   await page.waitForTimeout(6000);
   pruefe('Automatik: verspätete Antwort nach „Schließen“ + neuer Adresse legt nichts mehr auf die Karte', (await anzahl('.masslabel')) === 0 && (await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('gruenriss:garten:')).length)) === 0, 'Etiketten: ' + (await anzahl('.masslabel')));
   await page.unroute('**/www.wfs.nrw.de/**');
@@ -226,7 +231,7 @@ async function suchAttrappe(page, protokoll) {
   // ---- Typ-Reihe: niedriges und schmales Desktop-Fenster ----
   for (const [w, h, klick] of [[1280, 560, [640, 200]], [560, 700, [280, 260]]]) {
     await page.setViewportSize({ width: w, height: h });
-    await page.fill('#search-input', 'Mozartstraße'); await page.waitForSelector('.results__item'); await page.click('.results__item'); await page.waitForTimeout(6500);
+    await waehleAdresse(page, 'Mozartstraße'); await page.waitForTimeout(6500);
     await page.click('#gp-aktion'); await page.waitForTimeout(600); await page.mouse.click(klick[0], klick[1]); await page.waitForTimeout(3500);
     if (!/Flurstück gewählt/.test(await text('#gp-text'))) { await page.waitForTimeout(700); await page.mouse.click(klick[0], klick[1] + 40); await page.waitForTimeout(3500); }
     await page.click('#gp-aktion'); await page.waitForTimeout(700); await page.click('#gp-aktion'); await page.waitForTimeout(600);
@@ -249,19 +254,17 @@ async function suchAttrappe(page, protokoll) {
   await suchAttrappe(p, []);
   const vp = p.viewportSize();
   await p.goto(URL_APP); await p.waitForTimeout(1200);
-  await p.fill('#search-input', 'Viele Treffer'); await p.waitForSelector('.results__item'); await p.waitForTimeout(300);
+  await sucheAdresse(p, 'Viele Treffer'); await p.waitForSelector('.results__item'); await p.waitForTimeout(300);
   const liste = await p.evaluate(() => { const l = document.getElementById('search-results').getBoundingClientRect(); const q = document.querySelector('.results__quelle').getBoundingClientRect(); return { listeUnten: Math.round(l.bottom), quelleOben: Math.round(q.top), quelleUnten: Math.round(q.bottom), treffer: document.querySelectorAll('.results__item').length }; });
   pruefe('Handy: Quellenangabe bleibt bei 5 Treffern im sichtbaren Teil der Liste', liste.treffer === 5 && liste.quelleUnten <= liste.listeUnten + 1 && liste.quelleOben >= liste.listeUnten - 40, JSON.stringify(liste));
   // Liste gescrollt, dann neue Treffer: wieder von oben
   await p.evaluate(() => { document.getElementById('search-results').scrollTop = 200; });
-  await p.fill('#search-input', 'Viele Treffer bitte'); await p.waitForTimeout(1200);
+  await sucheAdresse(p, 'Viele Treffer bitte'); await p.waitForSelector('.results__item'); await p.waitForTimeout(300);
   pruefe('Handy: neue Treffer erscheinen von oben', (await p.evaluate(() => document.getElementById('search-results').scrollTop)) === 0);
-  // Zur Testadresse. Erst auf ihren Treffer warten: Bis die Antwort der
-  // Suche da ist, steht noch die Liste der vorigen Suche („Viele Treffer
-  // bitte“) – ein Tipp darauf flöge zur „Sehr-lange-Beispielstraße 1“.
-  await p.fill('#search-input', 'Mozartstraße');
-  await p.waitForFunction(() => (document.querySelector('.results__title') || {}).innerText === 'Mozartstraße', null, { timeout: 8000 });
-  await p.tap('.results__item'); await p.waitForTimeout(7000);
+  // Zur Testadresse. Die Treffer der vorigen Suche („Viele Treffer bitte“)
+  // sind weg, sobald der neue Text dasteht: Der erste Treffer, der danach
+  // erscheint, ist der richtige.
+  await waehleAdresse(p, 'Mozartstraße'); await p.waitForTimeout(7000);
   pruefe('Handy: Der Tipp gilt dem neuen Treffer – die Karte fliegt zur Mozartstraße, nicht zu einem Treffer der vorigen Suche', (await p.inputValue('#search-input')) === 'Mozartstraße', `Suchfeld „${await p.inputValue('#search-input')}“`);
   // Doppeltipp auf den Knopf „Grundstück auswählen“
   const k = await p.evaluate(() => { const r = document.getElementById('gp-aktion').getBoundingClientRect(); return { x: r.left + r.width * 0.8, y: r.top + r.height / 2 }; });

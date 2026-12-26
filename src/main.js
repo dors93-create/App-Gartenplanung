@@ -139,9 +139,10 @@ const NRW_NAME = "Nordrhein-Westfalen";
 // beim Tippen –, höchstens einmal pro Sekunde, dieselbe Frage nicht mehrmals,
 // und die Quelle nennen (OSM_QUELLE).
 //   https://operations.osmfoundation.org/policies/nominatim/
-// Eingehalten werden sie an einer Stelle: in frageNominatim. Der Dienst muss
-// sich außerdem jederzeit wechseln lassen – dafür genügt es, hier die Adresse
-// eines anderen einzutragen, der dieselben Anfragen versteht.
+// Jede Anfrage geht durch frageNominatim – dort stehen der Abstand und das
+// Merken. Der Dienst muss sich außerdem jederzeit wechseln lassen: Dafür genügt
+// es, hier die Adresse eines anderen einzutragen, der dieselben Anfragen
+// versteht.
 const ADRESSSUCHE_URL = "https://nominatim.openstreetmap.org/search";
 // Kürzere Texte sucht Grünriss nicht.
 const MIN_ZEICHEN = 3;
@@ -459,8 +460,8 @@ let letzteAnfrageUm = -Infinity;
 const gemerkteAntworten = new Map();
 
 // Schickt EINE Anfrage an Nominatim und gibt die Treffer unverändert zurück.
-// Hier – und nur hier – hält Grünriss die Regeln des Dienstes ein (siehe
-// ADRESSSUCHE_URL): Was er schon beantwortet hat, fragen wir nicht noch
+// Nur hier fragt Grünriss den Dienst – und hält dabei zwei seiner Regeln ein
+// (siehe ADRESSSUCHE_URL): Was er schon beantwortet hat, fragen wir nicht noch
 // einmal, und zwischen zwei Anfragen liegt mindestens eine Sekunde.
 async function frageNominatim(frageText, signal) {
   // Schon beantwortet? Groß- und Kleinbuchstaben und mehrfache Leerzeichen
@@ -766,10 +767,6 @@ suchKnopf.addEventListener("click", (event) => {
 form.addEventListener("mousedown", (event) => {
   if (istZweiterTipp(event)) event.preventDefault(); // das Feld bekommt keinen Fokus
 });
-
-// Manche Browser füllen das Feld nach dem Neuladen wieder mit dem Text von
-// vorher (am iPhone lädt Safari Seiten im Hintergrund oft neu).
-aktualisiereSuchKnopf();
 
 // -------------------------------------------------------------------------
 // 8. Meine Gärten: gespeicherte Pläne wiederfinden, sichern und laden

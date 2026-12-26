@@ -236,6 +236,8 @@ const fs = require('fs');
 const path = require('path');
 // Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
 const { doppeltipp, doppelklick } = require('./tippen.cjs');
+// Warten, bis eine Adresssuche zu Ende ist
+const { sucheFertig } = require('./adresse.cjs');
 // Mehrere Abschnitte nebeneinander (siehe browser.cjs)
 const { dran } = require('./abschnitt.cjs');
 // Bildschirmfotos landen in tests/ausgabe/ (nicht im Git).
@@ -662,12 +664,12 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   // Teil 1: Rückgängig und Wiederholen (Desktop)
   // =======================================================================
   await teil(1, 'Rückgängig und Wiederholen (Desktop)', {}, async (page) => {
-    // Vorab eine Adresse ins Suchfeld tippen – das Feld wird gleich
-    // ausgeblendet; später darf Strg + Z dort nichts auslösen.
+    // Vorab eine Adresse ins Suchfeld tippen und suchen – das Feld wird
+    // gleich ausgeblendet; später darf Strg + Z dort nichts auslösen.
     await saeen(page, [garten()]);
     await page.goto(URL_APP); await page.waitForTimeout(1200);
-    await page.click('#search-input'); await page.keyboard.type('Mozartstraße', { delay: 15 }); await page.waitForTimeout(900);
-    const suchenNachTippen = page.netz.suche;
+    await page.click('#search-input'); await page.keyboard.type('Mozartstraße', { delay: 15 }); await page.keyboard.press('Enter'); await sucheFertig(page);
+    const suchenVorher = page.netz.suche;
     await page.click('#gaerten-knopf'); await page.waitForTimeout(300);
     await page.click('.garten__oeffnen:has-text("Probegarten")'); await page.warteAufEditor(); await page.waitForTimeout(300);
     await page.messeGrundstueck();
@@ -696,7 +698,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.keyboard.press('Control+z'); await page.waitForTimeout(350);
     await page.keyboard.press('Control+Shift+z'); await page.waitForTimeout(350);
     pruefe('U3 Tastatur: Strg + Z nimmt zurück, Strg + Y wiederholt – ebenso Strg + Umschalt + Z', nachStrgZ === 0 && nachStrgY === 1 && (await page.garten()).objekte.length === 1, `${nachStrgZ} / ${nachStrgY} / ${(await page.garten()).objekte.length} Objekte`);
-    pruefe('U3 … und löst dabei keine Adresssuche im ausgeblendeten Suchfeld aus (früher nahm der Browser dort die Eingabe zurück und suchte)', page.netz.suche === suchenNachTippen && !(await page.sichtbar('#search-input')), `${page.netz.suche} Suchen (nach dem Tippen waren es ${suchenNachTippen})`);
+    pruefe('U3 … und löst dabei keine Adresssuche im ausgeblendeten Suchfeld aus (früher nahm der Browser dort die Eingabe zurück und suchte)', suchenVorher === 1 && page.netz.suche === suchenVorher && !(await page.sichtbar('#search-input')), `${page.netz.suche} Suche(n), vor dem Öffnen des Gartens ${suchenVorher}`);
 
     // ---- ein Baum: setzen, verschieben; jeder Schritt einzeln zurück ----
     await page.click('.chip[data-typ="baum"]'); await page.tippeMeter(30, 20); await page.waitForTimeout(400);

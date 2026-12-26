@@ -29,6 +29,8 @@ const path = require('path');
 const kataster = require('./kataster-nachbau.cjs');
 // Zwei schnelle Tipps, Klicks oder Tastendrücke mit vorgegebenen Zeitpunkten
 const { doppeltipp, doppelklick, zweimalTaste } = require('./tippen.cjs');
+// Eine Adresse suchen (Enter – beim Tippen fragt die App nicht)
+const { sucheAdresse, waehleAdresse } = require('./adresse.cjs');
 // Bildschirmfotos und heruntergeladene Dateien landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -223,9 +225,9 @@ async function warteAufFlug(page) {
   await page.waitForTimeout(400);
 }
 
-// Adresse suchen und den Treffer wählen.
-async function sucheAdresse(page) {
-  await page.fill('#search-input', 'Mozartstraße'); await page.waitForSelector('.results__item'); await page.tippe('.results__item');
+// Adresse suchen, den Treffer wählen und warten, bis die Karte dort ist.
+async function zurAdresse(page) {
+  await waehleAdresse(page, 'Mozartstraße');
   await warteAufFlug(page);
 }
 
@@ -350,7 +352,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     // ---- A/B: erster Besuch, Plan anlegen ----
     await page.goto(URL_APP); await page.waitForTimeout(1200);
     pruefe('A Erster Besuch: keine Gartenliste, Knopf bietet „Garten aus Datei laden“', !(await page.sichtbar('#gaerten')) && (await page.text('#gaerten-knopf')) === 'Garten aus Datei laden');
-    await sucheAdresse(page); await waehle(page, [A]);
+    await zurAdresse(page); await waehle(page, [A]);
     await page.click('#gp-aktion'); await page.warteAufEditor();
     pruefe('B Nur ansehen legt noch keinen Garten an', (await page.gaerten()).length === 0);
     for (let versuch = 1; versuch <= 2; versuch++) {
@@ -402,7 +404,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     pruefe('D Knopf blendet die Liste ein', (await page.sichtbar('#gaerten')) && /10 Objekte/.test(await page.text('.garten__info')), await page.text('.garten__info'));
     await page.fill('#search-input', 'Moz'); await page.waitForTimeout(200);
     pruefe('D Tippen einer Adresse blendet die Liste aus', !(await page.sichtbar('#gaerten')));
-    await page.waitForSelector('.results__item');
+    await page.press('#search-input', 'Enter'); await page.waitForSelector('.results__item');
     pruefe('D Bei Suchtreffern sind Liste und Knopf verborgen', !(await page.sichtbar('#gaerten')) && !(await page.sichtbar('#gaerten-knopf')));
 
     // ---- E: ein Flurstück mehr als bisher -> Rückfrage ----
@@ -509,7 +511,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     const eins = garten('g-eins', LAGE_A, 2);
     await saeen(page, [eins]);
     await page.goto(URL_APP); await page.waitForTimeout(1200);
-    await sucheAdresse(page); await waehle(page, [A, B]);
+    await zurAdresse(page); await waehle(page, [A, B]);
     let vorher = await page.speicher();
     await page.click('#gp-aktion'); await page.waitForTimeout(700);
     const offen = (await page.frage()).offen;
@@ -552,7 +554,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     const beideAlt = garten('g-beide-alt', 'Beide Grundstücke, älterer Plan', 3, { flurstuecke: [flurA, flurB], objekte: gartenA.objekte.slice(0, 5) });
     await saeen(page, [eins, beide, beideAlt]);
     await page.goto(URL_APP); await page.waitForTimeout(1200);
-    await sucheAdresse(page); await waehle(page, [A]);
+    await zurAdresse(page); await waehle(page, [A]);
     await page.click('#gp-aktion'); await page.warteAufEditor();
     let e = await page.garten('g-eins');
     pruefe(nb('R Nur A gewählt: Es öffnet sich der Garten {A} – ohne Rückfrage; der Garten {A, B} bleibt unberührt'), (await page.sichtbar('#ed-toolbar')) && !(await page.frage()).offen && (await page.objekte()) === 9 && (await page.eintrag('g-beide')) === JSON.stringify(beide) && e.flurstuecke.map((x) => x.id).join() === ID_A && JSON.stringify(e.objekte) === JSON.stringify(eins.objekte), `Objekte auf der Karte ${await page.objekte()} (Garten {A}: 9, Garten {A, B}: 3)`);
@@ -616,9 +618,9 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
       };
     });
     await page.goto(URL_APP); await page.waitForTimeout(1200);
-    await sucheAdresse(page); await waehle(page, [A]);
+    await zurAdresse(page); await waehle(page, [A]);
     // Nach der Adresswahl steht etwas ganz anderes im Suchfeld.
-    await page.fill('#search-input', 'Bei Oma Erna'); await page.waitForSelector('.results__item');
+    await sucheAdresse(page, 'Bei Oma Erna'); await page.waitForSelector('.results__item');
     await page.click('#gp-aktion'); await page.warteAufEditor();
     await setzeBaum(page);
     pruefe('U Speichern schlägt fehl: Warnung in der Werkzeugleiste, im Speicher steht nichts', (await page.sichtbar('#ed-warnung')) && /nicht gespeichert/.test(await page.text('#ed-warnung')) && (await page.gaerten()).length === 0 && (await page.objekte()) === 1);
@@ -732,7 +734,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     await page.fill('#search-input', 'x'); await page.fill('#search-input', ''); await page.click('#gaerten-knopf'); await page.waitForTimeout(300);
     const speicherVorher = await page.speicher();
     await eintragOhne.click(); await page.waitForTimeout(500);
-    await page.evaluate(() => { const feld = document.getElementById('search-input'); feld.value = 'Mozartstraße'; feld.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.evaluate(() => { const feld = document.getElementById('search-input'); feld.value = 'Mozartstraße'; feld.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('search-form').requestSubmit(); });
     await page.waitForFunction(() => !!document.querySelector('.results__item'));
     await page.evaluate(() => document.querySelector('.results__item').click());
     await page.waitForTimeout(3200); // bis die verzögerte Antwort des Katasters sicher da ist
@@ -884,7 +886,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
 
     // ---- Rückfrage am Handy: nur eines der beiden Flurstücke gewählt ----
     await p.reload(); await p.waitForTimeout(1500);
-    await sucheAdresse(p);
+    await zurAdresse(p);
     await waehle(p, [[bild.width / 2, bild.height / 2 - 90]]); // Flurstück A liegt knapp über der Bildmitte
     const vorher = await p.speicher();
     await p.tap('#gp-aktion'); await p.waitForTimeout(700);
@@ -957,7 +959,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
   // =======================================================================
   await teil(9, 'Nachträge: leerer Entwurf und geladene Datei, Tastatur, Klick gleich nach „Schließen“', {}, async (page) => {
     await page.goto(URL_APP); await page.waitForTimeout(1200);
-    await sucheAdresse(page); await waehle(page, [A]);
+    await zurAdresse(page); await waehle(page, [A]);
     // Leerer Entwurf: „Garten erfassen“, nichts zeichnen, „Schließen“ …
     await page.click('#gp-aktion'); await page.warteAufEditor();
     await page.click('#ed-close'); await page.waitForTimeout(600);

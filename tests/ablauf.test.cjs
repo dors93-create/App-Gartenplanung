@@ -18,6 +18,8 @@ const kataster = require('./kataster-nachbau.cjs');
 // Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
 const { doppelklick } = require('./tippen.cjs');
 const { neueSchranke } = require('./geduld.cjs');
+// Eine Adresse suchen (Enter – beim Tippen fragt die App nicht)
+const { sucheAdresse, sucheFertig, waehleAdresse } = require('./adresse.cjs');
 // Bildschirmfotos und heruntergeladene Dateien landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -82,7 +84,7 @@ const zweite = neueSchranke();
   pruefe('1 Start: unteres Bedienfeld ist unsichtbar', !(await sichtbar('#gp-panel')));
   await page.screenshot({ path: 'd1-start.png' });
   // ---- 5. Adresssuche ----
-  await page.fill('#search-input', 'Hausnummer Test'); await page.waitForSelector('.results__item');
+  await sucheAdresse(page, 'Hausnummer Test'); await page.waitForSelector('.results__item');
   pruefe('7 Quellenangabe unter den Treffern nennt OpenStreetMap', /OpenStreetMap-Mitwirkende/.test(await text('.results__quelle')) && (await page.getAttribute('.results__quelle a', 'href')) === 'https://www.openstreetmap.org/copyright', await text('.results__quelle'));
   // (Die Quellenangabe der Karte bleibt kurz: OpenStreetMap steht unter den
   // Treffern, nicht dort – dort stehen nur das Luftbild und der Link
@@ -93,13 +95,13 @@ const zweite = neueSchranke();
   pruefe('5b Zusatz wiederholt die Straße nicht', !/Mozartstraße/.test(zusatz));
   pruefe('5c Anfrage begrenzt auf NRW (viewbox + bounded)', nominatim.at(-1).viewbox === '5.86,52.54,9.47,50.32' && nominatim.at(-1).bounded === '1', JSON.stringify(nominatim.at(-1)));
 
-  await page.fill('#search-input', 'Grenzgebiet Test'); await page.waitForTimeout(1500);
+  await sucheAdresse(page, 'Grenzgebiet Test'); await sucheFertig(page);
   pruefe('5c Treffer außerhalb NRW wird nicht angeboten', (await anzahl('.results__item')) === 0 && /nur für Nordrhein-Westfalen/.test(await text('#search-hint')), await text('#search-hint'));
 
   // Enter darf keinen Treffer der vorherigen Suche übernehmen
-  await page.fill('#search-input', 'Erste Straße'); await page.waitForSelector('.results__item');
+  await sucheAdresse(page, 'Erste Straße'); await page.waitForSelector('.results__item');
   zweite.zu(); // (die Antwort auf die neue Suche kommt erst, wenn der Test nachgesehen hat)
-  await page.fill('#search-input', 'Zweite Straße'); await page.press('#search-input', 'Enter');
+  await sucheAdresse(page, 'Zweite Straße');
   await page.waitForTimeout(300);
   pruefe('5a Enter mit veralteter Liste: nichts übernommen, alte Liste weg', (await page.inputValue('#search-input')) === 'Zweite Straße' && !(await sichtbar('#gp-panel')) && (await anzahl('.results__item')) === 0, `Feld „${await page.inputValue('#search-input')}“`);
   pruefe('5 Spinner läuft, solange die neue Suche unterwegs ist', await sichtbar('#search-spinner'));
@@ -113,21 +115,21 @@ const zweite = neueSchranke();
   if (process.env.ECHT) {
   echt = true;
   const antwort = page.waitForResponse((r) => r.url().includes('nominatim'));
-  await page.fill('#search-input', 'Mozartstraße 3, Rheda-Wiedenbrück');
+  await sucheAdresse(page, 'Mozartstraße 3, Rheda-Wiedenbrück');
   const roh = await (await antwort).json();
   await page.waitForTimeout(600);
   console.log('      echte Antwort: ' + roh.length + ' Treffer; Adressfelder des ersten: ' + JSON.stringify(roh[0] && roh[0].address));
   pruefe('5 echt: Hausadresse erscheint als „Mozartstraße 3“', (await text('.results__title')) === 'Mozartstraße 3', `Titel „${await text('.results__title')}“ | Zusatz „${await text('.results__subtitle')}“`);
   await page.waitForTimeout(2500);
   const antwort2 = page.waitForResponse((r) => r.url().includes('nominatim'));
-  await page.fill('#search-input', 'Brandenburger Tor, Berlin');
+  await sucheAdresse(page, 'Brandenburger Tor, Berlin');
   const roh2 = await (await antwort2).json(); await page.waitForTimeout(600);
   pruefe('5 echt: Berlin liefert keinen Treffer und die NRW-Meldung', (await anzahl('.results__item')) === 0 && /nur für Nordrhein-Westfalen/.test(await text('#search-hint')), `Nominatim lieferte ${roh2.length} Treffer; Hinweis: ${await text('#search-hint')}`);
   echt = false;
   }
 
   // ---- Zur Testadresse fliegen ----
-  await page.fill('#search-input', 'Mozartstraße'); await page.waitForSelector('.results__item'); await page.click('.results__item');
+  await waehleAdresse(page, 'Mozartstraße');
   await page.waitForTimeout(7000);
 
   // ---- 4. Grundstückswahl: verspätete Antwort nach „Abbrechen“ ----
@@ -219,14 +221,14 @@ const zweite = neueSchranke();
   // ---- 2. Editor schließen, neue Adresse: alter Plan verschwindet ----
   const etikettenVorher = await anzahl('.masslabel');
   await page.click('#ed-close'); await page.waitForTimeout(400);
-  await page.fill('#search-input', 'Zweite Straße'); await page.waitForSelector('.results__item'); await page.click('.results__item');
+  await waehleAdresse(page, 'Zweite Straße');
   await page.waitForTimeout(1500);
   pruefe('2 Neue Adresse: Etiketten des alten Plans sind weg', (await anzahl('.masslabel')) === 0, `vorher ${etikettenVorher}, nachher ${await anzahl('.masslabel')}`);
   await page.waitForTimeout(6000);
   await page.screenshot({ path: 'd4-neue-adresse.png' });
 
   // Zurück zur ersten Adresse: der gespeicherte Plan ist noch da
-  await page.fill('#search-input', 'Mozartstraße'); await page.waitForSelector('.results__item'); await page.click('.results__item');
+  await waehleAdresse(page, 'Mozartstraße');
   await page.waitForTimeout(7000);
   await page.click('#gp-aktion'); await page.waitForTimeout(600); await page.mouse.click(640, 310); await page.waitForTimeout(3500);
   await page.click('#gp-aktion'); await page.waitForTimeout(700); await page.click('#gp-aktion'); await page.waitForTimeout(800);
