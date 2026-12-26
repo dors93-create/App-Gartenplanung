@@ -190,8 +190,8 @@ KATASTER=nachbau node tests/planansicht.test.cjs http://localhost:5173/ A4B,TB1.
 ```
 
 Bei `planansicht` nennt man eine Gruppe (A4B – sie steht in der Ausgabe in
-Klammern hinter dem Teil) oder ein „T“ und die Nummer (TB1.2 ist Teil B1.2). In
-`gaerten` läuft Teil 1 immer mit, in `rasen-bilanz` laufen es die Teile 1 und 2.
+Klammern hinter dem Teil) oder ein „T“ und die Nummer (TB1.2 ist Teil B1.2).
+Immer dabei sind in `gaerten` der Teil 1 und in `rasen-bilanz` die Teile 1 und 2.
 Vor dem Veröffentlichen zählt nur der ganze Lauf.
 
 Sie brauchen Playwright mit Chromium (in den Claude-Sitzungen vorinstalliert,

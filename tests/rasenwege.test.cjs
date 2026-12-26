@@ -922,7 +922,20 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     // (Die Seitenlängen stehen auf der Mitte der Seiten.)
     return (x, y) => [west + ((ost - west) * x) / BREITE, sued - ((sued - nord) * y) / TIEFE];
   }
-  const zauberstabWaehlen = async (page) => { await page.tippe('.chip[data-typ="rasen"]'); await page.waitForTimeout(150); await page.tippe('#ed-form-zauber'); await page.waitForTimeout(150); };
+  // „Automatisch ergänzen“, dann den Zauberstab wählen, bevor die Suche fertig
+  // ist, und auf ihr Ende warten. Das Kataster, das sie als erstes fragt,
+  // antwortet dafür erst, wenn er gewählt ist: Auf einem beschäftigten Rechner
+  // war sie sonst manchmal schon vorher fertig, und Teil B wartete gar nicht
+  // auf ihn. (Das Luftbild zurückzuhalten hülfe nur bei der ersten Suche: Für
+  // jede weitere im selben Editor liegt es schon bereit.)
+  const sucheDannZauberstab = async (page) => {
+    page.kat.schranke.zu();
+    await ergaenze(page); await page.waitForTimeout(100);
+    await page.tippe('.chip[data-typ="rasen"]'); await page.waitForTimeout(150);
+    await page.tippe('#ed-form-zauber'); await page.waitForTimeout(150);
+    page.kat.schranke.auf();
+    await page.warteAufSuche(); await page.waitForTimeout(500);
+  };
 
   await teil(15, 'Neu geladen, während Teil B fertig wartet: Seine Vorschläge sind offen (Desktop)', {}, async (page) => {
     const { luft } = await einrichten(page);
@@ -944,8 +957,7 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     await page.tippe('#ed-close'); await page.waitForTimeout(600);
     // Dasselbe mit gewähltem Zauberstab
     await oeffneAusListe(page, 'Garten ohne Teil A');
-    await ergaenze(page); await zauberstabWaehlen(page);
-    await page.warteAufSuche(); await page.waitForTimeout(500);
+    await sucheDannZauberstab(page);
     const waehrend = { karte: await page.karte(), bilanz: await page.zeile('bilanz-vorschlaege'), verlauf: await page.verlauf(), offenB: offenB(await page.garten('g-ohne-a')) };
     await page.reload(); await page.waitForTimeout(1200);
     await oeffneAusListe(page, 'Garten ohne Teil A');
@@ -958,16 +970,14 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     await antworte(page, ALLE);
     for (let i = 0; i < 5; i++) await antworte(page, GIBT_ES_NICHT);
     const vorher = await page.roh('g-ohne-a');
-    await ergaenze(page); await zauberstabWaehlen(page);
-    await page.warteAufSuche(); await page.waitForTimeout(500);
+    await sucheDannZauberstab(page);
     const danach = await page.roh('g-ohne-a');
     pruefe('NL4 Noch einmal gesucht, der Zauberstab gewählt, Teil B bringt nichts Neues: Für das Warten wird nichts gespeichert – der Garten Zeichen für Zeichen wie vorher (auch sein Datum)', offenB(JSON.parse(vorher)) === 0 && danach === vorher, J({ vorher: JSON.parse(vorher).geaendert, danach: JSON.parse(danach).geaendert }));
     // … und ein Garten, der noch nicht gespeichert ist, kommt dabei nicht in
     // den Speicher (nachgestellt: sein Eintrag ist weg, der Editor offen).
     await page.tippe('#ed-cancel'); await page.waitForTimeout(400);
     await page.evaluate(() => localStorage.removeItem('gruenriss:garten:g-ohne-a'));
-    await ergaenze(page); await zauberstabWaehlen(page);
-    await page.warteAufSuche(); await page.waitForTimeout(500);
+    await sucheDannZauberstab(page);
     pruefe('NL5 … ebenso ein Garten, der noch nicht im Speicher steht: Er kommt dadurch nicht in „Meine Gärten“', (await page.roh('g-ohne-a')) === null);
   });
 

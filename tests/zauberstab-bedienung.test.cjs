@@ -1025,14 +1025,22 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
   // Läuft keine Suche mehr? (Die Knöpfe der Suche sind dann nicht gesperrt –
   // auch wenn sie gerade nicht zu sehen sind.)
   const sucheFertig = (page, ms = 25000) => page.waitForFunction(() => !document.getElementById('ed-ergaenzen').disabled && !document.getElementById('ed-auto').disabled, null, { timeout: ms });
+  // „Automatisch ergänzen“, dann den Zauberstab wählen, bevor die Suche fertig
+  // ist, und auf ihr Ende warten. Das Luftbild kommt dafür erst, wenn er
+  // gewählt ist: Auf einem beschäftigten Rechner war sie sonst manchmal schon
+  // vorher fertig – Rasen und Wege kamen dann gleich in den Garten, statt auf
+  // den Zauberstab zu warten.
+  const sucheDannZauberstab = async (page) => {
+    page.luft.schranke.zu();
+    await page.tippe('#ed-ergaenzen'); await page.waitForTimeout(100);
+    await zauberstabWaehlen(page, 'rasen', { warten: false });
+    page.luft.schranke.auf();
+    await sucheFertig(page);
+  };
 
   await teil(19, 'Rasen und Wege kommen, während der Zauberstab gewählt ist (Desktop)', {}, {}, async (page) => {
     await oeffneGarten(page, [ohneTeilA()]);
-    await page.tippe('#ed-ergaenzen'); await page.waitForTimeout(100);
-    await zauberstabWaehlen(page, 'rasen', { warten: false });
-    await page.waitForFunction((t) => document.getElementById('ed-hint').textContent === t || /Suche/.test(document.getElementById('ed-hint').textContent), L.zStart, { timeout: 15000 });
-    await sucheFertig(page);
-    await page.waitForTimeout(600);
+    await sucheDannZauberstab(page); await page.waitForTimeout(600);
     const derweil = await page.garten();
     const z0 = await page.zauber();
     // (Im gespeicherten Garten stehen sie schon – lädt die Seite neu, sind
@@ -1233,9 +1241,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
 
   await teil(27, '„Schließen“ mit gewähltem Zauberstab ohne Vorschau, während Rasen und Wege fertig warten (Desktop)', {}, {}, async (page) => {
     await oeffneGarten(page, [ohneTeilA()]);
-    await page.tippe('#ed-ergaenzen'); await page.waitForTimeout(100);
-    await zauberstabWaehlen(page, 'rasen', { warten: false });
-    await sucheFertig(page); await page.waitForTimeout(700);
+    await sucheDannZauberstab(page); await page.waitForTimeout(700);
     const z = await page.zauber();
     await page.tippe('#ed-close'); await page.waitForTimeout(800);
     const g = await page.garten();
