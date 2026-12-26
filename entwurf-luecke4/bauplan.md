@@ -1389,3 +1389,31 @@ Chromium gemessen; Safari zeigt nur das Gerät.
   `tests/daten/handy-grundlinie.json` und der Ordner `entwurf-luecke4/`.
 - **Die App-Tests** sind für H0 nicht gelaufen: An der App ist nichts
   geändert.
+
+### 13.12 Nachtrag 26.12.: Gesucht wird erst mit „Suchen“ (live seit 6572be5)
+
+Der Adressdienst verbietet Vorschläge beim Tippen. Seit 6572be5 sucht Grünriss
+darum erst nach Enter oder einem Tipp auf den grünen Knopf „Suchen“ im Feld
+(`#search-knopf`; Einzelheiten in `docs/karte-und-grundstueck.md`). Für den
+Umbau heißt das – dieser Abschnitt gilt vor 13.6:
+
+- **Mit dem Finger bedient geht die Tastatur beim Suchen zu.** Treffer und
+  Tastatur sind nicht mehr zugleich zu sehen; die Zeilen „Treffer ganz über der
+  Tastatur“ in 13.2 und 13.6 sind überholt.
+- **Die Treffer bleiben auch quer unter dem Feld.** Der Vorschlag „einzeilig
+  neben dem Feld“ entfällt, das Suchfeld bleibt, wie es ist. Schon erledigt: Die
+  Liste ist nie höher als der Platz bis zum unteren Rand, die Seite lässt sich
+  nicht mehr wegrollen, und die Treffer liegen über dem Bedienfeld. Zu prüfen
+  bleibt nur, dass quer auf jedem Handy mindestens zwei Treffer ganz zu sehen
+  sind.
+- **Unverändert gilt aus 13.6:** „Meine Gärten“ quer (mindestens zwei Gärten
+  ganz), die Grundstückswahl quer, hochkant 5 Bildpunkte mehr für die Liste am
+  kleinsten Handy, und der Hinweis „Gefunden. …“ verschwindet, sobald gewählt
+  ist.
+- **Der Hinweis unter dem Feld steht jetzt auf weißem Grund** und ist nur so
+  breit wie sein Text; Liste und Knopf „Meine Gärten“ stehen dadurch 6
+  Bildpunkte tiefer.
+- **Messwerkzeug und Rechner-Grundlinie sind angepasst:** `handy-messen.cjs`
+  drückt nach dem Tippen Enter; die Grundlinie ist auf 6572be5 neu gemessen.
+  Gegen die alte wichen 80 Rahmen ab, alle vor dem Editor (Hinweis, Liste und
+  Knopf „Meine Gärten“) – im Editor keiner.

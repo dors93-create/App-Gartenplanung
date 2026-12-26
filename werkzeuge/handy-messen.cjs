@@ -1017,7 +1017,9 @@ async function messeVorDemEditor(browser, geraet, wunsch) {
   // Die Suche mit Tastatur: Sie legt sich über die Seite (so macht es Safari)
   await page.tippe('#search-input'); await ruhe(page);
   await miss('suche-start', 'ins Suchfeld getippt, noch nichts eingegeben', { tastatur: geraet.tastatur });
-  await page.keyboard.type('Beispielweg 5'); await page.waitForSelector('.results__item'); await ruhe(page, 300);
+  // (Mit Enter: Schon beim Tippen sucht Grünriss nicht, siehe docs/karte-und-grundstueck.md)
+  await page.keyboard.type('Beispielweg 5'); await page.keyboard.press('Enter');
+  await page.waitForSelector('.results__item'); await ruhe(page, 300);
   await miss('suche-treffer', 'fünf Treffer', { tastatur: geraet.tastatur });
   // … oder die Seite wird niedriger (andere Browser)
   if (geraet.tastatur) {
