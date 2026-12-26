@@ -396,10 +396,11 @@ der Handy-Bedienung; der Test `zeichnen` vermerkt es als „HINWEIS (offen)“.
 
 ## Was übereinander liegt
 
-Stapelfolge: Objekte liegen nach Typ übereinander (Rasen unten, Bäume oben,
-Nachbarbäume zwischen Gebäuden und eigenen Bäumen – `rang` in `TYPEN`). Liegen
-unter einem Tipp mehrere Objekte, wird das kleinste gewählt; so bleibt ein Baum
-oder Beet auf dem Rasen erreichbar.
+Stapelfolge: Objekte liegen nach Typ übereinander, von unten nach oben: Rasen,
+Beete, Beläge (Stellplatz, Terrasse, Weg), Pool, Gebäude, Nachbarbäume, eigene
+Bäume, ganz oben Hecken und Zäune (`rang` in `TYPEN`). Liegen unter einem Tipp
+mehrere Objekte, wird das kleinste gewählt; so bleibt ein Baum oder Beet auf dem
+Rasen erreichbar.
 
 ## Maße und Etiketten
 

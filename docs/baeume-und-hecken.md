@@ -111,11 +111,11 @@ und Nachbarbaum gelten dabei als derselbe Typ): Es kommt bei keiner Suche wieder
 Geprüft wird in zwei Runden, je in Ladungen zu höchstens 10:
 
 - Runde 1 – die sicheren (höchstens 10), mit „Alle n übernehmen“: die Gebäude
-  aus dem Kataster und, was das Höhenmodell mit einer Sicherheit ab 0,6 findet
-  (`SICHER_AB`).
-- Runde 2 („Weitere, etwas unsicherer“): der Rest – und immer Gartenhäuser,
-  Nachbarbäume, Bäume auf der Grenze und Hecken beim Nachbarn. Sie kommen nie
-  über „Alle übernehmen“ in den Plan.
+  aus dem Kataster (auch ein Gartenhaus) und, was das Höhenmodell mit einer
+  Sicherheit ab 0,6 findet (`SICHER_AB`).
+- Runde 2 („Weitere, etwas unsicherer“): der Rest – und immer Gartenhäuser aus
+  dem Höhenmodell, Nachbarbäume, Bäume auf der Grenze und Hecken beim Nachbarn.
+  Sie kommen nie über „Alle übernehmen“ in den Plan.
 
 ## Eigener Baum oder Nachbarbaum?
 

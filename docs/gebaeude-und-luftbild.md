@@ -19,9 +19,15 @@ kümmern sich `src/luftbild.js` und `src/luftbildzeile.js`.
 
 Im (leeren) Editor „Automatisch erfassen": Die amtlichen Gebäude (ALKIS,
 Objektart `ave:GebaeudeBauwerk`) kommen mit ihrer Art in den Garten – aus der
-Funktion, die das Kataster nennt: „Gebäude zum Parken“ wird eine Garage,
-„Carport“ ein Carport, „Überdachung“ eine Überdachung, „Gebäude zur
-Freizeitgestaltung“ ein Gartenhaus, alles andere ein Haus.
+Funktion, die das Kataster nennt (`TYP_NACH_FUNKTION` in `src/bestand.js`):
+
+- „Gebäude zum Parken“, „Garage“ → Garage
+- „Carport“ → Carport
+- „Überdachung“, „Vordach“ → Überdachung
+- „Gewächshaus“ → Gewächshaus
+- „Gebäude zur Freizeitgestaltung“, „Gartenhaus“, „Laube“, „Schuppen“ →
+  Gartenhaus
+- alles andere (Wohngebäude, Schule …) → Haus
 
 Sagt die Funktion nichts Genaues („Nach Quellenlage nicht zu spezifizieren“,
 „Gebäude für Wirtschaft oder Gewerbe“, „… Land- und Forstwirtschaft“,

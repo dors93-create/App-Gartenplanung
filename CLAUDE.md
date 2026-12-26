@@ -83,8 +83,8 @@ was überall gilt.
 
 - **Offene Vorschläge zählen nirgends mit** – nicht in der Flächenbilanz, nicht
   auf dem Blatt, nicht beim Rest-Rasen (dem Rasen, der die freie Fläche füllt).
-- **„Alle übernehmen“ gibt es nur für Sicheres.** Gartenhäuser, Nachbarbäume,
-  Terrassen, Wege, Stellplätze und Pools kommen immer einzeln.
+- **„Alle übernehmen“ gibt es nur für Sicheres.** Nachbarbäume, Gartenhäuser aus
+  dem Höhenmodell, Terrassen, Wege, Stellplätze und Pools kommen immer einzeln.
 - **Eine Antwort gilt:** Was jemand geprüft hat, schlägt keine Suche wieder vor –
   außer das Land hat neu gemessen oder neu geflogen.
 - **Drei Entscheidungen der Nutzerin:** Sichere Rasenflächen darf man auf einmal
