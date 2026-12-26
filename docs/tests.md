@@ -449,10 +449,12 @@ das als Garten im Speicher liegt:
 - am Handy Größen, Lage und Eingabe, die höhere Leiste beim Bearbeiten, die
   aufgeklappte Flächenbilanz – und das Drehen des Handys;
 - eine abgebrochene Berührung an jeder der sechs Arten Griff – mitten im Zug und
-  bevor er beginnt, auch mit zwei Fingern – und die Maustaste, die über der
-  Leiste, der Flächenbilanz oder außerhalb des Fensters losgelassen wird (Teile
-  80 und 81: gespeichert, ein Schritt für „Rückgängig“, der nächste Zug bewegt
-  nur die Karte);
+  bevor er beginnt, auch mit zwei Fingern (wird nur der andere abgebrochen,
+  zieht der am Griff weiter) – und die Maustaste, die über der Leiste (auch über
+  einem ausgegrauten Knopf), der Flächenbilanz oder außerhalb des Fensters
+  losgelassen wird oder deren Loslassen gar nicht ankommt (Teile 80 und 81:
+  gespeichert, ein Schritt für „Rückgängig“, der nächste Zug bewegt nur die
+  Karte);
 - was Vorlese-Programme hören (Teile 82 bis 84: Der Test schreibt mit, was in
   den Ansagebereich kommt – jede Meldung einmal, nie die gewöhnlichen Hinweise
   und nie die Texte zum Ausmessen, auch nicht beim Drehen des Handys;

@@ -195,9 +195,12 @@ Bearbeiten: Objekt antippen → ziehbare Griffe als native MapLibre-Marker:
   darunter; ändern Leiste oder Flächenbilanz ihre Höhe, rückt er mit).
 
 Bricht das Handy die Berührung ab – Kontrollzentrum, Anruf, Wisch vom
-Bildschirmrand – oder lässt man die Maustaste neben der Karte los, gilt das als
-Loslassen: Das Objekt bleibt, wo es gerade ist, gespeichert, ein Schritt für
-„Rückgängig“. Das gilt für jeden Griff, auch für die Pille.
+Bildschirmrand –, lässt man die Maustaste neben der Karte los (auch über einem
+ausgegrauten Knopf) oder erfährt die Seite vom Loslassen gar nichts (das Menü
+der rechten Maustaste liegt darüber), gilt das als Loslassen: Das Objekt bleibt,
+wo es gerade ist, gespeichert, ein Schritt für „Rückgängig“. Das gilt für jeden
+Griff, auch für die Pille. Wird von zwei Fingern nur der andere abgebrochen,
+zieht der am Griff weiter.
 
 Nach „Ecke löschen“ bleibt der Knopf ausgegraut an seinem Platz, bis die nächste
 Ecke angetippt ist: Ein zweiter Klick oder ein zweites Entf löscht nie die ganze

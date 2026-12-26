@@ -3058,22 +3058,46 @@ export function initEditor(map, optionen = {}) {
   document.addEventListener("pointercancel", griffLosgelassen, true);
   // Wann endet das Ziehen an einem Griff? Die Griffe sind Marker von MapLibre,
   // und ein Marker wartet darauf, dass die KARTE „touchend“ (Finger abgehoben)
-  // oder „mouseup“ (Maustaste losgelassen) meldet. Zweimal kommt keins davon:
-  //   - Das Handy bricht die Berührung ab („touchcancel“) – beim
-  //     Kontrollzentrum, einem Anruf, einem Wisch vom Bildschirmrand, dem
-  //     Wechsel in eine andere App.
-  //   - Die Maustaste wird neben der Karte losgelassen: über der Leiste, der
-  //     Flächenbilanz oder außerhalb des Fensters.
+  // oder „mouseup“ (Maustaste losgelassen) meldet. Dreimal kommt keins davon:
+  //   1. Das Handy bricht die Berührung ab („touchcancel“) – beim
+  //      Kontrollzentrum, einem Anruf, einem Wisch vom Bildschirmrand, dem
+  //      Wechsel in eine andere App.
+  //   2. Die Maustaste wird neben der Karte losgelassen: über der Leiste, der
+  //      Flächenbilanz oder außerhalb des Fensters.
+  //   3. Vom Loslassen der Maustaste erfährt die Seite gar nichts – etwa, weil
+  //      das Menü der rechten Maustaste oder ein anderes Fenster darüber liegt.
   // Der Griff bliebe dann „am Finger“: Der nächste Zug über die Karte (oder
   // schon eine Bewegung der Maus) verschöbe das Objekt, gespeichert wäre
   // nichts, und was auf das Loslassen wartet (siehe wennFrei), käme nie an
-  // die Reihe. Darum gilt beides als Loslassen – wir melden es im Namen der
-  // Karte; auf diese beiden Meldungen hören nur die Griffe. Das Objekt bleibt,
-  // wo es gerade ist: gespeichert, ein Schritt für „Rückgängig“.
-  map.on("touchcancel", () => map.fire("touchend"));
-  document.addEventListener("mouseup", (e) => {
-    if (!map.getCanvasContainer().contains(e.target)) map.fire("mouseup");
+  // die Reihe. Darum gilt alles drei als Loslassen – wir melden es im Namen
+  // der Karte; auf diese beiden Meldungen hören nur die Griffe. Das Objekt
+  // bleibt, wo es gerade ist: gespeichert, ein Schritt für „Rückgängig“.
+  //
+  // Zu 1.: Liegen zwei Finger auf, und nur der andere wird abgebrochen (etwa
+  // der Handballen am Tablet), zieht der Finger am Griff einfach weiter.
+  map.on("touchcancel", (e) => {
+    const { touches, changedTouches } = e.originalEvent;
+    const amGriff = [...changedTouches].some((t) => t.target.closest && t.target.closest(GRIFFE));
+    if (amGriff || touches.length === 0) map.fire("touchend");
   });
+  // Zu 2.: Wir hören auf „pointerup“, nicht auf „mouseup“. Über einem
+  // ausgegrauten Knopf („Wiederholen“, „Ecke löschen“) schickt der Browser
+  // nämlich nur „pointerup“. (Über der Karte meldet sie das Loslassen selbst.)
+  document.addEventListener("pointerup", (e) => {
+    if (e.pointerType !== "touch" && !map.getCanvasContainer().contains(e.target)) map.fire("mouseup");
+  });
+  // Zu 3.: Bewegt sich die Maus ohne gedrückte Taste, während ein Griff noch
+  // als gedrückt gilt, haben wir das Loslassen verpasst. („true“: noch bevor
+  // die Karte von der Bewegung erfährt – sonst spränge der Griff erst mit.)
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      if (!gedrueckterGriff || e.pointerType === "touch" || e.buttons !== 0) return;
+      griffLosgelassen();
+      map.fire("mouseup");
+    },
+    true,
+  );
   // Begann ein Druck auf einem Griff? (Siehe „druckAufGriff“.)
   document.addEventListener(
     "pointerdown",

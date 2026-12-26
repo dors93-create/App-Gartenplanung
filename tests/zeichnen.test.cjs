@@ -56,10 +56,13 @@
 //      das wie Loslassen – an jeder Art Griff, mitten im Zug und schon,
 //      wenn der Finger erst aufliegt, auch mit zwei Fingern: Das Objekt
 //      bleibt, wo es ist, gespeichert, ein Schritt für „Rückgängig“; der
-//      nächste Zug bewegt nur die Karte. Ebenso am Rechner, wenn die
-//      Maustaste über der Leiste, der Flächenbilanz oder außerhalb des
-//      Fensters losgelassen wird. (Dass danach drankommt, was wartete, und
-//      der Abbruch während „Ändern“: Test „vorschlaege“, Teil 31.)
+//      nächste Zug bewegt nur die Karte. (Wird von zwei Fingern nur der
+//      andere abgebrochen, zieht der am Griff weiter.) Ebenso am Rechner,
+//      wenn die Maustaste über der Leiste – auch über einem ausgegrauten
+//      Knopf –, der Flächenbilanz oder außerhalb des Fensters losgelassen
+//      wird oder die Seite davon gar nichts erfährt. (Dass danach
+//      drankommt, was wartete, und der Abbruch während „Ändern“: Test
+//      „vorschlaege“, Teil 31.)
 //   VL Was Vorlese-Programme hören (Teile 82 bis 84): In den unsichtbaren
 //      Ansagebereich der Leiste (#ed-ansage) kommen nur Meldungen – warum
 //      ein Tipp nicht zählte, „Die letzte Änderung ist zurückgenommen.“,
@@ -5137,10 +5140,10 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   // -----------------------------------------------------------------------
   // Die Griffe sind Marker von MapLibre; deren Ziehen endet nur, wenn die
   // Karte „touchend“ oder „mouseup“ meldet. Bricht das Handy eine Berührung
-  // ab („touchcancel“) oder wird die Maustaste neben der Karte losgelassen,
-  // kam keins von beiden: Der Griff blieb „am Finger“, und der nächste Zug
-  // über die Karte (am Rechner schon die nächste Bewegung der Maus)
-  // verschob das Objekt.
+  // ab („touchcancel“), wird die Maustaste neben der Karte losgelassen oder
+  // erfährt die Seite vom Loslassen gar nichts, kam keins von beiden: Der
+  // Griff blieb „am Finger“, und der nächste Zug über die Karte (am Rechner
+  // schon die nächste Bewegung der Maus) verschob das Objekt.
   // =======================================================================
   const ZIEH_GARTEN = () => [garten([
     { id: 'beet', typ: 'beet', art: 'flaeche', coords: rechteckRing(8, 10, 20, 18) },
@@ -5233,6 +5236,37 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       await zurueckFalls(page); const verlauf = await page.verlauf();
       pruefe(`AB4 Ein Finger zieht eine Ecke, ein zweiter liegt ${name} – beide abgebrochen: gespeichert, der nächste Zug bewegt nur die Karte, ein Schritt für „Rückgängig“`, nach !== vorher && nachZug === nach && karte > 25 && (await gespeichert('beet')) === vorher && verlauf === 'aus/an', JSON.stringify({ gespeichert: nach !== vorher, objektBewegt: nachZug !== nach, karte, verlauf }));
     }
+    // Wird nur EINER der beiden abgebrochen: der andere (etwa der Handballen
+    // am Tablet) – dann zieht der Finger am Griff weiter; der am Griff – dann
+    // endet der Zug dort. (Das Prüf-Protokoll des Browsers bricht immer alle
+    // Finger ab, darum sind die Berührungen hier selbst gebaut.)
+    for (const [name, amGriff, weit] of [['nur der zweite Finger abgebrochen: Der am Griff zieht weiter', false, 48], ['nur der Finger am Griff abgebrochen, der zweite wandert noch: Der Zug endet dort', true, 20]]) {
+      await waehle([14, 14]);
+      const vorher = await gespeichert('beet'); const griffOrt = await griffMitte(page, '.ed-griff--etikett');
+      await page.evaluate(async ([p, q, amGriff]) => {
+        const griff = document.elementFromPoint(...p), karte = document.elementFromPoint(...q);
+        const an = (id, ziel, x, y) => new Touch({ identifier: id, target: ziel, clientX: x, clientY: y });
+        const sende = async (art, finger, liegen) => { finger.target.dispatchEvent(new TouchEvent(art, { bubbles: true, cancelable: true, touches: liegen, targetTouches: liegen.filter((f) => f.target === finger.target), changedTouches: [finger] })); await new Promise((r) => setTimeout(r, 20)); };
+        let eins = an(1, griff, ...p), zwei = an(2, karte, ...q);
+        await sende('touchstart', eins, [eins]);
+        for (let i = 1; i <= 5; i++) { eins = an(1, griff, p[0] + i * 4, p[1]); await sende('touchmove', eins, [eins]); }
+        await sende('touchstart', zwei, [eins, zwei]);
+        if (amGriff) {
+          await sende('touchcancel', eins, [zwei]);
+          for (let i = 1; i <= 5; i++) { zwei = an(2, karte, q[0] - i * 4, q[1]); await sende('touchmove', zwei, [zwei]); }
+          await sende('touchend', zwei, []);
+          return;
+        }
+        await sende('touchcancel', zwei, [eins]);
+        for (let i = 6; i <= 12; i++) { eins = an(1, griff, p[0] + i * 4, p[1]); await sende('touchmove', eins, [eins]); }
+        await sende('touchend', eins, []);
+      }, [griffOrt, page.px(34, 27), amGriff]);
+      await page.waitForTimeout(400);
+      const nach = await gespeichert('beet'); const weg = (meter(JSON.parse(nach).coords[0])[0] - meter(JSON.parse(vorher).coords[0])[0]) * page.pxJeMeter;
+      const karte = await zieheKarte(); const nachZug = await gespeichert('beet');
+      await zurueckFalls(page); const verlauf = await page.verlauf();
+      pruefe(`AB4 Zwei Finger, ${name} (${weit} Bildpunkte, gespeichert, ein Schritt für „Rückgängig“; der nächste Zug bewegt nur die Karte)`, etwa(weg, weit, 2) && nachZug === nach && karte > 25 && (await gespeichert('beet')) === vorher && verlauf === 'aus/an', JSON.stringify({ weg: +weg.toFixed(1), objektBewegt: nachZug !== nach, karte, verlauf }));
+    }
     // (Chrome meldet zu den nachgestellten zwei Fingern, dass es eine
     // Bewegung nicht mehr aufhalten konnte – auch ohne Abbruch; mit der App
     // hat das nichts zu tun.)
@@ -5288,6 +5322,52 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       const jetzt2 = (await page.ecken())[2]; const folgt2 = Math.hypot(jetzt2.x - fx, jetzt2.y - fy) < 30;
       pruefe(`AB7 … ebenso, wenn der Zug noch gar nicht begonnen hatte (${name}): Der Griff bleibt, wo er ist`, !folgt2 && (await beet()) === vorher, JSON.stringify({ folgt2 }));
       await fertig(page);
+    }
+
+    // ---- AB8: über einem ausgegrauten Knopf losgelassen ----
+    // (Dort schickt der Browser kein „mouseup“, nur „pointerup“.)
+    for (const [name, sel] of [['„Rückgängig“, noch nichts geändert', '#ed-zurueck'], ['„Wiederholen“, nichts zurückgenommen', '#ed-vor'], ['„Ecke löschen“, eben eine Ecke gelöscht', '#ed-ecke-weg']]) {
+      await oeffneGarten(page, ZIEH_GARTEN()); // (frisch geöffnet: Die beiden runden Knöpfe sind ausgegraut.)
+      const anfang = await beet();
+      await page.tippeMeter(14, 14); await page.waitForTimeout(400);
+      const loeschen = sel === '#ed-ecke-weg';
+      if (loeschen) { const [e] = await page.ecken(); await page.tippeAuf(e.x, e.y); await page.waitForTimeout(700); await page.tippe(sel); await page.waitForTimeout(700); }
+      const grau = await page.knopf(sel); const [zx, zy] = await griffMitte(page, sel);
+      const vorher = await beet(); const e = (await page.ecken())[1];
+      await page.mouse.move(e.x, e.y); await page.mouse.down();
+      await page.mouse.move(e.x + 20, e.y - 16, { steps: 4 }); await page.mouse.move(zx, zy, { steps: 8 });
+      await page.mouse.up(); await page.waitForTimeout(400);
+      const nach = await beet();
+      // Danach die Maus ohne Taste über die Karte – und dort ein Klick.
+      const [fx, fy] = page.px(34, 26); await page.mouse.move(fx, fy, { steps: 6 }); await page.waitForTimeout(200);
+      const jetzt = (await page.ecken())[1]; const folgt = Math.hypot(jetzt.x - fx, jetzt.y - fy) < 30;
+      await page.mouse.click(fx, fy); await page.waitForTimeout(500); const nachKlick = await beet();
+      await zurueckFalls(page); const zurueckgenommen = await beet();
+      pruefe(`AB8 Eine Ecke gezogen und die Maustaste über einem ausgegrauten Knopf losgelassen (${name}): gespeichert, der Griff folgt der Maus nicht mehr, der nächste Klick auf die Karte ändert nichts, ein Schritt für „Rückgängig“`, grau.da && !grau.an && nach !== vorher && !folgt && nachKlick === nach && zurueckgenommen === vorher, JSON.stringify({ knopf: grau, gespeichert: nach !== vorher, folgt, klickAendert: nachKlick !== nach, wieVorher: zurueckgenommen === vorher }));
+      // (Für den nächsten Durchgang: der Garten wie am Anfang.)
+      if (loeschen) await zurueckFalls(page);
+      if ((await beet()) !== anfang) throw new Error('Der Garten ist nach „Rückgängig“ nicht wie am Anfang.');
+    }
+
+    // ---- AB9: Vom Loslassen erfährt die Seite gar nichts ----
+    // (Etwa, weil das Menü der rechten Maustaste oder ein anderes Fenster
+    // darüber liegt. Nachgestellt über das Prüf-Protokoll des Browsers: Die
+    // Taste ist gedrückt, und danach bewegt sich die Maus ohne sie.)
+    const cdp = await page.context().newCDPSession(page);
+    const maus = (type, x, y, buttons, button = 'none') => cdp.send('Input.dispatchMouseEvent', { type, x, y, buttons, button, clickCount: type === 'mousePressed' ? 1 : 0 });
+    for (const [name, taste, bit, gezogen] of [['die linke Maustaste, mitten im Zug', 'left', 1, true], ['die rechte Maustaste, nur gedrückt', 'right', 2, false]]) {
+      await oeffneGarten(page, ZIEH_GARTEN());
+      await page.tippeMeter(14, 14); await page.waitForTimeout(400);
+      const vorher = await beet(); const e = (await page.ecken())[1];
+      await maus('mouseMoved', e.x, e.y, 0); await maus('mousePressed', e.x, e.y, bit, taste);
+      if (gezogen) for (let i = 1; i <= 5; i++) await maus('mouseMoved', e.x + i * 4, e.y - i * 3, bit, taste);
+      const dort = (await page.ecken())[1];
+      for (let i = 1; i <= 8; i++) await maus('mouseMoved', e.x - i * 20, e.y + i * 12, 0);
+      await page.waitForTimeout(400);
+      const jetzt = (await page.ecken())[1]; const bleibt = Math.hypot(jetzt.x - dort.x, jetzt.y - dort.y) < 2; const nach = await beet();
+      await maus('mouseReleased', e.x - 160, e.y + 96, 0, taste); // (erst jetzt – für den Rest des Teils)
+      await zurueckFalls(page); const zurueckgenommen = await beet();
+      pruefe(`AB9 Ein Griff, ${name}, und vom Loslassen erfährt die Seite nichts: Bewegt sich die Maus ohne Taste, bleibt der Griff, wo er ist${gezogen ? ' – gespeichert, ein Schritt für „Rückgängig“' : ', und nichts ist geändert'}`, bleibt && (nach !== vorher) === gezogen && zurueckgenommen === vorher, JSON.stringify({ bleibt, geaendert: nach !== vorher, wieVorher: zurueckgenommen === vorher }));
     }
   });
 
