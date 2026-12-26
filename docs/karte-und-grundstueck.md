@@ -56,6 +56,8 @@ Lizenzliste und ihr Link von `planansicht` (B10). Was jeder Test prüft:
 - Ändert sich der Text, sind die alten Treffer sofort weg, und eine laufende
   Suche bricht ab. Auch das Öffnen eines Gartens bricht sie ab.
 - Antwortet der Dienst nicht binnen 15 Sekunden, sagt die App das.
+- Hinweise und Meldungen unter dem Feld stehen auf weißem Grund: So sind sie
+  auch über einem dunklen Luftbild zu lesen.
 
 ### Die Regeln des Adressdienstes
 

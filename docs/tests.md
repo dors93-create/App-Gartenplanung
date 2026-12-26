@@ -324,7 +324,8 @@ kleinsten Handy (320 × 568), je mit einer frischen Seite:
 - Tippen allein fragt nie, auch nicht nach 3 s Warten;
 - der Knopf „Suchen“: wann er zu sehen ist (15 Fälle), Tippfläche mindestens
   44 × 44, neben dem Text und nicht darauf; der Platzhalter ist ganz zu lesen,
-  der Hinweis darunter steht in einer Zeile (Teile 1 bis 4);
+  der Hinweis darunter steht in einer Zeile und auf weißem Grund (Teile 1 bis
+  4);
 - ein Tipp darauf: eine Anfrage, am Handy verliert das Feld den Fokus, alle
   Treffer sind ganz zu sehen und liegen auch über dem Bedienfeld, ein Tipp auf
   einen fliegt hin;

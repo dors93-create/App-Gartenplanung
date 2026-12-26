@@ -210,10 +210,10 @@ async function neueSeite(browser, groesse) {
     await page.tippe('#search-input');
     await page.keyboard.type(TEXT, { delay: 25 }); await page.waitForTimeout(3000);
     const getippt = await page.stand();
-    const zeilen = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById('search-hint')); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; });
+    const schild = await page.evaluate(() => { const h = document.getElementById('search-hint'), r = document.createRange(); r.selectNodeContents(h); return { zeilen: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size, grund: getComputedStyle(h).backgroundColor }; });
     fall('Adresse getippt', true, getippt);
     pruefe('AS2 Tippen allein fragt den Dienst nie – auch nicht, wenn man danach 3 s wartet', page.fragen.length === 0 && getippt.feld === TEXT && getippt.treffer === 0 && !getippt.spinner, `${page.fragen.length} Anfragen`);
-    pruefe('AS2 … darunter steht in einer Zeile „Mit Hausnummer und Ort, dann „Suchen“.“', getippt.hinweis === SUCH_HINWEIS && zeilen === 1, `„${getippt.hinweis}“, ${zeilen} Zeile(n)`);
+    pruefe('AS2 … darunter steht in einer Zeile „Mit Hausnummer und Ort, dann „Suchen“.“ – auf weißem Grund, zu lesen auch über einem dunklen Luftbild', getippt.hinweis === SUCH_HINWEIS && schild.zeilen === 1 && schild.grund === 'rgb(255, 255, 255)', `„${getippt.hinweis}“, ${schild.zeilen} Zeile(n), Grund ${schild.grund}`);
 
     // ---- Der Knopf: Lage, Größe, Aussehen ----
     const mass = await page.evaluate(() => {
