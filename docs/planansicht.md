@@ -21,6 +21,10 @@ Arbeit: `src/plandaten.js` rechnet, `src/planblatt.js` zeichnet,
 - `werkzeuge/schriftmasse-erzeugen.cjs` – Misst die Zeichenbreiten von Caveat
   und Geist neu (nach einer neuen Fassung einer Schrift)
 
+**Geprüft von:** `planansicht` im Browser (die Leiste mit „Plan ansehen“ von
+`zeichnen`, Teile 66 bis 70), `plandaten` und `planblatt` mit `npm test`. Was
+jeder Test prüft: [tests.md](tests.md).
+
 ## Was es ist
 
 „Plan ansehen“ zeigt einen Garten als Bestandsplan auf Papier – mit Legende,

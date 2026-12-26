@@ -26,6 +26,10 @@ Vorschläge speichert, steht unter „Speicherformat 5“ in
 - `src/vorschlagkarte.js` – Die Prüf-Karte (steht während der Prüfung an Stelle
   der Leiste) – für Bäume und Hecken wie für Rasen und Wege
 
+**Geprüft von:** `vorschlaege` im Browser, `hoehen`, `erkennung`, `vorschlaege`,
+`pruefung` und `hoehen-nachbau` mit `npm test`. Was jeder Test prüft:
+[tests.md](tests.md).
+
 ## Worum es bei den Vorschlägen geht
 
 (Fahrplan-Schritt 1 – die Gebäude mit ihrer Art, das Flugdatum und das

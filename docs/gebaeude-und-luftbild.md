@@ -15,6 +15,10 @@ kümmern sich `src/luftbild.js` und `src/luftbildzeile.js`.
 - `src/luftbildzeile.js` – Die Zeile mit dem Flugdatum in der Flächenbilanz und
   der Knopf „Sommerbild“ (wechselt das Luftbild der Karte)
 
+**Geprüft von:** `rasen-bilanz`, `zeichnen` und `feinheiten` im Browser,
+`luftbild` (auch `bestand.js`) und `luftbildzeile` mit `npm test`. Was jeder
+Test prüft: [tests.md](tests.md).
+
 ## Gebäude automatisch erfassen
 
 Im (leeren) Editor „Automatisch erfassen": Die amtlichen Gebäude (ALKIS,

@@ -33,6 +33,10 @@ die Prüfung der Vorschläge in [baeume-und-hecken.md](baeume-und-hecken.md).
   m²“, Namen auf 20 ganze Zeichen gekürzt) – dieselben Regeln im Editor und in
   der Planansicht
 
+**Geprüft von:** `zeichnen` und `rasen-bilanz` im Browser, `formen`, `verlauf`,
+`bilanz` und `messen` mit `npm test`. Was jeder Test prüft:
+[tests.md](tests.md).
+
 ## Zeichnen: Flächen, Bäume, Linien
 
 Nach „Garten erfassen" können Objekte selbst eingetragen werden: Flächen (Haus,

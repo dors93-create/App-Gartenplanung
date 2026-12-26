@@ -20,6 +20,9 @@ Link zu ihr steht in der Quellenangabe der Karte.
 - `werkzeuge/lizenztexte/` – Lizenztexte, die keinem npm-Paket beiliegen
   (three.js r170, Apache 2.0)
 
+**Geprüft von:** `ablauf` und `feinheiten` im Browser; die Lizenzliste und ihr
+Link von `planansicht` (B10). Was jeder Test prüft: [tests.md](tests.md).
+
 ## Karte und Adresssuche (Schritt 1)
 
 - Bildschirmfüllende, interaktive Karte (MapLibre GL JS).

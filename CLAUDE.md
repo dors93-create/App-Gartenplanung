@@ -261,7 +261,8 @@ npm run test:browser -- gaerten        # nur einen davon (die Namen stehen unten
   Handy-Format: `ablauf`, `feinheiten`, `gaerten`, `rasen-bilanz`, `zeichnen`,
   `zauberstab-bedienung`, `planansicht`, `vorschlaege`, `rasenwege`; dazu
   `inselspiel`, `zuzweit`, `zuzweit-verbindung` (Inselspiel) und `grundriss3d`
-  (Obergeschoss in 3D). Was jeder prüft: → [tests.md](docs/tests.md)
+  (Obergeschoss in 3D). Was jeder prüft und wie man nur einzelne Teile startet:
+  → [tests.md](docs/tests.md)
 - Sie brauchen Playwright mit Chromium, einen ferngesteuerten Browser (in den
   Claude-Sitzungen vorinstalliert, bewusst nicht in `package.json`).
 - Nur das Kataster wird echt gefragt, mit wenigen Anfragen. Antwortet es nicht,

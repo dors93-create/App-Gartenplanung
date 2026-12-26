@@ -12,6 +12,9 @@ planen, ansehen, als Datei sichern und löschen. Speichern und Lesen stecken in
 - `src/rueckfrage.js` – Rückfrage-Fenster mit beschrifteten Knöpfen (wenn eine
   Entscheidung mehr als „Ja/Nein“ braucht)
 
+**Geprüft von:** `gaerten` im Browser, `speicher` mit `npm test`. Was jeder Test
+prüft: [tests.md](tests.md).
+
 ## Was ein Garten ist und wann er gespeichert wird
 
 Jeder Plan gehört zu einem „Garten“: Name (amtliche Lagebezeichnung, z. B.

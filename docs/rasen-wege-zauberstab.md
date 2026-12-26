@@ -36,6 +36,11 @@ rechnet `src/zauberstab.js`; alle Texte stehen in `src/flaechenvorschlaege.js`.
   „Als Datei sichern“), ohne Name und Adresse – als Datei zum Abstimmen; wird
   danach wieder entfernt
 
+**Geprüft von:** `rasenwege` und `zauberstab-bedienung` im Browser, `umriss`,
+`analysebild`, `flaechen`, `zauberstab`, `flaechenvorschlaege`, `luftbildzeile`,
+`rasenwege`, `luftbild-echt` und `luftbild-nachbau` mit `npm test`. Was jeder
+Test prüft: [tests.md](tests.md).
+
 ## Was gesucht wird
 
 „Automatisch erfassen“ und „Automatisch ergänzen“ suchen jetzt auch im aktuellen
