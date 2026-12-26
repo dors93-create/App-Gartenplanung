@@ -806,3 +806,585 @@ Nicht oder anders umgesetzt:
 - **„Heute“-Fehler P3 in der Vorschau**: Die Vorschau rückt Vorschläge
   einfacher herein als die App und zeigt den Fehler von T19 darum nicht;
   belegt ist er durch T19, die Lösung durch die nachgestellte Drehung.
+
+---
+
+## 13 Stand nach Fahrplan-Schritt 4 (H0)
+
+Gemessen und nachgesehen am 25. und 26.12.2026 am veröffentlichten Stand
+6c6a24e – mit den Hecken in echter Breite, den Hecken als Grün und Schritt 4
+(Rasen und Wege, Zauberstab). An der App ist dafür nichts geändert. **Wo dieser
+Abschnitt den Abschnitten 0–12 widerspricht, gilt er**; die Abschnitte selbst
+stehen da wie zuvor.
+
+### 13.1 Kurz gesagt
+
+- **Der Plan trägt weiter.** Alle Festlegungen (L1–L15), die Sollwerte und die
+  Reihenfolge H1–H6 bleiben. Alle Namen, Klassen und Kennungen gibt es noch,
+  nur die Zeilen sind verschoben (13.4, 13.7).
+- **„Heute“ ist hochkant nicht kleiner geworden.** Die 278 × 210 Bildpunkte am
+  iPhone 13, vor denen Abschnitt 0 warnt, sind vor der Veröffentlichung
+  behoben worden: Es sind weiter 304 × 230 (13.2, 13.3).
+- **Quer ist es so schlecht wie beschrieben:** Am iPhone 13 quer liegen beim
+  Bearbeiten am Südrand 9 von 10 Griffen (auch die Pille) und alle
+  Seitenlängen unter der Leiste; am kleinsten Handy quer gehen 11 von 69
+  Zuständen gar nicht, weil sich das Objekt (einmal der Knopf „Sommerbild“)
+  nicht antippen lässt.
+- **Neu für H3:** „Meine Gärten“ zeigt quer auf keinem Handy außer dem größten
+  zwei Gärten ganz, die Suche quer mit Tastatur kaum einen Treffer, und bei
+  der Grundstückswahl bleibt ein Streifen von 98 bis 153 Bildpunkten (13.6).
+  Das Rückfrage-Fenster ist überall ganz zu bedienen und bleibt.
+- **Am Plan sind drei Dinge zu ändern:** `passeKarteEin` braucht hochkant
+  einen eigenen kleinen Zweig, wenn die runden Knöpfe umziehen (13.5,
+  Punkt 1). In Safari quer müssen Pille, Griffe und Schild den Rand neben der
+  Kamera-Aussparung kennen (13.5, Punkt 12). Und vier CSS-Regeln aus 3.1
+  wirken in der App nicht wie gedacht (13.9) – eine davon ist gefährlich:
+  Wörtlich übernommen, träfe **jeder** Tipp in „Meine Gärten“ den Knopf
+  „Löschen“.
+- **Die Sollwerte sind erreichbar:** Mit der nachgestellten neuen Anordnung
+  kommen sie in der App selbst heraus, auf allen neun Handy-Größen. Quer ist
+  das Grundstück 1,6- bis 2,4-mal so breit zu sehen wie heute, außer in den
+  beiden erlaubten Fällen (13.10) ist nichts davon verdeckt, und jedes Objekt
+  lässt sich antippen.
+
+### 13.2 Vorher: so sieht es heute aus
+
+Garten 40 × 30 m; Größe als Rahmen in Bildpunkten, wie in Abschnitt 0. Danach
+steht je Gruppe der **schlimmste** Wert: wie viel Prozent des Grundstücks
+verdeckt sind.
+
+| Gerät | Grundstück 40 × 30 m | Ruhe | längster Hinweis | Zeichnen | Bearbeiten | Zauberstab | Prüf-Karte | Bilanz umgeschaltet | Leiste hoch · Knopfreihen bis |
+|---|---|---|---|---|---|---|---|---|---|
+| SE 320 × 568 | 221 × 167 | 1,7 | 3,9 | 3,4 | 0,2 | 0 | 2,3 | 100 | 170–279 · 3 |
+| SE-q 568 × 320 | 74 × 56 | 73 | 73 | 45,9 | 81,1 | 45,9 | 5,4 | 78,4 | 130–203 · 2 |
+| SE3 375 × 667 | 308 × 233 (ohne Vorschläge 315 × 238) | 0 | 0 | 0 | 0 | 0 | 0 | 92,1 | 153–262 · 3 |
+| SE3-q 667 × 375 | 170 × 129 | 0 | 1 | 3,1 | 14 | 3,1 | 2 | 98,2 | 112–203 · 1 |
+| i13 390 × 664 | 304 × 230 (ohne Vorschläge 321 × 243) | 0 | 0 | 0 | 0 | 0 | 0 | 93,3 | 153–262 · 3 |
+| i13-q 750 × 342 | 151 × 114 | 0 | 0 | 11,2 | 28,4 | 11,2 | 0 | 100 | 112–203 · 1 |
+| i13-qs 844 × 342 | 151 × 114 | 0 | 0 | 13,8 | 31,1 | 13,8 | 0 | 100 | 112–203 · 1 |
+| i15max 430 × 932 | 370 × 280 | 0 | 0 | 0 | 0 | 0 | 0 | 34,7 | 153–246 · 2 |
+| i15max-q 932 × 430 | 203 × 154 | 0 | 0 | 0 | 0 | 0 | 0 | 75,6 | 112–203 · 1 |
+| PC-niedrig 1000 × 450 | 215 × 163 | 0 | 0 | 0 | 9,9 | 0 | 0 | 65,7 | 112–246 · 1 |
+| PC-schmal 560 × 800 | 448 × 339 | 0 | 0 | 0 | 0 | 0 | 0 | 63,1 | 164–289 · 2 |
+| PC 1280 × 800 | 569 × 430 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 164–246 · 1 |
+| PC-1366 1366 × 768 | 563 × 426 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 164–246 · 1 |
+| PC-720 1280 × 720 | 513 × 388 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 164–246 · 1 |
+| PC-600 600 × 700 | 218 × 165 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 164–289 · 2 |
+
+Was sonst unter Leiste, Knöpfen oder Bilanz liegt oder nicht zu lesen ist –
+über alle Zustände und alle Gärten der Messung (auch 7 × 30, 80 × 45, 12 × 9
+und 45 × 12 m):
+
+| Gerät | Griffe | Griff der Heckenbreite | Pille | Seitenlängen des Objekts | Schild | abgeschnittene Texte | Zustände, die gar nicht gingen |
+|---|---|---|---|---|---|---|---|
+| SE | 0 von 178 | 0 von 8 | 0 von 23 | 0 von 52 | 0 von 17 | in 14 von 69 | keiner |
+| SE-q | 57 von 92 | 8 von 8 | 10 von 13 | 9 von 20 | 5 von 17 | in 9 von 58 | 11 |
+| SE3 | 0 von 178 | 0 von 8 | 0 von 23 | 1 von 52 | 0 von 17 | in 2 von 69 | keiner |
+| SE3-q | 86 von 178 | 0 von 8 | 10 von 23 | 25 von 52 | 0 von 17 | keine | keiner |
+| i13 | 0 von 178 | 0 von 8 | 0 von 23 | 1 von 52 | 0 von 17 | keine | keiner |
+| i13-q | 87 von 178 | 0 von 8 | 10 von 23 | 32 von 52 | 0 von 17 | keine | keiner |
+| i13-qs | 88 von 178 | 0 von 8 | 11 von 23 | 34 von 52 | 0 von 17 | keine | keiner |
+| i15max | 0 von 178 | 0 von 8 | 0 von 23 | 1 von 52 | 0 von 17 | keine | keiner |
+| i15max-q | 0 von 178 | 0 von 8 | 0 von 23 | 8 von 52 | 0 von 17 | keine | keiner |
+| PC-niedrig | 74 von 178 | 0 von 8 | 8 von 23 | 24 von 52 | 0 von 15 | keine | keiner |
+| PC-schmal | 0 von 178 | 0 von 8 | 0 von 23 | 0 von 52 | 0 von 15 | keine | keiner |
+| PC | 0 von 178 | 0 von 8 | 0 von 23 | 0 von 52 | 0 von 15 | keine | keiner |
+| PC-1366 | 0 von 178 | 0 von 8 | 0 von 23 | 0 von 52 | 0 von 15 | keine | keiner |
+| PC-720 | 0 von 178 | 0 von 8 | 0 von 23 | 0 von 52 | 0 von 15 | keine | keiner |
+| PC-600 | 1 von 178 | 0 von 8 | 1 von 23 | 1 von 52 | 0 von 15 | keine | keiner |
+
+- **Bearbeiten quer:** Am schlimmsten ist die Zeile „Typ / Name“ zusammen mit
+  dem zweizeiligen Hinweis – die Leiste wird dann 203 Bildpunkte hoch (SE3-q,
+  i13-q, i13-qs).
+- **Am SE quer nicht antippbar:** das Beet am Südrand (in allen sieben
+  Gärten, in denen es gemessen ist), das Beet in der Südost-Ecke, der Zaun an
+  der Südgrenze, der Nachbarbaum – und der Knopf „Sommerbild“ (seine Mitte
+  liegt unter „Rückgängig“).
+- **Bilanz aufgeklappt** (am Rechner zugeklappt – darum „umgeschaltet“):
+  Außer am großen iPhone hochkant verdeckt sie an jedem Handy drei Viertel
+  des Grundstücks oder mehr, am SE hochkant und am iPhone 13 quer alles.
+- **Abgeschnitten am SE:** in der Auswahl „Typ“ fehlen „Gewächshaus“ 23 und
+  „Nachbarbaum“ 24 Bildpunkte, dem Platzhalter „z. B. Kräuterbeet“ 20. Am SE
+  quer enden lange Begründungen der Prüf-Karte mit „…“, am SE 2./3. hochkant
+  nur die längste von Rasen und Wegen.
+- **Seitenlängen:** Hochkant ragt an SE 2./3., iPhone 13 und dem großen iPhone
+  die Seitenlänge eines Beets in der Südost-Ecke über den rechten Bildrand
+  (dafür L9, „hereinrücken“).
+- **Am Rechner** steht nur im kleinsten Fenster (600 × 700) zweimal etwas
+  nicht ganz frei: dieselbe Seitenlänge am Bildrand (auch sie rückt mit L9
+  herein, siehe 3.2) und die Pille einer 2 m kurzen Hecke an der Nordgrenze
+  (9 Bildpunkte unter der Bilanz; bleibt). Die Grundlinie (13.8) stört beides
+  nicht: Sie hält nur die Rahmen fest, keine Etiketten.
+- **Tippflächen heute:** Typ-Knöpfe 36 Bildpunkte hoch, Knöpfe der Leiste 38,
+  Umschalter 32, Typ und Name 40, Prüf-Karte 34–36, „Später“ 39,
+  „Sommerbild“ 32, Ecken 18, Pille 27, „ⓘ“ 24. „Rückgängig“ und
+  „Wiederholen“ 44.
+- **„Rückgängig“ springt** mit der Leiste auf und ab: am SE um bis zu 109
+  Bildpunkte, am SE quer um 73, am iPhone 13 um 109.
+- Ein Nachbarbaum mit großer Krone jenseits der Westgrenze, der in der
+  Prüf-Karte hereinrückt, schiebt hochkant 24 bis 51 % des Grundstücks aus
+  dem Bild (quer 0 %). Der Plan nennt bis 14 % – dort ist der Baum kleiner
+  (r 4,5 m statt 14 m). Die Regel aus Abschnitt 2 bleibt: Der gezeigte
+  Vorschlag steht ganz frei.
+
+### 13.3 Was im Plan überholt ist
+
+| Stelle | steht dort | gilt jetzt |
+|---|---|---|
+| Kopf, 4.1, 6, 12 | Hecken und Schritt 4 sind „eingebaut, aber noch nicht veröffentlicht“ | Beide sind veröffentlicht (6c6a24e). Vor H1 fehlen nur noch die Antworten auf F1–F5. |
+| 0, letzter Absatz | „Mit Schritt 4 wird „heute“ hochkant kleiner“: iPhone 13 278 × 210, SE 2./3. 282 × 212 | Nicht mehr – vor der Veröffentlichung behoben. „Heute“ ist hochkant so groß wie vor Schritt 4 (13.2). Der Vergleichswert „vorher“ ist die Messung aus H0. |
+| 4.1 (längste Hinweise) | Der Satz zu Rasen und Wegen hängt immer hinter dem zu Bäumen und Hecken; der längste Hinweis hat 211 Zeichen. | `hinweiseZusammen` in `editor.js` zeigt beide nur, wenn sie zusammen nicht länger sind als der längste einzelne Satz zu Bäumen und Hecken (`HINWEIS_HOECHSTENS`), sonst nur den zweiten. Der längste der 74 möglichen Hinweise hat **116 Zeichen**: „99 Gebäude aus dem Kataster übernommen. Das Höhenmodell ist gerade nicht erreichbar – später „Automatisch ergänzen“.“ |
+| L2, 2 (Ausnahmen), 5, 12 | Am SE quer rollt die Spalte in Ruhe mit dem längsten Doppelsatz 25 px; am SE hoch verdeckt er 11 % (heute 18 %). | Beides entfällt: Mit dem heute längsten Hinweis (116 Zeichen) rollt am SE quer nichts, und am SE hoch ist nichts verdeckt (heute 3,9 %) – in der Vorschau mit der heutigen `style.css` wie in der Probe (13.10). Es bleibt nur die Prüf-Karte am SE quer mit ihren längsten Texten: Sie rollt 11 statt 23 px. |
+| 7.3 (Zustände) | „längster Doppelsatz“ | „längster Hinweis nach einer Suche“ (der aus `HINWEISE_NACH_SUCHE`, mit dem die Leiste am höchsten wird) |
+| 10 | Die Größe in der Vorschau-Fassung „Heute“ ist „die ohne die Doppelsätze“. | Das ist jetzt genau die der App. Die Vorschau lässt sich mit der heutigen `style.css` neu bauen (`baue.mjs`, ausprobiert): Ihre Größen sind dann an allen zehn Geräten die Sollwerte aus Abschnitt 2, verdeckt ist nur hochkant mit aufgeklappter Bilanz etwas. |
+| 3, 3.1–3.3, 7.1, 7.2 | Zeilennummern (feb7390, 96d022b, c7b97ef, eb85edf) | 13.4 und 13.7. |
+| 3.1 (CSS) | vier Regeln: `.garten__aktion::after`, Zoom-Knöpfe, untere Antwortreihe, „Sommerbild“ | Sie wirken in der App nicht oder falsch – was stattdessen hinein muss, steht in 13.9. |
+| 3.2, `platzFuerLeiste` | Der Zweig „links neben den Knöpfen“ in `passeKarteEin` „greift dann nur noch am Rechner“. | Nicht von selbst – er braucht hochkant einen eigenen Zweig (13.5, Punkt 1). |
+| 3.2, `ordneNachLage` | „Beim ersten Mal am Handy die Quellenangabe zuklappen“ – beim Start der App | Erst, wenn der Editor aufgeht (13.5, Punkt 2). |
+| 7.2, `rasen-bilanz` | „T7–T9 (Bilanz quer, Grenze 599/600 px)“ | Handy hoch und quer sind T6 und T7, die Fenstergrenzen T8–T11. |
+| `entwurf.md`, Tabelle „Was das bringt“ und Abschnitt 1 („Mit den beiden nächsten Updates …“) | iPhone 13 hochkant „mit Schritt 4 nur noch 278 × 210“; „wird das Grundstück hochkant dadurch etwas kleiner“ | Stimmt nicht mehr (siehe oben): vor dem Zeigen berichtigen. Die Bilder, auf die `entwurf.md` achtmal verweist (`bilder/…`), sind nicht mitgekommen; sie liegen in der Arbeitskopie `ist-l4`. |
+
+Unverändert richtig sind alle Festlegungen L1–L15, die Sollwerte in
+Abschnitt 2 und die Reihenfolge H1–H6. Auch die übrigen längsten Texte sind
+dieselben (Begründungen beider Teile, Statuszeilen, Zauberstab, „Vorschläge
+prüfen (260)“).
+
+### 13.4 Fundstellen heute
+
+Alle Namen, Klassen und Kennungen aus dem Plan gibt es noch; keine Funktion
+ist umbenannt oder weggefallen. Verschoben sind nur die Zeilen (feb7390 →
+6c6a24e; die Aufgaben, die gerade nebenher laufen, verschieben sie noch
+einmal – weiter nach dem Namen suchen). „neu“: gab es in feb7390 noch nicht.
+
+**`src/editor.js`** (4.678 → 6.678 Zeilen)
+
+| Name | Zeile | Bemerkung |
+|---|---|---|
+| `verlaufBox`, `verlaufFesthalten`, `verlaufNachrechnen` | 1152, 1158, 1179 → 1611, 1617, 1638 | Der Block reicht jetzt bis 1851. |
+| `verlaufLoslassen`, `verlaufSperren` | 1280, 1320 → 1739, 1779 | |
+| `freierBereich`, `liegtFrei` | 1596, 1614 → 2055, 2073 | sucht die runden Knöpfe in Z. 2058 in der Leiste; fehlen sie dort, geht es ohne Fehler weiter |
+| `etikettAufObjekt` | 1651 → 2110 | |
+| `freieMitte` | 1698 → 2157 | rechnet mit der ganzen Breite und der Oberkante der Leiste – quer eigener Zweig (3.2) |
+| `platzFuerLeiste` | 1725 → 2187 | sucht die runden Knöpfe in Z. 2190; fehlen sie in der Leiste, kommt von selbst `mitKnoepfen === leiste` und `knoepfeLinks` = Breite der Karte heraus |
+| `HINWEIS_HOECHSTENS`, `hinweiseZusammen`, `HINWEISE_NACH_SUCHE` | neu: 503, 504, 518 | siehe 13.3 |
+| `seitenEtiketten`, `aktualisiereMasse` | 2086, 2113 → 2636, 2664 | gesetzt wird das Etikett in Z. 2659 (`massEtikett … daneben(nx, ny, ETIKETT_ABSTAND_PX)`) |
+| `heckenEtikettenAusrichten`, `typNurMitPlatz` | neu, 2205 → 2752, 2861 | beide fragen `freierBereich` bzw. die Etiketten – nichts zu tun |
+| `drehLage`, `breitenLage`, `breitenGriffAnlegen` | 2409, neu, neu → 3070, 3100, 3154 | weichen über `freierBereich` aus (L15) |
+| `map.on("moveend")`, Beobachter der Größe | 2737 → 3510, 3540 | siehe 13.5, Punkt 6 |
+| Platzhalter „z. B. Kräuterbeet“ | 2836 → 3610 | in `fuelleEigenschaften` (3598) |
+| `planInRuhe`, `aktualisiere`, `chipBox.hidden = nurPruefung` | 2976, 3021 → 3747, 3758, 3821 | |
+| `schildLage`, `freieRechtecke`, `zeigeImFreien` | 3272, 3323, 3353 → 4119, 4171, 4201 | `[toolbar, verlaufBox]` in Z. 4176 – hier muss die `contains`-Frage hinein |
+| `pruefungZeigen`, `pruefungBeenden` | 3429, 3481 → 4290, 4398 | |
+| `map.on("click")` | 3704 → 4693 | siehe 13.5, Punkt 5 |
+| `karteGerueckt`, `optionen.passeWiederEin` | neu: 744, 4348–4351 | siehe 13.5, Punkt 3 |
+| Sperre von „Alle n übernehmen“ (`ALLE_SPERRE_MS`) | neu: 310, 6352–6373 | siehe 13.5, Punkt 4 |
+| Zahlen `ETIKETT_ABSTAND_PX` (6), `DREH_ABSTAND_PX` (44), `FREI_RAND_PX` (4), `BREITE_GRIFF_PX` (30), `BREITE_ABSTAND_PX` (34) | 169, 163, 302, neu, neu → 192, 186, 352, 216, 217 | Werte unverändert |
+
+**`src/main.js`** (1.457 → 1.499): `GRIFF_RAND_PX`, `ETIKETT_RAND_UNTEN_PX`,
+`ETIKETT_RAND_RECHTS_PX` 159, 165, 166 → 168, 174, 175; Zoom-Knöpfe und
+Quellenangabe 228, 230 → 237, 239; `passeWiederEin` neu in 273;
+`passeKarteEin` 1006 → 1045 (Inhalt unverändert); Drehen
+(`map.on("resize")`) 1107 → 1146.
+
+**`src/style.css`** (1.544 → 1.665): Bedienelemente der Karte 103 → 117;
+`.results` 198 → 212; `.gaerten__liste` 281 → 295; `.garten__aktion` 343 →
+357; `.toolbar__verlauf` 538 → 573; `.rundknopf` 545 → 580;
+`.toolbar__chips` 583 → 618; `.feld--typ`, `.feld--name` 699, 704 → 734,
+739; `.toolbar__actions`, `__hint`, `__warnung` 711, 718, 725 → 746, 753,
+760; `.seg-group`, `.seg` 733, 741 → 768, 776 (bis 374 px: 806);
+**`.toolbar__stufen` neu in 817–829**, `.ed-breite` neu in 938;
+`.pruefkarte__spaeter`, `__begruendung`, `__knoepfe--neben`, `__status` 909,
+962, 996, 999 → 1030, 1083, 1117, 1120; Prüf-Karte quer 1010 → 1131–1163;
+Rückfrage-Fenster 1045 → 1166, quer 1116 → 1237; `.bilanz` 1139 → 1260, quer
+1186 und 1467 → 1307 und 1588 (bis 1621); `.bilanz__kopf`, `__name`,
+`__unterzeile`, `__luftbild`, `__luftbild-knopf` 1205, 1236, 1245, 1278,
+1303 → 1326, 1357, 1366, 1399, 1424; `__details`, `__balken`, `__liste`,
+`__zeile`, `__baeume`, `__vorschlaege` 1361, 1370, 1437, 1443, 1523, 1532 →
+1482, 1491, 1558, 1564, 1644, 1653. Neu dazu: `touch-action: manipulation`
+(72–77), blasse gesperrte Knöpfe `.btn:disabled` (492).
+
+**Übrige:** `bilanzkarte.js` `klappe` 79 → 80, `meldeLeistenHoehe` 94 → 95,
+amtliche Fläche 158 → 159, Rückgabe `{ zeige, verberge, fuelle }` 118 → 119
+(`istOffen`, `klappeZu` kommen dazu). `luftbildzeile.js`: der Vermerk mit
+„ · “ steht in Z. 246. `vorschlagkarte.js`: `initVorschlagKarte` 48 → 88,
+`missMitLaengstenTexten` 112 → 181, `messeFassungen` neu in 62 (misst alle
+Texte in einem Zug an unsichtbaren Kopien im selben Elternteil – die neuen
+Regeln aus 3.1 gelten dort mit). `index.html`: `#bilanz-kopf` 86,
+`#ed-toolbar` 161, `.toolbar__verlauf` 166 (weiter das erste Kind der
+Leiste), `#ed-zauber-stufen` neu in 268, `.toolbar__actions` 251 → 257,
+`#ed-plan` 295 → 312 (weiter das letzte Kind), danach `#ed-warnung` und
+`#ed-hint`. `plandaten.js` 134–139 wie im Plan.
+
+### 13.5 Was den Umbau heute anders macht
+
+Nummeriert, je mit der Stufe, in der es drankommt.
+
+1. **`passeKarteEin` braucht hochkant einen eigenen Zweig (H2).** Ziehen nur
+   die runden Knöpfe um, rechnet die Funktion weiter mit beiden Lagen „über
+   den Knöpfen“ (Rand unten 14) und „links neben ihnen“ (Rand rechts 52) –
+   obwohl dort keine mehr stehen. Ausprobiert (Knöpfe nur im Browser umgehängt):
+   Dann steht das Grundstück am SE und bei schmalen Gärten an jedem Handy nur
+   14 Bildpunkte über der höchsten Leiste – zu wenig für die Seitenlängen
+   darunter (6 Abstand, 18 hoch). Mit dem Zweig sind es 28, am SE 19 (dort
+   greift die Grenze von 55 %), und die Größen sind die Sollwerte: iPhone 13
+   330 × 250, SE 2./3. 315 × 238, SE 221 × 167.
+   Nötig ist in `kameraMitLeiste` gleich am Anfang: Stehen keine Knöpfe über
+   der Leiste (`platz.mitKnoepfen === platz.leiste`), gibt es nur EINE Kamera –
+   `kameraFuer({ ...rand, bottom: unten(platz.leiste, ETIKETT_RAND_UNTEN_PX) })`.
+2. **Die Quellenangabe erst beim Öffnen des Editors zuklappen (H2).** Seit
+   Fahrplan-Schritt 3 steht darin der Link „Lizenzen“; auf dem Startbildschirm
+   muss er zu sehen bleiben (`planansicht` B10 prüft das). Beim Schließen des
+   Editors wieder aufklappen ist nicht nötig – ein Tipp auf das „ⓘ“ genügt.
+3. **Zurückrücken beim Übergang zu Teil B (H1, H4).** Hat die Prüfung von
+   Teil A die Karte verschoben (`karteGerueckt`), passt der Editor das
+   Grundstück zu Beginn von Teil B neu ein (`optionen.passeWiederEin`). Das
+   läuft durch dasselbe `passeKarteEin` und stimmt quer damit von selbst; in
+   `handy` H7 mitprüfen (Nachbarbaum im Westen, dann weiter zu Teil B).
+4. **„Alle n übernehmen“ wartet eine Sekunde (H3).** Gleich nach einer
+   Antwort auf Teil A zählt ein Tipp an derselben Stelle (12 px) auf diesen
+   Knopf erst nach 1 s (`ALLE_SPERRE_MS`). Die Regel gilt der Stelle, nicht
+   einem Knopf – sie bleibt richtig, auch wenn die Reihen der Prüf-Karte
+   anders liegen. Nur der Test dazu sucht die Stelle selbst (13.7,
+   `rasenwege` T22).
+5. **Der Tipp, der die Bilanz zuklappt (L12, H3), kommt ganz nach vorn:** in
+   `map.on("click")` gleich nach `if (!aktiv)` und den beiden Sperren gegen
+   den zweiten Tipp eines Doppeltipps – vor Prüfung, Zauberstab und Zeichnen.
+   (Seit Schritt 4 prüft der Klick der Reihe nach: Startsperre, zweiter
+   Klick, Griff, Prüfung/„Ändern“, Zauberstab, Zeichnen und Wählen.) Fürs
+   Zuklappen bei jedem Wechsel des Zustands genügt eine Stelle:
+   `aktualisiere()` – dort endet jeder Wechsel von `modus`, auch per Taste
+   (letzten Wert merken und vergleichen).
+6. **Hereingerückte Seitenlängen (L9, H3) folgen der Karte von selbst:** Ist
+   ein Objekt gewählt, setzt `map.on("moveend")` Griffe und Maße nach jedem
+   Verschieben neu. Nur der Rest-Rasen hat keine Griffe; seine Längen stehen
+   ohnehin auf der Seite, nicht daneben. Mit `freierBereich()` prüfen, ob eine
+   Länge frei steht: Dann zählt auch das „ⓘ“ mit, auf dem sie am iPhone 13
+   quer sonst liegt (13.10).
+7. **Das Schild „Vorschlag n“ (H1):** `schildLage` rückt es nur vom Bildrand
+   herein, nicht von einer Spalte. Quer ist deshalb `freieRechtecke` die
+   wichtige Stelle: Stimmt das Rechteck links der Spalte, rückt
+   `zeigeImFreien` die Karte so, dass Vorschlag und Schild frei stehen.
+8. **Der Kopf der Bilanz ändert sich jetzt auch während der Prüfung (H2):**
+   Teil A schaltet auf das Sommerbild („Sommerbild 2024“ statt der Fläche),
+   der Übergang zu Teil B wieder zurück. Die Prüfung „die Kopfzeile bewegt
+   sich nicht“ (`handy` H3) auch über diesen Übergang führen. „Sommerbild
+   2024“ (107 breit) passt am SE in Ruhe nur, weil der Plan-Knopf dort 33
+   breit ist: 109 Platz – den Knopf also nicht breiter machen.
+9. **Was von Schritt 4 zum Umbau passt und nichts braucht:** die blassen
+   gesperrten Knöpfe (`.btn:disabled`), `touch-action: manipulation`, die
+   Antworten, die nur einmal zählen (`data-einmal`), das Messen aller Texte
+   in einem Zug (`messeFassungen` – quer entfällt es ganz, L9), der Aufbau
+   von `index.html` (Warnung und Hinweis stehen hinter den Knöpfen; `order`
+   aus L5 genügt).
+10. **„Kleiner“ und „Größer“ (H3)** stehen heute mit 2 px Abstand wie ein Paar
+    da (`.toolbar__stufen`, nur die äußeren Ecken rund). L8 mit 8 px Abstand
+    passt; die Regel braucht, wie geplant, die Kennung `#ed-zauber-stufen`.
+11. **Beim Drehen stimmt die Reihenfolge fast von selbst (H2):** 12-mal
+    gedreht, kam der Wechsel der Lage (`matchMedia`) immer im selben
+    Augenblick wie die neue Fenstergröße, das `resize` der Karte erst 48 bis
+    123 ms danach – `ordneNachLage` ist dann schon gelaufen. Gemessen in
+    Chromium; der eigene Aufruf vor dem Einpassen (3.3) bleibt trotzdem
+    drin, weil Safari hier nicht geprüft ist.
+12. **Die Ränder in Safari quer mitzählen (H1).** Für Pille, Dreh- und
+    Breiten-Griff, Schild und freie Rechtecke endet das Bild heute 4
+    Bildpunkte vor dem Rand der Karte (`FREI_RAND_PX` in `liegtFrei`,
+    `etikettAufObjekt`, `schildLage`, `freieRechtecke`; `editor.js` Z. 2078,
+    2116, 4123, 4173). In Safari quer reicht die Karte aber bis unter die
+    Kamera-Aussparung (Rand 47 links) und den Home-Balken (21 unten). Bisher
+    fiel das nicht auf, weil das Grundstück dort weit rechts steht; neben der
+    Spalte beginnt es bei 63. In der Probe stand die Pille eines Nachbarbaums
+    an der Westgrenze bei 4: Ein Viertel von ihr lag in diesem Rand.
+    `freierBereich()` soll deshalb auch die Ränder liefern (je den größeren
+    Wert aus 4 und `sichereRaender()`), und die vier Stellen rechnen damit.
+    In `handy` am iPhone 13 quer mit Rändern mitprüfen.
+13. **Kommen die Ränder beim Drehen später als die neue Größe, passt die Karte
+    falsch ein (H2).** Das Mess-Skript setzt beides nacheinander; in der Probe
+    war die Karte einmal schneller – das Grundstück wurde 364 statt 344 breit
+    und hätte zur Spalte rechnerisch 23 statt 52 Bildpunkte Abstand. Ob Safari
+    das auch so macht, ist nicht geprüft. Einfaches Gegenmittel: das
+    Prüf-Element aus `sichereRaender()` mit einem `ResizeObserver` beobachten
+    und dann noch einmal einpassen – nur, solange man die Karte nicht selbst
+    verschoben hat.
+14. **Etiketten an der Westgrenze (H3, kein Muss).** Quer steht das Grundstück
+    nur noch 30 Bildpunkte neben dem linken Rand; „Nachbarbaum · Ø 7 m“ an der
+    Westgrenze ragt dann links aus dem Bild – wie heute schon hochkant. L9
+    rückt nur die Seitenlängen des gewählten Objekts herein, und ist der Baum
+    gewählt, rückt seine Pille schon heute herein. Wer es mitmachen möchte:
+    `etikettAufObjekt` kann genau das.
+
+### 13.6 Nachgemessen: Liste, Suche, Grundstückswahl, Rückfrage (S1, S4, G1)
+
+Bisher nur hochkant geprüft, jetzt gemessen – mit fünf erfundenen Gärten in
+der Liste, fünf erfundenen Treffern und dem Beispielweg aus dem
+Kataster-Nachbau (Flurstück A 69,5 m breit, B daneben). Größen in
+Bildpunkten; bei der Suche steht vor dem Schrägstrich der Wert ohne, dahinter
+der mit Safaris Leiste über den Tasten (44).
+
+| | SE 320 × 568 | SE-q 568 × 320 | SE3-q 667 × 375 | i13-q 750 × 342 | i13-qs 844 × 342 | i15max-q 932 × 430 | SE3 375 × 667 | i13 390 × 664 | i15max 430 × 932 |
+|---|---|---|---|---|---|---|---|---|---|
+| „Meine Gärten“: Höhe der Liste | 290 | 90 | 145 | 112 | 112 | 200 | 290 | 290 | 290 |
+| … Gärten wirklich ganz zu sehen (von 5) | 1 | 0 | 1 | 1 | 1 | 2 | 2 | 2 | 2 |
+| … vom ersten und zweiten zu sehen | 147/147, 143/148 | 90/93, 0/94 | 93/93, 52/94 | 93/93, 19/94 | 93/93, 19/94 | 93/93, 94/94 | 130/130, 131/131 | 130/130, 131/131 | 130/130, 131/131 |
+| Suche: Sichtfläche über der Tastatur | 315 / 271 | 120 / 76 | 175 / 131 | 133 / 89 | 133 / 89 | 221 / 177 | 407 / 363 | 411 / 367 | 586 / 542 |
+| … Treffer ganz darüber (von 5) | 3 / 2 | 0 / 0 | 1 / 0 | 0 / 0 | 0 / 0 | 2 / 1 | 4 / 3 | 4 / 3 | 5 / 5 |
+| … die ganze Seite rollt um | 0 | 80 | 25 | 58 | 58 | 0 | 0 | 0 | 0 |
+| Grundstückswahl: freie Höhe der Karte | 279 | 98 | 153 | 120 | 117 | 208 | 414 | 411 | 679 |
+| … vom gesuchten Flurstück verdeckt | 46 % | 46 % | 27 % | 34 % | 34 % | 14 % | 37 % | 35 % | 30 % |
+| … Nachbar-Flurstück antippbar | ja | nein | nein | nein | nein | ja | ja | ja | ja |
+| … nach „OK“ verdeckte Etiketten | 8 von 10 | 9 von 10 | 7 von 10 | 6 von 10 | 6 von 10 | 5 von 10 | 3 von 10 | 3 von 10 | 3 von 10 |
+| Rückfrage-Fenster: Knöpfe ganz | 4 von 4 | 4 von 4 | 4 von 4 | 4 von 4 | 4 von 4 | 4 von 4 | 4 von 4 | 4 von 4 | 4 von 4 |
+
+**Die Höhe der Tastatur ist eine Annahme** (Tasten am SE 253, SE 2./3. 260,
+iPhone 13 253, großes iPhone 346; quer 200 bis 209) – sicher sagt sie nur das
+Gerät (Abschnitt 8).
+
+- **„Meine Gärten“ quer (S1):** Die Regel „mindestens zwei Gärten ganz“ hält
+  nur das große iPhone. Am kleinsten Handy ist nicht einmal der erste ganz zu
+  sehen, an den übrigen genau einer. Hochkant gilt sie überall außer am
+  kleinsten Handy – dort fehlen dem zweiten 5 Bildpunkte.
+- **Suche quer mit Tastatur (S4):** Die Treffer beginnen bei 86, einer ist 58
+  hoch; bis zu den Tasten bleiben am SE 34, am iPhone 13 47, am SE 2./3. 89
+  und am großen iPhone 135 Bildpunkte, mit Safaris Leiste je 44 weniger. Nur
+  das große iPhone zeigt damit sicher einen ganzen Treffer. Ohne Tastatur
+  ragt die Trefferliste unten aus dem Bild (sie darf fest 320 hoch werden,
+  `style.css` 212): Die ganze Seite lässt sich dann um 25 bis 80 Bildpunkte
+  wegrollen (außer am großen iPhone).
+- **Grundstückswahl quer (G1):** Zwischen Suchfeld, Hinweis, „Meine Gärten“
+  und Bedienfeld bleibt ein Streifen von 98 bis 153 Bildpunkten (großes
+  iPhone 208). Vom gesuchten Flurstück sind 27 bis 46 % verdeckt oder
+  außerhalb (großes iPhone 14 %), und das zweite daneben lässt sich erst
+  antippen, nachdem man die Karte verschoben hat. Nach „OK“ liegen 5 bis 9
+  der 10 Etiketten unter Bedienelementen oder außerhalb.
+- **Kleiner Fund, hoch und quer:** Der Hinweis „Gefunden. Wähle als Nächstes
+  dein Grundstück aus.“ bleibt stehen, auch wenn längst gewählt und „1
+  Flurstück übernommen“ ist – quer liegt er dann über Fläche und Seitenlängen.
+- **Rückfrage-Fenster (G1):** überall ganz zu sehen, alle vier Knöpfe zu
+  treffen, nirgends muss man rollen. Es bleibt, wie es ist.
+
+**Vorschlag für H3** – nur quer, mit Regeln im Browser ausprobiert (Bild
+`uebersicht-7`), an der App ist nichts geändert:
+
+| | SE-q | SE3-q | i13-q | i13-qs | i15max-q |
+|---|---|---|---|---|---|
+| Gärten ganz: heute → Vorschlag | 0 → 2 | 1 → 2 | 1 → 2 | 1 → 2 | 2 → 3 |
+| Treffer ganz über der Tastatur: heute | 0/0 | 1/0 | 0/0 | 0/0 | 2/1 |
+| … Treffer einzeilig unter dem Feld | 1/0 | 3/1 | 2/0 | 2/0 | 4/3 |
+| … Treffer einzeilig **neben** dem Feld | 3/1 | 4/3 | 3/2 | 3/2 | 5/4 |
+| Grundstückswahl, freie Höhe: heute → Vorschlag | 98 → 182 | 153 → 237 | 120 → 204 | 117 → 191 | 208 → 292 |
+
+- *Meine Gärten:* Suchleiste 8 vom oberen Rand; der Satz „Gib deine Adresse
+  ein …“ fällt quer weg; „Garten aus Datei laden“ steht rechts in der Zeile
+  der Überschrift; die Liste darf bis 8 über den unteren Rand reichen
+  (190 bis 300 statt 90 bis 200 hoch).
+- *Suche:* Feld 44 hoch, jeder Treffer einzeilig (Straße, dahinter grau der
+  Rest mit „…“). Nur wenn die Treffer **neben** dem Feld stehen (Feld links,
+  Treffer rechts daneben), bleibt auf jedem Handy auch mit Safaris Leiste
+  mindestens einer ganz zu sehen. Die Seite lässt sich nicht mehr wegrollen
+  (heute 25 bis 80).
+- *Grundstückswahl:* Der Hinweis unter dem Suchfeld fällt quer weg (das
+  Bedienfeld sagt dasselbe), „Meine Gärten“ steht rechts im Suchfeld, das
+  Bedienfeld 8 vom unteren Rand. Das Flurstück daneben lässt sich dann
+  überall gleich antippen.
+- *Hochkant* genügt es, der Liste am SE 5 Bildpunkte mehr zu geben und den
+  Hinweis „Gefunden. …“ wegzunehmen, sobald gewählt ist.
+
+Fotos: in der Werkstatt unter `werkstatt6/messen/fotos/` (sieben Übersichten,
+`uebersicht-1` bis `uebersicht-7`, und die Einzelbilder).
+
+### 13.7 Tests: Zeilen heute, und was im Plan noch nicht genannt ist
+
+Vermerke, aus denen Prüfungen werden (7.1; Nummern wie dort):
+
+| # | heute in |
+|---|---|
+| 1 | `zeichnen` Z. 1520 (T14), davor die „AUSNAHME, vorläufig“ |
+| 2 | `zeichnen` Z. 4442 (T65) |
+| 3, 3b | `zeichnen` Z. 4582 (T68), 4605 („HINWEIS (Bauplan 6.4)“) |
+| 4, 5, 6 | `vorschlaege` Z. 980, 982 (T8), 1554 (T19) |
+| 7 | `zauberstab-bedienung` Z. 919 |
+| 8 | weiter kein Vermerk im Test; EB41 steht in `zeichnen` Z. 5018 |
+
+Die Absätze darüber im Kopf der Tests: `zeichnen` Z. 142, 182–185, dazu
+4483 und 4495; `vorschlaege` Z. 54.
+
+Stellen, an denen die runden Knöpfe als Teil der Leiste gesucht werden
+(`.toolbar__verlauf`): `zeichnen` Z. 534, 2082, 2238, 2463, 2473, 2579, 2698,
+2734, 3053, 3134, 3152, 3355, 3618, 4518 und 5199; `vorschlaege` Z. 246, 896,
+1346; `zauberstab-bedienung` Z. 896, 900, 988, 991. SH1 und SH4: `vorschlaege`
+Z. 1351, 1365. B2 („hinter „Schließen““): `planansicht` Z. 2580, 2591.
+
+Dazu Teile, die Abschnitt 7.2 nicht nennt und die der Umbau berührt:
+
+- **`zeichnen` T90–T92** (Z. 5219–5227, neu mit Schritt 4): GR1 prüft, dass
+  das Grundstück nicht kleiner ist als die Maße in `GROESSE_VORHER`
+  (Z. 5146) – größer darf es sein; nach dem Umbau die Tabelle auf die neuen
+  Werte heben, sonst fiele ein Rückschritt nicht auf. GR2 (Z. 5199) sucht
+  `.toolbar__verlauf` in der Leiste und bricht am Handy ab, sobald die
+  Knöpfe umgezogen sind. T92 zählt die Layouts beim Drehen (höchstens 100).
+- **`zeichnen` T54** (J13, J13b, J13c, Z. 3936–3954): die Luftbild-Zeile
+  quer NEBEN dem Kopf der Bilanz – mit L12 steht sie darunter.
+- **`planansicht` B10** (Z. 3425 ff.): Am iPhone SE erwartet die Prüfung im
+  Editor die Quellenangabe aufgeklappt und einzeilig (`editor.zeilen === 1`).
+  Mit L13 ist sie dort zugeklappt. Dann prüfen: Das „ⓘ“ ist zu treffen und
+  klappt sie auf, der Link „Lizenzen“ steht darin.
+- **`rasenwege` T22** (UE1, Z. 1205 ff.): erwartet am iPhone 13 unter „Stimmt“
+  des letzten Vorschlags von Teil A gleich „Alle 7 übernehmen“ (Tipp an
+  derselben Stelle). Rücken die Reihen der Prüf-Karte (8 statt 6 px, L8),
+  die Stelle neu suchen – die Regel (1 s, 12 px) bleibt.
+- **`zauberstab-bedienung` T18** (Z. 962): Fenster 520 × 700 – bekommt nach
+  L14 die Hochkant-Anordnung mit der Kopfzeile.
+- **`rasen-bilanz` T6/T7** (Handy hoch und quer, Z. 880) und **T8–T11**
+  (599 × 800, 600 × 800, 1280 × 560, 600 × 481, Z. 948): Die letzten drei
+  müssen genau so bleiben, wie sie sind.
+
+`handy` in `tests/browser.cjs` Z. 44 (`TESTS`) eintragen, `lage.test.mjs` in
+`package.json` an die Kette des Skripts `test` anhängen.
+
+### 13.8 Messwerkzeug, Messwerte, Grundlinie
+
+- **`werkzeuge/handy-messen.cjs`** misst die laufende App (Dev-Server) in 15
+  Fenstergrößen: der Editor in jedem Zustand aus 7.3 und davor die Liste, die
+  Suche mit Tastatur, die Grundstückswahl und das Rückfrage-Fenster –
+  dieselben Fragen wie Abschnitt 2 (verdeckt, abgeschnitten, Griffe, Pille,
+  Seitenlängen, Schild, Tippflächen, Lage der Knöpfe). Ohne Netz, nur
+  erfundene Gärten; vor jedem Messen prüft es, dass Geist geladen ist. Der
+  Aufruf und alle Wünsche stehen im Kopf der Datei. Es sucht alles über die
+  Kennungen (`#ed-zurueck`, `#ed-plan`, `#bilanz` …) – die bleiben beim Umbau,
+  darum misst es danach dieselben Dinge.
+- **Vorher:** `entwurf-luecke4/messung-vorher.json` und die Tabelle daraus,
+  `messung-vorher.txt`. Nach dem Umbau, bei laufender App:
+
+  ```bash
+  node werkzeuge/handy-messen.cjs http://127.0.0.1:5173/ nachher.json \
+    --vorher entwurf-luecke4/messung-vorher.json --browser 2
+  ```
+
+  Die Tabelle zeigt dann „vorher → jetzt“. Alle Geräte brauchen mit zwei
+  Browsern rund 40 Minuten (gemessen auf einem stark
+  ausgelasteten Rechner); einzelne gehen schneller, mit
+  `--geraete`, `--gaerten` und `--zustaende`.
+- **Rechner-Grundlinie** (7.4): `tests/daten/handy-grundlinie.json` –
+  vier Fenster (1280 × 800, 1366 × 768, 1280 × 720, 600 × 700) mit je 77
+  Zuständen, 67 im Editor und 10 davor; nur die Rahmen von Leiste, Bilanz,
+  runden Knöpfen, „Plan ansehen“, Zoom-Knöpfen, Quellenangabe und Grundstück
+  bzw. von Suchfeld, Hinweis, Liste, Treffern, Bedienfeld und
+  Rückfrage-Fenster. Zweimal hintereinander gemessen: 2.084 Rahmen, größter
+  Unterschied 0 Bildpunkte. Verglichen wird so (jede Abweichung über 1
+  Bildpunkt steht dann da, auch was fehlt oder neu dazukommt, und das Skript
+  endet mit einem Fehler – mit veränderten Zahlen ausprobiert):
+
+  ```bash
+  node werkzeuge/handy-messen.cjs http://127.0.0.1:5173/ jetzt.json \
+    --grundlinie --vergleiche tests/daten/handy-grundlinie.json --browser 2
+  ```
+
+  Das dauert mit zwei Browsern rund 16 Minuten. `handy.test.cjs` (7.3, H6)
+  kann `messeGarten` und `vergleicheGrundlinie` aus dem Skript laden, statt
+  sie nachzubauen – für wenige Zustände geht das in Sekunden.
+- Gemessen sind die **Kanten** des Grundstücks. Der Plan und die Vorschau
+  nennen den Rahmen darum; weil das Messnetz des Katasters dort gut ein
+  halbes Grad schräg zur Nordrichtung steht, ist er 2 bis 5 Bildpunkte
+  größer. Beim Vergleich mit den Sollwerten aus Abschnitt 2 daher den Wert
+  `rahmen.grundstueck` nehmen (steht in der JSON-Datei daneben).
+
+### 13.9 Vier Regeln aus 3.1, die in der App nicht wirken
+
+Der Block aus 3.1 ist wörtlich in die laufende App eingesetzt worden (Knöpfe
+umgezogen, die alten Quer-Regeln von Prüf-Karte und Bilanz gelöscht); dann ist
+jede einzelne Angabe geprüft worden, an SE, SE-q, i13 und i13-qs in sieben
+Zuständen. Alle kommen an – bis auf diese vier Stellen:
+
+| Regel in 3.1 | was in der App geschieht | stattdessen |
+|---|---|---|
+| `.garten__aktion::after { … position: absolute; inset: -4px -3px; }` | Dem Knopf fehlt `position: relative` – in 3.1 steht es nur für `.chip, .btn, .seg, .bilanz__luftbild-knopf`. Der unsichtbare Rand legt sich dann über die ganze Karte „Meine Gärten“: **Jeder Tipp, auch der auf den Namen eines Gartens, trifft „Löschen“** (Karte abgetastet an SE, i13 und i13-qs: 100 % der Fläche). | `.garten__aktion` in die Zeile mit `position: relative` aufnehmen; dann trifft „Löschen“ nur noch sich selbst (3 bis 5 % der Karte, heute 2 bis 4 %). In `handy` H4 mitprüfen: Ein Tipp auf den Namen öffnet den Garten. |
+| `.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out { display: none; }` | „+“ und „−“ bleiben stehen: `.maplibregl-ctrl-group button` von MapLibre wiegt schwerer. Quer verdecken sie dann einen Griff und Seitenlängen des Beets in der Südost-Ecke. Blendet man nur die beiden Knöpfe aus, bleibt von ihrer leeren Gruppe ein grauer Punkt stehen (ihr Schatten). | die ganze Gruppe: `.maplibregl-ctrl-group { display: none; }` – es gibt in der App nur diese eine |
+| `.pruefkarte__knoepfe--neben .btn::after { bottom: -6px; }` | Gegen `#ed-toolbar .btn::after` kommt sie nicht an (dort steht eine Kennung). „Alle n übernehmen“ und „Überspringen“ sind 42 statt 44 hoch zu treffen. | `#ed-toolbar .pruefkarte__knoepfe--neben .btn::after` |
+| `.bilanz__luftbild-knopf::after { … inset: -2px -3px -12px; }` | Die Stücke des Balkens darunter haben selbst eine unsichtbar vergrößerte Fläche (`.bilanz__teil::before`) und liegen darüber: „Sommerbild“ ist hochkant 40, quer 36 hoch zu treffen. | dem Knopf dazu `z-index: 1` geben – dann sind es 44 |
+
+Noch nicht zu prüfen waren die Regeln für Trenner, amtliche Zeile und den Text
+im Plan-Knopf: Diese Elemente gibt es erst mit H2.
+
+### 13.10 Probe: Kommen die Sollwerte in der App heraus?
+
+Ja. Die neue Anordnung ist in der laufenden App nachgestellt worden, nur im
+Browser der Messung – nichts davon steht im Projekt: der Umzug der Knöpfe, die
+Regeln aus 3.1 (mit den Änderungen aus 13.9), das Einpassen und die freien
+Bereiche aus 3.2 und 3.3 (mit dem Zweig aus 13.5, Punkt 1). Gemessen hat
+wieder `handy-messen.cjs`; es kommt also auch mit dem neuen Stand zurecht.
+(Die Probe, `umbau-probe.cjs`, und ihre Fotos, `fotos-umbau/`, liegen in der
+Werkstatt `werkstatt6/messen/`.)
+
+Neun Handy-Größen, je 51 Zustände in sechs Gärten, zusammen 459: Jeder ließ
+sich herstellen, kein Seitenfehler. (Hochkant lief die Probe noch mit den
+Regeln, wie sie in 3.1 stehen; SE und iPhone 13 sind mit den Änderungen aus
+13.9 in drei Zuständen gegengeprüft – gleich groß, nichts verdeckt.)
+
+Die Spalten zeigen heute → Probe, bei „verdeckt“ über alle Gärten der Probe
+(40 × 30, 7 × 30 und 45 × 12 m; in 13.2 zählen dafür nur die mit 40 × 30 m).
+Nicht mitgezählt sind die beiden Fälle, die Abschnitt 2 erlaubt; sie stehen
+unter der Tabelle. Die Sollwerte für i13-q und das große iPhone stammen aus
+der Vorschau.
+
+| Gerät | Soll | Größe 40 × 30 m: heute → Probe | höchstens verdeckt, % | Griffe verdeckt | Seitenlängen verdeckt | nicht anzutippen |
+|---|---|---|---|---|---|---|
+| SE | 223 × 168 | 221 × 167 → **222 × 168** | 3,9 → 0 | 0 von 128 → 0 von 128 | 0 von 32 → 0 von 32 | 0 → 0 |
+| SE3 | 315 × 236 | 308 × 233 → **315 × 238** | 0 → 0 | 0 von 128 → 0 von 128 | 1 von 32 → 1 von 32 | 0 → 0 |
+| i13 | 330 × 248 | 304 × 230 → **330 × 250** | 0 → 0 | 0 von 128 → 0 von 128 | 1 von 32 → 1 von 32 | 0 → 0 |
+| i15max | 370 × 278 | 370 × 280 → **370 × 280** | 0 → 0 | 0 von 128 → 0 von 128 | 1 von 32 → 1 von 32 | 0 → 0 |
+| SE-q | 178 × 134 | 74 × 56 → **178 × 135** | 81,1 → 0 | 47 von 82 → 0 von 128 | 6 von 16 → 0 von 32 | 7 → 0 |
+| SE3-q | 277 × 208 | 170 × 129 → **277 × 210** | 16,7 → 0 | 53 von 128 → 0 von 128 | 13 von 32 → 0 von 32 | 0 → 0 |
+| i13-q | 360 × 270 | 151 × 114 → **360 × 272** | 32,2 → 0 | 51 von 128 → 0 von 128 | 16 von 32 → 0 von 32 | 0 → 0 |
+| i13-qs | 344 × 258 | 151 × 114 → **344 × 260** | 37,4 → 0 | 52 von 128 → 0 von 128 | 18 von 32 → 1 von 32 | 0 → 0 |
+| i15max-q | 482 × 362 | 203 × 154 → **482 × 365** | 2,9 → 0 | 0 von 128 → 0 von 128 | 4 von 32 → 0 von 32 | 0 → 0 |
+
+Die beiden erlaubten Fälle:
+
+- **Bilanz aufgeklappt:** Quer liegt sie nie mehr über dem Grundstück (heute
+  76 bis 100 % davon). Hochkant verdeckt sie weiter einen Teil – SE 100,
+  SE 2./3. und iPhone 13 je 68, großes iPhone 17 % (heute 100, 92, 93 und 35)
+  –, ein Tipp auf die Karte klappt sie zu (L12).
+- **Nachbarbaum mit großer Krone jenseits der Westgrenze** (r 14 m), in der
+  Prüf-Karte gezeigt: Er steht ganz frei. Dafür rückt das Grundstück quer zu
+  22 bis 49 % unter die Spalte (heute 0 %, weil es dort so klein ist) und
+  hochkant zu 24 bis 51 % aus dem Bild (heute genauso viel).
+
+Was die Probe sonst zeigt:
+
+- „Rückgängig“, „Wiederholen“ und „Plan“ stehen je Gerät in allen 51 Zuständen
+  an genau derselben Stelle.
+- Jeder Knopf in Leiste, Prüf-Karte und Bilanz ist mindestens 44 hoch zu
+  treffen (quer in allen Zuständen geprüft, hochkant mit den Änderungen aus
+  13.9 nur an SE und iPhone 13).
+- Rollen muss man nur am SE quer mit den längsten Texten der Prüf-Karte (11
+  Bildpunkte).
+- Eine einzige Seitenlänge steht nicht frei, die des Beets in der
+  Südost-Ecke: hochkant am SE 2./3., iPhone 13 und großen iPhone ragt sie über
+  den rechten Rand, am iPhone 13 quer mit Rändern liegt sie auf dem „ⓘ“. Dafür
+  ist L9 da (hereinrücken).
+- Dazu die drei Funde aus 13.5, Punkte 12 bis 14: Pille im Rand der Kamera,
+  Ränder beim Drehen, Etikett an der Westgrenze.
+
+Nicht nachgestellt, dafür sagt die Probe also nichts: der Platzhalter „Name“
+(L6), „Sommerbild 2024“ statt der Fläche (L3 – in der Vorschau passt es, 107
+von 109 Bildpunkten am SE), das Hereinrücken der Seitenlängen (L9), die Zeile
+mit der amtlichen Fläche, das Zuklappen der Bilanz samt `inert` (L12) und dass
+der Umzug der Knöpfe wartet, solange ein Griff gezogen wird. Und alles ist in
+Chromium gemessen; Safari zeigt nur das Gerät.
+
+### 13.11 Was offen blieb
+
+- **Die Antworten auf F1–F5** (`fragen.md`) – vor H1. Die Vorschläge für
+  Liste, Suche und Grundstückswahl quer (13.6) gehören mit dazu gezeigt: Sie
+  ändern den Startbildschirm, wenn das Handy quer liegt.
+- **Nur am iPhone zu klären:** wie hoch Tastatur und Safaris Leiste wirklich
+  sind (13.6 rechnet mit Annahmen), ob die Ränder beim Drehen zusammen mit der
+  neuen Größe kommen (13.5, Punkt 13) und ob dort nichts unter die
+  Kamera-Aussparung gerät (13.5, Punkt 12).
+- **`entwurf.md` berichtigen**, bevor die Nutzerin ihn sieht (13.3, letzte
+  Zeile).
+- **`CLAUDE.md`** nennt das Mess-Skript und die Rechner-Grundlinie noch nicht.
+  Hier bewusst nicht geändert: Die Projektbeschreibung wird gerade in einer
+  anderen Aufgabe gekürzt. Nachzutragen sind `werkzeuge/handy-messen.cjs`,
+  `tests/daten/handy-grundlinie.json` und der Ordner `entwurf-luecke4/`.
+- **Die App-Tests** sind für H0 nicht gelaufen: An der App ist nichts
+  geändert.
