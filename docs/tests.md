@@ -487,10 +487,11 @@ sie weiter), von einem Rasen in Stücken nur das fehlende Stück; `touch-action`
 an Knöpfen, Auswahlfeld und Link, die Reihe der Typen lässt sich weiter mit dem
 Finger ziehen, gesperrte Knöpfe (auch „Ecke löschen“) sind blass.
 
-Dazu: neu geladen mit einer Vorschau auf der Karte, während Rasen und Wege
-gerade fertig wurden (Teile 31 und 32: Ihre Vorschläge sind offen, die Vorschau
-ist nicht gespeichert, kein Schritt für „Rückgängig“), und was Vorlese-Programme
-vom Zauberstab hören (Teil 33).
+Dazu: neu geladen mit einer Vorschau auf der Karte, während die Suche gerade
+etwas gefunden hat (Teile 31, 32 und 34: Rasen und Wege, Bäume und Hecken und
+nach „Automatisch erfassen“ auch das Haus sind da, die Vorschau ist nicht
+gespeichert, kein Schritt für „Rückgängig“; ohne Neuladen kommt nichts doppelt),
+und was Vorlese-Programme vom Zauberstab hören (Teil 33).
 
 ### `planansicht`
 
@@ -663,9 +664,9 @@ Und breite Hecken im Plan (Teil 24): Rasen und Wege kommen daneben wie sonst,
 die Rechnung kennt ihre wirkliche Breite, und wo sie auf dem übernommenen Rasen
 liegen, zählt die Flächenbilanz nichts doppelt.
 
-Dazu: neu geladen mitten in „Ändern“, während Teil B gerade fertig wurde (Teil
-29: Seine Vorschläge sind offen), und was Vorlese-Programme von Suche und
-Prüfung hören (Teil 30).
+Dazu: neu geladen mitten in „Ändern“, während die Suche gerade etwas gefunden
+hat (Teil 29: Diese Vorschläge sind offen, die Antwort geht mit), und was
+Vorlese-Programme von Suche und Prüfung hören (Teil 30).
 
 ### `grundriss3d`
 

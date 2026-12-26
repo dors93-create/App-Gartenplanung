@@ -225,6 +225,13 @@ wartet, solange ein Griff gezogen wird, „Ändern“ läuft oder der Zauberstab
 Vorschau zeigt (Fahrplan-Schritt 4): So setzt „Rückgängig“ nichts auf eine
 Zwischenlage, und das Gekommene bleibt ein eigener Schritt.
 
+Im gespeicherten Garten steht es derweil schon – die Gebäude, Bäume und Hecken,
+Rasen und Wege –, genau so, wie es danach in den Plan kommt: Lädt die Seite neu
+(am iPhone tut Safari das oft), ist nichts davon verloren (`sichereWartendes` in
+`src/editor.js`). Im Editor ändert das nichts, und die Vorschau des Zauberstabs
+selbst wird nicht gespeichert. Hat die Suche nichts Neues gefunden, wird auch
+nichts gespeichert.
+
 ## Das Sommerbild während der Prüfung
 
 Das Sommerbild während der Prüfung: Bäume und Hecken erkennt man auf einem

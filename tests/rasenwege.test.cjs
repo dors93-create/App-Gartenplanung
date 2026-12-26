@@ -69,9 +69,10 @@
 //   HZ  „Restfläche als Rasen“ und von Hand Gezeichnetes machen Vorschläge
 //       von Teil B überflüssig; „Rückgängig“ bringt sie wieder.
 //   NA  Neuladen mitten in „Ändern“ in Teil B.
-//   NB  Neuladen mitten in „Ändern“ (Teil A), während Teil B gerade fertig
-//       wurde: Seine Vorschläge sind danach offen (Teil 29; dasselbe mit
-//       einer Vorschau des Zauberstabs: ZV im Test „zauberstab-bedienung“).
+//   NB  Neuladen mitten in „Ändern“, während die Suche gerade etwas gefunden
+//       hat (Teil B, oder eine neue Suche auch Teil A): Diese Vorschläge
+//       sind danach offen, die Antwort geht mit (Teil 29; dasselbe mit einer
+//       Vorschau des Zauberstabs: ZV im Test „zauberstab-bedienung“).
 //   VO  Was Vorlese-Programme von Suche und Prüfung hören (Teil 30): jeden
 //       Stand der Suche und das Ende der Prüfung (auch „Später“) einmal aus
 //       #ed-ansage; solange die Prüf-Karte offen ist, spricht nur ihre
@@ -1305,8 +1306,8 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
   // Was von außen kommt, wartet auch, solange „Ändern“ läuft. Neu geladen
   // (am iPhone tut Safari das oft) war Teil B dann weg, ohne ein Wort.
   // =======================================================================
-  await teil(29, 'Neu geladen mitten in „Ändern“, während Teil B gerade fertig wurde: Seine Vorschläge sind offen (Desktop)', {}, async (page) => {
-    const { luft } = await einrichten(page);
+  await teil(29, 'Neu geladen mitten in „Ändern“, während die Suche gerade etwas gefunden hat: Diese Vorschläge sind offen (Desktop)', {}, async (page) => {
+    const { luft, hoehen } = await einrichten(page);
     await oeffneGarten(page, [suchGarten()], 'Suchgarten');
     luft.schranke.zu();
     await page.tippe('#ed-auto');
@@ -1341,6 +1342,29 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     const g3 = await page.garten('g-ohne-a');
     const b3 = g3.flaechenvorschlaege;
     pruefe('NB3 „Ändern“ läuft in Teil B (ein Vorschlag von früher), die neue Suche wird fertig: Im gespeicherten Garten stehen die neuen Vorschläge – und die Antwort auf den alten („stimmt“, noch nichts geändert) mit seiner Terrasse im Plan', !!k3 && k3.titel.startsWith('Terrasse') && v3 === 0 && b3.offen.length > 5 && b3.erledigt.length === 1 && b3.erledigt[0].antwort === 'stimmt' && g3.objekte.map((o) => o.typ).join() === 'haus,terrasse', J({ karte: k3 && k3.titel, vorher: v3, offen: b3.offen.length, erledigt: b3.erledigt, objekte: g3.objekte.map((o) => o.typ) }));
+    // Und mit einem neuen Teil A: Von früher ist ein Baum offen. Während die
+    // neue Suche noch auf die Höhen wartet, wird er mit „Ändern“ geöffnet –
+    // dann kommen Bäume und Hecken (und danach Rasen und Wege).
+    const krone = HN.SZENE.kuppelBaum;
+    const juni = { quelle: 'hoehenmodell', stand: '2024-06-29' };
+    const baum = { id: 'va-alt', rang: 1, quelle: 'hoehenmodell', sicherheit: 0.9, merkmale: [], ort: lngLat([krone.x, krone.y]), objekt: { typ: 'baum', art: 'kreis', center: lngLat([krone.x, krone.y]), radius: 3.2, hoehe: 8, herkunft: juni } };
+    await page.evaluate((g) => localStorage.setItem('gruenriss:garten:' + g.id, JSON.stringify(g)), suchGarten({ objekte: [kopie(HAUS)], vorschlaege: { stand: juni.stand, genau: 'fein', gesamt: 1, offen: [baum], erledigt: [] } }));
+    await page.reload(); await page.waitForTimeout(1200);
+    await oeffneAusListe(page, 'Suchgarten');
+    hoehen.schranke.zu();
+    await ergaenze(page); await page.warteAufHinweis(V.LEISTE.sucheErgaenzen);
+    await page.tippe(PRUEFEN); await page.waitForTimeout(700);
+    await antworte(page, AENDERN);
+    const v4 = await page.garten();
+    hoehen.schranke.auf();
+    await page.warteAufWorker(); await page.waitForTimeout(600);
+    const g4 = await page.garten();
+    const stand4 = (g) => ({ objekte: g.objekte.map((o) => o.typ).join(), offenA: offenA(g), antworten: g.vorschlaege.erledigt.map((e) => `${e.typ}: ${e.antwort}`).join(), offenB: offenB(g) });
+    pruefe('NB4 „Ändern“ läuft (ein Baum von früher), eine neue Suche findet Bäume und Hecken: Ihre 5 weiteren Vorschläge und die 12 für Rasen und Wege stehen gleich im gespeicherten Garten, dazu die Antwort auf den Baum – vorher nur die 12', offenA(v4) === 0 && J(stand4(g4)) === J({ objekte: 'haus,baum', offenA: 5, antworten: 'baum: stimmt', offenB: 12 }), J({ vorher: stand4(v4), jetzt: stand4(g4) }));
+    await page.reload(); await page.waitForTimeout(1200);
+    await oeffneAusListe(page, 'Suchgarten');
+    const p4 = { hinweis: await page.hinweis(), pruefen: await page.zeile('ed-pruefen') };
+    pruefe('NB4 … neu geladen: „17 Vorschläge sind noch offen – …“, „Vorschläge prüfen (17)“', p4.hinweis === V.LEISTE.offen(17) && p4.pruefen === V.KNOEPFE.pruefen(17), J(p4));
   });
 
   // =======================================================================

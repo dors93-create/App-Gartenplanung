@@ -111,9 +111,10 @@ Kommt Teil B, während Teil A geprüft wird, wartet er, bis Teil A durch ist (od
 bis „Später“ oder „Schließen“) – ebenso, solange der Zauberstab gewählt ist;
 erst dann wird er ein eigener Schritt für „Rückgängig“. Im gespeicherten Garten
 steht er schon, während er wartet: Lädt die Seite neu (am iPhone tut Safari das
-oft), sind seine Vorschläge offen statt weg – auch, wenn er hinter einer
-Vorschau des Zauberstabs oder hinter „Ändern“ wartet (`sichereTeilB` in
-`editor.js`; die Vorschau selbst wird nicht gespeichert).
+oft), sind seine Vorschläge offen statt weg. Das gilt für alles, was hinter
+einer Vorschau des Zauberstabs oder hinter „Ändern“ wartet – auch für die
+Gebäude und Teil A (siehe „Was von außen kommt, wartet“ in
+[baeume-und-hecken.md](baeume-und-hecken.md)).
 
 Der Editor zählt ihn erst, wenn er kommt – oder wenn gar keine Prüfung mehr
 läuft: Nimmt „Rückgängig“ das Eintreffen von Teil A zurück, während Teil B

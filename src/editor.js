@@ -779,19 +779,25 @@ export function initEditor(map, optionen = {}) {
   // den Hinweis, wenn danach nichts mehr offen ist; sonst 0.
   let alleZuletzt = 0;
   let vorschlagMarker = []; // Nummern und „Vorschlag 3“ auf der Karte
-  // Was warten muss, bis kein Griff mehr gezogen wird (siehe wennFrei).
+  // Was warten muss: bis kein Griff mehr gezogen wird, „Ändern“ vorbei und
+  // keine Vorschau des Zauberstabs mehr zu sehen ist (siehe wennFrei).
   let wartetAufFrei = [];
   // Die automatische Suche („Automatisch erfassen“, „Automatisch ergänzen“),
-  // solange sie läuft: { nr, art, text, abbruch, abbruchB, mitTeilB,
-  // hinweisA, teilB } – art: "erfassen" oder "ergaenzen"; text: was die
-  // Leiste derweil sagt; abbruch: bricht die Anfragen ab (siehe
-  // sucheAbbrechen), abbruchB nur die für Rasen und Wege; mitTeilB: kommt
-  // nach Teil A noch Teil B (siehe sucheAusfuehren); hinweisA: was die Leiste
-  // zu Teil A sagt, wenn danach keine Prüfung kam; teilB: Teil B, fertig
-  // gerechnet, solange er noch nicht an der Reihe war (siehe wennFrei) – im
-  // gespeicherten Garten steht er da schon (siehe fuehreNach). Sonst null.
-  // Sie läuft, bis auch Teil B da ist. „sucheNr“ zählt die Suchen: Eine
-  // Antwort, die zu einer älteren gehört, zählt nicht mehr.
+  // solange sie läuft – bis auch Teil B da ist; sonst null:
+  //   nr        zählt die Suchen („sucheNr“): Eine Antwort, die zu einer
+  //             älteren gehört, zählt nicht mehr.
+  //   art       "erfassen" oder "ergaenzen"
+  //   text      was die Leiste derweil sagt
+  //   abbruch   bricht die Anfragen ab (siehe sucheAbbrechen), abbruchB nur
+  //             die für Rasen und Wege
+  //   mitTeilB  kommt nach Teil A noch Teil B (siehe sucheAusfuehren)?
+  //   hinweisA  was die Leiste zu Teil A sagt, wenn danach keine Prüfung kam
+  //   gebaeude, teilA, teilB
+  //             was sie schon gefunden hat, solange es noch nicht an der
+  //             Reihe war (siehe wennFrei): die Gebäude als Objekte des
+  //             Plans, Teil A und Teil B so, wie vorschlaegeEintragen und
+  //             teilBAngekommen sie bekommen – sonst null. Im gespeicherten
+  //             Garten steht es dann schon (siehe sichereWartendes).
   let suche = null;
   let sucheNr = 0;
   // Die Ablage dieser Sitzung (Höhen und Luftbild des Gartens, siehe „Die
@@ -1243,30 +1249,25 @@ export function initEditor(map, optionen = {}) {
   //   2. Der Plan wird gespeichert – samt den Vorschlägen (offen und
   //      beantwortet), wenn in diesem Garten schon gesucht wurde: die von
   //      Teil A und die für Rasen und Wege (Teil B), je in ihrem Feld.
-  //      Ist Teil B fertig und wartet noch (teilBBereit, suche.teilB), steht
-  //      er im Garten schon so, wie er jetzt in den Plan käme (teilBStand):
-  //      Lädt die Seite neu – am iPhone tut Safari das oft –, sind seine
-  //      Vorschläge offen statt still weg (Fund der Abnahme von Schritt 4).
-  //      Im Editor ändert das nichts: Prüf-Karte, Zähler und Verlauf kennen
-  //      ihn erst, wenn er wirklich eingetragen wird. (Ausnahme: Es läuft
-  //      gar keine Prüfung mehr, auf die er wartet – siehe wartenderTeilB.)
+  //      Wartet noch, was eine Suche gefunden hat, steht es im Garten schon
+  //      so, wie es jetzt in den Plan käme (siehe standZumSpeichern): Lädt
+  //      die Seite neu – am iPhone tut Safari das oft –, ist es da statt
+  //      still weg (Fund der Abnahme von Schritt 4). Im Editor ändert das
+  //      nichts: Karte, Prüf-Karte, Zähler und Verlauf kennen es erst, wenn
+  //      es wirklich eingetragen wird. (Ausnahme: Teil B, wenn gar keine
+  //      Prüfung mehr läuft, auf die er wartet – siehe wartenderTeilB.)
   //   3. Die Flächenbilanz oben wird neu gerechnet und angezeigt. Offene
   //      Vorschläge zählen darin nicht mit (eine Zeile sagt das – sie zählt
   //      die offenen beider Teile).
   function fuehreNach(mitSpeichern) {
     objekte = mitAktuellemRestRasen(objekte, parcelGeom);
     if (garten) {
-      garten.objekte = objekte;
-      if (vorschlaege) garten.vorschlaege = vorschlaegeZumSpeichern("A");
-      else delete garten.vorschlaege;
-      // (Der wartende Teil B – aber nur, wenn er etwas ändert, siehe oben.
-      // Der einer laufenden Suche ist neuer als einer, der noch von der
-      // vorigen bereitliegt.)
-      const b = (suche && suche.teilB) || teilBBereit;
-      const wartend = b && b.erg ? teilBStand(b).neu : null;
-      if (wartend) garten.flaechenvorschlaege = wartend;
-      else if (flaechenvorschlaege) garten.flaechenvorschlaege = vorschlaegeZumSpeichern("B");
-      else delete garten.flaechenvorschlaege;
+      const stand = standZumSpeichern();
+      garten.objekte = stand.objekte;
+      for (const feld of ["vorschlaege", "flaechenvorschlaege"]) {
+        if (stand[feld]) garten[feld] = stand[feld];
+        else delete garten[feld];
+      }
       if (mitSpeichern) {
         // Klappt das Speichern nicht (Speicher des Browsers voll oder
         // gesperrt), muss man das sehen – sonst wäre die Arbeit beim nächsten
@@ -1286,6 +1287,36 @@ export function initEditor(map, optionen = {}) {
       objekte,
       offeneVorschlaege: offeneZahl(),
     });
+  }
+
+  // Plan und Vorschläge, wie sie gespeichert werden: { objekte, vorschlaege,
+  // flaechenvorschlaege } – so, wie „Schließen“ sie jetzt hinterließe. Hat
+  // eine Suche etwas gefunden, das noch warten muss (siehe wennFrei), ist es
+  // darin schon eingetragen – in derselben Reihenfolge wie später im Editor:
+  // erst die Gebäude (ein Rest-Rasen spart sie aus), dann Teil A und Teil B,
+  // beide mit dem Plan samt diesen Gebäuden geordnet. (Liegt von der vorigen
+  // Suche noch ein Teil B bereit, gilt der neuere.)
+  function standZumSpeichern() {
+    const { gebaeude, teilA, teilB } = suche || {};
+    const plan = gebaeude ? mitAktuellemRestRasen([...objekte, ...gebaeude], parcelGeom) : objekte;
+    const b = teilB || teilBBereit;
+    return {
+      objekte: plan,
+      vorschlaege: (teilA && teilAStand(teilA, plan).neu) || vorschlaegeZumSpeichern("A"),
+      flaechenvorschlaege: (b && b.erg && teilBStand(b, plan).neu) || vorschlaegeZumSpeichern("B"),
+    };
+  }
+
+  // Muss warten, was eine Suche gefunden hat, kommt es trotzdem gleich in den
+  // gespeicherten Garten – im Editor ändert das nichts, und ein Schritt für
+  // „Rückgängig“ ist es nicht. Gespeichert wird dafür nur, wenn es etwas
+  // ändert: Sonst käme ein leerer Garten in „Meine Gärten“, oder ein
+  // unveränderter bekäme ein neues Datum.
+  function sichereWartendes() {
+    if (!garten) return;
+    const stand = standZumSpeichern();
+    const wieImGarten = (feld) => JSON.stringify(stand[feld] || null) === JSON.stringify(garten[feld] || null);
+    if (!Object.keys(stand).every(wieImGarten)) fuehreNach(true);
   }
 
   // Die Warnung „nicht gespeichert“ zeigen oder wegnehmen (je nach
@@ -4139,13 +4170,19 @@ export function initEditor(map, optionen = {}) {
   // (seine Gebäude, was darüber liegt), und „Übernehmen“ legt genau sie in
   // den Plan – ein eigener Schritt für „Rückgängig“. Verfällt sie oder ist
   // sie übernommen, geht es weiter (siehe zauberVorschauWeg).
-  // „Ändern“ und eine Vorschau können lange stehen bleiben: Rasen und Wege
-  // (Teil B) stehen darum derweil schon im gespeicherten Garten (siehe das
-  // Ende von sucheAusfuehren) – lädt die Seite neu, sind sie nicht verloren.
+  // „Ändern“ und eine Vorschau können lange stehen bleiben. Was wartet, steht
+  // darum derweil schon im gespeicherten Garten (siehe sichereWartendes) –
+  // lädt die Seite neu, ist es nicht verloren. Mitten in einem Zug an einem
+  // Griff nicht: Damit stünde auch die halb gezogene Form im Garten – und mit
+  // dem Loslassen wird ohnehin gespeichert.
   const mussWarten = () => ziehtGerade || !!aenderung || zauberVorschauOffen();
   function wennFrei(aufgabe) {
-    if (mussWarten()) wartetAufFrei.push(aufgabe);
-    else aufgabe();
+    if (!mussWarten()) {
+      aufgabe();
+      return;
+    }
+    wartetAufFrei.push(aufgabe);
+    if (!ziehtGerade) sichereWartendes();
   }
   function wartendeErledigen() {
     if (mussWarten() || !wartetAufFrei.length) return;
@@ -5942,6 +5979,10 @@ export function initEditor(map, optionen = {}) {
       abbruchB: new AbortController(),
       mitTeilB: false,
       hinweisA: null,
+      // Was sie findet, solange es noch warten muss (siehe wennFrei)
+      gebaeude: null,
+      teilA: null,
+      teilB: null,
     };
     suche = s;
     aktualisiere();
@@ -5984,7 +6025,10 @@ export function initEditor(map, optionen = {}) {
     // lägen ihre Gebäude plötzlich auf einer aufgeräumten Karte).
     const gilt = () => aktiv && suche !== null && suche.nr === nr;
     // Was in den Plan oder die Leiste kommt, wartet, solange ein Griff
-    // gezogen wird oder „Ändern“ läuft – der Reihe nach (siehe wennFrei).
+    // gezogen wird, „Ändern“ läuft oder der Zauberstab eine Vorschau zeigt –
+    // der Reihe nach (siehe wennFrei). Was dabei in den Plan soll, steht
+    // vorher an der Suche (s.gebaeude, s.teilA, s.teilB): So ist es schon
+    // gespeichert, während es wartet.
     const danach = (aufgabe) =>
       wennFrei(() => {
         if (gilt()) aufgabe();
@@ -6012,12 +6056,15 @@ export function initEditor(map, optionen = {}) {
     // Winziges).
     const eigene = gebaeude.filter((g) => g.imGrundstueck && g.typ);
     if (art === "erfassen") {
+      s.gebaeude = gebaeudeAlsObjekte(eigene);
       danach(() => {
         suche.text = LEISTE.sucheNachKataster(eigene.length);
         // Wird gerade gezeichnet, steht das einmal an Stelle des Hinweises
         // zum Zeichnen (ohne Werkzeug steht es ohnehin da, siehe aktualisiere).
         if (modus !== "neutral") einmalHinweis = suche.text;
-        gebaeudeEintragen(eigene);
+        const neue = s.gebaeude;
+        s.gebaeude = null;
+        gebaeudeEintragen(neue);
       });
     }
 
@@ -6108,7 +6155,12 @@ export function initEditor(map, optionen = {}) {
     // Nach Teil A kommt noch Teil B – aber nur mit Höhen (siehe oben).
     s.mitTeilB = !!gitter;
     if (!gitter) beendeTeilB();
-    danach(() => vorschlaegeEintragen({ art, kandidaten, funde, mitHoehen: !!gitter, stand, genau, zuGross, gebaeude: eigene.length }));
+    s.teilA = { art, kandidaten, funde, mitHoehen: !!gitter, stand, genau, zuGross, gebaeude: eigene.length };
+    danach(() => {
+      const angaben = s.teilA;
+      s.teilA = null;
+      vorschlaegeEintragen(angaben);
+    });
     if (!gitter) return;
 
     // 4. Rasen und Wege (Teil B): sobald auch das Luftbild da ist, im
@@ -6163,31 +6215,30 @@ export function initEditor(map, optionen = {}) {
       return;
     }
     if (!gilt()) return;
-    // Muss Teil B noch warten – der Zauberstab zeigt eine Vorschau, oder
-    // „Ändern“ läuft –, kommt er trotzdem gleich in den gespeicherten Garten:
-    // Lädt die Seite inzwischen neu, sind seine Vorschläge offen. Vorher
-    // waren sie dann still weg. (Mitten in einem Zug an einem Griff nicht:
-    // Damit stünde auch die halb gezogene Form im Garten – und mit dem
-    // Loslassen wird ohnehin gespeichert.)
     s.teilB = { erg, planText, erledigtText };
-    if (mussWarten() && !ziehtGerade) sichereTeilB(s.teilB);
     danach(() => teilBAngekommen(s.teilB));
   }
 
-  // Die Gebäude aus dem Kataster in den Plan eintragen („Automatisch
-  // erfassen“). Sie kommen nicht von Hand – darum machen sie auch keinen
-  // Vorschlag überflüssig („uebernommen“, siehe speichere). Hat jemand schon
-  // einen Rest-Rasen angelegt, während die Antwort des Katasters noch
-  // unterwegs war, passt er sich beim Speichern gleich an die Gebäude an
-  // (siehe fuehreNach).
-  function gebaeudeEintragen(gebaeude) {
-    gebaeude.forEach(({ ring, typ, herkunft }) => {
+  // Die Gebäude aus dem Kataster als Objekte des Plans – mit ihrem Typ und
+  // ihrer Herkunft, der Umriss geschlossen.
+  function gebaeudeAlsObjekte(gebaeude) {
+    return gebaeude.map(({ ring, typ, herkunft }) => {
       const r = [...ring];
       const a = r[0];
       const z = r[r.length - 1];
       if (a[0] !== z[0] || a[1] !== z[1]) r.push(a); // Ring schließen
-      objekte.push({ id: neueId(), typ, art: "flaeche", coords: r, herkunft });
+      return { id: neueId(), typ, art: "flaeche", coords: r, herkunft };
     });
+  }
+
+  // Die Gebäude aus dem Kataster (siehe gebaeudeAlsObjekte) in den Plan
+  // eintragen („Automatisch erfassen“). Sie kommen nicht von Hand – darum
+  // machen sie auch keinen Vorschlag überflüssig („uebernommen“, siehe
+  // speichere). Hat jemand schon einen Rest-Rasen angelegt, während die
+  // Antwort des Katasters noch unterwegs war, passt er sich beim Speichern
+  // gleich an die Gebäude an (siehe fuehreNach).
+  function gebaeudeEintragen(gebaeude) {
+    objekte.push(...gebaeude);
     // Gespeichert wird nur, wenn wirklich Gebäude dazukamen: Ein Garten
     // ohne jedes Objekt soll nicht in „Meine Gärten“ landen (und ein
     // gespeicherter nicht ohne Änderung neu geschrieben werden).
@@ -6216,38 +6267,14 @@ export function initEditor(map, optionen = {}) {
   //   genau       "fein" oder "grob" (oder null ohne Höhen)
   //   zuGross     das Grundstück war zu groß für die Höhenabfrage
   //   gebaeude    wie viele Gebäude beim Erfassen in den Plan kamen
-  function vorschlaegeEintragen({ art, kandidaten, funde, mitHoehen, stand, genau, zuGross, gebaeude }) {
-    const alt = vorschlaege;
-    const erledigt = alt ? alt.erledigt : [];
-    // (Die bisher offenen Vorschläge gehen mit: Was davon wiederkommt, hält
-    // nur fern, was ihn auch beim Zeichnen hätte entfallen lassen – nicht,
-    // was inzwischen aus einem anderen Vorschlag übernommen wurde. Siehe
-    // ordne in vorschlaege.js.)
-    const offen = ordne(kandidaten, { objekte, erledigt, stand, offen: alt ? alt.offen : [] });
-    // Hat sich etwas geändert? Gab es vorher keine offenen Vorschläge und
-    // jetzt auch keine, bleibt alles, wie es war – es wird nichts
-    // gespeichert (ein leerer Garten landet so auch nicht in „Meine
-    // Gärten“), und „Rückgängig“ bekommt keinen leeren Schritt, der nichts
-    // Sichtbares zurücknähme. (Hat in diesem Garten noch keine Suche etwas
-    // vorgeschlagen, fehlt das Feld „vorschlaege“ darum auch nach einer
-    // Suche ohne Fund – für den Plan ändert sich ja nichts.)
-    if (offen.length > 0 || (alt && alt.offen.length > 0)) {
-      // Stand und Genauigkeit sind die der Höhen dieser Suche – ohne Höhen
-      // (Grundstück zu groß) bleiben die der früheren Suche.
-      const neu = {};
-      const neuerStand = mitHoehen ? stand : alt && alt.stand;
-      const neueGenauigkeit = mitHoehen ? genau : alt && alt.genau;
-      if (neuerStand) neu.stand = neuerStand;
-      if (neueGenauigkeit) neu.genau = neueGenauigkeit;
-      // Wie viele es sind – die Zahl hinter „von“ in „Vorschlag 4 von 9“
-      // (ordne nummeriert sie von 1 an).
-      if (offen.length) neu.gesamt = offen.length;
-      neu.offen = offen;
-      neu.erledigt = [...erledigt];
+  function vorschlaegeEintragen(angaben) {
+    const { art, funde, zuGross, gebaeude } = angaben;
+    const { offen, neu } = teilAStand(angaben);
+    if (neu) {
       vorschlaege = neu;
       // Der Hinweis am Ende der Prüfung („3 übernommen, 2 verworfen“) zählt
       // die Antworten ab jetzt.
-      pruefStart.A = erledigt.length;
+      pruefStart.A = neu.erledigt.length;
       speichere({ uebernommen: true });
     }
     // Kommt nach Teil A noch Teil B (Rasen und Wege, siehe sucheAusfuehren)?
@@ -6313,6 +6340,45 @@ export function initEditor(map, optionen = {}) {
     }
   }
 
+  // Was aus den Funden der Suche für Teil A („angaben“, siehe
+  // vorschlaegeEintragen) würde, kämen sie jetzt in den Plan – ohne etwas zu
+  // ändern: { offen, neu }. offen: die Vorschläge, mit den Objekten „plan“ und
+  // den Antworten von jetzt geordnet; neu: der ganze neue Stand der
+  // Vorschläge – oder null, wenn sich nichts änderte. (Gebraucht beim
+  // Eintragen und beim Speichern, solange sie warten – siehe
+  // standZumSpeichern. Läuft derweil „Ändern“ in Teil A, zählt diese Antwort
+  // schon mit, siehe vorschlaegeZumSpeichern.)
+  function teilAStand({ kandidaten, mitHoehen, stand, genau }, plan = objekte) {
+    const alt = vorschlaegeZumSpeichern("A");
+    const erledigt = alt ? alt.erledigt : [];
+    // (Die bisher offenen Vorschläge gehen mit: Was davon wiederkommt, hält
+    // nur fern, was ihn auch beim Zeichnen hätte entfallen lassen – nicht,
+    // was inzwischen aus einem anderen Vorschlag übernommen wurde. Siehe
+    // ordne in vorschlaege.js.)
+    const offen = ordne(kandidaten, { objekte: plan, erledigt, stand, offen: alt ? alt.offen : [] });
+    // Hat sich etwas geändert? Gab es vorher keine offenen Vorschläge und
+    // jetzt auch keine, bleibt alles, wie es war – es wird nichts
+    // gespeichert (ein leerer Garten landet so auch nicht in „Meine
+    // Gärten“), und „Rückgängig“ bekommt keinen leeren Schritt, der nichts
+    // Sichtbares zurücknähme. (Hat in diesem Garten noch keine Suche etwas
+    // vorgeschlagen, fehlt das Feld „vorschlaege“ darum auch nach einer
+    // Suche ohne Fund – für den Plan ändert sich ja nichts.)
+    if (offen.length === 0 && !(alt && alt.offen.length > 0)) return { offen, neu: null };
+    // Stand und Genauigkeit sind die der Höhen dieser Suche – ohne Höhen
+    // (Grundstück zu groß) bleiben die der früheren Suche.
+    const neu = {};
+    const neuerStand = mitHoehen ? stand : alt && alt.stand;
+    const neueGenauigkeit = mitHoehen ? genau : alt && alt.genau;
+    if (neuerStand) neu.stand = neuerStand;
+    if (neueGenauigkeit) neu.genau = neueGenauigkeit;
+    // Wie viele es sind – die Zahl hinter „von“ in „Vorschlag 4 von 9“
+    // (ordne nummeriert sie von 1 an).
+    if (offen.length) neu.gesamt = offen.length;
+    neu.offen = offen;
+    neu.erledigt = [...erledigt];
+    return { offen, neu };
+  }
+
   // Teil B ist gerechnet – oder es ging nicht (Schritt 4 in sucheAusfuehren).
   // „bereit“: { erg, planText, erledigtText } – erg: das Ergebnis der Kette
   // (rasenwege.js), planText und erledigtText: Plan und Antworten von Teil B
@@ -6353,19 +6419,19 @@ export function initEditor(map, optionen = {}) {
   //   - Lief die Prüfung früherer Vorschläge von Teil B, geht sie mit den
   //     neuen weiter – von vorn.
   // Solange er wartet, steht er schon im gespeicherten Garten (siehe
-  // sichereTeilB und fuehreNach).
+  // sichereWartendes).
   function teilBWeiter({ nachDemZauberstab = false } = {}) {
     const b = teilBBereit;
     if (!b) return;
     if (pruefung && pruefung.teil === "A" && offenVon("A").length > 0) {
       b.wartetAuf = "pruefung";
-      sichereTeilB(b);
+      sichereWartendes();
       aktualisiere();
       return;
     }
     if (modus === "zauberstab") {
       b.wartetAuf = "zauberstab";
-      sichereTeilB(b);
+      sichereWartendes();
       aktualisiere();
       return;
     }
@@ -6432,18 +6498,16 @@ export function initEditor(map, optionen = {}) {
   }
 
   // Was aus dem bereitliegenden Teil B „b“ (mit Ergebnis) würde, käme er
-  // jetzt in den Plan – ohne etwas zu ändern: { offen, neu }. offen: seine
-  // Vorschläge, mit dem Plan und den Antworten von jetzt geordnet; neu: der
-  // ganze neue Stand der Vorschläge für Rasen und Wege – oder null, wenn
-  // sich nichts änderte. (Gebraucht beim Eintragen und beim Speichern,
-  // solange er wartet – siehe teilBEintragen und fuehreNach. Läuft derweil
-  // „Ändern“ in Teil B, zählt diese Antwort schon mit, wie sonst beim
-  // Speichern – siehe vorschlaegeZumSpeichern.)
-  function teilBStand(b) {
+  // jetzt in den Plan – ohne etwas zu ändern: { offen, neu }, wie teilAStand:
+  // offen: seine Vorschläge, mit den Objekten „plan“ und den Antworten von
+  // jetzt geordnet; neu: der ganze neue Stand der Vorschläge für Rasen und
+  // Wege – oder null, wenn sich nichts änderte. (Läuft derweil „Ändern“ in
+  // Teil B, zählt diese Antwort schon mit – siehe vorschlaegeZumSpeichern.)
+  function teilBStand(b, plan = objekte) {
     const alt = vorschlaegeZumSpeichern("B");
     const erledigt = alt ? alt.erledigt : [];
-    const gleich = b.planText === JSON.stringify(objekte) && b.erledigtText === JSON.stringify(erledigt);
-    const offen = gleich ? b.erg.offen : FV.ordne(b.erg.kandidaten, { objekte, erledigt });
+    const gleich = b.planText === JSON.stringify(plan) && b.erledigtText === JSON.stringify(erledigt);
+    const offen = gleich ? b.erg.offen : FV.ordne(b.erg.kandidaten, { objekte: plan, erledigt });
     if (offen.length === 0 && !(alt && alt.offen.length > 0)) return { offen, neu: null };
     // Der Stand ist das Flugdatum des Luftbilds (fehlt es, fehlt er – nie
     // das Datum der Höhen); dazu, wie viele die Suche brachte („gesamt“,
@@ -6451,15 +6515,6 @@ export function initEditor(map, optionen = {}) {
     const neu = { ...FV.neuerZustand(b.erg.flug && b.erg.flug.datum), offen, erledigt: [...erledigt] };
     if (offen.length) neu.gesamt = offen.length;
     return { offen, neu };
-  }
-
-  // Teil B „b“ muss noch warten: Dann kommt er trotzdem gleich in den
-  // gespeicherten Garten (siehe fuehreNach) – im Editor ändert das nichts,
-  // und ein Schritt für „Rückgängig“ ist es nicht. Gespeichert wird dafür nur,
-  // wenn er etwas ändert: Sonst käme ein leerer Garten in „Meine Gärten“,
-  // oder ein unveränderter bekäme ein neues Datum.
-  function sichereTeilB(b) {
-    if (b.erg && teilBStand(b).neu) fuehreNach(true);
   }
 
   btnClose.addEventListener("click", () => beenden());
