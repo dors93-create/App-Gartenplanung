@@ -68,12 +68,13 @@
 //      ein Tipp nicht zählte, „Die letzte Änderung ist zurückgenommen.“,
 //      „nicht gespeichert“ –, nie die gewöhnlichen Hinweise beim Zeichnen
 //      und nie die Texte, mit denen der Editor die Leiste ausmisst (beim
-//      Öffnen und beim Drehen des Handys). Dieselbe Meldung zweimal
-//      hintereinander wird einmal angesagt; nach „Schließen“ ist der Bereich
-//      leer. Welcher Typ und welche Art zu zeichnen gewählt ist, sagt
-//      aria-pressed – auf jedem Weg genau wie das Grün. (Die Sätze des
-//      Zauberstabs: Test „zauberstab-bedienung“, Teil 33; Suche und Prüfung:
-//      Test „rasenwege“, Teil 30.)
+//      Öffnen und beim Drehen des Handys). Mehrmals „Rückgängig“ (oder
+//      „Wiederholen“) ist jedes Mal zu hören; warum ein Tipp nicht zählte,
+//      bei mehreren solchen Tipps hintereinander nur beim ersten. Nach
+//      „Schließen“ ist der Bereich leer. Welcher Typ und welche Art zu
+//      zeichnen gewählt ist, sagt aria-pressed – auf jedem Weg genau wie das
+//      Grün. (Die Sätze des Zauberstabs: Test „zauberstab-bedienung“, Teil
+//      33; Suche und Prüfung: Test „rasenwege“, Teil 30.)
 //   Z  Was keine Fläche ergibt, wird nicht angelegt: ein Rechteck aus einer
 //      Linie, eine Fläche aus Ecken auf einer Linie, ein Punkt doppelt.
 //      Ecken, die schnell nacheinander und nah beieinander gesetzt werden,
@@ -5472,6 +5473,14 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await soll('„Rückgängig“', HINWEIS_ZURUECK, () => page.tippe('#ed-zurueck'));
     await page.waitForTimeout(900);
     await soll('„Wiederholen“', HINWEIS_WIEDER, () => page.tippe('#ed-vor'));
+    // Mehrmals hintereinander: Die Leiste sagt jedes Mal denselben Satz –
+    // früher war nur der erste zu hören.
+    for (const [name, sel, text] of [['„Rückgängig“', '#ed-zurueck', HINWEIS_ZURUECK], ['„Wiederholen“', '#ed-vor', HINWEIS_WIEDER]]) {
+      await page.waitForTimeout(900); await gehoert(page);
+      const jedes = [];
+      for (let i = 0; i < 3; i++) { await page.tippe(sel); jedes.push(await gehoert(page, 1)); }
+      pruefe(`VL3 Dreimal ${name} hintereinander: Jedes Mal ist „${text}“ zu hören, nicht nur beim ersten`, jedes.every((da) => gleicheListe(da, [text])) && (await page.hinweis()) === text, JSON.stringify(jedes));
+    }
 
     // ---- „nicht gespeichert“: einmal, wenn die Warnung erscheint ----
     await typ('baum'); await gehoert(page);

@@ -434,14 +434,16 @@ der Prüfung und einmalige Meldungen (warum ein Tipp nicht zählte, „Die letzt
 Änderung ist zurückgenommen.“, „nicht gespeichert“) – nie die gewöhnlichen
 Hinweise beim Zeichnen.
 
-Dieselbe Meldung zweimal hintereinander wird einmal angesagt; solange die
-Prüf-Karte offen ist, spricht nur ihre Statuszeile.
+Was die Leiste nach einer Aktion meldet („Rückgängig“, „Wiederholen“, das Ende
+einer Suche), ist jedes Mal zu hören, auch wenn es derselbe Satz ist. Tippt man
+dagegen mehrmals so, dass der Tipp nicht zählt, ist der Grund nur beim ersten
+Mal zu hören. Solange die Prüf-Karte offen ist, spricht nur ihre Statuszeile.
 
 Welcher Typ und welche Art zu zeichnen gewählt ist, sagt `aria-pressed` – immer
 zusammen mit dem Grün gesetzt (`zeigeGewaehlt`).
 
-Eine neue einmalige Meldung geht über `zeigeMeldung` oder `einmalHinweis`, dann
-ist sie auch zu hören.
+Eine neue einmalige Meldung geht über `einmalHinweis` (jedes Mal angesagt) oder
+`zeigeMeldung` (warum ein Tipp nicht zählte), dann ist sie auch zu hören.
 
 ## Speichern
 

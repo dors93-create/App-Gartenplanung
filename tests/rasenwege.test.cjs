@@ -75,8 +75,9 @@
 //   VO  Was Vorlese-Programme von Suche und Prüfung hören (Teil 30): jeden
 //       Stand der Suche und das Ende der Prüfung (auch „Später“) einmal aus
 //       #ed-ansage; solange die Prüf-Karte offen ist, spricht nur ihre
-//       Statuszeile. (Die übrigen Meldungen der Leiste: Test „zeichnen“,
-//       Teile 82 bis 84.)
+//       Statuszeile. Scheitert eine zweite Suche wie die erste, ist auch das
+//       zu hören. (Die übrigen Meldungen der Leiste: Test „zeichnen“, Teile
+//       82 bis 84.)
 //
 // Und die Funde der Endprüfung (Teile 25 bis 28):
 //   UZ  „Rückgängig“ gleich nach dem Eintreffen von Teil A, während Teil B
@@ -1426,6 +1427,15 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     page.kat.antwort = () => '<html>Wartung</html>';
     const [satzD, fehler] = await hoereErgaenzen();
     pruefe('VO6 Das Kataster ist nicht erreichbar: Die Meldung ist zu hören', gleich(fehler, [V.LEISTE.sucheErgaenzen, satzD]) && /Kataster/.test(satzD), J(fehler));
+
+    // Ganz ohne Netz scheitert die Anfrage sofort – so schnell, dass „Suche
+    // Bäume, …“ gar nicht erst zu hören ist. Beim zweiten Druck stand die
+    // Meldung schon im Bereich: Früher war dann nichts zu hören.
+    page.erlaubt.push(/kein Netz/);
+    await page.evaluate(() => { window.fetch = () => Promise.reject(new TypeError('kein Netz')); });
+    const ohneNetz = [];
+    for (let i = 0; i < 2; i++) { await ergaenze(page); await page.warteAufSuche(30000); ohneNetz.push((await gehoertBis(satzD)).filter((t) => t !== V.LEISTE.sucheErgaenzen)); }
+    pruefe('VO7 … ohne Netz zweimal gedrückt, die Anfrage scheitert sofort: Beide Male ist die Meldung zu hören', ohneNetz.every((da) => gleich(da, [satzD])) && (await page.hinweis()) === satzD, J(ohneNetz));
   });
 
   // =======================================================================

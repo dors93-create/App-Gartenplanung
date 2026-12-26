@@ -456,8 +456,9 @@ das als Garten im Speicher liegt:
   gespeichert, ein Schritt für „Rückgängig“, der nächste Zug bewegt nur die
   Karte);
 - was Vorlese-Programme hören (Teile 82 bis 84: Der Test schreibt mit, was in
-  den Ansagebereich kommt – jede Meldung einmal, nie die gewöhnlichen Hinweise
-  und nie die Texte zum Ausmessen, auch nicht beim Drehen des Handys;
+  den Ansagebereich kommt – jede Meldung einmal, mehrmals „Rückgängig“ oder
+  „Wiederholen“ jedes Mal, nie die gewöhnlichen Hinweise und nie die Texte zum
+  Ausmessen, auch nicht beim Drehen des Handys;
   `aria-pressed` ist auf jedem Weg genau dort gesetzt, wo der Knopf grün ist).
 
 ### `zauberstab-bedienung`

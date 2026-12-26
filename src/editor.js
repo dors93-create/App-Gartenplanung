@@ -1360,15 +1360,20 @@ export function initEditor(map, optionen = {}) {
   // sageAn(text) bekommt, was davon jetzt in der Leiste steht – oder "", wenn
   // dort ein gewöhnlicher Hinweis steht: Dann ist der Bereich leer (das hört
   // man nicht), und dieselbe Meldung wird ein andermal wieder angesagt. Steht
-  // der Text schon da, geschieht nichts. Geschrieben wird erst einen
-  // Augenblick später (ANSAGE_NACH_MS): So zählt, was am Ende eines Tipps in
-  // der Leiste steht, nicht jeder Zwischenstand.
+  // der Text schon da, geschieht nichts – außer er gehört zu etwas Neuem
+  // („neu“: die einmaligen Hinweise, siehe einmalHinweis). Von fünfmal
+  // „Rückgängig“ soll jedes zu hören sein, obwohl die Leiste fünfmal dasselbe
+  // sagt. Einen unveränderten Text sagen Vorlese-Programme aber nicht noch
+  // einmal an – darum wird der Bereich dafür kurz geleert. Geschrieben wird
+  // erst einen Augenblick später (ANSAGE_NACH_MS): So zählt, was am Ende eines
+  // Tipps in der Leiste steht, nicht jeder Zwischenstand.
   let ansageText = ""; // was von der Leiste im Bereich steht (oder gleich)
   let ansageWarnung = false; // ist „nicht gespeichert“ neu und noch nicht angesagt?
   let ansageUhr = 0;
-  function sageAn(text) {
-    if (text === ansageText) return;
+  function sageAn(text, neu = false) {
+    if (text === ansageText && !neu) return;
     ansageText = text;
+    if (neu) ansage.textContent = "";
     ansageStellen();
   }
   function ansageStellen() {
@@ -4040,15 +4045,18 @@ export function initEditor(map, optionen = {}) {
     }
 
     // Eine einmalige Meldung (siehe „einmalHinweis“) geht vor – bis zur
-    // nächsten Aktion.
-    if (einmalHinweis) {
+    // nächsten Aktion. Angesagt wird sie jedes Mal, auch wenn derselbe Satz
+    // schon dasteht (siehe sageAn).
+    const einmalig = !!einmalHinweis;
+    if (einmalig) {
       hint.textContent = einmalHinweis;
       ansagen = einmalHinweis;
       einmalHinweis = null;
     }
     // (Während der Prüfung ist der Hinweis nicht zu sehen – die Prüf-Karte
     // sagt ihre Statuszeile selbst an.)
-    sageAn(imPruefen ? "" : ansagen);
+    if (imPruefen) sageAn("");
+    else sageAn(ansagen, einmalig);
 
     // Beim Zeichnen zoomt ein Doppeltipp die Karte nicht (siehe dort).
     doppeltippZoomAnpassen();
