@@ -29,6 +29,7 @@ const URL_SPIEL = (process.argv[2] || 'http://127.0.0.1:5173/') + 'inselspiel.ht
     const p = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     p.on('pageerror', e => fehler.push(name + ' PAGEERROR: ' + e.message + ' @ ' + (e.stack || '').split('\n')[1]));
     p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) fehler.push(name + ' CONSOLE: ' + m.text()); });
+    p.on('dialog', async d => { fehler.push(`${name} Unerwartetes Browser-Fenster (${d.type()}): ${d.message()}`); try { await d.dismiss(); } catch (e) { /* Seite schon zu */ } });
     await db.anbinden(p, name);
     await p.goto(URL_SPIEL);
     await p.waitForTimeout(700);
@@ -320,7 +321,7 @@ const URL_SPIEL = (process.argv[2] || 'http://127.0.0.1:5173/') + 'inselspiel.ht
   pruef('Regeln: kein Zugriff des Spiels wurde verweigert', db.verweigert.length === 0, db.verweigert.slice(0, 6));
 
   await new Promise((weiter) => setTimeout(weiter, 400)); // auch späte Fehler noch mitnehmen
-  pruef('Keine Fehler auf den Seiten', fehler.length === 0, [...new Set(fehler)].slice(0, 6));
+  pruef('Keine Fehler auf den Seiten, kein unerwartetes Browser-Fenster', fehler.length === 0, [...new Set(fehler)].slice(0, 6));
   const bad = ergebnisse.filter((e) => !e.ok);
   console.log(`\nERGEBNIS: ${ergebnisse.length - bad.length} von ${ergebnisse.length} Prüfungen bestanden` + (bad.length ? ' – FEHLER: ' + bad.map((b) => b.name).join(' ; ') : ''));
   await browser.close();

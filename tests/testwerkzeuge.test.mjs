@@ -9,7 +9,8 @@
 //   die Ausgabe je Datei bleibt am Stück – geprüft an kleinen erfundenen
 //   Testdateien in einem eigenen Ordner;
 // - browser.cjs kennt jeden Browser-Test und lässt sich von einem
-//   TEST_ABSCHNITT, das noch gesetzt ist, nicht verkürzen;
+//   TEST_ABSCHNITT, das noch gesetzt ist, nicht verkürzen; jeder davon
+//   horcht auf Seitenfehler und unerwartete Browser-Fenster;
 // - abschnitt.cjs: Ein langer Test in Abschnitten führt zusammen jeden Teil
 //   genau einmal aus, und es fällt auf, wenn einer fehlt;
 // - rechenzeit.mjs: Gezählt wird das Rechnen, nicht das Warten;
@@ -128,6 +129,9 @@ const urteil = (text, name) => { const m = new RegExp(`^(OK    |FEHLER) ${name} 
   const browser = starte([path.join(HIER, "browser.cjs"), "gibt-es-nicht"]);
   const moeglich = (/Möglich sind: (.*)/.exec(browser.text) || ["", ""])[1].split(", ").sort().join(", ");
   pruefe("„npm run test:browser“ kennt jede Datei tests/*.test.cjs; ein unbekannter Name bricht ab (Rückgabe 1)", browser.code === 1 && moeglich === vorhanden(".test.cjs"), moeglich);
+  const horcht = (datei, worauf) => fs.readFileSync(path.join(HIER, `${datei}.test.cjs`), "utf-8").includes(`.on('${worauf}'`);
+  const taub = vorhanden(".test.cjs").split(", ").filter((d) => !horcht(d, "pageerror") || !horcht(d, "dialog"));
+  pruefe("Jeder Browser-Test horcht auf Seitenfehler und auf unerwartete Browser-Fenster", taub.length === 0, taub.join(", "));
   // (Wer TEST_ABSCHNITT sieht, sagt am Ende, was er ausgeführt hat – siehe 3.)
   const mitAbschnitt = starte([path.join(HIER, "browser.cjs"), "gibt-es-nicht"], { TEST_ABSCHNITT: "1/9" });
   pruefe("… ein TEST_ABSCHNITT, das noch gesetzt ist, gilt dort nicht: Sonst liefe von „zeichnen“ nur ein Neuntel, und alles wäre grün", mitAbschnitt.code === 1 && mitAbschnitt.text === browser.text, (/^ABSCHNITT.*$/m.exec(mitAbschnitt.text) || [""])[0]);
