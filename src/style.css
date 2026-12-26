@@ -274,8 +274,15 @@ body {
 }
 
 .results__item {
-  padding: 10px 12px;
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: none;
   border-radius: var(--radius-sm);
+  padding: 10px 12px;
   cursor: pointer;
   transition: background 0.15s ease;
 }
@@ -283,6 +290,14 @@ body {
 .results__item:hover,
 .results__item.is-active {
   background: var(--bg);
+}
+
+/* Mit der Tastatur gewählt: der Rahmen innen – die Liste schnitte ihn sonst ab.
+   Rollt sie dabei, bleibt unten Platz für die Quellenangabe. */
+.results__item:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -2px;
+  scroll-margin-bottom: 24px;
 }
 
 .results__title {

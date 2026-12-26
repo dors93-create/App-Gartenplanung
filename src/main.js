@@ -334,6 +334,7 @@ const grundstueck = initGrundstueck(map, {
 // 3. Verweise auf die HTML-Elemente der Suchleiste
 // -------------------------------------------------------------------------
 
+const suchleiste = document.querySelector(".search");
 const form = document.getElementById("search-form");
 const input = document.getElementById("search-input");
 const suchKnopf = document.getElementById("search-knopf");
@@ -578,7 +579,10 @@ function renderResults(results) {
   clearResults();
 
   results.forEach((place) => {
-    const item = document.createElement("li");
+    // Ein echter Knopf: So kommt man auch mit der Tabulatortaste auf jeden
+    // Treffer, und Enter wählt ihn.
+    const item = document.createElement("button");
+    item.type = "button";
     item.className = "results__item";
 
     const texte = trefferTexte(place);
@@ -595,10 +599,15 @@ function renderResults(results) {
 
     item.append(title, subtitle);
 
-    // Bei Klick: zu diesem Ort fliegen.
-    item.addEventListener("click", () => selectPlace(place));
+    // Bei Klick: zu diesem Ort fliegen. (Kommt der Klick von einer Taste,
+    // ist detail 0.)
+    item.addEventListener("click", (event) =>
+      selectPlace(place, event.detail === 0),
+    );
 
-    resultsList.append(item);
+    const zeile = document.createElement("li");
+    zeile.append(item);
+    resultsList.append(zeile);
   });
 
   // Quellenangabe unter den Treffern (kein Treffer zum Anklicken).
@@ -615,8 +624,9 @@ function renderResults(results) {
   aktualisiereGaertenAnzeige(); // Trefferliste und Gartenliste nie zugleich
 }
 
-// Fliegt sanft zum gewählten Ort und setzt dort einen Marker.
-function selectPlace(place) {
+// Fliegt sanft zum gewählten Ort und setzt dort einen Marker. "mitTaste": mit
+// der Tastatur gewählt, nicht angeklickt oder angetippt.
+function selectPlace(place, mitTaste) {
   // Nominatim liefert lat/lon als Text – in Zahlen umwandeln.
   const lngLat = [parseFloat(place.lon), parseFloat(place.lat)];
 
@@ -638,8 +648,11 @@ function selectPlace(place) {
   });
 
   // Oberfläche aufräumen: Adresse ins Suchfeld übernehmen, Liste schließen –
-  // und am Handy die Tastatur, sie verdeckte sonst das Bedienfeld.
+  // und am Handy die Tastatur, sie verdeckte sonst das Bedienfeld. Wer am
+  // Rechner mit der Tastatur wählt, steht danach wieder im Feld (der Treffer,
+  // auf dem er stand, ist gleich weg).
   if (mitFingerBedient()) input.blur();
+  else if (mitTaste) input.focus();
   setzeSuchtext(trefferTexte(place).titel);
   gaertenOffen = false; // jetzt geht es um eine neue Adresse
   vorgangNr++; // ein Garten, der gerade noch geöffnet wird, gilt nicht mehr
@@ -771,6 +784,15 @@ input.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && event.repeat) event.preventDefault();
 });
 
+// Esc schließt die Treffer, der Cursor steht danach im Feld. Enter oder
+// „Suchen“ holt sie wieder – ohne Anfrage, die Antwort ist gemerkt.
+suchleiste.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || resultsList.hidden) return;
+  clearResults();
+  showHint(SUCH_HINWEIS);
+  input.focus();
+});
+
 // Der Knopf „Suchen“. Der zweite Tipp eines Doppeltipps zählt nicht: Der
 // Knopf ist dann schon weg, und der Tipp träfe das Feld – am Handy käme die
 // Tastatur wieder hoch und verdeckte die Treffer.
@@ -819,9 +841,8 @@ let vorgangNr = 0;
 // Sie dient als Namensvorschlag für einen neuen Garten.
 let gewaehlteAdresse = null;
 
-// Suchleiste (samt Gartenliste) und Bedienfeld – beide werden gesperrt,
-// solange ein Garten geöffnet wird.
-const suchleiste = document.querySelector(".search");
+// Das Bedienfeld unten. Solange ein Garten geöffnet wird, sind es und die
+// Suchleiste (samt Gartenliste) gesperrt.
 const bedienfeld = document.getElementById("gp-panel");
 
 // Flächen hübsch auf Deutsch, z. B. „2.146 m²“.

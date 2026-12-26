@@ -53,6 +53,8 @@ Lizenzliste und ihr Link von `planansicht` (B10). Was jeder Test prüft:
 - Am Handy verlässt der Cursor beim Suchen das Feld: Die Tastatur geht zu, und
   die Treffer haben Platz. Am Rechner bleibt er dort – zweimal Enter sucht also
   und wählt den obersten Treffer.
+- Ohne Maus: Der Tabulator führt vom Feld auf die Treffer, Enter wählt einen.
+  Esc schließt sie; Enter oder „Suchen“ holt sie wieder.
 - Ändert sich der Text, sind die alten Treffer sofort weg, und eine laufende
   Suche bricht ab. Ebenso, wenn man inzwischen etwas anderes tut: „Meine Gärten“
   aufschlägt, einen Garten öffnet, erfasst oder aus einer Datei lädt, „Plan

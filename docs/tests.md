@@ -331,7 +331,8 @@ kleinsten Handy (320 × 568), je mit einer frischen Seite:
   einen fliegt hin;
 - Doppeltipp und Doppelklick auf „Suchen“ (eine Anfrage, kein Treffer gewählt –
   auch, wenn die Antwort schon gemerkt ist), Enter und noch einmal Enter, ein
-  festgehaltenes Enter, der Weg ohne Maus (Teile 5 bis 8);
+  festgehaltenes Enter, der Weg ohne Maus: mit dem Tabulator auf den Knopf und
+  auf jeden Treffer, Esc schließt sie (Teile 5 bis 8);
 - Weitertippen: Die alten Treffer sind im selben Augenblick weg, die laufende
   Suche bricht ab, was noch wartete – die Nachfrage mit dem Bundesland, eine
   zweite Suche –, geht nicht mehr hinaus;

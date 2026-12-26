@@ -267,7 +267,7 @@ async function neueSeite(browser, groesse) {
     await page.screenshot({ path: `adresssuche-treffer-${page.viewportSize().width}.png` });
 
     // ---- Einen Treffer wählen ----
-    await page.tippe('.results__item:nth-child(2)'); await page.waitForTimeout(200);
+    await page.tippe('li:nth-child(2) > .results__item'); await page.waitForTimeout(200);
     const gewaehlt = await page.stand();
     const da = await page.angekommen();
     fall('ein Treffer ist gewählt', false, gewaehlt);
@@ -363,6 +363,22 @@ async function neueSeite(browser, groesse) {
       await page.keyboard.press('Enter'); await page.waitForSelector('.results__item');
       const e5 = await page.stand();
       pruefe('AS9 … ebenso ganz ohne Maus: Tabulator, Enter auf dem Knopf (danach ist der Cursor wieder im Feld)', aufDemKnopf === 'search-knopf' && page.fragen.length - n === 3 && e5.treffer === 3 && e5.fokus && e5.feld === 'Beispielweg 24, Musterstadt', JSON.stringify({ aufDemKnopf, ...e5 }));
+      // Von dort weiter auf die Treffer – nicht nur der oberste lässt sich
+      // ohne Maus wählen.
+      const titel = () => page.evaluate(() => (document.activeElement.querySelector('.results__title') || document.activeElement).textContent);
+      await page.keyboard.press('Tab'); const t1 = await titel(); await page.keyboard.press('Tab'); const t2 = await titel();
+      const rahmen = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+      await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+      const e7 = await page.stand();
+      pruefe('AS9 … der Tabulator führt weiter auf jeden Treffer (mit Rahmen), Enter wählt ihn, und der Cursor steht wieder im Feld', t1 === 'Beispielweg 24' && t2 === 'Beispielweg 24 a' && rahmen === 'solid' && e7.feld === 'Beispielweg 24 a' && e7.treffer === 0 && e7.fokus && e7.bedienfeld, JSON.stringify({ t1, t2, rahmen, ...e7 }));
+      // Esc schließt die Treffer – vom Feld aus und von einem Treffer. Danach
+      // holt Enter sie wieder.
+      const zu = (s) => s.treffer === 0 && s.knopf && s.hinweis === SUCH_HINWEIS && s.fokus && s.feld === 'Beispielweg 24, Musterstadt';
+      await sucheAdresse(page, 'Beispielweg 24, Musterstadt'); await page.waitForSelector('.results__item');
+      await page.keyboard.press('Escape'); const esc1 = await page.stand();
+      await page.keyboard.press('Enter'); await page.waitForSelector('.results__item', { timeout: 3000 }).catch(() => {}); await page.keyboard.press('Tab');
+      await page.keyboard.press('Escape'); const esc2 = await page.stand();
+      pruefe('AS9 … Esc schließt die Treffer, aus dem Feld wie von einem Treffer; „Suchen“ steht wieder da, und Enter holt sie ohne Anfrage zurück', zu(esc1) && zu(esc2) && page.fragen.length - n === 3, JSON.stringify({ esc1, esc2, anfragen: page.fragen.length - n }));
       // Festgehalten schickt die Taste immer weiter – hier ist die Antwort
       // gemerkt, die Treffer stehen also schon beim ersten Mal da.
       await page.fill('#search-input', 'Beispielweg'); await page.fill('#search-input', TEXT);
