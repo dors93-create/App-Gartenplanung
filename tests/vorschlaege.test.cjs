@@ -1029,11 +1029,15 @@ function abweichungen(V, offen, erwartet, genau) {
     const pille = (await page.griffe()).find((g) => g.verschieben);
     await page.ziehe([pille.x, pille.y], [pille.x - page.pxJeMeter, pille.y]);
     antworten(); await page.waitForTimeout(900); // die Antwort ist da – „Ändern“ läuft noch
-    const waehrend = (await page.garten()).objekte.map((o) => o.typ);
+    // Dass die Garage wartet, ist am Editor zu sehen: kein Etikett auf der
+    // Karte, nichts Bebautes in der Flächenbilanz. Im gespeicherten Garten
+    // steht sie schon – lädt die Seite neu, ist sie nicht verloren.
+    const garage = async () => ({ aufDerKarte: (await page.werte()).some((t) => t.startsWith('Garage')), bebaut: ((await page.bilanzQm()).bebaut || 0) > 0, gespeichert: (await page.garten()).objekte.some((o) => o.typ === 'garage') });
+    const waehrend = await garage();
     await page.tippe('#ed-confirm'); await page.waitForTimeout(800);
-    const nach = await page.garten(); const k1 = await page.karte();
-    pruefe('ZW4 Die Antwort des Katasters kam, während „Ändern“ lief: Die Garage kommt erst danach in den Plan; der Baum ist „Geändert übernommen“',
-      !waehrend.includes('garage') && nach.objekte.some((o) => o.typ === 'garage') && nach.objekte.some((o) => o.typ === 'baum') && !!k1 && k1.status === 'Geändert übernommen · Vorschlag 2 von 7', J({ waehrend, nach: nach.objekte.map((o) => o.typ), k1 }));
+    const nach = await garage(); const k1 = await page.karte();
+    pruefe('ZW4 Die Antwort des Katasters kam, während „Ändern“ lief: Die Garage kommt erst danach in den Plan (kein Etikett, nichts Bebautes) – gespeichert ist sie gleich', J(waehrend) === J({ aufDerKarte: false, bebaut: false, gespeichert: true }), J(waehrend));
+    pruefe('ZW4 … nach „Fertig“ steht sie da, und der Baum ist „Geändert übernommen“', J(nach) === J({ aufDerKarte: true, bebaut: true, gespeichert: true }) && (await page.garten()).objekte.some((o) => o.typ === 'baum') && !!k1 && k1.status === 'Geändert übernommen · Vorschlag 2 von 7', J({ nach, k1 }));
     await zurueck(page);
     const z1 = await page.garten();
     pruefe('ZW5 Das erste „Rückgängig“ nimmt nur die Garage zurück – der angepasste Baum bleibt', !z1.objekte.some((o) => o.typ === 'garage') && z1.objekte.some((o) => o.typ === 'baum'), J(z1.objekte.map((o) => o.typ)));

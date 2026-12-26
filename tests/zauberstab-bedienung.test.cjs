@@ -453,6 +453,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
   // Warten, bis Rasen und Wege im Hintergrund gerechnet sind – im Web Worker
   // der Suche, die gerade läuft (`vorher`: so viele waren schon fertig).
   const rasenWegeGerechnet = (page, vorher = 0) => page.waitForFunction((n) => window.__arbeiter.filter((a) => a.auftraege.includes('rasenwege') && a.antworten > 0).length > n, vorher, { timeout: 30000 });
+  const pruefKarteZuSehen = (page) => page.sichtbar('#ed-pruefkarte');
   // In die Fläche tippen und warten, bis der Zauberstab fertig ist (die
   // Wartemarke ist weg).
   const tippeZauber = async (page, stelle) => {
@@ -841,11 +842,14 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await page.tippe('#ed-ergaenzen'); await page.waitForTimeout(300);
     await zauberstabWaehlen(page, 'rasen');
     await tippeZauber(page, T.rasenNord);
-    const satz = await page.hinweis();
+    // Ob die Ergebnisse warten, ist am Editor zu sehen: Er zählt sie noch
+    // nicht. (Im gespeicherten Garten stehen sie schon – siehe ZV7.)
+    const imEditor = async () => JSON.stringify({ hinweis: await page.hinweis(), uebernehmen: (await page.zauber()).uebernehmen, nichtMitgezaehlt: await page.sichtbar('#bilanz-vorschlaege'), karte: await pruefKarteZuSehen(page), verlauf: await page.verlauf() });
+    const vorher = await imEditor();
     page.kat.schranke.auf();
     await rasenWegeGerechnet(page); await page.waitForTimeout(500); // (Kataster, dann die Höhen aus der Ablage, zuletzt Rasen und Wege – die Suche ist fertig)
-    const derweil = await page.garten();
-    pruefe('ZW1 Kommen die Ergebnisse der Suche, während die Vorschau zu sehen ist, warten sie: noch keine Vorschläge, die Vorschau bleibt', !(derweil && derweil.vorschlaege) && (await page.hinweis()) === satz && (await page.zauber()).uebernehmen === 'an', JSON.stringify({ vorschlaege: !!(derweil && derweil.vorschlaege), hinweis: await page.hinweis() }));
+    const derweil = await imEditor();
+    pruefe('ZW1 Kommen die Ergebnisse der Suche, während die Vorschau zu sehen ist, warten sie: keine Zeile „Nicht mitgezählt“, keine Prüf-Karte, kein Schritt für „Rückgängig“ – die Vorschau bleibt, auch ihr Satz', derweil === vorher && JSON.parse(derweil).uebernehmen === 'an' && !JSON.parse(derweil).nichtMitgezaehlt, derweil === vorher ? derweil : JSON.stringify({ vorher, derweil }));
     await page.tippe('#ed-uebernehmen'); await page.waitForTimeout(800);
     const danach = await page.garten();
     pruefe('ZW1 … nach „Übernehmen“ kommen sie (offene Vorschläge im Garten)', !!(danach && danach.vorschlaege && danach.vorschlaege.offen.length > 0) && danach.objekte.some((o) => o.typ === 'rasen'), JSON.stringify({ offen: danach && danach.vorschlaege && danach.vorschlaege.offen.length, objekte: danach && danach.objekte.length }));
@@ -1021,7 +1025,6 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
   // Läuft keine Suche mehr? (Die Knöpfe der Suche sind dann nicht gesperrt –
   // auch wenn sie gerade nicht zu sehen sind.)
   const sucheFertig = (page, ms = 25000) => page.waitForFunction(() => !document.getElementById('ed-ergaenzen').disabled && !document.getElementById('ed-auto').disabled, null, { timeout: ms });
-  const pruefKarteZuSehen = (page) => page.sichtbar('#ed-pruefkarte');
 
   await teil(19, 'Rasen und Wege kommen, während der Zauberstab gewählt ist (Desktop)', {}, {}, async (page) => {
     await oeffneGarten(page, [ohneTeilA()]);
