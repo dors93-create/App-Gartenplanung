@@ -110,6 +110,8 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 // Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
 const { doppeltipp, doppelklick } = require('./tippen.cjs');
+// Eine Antwort zurückhalten, bis der Test sie freigibt
+const { neueSchranke } = require('./geduld.cjs');
 // Bildschirmfotos landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -296,12 +298,12 @@ async function neueSeite(browser, optionen = {}, nachbau = {}) {
   await page.hoehen.anbinden(page);
   page.luft = LN.luftbildNachbau({ modus: nachbau.luftbild || 'sommer' });
   await page.luft.anbinden(page);
-  // Das Kataster: die Welt des Höhen-Nachbaus (katasterGml). page.kat.tor:
-  // ein Versprechen, auf das die Antwort wartet (zum Zurückhalten).
-  page.kat = { antwort: () => HN.katasterGml(), tor: null, zahl: 0 };
+  // Das Kataster: die Welt des Höhen-Nachbaus (katasterGml). page.kat.schranke
+  // hält seine Antwort zurück, bis der Test sie freigibt (geduld.cjs).
+  page.kat = { antwort: () => HN.katasterGml(), schranke: neueSchranke(), zahl: 0 };
   await page.route('**/www.wfs.nrw.de/**', async (r) => {
     page.kat.zahl++;
-    if (page.kat.tor) await page.kat.tor;
+    await page.kat.schranke.offen();
     try { await r.fulfill({ status: 200, contentType: 'text/xml', body: page.kat.antwort() }); } catch (e) { /* Seite zu oder abgebrochen */ }
   });
   await page.route('**/nominatim.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'application/json', body: '[]' }));
@@ -445,6 +447,9 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await page.tippe('#ed-form-zauber'); await page.waitForTimeout(100);
     if (warten) await page.warteAufHinweis(L.zStart);
   };
+  // Warten, bis Rasen und Wege im Hintergrund gerechnet sind – im Web Worker
+  // der Suche, die gerade läuft (`vorher`: so viele waren schon fertig).
+  const rasenWegeGerechnet = (page, vorher = 0) => page.waitForFunction((n) => window.__arbeiter.filter((a) => a.auftraege.includes('rasenwege') && a.antworten > 0).length > n, vorher, { timeout: 30000 });
   // In die Fläche tippen und warten, bis der Zauberstab fertig ist (die
   // Wartemarke ist weg).
   const tippeZauber = async (page, stelle) => {
@@ -828,15 +833,14 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
   // =======================================================================
   await teil(14, 'Ergebnisse einer Suche warten auf das Ende der Vorschau (Desktop)', {}, {}, async (page) => {
     page.kat.antwort = () => HN.katasterGml({ garage: true });
-    let freigeben = null;
-    page.kat.tor = new Promise((weiter) => (freigeben = weiter));
     await oeffneGarten(page);
+    page.kat.schranke.zu();
     await page.tippe('#ed-ergaenzen'); await page.waitForTimeout(300);
     await zauberstabWaehlen(page, 'rasen');
     await tippeZauber(page, T.rasenNord);
     const satz = await page.hinweis();
-    freigeben();
-    await page.waitForTimeout(2500); // (Kataster, dann die Höhen aus der Ablage – die Suche ist fertig)
+    page.kat.schranke.auf();
+    await rasenWegeGerechnet(page); await page.waitForTimeout(500); // (Kataster, dann die Höhen aus der Ablage, zuletzt Rasen und Wege – die Suche ist fertig)
     const derweil = await page.garten();
     pruefe('ZW1 Kommen die Ergebnisse der Suche, während die Vorschau zu sehen ist, warten sie: noch keine Vorschläge, die Vorschau bleibt', !(derweil && derweil.vorschlaege) && (await page.hinweis()) === satz && (await page.zauber()).uebernehmen === 'an', JSON.stringify({ vorschlaege: !!(derweil && derweil.vorschlaege), hinweis: await page.hinweis() }));
     await page.tippe('#ed-uebernehmen'); await page.waitForTimeout(800);
@@ -1210,7 +1214,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await zauberstabWaehlen(page, 'rasen', { warten: false });
     await page.tippeMeter([30, 3]);
     page.luft.schranke.auf();
-    await page.waitForFunction(() => window.__arbeiter.some((a) => a.auftraege.includes('rasenwege') && a.antworten > 0), null, { timeout: 30000 });
+    await rasenWegeGerechnet(page);
     await page.waitForFunction(() => !document.querySelector('.zauber-warte') && document.getElementById('ed-uebernehmen').getClientRects().length > 0, null, { timeout: 15000 });
     await page.waitForTimeout(700);
     const z = await page.zauber();
@@ -1238,23 +1242,21 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
   // Am iPhone lädt Safari Seiten im Hintergrund oft neu. Was von außen kommt,
   // wartet, solange eine Vorschau zu sehen ist – Rasen und Wege standen
   // derweil nirgends: Neu geladen waren sie weg, ohne ein Wort. Das Kataster
-  // hält der Test zurück (page.kat.tor), bis die Vorschau da ist: So kommt
-  // das Ergebnis sicher erst danach.
+  // hält der Test zurück, bis die Vorschau da ist: So kommt das Ergebnis
+  // sicher erst danach.
   // =======================================================================
   // „Automatisch ergänzen“, Zauberstab, ein Tipp: Die Vorschau steht – erst
   // dann läuft die Suche weiter, bis Rasen und Wege gerechnet sind.
   // Rückgabe: der gespeicherte Garten (als Text) und die Leiste davor.
   const sucheMitVorschau = async (page, stelle) => {
-    let freigeben = null;
-    page.kat.tor = new Promise((weiter) => (freigeben = weiter));
     const fertigVorher = (await page.arbeiter()).filter((a) => a.auftraege.includes('rasenwege') && a.antworten > 0).length;
+    page.kat.schranke.zu();
     await page.waitForTimeout(600); await page.tippe('#ed-ergaenzen'); await page.waitForTimeout(300);
     await zauberstabWaehlen(page, 'rasen');
     await tippeZauber(page, stelle);
     const vorher = { roh: await page.evaluate(() => localStorage.getItem('gruenriss:garten:g-zauber')), z: await page.zauber() };
-    freigeben(); page.kat.tor = null;
-    await page.waitForFunction((n) => window.__arbeiter.filter((a) => a.auftraege.includes('rasenwege') && a.antworten > 0).length > n, fertigVorher, { timeout: 30000 });
-    await page.waitForTimeout(800);
+    page.kat.schranke.auf();
+    await rasenWegeGerechnet(page, fertigVorher); await page.waitForTimeout(800);
     return vorher;
   };
   await teil(31, 'Neu geladen mit einer Vorschau auf der Karte, während Rasen und Wege gerade fertig wurden (iPhone 13)', { ...devices['iPhone 13'] }, {}, async (page) => {
@@ -1312,7 +1314,7 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
   // schreibt der Editor zusätzlich nach #ed-ansage (siehe sageAn in
   // src/editor.js). Früher war davon nichts zu hören.
   // =======================================================================
-  await teil(33, 'Was Vorlese-Programme vom Zauberstab hören (Desktop, Luftbild langsam)', {}, { luftbild: 'langsam' }, async (page) => {
+  await teil(33, 'Was Vorlese-Programme vom Zauberstab hören (Desktop)', {}, {}, async (page) => {
     await page.addInitScript(() => {
       // Mitschreiben, was in den Ansagebereich kommt – auch, was nur einen
       // Augenblick darin steht.
@@ -1342,8 +1344,12 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     await oeffneGarten(page, [garten(), grosserGarten()]);
     await gehoert();
-    await zauberstabWaehlen(page, 'weg');
-    const laden = await gehoert(2);
+    // (Das Luftbild kommt erst, wenn „… wird geladen …“ zu hören war.)
+    page.luft.schranke.zu();
+    await zauberstabWaehlen(page, 'weg', { warten: false });
+    const laden = await gehoert(1);
+    page.luft.schranke.auf(); await page.warteAufHinweis(L.zStart);
+    laden.push(...(await gehoert(1)));
     pruefe('ZM1 „Zauberstab“ gewählt: Zu hören ist „Luftbild für den Zauberstab wird geladen …“, dann „Tippe in die Fläche – …“', gleich(laden, [L.zLaedt, L.zStart]), JSON.stringify(laden));
 
     await tippeZauber(page, T.aussen); const aussen1 = await gehoert(1);

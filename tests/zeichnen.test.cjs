@@ -5441,16 +5441,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.doppeltipp(bx, by); // (genau dieselbe Stelle: ein Baum, ohne Meldung)
     const genau = await gehoert(page);
     const [cx, cy] = page.px(20, 4).map(Math.round);
-    // (Der zweite Tipp 10 Bildpunkte daneben, 130 ms später – die Zeitstempel
-    // vorgegeben wie in page.doppeltipp, damit das auch auf einem
-    // ausgelasteten Rechner ein Doppeltipp bleibt.)
-    const cdp = await page.context().newCDPSession(page); const beginn = Date.now() / 1000;
-    for (const [x, zeit] of [[cx, beginn], [cx + 10, beginn + 0.13]]) {
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: cy }], timestamp: zeit });
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: zeit });
-      await page.waitForTimeout(130);
-    }
-    await cdp.detach();
+    await doppeltipp(page, [cx, cy], { dann: [cx + 10, cy] }); // (der zweite Tipp 10 Bildpunkte daneben)
     const daneben = await gehoert(page, 1);
     pruefe('VL8 iPhone 13: Bäume setzen – ein Doppeltipp knapp daneben: „Doppeltipp – es bleibt bei einem Baum. …“ ist zu hören; ein Doppeltipp genau auf dieselbe Stelle sagt nichts', gleicheListe(genau, []) && gleicheListe(daneben, [HINWEIS_DOPPELTIPP_BAUM]), JSON.stringify({ genau, daneben }));
     await fertig(page); await page.waitForTimeout(600);

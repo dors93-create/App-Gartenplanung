@@ -99,7 +99,7 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 // Zeitgrenzen, die auch auf einem ausgelasteten Rechner stimmen
-const { besterVersuch } = require('./geduld.cjs');
+const { besterVersuch, neueSchranke } = require('./geduld.cjs');
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
 process.chdir(AUSGABE);
@@ -311,17 +311,19 @@ async function neueSeite(browser, optionen = {}, { ohneWorker = false } = {}) {
 
 // Die Dienste einhängen: der Luftbild-Nachbau, der Höhen-Nachbau und das
 // Kataster (das Haus der Szene). Rückgabe: { luft, hoehen } – die Dienste
-// (jederzeit umstellbar: luft.modus, hoehen.modus).
+// (jederzeit umstellbar: luft.modus, hoehen.modus; mit luft.schranke,
+// hoehen.schranke und page.kat.schranke hält der Test ihre Antworten zurück,
+// siehe geduld.cjs).
 // streifen: der Pflanzstreifen aus kahler Erde im Luftbild (LN.STREIFEN).
 async function einrichten(page, { luftbild = 'sommer', hoehen = 'fein', streifen = false } = {}) {
   const luft = LN.luftbildNachbau({ modus: luftbild, streifen });
   await luft.anbinden(page);
   const hoe = HN.hoehenNachbau({ modus: hoehen });
   await hoe.anbinden(page);
-  page.kat = { antwort: () => HN.katasterGml(), warten: 0 };
+  page.kat = { antwort: () => HN.katasterGml(), schranke: neueSchranke() };
   await page.route('**/www.wfs.nrw.de/**', async (r) => {
     page.netz.kataster++;
-    if (page.kat.warten) await new Promise((w) => setTimeout(w, page.kat.warten));
+    await page.kat.schranke.offen();
     await r.fulfill({ status: 200, contentType: 'text/xml', body: page.kat.antwort() }).catch(() => {});
   });
   return { luft, hoehen: hoe };
@@ -1111,16 +1113,10 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
   // =======================================================================
   // Teile 20 bis 23: Funde der Abnahme (Bedienung)
   // =======================================================================
-  // Der Luftbild-Dienst antwortet erst, wenn der Test es sagt – so steht
-  // fest, dass Rasen und Wege noch gesucht werden (nach einrichten rufen,
-  // vor der Suche; die Luftbild-Zeile hat ihr Datum dann schon). Rückgabe:
-  // eine Funktion, die die Antworten freigibt.
-  const haltLuftbildAn = async (page) => {
-    let frei;
-    const tor = new Promise((w) => (frei = w));
-    await page.route('**/www.wms.nrw.de/geobasis/wms_nw_dop**', async (r) => { await tor; await r.fallback().catch(() => {}); });
-    return frei;
-  };
+  // In den Teilen 20, 21, 29 und 30 antwortet der Luftbild-Dienst erst, wenn
+  // der Test es sagt (luft.schranke) – so steht fest, dass Rasen und Wege noch
+  // gesucht werden. Zurückgehalten wird erst nach dem Öffnen des Gartens: Die
+  // Luftbild-Zeile hat ihr Datum dann schon.
   // Wie sieht ein Knopf aus? Gesperrt, Deckkraft, Mauszeiger – und wie gut
   // seine Schrift noch zu lesen ist (Kontrast auf der weißen Leiste).
   const aussehen = (page, sel) => page.evaluate((s) => {
@@ -1140,9 +1136,9 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
   const nurOffen = (nummern, mehr = {}) => { const g = ohneTeilA(mehr); g.vorschlaege.erledigt = g.vorschlaege.erledigt.filter((_, i) => !nummern.includes(i)); return g; };
 
   await teil(20, 'Teil A ist durch, Rasen und Wege werden noch gesucht: Die Leiste sagt es (iPhone 13)', { ...devices['iPhone 13'] }, async (page) => {
-    await einrichten(page);
+    const { luft } = await einrichten(page);
     await oeffneGarten(page, [suchGarten(), nurOffen([0, 1, 2], { id: 'g-drei', name: 'Garten mit dreien' })], 'Suchgarten');
-    let frei = await haltLuftbildAn(page);
+    luft.schranke.zu();
     await page.tippe('#ed-auto');
     await page.waitForTimeout(400);
     const waehrend = await aussehen(page, '#ed-auto');
@@ -1153,20 +1149,20 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     pruefe('LS2 Alles von Teil A beantwortet, das Luftbild ist noch nicht da: „Alle Vorschläge geprüft: 3 übernommen, 3 verworfen. Suche Rasen und Wege im Luftbild …“', l1.karte === null && l1.hinweis === zusammen(V.LEISTE.allesGeprueft(3, 3), FV.LEISTE.sucheRasen), l1.hinweis);
     pruefe('LS2 … „Automatisch ergänzen“ ist gesperrt und sieht auch so aus', siehtGesperrtAus(l1.knopf), J(l1.knopf));
     await page.screenshot({ path: 'rw20-suche-laeuft.png' });
-    frei();
+    luft.schranke.auf();
     await page.warteAufKarte(/Rasen und Wege/);
     pruefe('LS2 … dann kommt das Luftbild: Die Prüfung von Rasen und Wegen beginnt von selbst', (await page.karte()).status === FV.status('start', { gesamt: 12 }), J(await page.karte()));
     // Dasselbe nach „Alle n übernehmen“ (nur die drei sicheren sind offen).
     await antworte(page, SPAETER);
     await page.tippe('#ed-close'); await page.waitForTimeout(700);
     await oeffneAusListe(page, 'Garten mit dreien');
-    frei = await haltLuftbildAn(page);
+    luft.schranke.zu();
     await ergaenze(page);
     await page.warteAufKarte(/Vorschlag 1/);
     await antworte(page, ALLE);
     const l2 = { karte: await page.karte(), hinweis: await page.hinweis() };
     pruefe('LS3 Ebenso nach „Alle 3 übernehmen“: „3 Vorschläge übernommen – „Rückgängig“ nimmt sie zurück. Suche Rasen und Wege im Luftbild …“', l2.karte === null && l2.hinweis === zusammen(V.LEISTE.alleUebernommen(3), FV.LEISTE.sucheRasen), J(l2));
-    frei();
+    luft.schranke.auf();
     await page.warteAufKarte(/Rasen und Wege/);
     await antworte(page, SPAETER);
     const danach = await page.evaluate(() => { const e = document.getElementById('ed-ergaenzen'); return { gesperrt: e.disabled, deckkraft: getComputedStyle(e).opacity }; });
@@ -1179,12 +1175,12 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     // Alles, was die Leiste nacheinander sagt.
     await page.evaluate(() => { window.__saetze = []; const e = document.getElementById('ed-hint'); new MutationObserver(() => window.__saetze.push(e.textContent)).observe(e, { childList: true, characterData: true, subtree: true }); });
     const saetze = () => page.evaluate(() => window.__saetze.splice(0));
-    let frei = await haltLuftbildAn(page);
+    luft.schranke.zu();
     await ergaenze(page);
     await page.warteAufHinweis(FV.LEISTE.sucheRasen);
     await page.waitForTimeout(400);
     const h1 = await page.hinweis();
-    frei();
+    luft.schranke.auf();
     await page.warteAufKarte(/Rasen und Wege/);
     const s1 = await saetze();
     pruefe('LS4 Bäume und Hecken sind alle schon geprüft: Solange Rasen und Wege gesucht werden, steht allein „Suche Rasen und Wege im Luftbild …“ da – nie „Nichts Neues gefunden …“ davor; dann kommen 12 Vorschläge', h1 === FV.LEISTE.sucheRasen && !s1.some((x) => x.includes('Nichts Neues')) && (await page.karte()).status === FV.status('start', { gesamt: 12 }), J({ h1, s1 }));
@@ -1195,27 +1191,26 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     await page.tippe('#ed-close'); await page.waitForTimeout(700);
     hoehen.modus = 'flach';
     await oeffneAusListe(page, 'Suchgarten');
-    frei = await haltLuftbildAn(page);
+    luft.schranke.zu();
     await page.tippe('#ed-auto');
     await page.warteAufHinweis(FV.LEISTE.sucheRasen);
     const h2 = await page.hinweis();
     pruefe('LS5 „Automatisch erfassen“ mit einem Haus im Kataster, sonst nichts: Während der Suche allein „Suche Rasen und Wege im Luftbild …“ (mit „1 Gebäude … hat das Höhenmodell nicht gefunden.“ davor wäre es zu lang)', h2 === FV.LEISTE.sucheRasen && h2 === zusammen(V.LEISTE.nichtsGefunden(1), FV.LEISTE.sucheRasen), h2);
-    frei();
+    luft.schranke.auf();
     await page.warteAufKarte(/Rasen und Wege/);
     await antworte(page, SPAETER);
     // Ganz leer: auch im Kataster nichts – und am Ende kein Luftbild.
     await page.tippe('#ed-close'); await page.waitForTimeout(700);
     page.kat.antwort = () => '<?xml version="1.0"?><wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:ave="urn:ave"></wfs:FeatureCollection>';
     await oeffneAusListe(page, 'Leerer Garten');
-    frei = await haltLuftbildAn(page);
+    luft.modus = 'aus'; luft.schranke.zu(); // (nicht abrufbar – das erfährt die Seite erst, wenn die Schranke aufgeht)
     await saetze();
     await page.tippe('#ed-auto');
     await page.warteAufHinweis(FV.LEISTE.sucheRasen);
     await page.waitForTimeout(400);
     const h3 = await page.hinweis();
     const s3 = await saetze();
-    luft.modus = 'aus';
-    frei();
+    luft.schranke.auf();
     await page.warteAufSuche(); await page.waitForTimeout(400);
     const h4 = await page.hinweis();
     pruefe('LS6 Leerer Garten ohne Gebäude, nichts im Höhenmodell: Während der Suche allein „Suche Rasen und Wege im Luftbild …“ – nicht schon „… nichts zu finden – jetzt selbst einzeichnen.“', h3 === FV.LEISTE.sucheRasen && !s3.some((x) => x.includes('selbst einzeichnen')), J({ h3, s3 }));
@@ -1310,14 +1305,14 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
   // (am iPhone tut Safari das oft) war Teil B dann weg, ohne ein Wort.
   // =======================================================================
   await teil(29, 'Neu geladen mitten in „Ändern“, während Teil B gerade fertig wurde: Seine Vorschläge sind offen (Desktop)', {}, async (page) => {
-    await einrichten(page);
+    const { luft } = await einrichten(page);
     await oeffneGarten(page, [suchGarten()], 'Suchgarten');
-    const frei = await haltLuftbildAn(page);
+    luft.schranke.zu();
     await page.tippe('#ed-auto');
     await page.warteAufKarte(/Vorschlag 1/);
     await antworte(page, AENDERN);
     const vorher = { verlauf: await page.verlauf(), hinweis: await page.hinweis(), offenB: offenB(await page.garten()) };
-    frei();
+    luft.schranke.auf();
     await page.warteAufWorker(); await page.waitForTimeout(600);
     const g1 = await page.garten();
     const jetzt = { verlauf: await page.verlauf(), hinweis: await page.hinweis() };
@@ -1334,13 +1329,13 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     await page.evaluate((g) => localStorage.setItem('gruenriss:garten:' + g.id, JSON.stringify(g)), ohneTeilA({ flaechenvorschlaege: { stand: '2025-06-18', gesamt: 1, offen: [frueher], erledigt: [] } }));
     await page.reload(); await page.waitForTimeout(1200);
     await oeffneAusListe(page, 'Garten ohne Teil A');
-    const frei2 = await haltLuftbildAn(page);
+    luft.schranke.zu();
     await ergaenze(page); await page.warteAufHinweis(FV.LEISTE.sucheRasen);
     await page.tippe(PRUEFEN); await page.waitForTimeout(700);
     const k3 = await page.karte();
     await antworte(page, AENDERN);
     const v3 = offenB(await page.garten('g-ohne-a'));
-    frei2();
+    luft.schranke.auf();
     await page.warteAufWorker(); await page.waitForTimeout(600);
     const g3 = await page.garten('g-ohne-a');
     const b3 = g3.flaechenvorschlaege;
@@ -1355,7 +1350,7 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
   // sageAn in src/editor.js). Die Prüf-Karte sagt ihre Statuszeile selbst an
   // (#pk-status, role="status").
   // =======================================================================
-  await teil(30, 'Was Vorlese-Programme von Suche und Prüfung hören (Desktop, Dienste langsam)', {}, async (page) => {
+  await teil(30, 'Was Vorlese-Programme von Suche und Prüfung hören (Desktop)', {}, async (page) => {
     // Mitschreiben, was in den Ansagebereich kommt – auch, was nur einen
     // Augenblick darin steht.
     await page.addInitScript(() => {
@@ -1381,14 +1376,16 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
       return gehoert();
     };
     const gleich = (a, b) => J(a) === J(b);
-    await einrichten(page, { hoehen: 'langsam' });
-    page.kat.warten = 700;
+    const { luft, hoehen } = await einrichten(page);
     await oeffneGarten(page, [suchGarten()], 'Suchgarten');
-    const frei = await haltLuftbildAn(page);
     await gehoert();
 
-    await page.tippe('#ed-auto'); await page.warteAufKarte(/Vorschlag 1/);
-    const suche = await gehoert(2);
+    // Jeder Dienst antwortet erst, wenn der Satz davor zu hören war.
+    page.kat.schranke.zu(); hoehen.schranke.zu(); luft.schranke.zu();
+    await page.tippe('#ed-auto');
+    const suche = await gehoert(1); page.kat.schranke.auf();
+    suche.push(...(await gehoert(1))); hoehen.schranke.auf();
+    await page.warteAufKarte(/Vorschlag 1/); suche.push(...(await gehoert()));
     pruefe('VO1 „Automatisch erfassen“: Zu hören ist, wie weit die Suche ist – „Erfasse amtliche Gebäude …“, dann „1 Gebäude aus dem Kataster übernommen. Suche jetzt Bäume, …“', gleich(suche, [V.LEISTE.erfasse, V.LEISTE.sucheNachKataster(1)]), J(suche));
 
     await antworte(page, ALLE); await antworte(page, GIBT_ES_NICHT); await antworte(page, GIBT_ES_NICHT);
@@ -1397,7 +1394,7 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     const satzA = await page.hinweis(); const endeA = await gehoert(1);
     pruefe('VO2 Solange die Prüf-Karte offen ist, sagt nur ihre Statuszeile etwas; ist Teil A durch, ist das zu hören – und dass Rasen und Wege noch gesucht werden', gleich(waehrend, []) && !!status && gleich(endeA, [satzA]) && satzA === zusammen(V.LEISTE.allesGeprueft(3, 3), FV.LEISTE.sucheRasen), J({ waehrend, status, endeA }));
 
-    frei(); await page.warteAufKarte(/Rasen/, 30000); await page.waitForTimeout(400);
+    luft.schranke.auf(); await page.warteAufKarte(/Rasen/, 30000); await page.waitForTimeout(400);
     const beimEintreffen = await gehoert();
     await page.tippe(SPAETER); await page.waitForTimeout(600); const spaeter = await gehoert(1);
     pruefe('VO3 „Später“: „12 Vorschläge sind noch offen – …“ ist zu hören (beim Eintreffen von Teil B sprach nur die Prüf-Karte)', gleich(beimEintreffen, []) && gleich(spaeter, [FV.LEISTE.offen(12)]), J({ beimEintreffen, spaeter }));
@@ -1411,13 +1408,23 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     // ist leer. (Ein Typ gewählt und wieder abgewählt.)
     await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(600); await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(600);
     const gewoehnlich = await gehoert();
-    await ergaenze(page); await page.warteAufSuche(30000); const satzC = await page.hinweis(); const nichts = await gehoertBis(satzC);
+    // „Automatisch ergänzen“ bis zum Ende der Suche – auch hier antwortet das
+    // Kataster erst, wenn der erste Satz zu hören war. Rückgabe: was am Ende
+    // in der Leiste steht und alles, was zu hören war.
+    const hoereErgaenzen = async () => {
+      page.kat.schranke.zu(); await ergaenze(page);
+      const gesagt = await gehoert(1); page.kat.schranke.auf();
+      await page.warteAufSuche(30000);
+      const satz = await page.hinweis();
+      return [satz, [...gesagt, ...(await gehoertBis(satz))]];
+    };
+    const [satzC, nichts] = await hoereErgaenzen();
     pruefe('VO5 „Automatisch ergänzen“ ohne etwas Neues: „Suche Bäume, …“, „Suche Rasen und Wege …“ und am Ende „Nichts Neues gefunden – …“ – jeder Satz einmal, der gewöhnliche Hinweis davor nicht', gleich(gewoehnlich, []) && nichts[0] === V.LEISTE.sucheErgaenzen && nichts[nichts.length - 1] === V.LEISTE.nichtsNeues && satzC === V.LEISTE.nichtsNeues && new Set(nichts).size === nichts.length && nichts.every((t) => [V.LEISTE.sucheErgaenzen, FV.LEISTE.sucheRasen, V.LEISTE.nichtsNeues].includes(t)), J(nichts));
 
     // Das Kataster schickt nur eine Fehlerseite: Auch das ist zu hören.
     page.erlaubt.push(/Die Antwort ist keine Liste von Gebäuden/);
     page.kat.antwort = () => '<html>Wartung</html>';
-    await ergaenze(page); await page.warteAufSuche(30000); const satzD = await page.hinweis(); const fehler = await gehoertBis(satzD);
+    const [satzD, fehler] = await hoereErgaenzen();
     pruefe('VO6 Das Kataster ist nicht erreichbar: Die Meldung ist zu hören', gleich(fehler, [V.LEISTE.sucheErgaenzen, satzD]) && /Kataster/.test(satzD), J(fehler));
   });
 

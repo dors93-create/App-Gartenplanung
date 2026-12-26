@@ -438,6 +438,17 @@ async function sucheEinrichten(page, { hoehen = 'fein', luftbild = false } = {})
   return { dienst, luft };
 }
 
+// Wann sind die Vorschläge einer Suche gerechnet? Das verrät die Konsole:
+// Gleich danach meldet der Editor, dass er kein Luftbild bekommt (es ist hier
+// gesperrt). Rückgabe: ein Objekt, dessen „gerechnet“ dann wahr wird – für
+// Teile, in denen derweil ein Griff gezogen wird (vor der Antwort des
+// Höhenmodells rufen).
+function achteAufsRechnen(page) {
+  const vorschlaege = { gerechnet: false };
+  page.waitForEvent('console', { predicate: (m) => m.text().startsWith('Luftbild:'), timeout: 30000 }).then(() => { vorschlaege.gerechnet = true; }, () => {});
+  return vorschlaege;
+}
+
 // Vergleicht offene Vorschläge (aus dem Speicher) mit einer Liste aus
 // ERWARTET (tests/hoehen-nachbau.cjs): Nummer, Runde, Quelle, Typ,
 // Merkmale, Titel, Begründung, Stand – und die Lage (höchstens 0,5 m neben
@@ -1407,14 +1418,11 @@ function abweichungen(V, offen, erwartet, genau) {
     const [ex, ey] = page.px(9, 8);
     await page.mouse.move(ex, ey); await page.mouse.down();
     await page.mouse.move(ex + 10, ey - 4, { steps: 4 });
-    // Gezogen wird, bis die Vorschläge gerechnet sind. Das verrät die Konsole:
-    // Gleich danach meldet der Editor, dass er kein Luftbild bekommt (es ist
-    // hier gesperrt) – von da an warten die Vorschläge nur noch auf das Ende
-    // des Zugs.
-    let gerechnet = false;
-    page.waitForEvent('console', { predicate: (m) => m.text().startsWith('Luftbild:'), timeout: 30000 }).then(() => { gerechnet = true; }, () => {});
+    // Gezogen wird, bis die Vorschläge gerechnet sind – von da an warten sie
+    // nur noch auf das Ende des Zugs.
+    const vorschlaege = achteAufsRechnen(page);
     dienst.schranke.auf();
-    for (let i = 1; i <= 25 || (!gerechnet && i <= 300); i++) { await page.mouse.move(ex + 10 + Math.min(1, i / 25) * 2 * page.pxJeMeter, ey - 4, { steps: 1 }); await page.waitForTimeout(80); }
+    for (let i = 1; i <= 25 || (!vorschlaege.gerechnet && i <= 300); i++) { await page.mouse.move(ex + 10 + Math.min(1, i / 25) * 2 * page.pxJeMeter, ey - 4, { steps: 1 }); await page.waitForTimeout(80); }
     await page.waitForTimeout(200);
     const waehrend = (await page.garten('g-suche')).vorschlaege || null;
     await page.mouse.up();
@@ -1422,7 +1430,7 @@ function abweichungen(V, offen, erwartet, genau) {
     await page.waitForTimeout(800);
     const g1 = await page.garten('g-suche');
     const beetNach = g1.objekte.find((o) => o.typ === 'beet').coords.map(meter);
-    const p1 = { gerechnet, waehrend: waehrend && waehrend.offen.length, offen: g1.vorschlaege ? g1.vorschlaege.offen.length : 0, hinweis: await page.hinweis(), karte: await page.karte(), auswahl: (await page.griffe()).length };
+    const p1 = { gerechnet: vorschlaege.gerechnet, waehrend: waehrend && waehrend.offen.length, offen: g1.vorschlaege ? g1.vorschlaege.offen.length : 0, hinweis: await page.hinweis(), karte: await page.karte(), auswahl: (await page.griffe()).length };
     pruefe('SZ11 Die Antwort des Höhenmodells kam, während eine Ecke des Beets gezogen wurde: Die Vorschläge kommen erst nach dem Loslassen – das Beet bleibt ausgewählt, keine Prüf-Karte; die Leiste sagt „Das Luftbild ist gerade nicht abrufbar – …“', p1.gerechnet && p1.waehrend === null && p1.offen === 6 && p1.hinweis === mitLuftbild(V.LEISTE.offen(6)) && p1.karte === null && p1.auswahl >= 4, J(p1));
     await zurueck(page);
     const z1 = await page.garten('g-suche');
@@ -1917,19 +1925,14 @@ function abweichungen(V, offen, erwartet, genau) {
   await teil(31, 'Abgebrochene Berührung: Was wartet, kommt an die Reihe; „Ändern“ geht weiter (iPhone 13)', { ...devices['iPhone 13'] }, async (page) => {
     const cdp = await page.context().newCDPSession(page);
     const finger = (type, punkte = []) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte.map(([x, y], i) => ({ x, y, id: i + 1 })) });
-    await sucheEinrichten(page);
-    // Das Höhenmodell antwortet erst auf ein Zeichen: wenn die Ecke schon
-    // gezogen wird. (Nach einer festen Zeit käme die Antwort auf einem
-    // ausgelasteten Rechner auch einmal vor dem Zug.)
-    let hoehenFrei; const tor = new Promise((weiter) => { hoehenFrei = weiter; });
-    await page.route('**/www.wms.nrw.de/geobasis/wms_nw_ndom**', async (r) => { await tor; await r.fallback().catch(() => {}); });
-    let hoehenDa = 0; page.on('requestfinished', (r) => { if (r.url().includes('wms_nw_ndom')) hoehenDa++; });
+    const { dienst } = await sucheEinrichten(page);
     const haus = { id: 'haus', typ: 'haus', art: 'flaeche', coords: ring(4, 17, 15, 26), herkunft: { quelle: 'kataster', stand: '2024-10-15', kennung: 'DENWTEST0000HAUS', art: 'Wohngebäude' } };
     const beet = { id: 'beet', typ: 'beet', art: 'flaeche', coords: ring(2, 3, 9, 8) };
     await oeffneGarten(page, [suchGarten({ objekte: [haus, beet] })], 'Suchgarten');
     const beetVon = (g) => J(g.objekte.find((o) => o.id === 'beet').coords);
 
     // ---- Die Antwort des Höhenmodells kommt mitten im Zug ----
+    dienst.schranke.zu();
     await ergaenze(page); await page.waitForTimeout(300);
     await page.tippeMeter(5.5, 5.5); await page.waitForTimeout(400);
     const [ex, ey] = page.px(9, 8);
@@ -1938,15 +1941,16 @@ function abweichungen(V, offen, erwartet, genau) {
     // (Solange ein Griff gezogen wird, nimmt er selbst keine Tipps an – daran
     // ist zu sehen, dass der Zug läuft.)
     await page.waitForFunction(() => [...document.querySelectorAll('.ed-griff')].some((e) => e.style.pointerEvents === 'none'), null, { timeout: 5000 });
-    hoehenFrei();
-    // Weiterziehen, bis die Antworten da sind (das Höhenbild und sein Stand)
-    // und noch gut eine Sekunde – dann ist auch die Erkennung durch.
-    for (let i = 0, danach = 0; danach < 14 && i < 250; i++) { await finger('touchMove', [[ex + 24 + (i % 12), ey - 6]]); await page.waitForTimeout(80); if (hoehenDa >= 2) danach++; }
+    // Weiterziehen, bis die Vorschläge gerechnet sind (wie in Teil 15).
+    const vorschlaege = achteAufsRechnen(page);
+    dienst.schranke.auf();
+    for (let i = 0; !vorschlaege.gerechnet && i < 300; i++) { await finger('touchMove', [[ex + 24 + (i % 12), ey - 6]]); await page.waitForTimeout(80); }
+    await page.waitForTimeout(200);
     const waehrend = (await page.garten('g-suche')).vorschlaege || null;
     await finger('touchCancel'); await page.warteAufSuche().catch(() => {}); await page.waitForTimeout(400);
     const g1 = await page.garten('g-suche');
-    const p1 = { antworten: hoehenDa, waehrend: waehrend && waehrend.offen.length, offen: g1.vorschlaege ? g1.vorschlaege.offen.length : 0, hinweis: await page.hinweis(), auswahl: (await page.griffe()).length };
-    pruefe('BA1 Die Vorschläge der Suche kamen, während eine Ecke gezogen wurde; dann bricht das Handy die Berührung ab: Sie kommen gleich an die Reihe (6 offen), die Suche ist zu Ende – das Beet bleibt ausgewählt', p1.antworten === 2 && p1.waehrend === null && p1.offen === 6 && p1.hinweis === mitLuftbild(V.LEISTE.offen(6)) && p1.auswahl >= 4, J(p1));
+    const p1 = { gerechnet: vorschlaege.gerechnet, waehrend: waehrend && waehrend.offen.length, offen: g1.vorschlaege ? g1.vorschlaege.offen.length : 0, hinweis: await page.hinweis(), auswahl: (await page.griffe()).length };
+    pruefe('BA1 Die Vorschläge der Suche kamen, während eine Ecke gezogen wurde; dann bricht das Handy die Berührung ab: Sie kommen gleich an die Reihe (6 offen), die Suche ist zu Ende – das Beet bleibt ausgewählt', p1.gerechnet && p1.waehrend === null && p1.offen === 6 && p1.hinweis === mitLuftbild(V.LEISTE.offen(6)) && p1.auswahl >= 4, J(p1));
     await zurueck(page); const z1 = await page.garten('g-suche');
     await zurueck(page); const z2 = await page.garten('g-suche');
     pruefe('BA2 … als eigener Schritt: Das erste „Rückgängig“ nimmt die Vorschläge zurück, das zweite den abgebrochenen Zug', !z1.vorschlaege && beetVon(z1) === beetVon(g1) && beetVon(z2) === J(beet.coords), J({ vorschlaege: !!z1.vorschlaege, zugBleibt: beetVon(z1) === beetVon(g1), wieVorher: beetVon(z2) === J(beet.coords) }));
