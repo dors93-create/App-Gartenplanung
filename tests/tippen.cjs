@@ -36,6 +36,11 @@
 //       dazwischen  was nach dem ersten geschehen soll, etwa warten, bis ein
 //                   Knopf verschwunden oder der Editor da ist – das darf auch
 //                   länger dauern: Für die App bleibt es bei `abstand`
+//       nachsehen   eine Funktion, die nachsieht, was kurz nach dem zweiten
+//                   Tipp zu sehen ist – auch das in aller Ruhe: Die Uhr der
+//                   Seite steht dafür noch einmal still, und zwar `nach`
+//                   Millisekunden nach dem zweiten Tipp (sonst 0). Was sie
+//                   zurückgibt, gibt auch doppeltipp() zurück
 
 const warte = (ms) => new Promise((weiter) => setTimeout(weiter, ms));
 
@@ -82,10 +87,11 @@ async function taste(cdp, name, zeit) {
 // zweiten („halt“) und bleibt dort stehen, bis uhrWeiter sie freigibt.
 const uhrAnhalten = (page, abstand) => page.evaluate((abstand) => {
   const echteUhr = performance.now.bind(performance), echterWecker = window.setTimeout;
-  let halt = Infinity, verarbeitet;
+  const warteEcht = (ms) => new Promise((weiter) => echterWecker(weiter, ms));
+  let halt = Infinity, zweiter = Infinity, verarbeitet;
   const zweiterKlick = new Promise((weiter) => { verarbeitet = weiter; });
-  const erster = (e) => { if (halt === Infinity) halt = e.timeStamp + abstand; };
-  const klick = (e) => { if (e.timeStamp >= halt - 1) verarbeitet(); };
+  const erster = (e) => { if (halt === Infinity) halt = zweiter = e.timeStamp + abstand; };
+  const klick = (e) => { if (e.timeStamp >= zweiter - 1) verarbeitet(); };
   const arten = ['touchstart', 'mousedown', 'keydown'];
   for (const art of arten) window.addEventListener(art, erster, true);
   window.addEventListener('click', klick, true);
@@ -94,28 +100,41 @@ const uhrAnhalten = (page, abstand) => page.evaluate((abstand) => {
   window.setTimeout = (was, ms = 0, ...mit) => {
     const faellig = performance.now() + ms;
     if (faellig <= halt) return echterWecker(was, ms, ...mit);
-    // Erst nach dem zweiten Tipp fällig: immer wieder nachsehen, ob es so weit
-    // ist. (Mit setInterval, damit clearTimeout den Wecker abstellen kann.)
+    // Erst später fällig, als die Uhr geht: immer wieder nachsehen, ob es so
+    // weit ist. (Mit setInterval, damit clearTimeout den Wecker abstellen
+    // kann.)
     const nummer = setInterval(() => {
       if (performance.now() >= faellig) { clearInterval(nummer); was(...mit); }
     }, 5);
     return nummer;
   };
 
-  window.tippUhrWeiter = async () => {
-    // Den „click“ eines Fingertipps meldet der Browser der Seite erst einen
-    // Augenblick nach dem Ende der Berührung (und nicht nach jedem Tipp).
-    await Promise.race([zweiterKlick, new Promise((weiter) => echterWecker(weiter, 300))]);
-    await new Promise((weiter) => echterWecker(weiter, 0));
-    delete performance.now;
-    window.setTimeout = echterWecker;
-    for (const art of arten) window.removeEventListener(art, erster, true);
-    window.removeEventListener('click', klick, true);
+  // Hat die Seite den zweiten Tipp verarbeitet? (Den „click“ eines
+  // Fingertipps meldet ihr der Browser erst einen Augenblick nach dem Ende
+  // der Berührung – und nicht nach jedem Tipp.)
+  const zweiterFertig = async () => { await Promise.race([zweiterKlick, warteEcht(300)]); await warteEcht(0); };
+  window.tippUhr = {
+    // Die Uhr noch `ms` weitergehen lassen, dann steht sie wieder.
+    noch: async (ms) => {
+      await zweiterFertig();
+      halt = zweiter + ms;
+      while (echteUhr() < halt) await warteEcht(5);
+      await warteEcht(20); // (die Wecker, die bis dahin fällig sind)
+    },
+    // Ab jetzt geht sie wieder richtig.
+    weiter: async () => {
+      await zweiterFertig();
+      delete performance.now;
+      window.setTimeout = echterWecker;
+      for (const art of arten) window.removeEventListener(art, erster, true);
+      window.removeEventListener('click', klick, true);
+    },
   };
 }, abstand);
-const uhrWeiter = (page) => page.evaluate(() => window.tippUhrWeiter());
+const uhrNoch = (page, ms) => page.evaluate((ms) => window.tippUhr.noch(ms), ms);
+const uhrWeiter = (page) => page.evaluate(() => window.tippUhr.weiter());
 
-async function zweimal(page, einmal, wo, { abstand = 130, dann = null, dazwischen = null } = {}) {
+async function zweimal(page, einmal, wo, { abstand = 130, dann = null, dazwischen = null, nach = 0, nachsehen = null } = {}) {
   const erste = await stelle(page, wo);
   const cdp = await page.context().newCDPSession(page);
   await uhrAnhalten(page, abstand);
@@ -129,6 +148,9 @@ async function zweimal(page, einmal, wo, { abstand = 130, dann = null, dazwische
     await warte(beginn + abstand - Date.now());
     const nah = Math.hypot(zweite[0] - erste[0], zweite[1] - erste[1]) <= BROWSER_DOPPELKLICK_PX;
     await einmal(cdp, zweite, (beginn + abstand) / 1000, nah ? 2 : 1);
+    if (!nachsehen) return undefined;
+    await uhrNoch(page, nach);
+    return await nachsehen();
   } finally {
     // (Ist die Seite inzwischen eine andere, hat sie ohnehin eine neue Uhr.)
     await uhrWeiter(page).catch(() => {});

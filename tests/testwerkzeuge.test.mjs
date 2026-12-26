@@ -206,8 +206,10 @@ teil("1.1", "eins"); teil("1.2", "eins"); teil(2); teil(3); teil(4); teil(4); te
   // Millisekunden (wie auf einem ausgelasteten Rechner). Ihre kleine App
   // öffnet beim ersten Klick etwas und lässt danach `sperre` Millisekunden
   // lang keinen Klick durch – gemessen mit der Uhr der Seite, wie die echte
-  // App es an einigen Stellen tut. Rückgabe: was der Reihe nach geschah.
-  const klickeZweimal = async (traege, sperre, abstand) => {
+  // App es an einigen Stellen tut. Rückgabe: was der Reihe nach geschah – und
+  // mit `nach`, ob die Sperre so lange nach dem zweiten Klick schon vorbei war
+  // (nachgesehen wird erst nach 0,3 s, wie auf einem langsamen Rechner).
+  const klickeZweimal = async (traege, sperre, abstand, nach = null) => {
     const hoerer = new Set(), beginn = Date.now() - performance.now();
     const fenster = vm.createContext({
       setTimeout, clearTimeout, setInterval, clearInterval,
@@ -242,16 +244,19 @@ teil("1.1", "eins"); teil("1.2", "eins"); teil(2); teil(3); teil(4); teil(4); te
         if (type === "mouseReleased") melde("click", timestamp);
       },
     };
-    await doppelklick({ evaluate: async (tu, was) => inDerSeite(tu, was), context: () => ({ newCDPSession: async () => cdp }) }, [10, 10], { abstand });
+    const nachsehen = nach === null ? null : async () => { await new Promise((weiter) => setTimeout(weiter, 300)); return fenster.geschehen.includes("Sperre vorbei"); };
+    const vorbei = await doppelklick({ evaluate: async (tu, was) => inDerSeite(tu, was), context: () => ({ newCDPSession: async () => cdp }) }, [10, 10], { abstand, nach: nach ?? 0, nachsehen });
     const wieEcht = !Object.hasOwn(fenster.performance, "now") && fenster.setTimeout === setTimeout && hoerer.size === anfangs;
     await new Promise((weiter) => setTimeout(weiter, sperre + 60));
-    return { geschehen: fenster.geschehen.join(", "), wieEcht };
+    return { geschehen: fenster.geschehen.join(", "), wieEcht, vorbei };
   };
   const schnell = await klickeZweimal(0, 200, 130), langsam = await klickeZweimal(400, 200, 130);
   pruefe("Zwei schnelle Klicks: Eine Sperre von 0,2 s hält den zweiten auf – auch, wenn die Seite ihn erst 0,4 s später verarbeitet", schnell.geschehen === "offen, gesperrt, 130 ms, Sperre vorbei" && langsam.geschehen === schnell.geschehen, `${schnell.geschehen} | ${langsam.geschehen}`);
   const zuKurz = await klickeZweimal(0, 60, 130);
   pruefe("… ist die Sperre zu kurz (0,06 s), kommt er durch: Der Fehler fällt auf", zuKurz.geschehen === "offen, Sperre vorbei, durchgekommen, 130 ms", zuKurz.geschehen);
-  pruefe("… und danach geht die Uhr der Seite wieder wie immer", schnell.wieEcht && langsam.wieEcht && zuKurz.wieEcht);
+  const gleich = await klickeZweimal(400, 200, 130, 20), spaeter = await klickeZweimal(400, 200, 130, 300);
+  pruefe("Nachsehen, was kurz nach dem zweiten Klick zu sehen ist: 0,02 s danach gilt die Sperre noch, 0,3 s danach nicht mehr – egal, wie lange das Nachsehen dauert", gleich.vorbei === false && spaeter.vorbei === true && [gleich, spaeter].every((k) => k.geschehen === schnell.geschehen), `${gleich.vorbei}, ${spaeter.vorbei} (${gleich.geschehen} | ${spaeter.geschehen})`);
+  pruefe("… und danach geht die Uhr der Seite wieder wie immer", [schnell, langsam, zuKurz, gleich, spaeter].every((k) => k.wieEcht));
 }
 
 console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);

@@ -2059,8 +2059,9 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await zeichneRechteck(page, 'weg', [26, 3], [36, 5]); await page.waitForTimeout(300);
     const leiste0 = await page.rahmen('#ed-toolbar'); const knopf0 = await page.rahmen('#ed-zurueck');
     const m10 = await page.massstab();
-    await doppelklick(page, [(knopf0.l + knopf0.r) / 2, (knopf0.o + knopf0.u) / 2]); await page.waitForTimeout(300);
-    const q10a = { objekte: (await objekte()).length, leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck') };
+    // (0,3 s nach dem zweiten Klick nachgesehen – die Knöpfe bleiben nur 0,8 s
+    // stehen.)
+    const q10a = await doppelklick(page, [(knopf0.l + knopf0.r) / 2, (knopf0.o + knopf0.u) / 2], { nach: 300, nachsehen: async () => ({ objekte: (await objekte()).length, leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck') }) });
     await page.waitForTimeout(1300);
     const q10b = { leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck'), verschoben: await page.evaluate(() => document.querySelector('.toolbar__verlauf').style.transform), massstab: await page.massstab() };
     pruefe('Q10 Desktop: Ein Weg ist eben gezeichnet (die Leiste ist hoch), dann ein Doppelklick auf „Rückgängig“ – die Leiste wird niedriger, der Knopf bleibt aber stehen: Beide Klicks zählen (Weg und Terrasse sind zurückgenommen), die Karte zoomt nicht', q10a.objekte === vorher && q10a.leiste.o > leiste0.o + 20 && q10a.knopf.o === knopf0.o && etwa(q10b.massstab, m10, 0.05), JSON.stringify({ vorher, objekte: q10a.objekte, leisteOben: [leiste0.o, q10a.leiste.o], knopfOben: [knopf0.o, q10a.knopf.o], massstab: [m10.toFixed(2), q10b.massstab.toFixed(2)] }));
@@ -2220,13 +2221,14 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await oeffneGarten(page);
     const objekte = async () => (await page.garten()).objekte;
     const verschoben = () => page.evaluate(() => document.querySelector('.toolbar__verlauf').style.transform);
-    // Zweimal schnell auf „Rückgängig“ tippen (90 ms dazwischen). Rückgabe:
-    // wo der Knopf vorher stand.
-    const zweimalZurueck = async () => {
-      const k = await page.rahmen('#ed-zurueck');
-      const [x, y] = [(k.l + k.r) / 2, (k.o + k.u) / 2];
-      await doppeltipp(page, [x, y], { abstand: 90 }); await page.waitForTimeout(300);
-      return k;
+    // Zweimal schnell auf „Rückgängig“ tippen (90 ms dazwischen) und 0,3 s
+    // nach dem zweiten Tipp nachsehen – die Knöpfe bleiben nur 0,8 s stehen;
+    // gleichDanach() geschieht auch noch in dieser Zeit. Rückgabe: wo der Knopf
+    // vorher stand, was dann zu sehen ist und was gleichDanach() ergab.
+    const zweimalZurueck = async (gleichDanach = () => null) => {
+      const vorher = await page.rahmen('#ed-zurueck');
+      const nachsehen = async () => ({ objekte: (await objekte()).length, leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck'), danach: await gleichDanach() });
+      return { vorher, ...(await doppeltipp(page, [(vorher.l + vorher.r) / 2, (vorher.o + vorher.u) / 2], { abstand: 90, nach: 300, nachsehen })) };
     };
 
     // Drei Bäume, „Fertig“: In der Leiste steht der lange Hinweis zum Start
@@ -2236,24 +2238,22 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     for (const x of [8, 20, 32]) { await page.tippeMeter(x, 20); await page.waitForTimeout(400); }
     await fertig(page); await page.waitForTimeout(400);
     const leiste0 = await page.rahmen('#ed-toolbar'); const m0 = await page.massstab();
-    const knopf0 = await zweimalZurueck();
-    const q11a = { baeume: (await objekte()).length, leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck') };
+    const q11a = await zweimalZurueck();
     await page.waitForTimeout(1300);
     const q11b = { leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck'), verschoben: await verschoben(), massstab: await page.massstab() };
-    pruefe('Q11 iPhone SE: Drei Bäume gesetzt, „Fertig“, dann zweimal schnell auf „Rückgängig“ – die Leiste ändert dabei ihre Höhe, der Knopf bleibt aber stehen: Beide Tipps zählen (3 → 1 Baum), die Karte zoomt nicht', q11a.baeume === 1 && q11a.leiste.o !== leiste0.o && q11a.knopf.o === knopf0.o && etwa(q11b.massstab, m0, 0.05), JSON.stringify({ baeume: q11a.baeume, leisteOben: [leiste0.o, q11a.leiste.o], knopfOben: [knopf0.o, q11a.knopf.o], massstab: [m0.toFixed(2), q11b.massstab.toFixed(2)] }));
+    pruefe('Q11 iPhone SE: Drei Bäume gesetzt, „Fertig“, dann zweimal schnell auf „Rückgängig“ – die Leiste ändert dabei ihre Höhe, der Knopf bleibt aber stehen: Beide Tipps zählen (3 → 1 Baum), die Karte zoomt nicht', q11a.objekte === 1 && q11a.leiste.o !== leiste0.o && q11a.knopf.o === q11a.vorher.o && etwa(q11b.massstab, m0, 0.05), JSON.stringify({ baeume: q11a.objekte, leisteOben: [leiste0.o, q11a.leiste.o], knopfOben: [q11a.vorher.o, q11a.knopf.o], massstab: [m0.toFixed(2), q11b.massstab.toFixed(2)] }));
     pruefe('Q11 … kurz danach stehen die runden Knöpfe wieder direkt über der Leiste', q11b.knopf.u <= q11b.leiste.o && q11b.leiste.o - q11b.knopf.u <= 12 && q11b.verschoben === '', JSON.stringify(q11b));
 
     // Ein Beet gezeichnet: Die Leiste ist hoch (Zeile „Typ / Name“) – nach
     // „Rückgängig“ ist sie wieder niedrig.
     await zeichneRechteck(page, 'beet', [5, 5], [15, 12]); await page.waitForTimeout(300);
     const leiste1 = await page.rahmen('#ed-toolbar');
-    const knopf1 = await zweimalZurueck();
-    const q11c = { objekte: (await objekte()).length, leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck') };
-    pruefe('Q11 iPhone SE: Ein Beet gezeichnet (die Leiste ist hoch), dann zweimal schnell auf „Rückgängig“ – Beet und letzter Baum sind zurückgenommen, der Knopf ist stehen geblieben', q11c.objekte === 0 && q11c.leiste.o > leiste1.o + 20 && q11c.knopf.o === knopf1.o, JSON.stringify({ objekte: q11c.objekte, leisteOben: [leiste1.o, q11c.leiste.o], knopfOben: [knopf1.o, q11c.knopf.o] }));
     // Gleich danach „Schließen“ (die Knöpfe stehen noch): Beim nächsten
     // Öffnen sind sie wieder an ihrem Platz.
-    await page.tap('#ed-close'); await page.waitForTimeout(400);
-    const nachSchliessen = await verschoben();
+    const q11c = await zweimalZurueck(async () => { await page.tap('#ed-close'); return verschoben(); });
+    pruefe('Q11 iPhone SE: Ein Beet gezeichnet (die Leiste ist hoch), dann zweimal schnell auf „Rückgängig“ – Beet und letzter Baum sind zurückgenommen, der Knopf ist stehen geblieben', q11c.objekte === 0 && q11c.leiste.o > leiste1.o + 20 && q11c.knopf.o === q11c.vorher.o, JSON.stringify({ objekte: q11c.objekte, leisteOben: [leiste1.o, q11c.leiste.o], knopfOben: [q11c.vorher.o, q11c.knopf.o] }));
+    const nachSchliessen = q11c.danach;
+    await page.waitForTimeout(400);
     await page.tap('#gaerten-knopf'); await page.waitForTimeout(300);
     await page.tap('.garten__oeffnen:has-text("Probegarten")'); await page.warteAufEditor();
     const leiste2 = await page.rahmen('#ed-toolbar'); const knopf2 = await page.rahmen('#ed-zurueck');
