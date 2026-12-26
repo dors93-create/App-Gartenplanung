@@ -30,9 +30,11 @@
 //   ZG  Ein Grundstück zu groß für das Luftbild (70 m × 70 m): kein Bild
 //       angefragt, der Hinweis aus flaechenvorschlaege.js.
 //   HG  Die Rechnung im Worker hält die Seite nicht auf: längste Pause des
-//       Hauptthreads mit 4-fach gedrosseltem Prozessor (zum Vergleich ohne
-//       Worker, in Häppchen); „Schließen“ während der Rechnung beendet den
-//       Worker – ohne Seitenfehler, nichts gespeichert.
+//       Hauptthreads mit 4-fach gedrosseltem Prozessor (eine absichtliche
+//       Pause zeigt, dass die Messung nicht blind ist; wie lange es ohne
+//       Worker in Häppchen dauert, steht nur zum Vergleich da); „Schließen“
+//       während der Rechnung beendet den Worker – ohne Seitenfehler, nichts
+//       gespeichert.
 //   MG  „Meine Gärten“ zählt die offenen Vorschläge beider Teile; „Prüfen“
 //       auf dem Blatt „Plan ansehen“ beginnt die Prüfung von Teil B.
 //   SE  Am iPhone SE: der Ablauf mit dem Finger; die Statuszeile von Teil B
@@ -727,12 +729,11 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
       return { worker: !!w, dauer: Math.round(bis - von), laengste: Math.round(lange.reduce((m, l) => Math.max(m, l.dauer), 0)), lange: lange.length, bilder, versandMs: w && w.versandMs !== null ? Math.round(w.versandMs) : null, antwortVerarbeitenMs: Math.round(danach.reduce((m, l) => Math.max(m, l.dauer), 0)) };
     }, { beginn, ende, mitWorker });
   }
-  let mitWorker = null, ohneWorker = null;
   await teil(8, 'Die Rechnung im Worker hält die Seite nicht auf (CPU 4-fach gedrosselt)', {}, async (page) => {
     // (Rechnen nebenher andere Programme, stockt die Seite auch ihretwegen:
     // Es zählt der beste Versuch – jeder auf einer frischen Seite.)
     const haeltDieSeiteFrei = (m) => m.worker && m.laengste <= 100 && m.bilder >= Math.floor(m.dauer / 250) && m.versandMs !== null && m.versandMs <= 60;
-    mitWorker = await besterVersuch(async (versuch) => {
+    const mitWorker = await besterVersuch(async (versuch) => {
       const seite = versuch === 1 ? page : await neueSeite(browser, {}, {});
       const m = await messeRechnung(seite, { mitWorker: true });
       if (seite !== page) { page.fehler.push(...seite.fehler); await seite.context().close(); }
@@ -740,13 +741,25 @@ const zeileLuftbild = (page) => page.evaluate(() => { const k = document.getElem
     }, haeltDieSeiteFrei);
     console.log(`  Messung mit Worker: Rechnung ${mitWorker.dauer} ms, längste Pause des Hauptthreads ${mitWorker.laengste} ms (${mitWorker.lange} lange Aufgaben), ${mitWorker.bilder} Bilder gezeichnet, Versand ${mitWorker.versandMs} ms; danach die Antwort verarbeiten und die Prüf-Karte zeichnen: ${mitWorker.antwortVerarbeitenMs} ms`);
     pruefe('HG1 Mit Web Worker (CPU 4-fach gedrosselt): Teil B wird im Worker gerechnet; währenddessen ist die längste Pause des Hauptthreads höchstens 100 ms, und die Seite zeichnet weiter (mindestens ein Bild je 250 ms); das Kopieren der Eingabe beim Versand dauert höchstens 60 ms', haeltDieSeiteFrei(mitWorker), J(mitWorker));
+    // Eine Messung, die nie eine Pause sieht, wäre immer grün. Darum hält der
+    // Test die Seite einmal mit Absicht auf.
+    const gesehen = await page.evaluate(() => new Promise((weiter) => {
+      const jetzt = performance.now();
+      setTimeout(() => {
+        const von = performance.now();
+        while (performance.now() - von < 200) { /* nichts tun, nur aufhalten */ }
+        setTimeout(() => weiter(Math.round(Math.max(0, ...window.__lange.filter((l) => l.start > jetzt).map((l) => l.dauer)))), 300);
+      }, 50);
+    }));
+    pruefe('HG3 … und die Messung ist nicht blind: Hält der Test die Seite mit Absicht 0,2 s lang auf, sieht sie diese Pause', gesehen >= 195, `${gesehen} ms`);
   });
   await teil(9, 'Zum Vergleich: ohne Web Worker in Häppchen (CPU 4-fach gedrosselt)', {}, async (page) => {
-    ohneWorker = await messeRechnung(page, { mitWorker: false });
+    const ohneWorker = await messeRechnung(page, { mitWorker: false });
+    // (Nur zum Vergleichen, ohne Prüfung: Wie lange ein Häppchen die Seite
+    // aufhält, hängt vom Rechner ab – je schneller er ist, desto kürzer.)
     console.log(`  Messung ohne Worker (Häppchen): Rechnung ${ohneWorker.dauer} ms, längste Pause des Hauptthreads ${ohneWorker.laengste} ms (${ohneWorker.lange} lange Aufgaben)`);
     const k = await page.karte();
     pruefe('HG2 Ohne Worker (der Browser kann keinen): Teil B kommt trotzdem – in Häppchen auf der Seite gerechnet, dieselbe Prüf-Karte', !ohneWorker.worker && !!k && /^Rasen und Wege: \d+ Vorschläge/.test(k.status), J({ ohneWorker, k }));
-    pruefe('HG3 … dort hält jedes Häppchen die Seite spürbar auf (längste Pause über 150 ms) – mit Worker nicht: Der Worker macht den Unterschied', !!mitWorker && ohneWorker.laengste > 150 && ohneWorker.laengste > 2 * mitWorker.laengste, J({ mit: mitWorker && mitWorker.laengste, ohne: ohneWorker.laengste }));
   }, { ohneWorker: true });
 
   await teil(10, '„Schließen“ während der Rechnung: Der Worker wird beendet, nichts gespeichert (Desktop)', {}, async (page) => {
