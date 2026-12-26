@@ -60,7 +60,10 @@
 //       eine Antwort auf Teil A wieder zeigt). Der Zauberstab rechnet im Web
 //       Worker – startet keiner, auf der Seite, mit demselben Ergebnis.
 //       Solange Teil B wartet, steht er schon im gespeicherten Garten; der
-//       Editor zählt ihn erst, wenn er kommt.
+//       Editor zählt ihn erst, wenn er kommt. Beendet man den Zauberstab mit
+//       einer Vorschau auf der Karte (Esc, „Abbrechen“), hinter der
+//       Vorschläge warten, beginnt deren Prüfung nicht von selbst – für
+//       Rasen und Wege wie für Bäume und Hecken (Teile 35 und 36).
 //   ZN  Die Funde der Abnahme von Schritt 4 (Teile 25 bis 27): Kamen die
 //       Höhen erst später, nimmt der Zauberstab sie; „Schließen“
 //       verliert den fertigen Teil B nicht – mit einer Vorschau auf der
@@ -1361,6 +1364,40 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await page.tippe('#ed-cancel'); await page.waitForTimeout(800); // den Zauberstab beenden
     const g4 = await page.garten();
     pruefe('ZV9 Ohne Neuladen („Rückgängig“ nimmt die Vorschau zurück, „Abbrechen“ beendet den Zauberstab): Haus und Vorschläge kommen in den Plan – einmal, und genau so, wie sie derweil gespeichert waren', typen(g4) === 'haus' && offeneA(g4) === 6 && offeneB(g4) === 12 && inhalt(g4) === inhalt(g3), JSON.stringify({ objekte: typen(g4), offenA: offeneA(g4), offenB: offeneB(g4), gleich: inhalt(g4) === inhalt(g3) }));
+  });
+
+  // =======================================================================
+  // Teile 35 und 36: Mit einer Vorschau auf der Karte beendet
+  // -----------------------------------------------------------------------
+  // Was ankam, während der Zauberstab gewählt war, beginnt seine Prüfung
+  // nicht von selbst – auch dann nicht, wenn bis zuletzt eine Vorschau zu
+  // sehen war und man ihn direkt beendet, mit Esc oder „Abbrechen“ (und nicht
+  // erst „Übernehmen“ oder „Rückgängig“ tippt). Vorher ging dann die
+  // Prüf-Karte auf.
+  // =======================================================================
+  const nachDemEnde = async (page) => {
+    const g = await page.garten();
+    return { hinweis: await page.hinweis(), pruefen: await page.text('#ed-pruefen'), karte: await pruefKarteZuSehen(page), verlauf: await page.verlauf(), typ: (await page.zauber()).typ, objekte: g.objekte.map((o) => o.typ).join(), offen: [offeneA(g), offeneB(g)].join() };
+  };
+  await teil(35, 'Rasen und Wege kommen, während eine Vorschau zu sehen ist – dann Esc (Desktop)', {}, {}, async (page) => {
+    await oeffneGarten(page, [ohneTeilA()]);
+    const { z } = await sucheMitVorschau(page, [30, 3]);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(900);
+    const p = await nachDemEnde(page);
+    pruefe('ZT13 Esc mit einer Vorschau auf der Karte, hinter der Rasen und Wege warten: Sie kommen in den Plan (ein Schritt), die Vorschau nicht – die Prüf-Karte geht nicht von selbst auf, die Leiste sagt „Rasen und Wege: 12 Vorschläge sind noch offen – …“', z.uebernehmen === 'an' && p.typ === null && !p.karte && alleZwoelf(p) && p.verlauf === 'an/aus' && p.objekte === 'haus' && p.offen === '0,12', JSON.stringify(p));
+    if (!p.karte) await page.tippe('#ed-pruefen');
+    await page.waitForTimeout(600);
+    pruefe('ZT13 … „Vorschläge prüfen (12)“ beginnt die Prüfung', !p.karte && (await pruefKarteZuSehen(page)) && /^Rasen und Wege: 12 Vorschläge/.test(await page.text('#pk-status')), await page.text('#pk-status'));
+  });
+  await teil(36, 'Alles kommt, während eine Vorschau zu sehen ist – dann „Abbrechen“ (iPhone 13)', { ...devices['iPhone 13'] }, {}, async (page) => {
+    await oeffneGarten(page);
+    const { z } = await sucheMitVorschau(page, [30, 3]);
+    await page.tippe('#ed-cancel'); await page.waitForTimeout(900);
+    const p = await nachDemEnde(page);
+    pruefe('ZT14 „Abbrechen“ mit einer Vorschau auf der Karte, hinter der auch Bäume und Hecken warten: keine Prüf-Karte von selbst, die Leiste sagt „18 Vorschläge sind noch offen – …“', z.uebernehmen === 'an' && p.typ === null && !p.karte && p.hinweis === V.LEISTE.offen(18) && p.pruefen === V.KNOEPFE.pruefen(18) && p.objekte === 'haus' && p.offen === '6,12', JSON.stringify(p));
+    if (!p.karte) await page.tippe('#ed-pruefen');
+    await page.waitForTimeout(600);
+    pruefe('ZT14 … „Vorschläge prüfen (18)“ beginnt mit Bäumen und Hecken', !p.karte && (await pruefKarteZuSehen(page)) && /^6 Vorschläge/.test(await page.text('#pk-status')), await page.text('#pk-status'));
   });
 
   // =======================================================================

@@ -140,9 +140,12 @@ zurückgenommen – auch nach „Schließen“ und Öffnen.
 
 ### Nach dem Zauberstab, beim Zählen, auf der Karte
 
-Kommt er erst nach dem Zauberstab, beginnt seine Prüfung nicht von selbst: Die
-Leiste sagt „Rasen und Wege: 5 Vorschläge sind noch offen – sie zählen erst,
-wenn du sie bestätigst.“, „Vorschläge prüfen (5)“ beginnt sie.
+Kommt er an, während der Zauberstab gewählt ist, beginnt seine Prüfung danach
+nicht von selbst – gleich, wie man den Zauberstab beendet („Fertig“,
+„Abbrechen“, Esc, auch mit einer Vorschau auf der Karte): Die Leiste sagt „Rasen
+und Wege: 5 Vorschläge sind noch offen – sie zählen erst, wenn du sie
+bestätigst.“, „Vorschläge prüfen (5)“ beginnt sie. Für Bäume und Hecken gilt
+dasselbe.
 
 Leiste, „Vorschläge prüfen (n)“, Flächenbilanz, „Meine Gärten“ und das Blatt
 „Plan ansehen“ (mit „Prüfen“) zählen beide Teile.

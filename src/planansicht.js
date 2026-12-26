@@ -648,7 +648,7 @@ function baueBlatt() {
 // =========================================================================
 
 // Öffnet das Blatt über der App.
-//   garten   ein Garten im Speicherformat 5 (aus „Meine Gärten“: ladeGarten,
+//   garten   ein Garten im Speicherformat 6 (aus „Meine Gärten“: ladeGarten,
 //            aus dem Editor: der Stand im Editor)
 //   quelle   "liste" oder "editor" (woher das Blatt geöffnet wurde)
 //   beimWeiterPlanen  im leeren Garten der Knopf „Weiter planen“: wird nach

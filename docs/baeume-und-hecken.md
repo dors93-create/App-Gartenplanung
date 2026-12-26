@@ -286,11 +286,11 @@ Garten in „Meine Gärten“).
 
 ### Während gezeichnet wird – und „Schließen“
 
-Wird gerade gezeichnet oder ein Objekt bearbeitet, wenn die Antwort kommt,
-bleibt das, wie es ist: Die Leiste sagt einmal „6 Vorschläge sind noch offen –
-…“, geprüft wird mit „Vorschläge prüfen (6)“. „Schließen“ (ebenso das Öffnen
-eines anderen Gartens) bricht die Suche ab – auch ihre Anfragen, die noch
-unterwegs sind.
+Wird gerade gezeichnet – auch mit dem Zauberstab – oder ein Objekt bearbeitet,
+wenn die Antwort kommt, bleibt das, wie es ist: Die Leiste sagt einmal „6
+Vorschläge sind noch offen – …“, geprüft wird mit „Vorschläge prüfen (6)“.
+„Schließen“ (ebenso das Öffnen eines anderen Gartens) bricht die Suche ab – auch
+ihre Anfragen, die noch unterwegs sind.
 
 ### Dienst nicht erreichbar, Grundstück zu groß
 

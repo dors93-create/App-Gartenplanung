@@ -1,7 +1,7 @@
 // =========================================================================
 // Grünriss – Plan-Daten für „Plan ansehen“ (nur Rechnen)
 // -------------------------------------------------------------------------
-// Macht aus einem gespeicherten Garten (Speicherformat 5, siehe gaerten.js)
+// Macht aus einem gespeicherten Garten (Speicherformat 6, siehe gaerten.js)
 // die Plan-Daten, die das Planblatt zeichnet (planblatt.js) und die
 // Planansicht bedient (planansicht.js). Dazu die Texte des Blatts:
 // Etiketten, Steckbrief, Legende, Kopf und Fuß.

@@ -491,9 +491,11 @@ auf das Ende der Vorschau, die Leiste am iPhone SE (jeder Satz in höchstens zwe
 Zeilen, auch bei 320 Bildpunkten).
 
 Dazu das Zusammenspiel mit Rasen und Wegen: Teil B wartet, solange der
-Zauberstab gewählt ist, und kommt nach „Fertig“ als eigener Schritt; Suche und
-Zauberstab teilen Luftbild und Höhen (je eine Anfrage); kein Zauberstab in der
-Prüf-Karte; das Sommerbild mit Teil A, Teil B und Zauberstab; der Zauberstab
+Zauberstab gewählt ist, und kommt nach „Fertig“ als eigener Schritt; warten
+Vorschläge hinter einer Vorschau, und man beendet den Zauberstab mit ihr (Esc,
+„Abbrechen“), geht die Prüf-Karte nicht von selbst auf (Teile 35 und 36); Suche
+und Zauberstab teilen Luftbild und Höhen (je eine Anfrage); kein Zauberstab in
+der Prüf-Karte; das Sommerbild mit Teil A, Teil B und Zauberstab; der Zauberstab
 rechnet im Web Worker – ohne ihn auf der Seite.
 
 Dazu die Funde der Abnahme (Teile 25 bis 30): Kamen die Höhen erst mit einer

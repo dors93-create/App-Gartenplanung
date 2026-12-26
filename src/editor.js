@@ -6029,10 +6029,16 @@ export function initEditor(map, optionen = {}) {
     // der Reihe nach (siehe wennFrei). Was dabei in den Plan soll, steht
     // vorher an der Suche (s.gebaeude, s.teilA, s.teilB): So ist es schon
     // gespeichert, während es wartet.
-    const danach = (aufgabe) =>
+    // Kommt es an, während der Zauberstab gewählt ist, beginnt danach keine
+    // Prüfung von selbst (nachDemZauberstab) – auch nicht, wenn man ihn mit
+    // einer Vorschau auf der Karte beendet und es erst dann an die Reihe
+    // kommt: Man hat gerade gezeichnet. Die Leiste sagt, was offen ist.
+    const danach = (aufgabe) => {
+      const nachDemZauberstab = modus === "zauberstab";
       wennFrei(() => {
-        if (gilt()) aufgabe();
+        if (gilt()) aufgabe({ nachDemZauberstab });
       });
+    };
 
     // 1. Das Kataster: alle Gebäude im Rahmen um das Grundstück, mit Rand.
     let gebaeude;
@@ -6156,10 +6162,10 @@ export function initEditor(map, optionen = {}) {
     s.mitTeilB = !!gitter;
     if (!gitter) beendeTeilB();
     s.teilA = { art, kandidaten, funde, mitHoehen: !!gitter, stand, genau, zuGross, gebaeude: eigene.length };
-    danach(() => {
+    danach((wann) => {
       const angaben = s.teilA;
       s.teilA = null;
-      vorschlaegeEintragen(angaben);
+      vorschlaegeEintragen(angaben, wann);
     });
     if (!gitter) return;
 
@@ -6179,7 +6185,7 @@ export function initEditor(map, optionen = {}) {
       if (grund === "nicht-erreichbar") console.warn("Luftbild:", fehler.message);
       else if (grund !== "zu-gross" && grund !== "abgebrochen") console.error(fehler);
       const fehlerHinweis = grund === "zu-gross" ? FV.LEISTE.zuGross : grund === "nicht-erreichbar" ? FV.LEISTE.nichtErreichbar : null;
-      danach(() => teilBAngekommen({ erg: null, fehlerHinweis }));
+      danach((wann) => teilBAngekommen({ erg: null, fehlerHinweis }, wann));
       return;
     }
     if (!gilt()) return;
@@ -6211,12 +6217,12 @@ export function initEditor(map, optionen = {}) {
       // (Ein Abbruch ist still; sonst ein Fehler im Programm – er soll
       // auffallen, die Suche aber nicht als „laufend“ stehen bleiben.)
       if (!fehler || fehler.name !== "AbortError") console.error(fehler);
-      danach(() => teilBAngekommen({ erg: null, fehlerHinweis: null }));
+      danach((wann) => teilBAngekommen({ erg: null, fehlerHinweis: null }, wann));
       return;
     }
     if (!gilt()) return;
     s.teilB = { erg, planText, erledigtText };
-    danach(() => teilBAngekommen(s.teilB));
+    danach((wann) => teilBAngekommen(s.teilB, wann));
   }
 
   // Die Gebäude aus dem Kataster als Objekte des Plans – mit ihrem Typ und
@@ -6267,7 +6273,8 @@ export function initEditor(map, optionen = {}) {
   //   genau       "fein" oder "grob" (oder null ohne Höhen)
   //   zuGross     das Grundstück war zu groß für die Höhenabfrage
   //   gebaeude    wie viele Gebäude beim Erfassen in den Plan kamen
-  function vorschlaegeEintragen(angaben) {
+  // nachDemZauberstab: siehe danach in sucheAusfuehren
+  function vorschlaegeEintragen(angaben, { nachDemZauberstab }) {
     const { art, funde, zuGross, gebaeude } = angaben;
     const { offen, neu } = teilAStand(angaben);
     if (neu) {
@@ -6328,13 +6335,14 @@ export function initEditor(map, optionen = {}) {
       // Läuft gerade die Prüfung früherer Vorschläge, geht sie mit den neuen
       // weiter – von vorn (Teil A vor Teil B).
       pruefungZeigen("A", TEILE.A.P.ersterDerLadung(offen), statusMitGesamt("A", "start", { offen }));
-    } else if (modus === "neutral" && !zuGross) {
+    } else if (modus === "neutral" && !zuGross && !nachDemZauberstab) {
       // Ohne Werkzeug beginnt gleich die Prüfung.
       pruefungBeginnen();
     } else {
-      // Sonst (beim Zeichnen, beim Bearbeiten – und wenn die Bäume fehlen,
-      // weil das Grundstück zu groß war) sagt die Leiste, was los ist;
-      // „Vorschläge prüfen (n)“ beginnt die Prüfung, wann man will.
+      // Sonst (beim Zeichnen, beim Bearbeiten, nach dem Zauberstab – und wenn
+      // die Bäume fehlen, weil das Grundstück zu groß war) sagt die Leiste,
+      // was los ist; „Vorschläge prüfen (n)“ beginnt die Prüfung, wann man
+      // will.
       einmalHinweis = zuGross ? LEISTE.zuGross : offenText();
       aktualisiere();
     }
@@ -6386,15 +6394,15 @@ export function initEditor(map, optionen = {}) {
   // Luftbild kam nicht, das Grundstück ist zu groß …; der Hinweis aus
   // flaechenvorschlaege.js, null bei einem Abbruch oder Fehler im
   // Programm). Damit ist die Suche zu Ende; wie es weitergeht, steht in
-  // teilBWeiter.
-  function teilBAngekommen(bereit) {
+  // teilBWeiter („wann“: seine Angabe nachDemZauberstab).
+  function teilBAngekommen(bereit, wann) {
     const s = suche;
     suche = null;
     // (Der Satz zu Teil A geht mit: Kommt danach keine Prüfung, steht er am
     // Ende vorn – siehe teilBWeiter. „wartetAuf“: worauf Teil B gerade
     // wartet – siehe dort.)
     teilBBereit = { ...bereit, hinweisA: (s && s.hinweisA) || null, wartetAuf: null };
-    teilBWeiter();
+    teilBWeiter(wann);
   }
 
   // Was mit dem bereitliegenden Teil B (teilBBereit) jetzt geschieht – gleich,
@@ -6410,7 +6418,9 @@ export function initEditor(map, optionen = {}) {
   //     nächste „Rückgängig“ sonst die Vorschläge statt der letzten Fläche
   //     weg (Einbau C8 und C9 zusammen). Danach kommt er als eigener Schritt
   //     – ohne dass gleich seine Prüfung beginnt (nachDemZauberstab): Die
-  //     Leiste sagt, was offen ist, „Vorschläge prüfen (n)“ beginnt sie.
+  //     Leiste sagt, was offen ist, „Vorschläge prüfen (n)“ beginnt sie. (So
+  //     auch, wenn er hinter einer Vorschau wartete – siehe wennFrei – und
+  //     man den Zauberstab mit ihr beendet.)
   //   - Sonst kommt er gleich in den Plan (teilBEintragen). Ohne Werkzeug
   //     und ohne offene Vorschläge von Teil A beginnt dann gleich seine
   //     Prüfung; sonst sagt die Leiste einmal, was los ist – der Satz zu

@@ -767,6 +767,10 @@ form.addEventListener("mousedown", (event) => {
   if (istZweiterTipp(event)) event.preventDefault(); // das Feld bekommt keinen Fokus
 });
 
+// Manche Browser füllen das Feld nach dem Neuladen wieder mit dem Text von
+// vorher (am iPhone lädt Safari Seiten im Hintergrund oft neu).
+aktualisiereSuchKnopf();
+
 // -------------------------------------------------------------------------
 // 8. Meine Gärten: gespeicherte Pläne wiederfinden, sichern und laden
 // -------------------------------------------------------------------------
