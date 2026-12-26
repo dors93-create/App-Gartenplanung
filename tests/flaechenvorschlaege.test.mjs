@@ -49,6 +49,7 @@
 import { isDeepStrictEqual as gleich } from "node:util";
 import polygonClipping from "polygon-clipping";
 import proj4 from "proj4";
+import { bestzeit } from "./rechenzeit.mjs";
 
 const FV = await import(new URL("../src/flaechenvorschlaege.js", import.meta.url).href);
 const V = await import(new URL("../src/vorschlaege.js", import.meta.url).href);
@@ -341,10 +342,8 @@ await teil("Teil 3 (ordne)", async () => {
   // (Seit der Prüfung von C12 jeder zweite aus einem Winterbild – dort
   // zählen Beete für Terrasse und Weg mit.)
   const vieleKandidaten = bis(0, 119).map((i) => ({ ...kandidat(["rasen", "terrasse", "pool", "weg"][i % 4], 0, 0, 1, 1), objekt: { typ: ["rasen", "terrasse", "pool", "weg"][i % 4], art: "flaeche", coords: kreisig((i % 12) * 7.5 + 3, Math.floor(i / 12) * 6 + 3, 2.5), herkunft: { quelle: "luftbild", stand: Math.floor(i / 4) % 2 ? WINTER : STAND } }, ort: undefined }));
-  FV.ordne(vieleKandidaten.slice(0, 5), { objekte: vollerPlan }); // einmal anwärmen
-  const t0 = performance.now();
-  const voll = FV.ordne(vieleKandidaten, { objekte: vollerPlan, einstellungen: { offenMax: 1000 } });
-  const ms = performance.now() - t0;
+  // (Rechenzeit: das Schnellste aus 5 Läufen, siehe rechenzeit.mjs.)
+  const { ms, ergebnis: voll } = bestzeit(() => FV.ordne(vieleKandidaten, { objekte: vollerPlan, einstellungen: { offenMax: 1000 } }), 5);
   const formFl = (form) => form.reduce((summe, v) => summe + M.polygonFlaeche(v), 0);
   const befestigt = (typ) => ["terrasse", "weg", "stellplatz"].includes(typ);
   const gegenprobe = vieleKandidaten.filter((k) => {
@@ -732,11 +731,12 @@ const kette = (name, ab = {}) => {
   const e = L.eingabe(name, ab);
   const r = A.analyseRaster(e.bild, { gitter: e.gitter, grundstueck: e.grundstueck, gebaeude: e.gebaeude });
   const erg = F.erkenneFlaechen(r, { jahreszeit: F.jahreszeitVon(e.flug.datum), flug: e.flug, grundstueck: e.grundstueck, gebaeude: e.gebaeude });
-  const t0 = performance.now();
-  const kandidaten = FV.ausFlaechen(erg, { flug: e.flug, mitInfrarot: r.mitInfrarot });
   const haeuser = e.gebaeude.map((ring, i) => ({ id: "g" + i, typ: "haus", art: "flaeche", coords: ring.map(M.nachLngLat) }));
-  const offen = FV.ordne(kandidaten, { objekte: haeuser, erledigt: [] });
-  return { e, r, erg, kandidaten, offen, ms: performance.now() - t0 };
+  const vorschlagen = () => {
+    const kandidaten = FV.ausFlaechen(erg, { flug: e.flug, mitInfrarot: r.mitInfrarot });
+    return { kandidaten, offen: FV.ordne(kandidaten, { objekte: haeuser, erledigt: [] }) };
+  };
+  return { e, r, erg, ...vorschlagen(), vorschlagen };
 };
 const rasenVon = (offen) => offen.filter((v) => v.objekt.typ === "rasen");
 
@@ -792,7 +792,8 @@ await teil("Teil 9d (Kachelgrenze)", async () => {
 });
 
 await teil("Teil 9e (viele Platten)", async () => {
-  const { kandidaten, offen, ms } = kette("viele");
+  const { kandidaten, offen, vorschlagen } = kette("viele");
+  const { ms } = bestzeit(vorschlagen, 5); // siehe rechenzeit.mjs
   const r1 = offen.filter((v) => FV.runde(v) === 1), r2 = offen.filter((v) => FV.runde(v) === 2);
   const absteigend = (l) => l.every((v, i) => i === 0 || l[i - 1].sicherheit >= v.sicherheit);
   const alle = FV.ordne(kandidaten, { einstellungen: { offenMax: 1000 } });

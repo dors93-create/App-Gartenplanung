@@ -108,6 +108,8 @@ const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
+// Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
+const { doppeltipp, doppelklick } = require('./tippen.cjs');
 // Bildschirmfotos landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -677,16 +679,17 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
   // =======================================================================
   // Teil 8: Laden – langsam, nicht erreichbar, ohne Höhenmodell
   // =======================================================================
-  await teil(8, 'Laden: langsam, nicht erreichbar, ohne Höhen (Desktop)', {}, { luftbild: 'langsam' }, async (page) => {
+  await teil(8, 'Laden: langsam, nicht erreichbar, ohne Höhen (Desktop)', {}, {}, async (page) => {
     await oeffneGarten(page);
-    await page.waitForTimeout(3500); // (die Luftbild-Zeile fragt ihr Flugdatum auch langsam)
+    page.luft.schranke.zu(); // (das Luftbild kommt erst, wenn derweil getippt ist)
     await zauberstabWaehlen(page, 'rasen', { warten: false });
     await page.waitForTimeout(300);
-    pruefe('ZL1 Das Luftbild kommt langsam (3 s): „Luftbild für den Zauberstab wird geladen …“', (await page.hinweis()) === L.zLaedt, await page.hinweis());
+    pruefe('ZL1 Das Luftbild kommt langsam: „Luftbild für den Zauberstab wird geladen …“', (await page.hinweis()) === L.zLaedt, await page.hinweis());
     await page.zeitenMessen();
     await page.tippeMeter(T.rasen); await page.waitForTimeout(400);
     const derweil = await page.zauber();
     pruefe('ZL1 … ein Tipp derweil: Die Wartemarke dreht sich an der Stelle, die Leiste sagt weiter „… wird geladen …“', derweil.warte && derweil.hinweis === L.zLaedt && derweil.uebernehmen === null, JSON.stringify(derweil));
+    page.luft.schranke.auf();
     await page.waitForFunction(() => !document.querySelector('.zauber-warte'), null, { timeout: 15000 }); await page.waitForTimeout(150);
     pruefe('ZL1 … sobald das Luftbild da ist, wird dieser Tipp gerechnet: die Vorschau', gleicherSatz(await page.hinweis(), SOLL.rasen.saetze[SOLL.rasen.start]), await page.hinweis());
   });
@@ -763,29 +766,35 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await oeffneGarten(page);
     await zauberstabWaehlen(page, 'weg');
     const massstab = await page.massstab();
-    // Zwei Klicks gleich nacheinander: der erste auf die Mitte des Wegs, der
-    // zweite 9 Bildpunkte daneben (schon auf dem Rasen). Setzte der zweite
-    // noch einmal an, zeigte die Vorschau den Rasen (mit Typ Weg).
+    // Zwei Klicks gleich nacheinander auf die Mitte des Wegs – für den
+    // Browser ein Doppelklick, und der zoomt die Karte sonst.
     const [x, y] = page.px(...T.weg);
-    await page.mouse.click(x, y);
-    await page.waitForTimeout(90);
-    await page.mouse.click(x, y - 9);
-    await page.waitForFunction(() => !document.querySelector('.zauber-warte'), null, { timeout: 15000 }); await page.waitForTimeout(800);
+    const vorschauDa = async () => { await page.waitForFunction(() => !document.querySelector('.zauber-warte'), null, { timeout: 15000 }); await page.waitForTimeout(800); };
+    await doppelklick(page, [x, y], { abstand: 90 });
+    await vorschauDa();
     const nach = await page.massstab();
     pruefe('ZD1 Ein Doppelklick im Zauberstab zoomt die Karte nicht', etwa(nach, massstab, massstab * 0.02), `${massstab.toFixed(2)} -> ${nach.toFixed(2)} Bildpunkte je Meter`);
+    // Noch einmal, der zweite 9 Bildpunkte daneben (schon auf dem Rasen):
+    // Setzte er noch einmal an, zeigte die Vorschau den Rasen (mit Typ Weg).
+    await doppelklick(page, [x, y], { abstand: 90, dann: [x, y - 9] });
+    await vorschauDa();
     pruefe('ZD1 … und sein zweiter Klick (9 Bildpunkte daneben, auf dem Rasen) setzt nicht noch einmal an: die Vorschau des Wegs', gleicherSatz(await page.hinweis(), SOLL.weg.saetze[SOLL.weg.start]), await page.hinweis());
     // Ein langsamer zweiter Klick an derselben Stelle setzt dagegen neu an
     // (er beginnt wieder bei der ersten Stufe).
     await page.tippe('#ed-groesser'); await page.waitForFunction(() => !document.querySelector('.zauber-warte')); await page.waitForTimeout(700);
     await page.mouse.click(x, y); await page.waitForFunction(() => !document.querySelector('.zauber-warte')); await page.waitForTimeout(200);
     pruefe('ZD1 … ein späterer Klick an derselben Stelle setzt neu an (wieder die erste Stufe)', (await page.hinweis()) === SOLL.weg.saetze[0] || gleicherSatz(await page.hinweis(), SOLL.weg.saetze[0]), await page.hinweis());
-    // Ein Doppelklick auf „Übernehmen“: Danach rückt ein anderer Knopf an
-    // seine Stelle („Fertig“, „Schließen“) – den trifft der zweite Klick
-    // nicht (siehe DOPPELKLICK_MS in editor.js).
-    await page.dblclick('#ed-uebernehmen'); await page.waitForTimeout(600);
+    // Ein Doppelklick auf „Übernehmen“, links am Rand des Knopfs: Dorthin
+    // rückt danach „Schließen“ – das trifft der zweite Klick nicht (siehe
+    // DOPPELKLICK_MS in editor.js). In der Mitte ist danach nichts mehr, da
+    // fiele ein Fehler nicht auf.
+    const knopf = await page.rahmen('#ed-uebernehmen');
+    const amRand = [knopf.l + 10, (knopf.o + knopf.u) / 2];
+    await doppelklick(page, amRand); await page.waitForTimeout(600);
+    const dortJetzt = await page.evaluate((wo) => { const k = document.elementFromPoint(...wo).closest('button'); return k && k.id; }, amRand);
     const g = await page.garten();
     const z = await page.zauber();
-    pruefe('ZD1 Ein Doppelklick auf „Übernehmen“ übernimmt einmal – der Editor bleibt offen, der Zauberstab gewählt („Fertig“ steht da)', !!g && g.objekte.filter((o) => o.typ === 'weg').length === 1 && (await page.sichtbar('#ed-toolbar')) && z.typ === 'weg' && z.segment === 'ed-form-zauber' && z.fertig === 'an', JSON.stringify({ objekte: g && g.objekte.map((o) => o.typ), z }));
+    pruefe('ZD1 Ein Doppelklick auf „Übernehmen“ übernimmt einmal – der Editor bleibt offen, der Zauberstab gewählt („Fertig“ steht da), obwohl dort jetzt „Schließen“ steht', dortJetzt === 'ed-close' && !!g && g.objekte.filter((o) => o.typ === 'weg').length === 1 && (await page.sichtbar('#ed-toolbar')) && z.typ === 'weg' && z.segment === 'ed-form-zauber' && z.fertig === 'an', JSON.stringify({ dortJetzt, objekte: g && g.objekte.map((o) => o.typ), z }));
   });
 
   // =======================================================================
@@ -940,21 +949,9 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     await oeffneGarten(page);
     await zauberstabWaehlen(page, 'weg');
     const massstab = await page.massstab();
-    // Ein Doppeltipp mit vorgegebenen Zeitstempeln (wie page.doppeltipp im
-    // Test „zeichnen“): zweimal dieselbe Stelle, 130 ms auseinander – auch
-    // für den Browser.
+    // (der zweite Tipp 8 Bildpunkte daneben – schon auf dem Rasen)
     const [x, y] = page.px(...T.weg);
-    const cdp = await page.context().newCDPSession(page);
-    const tipp = async (zeit, px, py) => {
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: px, y: py }], timestamp: zeit });
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: zeit });
-    };
-    const beginn = Date.now() / 1000;
-    await tipp(beginn, x, y);
-    await page.waitForTimeout(130);
-    // (der zweite 8 Bildpunkte daneben – schon auf dem Rasen)
-    await tipp(beginn + 0.13, x, y - 8);
-    await cdp.detach();
+    await doppeltipp(page, [x, y], { dann: [x, y - 8] });
     await page.waitForFunction(() => !document.querySelector('.zauber-warte'), null, { timeout: 15000 }); await page.waitForTimeout(800);
     pruefe('ZD2 iPhone SE: Ein Doppeltipp im Zauberstab zoomt die Karte nicht', etwa(await page.massstab(), massstab, massstab * 0.02), `${massstab.toFixed(2)} -> ${(await page.massstab()).toFixed(2)}`);
     pruefe('ZD2 … und sein zweiter Tipp (8 Bildpunkte daneben) setzt nicht noch einmal an: die Vorschau des Wegs', gleicherSatz(await page.hinweis(), SOLL.weg.saetze[SOLL.weg.start]), await page.hinweis());
@@ -1152,16 +1149,18 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     pruefe('ZT11 Startet kein Worker: Der Zauberstab rechnet auf der Seite – dieselben Sätze wie in Node nachgerechnet (auch „Größer“), „Übernehmen“ legt den Weg in den Plan', (await page.arbeiter()).length === 0 && gleicherSatz(satz, SOLL.weg.saetze[SOLL.weg.start]) && gleicherSatz(groesser, SOLL.weg.saetze[SOLL.weg.start + 1]) && g.objekte.some((o) => o.typ === 'weg'), `${satz} · ${groesser}`);
   });
 
-  await teil(24, '„Plan ansehen“ während der Suche nach Rasen und Wegen (Desktop, Luftbild langsam)', {}, { luftbild: 'langsam' }, async (page) => {
+  await teil(24, '„Plan ansehen“ während der Suche nach Rasen und Wegen (Desktop)', {}, {}, async (page) => {
     await oeffneGarten(page, [ohneTeilA()]);
     pruefe('ZT12 In Ruhe (Garten mit Objekten): „Plan ansehen“ steht da', (await page.zauber()).plan === 'an');
+    page.luft.schranke.zu(); // (das Luftbild kommt erst, wenn der Test nachgesehen hat)
     await page.tippe('#ed-ergaenzen');
     // Bäume und Hecken sind gleich durch (nichts Neues) – Rasen und Wege
-    // warten noch auf das (langsame) Luftbild.
+    // warten noch auf das Luftbild.
     await page.warteAufHinweis(FV.LEISTE.sucheRasen);
     const derweil = await page.zauber();
     const gesperrt = await page.evaluate(() => document.getElementById('ed-ergaenzen').disabled);
     pruefe('ZT12 Solange Rasen und Wege gesucht werden (die Leiste sagt allein „Suche Rasen und Wege im Luftbild …“ – ohne „Nichts Neues gefunden …“ davor): „Plan ansehen“ nicht da, „Automatisch ergänzen“ gesperrt', derweil.plan === null && gesperrt && derweil.hinweis === FV.LEISTE.sucheRasen, JSON.stringify({ hinweis: derweil.hinweis, plan: derweil.plan, gesperrt }));
+    page.luft.schranke.auf();
     await sucheFertig(page, 30000);
     await page.waitForTimeout(600);
     const danach = await page.zauber();
@@ -1200,14 +1199,17 @@ async function oeffneGarten(page, gaerten = [garten()], name = 'Zaubergarten', b
     pruefe(`ZN1 Zauberstab ohne Höhenmodell, dann holt „Automatisch ergänzen“ die Höhen: Derselbe Tipp unter die Krone kennt sie jetzt – „${soll}“ (vorher blieb er bis „Schließen“ ohne Höhen)`, ohne.uebernehmen === 'an' && !ohne.hinweis.includes('steht etwas über 0,5 m hoch') && gleicherSatz(mit.hinweis, soll) && mit.hinweis.includes('steht etwas über 0,5 m hoch'), JSON.stringify({ ohne: ohne.hinweis, mit: mit.hinweis }));
   });
 
-  await teil(26, '„Schließen“ mit einer Vorschau auf der Karte, während Rasen und Wege fertig warten (Desktop, Luftbild langsam)', {}, { luftbild: 'langsam' }, async (page) => {
+  await teil(26, '„Schließen“ mit einer Vorschau auf der Karte, während Rasen und Wege fertig warten (Desktop)', {}, {}, async (page) => {
     await oeffneGarten(page, [ohneTeilA()]);
-    // Die Suche läuft, der Zauberstab wartet mit ihr auf das (langsame)
-    // Luftbild; getippt wird schon jetzt: So steht die Vorschau, wenn Teil B
-    // fertig ist – sein Ergebnis wartet, bis sie weg ist.
+    // Die Suche läuft, der Zauberstab wartet mit ihr auf das Luftbild (es
+    // kommt erst nach dem Tipp); getippt wird schon jetzt: So steht die
+    // Vorschau, wenn Teil B fertig ist – sein Ergebnis wartet, bis sie weg
+    // ist.
+    page.luft.schranke.zu();
     await page.tippe('#ed-ergaenzen'); await page.waitForTimeout(500);
     await zauberstabWaehlen(page, 'rasen', { warten: false });
     await page.tippeMeter([30, 3]);
+    page.luft.schranke.auf();
     await page.waitForFunction(() => window.__arbeiter.some((a) => a.auftraege.includes('rasenwege') && a.antworten > 0), null, { timeout: 30000 });
     await page.waitForFunction(() => !document.querySelector('.zauber-warte') && document.getElementById('ed-uebernehmen').getClientRects().length > 0, null, { timeout: 15000 });
     await page.waitForTimeout(700);

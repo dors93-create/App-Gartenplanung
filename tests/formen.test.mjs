@@ -545,5 +545,5 @@ pruefe("Ein gedrehtes Rechteck ist ein Rechteck – ein um 5 cm verzogenes nicht
   pruefe("… der Knick einer Ecke: gerade 0°, rechtwinklig 90°, umkehren 180°; zwei Punkte aufeinander: keiner", etwa(k[0], 0, 0.01) && etwa(k[1], 90, 0.01) && etwa(k[2], 180, 0.01) && k[3] === null, k.map((w) => (w === null ? "null" : z(w, 1))).join(" · "));
 }
 
-console.log(`\n${ok} bestanden, ${bad} fehlgeschlagen`);
+console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);
 process.exit(bad ? 1 : 0);

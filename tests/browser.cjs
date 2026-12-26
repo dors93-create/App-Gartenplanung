@@ -1,8 +1,18 @@
 // =========================================================================
-// Alle Browser-Tests nacheinander ausführen
+// Alle Browser-Tests ausführen
 // -------------------------------------------------------------------------
 // Startet die App lokal (Vite-Entwicklungsserver), lässt die Tests dagegen
 // laufen und beendet den Server wieder. Aufruf: npm run test:browser
+//
+// Schneller: TEST_NEBENEINANDER=3 npm run test:browser
+// Dann laufen drei Tests gleichzeitig gegen den einen Server, die längsten
+// zuerst; „zeichnen“ und „planansicht“ dabei in Abschnitten, die auf die
+// Reihen verteilt werden (siehe abschnitt.cjs – geprüft wird, dass zusammen
+// wirklich jeder Teil gelaufen ist). Die Ausgabe eines Tests steht am Stück
+// da und erscheint, sobald er fertig ist. Drei reichen bei 4 Prozessorkernen:
+// Jeder Test hat seinen eigenen Browser, und der zeichnet ohne Grafikkarte.
+// Ohne die Angabe läuft ein Test nach dem anderen, und die Ausgabe erscheint
+// laufend.
 //
 // Voraussetzungen:
 //  - Playwright mit Chromium (in den Claude-Sitzungen vorinstalliert; es steht
@@ -24,6 +34,8 @@ const { spawn } = require('child_process');
 const http = require('http');
 const path = require('path');
 const kataster = require('./kataster-nachbau.cjs');
+const { fuehreAlleAus, anzahlReihen, zeit, zeigeUebersicht } = require('./ausfuehren.cjs');
+const { pruefeAbschnitte } = require('./abschnitt.cjs');
 
 const WURZEL = path.join(__dirname, '..');
 const PORT = Number(process.env.TEST_PORT) || 5199;
@@ -44,6 +56,14 @@ const ADRESSE = `http://127.0.0.1:${PORT}/`;
 const TESTS = ['ablauf', 'feinheiten', 'gaerten', 'rasen-bilanz', 'zeichnen', 'zauberstab-bedienung', 'planansicht', 'vorschlaege', 'rasenwege', 'inselspiel', 'zuzweit', 'zuzweit-verbindung', 'grundriss3d'];
 // Diese Tests fragen das Kataster (echt oder Nachbau, siehe oben).
 const MIT_KATASTER = ['ablauf', 'feinheiten', 'gaerten', 'rasen-bilanz'];
+// Laufen mehrere nebeneinander, beginnen die längsten: So bleibt am Ende
+// nicht ein langer allein übrig. (Etwa so viele Minuten braucht jeder – nur
+// für die Reihenfolge; genau steht es am Ende jedes Laufs.)
+const MINUTEN = { zeichnen: 22, planansicht: 13, rasenwege: 7, vorschlaege: 6, 'zauberstab-bedienung': 5, grundriss3d: 4, gaerten: 4, feinheiten: 3, 'rasen-bilanz': 3, zuzweit: 2, ablauf: 1, inselspiel: 1, 'zuzweit-verbindung': 1 };
+// In so viele Abschnitte werden die beiden längsten dann geteilt.
+const ABSCHNITTE = { zeichnen: 3, planansicht: 2 };
+// Hängt ein Test (oder Abschnitt), wird er nach dieser Zeit beendet.
+const HOECHSTENS_S = Number(process.env.TEST_HOECHSTENS_S) || 3600;
 
 // Antwortet der Server schon?
 const erreichbar = () =>
@@ -53,18 +73,24 @@ const erreichbar = () =>
       .on('error', () => weiter(false));
   });
 
-// Ein Kommando ausführen und seine Ausgabe durchreichen; Rückgabe: Exit-Code.
-const fuehreAus = (kommando, argumente) =>
-  new Promise((weiter) => {
-    const prozess = spawn(kommando, argumente, { cwd: WURZEL, stdio: 'inherit' });
-    prozess.on('exit', (code) => weiter(code === null ? 1 : code));
+// Was zu tun ist: je Test ein Auftrag – oder, wenn mehrere nebeneinander
+// laufen, je Abschnitt einer, die längsten zuerst.
+function auftraegeFuer(auswahl, nebeneinander) {
+  const auftraege = auswahl.flatMap((test) => {
+    const argumente = [path.join('tests', `${test}.test.cjs`), ADRESSE];
+    const anzahl = (nebeneinander && ABSCHNITTE[test]) || 1;
+    if (anzahl === 1) return [{ test, name: test, argumente, minuten: MINUTEN[test] || 1 }];
+    return Array.from({ length: anzahl }, (_, i) => ({ test, name: `${test} ${i + 1}/${anzahl}`, argumente, umgebung: { TEST_ABSCHNITT: `${i + 1}/${anzahl}` }, minuten: MINUTEN[test] / anzahl }));
   });
+  return nebeneinander ? auftraege.sort((a, b) => b.minuten - a.minuten) : auftraege;
+}
 
 (async () => {
   const gewuenscht = process.argv.slice(2);
   const auswahl = gewuenscht.length ? TESTS.filter((t) => gewuenscht.includes(t)) : TESTS;
-  if (auswahl.length === 0) {
-    console.error('Unbekannter Test. Möglich sind: ' + TESTS.join(', '));
+  const unbekannt = gewuenscht.filter((t) => !TESTS.includes(t));
+  if (unbekannt.length) {
+    console.error(`Unbekannter Test: ${unbekannt.join(', ')}. Möglich sind: ${TESTS.join(', ')}`);
     process.exit(1);
   }
 
@@ -93,9 +119,9 @@ const fuehreAus = (kommando, argumente) =>
   // sonst liefe er nach den Tests unbemerkt weiter.
   const vite = path.join(WURZEL, 'node_modules', 'vite', 'bin', 'vite.js');
   const server = spawn(process.execPath, [vite, '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { cwd: WURZEL, stdio: 'ignore' });
-  // Den Server in jedem Fall wieder beenden – auch bei einem Abbruch mit Strg + C.
+  // Den Server in jedem Fall wieder beenden – auch bei einem Abbruch mit
+  // Strg + C (dafür sorgt ausfuehren.cjs).
   process.on('exit', () => server.kill());
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1));
 
   let bereit = false;
   for (let versuch = 0; versuch < 40 && !bereit; versuch++) {
@@ -107,12 +133,23 @@ const fuehreAus = (kommando, argumente) =>
     process.exit(1);
   }
 
+  const beginn = performance.now();
+  const reihen = anzahlReihen(1, Infinity);
+  const auftraege = auftraegeFuer(auswahl, reihen > 1);
+  const ergebnisse = await fuehreAlleAus(auftraege, { reihen: Math.min(reihen, auftraege.length), hoechstensS: HOECHSTENS_S });
+  zeigeUebersicht(ergebnisse);
+
+  // Rot ist ein Test, wenn er (oder einer seiner Abschnitte) nicht bestanden
+  // ist – oder wenn seine Abschnitte zusammen nicht alle Teile ausgeführt
+  // haben.
   const fehlgeschlagen = [];
   for (const test of auswahl) {
-    console.log(`\n===== ${test} =====`);
-    const code = await fuehreAus('node', [path.join('tests', `${test}.test.cjs`), ADRESSE]);
-    if (code !== 0) fehlgeschlagen.push(test);
+    const seine = ergebnisse.filter((e, i) => auftraege[i].test === test);
+    const luecke = seine.length > 1 ? pruefeAbschnitte(seine.map((e) => e.ausgabe)) : '';
+    if (luecke) console.log(`>>>>> ${test}: ${luecke}`);
+    if (luecke || seine.some((e) => !e.gut)) fehlgeschlagen.push(test);
   }
+  console.log(`Zusammen ${zeit((performance.now() - beginn) / 1000)}, ${reihen === 1 ? 'nacheinander' : `${reihen} nebeneinander`}`);
 
   console.log(
     fehlgeschlagen.length

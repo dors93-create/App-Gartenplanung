@@ -407,6 +407,6 @@ fs.mkdirSync(AUSGABE, { recursive: true });
   pruef('keine Seitenfehler oder unerwarteten Fenster', fehler.length === 0, fehler);
   await browser.close();
   const fehlerAnzahl = ergebnisse.filter(e => !e.ok).length;
-  console.log(`\n${ergebnisse.length - fehlerAnzahl} von ${ergebnisse.length} Prüfungen bestanden.`);
+  console.log(`\nERGEBNIS: ${ergebnisse.length - fehlerAnzahl} von ${ergebnisse.length} Prüfungen bestanden`);
   process.exit(fehlerAnzahl ? 1 : 0);
 })();

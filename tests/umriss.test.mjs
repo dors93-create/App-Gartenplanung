@@ -17,14 +17,16 @@
 // =========================================================================
 import polygonClipping from "polygon-clipping";
 import { zufallsfolge } from "./kuenstlich.mjs";
+import { bestzeit, cpuMs } from "./rechenzeit.mjs";
 
 const U = await import(new URL("../src/umriss.js", import.meta.url).href);
 const L = await import(new URL("./luftbild-kuenstlich.mjs", import.meta.url).href);
 
 let ok = 0, bad = 0;
 const pruefe = (name, bedingung, detail = "") => { bedingung ? ok++ : bad++; console.log((bedingung ? "OK    " : "FEHLER") + " " + name + (detail ? "  -> " + detail : "")); };
-const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
-const zeitMs = (f, laeufe = 5) => { const z = []; let erg; for (let i = 0; i < laeufe; i++) { const t = performance.now(); erg = f(); z.push(performance.now() - t); } return { ms: median(z), erg }; };
+// Rechenzeit des Prozessors, das Schnellste aus mehreren Läufen – wackelt
+// nicht, wenn der Rechner nebenher anderes tut (siehe rechenzeit.mjs).
+const zeitMs = (f, laeufe = 5) => { const { ms, ergebnis } = bestzeit(f, laeufe); return { ms, erg: ergebnis }; };
 const rund = (z, n = 2) => Number(z.toFixed(n));
 
 // -------------------------------------------------------------------------
@@ -393,7 +395,7 @@ const SCHMAL = L.eingabe("schmalweg");
   const d = deckung(weg, erg.ringe, B, H);
   pruefe("Ecken: schmaler Weg (0,8 × 40 m, drei Knicke) – eine Form, höchstens 24 Ecken, einfach, kein Notbehelf", formen.length === 1 && erg.ringe.every((r) => U.eckenZahl(r) <= 24 && U.istEinfach(r)) && !erg.notbehelf, `${U.eckenZahl(weg.aussen)} Ecken roh → ${erg.ringe.map(U.eckenZahl).join(", ")}`);
   pruefe("Ecken: schmaler Weg – nicht in Stücke geteilt (Regel G), mindestens 97 % gedeckt, höchstens 5 % dazu", erg.ringe.length === 1 && !erg.geteilt && d.abgedeckt >= 0.97 && d.dazu <= 0.05, `gedeckt ${rund(100 * d.abgedeckt, 2)} %, dazu ${rund(100 * d.dazu, 2)} %`);
-  pruefe("Rechenzeit: hoechstensEcken für den langen schmalen Weg höchstens 20 ms (Median aus 5)", ms <= 20, `${rund(ms, 1)} ms`);
+  pruefe("Rechenzeit: hoechstensEcken für den langen schmalen Weg höchstens 20 ms (das Schnellste aus 5)", ms <= 20, `${rund(ms, 1)} ms`);
   const streifen = U.streifenMasse(erg.ringe[0]);
   pruefe("Streifen: der vereinfachte Weg ist rund 0,8 m breit und 40 m lang", Math.abs(streifen.breite * 0.15 - 0.8) <= 0.1 && Math.abs(streifen.laenge * 0.15 - 40) <= 2, `${rund(streifen.breite * 0.15)} m × ${rund(streifen.laenge * 0.15)} m`);
   const ip = U.innenpunkt(erg.ringe[0]);
@@ -463,9 +465,9 @@ const SCHMAL = L.eingabe("schmalweg");
     const frei = U.freiAusMaske(verboten, B, H);
     for (const f of U.flaechenFormen(m, B, H, { minBildpunkte: 40 }).formen) {
       formen++;
-      const t0 = performance.now();
+      const t0 = cpuMs();
       const erg = U.hoechstensEcken(f, { frei, fuellen: (l) => U.ringFlaeche(l) <= 30 });
-      langsamste = Math.max(langsamste, performance.now() - t0);
+      langsamste = Math.max(langsamste, cpuMs() - t0);
       if (erg.geteilt) geteilt++;
       const zahl = new Uint8Array(B * H);
       for (const r of erg.ringe) {

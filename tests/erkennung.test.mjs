@@ -56,6 +56,7 @@
 // =========================================================================
 import fs from "node:fs";
 import { isDeepStrictEqual as gleich } from "node:util";
+import { bestzeit, bestzeiten, langsamer } from "./rechenzeit.mjs";
 
 const E = await import(new URL("../src/erkennung.js", import.meta.url).href);
 const H = await import(new URL("../src/hoehen.js", import.meta.url).href);
@@ -1385,14 +1386,12 @@ const funde = (e) => `${e.baeume.filter((b) => !hat(b, "nachbar")).length} eigen
   const gefunden = erg.gartenhaeuser.some((g) => g.ring.some((p) => imRing(p, uebersehen.ring25832)) || uebersehen.ring25832.some((p) => imRing(p, g.ring)));
   if (!gefunden) hinweisOffen(`Das flache Gartenhaus in Flurstück 13 (${de(uebersehen.laenge)} × ${de(uebersehen.breite)} m, ${de(uebersehen.hoehe)} m hoch, an einer Baumkrone) findet die Erkennung nicht (Bauplan F2).`);
 
-  // Rechenzeit für diesen einen Garten (Flurstück 13 mit Rand). Gemessen
-  // wird siebenmal; es zählt der schnellste Lauf – so stört eine kurze Last
-  // auf dem Rechner (etwa durch Browser-Tests nebenher) nicht.
-  E.erkenne(eingabe); // aufwärmen
-  const zeiten = [];
-  for (let i = 0; i < 7; i++) { const t0 = performance.now(); E.erkenne(eingabe); zeiten.push(performance.now() - t0); }
-  zeiten.sort((a, b) => a - b);
-  pruefe("Rechenzeit für einen Garten (Flurstück 13 mit Rand, in Node) unter 100 ms", zeiten[0] < 100, `schnellster Lauf ${zeiten[0].toFixed(1)} ms, mittlerer ${zeiten[3].toFixed(1)} ms`);
+  // Rechenzeit für diesen einen Garten (Flurstück 13 mit Rand): der
+  // schnellste von sieben Läufen, gezählt wird die Rechenzeit des Prozessors
+  // (rechenzeit.mjs) – so stört Last auf dem Rechner (etwa durch
+  // Browser-Tests nebenher) nicht.
+  const zeit = bestzeit(() => E.erkenne(eingabe), 7);
+  pruefe("Rechenzeit für einen Garten (Flurstück 13 mit Rand, in Node) unter 100 ms", zeit.ms < 100, `schnellster von 7 Läufen ${zeit.ms.toFixed(1)} ms${langsamer(zeit)}`);
 }
 
 // -------------------------------------------------------------------------
@@ -1443,14 +1442,9 @@ const funde = (e) => `${e.baeume.filter((b) => !hat(b, "nachbar")).length} eigen
   }
   const gitter = K.alsGitter(roh, { west: OST0, sued: NORD0 - 100, ost: OST0 + 100, nord: NORD0 });
   const eingabe = { gitter, grundstueck: [[[OST0 + 10, NORD0 - 90], [OST0 + 90, NORD0 - 90], [OST0 + 90, NORD0 - 10], [OST0 + 10, NORD0 - 10]]], gebaeude: [] };
-  E.erkenne(eingabe); // aufwärmen
-  const t0 = performance.now();
-  const n = 5;
-  let erg;
-  for (let i = 0; i < n; i++) erg = E.erkenne(eingabe);
-  const ms = (performance.now() - t0) / n;
+  const zeit = bestzeit(() => E.erkenne(eingabe), 5), erg = zeit.ergebnis;
   alleErgebnisse.push(erg);
-  pruefe("Rechenzeit für 100 m × 100 m unter 1 s (in Node)", ms < 1000, `${ms.toFixed(1)} ms je Durchlauf, ${erg.baeume.length} Bäume, ${erg.hecken.length} Hecken`);
+  pruefe("Rechenzeit für 100 m × 100 m unter 1 s (in Node)", zeit.ms < 1000, `schnellster von 5 Läufen ${zeit.ms.toFixed(1)} ms${langsamer(zeit)}, ${erg.baeume.length} Bäume, ${erg.hecken.length} Hecken`);
 }
 
 // -------------------------------------------------------------------------
@@ -1464,9 +1458,9 @@ const funde = (e) => `${e.baeume.filter((b) => !hat(b, "nachbar")).length} eigen
 // Suche nach Gartenhäusern für jeden Fleck das ganze Gitter (gemessen: das
 // 82-Fache), und die Seite stand bei so einem Grundstück fast 20 Sekunden
 // still (Fund der Prüfung von Schritt 2). Die Grenze, das 30-Fache, lässt
-// nach beiden Seiten viel Luft. Verglichen wird mit Bild A allein im selben
-// Lauf – so hängt es kaum am Rechner; es zählt je der schnellere von zwei
-// Läufen (eine kurze Last nebenher stört dann nicht). Die Funde bleiben
+// nach beiden Seiten viel Luft. Verglichen wird mit Bild A allein,
+// abwechselnd gemessen – so hängt es nicht am Rechner; es zählt je der
+// schnellste von drei Läufen (siehe rechenzeit.mjs). Die Funde bleiben
 // dieselben wie vorher (gezählt mit der alten Rechnung: 607 Bäume, 15
 // Hecken, 28 Gartenhäuser).
 {
@@ -1488,21 +1482,13 @@ const funde = (e) => `${e.baeume.filter((b) => !hat(b, "nachbar")).length} eigen
     const grund = [[rahmen.west + g, rahmen.sued + g], [rahmen.ost - g, rahmen.sued + g], [rahmen.ost - g, rahmen.nord - g], [rahmen.west + g, rahmen.nord - g], [rahmen.west + g, rahmen.sued + g]];
     return { gitter, grundstueck: [grund], gebaeude };
   };
-  const schnellster = (eingabe) => {
-    let best = Infinity, erg = null;
-    for (let i = 0; i < 2; i++) {
-      const t0 = performance.now();
-      erg = E.erkenne(eingabe);
-      best = Math.min(best, performance.now() - t0);
-    }
-    return { ms: best, erg };
-  };
-  const eins = schnellster(gekachelt(1));
-  const neun = schnellster(gekachelt(3));
-  alleErgebnisse.push(neun.erg);
-  const faktor = neun.ms / eins.ms;
-  pruefe("Rechenzeit: Bild A 3 × 3-mal aneinandergelegt (306 m je Seite, 612 × 612 Zellen) braucht höchstens das 30-Fache von Bild A allein (neunmal die Fläche) – die Zeit wächst mit der Fläche, nicht mit Fläche mal Fläche", faktor <= 30, `Bild A ${eins.ms.toFixed(0)} ms, 3 × 3 ${neun.ms.toFixed(0)} ms – Faktor ${faktor.toFixed(1)}`);
-  pruefe("… dabei dieselben Funde wie mit der alten Rechnung: 607 Bäume, 15 Hecken, 28 Gartenhäuser", neun.erg.baeume.length === 607 && neun.erg.hecken.length === 15 && neun.erg.gartenhaeuser.length === 28, `${neun.erg.baeume.length} Bäume, ${neun.erg.hecken.length} Hecken, ${neun.erg.gartenhaeuser.length} Gartenhäuser`);
+  const kachel1 = gekachelt(1), kachel3 = gekachelt(3);
+  const zeit = bestzeiten({ eins: () => E.erkenne(kachel1), neun: () => E.erkenne(kachel3) }, { laeufe: 3 });
+  const neun = zeit.ergebnis.neun;
+  alleErgebnisse.push(neun);
+  const faktor = zeit.neun / zeit.eins;
+  pruefe("Rechenzeit: Bild A 3 × 3-mal aneinandergelegt (306 m je Seite, 612 × 612 Zellen) braucht höchstens das 30-Fache von Bild A allein (neunmal die Fläche) – die Zeit wächst mit der Fläche, nicht mit Fläche mal Fläche", faktor <= 30, `Bild A ${zeit.eins.toFixed(0)} ms, 3 × 3 ${zeit.neun.toFixed(0)} ms – Faktor ${faktor.toFixed(1)}`);
+  pruefe("… dabei dieselben Funde wie mit der alten Rechnung: 607 Bäume, 15 Hecken, 28 Gartenhäuser", neun.baeume.length === 607 && neun.hecken.length === 15 && neun.gartenhaeuser.length === 28, `${neun.baeume.length} Bäume, ${neun.hecken.length} Hecken, ${neun.gartenhaeuser.length} Gartenhäuser`);
 }
 
 // -------------------------------------------------------------------------

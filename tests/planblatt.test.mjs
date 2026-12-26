@@ -28,6 +28,7 @@
 // Aufruf: node tests/planblatt.test.mjs
 // =========================================================================
 import { stellePlanPaketeSicher } from "./plan-pakete.mjs";
+import { bestzeit, cpuMs, langsamer } from "./rechenzeit.mjs";
 
 stellePlanPaketeSicher();
 
@@ -822,33 +823,27 @@ abschnitt("Z11 Rechenzeit (Node)");
 // =========================================================================
 {
   // Gemessen wird das erste Zeichnen eines Plans (ohne Zwischenspeicher):
-  // jedes Mal eine frische Kopie der Plan-Daten. Median aus 5 Läufen (große
-  // Gärten: 3) nach einem Aufwärmlauf.
-  const miss = (plan, stil, lage, laeufe = 5) => {
-    zeichne(structuredClone(plan), stil, lage);
-    const zeiten = [];
-    let r = null;
-    for (let i = 0; i < laeufe; i++) {
-      const kopie = structuredClone(plan);
-      const t0 = performance.now();
-      r = zeichne(kopie, stil, lage);
-      zeiten.push(performance.now() - t0);
-    }
-    return { ms: median(zeiten), max: Math.max(...zeiten), r };
+  // jedes Mal eine frische Kopie der Plan-Daten, vorab angelegt. Es zählt
+  // der schnellste von 6 Läufen (große Gärten: 4) und die Rechenzeit des
+  // Prozessors, nicht die Uhr (siehe rechenzeit.mjs).
+  const miss = (plan, stil, lage, laeufe = 6) => {
+    const kopien = Array.from({ length: laeufe }, () => structuredClone(plan));
+    const zeit = bestzeit(() => zeichne(kopien.pop(), stil, lage), laeufe);
+    return { ...zeit, r: zeit.ergebnis };
   };
   const l1000 = LAGEN["Ansicht 1000 × 700"], l13 = LAGEN["iPhone 13"];
   for (const name of ["Probeweg 5 (Beispielgarten)", "Lindenweg 7"]) {
     const m = miss(neuerPlan(name), "skizze", l1000);
-    pruefe(`Beispielgarten (${name}), Skizze, 1000 × 700: höchstens 100 ms`, m.ms <= 100, `${z(m.ms, 0)} ms (langsamster ${z(m.max, 0)} ms), ${z(m.r.svg.length / 1024, 0)} KB`);
+    pruefe(`Beispielgarten (${name}), Skizze, 1000 × 700: höchstens 100 ms`, m.ms <= 100, `${z(m.ms, 0)} ms${langsamer(m)}, ${z(m.r.svg.length / 1024, 0)} KB`);
   }
   for (const [name, g] of Object.entries(GROSS)) {
-    const m = miss(pd.planAusGarten(g), "skizze", l1000, 3);
-    pruefe(`großer Garten (${name}), Skizze, 1000 × 700: höchstens 600 ms`, m.ms <= 600, `${z(m.ms, 0)} ms (langsamster ${z(m.max, 0)} ms), ${z(m.r.svg.length / 1024, 0)} KB`);
+    const m = miss(pd.planAusGarten(g), "skizze", l1000, 4);
+    pruefe(`großer Garten (${name}), Skizze, 1000 × 700: höchstens 600 ms`, m.ms <= 600, `${z(m.ms, 0)} ms${langsamer(m)}, ${z(m.r.svg.length / 1024, 0)} KB`);
   }
   const riesig = pd.planAusGarten(RIESIG);
-  const sk = miss(riesig, "skizze", l13, 3), sa = miss(riesig, "sauber", l13, 3);
-  pruefe(`riesig (200 m × 200 m, 1000 Objekte), eingepasst wie am iPhone 13 (${z(sk.r.ansicht.s, 2)} px/m): Skizze höchstens 800 ms`, sk.ms <= 800, `${z(sk.ms, 0)} ms (langsamster ${z(sk.max, 0)} ms)`);
-  pruefe("… Sauber höchstens 600 ms", sa.ms <= 600, `${z(sa.ms, 0)} ms (langsamster ${z(sa.max, 0)} ms)`);
+  const sk = miss(riesig, "skizze", l13, 4), sa = miss(riesig, "sauber", l13, 4);
+  pruefe(`riesig (200 m × 200 m, 1000 Objekte), eingepasst wie am iPhone 13 (${z(sk.r.ansicht.s, 2)} px/m): Skizze höchstens 800 ms`, sk.ms <= 800, `${z(sk.ms, 0)} ms${langsamer(sk)}`);
+  pruefe("… Sauber höchstens 600 ms", sa.ms <= 600, `${z(sa.ms, 0)} ms${langsamer(sa)}`);
   pruefe("… SVG höchstens 1,5 MB", sk.r.svg.length <= 1.5 * 1024 * 1024 && sa.r.svg.length <= 1.5 * 1024 * 1024, `Skizze ${z(sk.r.svg.length / 1024, 0)} KB, Sauber ${z(sa.r.svg.length / 1024, 0)} KB`);
   // Prüfung D: Zwei- bis vierfach gezoomt ist fast noch der ganze riesige
   // Garten im Bild – das SVG wuchs dort auf bis 1,75 MB. Jetzt zeichnet der
@@ -893,15 +888,23 @@ abschnitt("Z11 Rechenzeit (Node)");
   // die Gruppen kommen aus dem Zwischenspeicher, die Etiketten wandern mit
   const plan = pd.planAusGarten(GROSS["groß (300 Objekte)"]), fit = pb.eingepassteAnsicht(plan, l13);
   const a = { s: fit.s * 3, ox: fit.ox * 3 - l13.breite, oy: fit.oy * 3 - l13.hoehe };
-  const erst = zeichne(plan, "skizze", l13, { ansicht: a });
-  const zeiten = [];
-  let vorige = erst;
-  for (let i = 1; i <= 8; i++) {
-    const t0 = performance.now();
-    vorige = zeichne(plan, "skizze", l13, { ansicht: { ...a, ox: a.ox + i * 37, oy: a.oy - i * 11 }, etikettenBehalten: vorige });
-    zeiten.push(performance.now() - t0);
+  // Vier Runden, jede mit einer frischen Kopie der Plan-Daten; vom ersten
+  // Zeichnen und von jedem Schritt zählt der schnellste (Rechenzeit des
+  // Prozessors, siehe rechenzeit.mjs).
+  let erstes = Infinity;
+  const schritte = Array(8).fill(Infinity);
+  for (let runde = 0; runde < 4; runde++) {
+    const kopie = structuredClone(plan);
+    let t = cpuMs();
+    let vorige = zeichne(kopie, "skizze", l13, { ansicht: a });
+    erstes = Math.min(erstes, cpuMs() - t);
+    for (let i = 1; i <= 8; i++) {
+      t = cpuMs();
+      vorige = zeichne(kopie, "skizze", l13, { ansicht: { ...a, ox: a.ox + i * 37, oy: a.oy - i * 11 }, etikettenBehalten: vorige });
+      schritte[i - 1] = Math.min(schritte[i - 1], cpuMs() - t);
+    }
   }
-  pruefe("großer Garten 3-fach gezoomt: Nachzeichnen beim Ziehen (8 Schritte) deutlich schneller als das erste Zeichnen", median(zeiten) < erst.ms / 2, `erstes ${z(erst.ms, 0)} ms, beim Ziehen Median ${z(median(zeiten), 0)} ms (langsamstes ${z(Math.max(...zeiten), 0)} ms)`);
+  pruefe("großer Garten 3-fach gezoomt: Nachzeichnen beim Ziehen (8 Schritte) deutlich schneller als das erste Zeichnen", median(schritte) < erstes / 2, `erstes ${z(erstes, 0)} ms, beim Ziehen Median ${z(median(schritte), 0)} ms (langsamstes ${z(Math.max(...schritte), 0)} ms)`);
 }
 
 // =========================================================================

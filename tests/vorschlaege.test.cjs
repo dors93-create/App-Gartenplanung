@@ -131,6 +131,10 @@ const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
+// Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
+const { doppeltipp, doppelklick } = require('./tippen.cjs');
+// Eine Antwort zurückhalten, bis der Test hingesehen hat
+const { neueSchranke } = require('./geduld.cjs');
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
 process.chdir(AUSGABE);
@@ -396,8 +400,9 @@ const FREIE_STELLEN = [[2, 2], [18, 11], [34, 20], [14, 4]];
 // Hängt die Nachbauten ein – nach den allgemeinen Sperren aus neueSeite
 // (bei Playwright gilt die zuletzt angelegte passende Regel), den Höhen-
 // Dienst nach dem Luftbild-Dienst (der sonst auch dessen Bilder lieferte).
-// page.kat: { antwort (liefert das GML), warten (ms), aus (bricht ab),
-// rahmen (die BBOX jeder Anfrage) } – jederzeit umstellbar. Gescheiterte
+// page.kat: { antwort (liefert das GML), schranke (hält die Antwort zurück,
+// siehe geduld.cjs), aus (bricht ab), rahmen (die BBOX jeder Anfrage) } –
+// jederzeit umstellbar. Gescheiterte
 // Anfragen an Höhenmodell und Kataster (etwa vom Editor abgebrochene)
 // sammelt page.gescheitert.
 async function sucheEinrichten(page, { hoehen = 'fein', luftbild = false } = {}) {
@@ -405,12 +410,12 @@ async function sucheEinrichten(page, { hoehen = 'fein', luftbild = false } = {})
   const luft = luftbild ? await luftbildDienst(page) : null;
   const dienst = N.hoehenNachbau({ modus: hoehen });
   await dienst.anbinden(page);
-  page.kat = { antwort: () => N.katasterGml(), warten: 0, aus: false, rahmen: [] };
+  page.kat = { antwort: () => N.katasterGml(), schranke: neueSchranke(), aus: false, rahmen: [] };
   await page.route('**/www.wfs.nrw.de/**', async (r) => {
     page.netz.kataster++;
     page.kat.rahmen.push(new URL(r.request().url()).searchParams.get('BBOX'));
     const k = page.kat;
-    if (k.warten) await new Promise((w) => setTimeout(w, k.warten));
+    await k.schranke.offen();
     try {
       if (k.aus) await r.abort();
       else await r.fulfill({ status: 200, contentType: 'text/xml', body: k.antwort() });
@@ -551,7 +556,7 @@ function abweichungen(V, offen, erwartet, genau) {
     pruefe('PK7 … Strg + Z bringt Vorschlag 2 zurück („Zurückgenommen · Vorschlag 2 von 7“), Strg + Y verwirft ihn wieder', kz && kz.nummer === 'Vorschlag 2' && kz.status === 'Zurückgenommen · Vorschlag 2 von 7' && ky && ky.nummer === 'Vorschlag 3' && ky.status === 'Wiederhergestellt · Vorschlag 2 von 7', J({ kz, ky }));
 
     // ---- Doppelklick auf „Stimmt“: nur eine Antwort ----
-    await page.dblclick(STIMMT); await page.waitForTimeout(700);
+    await doppelklick(page, STIMMT); await page.waitForTimeout(700);
     const g6 = await page.garten(); const k6 = await page.karte();
     pruefe('PK8 Ein Doppelklick auf „Stimmt“ (Vorschlag 3) beantwortet nur ihn – nicht auch den nächsten, den noch niemand gesehen hat', g6.vorschlaege.erledigt.length === 3 && g6.vorschlaege.offen.length === 4 && g6.objekte.some((o) => o.typ === 'hecke'), J(g6.vorschlaege.erledigt.map((e) => e.typ + ':' + e.antwort)));
     pruefe('PK9 Runde 1 ist durch: Vorschlag 4 („Baum, etwa 8 m hoch“, „… steht auf der Grenze – vielleicht ein Nachbarbaum.“) mit „Weitere, etwas unsicherer · Vorschlag 4 von 7“; auf der Karte jetzt die Runde 2 (4 bis 7)',
@@ -1055,18 +1060,18 @@ function abweichungen(V, offen, erwartet, genau) {
     await oeffneGarten(page, [suchGarten()], 'Suchgarten');
     const k0 = await page.suchKnoepfe();
     pruefe('SU1 Im leeren Garten steht „Automatisch erfassen“ (Beschriftung aus vorschlaege.js) – kein „Automatisch ergänzen“, kein „Vorschläge prüfen“', !!k0.erfassen && k0.erfassen.text === V.KNOEPFE.erfassen && k0.erfassen.an && k0.ergaenzen === null && !(await page.sichtbar(PRUEFEN)), J(k0));
-    // Das Kataster antwortet erst nach 0,8 s, das Höhenmodell nach 1,5 s –
-    // so ist zu sehen, was die Leiste derweil sagt.
-    page.kat.warten = 800;
-    dienst.modus = 'langsam'; dienst.verzoegerung = 1500;
+    // Kataster und Höhenmodell antworten erst, wenn der Test sie lässt – so
+    // ist in Ruhe zu sehen, was die Leiste derweil sagt.
+    page.kat.schranke.zu(); dienst.schranke.zu();
     await page.tippe('#ed-auto'); await page.waitForTimeout(250);
     const w1 = { hinweis: await page.hinweis(), knoepfe: await page.suchKnoepfe() };
+    page.kat.schranke.auf();
     await warteAufHinweis(page, V.LEISTE.sucheNachKataster(1));
     const w2 = { hinweis: await page.hinweis(), knoepfe: await page.suchKnoepfe(), objekte: ((await page.garten('g-suche')) || { objekte: [] }).objekte.map((o) => o.typ + ':' + (o.herkunft || {}).quelle), karte: await page.karte() };
     pruefe('SU2 „Automatisch erfassen“: Solange das Kataster gefragt wird, sagt die Leiste „Erfasse amtliche Gebäude …“, der Knopf ist gesperrt', w1.hinweis === V.LEISTE.erfasse && !!w1.knoepfe.erfassen && !w1.knoepfe.erfassen.an, J(w1));
     pruefe('SU3 … dann ist das Haus aus dem Kataster im Plan, und die Leiste sagt „1 Gebäude aus dem Kataster übernommen. Suche jetzt Bäume, Hecken und Gartenhäuser …“; an Stelle von „Automatisch erfassen“ steht „Automatisch ergänzen“ – gesperrt, solange gesucht wird', w2.hinweis === V.LEISTE.sucheNachKataster(1) && J(w2.objekte) === J(['haus:kataster']) && w2.knoepfe.erfassen === null && !!w2.knoepfe.ergaenzen && !w2.knoepfe.ergaenzen.an && w2.karte === null, J(w2));
+    dienst.schranke.auf();
     await page.warteAufSuche(); await page.waitForTimeout(600);
-    dienst.modus = 'fein'; page.kat.warten = 0;
     const g1 = await page.garten('g-suche');
     const k1 = await page.karte();
     const funde1 = abweichungen(V, g1.vorschlaege.offen, N.ERWARTET.fein, g1.vorschlaege.genau);
@@ -1124,12 +1129,12 @@ function abweichungen(V, offen, erwartet, genau) {
 
     // ---- Automatisch ergänzen: jetzt steht auch die Garage im Kataster ----
     page.kat.antwort = () => N.katasterGml({ garage: true });
-    page.kat.warten = 600;
+    page.kat.schranke.zu();
     const anfragenVorher = dienst.anfragen;
     await ergaenze(page); await page.waitForTimeout(200);
     const w14 = { hinweis: await page.hinweis(), knoepfe: await page.suchKnoepfe() };
+    page.kat.schranke.auf();
     await page.warteAufSuche(); await page.waitForTimeout(600);
-    page.kat.warten = 0;
     const g14 = await page.garten('g-suche');
     const k14 = await page.karte();
     const erwartetErgaenzt = N.ERWARTET.ergaenzen.filter((e) => ['garage', 'nachbarbaum', 'haeuschen'].includes(e.teil)).map((e, i) => ({ ...e, rang: i + 1 }));
@@ -1179,7 +1184,7 @@ function abweichungen(V, offen, erwartet, genau) {
     // Ein Doppelklick aus Gewohnheit: Der zweite Klick sucht nicht noch
     // einmal – und trifft auch nicht „Automatisch ergänzen“, das hier
     // schnell an derselben Stelle steht (das Höhenmodell antwortet ja nicht).
-    await page.dblclick('#ed-auto'); await page.warteAufSuche(); await page.waitForTimeout(700);
+    await doppelklick(page, '#ed-auto'); await page.warteAufSuche(); await page.waitForTimeout(700);
     pruefe('SF0 Ein Doppelklick auf „Automatisch erfassen“ sucht nur einmal: eine Anfrage ans Kataster, ein Versuch beim Höhenmodell (Bild, Standardbild, Stand)', page.kat.rahmen.length === 1 && dienst.anfragen === 3, J({ kataster: page.kat.rahmen.length, hoehen: dienst.anfragen }));
     const g1 = await page.garten('g-suche');
     const p1 = { hinweis: await page.hinweis(), karte: await page.karte(), knoepfe: await page.suchKnoepfe(), objekte: g1.objekte.map((o) => o.typ), vorschlaege: 'vorschlaege' in g1, hoehen: dienst.liste.map((a) => a.art + (a.abgebrochen ? ' (abgebrochen)' : '')).sort() };
@@ -1235,9 +1240,9 @@ function abweichungen(V, offen, erwartet, genau) {
   // Rückfall (Desktop)
   // =======================================================================
   await teil(12, 'Suche: Zeichnen währenddessen, „Schließen“ bricht ab, „Rückgängig“, Rückfall auf grobe Höhen (Desktop)', {}, async (page) => {
-    const { dienst } = await sucheEinrichten(page, { hoehen: 'langsam' });
-    dienst.verzoegerung = 3000;
+    const { dienst } = await sucheEinrichten(page);
     await oeffneGarten(page, [suchGarten(), suchGarten({ id: 'g-zwei', name: 'Zweitgarten' }), suchGarten({ id: 'g-drei', name: 'Drittgarten' }), suchGarten({ id: 'g-vier', name: 'Viertgarten' })], 'Suchgarten');
+    dienst.schranke.zu(); // (das Höhenmodell antwortet erst, wenn die zwei Ecken stehen)
     await page.tippe('#ed-auto');
     await warteAufHinweis(page, V.LEISTE.sucheNachKataster(1));
     // Während das Höhenmodell noch antwortet: ein Baum, von Hand auf den
@@ -1249,6 +1254,7 @@ function abweichungen(V, offen, erwartet, genau) {
     await page.tippe('.chip[data-typ="terrasse"]'); await page.waitForTimeout(150); await page.tippe('#ed-form-frei');
     await page.tippeMeter(2, 2); await page.waitForTimeout(250); await page.tippeMeter(8, 2); await page.waitForTimeout(250);
     const vorAntwort = await page.hinweis();
+    dienst.schranke.auf();
     await page.warteAufSuche(); await page.waitForTimeout(400);
     const g1 = await page.garten('g-suche');
     const p1 = { vorAntwort, hinweis: await page.hinweis(), karte: await page.karte(), chip: await page.evaluate(() => { const c = document.querySelector('.chip.is-active'); return c ? c.dataset.typ : null; }), punktZurueck: await page.sichtbar('#ed-undo'), offen: g1.vorschlaege.offen.map((v) => v.objekt.typ + (v.merkmale.length ? '(' + v.merkmale.join(',') + ')' : '')) };
@@ -1266,12 +1272,14 @@ function abweichungen(V, offen, erwartet, genau) {
     await page.tippe('#ed-close'); await page.waitForTimeout(500);
     await oeffneAusListe(page, 'Zweitgarten');
     let anfragenVorher = dienst.anfragen;
+    dienst.schranke.zu();
     await page.tippe('#ed-auto');
     await warteAufHinweis(page, V.LEISTE.sucheNachKataster(1));
     await page.waitForTimeout(300);
     page.gescheitert.length = 0;
-    await page.tippe('#ed-close');
-    await page.waitForTimeout(3600); // länger, als das Höhenmodell braucht
+    await page.tippe('#ed-close'); await page.waitForTimeout(300);
+    dienst.schranke.auf(); // (jetzt käme die Antwort – es wartet aber niemand mehr auf sie)
+    await page.waitForTimeout(900);
     const g4 = await page.garten('g-zwei');
     pruefe('SZ4 „Schließen“, während das Höhenmodell noch gefragt wird: Die Suche bricht ab – ihre beiden Anfragen auch (Höhenbild und Stand); gespeichert bleibt nur das Haus, keine Vorschläge', J(g4.objekte.map((o) => o.typ)) === J(['haus']) && !('vorschlaege' in g4) && J([...page.gescheitert].sort()) === J(['hoehen net::ERR_ABORTED', 'hoehen net::ERR_ABORTED']) && dienst.anfragen === anfragenVorher + 2, J({ objekte: g4.objekte.map((o) => o.typ), vorschlaege: g4.vorschlaege || null, gescheitert: page.gescheitert }));
     await oeffneAusListe(page, 'Zweitgarten');
@@ -1280,17 +1288,17 @@ function abweichungen(V, offen, erwartet, genau) {
     // … und während noch das Kataster gefragt wird
     await page.tippe('#ed-close'); await page.waitForTimeout(500);
     await oeffneAusListe(page, 'Drittgarten');
-    page.kat.warten = 2000;
+    page.kat.schranke.zu();
     anfragenVorher = dienst.anfragen;
     const vorher6 = await roh(page, 'g-drei');
     page.gescheitert.length = 0;
     await page.tippe('#ed-auto'); await page.waitForTimeout(300);
-    await page.tippe('#ed-close'); await page.waitForTimeout(2600);
-    page.kat.warten = 0;
+    await page.tippe('#ed-close'); await page.waitForTimeout(300);
+    page.kat.schranke.auf();
+    await page.waitForTimeout(900);
     pruefe('SZ6 „Schließen“, während noch das Kataster gefragt wird: Seine Anfrage bricht ab, das Höhenmodell wird gar nicht erst gefragt, der Garten bleibt, wie er war', (await roh(page, 'g-drei')) === vorher6 && dienst.anfragen === anfragenVorher && J(page.gescheitert) === J(['kataster net::ERR_ABORTED']), J({ gescheitert: page.gescheitert, hoehen: dienst.anfragen - anfragenVorher }));
 
     // ---- „Rückgängig“ gleich nach der Suche ----
-    dienst.modus = 'fein';
     await oeffneAusListe(page, 'Drittgarten');
     await page.tippe('#ed-auto'); await page.warteAufSuche(); await page.waitForTimeout(600);
     const k7 = await page.karte();
@@ -1378,8 +1386,7 @@ function abweichungen(V, offen, erwartet, genau) {
   // Teil 15: Die Vorschläge kommen, während ein Griff gezogen wird (Desktop)
   // =======================================================================
   await teil(15, 'Suche: Die Vorschläge kommen, während eine Ecke gezogen wird – sie warten, ein eigener Schritt (Desktop)', {}, async (page) => {
-    const { dienst } = await sucheEinrichten(page, { hoehen: 'langsam' });
-    dienst.verzoegerung = 1800;
+    const { dienst } = await sucheEinrichten(page);
     // Ein Garten mit dem Haus der Szene (so, wie es aus dem Kataster kommt).
     const haus = { id: 'haus', typ: 'haus', art: 'flaeche', coords: ring(4, 17, 15, 26), herkunft: { quelle: 'kataster', stand: '2024-10-15', kennung: 'DENWTEST0000HAUS', art: 'Wohngebäude' } };
     await oeffneGarten(page, [suchGarten({ objekte: [haus] })], 'Suchgarten');
@@ -1391,21 +1398,32 @@ function abweichungen(V, offen, erwartet, genau) {
     const vorDemZug = (await page.garten('g-suche')).objekte.find((o) => o.typ === 'beet').coords.map(meter);
     // „Automatisch ergänzen“ – dann das Beet antippen (es ist mit seinen
     // Griffen ausgewählt), die Ecke rechts oben (9|8) anfassen und langsam
-    // ziehen: Die Antwort des Höhenmodells kommt mitten im Zug.
+    // ziehen: Die Antwort des Höhenmodells kommt mitten im Zug – der Test gibt
+    // sie frei, sobald er zieht.
+    dienst.schranke.zu();
     await ergaenze(page); await page.waitForTimeout(300);
     await page.tippeMeter(5.5, 5.5); await page.waitForTimeout(400);
     // (Die Karte hat sich seit dem Öffnen nicht bewegt – page.px gilt noch.)
     const [ex, ey] = page.px(9, 8);
     await page.mouse.move(ex, ey); await page.mouse.down();
     await page.mouse.move(ex + 10, ey - 4, { steps: 4 });
-    const t0 = Date.now();
-    while (Date.now() - t0 < 2600) { await page.mouse.move(ex + 10 + ((Date.now() - t0) / 2600) * 2 * page.pxJeMeter, ey - 4, { steps: 1 }); await page.waitForTimeout(80); }
+    // Gezogen wird, bis die Vorschläge gerechnet sind. Das verrät die Konsole:
+    // Gleich danach meldet der Editor, dass er kein Luftbild bekommt (es ist
+    // hier gesperrt) – von da an warten die Vorschläge nur noch auf das Ende
+    // des Zugs.
+    let gerechnet = false;
+    page.waitForEvent('console', { predicate: (m) => m.text().startsWith('Luftbild:'), timeout: 30000 }).then(() => { gerechnet = true; }, () => {});
+    dienst.schranke.auf();
+    for (let i = 1; i <= 25 || (!gerechnet && i <= 300); i++) { await page.mouse.move(ex + 10 + Math.min(1, i / 25) * 2 * page.pxJeMeter, ey - 4, { steps: 1 }); await page.waitForTimeout(80); }
+    await page.waitForTimeout(200);
     const waehrend = (await page.garten('g-suche')).vorschlaege || null;
-    await page.mouse.up(); await page.waitForTimeout(800);
+    await page.mouse.up();
+    await page.waitForFunction(() => !!(JSON.parse(localStorage.getItem('gruenriss:garten:g-suche')) || {}).vorschlaege, null, { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(800);
     const g1 = await page.garten('g-suche');
     const beetNach = g1.objekte.find((o) => o.typ === 'beet').coords.map(meter);
-    const p1 = { waehrend: waehrend && waehrend.offen.length, offen: g1.vorschlaege ? g1.vorschlaege.offen.length : 0, hinweis: await page.hinweis(), karte: await page.karte(), auswahl: (await page.griffe()).length };
-    pruefe('SZ11 Die Antwort des Höhenmodells kam, während eine Ecke des Beets gezogen wurde: Die Vorschläge kommen erst nach dem Loslassen – das Beet bleibt ausgewählt, keine Prüf-Karte; die Leiste sagt „Das Luftbild ist gerade nicht abrufbar – …“', p1.waehrend === null && p1.offen === 6 && p1.hinweis === mitLuftbild(V.LEISTE.offen(6)) && p1.karte === null && p1.auswahl >= 4, J(p1));
+    const p1 = { gerechnet, waehrend: waehrend && waehrend.offen.length, offen: g1.vorschlaege ? g1.vorschlaege.offen.length : 0, hinweis: await page.hinweis(), karte: await page.karte(), auswahl: (await page.griffe()).length };
+    pruefe('SZ11 Die Antwort des Höhenmodells kam, während eine Ecke des Beets gezogen wurde: Die Vorschläge kommen erst nach dem Loslassen – das Beet bleibt ausgewählt, keine Prüf-Karte; die Leiste sagt „Das Luftbild ist gerade nicht abrufbar – …“', p1.gerechnet && p1.waehrend === null && p1.offen === 6 && p1.hinweis === mitLuftbild(V.LEISTE.offen(6)) && p1.karte === null && p1.auswahl >= 4, J(p1));
     await zurueck(page);
     const z1 = await page.garten('g-suche');
     const beetZ1 = z1.objekte.find((o) => o.typ === 'beet').coords.map(meter);
@@ -1482,8 +1500,7 @@ function abweichungen(V, offen, erwartet, genau) {
     const vorher = page.pxJeMeter;
     const s = (await page.schilder()).find((x) => x.text === '3');
     if (!s) throw new Error('Kein Schild „3“ auf der Karte');
-    if (page.handy) { await page.touchscreen.tap(s.x, s.y); await page.waitForTimeout(110); await page.touchscreen.tap(s.x, s.y); }
-    else await page.mouse.dblclick(s.x, s.y);
+    await (page.handy ? doppeltipp : doppelklick)(page, s, { abstand: 110 });
     await page.waitForTimeout(1000);
     await page.messeGrundstueck();
     return { vorher: +vorher.toFixed(2), nachher: +page.pxJeMeter.toFixed(2), karte: ((await page.karte()) || {}).nummer || null };
@@ -1575,18 +1592,21 @@ function abweichungen(V, offen, erwartet, genau) {
   await teil(21, 'Die Suche scheitert, während die Prüf-Karte offen ist: Die Meldung kommt nach „Später“ (Desktop)', {}, async (page) => {
     await sucheEinrichten(page, { hoehen: 'aus' });
     await oeffneGarten(page);
-    page.kat.warten = 2000;
+    page.kat.schranke.zu(); // (das Kataster antwortet erst, wenn die Prüf-Karte offen ist)
     await ergaenze(page); await page.waitForTimeout(300);
     await page.tippe(PRUEFEN); await page.waitForTimeout(500);
     const waehrend = ((await page.karte()) || {}).nummer || null;
+    page.kat.schranke.auf();
     await page.warteAufSuche(); await page.waitForTimeout(300);
     const danach = ((await page.karte()) || {}).nummer || null;
     await antworte(page, SPAETER);
     const p1 = { waehrend, danach, hinweis: await page.hinweis() };
     pruefe('SP1 Höhenmodell nicht erreichbar, während die Prüf-Karte offen ist: Sie bleibt, bis man „Später“ tippt – dann sagt die Leiste „Das Höhenmodell ist gerade nicht erreichbar – bitte später noch einmal.“', p1.waehrend === 'Vorschlag 1' && p1.danach === 'Vorschlag 1' && p1.hinweis === V.LEISTE.hoehenNichtErreichbarErgaenzen, J(p1));
     page.kat.aus = true;
+    page.kat.schranke.zu();
     await ergaenze(page); await page.waitForTimeout(300);
     await page.tippe(PRUEFEN); await page.waitForTimeout(500);
+    page.kat.schranke.auf();
     await page.warteAufSuche(); await page.waitForTimeout(300);
     await antworte(page, SPAETER);
     const h2 = await page.hinweis();

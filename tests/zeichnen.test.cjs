@@ -230,6 +230,10 @@
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+// Zwei schnelle Tipps oder Klicks mit vorgegebenen Zeitpunkten
+const { doppeltipp, doppelklick } = require('./tippen.cjs');
+// Mehrere Abschnitte nebeneinander (siehe browser.cjs)
+const { dran } = require('./abschnitt.cjs');
 // Bildschirmfotos landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -450,33 +454,13 @@ async function neueSeite(browser, optionen = {}) {
   page.tippe = (sel) => (handy ? page.tap(sel) : page.click(sel));
   page.tippeAuf = (x, y) => (handy ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   // Ein Doppeltipp mit dem Finger: zweimal dieselbe Stelle, „abstand“
-  // Millisekunden auseinander – auch für den Browser. Die Zeitstempel der
-  // Ereignisse geben wir dafür selbst vor (CDP, Input.dispatchTouchEvent mit
-  // „timestamp“). Mit page.touchscreen.tap stempelt der Browser jedes
-  // Ereignis erst, wenn Playwright es schickt – und Playwright schickt es
-  // erst, wenn die Seite das vorige verarbeitet hat. Zeichnete sich die
-  // Karte gerade neu, lagen die beiden Tipps für den Browser so oft rund
-  // 0,4 s auseinander, manchmal mehr als 0,5 s (gemessen am 24.12.2026 in
-  // Teil 47): Dann war es für den Editor kein Doppeltipp mehr, sondern ein
-  // zweiter Tipp mit Absicht (siehe DOPPELKLICK_MS in editor.js), und die
-  // Prüfung R1 scheiterte – ohne Fehler in der App. Ein echter Finger kennt
-  // das nicht: Bei ihm zählt der Augenblick der Berührung, auch wenn die
-  // Seite gerade beschäftigt ist – darauf verlässt sich der Editor
-  // (tippZeit), und das prüfen die Teile, die diese Hilfe nutzen.
-  page.doppeltipp = async (x, y, abstand = 130) => {
-    const cdp = await page.context().newCDPSession(page);
-    // (Beginn und Ende eines Tipps tragen denselben Zeitstempel – so kommen
-    // sie auch mit page.touchscreen.tap an.)
-    const tipp = async (zeit) => {
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: zeit });
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: zeit });
-    };
-    const beginn = Date.now() / 1000; // Sekunden, wie CDP sie erwartet
-    await tipp(beginn);
-    await page.waitForTimeout(abstand);
-    await tipp(beginn + abstand / 1000);
-    await cdp.detach();
-  };
+  // Millisekunden auseinander – mit vorgegebenen Zeitpunkten (warum, steht
+  // in tippen.cjs). Mit der echten Uhr lagen die beiden Tipps, wenn die Karte
+  // gerade zeichnete, manchmal mehr als 0,5 s auseinander (gemessen am
+  // 24.12.2026 in Teil 47): Dann war es für den Editor kein Doppeltipp mehr
+  // (siehe DOPPELKLICK_MS in editor.js), und die Prüfung R1 scheiterte –
+  // ohne Fehler in der App.
+  page.doppeltipp = (x, y, abstand = 130) => doppeltipp(page, [x, y], { abstand });
 
   // Kleine Abfragen der Oberfläche.
   page.text = (sel) => page.evaluate((s) => (document.querySelector(s) || {}).innerText || '', sel);
@@ -656,6 +640,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   // Ein Teil des Tests: frische Seite, Ablauf, am Ende die Fehler der Seite.
   async function teil(nr, name, optionen, ablauf) {
     if (NUR.length && !NUR.includes(nr)) return;
+    if (!dran(nr)) return;
     console.log(`\n--- Teil ${nr}: ${name} ---`);
     const page = await neueSeite(browser, optionen);
     try {
@@ -881,13 +866,13 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const massstabVor = await page.massstab();
     const vorDoppel = (await page.garten()).objekte.length;
     const [dx, dy] = page.px(36, 5);
-    await page.mouse.dblclick(dx, dy); await page.waitForTimeout(800);
+    await doppelklick(page, [dx, dy]); await page.waitForTimeout(800);
     const doppel = (await page.garten()).objekte.length - vorDoppel; const massstabNach = await page.massstab();
     pruefe('B9 Ein Doppelklick beim Setzen: nur ein Baum – und die Karte zoomt nicht hinein', doppel === 1 && etwa(massstabNach, massstabVor, 0.05), `${doppel} Baum/Bäume, Maßstab ${massstabVor.toFixed(2)} -> ${massstabNach.toFixed(2)} px/m`);
     await page.screenshot({ path: 'z3-baeume.png' });
     await fertig(page);
     const [fx, fy] = page.px(37, 20);
-    await page.mouse.dblclick(fx, fy); await page.waitForTimeout(900);
+    await doppelklick(page, [fx, fy]); await page.waitForTimeout(900);
     pruefe('B9 … nach „Fertig“ zoomt ein Doppelklick die Karte wieder wie gewohnt hinein', (await page.massstab()) > massstabVor * 1.5, `${massstabVor.toFixed(2)} -> ${(await page.massstab()).toFixed(2)} px/m`);
   });
 
@@ -1051,7 +1036,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const fuenf = (await page.ecken()).length;
     e = await page.ecken();
     await page.mouse.click(e[2].x, e[2].y); await page.waitForTimeout(250);
-    await page.dblclick('#ed-ecke-weg'); await page.waitForTimeout(400);
+    await doppelklick(page, '#ed-ecke-weg'); await page.waitForTimeout(400);
     const nachDoppel = { objekte: (await page.garten()).objekte.length, ecken: (await page.ecken()).length, knopf: await page.knopf('#ed-ecke-weg') };
     pruefe('E9 Doppelklick auf „Ecke löschen“: Gelöscht ist genau eine Ecke (5 -> 4) – der zweite Klick trifft den ausgegrauten Knopf, nicht „Löschen“', fuenf === 5 && nachDoppel.objekte === 1 && nachDoppel.ecken === 4 && nachDoppel.knopf.da && !nachDoppel.knopf.an, JSON.stringify({ fuenf, ...nachDoppel }));
     e = await page.ecken();
@@ -1347,13 +1332,13 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     // Ein Doppeltipp setzt keinen zweiten Baum und zoomt nicht.
     const massstab0 = await page.massstab(); const vorDoppeltipp = await anzahlBaeume();
     const [qx, qy] = page.px(36, 12);
-    await page.touchscreen.tap(qx, qy); await page.waitForTimeout(90); await page.touchscreen.tap(qx + 2, qy + 1); await page.waitForTimeout(900);
-    const doppeltipp = (await anzahlBaeume()) - vorDoppeltipp;
-    pruefe('H5 Handy: Ein Doppeltipp beim Setzen setzt nur einen Baum – und zoomt die Karte nicht', doppeltipp === 1 && etwa(await page.massstab(), massstab0, 0.05), `${doppeltipp} Baum/Bäume, Maßstab ${massstab0.toFixed(2)} -> ${(await page.massstab()).toFixed(2)} px/m`);
+    await doppeltipp(page, [qx, qy], { abstand: 90, dann: [qx + 2, qy + 1] }); await page.waitForTimeout(900);
+    const doppelt = (await anzahlBaeume()) - vorDoppeltipp;
+    pruefe('H5 Handy: Ein Doppeltipp beim Setzen setzt nur einen Baum – und zoomt die Karte nicht', doppelt === 1 && etwa(await page.massstab(), massstab0, 0.05), `${doppelt} Baum/Bäume, Maßstab ${massstab0.toFixed(2)} -> ${(await page.massstab()).toFixed(2)} px/m`);
     // … auch wenn der Finger beim zweiten Tipp etwas verrutscht (10 Bildpunkte).
     const vorVerrutscht = await anzahlBaeume();
     const [vx, vy] = page.px(36, 20);
-    await page.touchscreen.tap(vx, vy); await page.waitForTimeout(90); await page.touchscreen.tap(vx + 8, vy + 6); await page.waitForTimeout(900);
+    await doppeltipp(page, [vx, vy], { abstand: 90, dann: [vx + 8, vy + 6] }); await page.waitForTimeout(900);
     const verrutscht = (await anzahlBaeume()) - vorVerrutscht;
     pruefe('H5 Handy: … auch wenn der Finger beim zweiten Tipp etwas verrutscht (10 Bildpunkte daneben)', verrutscht === 1 && etwa(await page.massstab(), massstab0, 0.05), `${verrutscht} Baum/Bäume`);
     await fertig(page);
@@ -1574,7 +1559,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippe('#ed-form-frei');
     for (const [x, y] of [[3, 3], [9, 3], [9, 8]]) { await page.tippeMeter(x, y); await page.waitForTimeout(350); }
     let [kx, ky] = await mitte('#ed-finish');
-    await page.mouse.dblclick(kx, ky); await page.waitForTimeout(700);
+    await doppelklick(page, [kx, ky]); await page.waitForTimeout(700);
     const q1 = { offen: await offen(), beete: (await vom('beet')).length, ausgewaehlt: !!(await page.pille()), dortJetzt: await dort(kx, ky) };
     pruefe('Q1 Doppelklick auf „Fläche fertig“ (aus Gewohnheit): Das Beet ist angelegt und bleibt ausgewählt, der Editor bleibt offen – obwohl an der Stelle des Knopfs jetzt „Schließen“ steht', q1.offen && q1.beete === 1 && q1.ausgewaehlt && q1.dortJetzt === 'ed-close', JSON.stringify(q1));
 
@@ -1585,7 +1570,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     // Anfrage ans Kataster, die Leiste sagt nichts von einer Suche.
     [kx, ky] = await mitte('#ed-confirm');
     const katasterVorQ2 = page.netz.kataster;
-    await page.mouse.dblclick(kx, ky); await page.waitForTimeout(700);
+    await doppelklick(page, [kx, ky]); await page.waitForTimeout(700);
     const q2 = { offen: await offen(), ausgewaehlt: !!(await page.pille()), beete: (await vom('beet')).length, dortJetzt: await dort(kx, ky), kataster: page.netz.kataster - katasterVorQ2, hinweis: await page.hinweis() };
     pruefe('Q2 Doppelklick auf „Fertig“: Die Bearbeitung ist beendet, der Editor bleibt offen – und obwohl an der Stelle jetzt „Automatisch ergänzen“ steht, beginnt keine Suche (keine Anfrage ans Kataster)', q2.offen && !q2.ausgewaehlt && q2.beete === 1 && q2.dortJetzt === 'ed-ergaenzen' && q2.kataster === 0 && q2.hinweis === HINWEIS_NEUTRAL, JSON.stringify(q2));
 
@@ -1593,7 +1578,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippe('.chip[data-typ="zaun"]'); await page.waitForTimeout(150);
     await page.tippeMeter(3, 27); await page.waitForTimeout(350); await page.tippeMeter(15, 27); await page.waitForTimeout(350);
     [kx, ky] = await mitte('#ed-finish');
-    await page.mouse.dblclick(kx, ky); await page.waitForTimeout(700);
+    await doppelklick(page, [kx, ky]); await page.waitForTimeout(700);
     const q3 = { offen: await offen(), zaeune: (await vom('zaun')).length, ausgewaehlt: !!(await page.pille()) };
     pruefe('Q3 Doppelklick auf „Linie fertig“: Der Zaun ist angelegt und ausgewählt, der Editor bleibt offen', q3.offen && q3.zaeune === 1 && q3.ausgewaehlt, JSON.stringify(q3));
     await fertig(page); await page.waitForTimeout(400);
@@ -1602,7 +1587,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     // (Vom Beet zum Weg: Die Leiste bleibt dabei gleich hoch, der zweite
     // Klick träfe also wieder den Weg – und schaltete ihn gleich wieder aus.)
     await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(600);
-    await page.dblclick('.chip[data-typ="weg"]'); await page.waitForTimeout(600);
+    await doppelklick(page, '.chip[data-typ="weg"]'); await page.waitForTimeout(600);
     const q4 = await page.chip();
     pruefe('Q4 Doppelklick auf einen anderen Typ (vom Beet zum Weg): Der Weg ist gewählt – der zweite Klick schaltet ihn nicht gleich wieder aus', q4 === 'weg', String(q4));
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
@@ -1613,7 +1598,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     // zurück. Esc verwirft die offene Linie; Strg + Y holt den fertigen Zaun
     // zurück.
     [kx, ky] = await mitte('#ed-zurueck');
-    await page.mouse.dblclick(kx, ky); await page.waitForTimeout(600);
+    await doppelklick(page, [kx, ky]); await page.waitForTimeout(600);
     const q5 = { objekte: (await objekte()).length, zaeune: (await vom('zaun')).length, hinweis: await page.hinweis(), chip: await page.chip() };
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     await page.keyboard.press('Control+y'); await page.waitForTimeout(400);
@@ -1627,8 +1612,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippe('.chip[data-typ="terrasse"]'); await page.waitForTimeout(150);
     await page.tippe('#ed-form-rechteck');
     await page.tippeMeter(20, 3); await page.waitForTimeout(600);
-    const [rx, ry] = page.px(30, 10);
-    await page.mouse.dblclick(rx, ry); await page.waitForTimeout(700);
+    await doppelklick(page, page.px(30, 10)); await page.waitForTimeout(700);
     const q6 = { terrassen: (await vom('terrasse')).length, ausgewaehlt: !!(await page.pille()), eckeGewaehlt: (await page.ecken()).some((e) => e.gewaehlt), eckeLoeschen: (await page.knopf('#ed-ecke-weg')).da, hinweis: await page.hinweis() };
     await fertig(page); await page.waitForTimeout(300);
     const massstab1 = await page.massstab();
@@ -1650,8 +1634,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.tippe('.chip[data-typ="beet"]'); await page.waitForTimeout(150);
     for (const [x, y] of [[32, 20], [38, 20], [35, 26]]) { await page.tippeMeter(x, y); await page.waitForTimeout(350); }
     await page.waitForTimeout(300);
-    const [ex, ey] = page.px(32, 20);
-    await page.mouse.dblclick(ex, ey); await page.waitForTimeout(700);
+    await doppelklick(page, page.px(32, 20)); await page.waitForTimeout(700);
     beete = await vom('beet');
     const s2 = { beete: beete.length, ecken: beete.length ? beete[beete.length - 1].coords.length - 1 : 0, eckeGewaehlt: (await page.ecken()).some((e) => e.gewaehlt), eckeLoeschen: (await page.knopf('#ed-ecke-weg')).da };
     await fertig(page); await page.waitForTimeout(300);
@@ -1713,7 +1696,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const z5 = await page.hinweis();
     pruefe('Z5 Fläche: Ein Tipp gleich neben der letzten Ecke (4 Bildpunkte, etwas später) zählt nicht – die Leiste sagt warum und was hilft (vorher hineinzoomen)', z5 === HINWEIS_ZU_NAH_ECKE, z5);
     // Ein Doppelklick dagegen (der zweite Klick sofort) setzt eine Ecke – ohne Hinweis.
-    await page.mouse.dblclick(wx + 40, wy); await page.waitForTimeout(400);
+    await doppelklick(page, [wx + 40, wy]); await page.waitForTimeout(400);
     const z6 = await page.hinweis();
     pruefe('Z6 … ein Doppelklick dagegen setzt eine Ecke, ganz ohne Hinweis', z6 === '2 Punkt(e) – weiter tippen oder „Fläche fertig“.', z6);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
@@ -2041,7 +2024,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const baum0 = (await objekte()).find((o) => o.typ === 'baum');
     const m9 = await page.massstab();
     const rand = (await page.griffe()).find((g) => g.radius);
-    await page.mouse.dblclick(rand.x, rand.y); await page.waitForTimeout(700);
+    await doppelklick(page, rand); await page.waitForTimeout(700);
     const baeume9 = (await objekte()).filter((o) => o.typ === 'baum');
     const q9 = { baeume: baeume9.length, ausgewaehlt: !!(await page.pille()), radius: baeume9[0].radius, massstab: await page.massstab() };
     pruefe('Q7 Doppelklick auf den Rand-Griff eines ausgewählten Baums: Die Karte zoomt nicht – der Baum bleibt ausgewählt und so groß, wie er war, kein zweiter Baum', q9.baeume === 1 && q9.ausgewaehlt && etwa(q9.radius, baum0.radius, 0.001) && etwa(q9.massstab, m9, 0.05), `${JSON.stringify(q9)} (vorher ${m9.toFixed(2)} px/m, Radius ${baum0.radius.toFixed(2)} m)`);
@@ -2052,7 +2035,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     const m0 = await page.massstab();
     const ring0 = JSON.stringify((await beet()).coords);
     const e0 = await page.ecken();
-    await page.mouse.dblclick(e0[1].x, e0[1].y); await page.waitForTimeout(700);
+    await doppelklick(page, e0[1]); await page.waitForTimeout(700);
     const q7 = { gewaehlt: (await page.ecken()).map((e) => e.gewaehlt), eckeLoeschen: (await page.knopf('#ed-ecke-weg')).da, massstab: await page.massstab() };
     pruefe('Q8 Doppelklick auf eine Ecke: Sie ist ausgewählt („Ecke löschen“ ist da) – der zweite Klick hebt die Wahl nicht gleich wieder auf, und die Karte zoomt nicht', q7.gewaehlt[1] && q7.gewaehlt.filter(Boolean).length === 1 && q7.eckeLoeschen && etwa(q7.massstab, m0, 0.05), `${JSON.stringify(q7.gewaehlt)} · Maßstab ${m0.toFixed(2)} -> ${q7.massstab.toFixed(2)} px/m`);
 
@@ -2063,7 +2046,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       ['den Dreh-Griff', async () => { const d = await page.dreh(); return [d.x, d.y]; }],
     ]) {
       const [x, y] = await stelle();
-      await page.mouse.dblclick(x, y); await page.waitForTimeout(700);
+      await doppelklick(page, [x, y]); await page.waitForTimeout(700);
       const q8 = { ausgewaehlt: !!(await page.pille()), unveraendert: JSON.stringify((await beet()).coords) === ring0, massstab: await page.massstab() };
       pruefe(`Q9 Doppelklick auf ${art}: Die Karte zoomt nicht – das Beet bleibt ausgewählt und unverändert`, q8.ausgewaehlt && q8.unveraendert && etwa(q8.massstab, m0, 0.05), `${JSON.stringify(q8)} (vorher ${m0.toFixed(2)} px/m)`);
     }
@@ -2096,8 +2079,9 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await zeichneRechteck(page, 'weg', [26, 3], [36, 5]); await page.waitForTimeout(300);
     const leiste0 = await page.rahmen('#ed-toolbar'); const knopf0 = await page.rahmen('#ed-zurueck');
     const m10 = await page.massstab();
-    await page.mouse.dblclick((knopf0.l + knopf0.r) / 2, (knopf0.o + knopf0.u) / 2); await page.waitForTimeout(300);
-    const q10a = { objekte: (await objekte()).length, leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck') };
+    // (0,3 s nach dem zweiten Klick nachgesehen – die Knöpfe bleiben nur 0,8 s
+    // stehen.)
+    const q10a = await doppelklick(page, [(knopf0.l + knopf0.r) / 2, (knopf0.o + knopf0.u) / 2], { nach: 300, nachsehen: async () => ({ objekte: (await objekte()).length, leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck') }) });
     await page.waitForTimeout(1300);
     const q10b = { leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck'), verschoben: await page.evaluate(() => document.querySelector('.toolbar__verlauf').style.transform), massstab: await page.massstab() };
     pruefe('Q10 Desktop: Ein Weg ist eben gezeichnet (die Leiste ist hoch), dann ein Doppelklick auf „Rückgängig“ – die Leiste wird niedriger, der Knopf bleibt aber stehen: Beide Klicks zählen (Weg und Terrasse sind zurückgenommen), die Karte zoomt nicht', q10a.objekte === vorher && q10a.leiste.o > leiste0.o + 20 && q10a.knopf.o === knopf0.o && etwa(q10b.massstab, m10, 0.05), JSON.stringify({ vorher, objekte: q10a.objekte, leisteOben: [leiste0.o, q10a.leiste.o], knopfOben: [knopf0.o, q10a.knopf.o], massstab: [m10.toFixed(2), q10b.massstab.toFixed(2)] }));
@@ -2148,7 +2132,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     // ---- Doppeltipp auf eine Ecke ----
     const m11 = await page.massstab();
     const e11 = (await page.ecken())[0];
-    await page.touchscreen.tap(e11.x, e11.y); await page.waitForTimeout(90); await page.touchscreen.tap(e11.x, e11.y); await page.waitForTimeout(800);
+    await doppeltipp(page, e11, { abstand: 90 }); await page.waitForTimeout(800);
     const h11 = { gewaehlt: (await page.ecken()).map((e) => e.gewaehlt), massstab: await page.massstab() };
     pruefe('H11 Handy: Doppeltipp auf eine andere Ecke – sie ist ausgewählt (der zweite Tipp hebt die Wahl nicht gleich wieder auf), die Karte zoomt nicht', h11.gewaehlt[0] && h11.gewaehlt.filter(Boolean).length === 1 && etwa(h11.massstab, m11, 0.05), `${JSON.stringify(h11.gewaehlt)} · Maßstab ${m11.toFixed(2)} -> ${h11.massstab.toFixed(2)} px/m`);
     await fertig(page); await page.waitForTimeout(300);
@@ -2165,14 +2149,14 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     // ---- Zwei schnelle Tipps knapp nebeneinander beim Setzen von Bäumen ----
     const vorH13 = (await vom('baum')).length;
     const [tx, ty] = page.px(6, 26).map(Math.round);
-    await page.touchscreen.tap(tx, ty); await page.waitForTimeout(100); await page.touchscreen.tap(tx + 10, ty); await page.waitForTimeout(700);
+    await doppeltipp(page, [tx, ty], { abstand: 100, dann: [tx + 10, ty] }); await page.waitForTimeout(700);
     const h13a = { neu: (await vom('baum')).length - vorH13, hinweis: await page.hinweis() };
     pruefe('H13 Handy: Bäume setzen – zwei schnelle Tipps 10 Bildpunkte auseinander gelten als Doppeltipp: ein Baum; die Leiste sagt, dass es bei einem bleibt und was hilft (langsamer tippen)', h13a.neu === 1 && h13a.hinweis === HINWEIS_DOPPELTIPP_BAUM, JSON.stringify(h13a));
     await page.touchscreen.tap(tx + 10, ty); await page.waitForTimeout(700);
     const h13b = { neu: (await vom('baum')).length - vorH13, hinweis: await page.hinweis() };
     pruefe('H13 … ein Tipp an dieselbe Stelle etwas später setzt dort den nächsten Baum – der Hinweis ist wieder der übliche', h13b.neu === 2 && h13b.hinweis === HINWEIS_BAEUME, JSON.stringify(h13b));
     const [sx, sy] = page.px(16, 26).map(Math.round);
-    await page.touchscreen.tap(sx, sy); await page.waitForTimeout(90); await page.touchscreen.tap(sx + 2, sy + 1); await page.waitForTimeout(700);
+    await doppeltipp(page, [sx, sy], { abstand: 90, dann: [sx + 2, sy + 1] }); await page.waitForTimeout(700);
     const h13c = { neu: (await vom('baum')).length - vorH13, hinweis: await page.hinweis() };
     pruefe('H13 … ein Doppeltipp auf (fast) dieselbe Stelle setzt einen Baum, ganz ohne Hinweis – da steht ja der Baum', h13c.neu === 3 && h13c.hinweis === HINWEIS_BAEUME, JSON.stringify(h13c));
     await fertig(page); await page.waitForTimeout(300);
@@ -2227,7 +2211,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.evaluate(() => { document.getElementById('ed-chips').scrollLeft = 0; }); await page.waitForTimeout(500);
     const r0 = await reihe();
     const [px, py] = [r0.r - 18, (r0.o + r0.u) / 2];
-    await page.touchscreen.tap(px, py); await page.waitForTimeout(150); await page.touchscreen.tap(px, py); await page.waitForTimeout(1000);
+    await doppeltipp(page, [px, py], { abstand: 150 }); await page.waitForTimeout(1000);
     const r1 = await reihe();
     const h14a = await page.chip();
     pruefe('H14 Handy: Zwei schnelle Tipps (150 ms) auf den Pfeil am rechten Rand der Typen – die Reihe blättert zweimal ein gutes Stück weiter, kein Typ wird gewählt', r0.pfeil && r1.links > 1.5 * 0.7 * r0.breit && !h14a, `nach zwei Tipps ${r1.links} Bildpunkte weiter (einer: ${Math.round(0.7 * r0.breit)}), Typ: ${h14a}`);
@@ -2236,12 +2220,13 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     // wählen, der unter dem Pfeil zum Vorschein kam.
     await page.evaluate(() => { const b = document.getElementById('ed-chips'); b.scrollLeft = b.scrollWidth - b.clientWidth - 60; }); await page.waitForTimeout(500);
     const r2 = await reihe();
-    await page.touchscreen.tap(px, py);
-    const t0 = Date.now(); let pfeilWeg = true;
-    await page.waitForFunction(() => !document.getElementById('ed-chips').classList.contains('hat-mehr-rechts'), null, { timeout: 380, polling: 16 }).catch(() => { pfeilWeg = false; });
-    const ms = Date.now() - t0;
-    await page.touchscreen.tap(px, py); await page.waitForTimeout(700);
-    const h14b = { pfeilVorher: r2.pfeil, pfeilWeg, ms, typ: await page.chip() };
+    // (Bis der Pfeil weg ist, dauert es auf einem ausgelasteten Rechner auch
+    // einmal länger als 0,4 s – für die App liegt der zweite Tipp trotzdem
+    // 0,4 s nach dem ersten.)
+    let pfeilWeg = true;
+    await doppeltipp(page, [px, py], { abstand: 400, dazwischen: () => page.waitForFunction(() => !document.getElementById('ed-chips').classList.contains('hat-mehr-rechts'), null, { timeout: 5000, polling: 16 }).catch(() => { pfeilWeg = false; }) });
+    await page.waitForTimeout(700);
+    const h14b = { pfeilVorher: r2.pfeil, pfeilWeg, typ: await page.chip() };
     await page.touchscreen.tap(px, py); await page.waitForTimeout(500);
     const h14c = await page.chip();
     pruefe('H14 … kurz vor dem Ende der Reihe: Der erste Tipp blättert bis ans Ende (der Pfeil verschwindet) – ein zweiter Tipp gleich danach wählt nicht den Typ, der darunter zum Vorschein kam; ein Tipp nach einer Pause wählt ihn', h14b.pfeilVorher && h14b.pfeilWeg && !h14b.typ && !!h14c, JSON.stringify({ ...h14b, danach: h14c }));
@@ -2256,13 +2241,14 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await oeffneGarten(page);
     const objekte = async () => (await page.garten()).objekte;
     const verschoben = () => page.evaluate(() => document.querySelector('.toolbar__verlauf').style.transform);
-    // Zweimal schnell auf „Rückgängig“ tippen (90 ms dazwischen). Rückgabe:
-    // wo der Knopf vorher stand.
-    const zweimalZurueck = async () => {
-      const k = await page.rahmen('#ed-zurueck');
-      const [x, y] = [(k.l + k.r) / 2, (k.o + k.u) / 2];
-      await page.touchscreen.tap(x, y); await page.waitForTimeout(90); await page.touchscreen.tap(x, y); await page.waitForTimeout(300);
-      return k;
+    // Zweimal schnell auf „Rückgängig“ tippen (90 ms dazwischen) und 0,3 s
+    // nach dem zweiten Tipp nachsehen – die Knöpfe bleiben nur 0,8 s stehen;
+    // gleichDanach() geschieht auch noch in dieser Zeit. Rückgabe: wo der Knopf
+    // vorher stand, was dann zu sehen ist und was gleichDanach() ergab.
+    const zweimalZurueck = async (gleichDanach = () => null) => {
+      const vorher = await page.rahmen('#ed-zurueck');
+      const nachsehen = async () => ({ objekte: (await objekte()).length, leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck'), danach: await gleichDanach() });
+      return { vorher, ...(await doppeltipp(page, [(vorher.l + vorher.r) / 2, (vorher.o + vorher.u) / 2], { abstand: 90, nach: 300, nachsehen })) };
     };
 
     // Drei Bäume, „Fertig“: In der Leiste steht der lange Hinweis zum Start
@@ -2272,24 +2258,22 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     for (const x of [8, 20, 32]) { await page.tippeMeter(x, 20); await page.waitForTimeout(400); }
     await fertig(page); await page.waitForTimeout(400);
     const leiste0 = await page.rahmen('#ed-toolbar'); const m0 = await page.massstab();
-    const knopf0 = await zweimalZurueck();
-    const q11a = { baeume: (await objekte()).length, leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck') };
+    const q11a = await zweimalZurueck();
     await page.waitForTimeout(1300);
     const q11b = { leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck'), verschoben: await verschoben(), massstab: await page.massstab() };
-    pruefe('Q11 iPhone SE: Drei Bäume gesetzt, „Fertig“, dann zweimal schnell auf „Rückgängig“ – die Leiste ändert dabei ihre Höhe, der Knopf bleibt aber stehen: Beide Tipps zählen (3 → 1 Baum), die Karte zoomt nicht', q11a.baeume === 1 && q11a.leiste.o !== leiste0.o && q11a.knopf.o === knopf0.o && etwa(q11b.massstab, m0, 0.05), JSON.stringify({ baeume: q11a.baeume, leisteOben: [leiste0.o, q11a.leiste.o], knopfOben: [knopf0.o, q11a.knopf.o], massstab: [m0.toFixed(2), q11b.massstab.toFixed(2)] }));
+    pruefe('Q11 iPhone SE: Drei Bäume gesetzt, „Fertig“, dann zweimal schnell auf „Rückgängig“ – die Leiste ändert dabei ihre Höhe, der Knopf bleibt aber stehen: Beide Tipps zählen (3 → 1 Baum), die Karte zoomt nicht', q11a.objekte === 1 && q11a.leiste.o !== leiste0.o && q11a.knopf.o === q11a.vorher.o && etwa(q11b.massstab, m0, 0.05), JSON.stringify({ baeume: q11a.objekte, leisteOben: [leiste0.o, q11a.leiste.o], knopfOben: [q11a.vorher.o, q11a.knopf.o], massstab: [m0.toFixed(2), q11b.massstab.toFixed(2)] }));
     pruefe('Q11 … kurz danach stehen die runden Knöpfe wieder direkt über der Leiste', q11b.knopf.u <= q11b.leiste.o && q11b.leiste.o - q11b.knopf.u <= 12 && q11b.verschoben === '', JSON.stringify(q11b));
 
     // Ein Beet gezeichnet: Die Leiste ist hoch (Zeile „Typ / Name“) – nach
     // „Rückgängig“ ist sie wieder niedrig.
     await zeichneRechteck(page, 'beet', [5, 5], [15, 12]); await page.waitForTimeout(300);
     const leiste1 = await page.rahmen('#ed-toolbar');
-    const knopf1 = await zweimalZurueck();
-    const q11c = { objekte: (await objekte()).length, leiste: await page.rahmen('#ed-toolbar'), knopf: await page.rahmen('#ed-zurueck') };
-    pruefe('Q11 iPhone SE: Ein Beet gezeichnet (die Leiste ist hoch), dann zweimal schnell auf „Rückgängig“ – Beet und letzter Baum sind zurückgenommen, der Knopf ist stehen geblieben', q11c.objekte === 0 && q11c.leiste.o > leiste1.o + 20 && q11c.knopf.o === knopf1.o, JSON.stringify({ objekte: q11c.objekte, leisteOben: [leiste1.o, q11c.leiste.o], knopfOben: [knopf1.o, q11c.knopf.o] }));
     // Gleich danach „Schließen“ (die Knöpfe stehen noch): Beim nächsten
     // Öffnen sind sie wieder an ihrem Platz.
-    await page.tap('#ed-close'); await page.waitForTimeout(400);
-    const nachSchliessen = await verschoben();
+    const q11c = await zweimalZurueck(async () => { await page.tap('#ed-close'); return verschoben(); });
+    pruefe('Q11 iPhone SE: Ein Beet gezeichnet (die Leiste ist hoch), dann zweimal schnell auf „Rückgängig“ – Beet und letzter Baum sind zurückgenommen, der Knopf ist stehen geblieben', q11c.objekte === 0 && q11c.leiste.o > leiste1.o + 20 && q11c.knopf.o === q11c.vorher.o, JSON.stringify({ objekte: q11c.objekte, leisteOben: [leiste1.o, q11c.leiste.o], knopfOben: [q11c.vorher.o, q11c.knopf.o] }));
+    const nachSchliessen = q11c.danach;
+    await page.waitForTimeout(400);
     await page.tap('#gaerten-knopf'); await page.waitForTimeout(300);
     await page.tap('.garten__oeffnen:has-text("Probegarten")'); await page.warteAufEditor();
     const leiste2 = await page.rahmen('#ed-toolbar'); const knopf2 = await page.rahmen('#ed-zurueck');
@@ -4104,7 +4088,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
       await fertig(page); await page.waitForTimeout(300);
 
       // Hineinzoomen: ein Doppeltipp auf eine freie Stelle unter der Garage.
-      await page.tippeMeter(25, 7); await page.waitForTimeout(130); await page.tippeMeter(25, 7);
+      await page.doppeltipp(...page.px(25, 7));
       await page.waitForTimeout(1200);
       await page.messeGrundstueck();
       e = await page.werteRahmen();
@@ -4413,7 +4397,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
 
     // ---- Hineinzoomen: Jetzt ist Platz für den Typ ----
     const [zx, zy] = page.px(19.25, 21);
-    await page.mouse.dblclick(zx, zy); await page.waitForTimeout(1200);
+    await doppelklick(page, [zx, zy]); await page.waitForTimeout(1200);
     await page.messeGrundstueck();
     e = await page.werteRahmen();
     const nb13 = { massstab: `${massstab.toFixed(2)} -> ${page.pxJeMeter.toFixed(2)}`, nachbarKlein: await page.etikettBei(21.5, 25), klein: await page.etikettBei(17, 25), regel: gegenTypRegel(e), ueberdeckt: ueberdeckungen(e) };
@@ -4815,7 +4799,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
 
     // Hineinzoomen (Doppelklick auf eine freie Stelle) …
     const [zx, zy] = page.px(9, 22);
-    await page.mouse.dblclick(zx, zy); await page.waitForTimeout(1300); await page.messeGrundstueck();
+    await doppelklick(page, [zx, zy]); await page.waitForTimeout(1300); await page.messeGrundstueck();
     const b2 = await gemessen();
     pruefe('EB6 Eine Stufe hineingezoomt: doppelt so breit – wieder genau im Maßstab (der Zaun bleibt dünn)', b2.m > 1.8 * b1.m && etwa(b2.ohne, 0.8 * b2.m, 0.8) && etwa(b2.mittel, 1.5 * b2.m, 0.8) && etwa(b2.breit, 2.5 * b2.m, 0.8) && duenn(b2), text(b2));
     const e2 = await etiketten();

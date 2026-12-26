@@ -27,6 +27,8 @@ const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const kataster = require('./kataster-nachbau.cjs');
+// Zwei schnelle Tipps, Klicks oder Tastendrücke mit vorgegebenen Zeitpunkten
+const { doppeltipp, doppelklick, zweimalTaste } = require('./tippen.cjs');
 // Bildschirmfotos und heruntergeladene Dateien landen in tests/ausgabe/ (nicht im Git).
 const AUSGABE = path.join(__dirname, 'ausgabe');
 fs.mkdirSync(AUSGABE, { recursive: true });
@@ -416,7 +418,6 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     let masse = await page.frageMasse();
     pruefe('E Rückfrage liegt ganz im Bild, alle vier Knöpfe sind zu sehen', masse.imBild && masse.knoepfeGanzSichtbar === 4 && masse.ohneQuerRollen, JSON.stringify(masse));
     await page.screenshot({ path: 'g4-rueckfrage.png' });
-    const umstellenKnopf = await page.mitte('#rueckfrage [data-wert="umstellen"]');
     await page.click('#rueckfrage [data-wert="abbrechen"]'); await page.waitForTimeout(500);
     const unveraendert = async () => !(await page.frage()).offen && (await page.speicher()) === vorher && !(await page.sichtbar('#ed-toolbar')) && (await page.sichtbar('#gp-aktion')) && (await page.text('#gp-aktion')) === 'Garten erfassen';
     pruefe('E „Abbrechen“: nichts geändert, das Bedienfeld bietet weiter „Garten erfassen“', await unveraendert(), await page.text('#gp-text'));
@@ -425,12 +426,9 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     await page.keyboard.press('Escape'); await page.waitForTimeout(500);
     pruefe('E Esc-Taste: Rückfrage schließt sich, nichts geändert, weiter „Garten erfassen“', offenVorEsc && (await unveraendert()));
     // Ein Klick gleich nach dem Erscheinen (zweiter Teil eines Doppelklicks) zählt noch nicht.
-    await page.click('#gp-aktion');
-    const beginn = Date.now();
-    await page.mouse.click(umstellenKnopf[0], umstellenKnopf[1]);
-    const dauer = Date.now() - beginn;
+    await doppelklick(page, '#gp-aktion', { abstand: 350, dann: '#rueckfrage [data-wert="umstellen"]' });
     await page.waitForTimeout(150);
-    pruefe('E Klick auf eine Antwort in den ersten 400 ms nach dem Erscheinen zählt nicht', dauer < 300 && (await page.frage()).offen && (await page.speicher()) === vorher, `Klick ${dauer} ms nach dem Öffnen`);
+    pruefe('E Klick auf eine Antwort in den ersten 400 ms nach dem Erscheinen zählt nicht', (await page.frage()).offen && (await page.speicher()) === vorher, '0,35 s nach dem Klick auf „Garten erfassen“');
     await page.waitForTimeout(600);
     await page.click('#rueckfrage [data-wert="umstellen"]'); await page.warteAufEditor();
     g = await page.gaerten();
@@ -564,14 +562,10 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     pruefe('R Eine Änderung landet im Garten {A}, nicht im anderen', e.objekte.length === 10 && e.flurstuecke.length === 1 && (await page.eintrag('g-beide')) === JSON.stringify(beide));
 
     // Werkzeugleiste: Ein Klick gleich nach dem Öffnen (zweiter Teil eines Doppelklicks) zählt noch nicht.
-    const schliessen = await page.mitte('#ed-close');
     await page.click('#ed-close'); await page.waitForTimeout(600);
-    await page.click('#gp-aktion');
-    const beginn = Date.now();
-    await page.mouse.click(schliessen[0], schliessen[1]);
-    const dauer = Date.now() - beginn;
+    await doppelklick(page, '#gp-aktion', { abstand: 350, dann: '#ed-close' });
     await page.waitForTimeout(200);
-    pruefe('S Klick auf die Werkzeugleiste in den ersten 400 ms nach dem Öffnen zählt nicht (hier: „Schließen“)', dauer < 300 && (await page.sichtbar('#ed-toolbar')) && !(await page.sichtbar('#gp-panel')), `Klick ${dauer} ms nach dem Öffnen`);
+    pruefe('S Klick auf die Werkzeugleiste in den ersten 400 ms nach dem Öffnen zählt nicht (hier: „Schließen“)', (await page.sichtbar('#ed-toolbar')) && !(await page.sichtbar('#gp-panel')), '0,35 s nach dem Klick auf „Garten erfassen“');
     await page.waitForTimeout(600);
     await page.click('.chip[data-typ="baum"]'); await page.waitForTimeout(200);
     pruefe('S Danach reagiert die Werkzeugleiste wieder', await page.evaluate(() => document.querySelector('.chip[data-typ="baum"]').classList.contains('is-active')));
@@ -667,12 +661,12 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     const einfach = await page.etiketten();
     const stelle = await findeObjektStelle(page, r);
     pruefe('W Aufbau: Wo eben der Listeneintrag stand, liegt im geöffneten Garten ein Objekt (dort landet der zweite Klick)', !!stelle, stelle ? stelle.join(', ') : 'keine Stelle gefunden');
+    if (!stelle) throw new Error('Ohne passende Stelle lässt sich der Doppelklick nicht prüfen.');
     await page.reload(); await page.waitForTimeout(1500);
     r = await eintragVoll.boundingBox();
-    if (!stelle) throw new Error('Ohne passende Stelle lässt sich der Doppelklick nicht prüfen.');
     const imEintrag = stelle[0] > r.x && stelle[0] < r.x + r.width && stelle[1] > r.y && stelle[1] < r.y + r.height;
     // Doppelklick wie von Hand: zwei Klicks kurz nacheinander an derselben Stelle.
-    await page.mouse.click(stelle[0], stelle[1]); await warte(150); await page.mouse.click(stelle[0], stelle[1], { clickCount: 2 });
+    await doppelklick(page, stelle, { abstand: 150 });
     await page.warteAufEditor(); await page.waitForTimeout(800);
     const doppelt = await page.etiketten();
     pruefe('W Doppelklick auf den Listeneintrag öffnet den Garten – die Karte zoomt nicht (gleiches Bild wie nach einem einfachen Klick)', imEintrag && (await page.sichtbar('#ed-toolbar')) && gleicheLage(einfach, doppelt), `Etiketten ${einfach.length} / ${doppelt.length}, erstes ${einfach[0]} / ${doppelt[0]}`);
@@ -880,7 +874,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     r = await p.locator('.garten__oeffnen').nth(nr).boundingBox();
     if (stelle) {
       const imEintrag = stelle[0] > r.x && stelle[0] < r.x + r.width && stelle[1] > r.y && stelle[1] < r.y + r.height;
-      await p.touchscreen.tap(stelle[0], stelle[1]); await warte(120); await p.touchscreen.tap(stelle[0], stelle[1]);
+      await doppeltipp(p, stelle, { abstand: 120 });
       await p.warteAufEditor(); await p.waitForTimeout(800);
       const doppelt = await p.etiketten();
       // (Bei einer Abweichung nennt die Meldung die erste verschobene Beschriftung.)
@@ -949,7 +943,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     }
     const ergebnis = [];
     for (const [name, [x, y]] of knoepfe) {
-      await p.touchscreen.tap(x, y); await warte(120); await p.touchscreen.tap(x, y);
+      await doppeltipp(p, [x, y], { abstand: 120 });
       await p.warteAufEditor(); await p.waitForTimeout(800);
       ergebnis.push({ name, offen: await p.sichtbar('#ed-toolbar'), werkzeug: await p.evaluate(() => (document.querySelector('.chip.is-active') || { dataset: {} }).dataset.typ || '') });
       await p.reload(); await p.waitForTimeout(1500);
@@ -978,7 +972,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
     // ---- Tastatur: Die Rückfrage darf nicht ungelesen beantwortet werden ----
     await neuBeginnen(page); await waehle(page, [A, B]);
     await page.focus('#gp-aktion');
-    await page.keyboard.press('Enter'); await warte(60); await page.keyboard.press('Enter'); await page.waitForTimeout(700);
+    await zweimalTaste(page, 'Enter', { abstand: 300 }); await page.waitForTimeout(700);
     let f = await page.frage();
     pruefe('Q Zweimal Enter auf „Garten erfassen“: Die Rückfrage bleibt stehen, nichts wird umgestellt', f.offen && !(await page.sichtbar('#ed-toolbar')) && (await page.garten('g-umzug')).flurstuecke.length === 1, `Frage offen: ${f.offen}, Flurstücke ${(await page.garten('g-umzug')).flurstuecke.length}`);
     await page.keyboard.press('Escape'); await page.waitForTimeout(400);
@@ -996,8 +990,7 @@ const gleicheLage = (a, b) => a.length > 0 && a.length === b.length && a.every((
 
     // ---- Der zweite Klick eines Doppelklicks auf „Schließen“ träfe „Neu beginnen“ ----
     const objekteVorher = await page.objekte();
-    await page.click('#ed-close');
-    const [zx, zy] = await page.mitte('#gp-zurueck'); await page.mouse.click(zx, zy); // sofort hinterher
+    await doppelklick(page, '#ed-close', { abstand: 50, dann: '#gp-zurueck' }); // sofort hinterher
     await page.waitForTimeout(600);
     pruefe('Q Klick gleich nach „Schließen“ trifft „Neu beginnen“ nicht: Der Garten bleibt auf der Karte', (await page.text('#gp-aktion')) === 'Garten erfassen' && (await page.text('#gp-zurueck')) === 'Neu beginnen' && objekteVorher > 0 && (await page.objekte()) === objekteVorher, `Knopf „${await page.text('#gp-aktion')}“, Objekte ${await page.objekte()} von ${objekteVorher}`);
 

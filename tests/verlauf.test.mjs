@@ -64,5 +64,5 @@ const pruefe = (name, bedingung, detail = "") => { bedingung ? ok++ : bad++; con
   pruefe("… ist der Stand schon herausgefallen (mehr Schritte als erlaubt), bleibt er als einziger", klein.zurueck("D") === "A" && !klein.kannZurueck());
 }
 
-console.log(`\n${ok} bestanden, ${bad} fehlgeschlagen`);
+console.log(`\nERGEBNIS: ${ok} von ${ok + bad} Prüfungen bestanden`);
 process.exit(bad ? 1 : 0);
