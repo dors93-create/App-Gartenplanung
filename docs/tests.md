@@ -344,7 +344,8 @@ kleinsten Handy (320 × 568), je mit einer frischen Seite:
   Liste aufschlägt, darin „Plan ansehen“ wählt oder einen Garten öffnet, „Garten
   erfassen“ tippt oder einen Garten aus einer Datei lädt – ihre Treffer
   verdrängen nichts davon; der Name eines Gartens im Feld bekommt keinen Knopf
-  „Suchen“; solange der Editor offen ist, fragt das ausgeblendete Feld nichts;
+  „Suchen“; solange der Editor offen ist, rührt sich das ausgeblendete Feld
+  nicht und fragt nichts;
 - schon getippt, bevor die App geladen ist (Teile 12 und 13): Enter lädt die
   Seite nicht neu und schreibt die Adresse nicht in die Adresszeile, der Text
   bleibt stehen, und danach steht „Suchen“ daneben.
@@ -405,7 +406,8 @@ das als Garten im Speicher liegt:
   die Karte – mit Finger oder Maus, auch einem ganz kurzen, auch nah an den
   Knöpfen – zählt ein Tipp auf „Rückgängig“ gleich wieder; ein Finger, der auf
   „Rückgängig“ liegt, während die Knöpfe losgleiten wollen, behält den Knopf
-  unter sich),
+  unter sich; Strg + Z lässt das ausgeblendete Adressfeld in Ruhe, auch im
+  Namensfeld öfter gedrückt, als Buchstaben getippt sind),
 - Bäume nacheinander (die Größe des nächsten Baums auch nach „Rückgängig“),
 - Drehen (ein kleiner Zug dreht wenig – auch nachdem Leiste oder Flächenbilanz
   ihre Höhe geändert haben),

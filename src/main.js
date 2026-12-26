@@ -731,6 +731,11 @@ async function sucheAdresse(text) {
 // ADRESSSUCHE_URL) – aber was von der vorigen Suche noch dasteht oder
 // unterwegs ist, gehört nicht mehr dazu.
 function suchtextGeaendert() {
+  // Ist die Suchleiste ausgeblendet (der Editor ist offen), hat hier niemand
+  // getippt: Mit Strg + Z nimmt der Browser auch Eingaben in Feldern zurück,
+  // die gerade nicht zu sehen sind.
+  if (input.closest("[hidden]")) return;
+
   textVonApp = false;
   // Nur ein Leerzeichen am Rand? Dann ist es noch dieselbe Suche.
   if (suchtext() !== "" && suchtext() === gesuchterText) {

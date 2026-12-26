@@ -490,15 +490,12 @@ async function neueSeite(browser, groesse) {
     const imEditor = await page.evaluate(() => ({ leiste: !document.querySelector('.search').hidden, treffer: document.querySelectorAll('.results__item').length, spinner: !document.getElementById('search-spinner').hidden }));
     pruefe('AS14 … ein Garten aus der Liste geöffnet: Die Suche bricht ab, ihre Treffer kommen nicht mehr', g3.abgebrochen && !imEditor.leiste && imEditor.treffer === 0 && !imEditor.spinner, JSON.stringify({ abgebrochen: g3.abgebrochen, ...imEditor }));
 
-    // Der Editor ist offen, die Suchleiste ausgeblendet: Dort sucht nichts –
-    // auch nicht, wenn der Browser das Formular trotzdem abschickt.
+    // Der Editor ist offen, die Suchleiste ausgeblendet: Dort rührt sich
+    // nichts – auch nicht, wenn der Browser den Text im Feld ändert (etwa mit
+    // Strg + Z) oder das Formular trotzdem abschickt.
     let n = page.fragen.length;
     await page.evaluate(() => { const feld = document.getElementById('search-input'); feld.value = 'Beispielweg 13'; feld.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('search-form').requestSubmit(); feld.value = 'Probegarten'; }); await page.waitForTimeout(1300);
     pruefe('AS14 … solange der Editor offen ist, fragt das ausgeblendete Suchfeld nichts', page.fragen.length === n, `${page.fragen.length - n} Anfrage(n)`);
-
-    // Noch einmal von vorn, damit das Feld unberührt ist
-    await page.reload(); await page.waitForTimeout(1200);
-    await page.tippe('.garten__oeffnen'); await editorOffen();
     await page.tippe('#ed-close'); await page.waitForTimeout(500);
     const zu = await page.stand();
     await page.tippe('#search-input'); await page.keyboard.press('End'); await page.keyboard.type(' 5');

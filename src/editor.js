@@ -1984,9 +1984,10 @@ export function initEditor(map, optionen = {}) {
   // gerade in ein Textfeld getippt wird (dort wirken sie wie gewohnt auf den
   // Text – z. B. im Feld für den Namen). Im Auswahlfeld für den Typ gelten
   // sie dagegen: Dort gibt es keinen Text, den sie ändern könnten.
-  // Wichtig ist das Abfangen von Strg + Z auch aus einem zweiten Grund: Sonst
-  // nähme der Browser die letzte Eingabe im (jetzt ausgeblendeten) Adressfeld
-  // zurück – und löste damit unbemerkt eine Adresssuche aus.
+  // Fingen wir Strg + Z nicht ab, nähme der Browser stattdessen die letzte
+  // Eingabe im (jetzt ausgeblendeten) Adressfeld zurück. Im Namensfeld tut er
+  // das auch, wenn man öfter drückt, als Buchstaben getippt sind. main.js
+  // überhört es dann (suchtextGeaendert).
   // Solange ein Fenster über der App liegt – eine Rückfrage oder das Blatt
   // „Plan ansehen“ (beides ein <dialog>) –, wirken die Tasten hier gar nicht:
   // Strg + Z, Entf und Rücktaste ändern dann nichts am Plan, und Esc gehört

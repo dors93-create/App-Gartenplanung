@@ -665,7 +665,7 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
   // =======================================================================
   await teil(1, 'Rückgängig und Wiederholen (Desktop)', {}, async (page) => {
     // Vorab eine Adresse ins Suchfeld tippen und suchen – das Feld wird
-    // gleich ausgeblendet; später darf Strg + Z dort nichts auslösen.
+    // gleich ausgeblendet; später darf Strg + Z dort nichts auslösen (U3).
     await saeen(page, [garten()]);
     await page.goto(URL_APP); await page.waitForTimeout(1200);
     await page.click('#search-input'); await page.keyboard.type('Mozartstraße', { delay: 15 }); await page.keyboard.press('Enter'); await sucheFertig(page);
@@ -691,6 +691,13 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     pruefe('U2 „Wiederholen“: Die Terrasse ist wieder da – dieselbe wie vorher (Kennung und Ecken), auch im Speicher', (await page.werte()).length === 1 && JSON.stringify((await page.garten()).objekte) === JSON.stringify([terrasse]) && (await page.hinweis()) === HINWEIS_WIEDER && (await page.verlauf()) === 'an/aus', `„${await page.hinweis()}“ · ${await page.verlauf()}`);
 
     // ---- Tastatur ----
+    // Dabei zählt der Test mit, wie oft der Browser im ausgeblendeten Suchfeld
+    // etwas ändert: Strg + Z nähme dort die Adresse von vorhin zurück. Auf der
+    // Karte fängt der Editor die Tasten ab. Im Namensfeld gehören sie dem
+    // Browser – öfter gedrückt, als Buchstaben getippt sind, greift er danach
+    // auf das Suchfeld über.
+    await page.evaluate(() => { window.imSuchfeld = 0; document.getElementById('search-input').addEventListener('input', () => window.imSuchfeld++); });
+    const suchleiste = () => page.evaluate(() => ({ text: document.getElementById('search-input').value, knopf: !document.getElementById('search-knopf').hidden, hinweis: !document.getElementById('search-hint').hidden, eingaben: window.imSuchfeld }));
     await page.keyboard.press('Control+z'); await page.waitForTimeout(350);
     const nachStrgZ = (await page.garten()).objekte.length;
     await page.keyboard.press('Control+y'); await page.waitForTimeout(350);
@@ -698,7 +705,15 @@ async function vor(page) { await page.tippe('#ed-vor'); await page.waitForTimeou
     await page.keyboard.press('Control+z'); await page.waitForTimeout(350);
     await page.keyboard.press('Control+Shift+z'); await page.waitForTimeout(350);
     pruefe('U3 Tastatur: Strg + Z nimmt zurück, Strg + Y wiederholt – ebenso Strg + Umschalt + Z', nachStrgZ === 0 && nachStrgY === 1 && (await page.garten()).objekte.length === 1, `${nachStrgZ} / ${nachStrgY} / ${(await page.garten()).objekte.length} Objekte`);
-    pruefe('U3 … und löst dabei keine Adresssuche im ausgeblendeten Suchfeld aus (früher nahm der Browser dort die Eingabe zurück und suchte)', suchenVorher === 1 && page.netz.suche === suchenVorher && !(await page.sichtbar('#search-input')), `${page.netz.suche} Suche(n), vor dem Öffnen des Gartens ${suchenVorher}`);
+    const aufDerKarte = await suchleiste();
+    await page.tippeMeter(10, 8.5); await page.waitForTimeout(350); await page.click('#ed-name'); await page.keyboard.type('Hof', { delay: 20 });
+    const benannt = await page.inputValue('#ed-name');
+    for (let i = 0; i < 6; i++) { await page.keyboard.press('Control+z'); await page.waitForTimeout(60); }
+    const zurueckgenommen = await page.inputValue('#ed-name'); const imNamensfeld = await suchleiste();
+    await fertig(page);
+    const ruhig = (s) => s.text === 'Probegarten' && !s.knopf && !s.hinweis;
+    pruefe('U3 … im ausgeblendeten Suchfeld ändert sich dabei nichts, und eine Adresssuche löst es nicht aus', ruhig(aufDerKarte) && aufDerKarte.eingaben === 0 && suchenVorher === 1 && page.netz.suche === suchenVorher, JSON.stringify({ ...aufDerKarte, suchen: page.netz.suche - suchenVorher }));
+    pruefe('U3 Strg + Z im Namensfeld nimmt die Buchstaben zurück; öfter gedrückt, rührt sich die ausgeblendete Suchleiste nicht (sonst stünde nach „Schließen“ „Suchen“ neben dem Gartennamen)', benannt === 'Hof' && zurueckgenommen === '' && ruhig(imNamensfeld) && JSON.stringify((await page.garten()).objekte) === JSON.stringify([terrasse]) && (await page.verlauf()) === 'an/aus', JSON.stringify({ benannt, zurueckgenommen, ...imNamensfeld, verlauf: await page.verlauf() }));
 
     // ---- ein Baum: setzen, verschieben; jeder Schritt einzeln zurück ----
     await page.click('.chip[data-typ="baum"]'); await page.tippeMeter(30, 20); await page.waitForTimeout(400);
