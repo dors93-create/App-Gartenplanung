@@ -276,6 +276,7 @@ body {
 .results__item {
   display: block;
   width: 100%;
+  margin: 0; /* Safari ließe Knöpfen oben und unten von sich aus etwas Abstand */
   text-align: left;
   font: inherit;
   color: var(--text);
