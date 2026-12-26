@@ -68,9 +68,12 @@ const treffer = (nummer, strasse, ort, land = NRW) => ({ lat: '51.8487816', lon:
 //                    einmal nach, mit „Nordrhein-Westfalen“ dahinter
 //   Nirgends 12      nichts
 //   Kaputt 12        eine Fehlermeldung (Status 500)
-function antwortAuf(frage) {
+//   Stotterweg 12    beim ersten Mal ist ein Treffer nicht zu lesen (ihm fehlt
+//                    die Bezeichnung), danach alles wie beim Beispielweg
+function antwortAuf(frage, zumErstenMal) {
   const [, strasse, nummer] = /^\s*([^\d]+?)\s*(\d+)/.exec(frage) || [null, 'Beispielweg', '1'];
   if (/kaputt/i.test(strasse)) return null;
+  if (/stotterweg/i.test(strasse) && zumErstenMal) return [treffer(nummer, 'Stotterweg', 'Musterdorf'), { lat: '51.8487816', lon: '8.2891470', address: NRW }];
   if (/nirgends/i.test(strasse)) return [];
   if (/nebenan/i.test(strasse) && !/Nordrhein-Westfalen/.test(frage)) return [treffer(nummer, 'Nebenan', 'Grenzdorf', NACHBARLAND)];
   const zusaetze = /langeweg/i.test(strasse) ? ['', ' a', ' b', ' c', ' d'] : ['', ' a', ' b'];
@@ -107,9 +110,10 @@ async function neueSeite(browser, groesse) {
       if (u.hostname !== 'www.wms.nrw.de') page.fehler.push('Fremde Anfrage: ' + u.hostname);
       return r.abort().catch(() => {});
     }
-    page.fragen.push({ q: u.searchParams.get('q'), anfrage: r.request(), abgebrochen: false });
+    const q = u.searchParams.get('q'), zumErstenMal = !page.fragen.some((f) => f.q === q);
+    page.fragen.push({ q, anfrage: r.request(), abgebrochen: false });
     await page.schranke.offen();
-    const antwort = antwortAuf(u.searchParams.get('q'));
+    const antwort = antwortAuf(q, zumErstenMal);
     return r.fulfill(antwort ? { contentType: 'application/json', body: JSON.stringify(antwort) } : { status: 500, body: 'kaputt' }).catch(() => {});
   });
   // Wann die Seite den Dienst fragt, nach ihrer eigenen Uhr. (Der Browser
@@ -406,12 +410,18 @@ async function neueSeite(browser, groesse) {
     await page.fill('#search-input', 'Nirgends'); await sucheAdresse(page, 'Nirgends 9'); await page.waitForTimeout(300);
     const m2 = await page.stand();
     pruefe('AS12 … auch „nichts gefunden“ ist gemerkt', page.fragen.length - n === 1 && m2.hinweis === NICHTS_GEFUNDEN, `${page.fragen.length - n} Anfrage(n), „${m2.hinweis}“`);
-    n = page.fragen.length; page.erlaubt = [/Nominatim antwortet mit Status 500/];
+    n = page.fragen.length; page.erlaubt = [/Nominatim antwortet mit Status 500/, /Nominatim antwortet ohne lesbare Trefferliste/];
     await sucheAdresse(page, 'Kaputt 2'); await sucheFertig(page);
     await page.press('#search-input', 'Enter'); await sucheFertig(page);
     pruefe('AS12 … ein Fehler dagegen nicht: Die nächste Suche fragt wieder', page.fragen.length - n === 2 && (await page.stand()).hinweis === NICHT_ERREICHBAR, `${page.fragen.length - n} Anfragen`);
+    n = page.fragen.length;
+    await sucheAdresse(page, 'Stotterweg 2'); await sucheFertig(page);
+    const m3 = await page.stand();
+    await page.tippe('#search-knopf'); await sucheFertig(page);
+    const m4 = await page.stand();
+    pruefe('AS12 … ebenso wenig eine Antwort, in der ein Treffer nicht zu lesen ist: „… gerade nicht erreichbar.“, und beim nächsten Tipp auf „Suchen“ sind die Treffer da', m3.hinweis === NICHT_ERREICHBAR && m3.treffer === 0 && m3.knopf && page.fragen.length - n === 2 && m4.treffer === 3, JSON.stringify({ anfragen: page.fragen.length - n, erst: m3.hinweis, dann: m4.treffer }));
     const speicher = await page.evaluate(async () => JSON.stringify({ lokal: { ...localStorage }, sitzung: { ...sessionStorage }, cookies: document.cookie, datenbanken: (await indexedDB.databases()).map((d) => d.name), ablagen: await caches.keys() }));
-    pruefe('AS12 … im Speicher des Browsers steht nichts davon (Adressen sind privat)', !/beispielweg|musterstadt|nirgends|nebenan|kaputt/i.test(speicher), speicher);
+    pruefe('AS12 … im Speicher des Browsers steht nichts davon (Adressen sind privat)', !/beispielweg|musterstadt|nirgends|nebenan|kaputt|stotterweg/i.test(speicher), speicher);
 
     // Und über alle Suchen dieses Teils – auch die abgebrochenen: Nie lagen
     // zwei Anfragen näher beieinander als eine Sekunde.

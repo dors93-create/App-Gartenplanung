@@ -81,7 +81,8 @@ Grünriss sie ein (jede Anfrage geht durch `frageNominatim` in `src/main.js`):
   für sich darauf achten.)
 - **Nichts zweimal fragen.** Grünriss merkt sich die letzten 50 Antworten, auch
   „nichts gefunden“ – nur bis zum Neuladen und nie im Speicher des Browsers:
-  Adressen sind privat.
+  Adressen sind privat. Fehler merkt es sich nicht, auch keine Antwort, in der
+  ein Treffer nicht zu lesen ist: Der nächste Versuch fragt dann neu.
 - **Die Quelle nennen.** Unter den Treffern steht „Adressdaten ©
   OpenStreetMap-Mitwirkende“.
 - **Den Dienst wechseln können,** falls er es verlangt. Seine Adresse steht nur

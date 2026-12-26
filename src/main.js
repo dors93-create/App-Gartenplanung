@@ -501,9 +501,14 @@ async function frageNominatim(frageText, signal) {
   if (!response.ok) {
     throw new Error("Nominatim antwortet mit Status " + response.status);
   }
+  // Ohne Bezeichnung lässt sich ein Treffer nicht anzeigen. Fehlt sie auch nur
+  // bei einem, ist die Antwort ein Fehler wie jeder andere.
   const treffer = await response.json();
-  if (!Array.isArray(treffer)) {
-    throw new Error("Nominatim antwortet ohne Trefferliste");
+  const lesbar =
+    Array.isArray(treffer) &&
+    treffer.every((place) => typeof place?.display_name === "string");
+  if (!lesbar) {
+    throw new Error("Nominatim antwortet ohne lesbare Trefferliste");
   }
 
   // Merken – auch „nichts gefunden“, aber keinen Fehler (bis hierher kommt
