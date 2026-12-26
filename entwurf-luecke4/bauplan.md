@@ -1233,7 +1233,8 @@ Dazu Teile, die Abschnitt 7.2 nicht nennt und die der Umbau berührt:
   die Stelle neu suchen – die Regel (1 s, 12 px) bleibt.
 - **`zauberstab-bedienung` T18** (Z. 962): Fenster 520 × 700 – bekommt nach
   L14 die Hochkant-Anordnung mit der Kopfzeile.
-- **`rasen-bilanz` T6/T7** (Handy hoch und quer, Z. 880) und **T8–T11**
+- **`rasen-bilanz`** nennt 7.2 schon, aber mit alten Nummern (T7–T9). Es sind
+  **T6/T7** (Handy hoch und quer, Z. 880) und **T8–T11**
   (599 × 800, 600 × 800, 1280 × 560, 600 × 481, Z. 948): Die letzten drei
   müssen genau so bleiben, wie sie sind.
 
