@@ -108,14 +108,16 @@ was überall gilt.
   `HECKE_BREITE_M` aus `src/typen.js` – Editor, Planansicht und Flächenbilanz.
 - **Alle Texte einer Sache stehen an einer Stelle:** die Suche und die Prüfung in
   `src/vorschlaege.js`, Rasen, Wege und Zauberstab in
-  `src/flaechenvorschlaege.js`, „Plan ansehen“ in `src/plandaten.js`.
+  `src/flaechenvorschlaege.js`. Nur „Plan ansehen“ hat drei: was es über den
+  Garten sagt (Kopf, Steckbrief, Legende) in `src/plandaten.js`, Knöpfe und kurze
+  Meldungen in `src/planansicht.js`, die Meldungen beim Öffnen in `src/main.js`.
 - **Neue lange Texte gehören auch in `LAENGSTE_TEXTE`** am Ende ihrer Datei – wenn
   sie in der Leiste unten oder in der Prüf-Karte stehen. Damit misst der Editor,
   wie viel Platz sie brauchen, bevor er das Grundstück einpasst.
 - **Neue Meldungen im Editor** gehen über `zeigeMeldung` oder `einmalHinweis`
   (`src/editor.js`). Nur dann hören sie auch Vorlese-Programme (VoiceOver).
-- **Schwellen der Erkennung und Maße des Blatts** stehen oben in ihrer Datei unter
-  `STANDARD`, der Grund einer Änderung daneben im Kommentar.
+- **Schwellen der Erkennung und Maße des Blatts** stehen oben in ihrer Datei, meist
+  unter `STANDARD`, der Grund einer Änderung daneben im Kommentar.
 - **Luftbild und Höhen holt der Editor nur einmal,** bis man ihn schließt. Suche
   und Zauberstab teilen sie sich; gemerkt wird nur, was vollständig ankam.
 - **Farben für Daten nur gemeinsam und geprüft ändern** – auch für Farbsehschwäche:
@@ -180,7 +182,7 @@ src/                       die App
   rasenwege-worker.js      das kleine Programm neben der Seite, das sie ausführt
   hintergrund.js           startet es; geht das nicht, rechnet die Seite selbst
   planansicht.js · planansicht.css  das Blatt „Plan ansehen“: Bedienung und Gestaltung
-  plandaten.js             aus einem Garten den Plan rechnen; alle Texte des Blatts
+  plandaten.js             aus einem Garten den Plan rechnen; was das Blatt über ihn sagt
   planblatt.js             den Plan zeichnen
   schriftmasse.js          Breite jedes Zeichens von Caveat und Geist (erzeugt)
 tests/                     die automatischen Tests

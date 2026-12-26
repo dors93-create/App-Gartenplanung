@@ -8,15 +8,16 @@ Arbeit: `src/plandaten.js` rechnet, `src/planblatt.js` zeichnet,
 ## Dateien im Code
 
 - `src/plandaten.js` – Planansicht (Fahrplan-Schritt 3): Garten → Plan in
-  Metern, Antippen, alle Texte des Blatts; oben STANDARD mit allen einstellbaren
-  Werten (ohne Karte/Oberfläche)
+  Metern, Antippen, was das Blatt über den Garten sagt; oben STANDARD mit den
+  Werten für Plan und Blatt (ohne Karte/Oberfläche)
 - `src/planblatt.js` – Planansicht: zeichnet den Plan als SVG (rough.js,
   Symbole, Etiketten, Legenden-Symbole, Nordpfeil und Maßstab) – nur das Rechnen
 - `src/schriftmasse.js` – Breite jedes Zeichens von Caveat und Geist (damit Test
   und App die Etiketten gleich setzen; erzeugt)
 - `src/planansicht.js` und `src/planansicht.css` – Planansicht: das Blatt –
   öffnen und schließen, Zoomen, Steckbrief, Legende, die drei Lagen (hochkant,
-  quer, breit); erst beim ersten „Plan ansehen“ geladen
+  quer, breit), seine Knöpfe und kurzen Meldungen; erst beim ersten „Plan
+  ansehen“ geladen
 - `werkzeuge/schriftmasse-erzeugen.cjs` – Misst die Zeichenbreiten von Caveat
   und Geist neu (nach einer neuen Fassung einer Schrift)
 
@@ -156,11 +157,24 @@ es.“ Vorlese-Programme sagen diese Meldungen an (ein unsichtbarer Ansagebereic
 
 ## Wer was macht
 
-Bausteine: `src/plandaten.js` rechnet (Garten → Plan in Metern, Antippen, alle
-Texte; oben `STANDARD` mit allen einstellbaren Werten), `src/planblatt.js`
-zeichnet (SVG mit rough.js, Etiketten), `src/planansicht.js` bedient das Blatt.
-Die Regeln für Zahlen und Namen teilen Editor und Blatt (`src/beschriftung.js`)
-– der Durchmesser heißt darum auch im Editor „Ø“.
+Bausteine: `src/plandaten.js` rechnet (Garten → Plan in Metern, Antippen),
+`src/planblatt.js` zeichnet (SVG mit rough.js, Etiketten), `src/planansicht.js`
+bedient das Blatt. Die Regeln für Zahlen und Namen teilen Editor und Blatt
+(`src/beschriftung.js`) – der Durchmesser heißt darum auch im Editor „Ø“.
+
+Die Texte stehen an drei Stellen:
+
+- in `src/plandaten.js`, was das Blatt über den Garten sagt: Kopf, Etiketten,
+  Steckbrief, Legende und der Hinweis auf offene Vorschläge;
+- in `src/planansicht.js` die Knöpfe, „Noch nichts eingezeichnet.“ und die kurzen
+  Meldungen („Plan wird gezeichnet …“, „Mit zwei Fingern vergrößern“);
+- in `src/main.js` (`PLAN_TEXTE`) die Meldungen beim Öffnen („Plan wird geladen
+  …“, „Der Plan lässt sich gerade nicht öffnen – …“).
+
+Ebenso die einstellbaren Werte: was Plan und Blatt betrifft, oben in
+`src/plandaten.js` (`STANDARD`), was nur die Bedienung betrifft, oben in
+`src/planansicht.js` (etwa ab wie vielen Objekten „Plan wird gezeichnet …“
+kommt).
 
 Teilen und Drucken kommen später, als eigener Schritt.
 

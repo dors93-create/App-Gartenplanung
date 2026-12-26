@@ -92,7 +92,7 @@
 // diesem Baustein geladen, also beim ersten „Plan ansehen“.
 import "@fontsource-variable/caveat";
 import "./planansicht.css";
-// Rechnen: Plan-Daten, Antippen und alle Texte des Blatts.
+// Rechnen: Plan-Daten, Antippen und was das Blatt über den Garten sagt.
 import {
   STANDARD,
   etikettText,

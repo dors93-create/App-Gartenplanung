@@ -32,7 +32,8 @@
 //   - Häuser der Nachbarn stehen nicht im Garten. Der Baustein kann sie
 //     zeichnen lassen, wenn man sie mitgibt (Option „nachbarhaeuser“) –
 //     standardmäßig sind keine dabei (Frage F1 an die Nutzerin).
-//   - Alle einstellbaren Werte der Planansicht stehen oben in STANDARD.
+//   - Die einstellbaren Werte für Plan und Blatt stehen oben in STANDARD
+//     (was nur die Bedienung betrifft, oben in planansicht.js).
 //
 // Diese Datei kennt weder Karte noch Oberfläche – darum lässt sie sich ohne
 // Browser prüfen (tests/plandaten.test.mjs).
@@ -60,7 +61,7 @@ import { flaecheVon } from "./gaerten.js";
 import { fMeter, fQm, kurzName } from "./beschriftung.js";
 
 // =========================================================================
-// STANDARD – alle einstellbaren Werte der Planansicht an einer Stelle
+// STANDARD – die einstellbaren Werte für Plan und Blatt an einer Stelle
 // -------------------------------------------------------------------------
 // Gelesen von plandaten.js (Daten, Antippen, Beschriftung), planblatt.js
 // (Zeichnen) und planansicht.js (Bedienung). Die Datenfarben je Typ stehen

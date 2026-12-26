@@ -408,9 +408,11 @@ einmal „Gibt es nicht“, dann ist Ruhe).
 
 ## Bausteine
 
-Bausteine (nur das Rechnen, ohne Karte und Oberfläche – je mit allen Schwellen
-oben in `STANDARD`, der Grund jeder Änderung aus der Abstimmung im Kommentar
-„C11“):
+Bausteine (nur das Rechnen, ohne Karte und Oberfläche). Die Schwellen stehen in
+`flaechen.js`, `umriss.js`, `zauberstab.js` und `flaechenvorschlaege.js` oben in
+`STANDARD`, in `analysebild.js` (Bildpunkt, Rand, Grenze für große Grundstücke)
+und `hintergrund.js` (Wartezeiten) als einzelne Werte. Der Grund jeder Änderung
+aus der Abstimmung steht daneben im Kommentar „C11“:
 
 - `src/analysebild.js` (Bilder holen und prüfen, ob sie sich decken; das Raster
   mit Grünmaß und Höhe je Bildpunkt; die Ablage der Sitzung),
