@@ -527,3 +527,13 @@ Bewässerung).
 - Dabei gleich miterledigt: zwei Kommentare „Speicherformat 5“ und die Prüfung, die nach Esc bei einer Vorschau von selbst begann (K1, K2 im Bauplan).
 - **Folge für die Handy-Bedienung (Lücke 4):** Seit dem Umbau geht die Bildschirmtastatur beim Suchen zu. In Abschnitt 13.6 des Bauplans ist „Treffer neben dem Feld“ dann nicht mehr nötig – quer genügt: Treffer unter dem Feld, höchstens so hoch wie der Platz bis 8 über dem unteren Rand (heute fest 320, die Seite lässt sich wegrollen). Das Messwerkzeug (claude/wip-luecke4-bau, handy-messen.cjs, „davor“) muss nach dem Tippen Enter drücken, und die Grundlinie „davor“ ist nach der Veröffentlichung neu zu messen, bevor der Bau beginnt.
 - Weiter offen: die Antwort auf „Beides so bauen?“ (Handy-Bedienung und Sonnenplan, dazu die Testseite für Sonne und Boden vorübergehend auf der Live-Adresse). Vorher nichts davon starten.
+
+## Stand 26.12., 13:35 UTC
+
+- **Live: 6572be5** (veröffentlicht 13:23 UTC): Adresssuche nach den Regeln des Adressdienstes. Gesucht wird nur noch mit Enter oder dem grünen Knopf „Suchen“, höchstens eine Anfrage pro Sekunde (gezählt ab der Antwort), dieselbe Adresse nur einmal bis zum Neuladen. Ablauf wf_48f8e9d1-5b1 beendet; zwei Prüfungen, 10 Funde (alle „niedrig“), alle behoben, je mit Gegenprobe. npm test 24 Dateien / 2.443 Prüfungen, Browser-Tests 17 Läufe / 2.402 Prüfungen, beides im ersten Durchgang grün. Neuer Browser-Test `adresssuche` (146 Prüfungen), Helfer tests/adresse.cjs.
+- Vergleich am Rechner mit der alten Grundlinie: 80 Rahmen anders, alle vor dem Editor (Hinweis auf weißem Grund, „Meine Gärten“ 6 Bildpunkte tiefer), im Editor keiner.
+- Mit veröffentlicht: Nach dem Zauberstab beginnt keine Prüfung mehr von selbst (auch nach Esc mit Vorschau, auch bei Bäumen und Hecken); Kommentare „Speicherformat 6“.
+- **Nur am iPhone zu klären** (Nutzerin fragen, wenn sie es ausprobiert hat): Geht die Tastatur beim Suchen zu, heißt ihre Taste „Suchen“, sieht die Trefferliste aus wie vorher?
+- **Plan der Handy-Bedienung angepasst** (claude/wip-luecke4-bau, cecfc43): neuer Abschnitt 13.12, er gilt vor 13.6; Messwerkzeug drückt Enter; Grundlinie neu gemessen. Der Entwurf des Ablaufs (ablaeufe/entwuerfe/handy-bedienung-bauen.js) nennt 13.12.
+- **Bereit zum Start, sobald die Antwort da ist:** `werkstatt6/vorbereiten-bau.sh 6572be52dc0569684aaa5940c04e20752dc56568 handy|sonne|beides`, dann die Entwürfe mit args {S, BASIS}. Die Testseite für Sonne und Boden nur nach „Beides so bauen“ veröffentlichen.
+- Nächste Prüfung der Dienste: 26.12., 14:20 UTC (11. Versuch).
