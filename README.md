@@ -60,8 +60,6 @@ HTML-Seiten. Sie werden mit veröffentlicht und lassen sich direkt teilen:
 | Kegelpegel Olympiade – Punktestand | [`/kegelpegel.html`](https://dors93-create.github.io/App-Gartenplanung/kegelpegel.html) |
 | Weißwein-Kompass | [`/weisswein.html`](https://dors93-create.github.io/App-Gartenplanung/weisswein.html) |
 | Insel-Aufbauspiel | [`/inselspiel.html`](https://dors93-create.github.io/App-Gartenplanung/inselspiel.html) |
-| Obergeschoss in 3D | [`/grundriss-3d.html`](https://dors93-create.github.io/App-Gartenplanung/grundriss-3d.html) |
-| Planungsmappe für den Abstellraum | [`/abstellraum-planung.html`](https://dors93-create.github.io/App-Gartenplanung/abstellraum-planung.html) |
 
 Zur Olympiade-Seite gehört die Anleitung [`KEGELPEGEL.md`](./KEGELPEGEL.md):
 Bedienung der Verwaltung und die einmalige Einrichtung der Live-Verbindung.
