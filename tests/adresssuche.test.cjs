@@ -12,6 +12,7 @@
 //   Teile 5 bis 8   Doppeltipp, Enter, Weitertippen, Abstand, Merken – ebenso
 //   Teile 9 und 10  Zusammenspiel mit „Meine Gärten“ und dem offenen Editor
 //   Teil 11         wie viele Antworten sich die Seite merkt
+//   Teile 12 und 13 schon getippt, bevor die App geladen ist
 //
 // Den Rest prüft „feinheiten“: die Nachfrage mit dem Bundesland, die
 // Zeitgrenze, was bei einer hängenden Suche geschieht.
@@ -507,6 +508,31 @@ async function neueSeite(browser, groesse) {
     const zweite = await suche(2); const erste = await suche(1);
     pruefe('AS15 51 Adressen gesucht: An die letzten 50 erinnert sich die Seite noch (die 2. kommt ohne Anfrage), die älteste ist weggefallen (die 1. fragt wieder)', gefragt === 51 && zweite === 0 && erste === 1, JSON.stringify({ gefragt, zweite, erste }));
   });
+
+  // =======================================================================
+  // Teile 12 und 13: Schon getippt, bevor die App geladen ist
+  // -----------------------------------------------------------------------
+  // Bei langsamem Netz steht das Suchfeld ein paar Sekunden da, ehe die App
+  // geladen ist. Hier warten ihre Skripte, bis der Test sie freigibt.
+  // =======================================================================
+  const fruehGetippt = async (page) => {
+    const TEXT = 'Beispielweg 12, Musterstadt';
+    const skripte = neueSchranke(); skripte.zu();
+    let seitenaufrufe = 0;
+    page.on('request', (anfrage) => { if (anfrage.isNavigationRequest()) seitenaufrufe++; });
+    await page.route((u) => u.origin === new URL(URL_APP).origin, async (r) => { if (r.request().resourceType() === 'script') await skripte.offen(); return r.continue().catch(() => {}); });
+    await page.goto(URL_APP, { waitUntil: 'commit' }); await page.waitForSelector('#search-input');
+    await page.tippe('#search-input'); await page.keyboard.type(TEXT, { delay: 15 });
+    await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+    const vorher = { adresse: page.url(), seitenaufrufe, feld: await page.inputValue('#search-input') };
+    pruefe('AS16 Enter, bevor die App geladen ist: Die Seite lädt nicht neu, der Text bleibt stehen – und kommt nicht in die Adresszeile', vorher.adresse === new URL(URL_APP).href && vorher.seitenaufrufe === 1 && vorher.feld === TEXT, JSON.stringify(vorher));
+    skripte.auf(); await page.waitForSelector('#search-knopf', { timeout: 5000 }).catch(() => {});
+    const geladen = await page.stand();
+    if (geladen.knopf) { await page.tippe('#search-knopf'); await page.waitForSelector('.results__item'); }
+    pruefe('AS16 … ist sie da, zählt der Text wie eben getippt: „Suchen“ und der passende Hinweis stehen da, und ein Tipp darauf sucht', geladen.feld === TEXT && geladen.knopf && geladen.hinweis === SUCH_HINWEIS && page.fragen.map((f) => f.q).join() === TEXT, JSON.stringify({ ...geladen, fragen: page.fragen.map((f) => f.q) }));
+  };
+  await teil(12, 'Schon getippt, bevor die App geladen ist', DESKTOP, fruehGetippt);
+  await teil(13, 'Schon getippt, bevor die App geladen ist', HANDY, fruehGetippt);
 
   // =======================================================================
   const bad = ergebnisse.filter((e) => !e.ok);

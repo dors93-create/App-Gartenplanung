@@ -19,7 +19,10 @@
 
     <!-- Schwebende Suchleiste – das Hauptelement der Oberfläche. -->
     <div class="search" role="search">
-      <form id="search-form" class="search__box" autocomplete="off">
+      <!-- onsubmit: Enter, bevor die App geladen ist, tut nichts. Sonst schickte
+           der Browser das Formular selbst ab – die Seite lüde neu, und die
+           getippte Adresse stünde in der Adresszeile. -->
+      <form id="search-form" class="search__box" autocomplete="off" onsubmit="return false">
         <!-- Lupen-Icon (Inline-SVG, damit wir keine zusätzliche Bild-Datei brauchen) -->
         <svg
           class="search__icon"

@@ -714,7 +714,7 @@ async function sucheAdresse(text) {
 // Der Text im Feld hat sich geändert. Gesucht wird dabei nie (siehe
 // ADRESSSUCHE_URL) – aber was von der vorigen Suche noch dasteht oder
 // unterwegs ist, gehört nicht mehr dazu.
-input.addEventListener("input", () => {
+function suchtextGeaendert() {
   textVonApp = false;
   // Nur ein Leerzeichen am Rand? Dann ist es noch dieselbe Suche.
   if (suchtext() !== "" && suchtext() === gesuchterText) {
@@ -730,7 +730,8 @@ input.addEventListener("input", () => {
   if (listeStoert || !resultsList.hidden) clearResults();
 
   showHint(suchtext().length < MIN_ZEICHEN ? START_HINWEIS : SUCH_HINWEIS);
-});
+}
+input.addEventListener("input", suchtextGeaendert);
 
 // Enter (am Handy die Taste „Suchen“ der Tastatur): Stehen die Treffer zu
 // genau diesem Text schon da, den obersten wählen – sonst suchen.
@@ -1610,6 +1611,10 @@ gaertenDatei.addEventListener("change", async () => {
 raeumeAltenPlanEintragAb();
 uebernehmeAltePlaene();
 aktualisiereGaertenAnzeige();
+// Bei langsamem Netz kann man schon tippen, bevor die App geladen ist. Dann
+// zählt der Text jetzt, als wäre er eben getippt – mit dem Knopf „Suchen“ und
+// dem passenden Hinweis.
+if (suchtext() !== "") suchtextGeaendert();
 // Ließ sich ein alter Plan nicht übernehmen (der Speicher des Browsers ist
 // voll oder gesperrt), soll ihn niemand für verloren halten.
 if (altePlaeneUebrig()) {

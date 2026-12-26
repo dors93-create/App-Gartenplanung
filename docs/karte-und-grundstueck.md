@@ -57,6 +57,9 @@ Lizenzliste und ihr Link von `planansicht` (B10). Was jeder Test prüft:
   Suche bricht ab. Ebenso, wenn man inzwischen etwas anderes tut: „Meine Gärten“
   aufschlägt, einen Garten öffnet, erfasst oder aus einer Datei lädt, „Plan
   ansehen“ wählt. Sonst schöben sich ihre Treffer davor.
+- Bei langsamem Netz steht das Feld schon da, bevor die App geladen ist. Was man
+  dann tippt, bleibt stehen und zählt, sobald sie da ist; Enter tut bis dahin
+  nichts.
 - Antwortet der Dienst nicht binnen 15 Sekunden, sagt die App das.
 - Hinweise und Meldungen unter dem Feld stehen auf weißem Grund: So sind sie
   auch über einem dunklen Luftbild zu lesen.

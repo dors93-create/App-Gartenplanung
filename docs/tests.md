@@ -343,7 +343,10 @@ kleinsten Handy (320 × 568), je mit einer frischen Seite:
   Liste aufschlägt, darin „Plan ansehen“ wählt oder einen Garten öffnet, „Garten
   erfassen“ tippt oder einen Garten aus einer Datei lädt – ihre Treffer
   verdrängen nichts davon; der Name eines Gartens im Feld bekommt keinen Knopf
-  „Suchen“; solange der Editor offen ist, fragt das ausgeblendete Feld nichts.
+  „Suchen“; solange der Editor offen ist, fragt das ausgeblendete Feld nichts;
+- schon getippt, bevor die App geladen ist (Teile 12 und 13): Enter lädt die
+  Seite nicht neu und schreibt die Adresse nicht in die Adresszeile, der Text
+  bleibt stehen, und danach steht „Suchen“ daneben.
 
 Dass die Tastatur am iPhone wirklich zugeht und ihre Taste „Suchen“ heißt, zeigt
 nur das Gerät.
