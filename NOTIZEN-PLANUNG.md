@@ -511,3 +511,11 @@ Bewässerung).
   „Sonnenplan einbauen“ (S7, S8, S10; Boden S9 erst nach den Proben) in einer
   neuen Kopie. (2) und (3) berühren nur main.js und die Beschreibung
   gemeinsam und können nebeneinander laufen.
+
+## Stand 26.12., 02:25 UTC
+
+- Ablauf „Aufräumen vor den nächsten Schritten“ (wf_3c7d1ec1-d93) läuft weiter – nicht neu starten. Korrekturen (claude/wip-korrekturen, 719140a) und kurze Projektbeschreibung (claude/wip-doku, d0aaea1) sind fertig, die Tests (claude/wip-tests) noch nicht. Danach: Zusammenführen, zwei Prüfungen, Beheben.
+- Die Vorher-Messung (Handy, Stufe H0) hatte ein Nutzungslimit am 25.12. um 22:58 UTC unterbrochen; der Ablauf selbst wartet nicht mehr darauf. Derselbe Agent wurde um 02:19 UTC einzeln fortgesetzt. Ergebnis: Abschnitt 13 in entwurf-luecke4/bauplan.md auf claude/wip-luecke4-bau und werkstatt6/messen/bericht.md im Scratchpad.
+- Entwürfe der beiden nächsten Bau-Abläufe liegen in ablaeufe/entwuerfe/ (handy-bedienung-bauen.js, sonnenplan-einbauen.js) – Syntax geprüft, NICHT gestartet. Sie warten auf die Antwort zur Frage „Beides so bauen?“. Vor dem Start: Arbeitskopien ist7/ist7t bzw. ist8/ist8t vom dann veröffentlichten Stand anlegen (node_modules kopieren), Werkstatt-Ordner werkstatt7/werkstatt8 anlegen.
+- Kleine offene Punkte aus den Korrekturen: Esc beim Zauberstab mit Vorschau, während Rasen und Wege warten – Prüfung beginnt von selbst, die Beschreibung sagt das Gegenteil (Text oder Verhalten angleichen); zwei Kommentare nennen noch „Speicherformat 5“ (planansicht.js, plandaten.js).
+- Nächste Prüfung der Dienste: 26.12., 08:18 UTC (10. Versuch).
