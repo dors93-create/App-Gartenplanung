@@ -11,7 +11,7 @@
 //   4. "OK, übernehmen" -> alles außerhalb der gewählten Flurstücke wird weiß
 //      ausgeblendet; jedes Flurstück wird bemaßt (Seitenlängen + Gesamtfläche).
 //
-// Technischer Hintergrund (siehe auch CLAUDE.md):
+// Technischer Hintergrund (siehe auch docs/karte-und-grundstueck.md):
 //   - Daten vom WFS "wfs_nw_alkis_vereinfacht" (Objektart Flurstueck).
 //   - Der Dienst liefert GML (XML) in EPSG:25832 (UTM, Meter). Wir lesen die
 //     Eckpunkte aus dem XML, rechnen Längen/Fläche direkt in Metern (amtlich
