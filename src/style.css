@@ -143,6 +143,9 @@ body {
   padding: 0 14px;
   height: 56px;
   transition: box-shadow 0.2s ease;
+  /* Kein Doppeltipp-Zoom: Nach einem Tipp auf „Suchen“ ist der Knopf weg,
+     ein zweiter träfe schon das Feld. */
+  touch-action: manipulation;
 }
 
 /* Beim Fokus leicht „anheben“ – ohne harten Rahmen */
@@ -165,6 +168,7 @@ body {
 
 .search__input {
   flex: 1;
+  min-width: 0; /* macht dem Knopf „Suchen“ Platz, auch am kleinsten Handy */
   border: none;
   outline: none;
   background: transparent;
@@ -175,6 +179,42 @@ body {
 
 .search__input::placeholder {
   color: var(--text-muted);
+}
+/* Am kleinsten Handy (320 Bildpunkte breit) wäre „… um zu starten …“ sonst
+   abgeschnitten. */
+@media (max-width: 345px) {
+  .search__input::placeholder {
+    font-size: 14px;
+  }
+}
+
+/* „Suchen“: eine kleine Pille am Ende des Felds, mit gleich viel Luft oben,
+   unten und rechts */
+.search__knopf {
+  position: relative; /* für die größere Tippfläche, siehe unten */
+  flex: none;
+  margin-right: -4px;
+  height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.search__knopf:hover {
+  background: var(--accent-strong);
+}
+/* Seine Tippfläche ist größer, als er aussieht: so hoch wie das Feld und bis
+   an dessen Rand. */
+.search__knopf::before {
+  content: "";
+  position: absolute;
+  inset: -10px -10px -10px -6px;
 }
 
 /* Lade-Spinner */
@@ -216,8 +256,17 @@ body {
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: var(--shadow-lift);
-  max-height: 320px;
+  /* Höchstens so hoch, dass die Liste ganz auf den Bildschirm passt (wichtig
+     beim Handy im Querformat: Sonst rollte die ganze Seite, und die
+     Quellenangabe stünde außerhalb) – rollen lässt sie sich selbst. */
+  max-height: min(320px, calc(100vh - 96px));
+  max-height: min(320px, calc(100dvh - 96px));
   overflow-y: auto;
+}
+/* Solange Treffer dastehen, liegen sie über dem Bedienfeld unten: Am Handy
+   quer reicht die Liste bis dorthin. */
+.search:has(.results:not([hidden])) {
+  z-index: 11;
 }
 
 .results__item {

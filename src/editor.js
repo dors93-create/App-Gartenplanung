@@ -365,8 +365,8 @@ const MIN_FLAECHE_QM = 0.01;
 
 // Wird das Gerät vor allem mit dem Finger bedient (Handy, Tablet)? Das meldet
 // der Browser als „pointer: coarse“ (grober Zeiger); am Rechner mit Maus ist
-// er „fine“ (fein).
-const mitFingerBedient = () =>
+// er „fine“ (fein). (Das fragt auch die Adresssuche in main.js.)
+export const mitFingerBedient = () =>
   !!window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
 
 // Hinweise der Werkzeugleiste, die an mehreren Stellen gebraucht werden

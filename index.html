@@ -32,14 +32,24 @@
           <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
         </svg>
 
+        <!-- enterkeyhint: Die Enter-Taste der Handy-Tastatur heißt „Suchen“.
+             autocorrect: Straßennamen soll das iPhone nicht „verbessern“ –
+             sonst änderte es das letzte Wort noch, während man schon auf
+             „Suchen“ tippt. -->
         <input
           id="search-input"
           class="search__input"
           type="text"
           name="adresse"
+          enterkeyhint="search"
+          autocorrect="off"
           placeholder="Adresse eingeben, um zu starten …"
           aria-label="Adresse suchen"
         />
+
+        <!-- „Suchen“: steht nur da, wenn er etwas tut (aktualisiereSuchKnopf
+             in main.js) -->
+        <button id="search-knopf" class="search__knopf" type="button" hidden>Suchen</button>
 
         <!-- Lade-Spinner (nur sichtbar während der Adresssuche) -->
         <span id="search-spinner" class="search__spinner" hidden></span>

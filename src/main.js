@@ -4,9 +4,10 @@
 // Was diese Datei macht:
 //   1. Sie baut eine bildschirmfüllende Karte mit MapLibre GL JS.
 //   2. Als Hintergrund zeigt sie das NRW-Luftbild (DOP) über einen WMS-Dienst.
-//   3. Über das Suchfeld kann man eine Adresse eingeben. Diese wird mit der
-//      kostenlosen Nominatim-API (OpenStreetMap) in Koordinaten übersetzt
-//      (das nennt man "Geocoding"). Danach fliegt die Karte sanft dorthin.
+//   3. Über das Suchfeld kann man eine Adresse suchen – mit Enter oder dem
+//      Knopf „Suchen“. Sie wird mit der kostenlosen Nominatim-API
+//      (OpenStreetMap) in Koordinaten übersetzt (das nennt man "Geocoding").
+//      Nach einem Tipp auf einen Treffer fliegt die Karte sanft dorthin.
 //
 // Der Code ist bewusst einfach gehalten und ausführlich kommentiert.
 // =========================================================================
@@ -24,8 +25,9 @@ import "./style.css";
 // Logik für die Grundstücksauswahl (Schritt 2) in eigener Datei.
 import { initGrundstueck } from "./grundstueck.js";
 
-// Objekt-Editor (Schritt 3a): Garten selbst erfassen.
-import { initEditor } from "./editor.js";
+// Objekt-Editor (Schritt 3a): Garten selbst erfassen. (Ob das Gerät mit dem
+// Finger bedient wird, fragt auch die Adresssuche.)
+import { initEditor, mitFingerBedient } from "./editor.js";
 
 // Flugdatum des Luftbilds und „Sommerbild“ (Zeile in der Flächenbilanz).
 import { initLuftbildZeile } from "./luftbildzeile.js";
@@ -131,6 +133,30 @@ const NRW_SUCHRAHMEN = "5.86,52.54,9.47,50.32";
 const NRW_KENNUNG = "DE-NW";
 const NRW_NAME = "Nordrhein-Westfalen";
 
+// Die Adresssuche: Nominatim, der Suchdienst von OpenStreetMap. Er ist
+// kostenlos, läuft auf gespendeten Rechnern und sperrt Apps, die sich nicht
+// an seine Regeln halten: fragen nur, wenn jemand wirklich sucht – nie schon
+// beim Tippen –, höchstens einmal pro Sekunde, dieselbe Frage nicht mehrmals,
+// und die Quelle nennen (OSM_QUELLE).
+//   https://operations.osmfoundation.org/policies/nominatim/
+// Eingehalten werden sie an einer Stelle: in frageNominatim. Der Dienst muss
+// sich außerdem jederzeit wechseln lassen – dafür genügt es, hier die Adresse
+// eines anderen einzutragen, der dieselben Anfragen versteht.
+const ADRESSSUCHE_URL = "https://nominatim.openstreetmap.org/search";
+// Kürzere Texte sucht Grünriss nicht.
+const MIN_ZEICHEN = 3;
+// So viele Millisekunden liegen mindestens zwischen zwei Anfragen.
+const SUCHE_ABSTAND_MS = 1000;
+// So viele Antworten merkt sich die Seite (bis zum Neuladen).
+const SUCHE_MERKEN = 50;
+// Antwortet der Dienst so lange nicht (Millisekunden), geben wir auf.
+const SUCHE_ZEITLIMIT_MS = 15000;
+// Der zweite Tipp eines Doppeltipps auf „Suchen“ zählt nicht: so lange
+// (Millisekunden) nach dem ersten und so nah (Bildpunkte) neben ihm – wie bei
+// den Knöpfen des Editors.
+const DOPPELTIPP_MS = 500;
+const DOPPELTIPP_PX = 12;
+
 // Quellenangabe für die Adresssuche (Daten von OpenStreetMap, Lizenz ODbL).
 // Sie erscheint direkt unter den Suchtreffern.
 const OSM_QUELLE =
@@ -147,8 +173,13 @@ const LIZENZEN_TEXT = "Lizenzen";
 const LIZENZEN_URL = import.meta.env.BASE_URL + "lizenzen.txt";
 const LIZENZEN_QUELLENANGABE = `<a href="${LIZENZEN_URL}" target="_blank" rel="noopener">${LIZENZEN_TEXT}</a>`;
 
-// Der Hinweis unter dem leeren Suchfeld.
+// Der Hinweis unter dem leeren Suchfeld – und der, sobald dort genug für eine
+// Suche steht (er passt auch am kleinsten Handy in eine Zeile).
 const START_HINWEIS = "Gib deine Adresse ein, um zu starten.";
+const SUCH_HINWEIS = "Mit Hausnummer und Ort, dann „Suchen“.";
+// Die Antwort, wenn es die gesuchte Adresse in NRW nicht gibt.
+const NICHTS_GEFUNDEN =
+  "Keine Adresse in NRW gefunden. Bitte Eingabe prüfen – Grünriss gibt es bisher nur für Nordrhein-Westfalen.";
 
 // Taugt die gesuchte Adresse als Name für einen neuen Garten? Nur, wenn sie
 // bei den gewählten Flurstücken liegt – höchstens so viele Meter daneben.
@@ -303,6 +334,7 @@ const grundstueck = initGrundstueck(map, {
 
 const form = document.getElementById("search-form");
 const input = document.getElementById("search-input");
+const suchKnopf = document.getElementById("search-knopf");
 const spinner = document.getElementById("search-spinner");
 const resultsList = document.getElementById("search-results");
 const hint = document.getElementById("search-hint");
@@ -311,9 +343,39 @@ const hint = document.getElementById("search-hint");
 // 4. Kleine Hilfsfunktionen für die Oberfläche
 // -------------------------------------------------------------------------
 
+// Der Suchtext, zu dem die laufende Suche gehört – und danach ihre Treffer
+// oder ihre Meldung ("" = keiner). Damit übernimmt Enter nie einen Treffer,
+// der noch von einer früheren Eingabe stammt.
+let gesuchterText = "";
+
+// Hat die App den Text ins Suchfeld geschrieben (die gewählte Adresse, den
+// Namen eines Gartens)? Dann gibt es dazu nichts zu suchen.
+let textVonApp = false;
+
+// Was gerade im Suchfeld steht – ohne Leerzeichen am Rand.
+const suchtext = () => input.value.trim();
+
+// Den Knopf „Suchen“ zeigen oder verstecken – aufgerufen überall, wo sich
+// etwas davon ändert. Er steht nur da, wenn er etwas tut:
+//   - im Feld steht genug für eine Suche, und nicht von der App selbst;
+//   - es läuft gerade keine (dann dreht sich dort der Spinner);
+//   - die Antwort auf genau diesen Text ist nicht schon zu sehen: Treffer
+//     oder „nichts gefunden“.
+function aktualisiereSuchKnopf() {
+  const nichtsGefunden = !hint.hidden && hint.textContent === NICHTS_GEFUNDEN;
+  const antwortSteht =
+    suchtext() === gesuchterText && (!resultsList.hidden || nichtsGefunden);
+  suchKnopf.hidden =
+    suchtext().length < MIN_ZEICHEN ||
+    textVonApp ||
+    !spinner.hidden ||
+    antwortSteht;
+}
+
 // Spinner ein-/ausblenden (zeigt an, dass gerade gesucht wird).
 function setLoading(isLoading) {
   spinner.hidden = !isLoading;
+  aktualisiereSuchKnopf();
 }
 
 // Einen Hinweis bzw. eine Fehlermeldung unter dem Suchfeld anzeigen.
@@ -321,19 +383,25 @@ function showHint(text, isError = false) {
   hint.textContent = text;
   hint.classList.toggle("is-error", isError);
   hint.hidden = false;
+  aktualisiereSuchKnopf();
 }
-
-// Suchtext, zu dem die gerade angezeigte Trefferliste gehört ("" = keine Liste).
-// Damit übernimmt Enter nie einen Treffer, der noch von einer früheren
-// Eingabe stammt.
-let trefferFuer = "";
 
 // Trefferliste leeren und verstecken.
 function clearResults() {
   resultsList.innerHTML = "";
   resultsList.hidden = true;
-  trefferFuer = "";
+  aktualisiereSuchKnopf();
   aktualisiereGaertenAnzeige(); // ohne Trefferliste ist wieder Platz dafür
+}
+
+// Die App schreibt selbst etwas ins Suchfeld (oder leert es). Eine Suche, die
+// noch läuft, gilt dann nicht mehr.
+function setzeSuchtext(text) {
+  brichSucheAb();
+  input.value = text;
+  textVonApp = true;
+  gesuchterText = "";
+  aktualisiereSuchKnopf();
 }
 
 // -------------------------------------------------------------------------
@@ -341,11 +409,9 @@ function clearResults() {
 // -------------------------------------------------------------------------
 
 // Fragt Nominatim nach einer Adresse und gibt die Treffer in NRW zurück.
-// "signal" erlaubt es, eine laufende Anfrage abzubrechen (für die Vorschläge
-// während des Tippens, damit nicht veraltete Treffer ankommen).
+// "signal" erlaubt es, eine laufende Suche abzubrechen (wer weitertippt, will
+// die alten Treffer nicht mehr sehen).
 async function geocode(query, signal) {
-  const beginn = performance.now();
-
   // Zuerst genau so fragen, wie getippt wurde. Zur Sicherheit nur die Treffer
   // behalten, die wirklich in NRW liegen (das Such-Rechteck enthält auch
   // Randgebiete der Nachbarländer).
@@ -353,14 +419,12 @@ async function geocode(query, signal) {
   let treffer = roh.filter(liegtInNrw);
 
   // Bei häufigen Straßennamen ohne Ort („Hauptstraße 1“) kommen die 5
-  // Vorschläge leicht alle aus dem Rand der Nachbarländer, und aus NRW bleibt
+  // Treffer leicht alle aus dem Rand der Nachbarländer, und aus NRW bleibt
   // keiner übrig. Dann fragen wir EINMAL nach – mit angehängtem Bundesland.
   // (Bewusst nicht von vornherein: Schreibweisen wie „Köln Hauptstraße 1“
   // oder „…, Deutschland“ versteht der Dienst mit dem Zusatz nicht mehr.)
   const nenntLand = query.toLowerCase().includes(NRW_NAME.toLowerCase());
   if (roh.length > 0 && treffer.length === 0 && !nenntLand) {
-    // Den kostenlosen Dienst schonen: höchstens eine Anfrage pro Sekunde.
-    await warte(1000 - (performance.now() - beginn), signal);
     const mitLand = query.replace(/[,\s]+$/, "") + ", " + NRW_NAME;
     treffer = (await frageNominatim(mitLand, signal)).filter(liegtInNrw);
   }
@@ -375,7 +439,7 @@ function warte(ms, signal) {
     const abgebrochen = () =>
       abbruch(new DOMException("Suche abgebrochen", "AbortError"));
     if (signal.aborted) return abgebrochen();
-    const timer = setTimeout(weiter, Math.max(0, ms));
+    const timer = setTimeout(weiter, Math.max(0, Math.ceil(ms)));
     signal.addEventListener(
       "abort",
       () => {
@@ -387,16 +451,36 @@ function warte(ms, signal) {
   });
 }
 
+// Wann die letzte Anfrage an Nominatim hinausging (performance.now) – und was
+// der Dienst schon geantwortet hat: Suchtext → Treffer. Beides gilt nur bis
+// zum Neuladen; in den Speicher des Browsers kommt davon nichts (Adressen
+// sind privat).
+let letzteAnfrageUm = -Infinity;
+const gemerkteAntworten = new Map();
+
 // Schickt EINE Anfrage an Nominatim und gibt die Treffer unverändert zurück.
-async function frageNominatim(suchtext, signal) {
+// Hier – und nur hier – hält Grünriss die Regeln des Dienstes ein (siehe
+// ADRESSSUCHE_URL): Was er schon beantwortet hat, fragen wir nicht noch
+// einmal, und zwischen zwei Anfragen liegt mindestens eine Sekunde.
+async function frageNominatim(frageText, signal) {
+  // Schon beantwortet? Groß- und Kleinbuchstaben und mehrfache Leerzeichen
+  // machen für den Dienst keinen Unterschied.
+  const merkText = frageText.trim().toLowerCase().replace(/\s+/g, " ");
+  if (gemerkteAntworten.has(merkText)) return gemerkteAntworten.get(merkText);
+
+  // Den Rest der Sekunde abwarten. Wird die Suche inzwischen verworfen, geht
+  // die Anfrage gar nicht erst hinaus.
+  await warte(letzteAnfrageUm + SUCHE_ABSTAND_MS - performance.now(), signal);
+  letzteAnfrageUm = performance.now();
+
   // Wir bauen die Anfrage-URL zusammen:
   //  - format=json   -> maschinenlesbare Antwort
   //  - addressdetails -> liefert strukturierte Adressbestandteile
-  //  - limit=5        -> höchstens 5 Vorschläge
+  //  - limit=5        -> höchstens 5 Treffer
   //  - countrycodes=de-> nur Deutschland
   //  - viewbox+bounded-> nur Treffer im Rechteck um NRW (siehe NRW_SUCHRAHMEN)
-  const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.searchParams.set("q", suchtext);
+  const url = new URL(ADRESSSUCHE_URL);
+  url.searchParams.set("q", frageText);
   url.searchParams.set("format", "json");
   url.searchParams.set("addressdetails", "1");
   url.searchParams.set("limit", "5");
@@ -416,8 +500,18 @@ async function frageNominatim(suchtext, signal) {
   if (!response.ok) {
     throw new Error("Nominatim antwortet mit Status " + response.status);
   }
+  const treffer = await response.json();
+  if (!Array.isArray(treffer)) {
+    throw new Error("Nominatim antwortet ohne Trefferliste");
+  }
 
-  return response.json();
+  // Merken – auch „nichts gefunden“, aber keinen Fehler (bis hierher kommt
+  // keiner). Wird es zu viel, fällt die älteste Antwort weg.
+  gemerkteAntworten.set(merkText, treffer);
+  if (gemerkteAntworten.size > SUCHE_MERKEN) {
+    gemerkteAntworten.delete(gemerkteAntworten.keys().next().value);
+  }
+  return treffer;
 }
 
 // Liegt ein Nominatim-Treffer in NRW? (Bundesland steht in den Adressdetails.)
@@ -463,10 +557,8 @@ function trefferTexte(place) {
 // -------------------------------------------------------------------------
 
 // Baut die klickbare Trefferliste aus den Nominatim-Ergebnissen.
-// „query“ ist der Suchtext, zu dem die Treffer gehören.
-function renderResults(results, query) {
+function renderResults(results) {
   clearResults();
-  trefferFuer = query;
 
   results.forEach((place) => {
     const item = document.createElement("li");
@@ -502,6 +594,7 @@ function renderResults(results, query) {
 
   resultsList.hidden = results.length === 0;
   resultsList.scrollTop = 0; // neue Treffer immer von oben zeigen
+  aktualisiereSuchKnopf();
   aktualisiereGaertenAnzeige(); // Trefferliste und Gartenliste nie zugleich
 }
 
@@ -527,11 +620,10 @@ function selectPlace(place) {
     essential: true, // auch bei reduzierter Bewegung ausführen
   });
 
-  // Oberfläche aufräumen: noch geplante/laufende Vorschlagssuche stoppen,
-  // Eingabe übernehmen, Liste schließen.
-  clearTimeout(debounceTimer);
-  if (laufendeSuche) laufendeSuche.abort();
-  input.value = trefferTexte(place).titel;
+  // Oberfläche aufräumen: Adresse ins Suchfeld übernehmen, Liste schließen –
+  // und am Handy die Tastatur, sie verdeckte sonst das Bedienfeld.
+  if (mitFingerBedient()) input.blur();
+  setzeSuchtext(trefferTexte(place).titel);
   gaertenOffen = false; // jetzt geht es um eine neue Adresse
   vorgangNr++; // ein Garten, der gerade noch geöffnet wird, gilt nicht mehr
   gewaehlteAdresse = { titel: trefferTexte(place).titel, lngLat };
@@ -543,114 +635,136 @@ function selectPlace(place) {
 }
 
 // -------------------------------------------------------------------------
-// 7. Adressvervollständigung (Vorschläge während des Tippens)
+// 7. Suchen: mit Enter oder dem Knopf „Suchen“ – nie schon beim Tippen
 // -------------------------------------------------------------------------
 
-// Damit wir den kostenlosen Nominatim-Dienst schonen, fragen wir nicht bei
-// jedem Tastendruck an, sondern erst nach einer kurzen Tipp-Pause.
-const DEBOUNCE_MS = 400; // Wartezeit nach dem letzten Tastendruck
-const MIN_ZEICHEN = 3; // erst ab dieser Eingabelänge suchen
-const SUCHE_ZEITLIMIT_MS = 15000; // antwortet der Dienst so lange nicht: aufgeben
+// Die laufende Suche (zum Abbrechen) – oder null.
+let laufendeSuche = null;
 
-let debounceTimer = null; // Timer für die Tipp-Pause
-let laufendeSuche = null; // AbortController der aktuellen Anfrage
-let sucheLaeuftFuer = ""; // Suchtext der gerade laufenden Anfrage ("" = keine)
-
-// Startet (verzögert) eine Vorschlagssuche zur aktuellen Eingabe.
-function planeVorschlaege() {
-  // Ist die Suchleiste gerade ausgeblendet (der Editor ist offen), wird nicht
-  // gesucht – auch wenn sich der Text im Feld ändert. (Das kann der Browser
-  // von sich aus tun, etwa wenn er mit Strg + Z eine Eingabe zurücknimmt.)
-  if (input.closest("[hidden]")) return;
-
-  const query = input.value.trim();
-
-  clearTimeout(debounceTimer); // alte, noch nicht gestartete Suche verwerfen
-
-  // Wer eine Adresse tippt, braucht die Liste „Meine Gärten“ gerade nicht.
-  if (query !== "" && gaertenOffen) {
-    gaertenOffen = false;
-    aktualisiereGaertenAnzeige();
-  }
-
-  // Zu wenige Zeichen: Liste leeren und Start-Hinweis zeigen.
-  if (query.length < MIN_ZEICHEN) {
-    if (laufendeSuche) laufendeSuche.abort();
-    clearResults();
-    showHint(START_HINWEIS);
-    return;
-  }
-
-  debounceTimer = setTimeout(() => sucheVorschlaege(query), DEBOUNCE_MS);
+// Eine laufende Suche abbrechen, samt der Nachfrage, die vielleicht noch
+// wartet. Ihre Antwort zählt danach nicht mehr.
+function brichSucheAb() {
+  if (!laufendeSuche) return;
+  laufendeSuche.abort();
+  laufendeSuche = null;
+  setLoading(false);
 }
 
-// Holt die Vorschläge und zeigt sie als Trefferliste an.
-async function sucheVorschlaege(query) {
-  // Eine eventuell noch laufende Anfrage abbrechen.
-  if (laufendeSuche) laufendeSuche.abort();
+// Nach Enter oder einem Tipp auf „Suchen“: Sucht, was im Feld steht. Einen
+// Treffer wählt das nie – sonst nähme ein Doppelklick auf „Suchen“ gleich den
+// obersten, wenn die Antwort schon gemerkt ist.
+function starteSuche() {
+  // Ist die Suchleiste ausgeblendet (der Editor ist offen), wird nicht gesucht.
+  if (input.closest("[hidden]")) return;
+  if (suchtext().length < MIN_ZEICHEN) return;
+
+  // Mit dem Finger bedient: das Feld verlassen – so geht die Tastatur zu, und
+  // die Treffer haben Platz. Am Rechner bleibt der Cursor im Feld (auch nach
+  // einem Klick auf den Knopf): Das nächste Enter wählt den obersten Treffer.
+  if (mitFingerBedient()) input.blur();
+  else input.focus();
+
+  if (laufendeSuche && gesuchterText === suchtext()) return; // sie läuft schon
+  sucheAdresse(suchtext());
+}
+
+// Sucht eine Adresse und zeigt die Treffer – oder eine Meldung.
+async function sucheAdresse(text) {
+  brichSucheAb();
   const suche = new AbortController();
   laufendeSuche = suche;
-  sucheLaeuftFuer = query;
+  gesuchterText = text;
+  textVonApp = false;
+  clearResults();
+  showHint(SUCH_HINWEIS);
+  setLoading(true);
 
   // Antwortet der Dienst nicht, geben wir nach einer Weile auf und melden es
   // (statt den Spinner endlos drehen zu lassen).
-  let zuLangsam = false;
-  const zeitlimit = setTimeout(() => {
-    zuLangsam = true;
-    suche.abort();
-  }, SUCHE_ZEITLIMIT_MS);
+  const zeitlimit = setTimeout(() => suche.abort(), SUCHE_ZEITLIMIT_MS);
+  // Gilt diese Suche noch? Nicht mehr, sobald sie jemand abgebrochen hat
+  // (brichSucheAb) – das Zeitlimit dagegen wird gemeldet wie ein Fehler.
+  const giltNoch = () => laufendeSuche === suche;
 
-  setLoading(true);
   try {
-    const results = await geocode(query, suche.signal);
-    if (results.length === 0) {
-      clearResults();
-      showHint(
-        "Keine Adresse in NRW gefunden. Bitte Eingabe prüfen – Grünriss gibt es bisher nur für Nordrhein-Westfalen.",
-        true,
-      );
+    const treffer = await geocode(text, suche.signal);
+    if (!giltNoch()) return;
+    if (treffer.length === 0) {
+      showHint(NICHTS_GEFUNDEN, true);
     } else {
-      renderResults(results, query);
+      renderResults(treffer);
       hint.hidden = true;
     }
-  } catch (error) {
-    // Bewusst abgebrochen (neue Eingabe, Treffer gewählt) – ignorieren.
-    // Ein Abbruch durch das Zeitlimit dagegen wird wie ein Fehler gemeldet.
-    if (error.name === "AbortError" && !zuLangsam) return;
-    console.error(error);
-    clearResults(); // keine veralteten Treffer neben der Fehlermeldung stehen lassen
+  } catch (fehler) {
+    if (!giltNoch()) return;
+    console.error(fehler);
     showHint("Die Adresssuche ist gerade nicht erreichbar.", true);
   } finally {
     clearTimeout(zeitlimit);
-    // Spinner nur ausblenden, wenn nicht schon eine neuere Suche läuft.
-    if (laufendeSuche === suche) {
+    if (giltNoch()) {
+      laufendeSuche = null;
       setLoading(false);
-      sucheLaeuftFuer = "";
     }
   }
 }
 
-// Bei jeder Eingabe eine (verzögerte) Vorschlagssuche planen.
-input.addEventListener("input", planeVorschlaege);
-
-// Enter (Formular absenden): den ersten Vorschlag übernehmen, sonst direkt suchen.
-form.addEventListener("submit", (event) => {
-  event.preventDefault(); // kein Neuladen der Seite
-  clearTimeout(debounceTimer);
-  const query = input.value.trim();
-
-  // Gibt es bereits Vorschläge zu genau dieser Eingabe? Dann den obersten wählen.
-  const ersterTreffer = resultsList.querySelector(".results__item");
-  if (!resultsList.hidden && ersterTreffer && trefferFuer === query) {
-    ersterTreffer.click();
+// Der Text im Feld hat sich geändert. Gesucht wird dabei nie (siehe
+// ADRESSSUCHE_URL) – aber was von der vorigen Suche noch dasteht oder
+// unterwegs ist, gehört nicht mehr dazu.
+input.addEventListener("input", () => {
+  textVonApp = false;
+  // Nur ein Leerzeichen am Rand? Dann ist es noch dieselbe Suche.
+  if (suchtext() !== "" && suchtext() === gesuchterText) {
+    aktualisiereSuchKnopf();
     return;
   }
+  gesuchterText = "";
+  brichSucheAb();
 
-  // Sonst (sehr schnelles Tippen + Enter, oder die Liste gehört noch zu einer
-  // früheren Eingabe): alte Treffer weg und sofort nach der Eingabe suchen.
-  clearResults();
-  if (sucheLaeuftFuer === query) return; // genau diese Suche läuft schon
-  if (query.length >= MIN_ZEICHEN) sucheVorschlaege(query);
+  // Wer eine Adresse tippt, braucht die Liste „Meine Gärten“ gerade nicht.
+  const listeStoert = suchtext() !== "" && gaertenOffen;
+  if (listeStoert) gaertenOffen = false;
+  if (listeStoert || !resultsList.hidden) clearResults();
+
+  showHint(suchtext().length < MIN_ZEICHEN ? START_HINWEIS : SUCH_HINWEIS);
+});
+
+// Enter (am Handy die Taste „Suchen“ der Tastatur): Stehen die Treffer zu
+// genau diesem Text schon da, den obersten wählen – sonst suchen.
+form.addEventListener("submit", (event) => {
+  event.preventDefault(); // kein Neuladen der Seite
+  if (!resultsList.hidden && gesuchterText === suchtext()) {
+    resultsList.querySelector(".results__item").click();
+  } else {
+    starteSuche();
+  }
+});
+
+// Ein festgehaltenes Enter zählt einmal. Sonst suchte es und wählte gleich
+// darauf den obersten Treffer, noch ehe man ihn gesehen hat.
+input.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && event.repeat) event.preventDefault();
+});
+
+// Der Knopf „Suchen“. Der zweite Tipp eines Doppeltipps zählt nicht: Der
+// Knopf ist dann schon weg, und der Tipp träfe das Feld – am Handy käme die
+// Tastatur wieder hoch und verdeckte die Treffer.
+let suchTipp = null; // der letzte Tipp auf „Suchen“
+const istZweiterTipp = (event) =>
+  suchTipp !== null &&
+  event.timeStamp - suchTipp.timeStamp <= DOPPELTIPP_MS &&
+  Math.hypot(
+    event.clientX - suchTipp.clientX,
+    event.clientY - suchTipp.clientY,
+  ) <= DOPPELTIPP_PX;
+
+suchKnopf.addEventListener("click", (event) => {
+  if (istZweiterTipp(event)) return;
+  suchTipp = event;
+  starteSuche();
+});
+form.addEventListener("mousedown", (event) => {
+  if (istZweiterTipp(event)) event.preventDefault(); // das Feld bekommt keinen Fokus
 });
 
 // -------------------------------------------------------------------------
@@ -1007,6 +1121,7 @@ async function zeigePlanFuer(garten, quelle, klick = null) {
       hint.textContent = vorher.text;
       hint.classList.toggle("is-error", vorher.fehler);
       hint.hidden = vorher.versteckt;
+      aktualisiereSuchKnopf();
     }
     planWirdGeoeffnet = false;
   }
@@ -1174,10 +1289,9 @@ async function oeffneGarten(id) {
 
   gartenWirdGeoeffnet = true;
   const nr = ++vorgangNr; // Nummer dieses Vorgangs (siehe vorgangNr)
-  // Eine noch geplante oder laufende Vorschlagssuche stoppen – ihre Treffer
-  // kämen sonst mitten ins Öffnen.
-  clearTimeout(debounceTimer);
-  if (laufendeSuche) laufendeSuche.abort();
+  // Eine laufende Adresssuche abbrechen – ihre Treffer kämen sonst mitten ins
+  // Öffnen.
+  brichSucheAb();
   sperreBedienung(true);
   setLoading(true);
   showHint("Garten wird geöffnet …");
@@ -1228,7 +1342,7 @@ async function oeffneGarten(id) {
       // Oberfläche: Stecknadel einer früheren Suche weg, Name ins Suchfeld.
       if (marker) marker.remove();
       gewaehlteAdresse = null;
-      input.value = garten.name;
+      setzeSuchtext(garten.name);
       gaertenOffen = false;
       clearResults();
       hint.hidden = true;
@@ -1392,7 +1506,7 @@ function raeumeKarteAuf(id) {
   const offen = editor.aktuellerGarten();
   if (!offen || offen.id !== id) return false;
   grundstueck.zeigeStart(); // leert auch den Editor
-  input.value = "";
+  setzeSuchtext("");
   return true;
 }
 
