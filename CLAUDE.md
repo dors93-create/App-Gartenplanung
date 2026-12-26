@@ -16,7 +16,8 @@ Weitere ein eigener **Fahrplan** in fünf Schritten. Vier davon sind umgesetzt.
 
 **Schritt 1 – Karte und Adresssuche.** Grünriss zeigt das aktuelle Luftbild des
 Landes als Karte über den ganzen Bildschirm. Man tippt eine Adresse in NRW ein,
-wählt einen Vorschlag, und die Karte fliegt dorthin.
+sucht sie mit Enter oder „Suchen“, wählt einen Treffer, und die Karte fliegt
+dorthin.
 
 **Schritt 2 – Grundstück auswählen.** Man tippt auf sein Grundstück – besteht es
 aus mehreren Stücken („Flurstücken“), auf jedes. Die Grenzen kommen aus dem
@@ -125,9 +126,10 @@ was überall gilt.
   und Zauberstab teilen sie sich; gemerkt wird nur, was vollständig ankam.
 - **Farben für Daten nur gemeinsam und geprüft ändern** – auch für Farbsehschwäche:
   `--bilanz-…` in `src/style.css`, `PLAN_TYPEN` in `src/planblatt.js`.
-- **Die Adresssuche schonen** – ein kostenloser Dienst, den sich viele teilen: nie
-  bei jedem Tastendruck fragen, sondern nach einer Pause beim Tippen, und eine
-  zweite Anfrage erst nach einer Sekunde (`src/main.js`).
+- **Die Adresssuche hält sich an die Regeln ihres Dienstes,** sonst sperrt er die
+  App: Vorschläge beim Tippen verbietet er – gefragt wird nur nach Enter oder
+  „Suchen“. Dazu höchstens eine Anfrage pro Sekunde, und nichts zweimal
+  (`frageNominatim` in `src/main.js`). → [karte-und-grundstueck.md](docs/karte-und-grundstueck.md)
 - **Das Repository ist öffentlich:** Keine echten Adressen, keine Namen, keine
   Koordinaten privater Gärten in Code, Tests, Kommentaren oder Commits – nur
   erfundene Gärten und die öffentlichen Prüfdaten in `tests/daten/`.
@@ -200,6 +202,7 @@ tests/                     die automatischen Tests
   alle.mjs · browser.cjs   starten sie; browser.cjs startet dafür auch die App
   ausfuehren.cjs · abschnitt.cjs  gemeinsamer Teil der beiden Startprogramme
   tippen.cjs · geduld.cjs · rechenzeit.mjs  Helfer gegen wacklige Prüfungen
+  adresse.cjs              eine Adresse eintippen, suchen und wählen
   *-nachbau.cjs            antworten statt der echten Dienste (Kataster, Höhen, Luftbild …)
   kuenstlich.mjs · luftbild-kuenstlich.mjs  künstliche Gärten und Luftbilder
   luftbild-echt.mjs        liest die echten Luftbilder öffentlicher Orte aus daten/
@@ -258,9 +261,9 @@ npm run test:browser -- gaerten        # nur einen davon (die Namen stehen unten
 ```
 
 - Die Browser-Tests bedienen die App wie ein Mensch, am Rechner und im
-  Handy-Format: `ablauf`, `feinheiten`, `gaerten`, `rasen-bilanz`, `zeichnen`,
-  `zauberstab-bedienung`, `planansicht`, `vorschlaege`, `rasenwege`; dazu
-  `inselspiel`, `zuzweit`, `zuzweit-verbindung` (Inselspiel) und `grundriss3d`
+  Handy-Format: `ablauf`, `adresssuche`, `feinheiten`, `gaerten`, `rasen-bilanz`,
+  `zeichnen`, `zauberstab-bedienung`, `planansicht`, `vorschlaege`, `rasenwege`;
+  dazu `inselspiel`, `zuzweit`, `zuzweit-verbindung` (Inselspiel) und `grundriss3d`
   (Obergeschoss in 3D). Was jeder prüft und wie man nur einzelne Teile startet:
   → [tests.md](docs/tests.md)
 - Sie brauchen Playwright mit Chromium, einen ferngesteuerten Browser (in den
@@ -308,8 +311,7 @@ Vorschau davon: `npm run preview`.
 - Code und Kommentare auf Deutsch, ausführlich kommentiert.
 - Einfachheit vor Cleverness – verständlich für Nicht-Programmierer:innen.
 - Einstellbare Werte stehen gesammelt oben in ihrer Datei: Zoomstufen und die
-  Adressen von Luftbild und Höhenmodell in `main.js`, die Adresse des Katasters in
-  `bestand.js` und `grundstueck.js`. (Nur die der Adresssuche steht bei ihrer
-  Anfrage, `frageNominatim` in `main.js`.)
+  Adressen von Luftbild, Höhenmodell und Adresssuche in `main.js`, die Adresse des
+  Katasters in `bestand.js` und `grundstueck.js`.
 - Ein- und Ausblenden läuft über das HTML-Attribut `hidden`. Eine Regel oben in
   `style.css` gibt ihm Vorrang vor eigenen `display`-Angaben – nicht entfernen.

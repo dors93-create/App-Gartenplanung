@@ -25,8 +25,8 @@ automatisch neu. Zum Beenden im Terminal `Strg + C` drücken.
 
 ## Bedienung
 
-1. **Adresse suchen:** oben eingeben und einen Vorschlag antippen. Die Karte fliegt
-   dorthin.
+1. **Adresse suchen:** oben eingeben, auf „Suchen“ tippen und einen Treffer
+   antippen. Die Karte fliegt dorthin.
 2. **Grundstück auswählen:** unten auf den Knopf tippen, dann auf dein Grundstück –
    besteht es aus mehreren Flurstücken, auf jedes. „OK, übernehmen“ blendet alles
    andere aus.

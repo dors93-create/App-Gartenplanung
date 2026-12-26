@@ -9,7 +9,8 @@ Link zu ihr steht in der Quellenangabe der Karte.
 
 - `index.html` – Grundgerüst (Karte, Suchleiste, Panel, Editor-Leiste,
   Prüf-Karte, das Blatt „Plan ansehen“)
-- `src/main.js` – Karte, Luftbild-Layer, Adresssuche/-vervollständigung
+- `src/main.js` – Karte, Luftbild-Layer, Adresssuche (die Einstellungen stehen
+  oben, auch die Adresse des Suchdienstes)
 - `src/grundstueck.js` – Schritt 2: Flurstück abrufen, ausblenden, bemaßen
 - `src/style.css` – Gestaltung (Design-Tokens, Suchleiste, Panel, Editor)
 - `public/lizenzen.txt` – Die vollen Lizenztexte aller fremden Bausteine
@@ -20,8 +21,9 @@ Link zu ihr steht in der Quellenangabe der Karte.
 - `werkzeuge/lizenztexte/` – Lizenztexte, die keinem npm-Paket beiliegen
   (three.js r170, Apache 2.0)
 
-**Geprüft von:** `ablauf` und `feinheiten` im Browser; die Lizenzliste und ihr
-Link von `planansicht` (B10). Was jeder Test prüft: [tests.md](tests.md).
+**Geprüft von:** `ablauf`, `adresssuche` und `feinheiten` im Browser; die
+Lizenzliste und ihr Link von `planansicht` (B10). Was jeder Test prüft:
+[tests.md](tests.md).
 
 ## Karte und Adresssuche (Schritt 1)
 
@@ -29,15 +31,54 @@ Link von `planansicht` (B10). Was jeder Test prüft: [tests.md](tests.md).
 - Hintergrund: NRW-Luftbild (DOP) als WMS-Layer `nw_dop_rgb` vom Dienst
   `https://www.wms.nrw.de/geobasis/wms_nw_dop`, angefordert als JPEG-Kacheln (je
   nach Bildinhalt etwa 6- bis 15-mal kleiner als PNG).
-- Suchfeld mit Adresssuche (Geocoding) über die kostenlose Nominatim-API, inkl.
-  Vorschlägen während des Tippens. Die Suche ist auf NRW begrenzt (nur dort gibt
-  es Luftbild und Kataster); unter den Treffern steht die Quellenangabe für
-  OpenStreetMap. Die Karte fliegt sanft zur Adresse.
-- Die Adresssuche ist ein kostenloser Dienst, den sich viele teilen. Darum fragt
-  Grünriss erst ab drei Zeichen und nach einer Pause beim Tippen (0,4 s). Liegen
-  alle Treffer außerhalb von NRW, fragt es ein zweites Mal mit „Nordrhein-Westfalen“
-  – frühestens eine Sekunde nach der ersten Anfrage.
+- Adresssuche (Geocoding) über die kostenlose Nominatim-API: eine Adresse
+  eintippen, dann Enter (am Handy die Taste „Suchen“ der Tastatur) oder ein Tipp
+  auf den grünen Knopf „Suchen“ im Feld. Ein Tipp auf einen Treffer, und die
+  Karte fliegt sanft dorthin.
+- Die Suche ist auf NRW begrenzt (nur dort gibt es Luftbild und Kataster) und
+  zeigt höchstens fünf Treffer.
 - Oberfläche komplett auf Deutsch.
+
+### Das Suchfeld
+
+- Der Knopf „Suchen“ steht nur da, wenn er etwas tut (`aktualisiereSuchKnopf` in
+  `main.js`): ab drei Zeichen; nicht, solange die Suche läuft (dann dreht sich
+  dort ein Ring); nicht, wenn die Treffer oder „Keine Adresse in NRW gefunden …“
+  zu genau diesem Text schon dastehen; und nicht bei einem Text, den die App
+  selbst hineingeschrieben hat (die gewählte Adresse, der Name eines Gartens).
+  Nach „Die Adresssuche ist gerade nicht erreichbar.“ ist er wieder da.
+- Der Knopf sucht nur – einen Treffer wählt er nie, auch nicht bei einem
+  Doppeltipp. Enter dagegen wählt den obersten Treffer, wenn die Treffer zu
+  diesem Text schon dastehen.
+- Am Handy verlässt der Cursor beim Suchen das Feld: Die Tastatur geht zu, und
+  die Treffer haben Platz. Am Rechner bleibt er dort – zweimal Enter sucht also
+  und wählt den obersten Treffer.
+- Ändert sich der Text, sind die alten Treffer sofort weg, und eine laufende
+  Suche bricht ab. Auch das Öffnen eines Gartens bricht sie ab.
+- Antwortet der Dienst nicht binnen 15 Sekunden, sagt die App das.
+
+### Die Regeln des Adressdienstes
+
+Die Adressen kommen von nominatim.openstreetmap.org. Der Dienst ist kostenlos
+und läuft auf gespendeten Rechnern, die sich viele teilen. Darum hat er
+[Regeln](https://operations.osmfoundation.org/policies/nominatim/). Wer sie
+bricht, wird gesperrt – dann fände hier niemand mehr eine Adresse. So hält
+Grünriss sie ein (jede Anfrage geht durch `frageNominatim` in `src/main.js`):
+
+- **Keine Vorschläge beim Tippen.** Der Dienst verbietet sie ausdrücklich.
+  Erlaubt ist eine Suche, die jemand selbst auslöst – darum Enter oder „Suchen“.
+- **Höchstens eine Anfrage pro Sekunde.** Wer schneller sucht, wartet den Rest
+  ab. Das gilt auch für die Nachfrage: Liegen alle Treffer außerhalb von NRW,
+  fragt Grünriss ein zweites Mal, mit „Nordrhein-Westfalen“ dahinter. (Die Regel
+  meint alle Nutzer:innen zusammen; ohne eigenen Server kann nur jedes Fenster
+  für sich darauf achten.)
+- **Nichts zweimal fragen.** Grünriss merkt sich die letzten 50 Antworten, auch
+  „nichts gefunden“ – nur bis zum Neuladen und nie im Speicher des Browsers:
+  Adressen sind privat.
+- **Die Quelle nennen.** Unter den Treffern steht „Adressdaten ©
+  OpenStreetMap-Mitwirkende“.
+- **Den Dienst wechseln können,** falls er es verlangt. Seine Adresse steht nur
+  einmal im Code, oben in `src/main.js` (`ADRESSSUCHE_URL`).
 
 ## Grundstück auswählen (Schritt 2)
 

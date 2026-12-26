@@ -12,7 +12,8 @@ Prüfungen bitte beim passenden Test nachtragen.
 - `tests/` – Automatische Tests – dazu die Startprogramme (alle.mjs für „npm
   test“, browser.cjs für die Browser-Tests; gemeinsam: ausfuehren.cjs,
   abschnitt.cjs), die Helfer gegen wacklige Prüfungen (tippen.cjs, geduld.cjs,
-  rechenzeit.mjs), die Nachbauten der Dienste für die Browser-Tests
+  rechenzeit.mjs), der Helfer für die Adresssuche (adresse.cjs), die Nachbauten
+  der Dienste für die Browser-Tests
   (hoehen-nachbau.cjs, kataster-nachbau.cjs, luftbild-nachbau.cjs,
   firebase-nachbau.cjs), künstliche Gärten für die Erkennung (kuenstlich.mjs)
   und künstliche Luftbilder mit bekannter Wahrheit (luftbild-kuenstlich.mjs),
@@ -178,7 +179,7 @@ hängen bleibt (dieselben Regeln wie bei `npm test`, `tests/ausfuehren.cjs`).
 Ein neuer Browser-Test gehört in die Liste `TESTS` in `browser.cjs`; ein neuer
 Teil von `zeichnen` oder `planansicht` kommt von selbst in einen Abschnitt.
 
-**Nur einzelne Teile:** `gaerten`, `rasen-bilanz`, `zeichnen`,
+**Nur einzelne Teile:** `adresssuche`, `gaerten`, `rasen-bilanz`, `zeichnen`,
 `zauberstab-bedienung`, `planansicht`, `vorschlaege` und `rasenwege` bestehen aus
 Teilen mit Nummern (in der Ausgabe „--- Teil 8: …“). Wer an einer Stelle
 arbeitet, startet die App (`npm run dev`) und in einem zweiten Terminal nur die
@@ -202,6 +203,10 @@ Luftbild und Adresssuche werden in den Tests nicht belastet – das Höhenmodell
 auch nicht: Wo eine Suche Höhen braucht, antwortet der Nachbau
 `tests/hoehen-nachbau.cjs`; sonst ist es gesperrt, und die Leiste sagt nach
 „Automatisch erfassen“ „… Das Höhenmodell ist gerade nicht erreichbar – …“.
+
+Den Adressdienst stellt jeder Test selbst nach. Wer zu einer Adresse will, nimmt
+`waehleAdresse` aus `tests/adresse.cjs` (oder `sucheAdresse`, wenn die Treffer
+geprüft werden): Nur einzutippen reicht nicht, gesucht wird erst mit Enter.
 
 Bildschirmfotos der Tests landen in `tests/ausgabe/` (nicht im Git).
 
@@ -309,6 +314,36 @@ beschrieben.
 Der Hauptweg am Desktop: Start, Adresssuche, Grundstückswahl, Editor (Auswahl,
 Griffe, Stapelfolge), eine neue Adresse und das Wiederöffnen des gespeicherten
 Plans.
+
+### `adresssuche`
+
+`adresssuche` prüft das Suchfeld und die Regeln des Adressdienstes – ohne Netz,
+der Dienst ist nachgestellt. Am Desktop, am iPhone 13 hochkant und quer und am
+kleinsten Handy (320 × 568), je mit einer frischen Seite:
+
+- Tippen allein fragt nie, auch nicht nach 3 s Warten;
+- der Knopf „Suchen“: wann er zu sehen ist (15 Fälle), Tippfläche mindestens
+  44 × 44, neben dem Text und nicht darauf; der Platzhalter ist ganz zu lesen,
+  der Hinweis darunter steht in einer Zeile (Teile 1 bis 4);
+- ein Tipp darauf: eine Anfrage, am Handy verliert das Feld den Fokus, alle
+  Treffer sind ganz zu sehen und liegen auch über dem Bedienfeld, ein Tipp auf
+  einen fliegt hin;
+- Doppeltipp und Doppelklick auf „Suchen“ (eine Anfrage, kein Treffer gewählt –
+  auch, wenn die Antwort schon gemerkt ist), Enter und noch einmal Enter, ein
+  festgehaltenes Enter, der Weg ohne Maus (Teile 5 bis 8);
+- Weitertippen: Die alten Treffer sind im selben Augenblick weg, die laufende
+  Suche bricht ab, was noch wartete – die Nachfrage mit dem Bundesland, eine
+  zweite Suche –, geht nicht mehr hinaus;
+- zwischen zwei Anfragen liegt immer mindestens 1 s; dieselbe Adresse fragt nur
+  einmal, auch anders geschrieben, nach einem Fehler aber wieder; im Speicher
+  des Browsers steht nichts davon; gemerkt werden höchstens 50 Antworten
+  (Teil 11);
+- „Meine Gärten“ (Teile 9 und 10): Ein Garten, während einer Suche geöffnet,
+  bricht sie ab; sein Name im Feld bekommt keinen Knopf „Suchen“; solange der
+  Editor offen ist, fragt das ausgeblendete Feld nichts.
+
+Dass die Tastatur am iPhone wirklich zugeht und ihre Taste „Suchen“ heißt, zeigt
+nur das Gerät.
 
 ### `feinheiten`
 
