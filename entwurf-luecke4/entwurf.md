@@ -34,7 +34,7 @@ Wege aus dem Luftbild, mit dem Zauberstab). Beide sind schon mitgedacht.
   |---|---|---|
   | iPhone 13 quer (Safari) | 150 × 114 Bildpunkte, beim Bearbeiten am Südrand 31 % verdeckt | **344 × 258**, nichts verdeckt |
   | iPhone SE quer | 74 × 56, schon in Ruhe 43 % verdeckt | **178 × 134**, nichts verdeckt |
-  | iPhone 13 hochkant (Safari) | 304 × 230, mit Schritt 4 nur noch 278 × 210 | **330 × 248**, Leiste in Ruhe eine Knopfreihe weniger |
+  | iPhone 13 hochkant (Safari) | 304 × 230 | **330 × 248**, Leiste in Ruhe eine Knopfreihe weniger |
   | Rechner | 568 × 430 | **unverändert** |
 
   Quer ist das Grundstück damit **gut doppelt so breit und so hoch** wie
@@ -77,13 +77,13 @@ Browser rechnet – dein iPhone 13 hat hochkant 390 davon nebeneinander.
   ganze Grundstück.
 - **Kleine Tippziele:** Fast alle Knöpfe sind 30 bis 37 Bildpunkte hoch;
   Apple empfiehlt 44.
-- **Mit den beiden nächsten Updates** kommt noch etwas dazu:
+- **Mit den beiden letzten Updates** (Hecken in echter Breite, Rasen und
+  Wege) kam noch etwas dazu:
   - Die Leiste des Zauberstabs ist die höchste beim Zeichnen; am iPhone SE
     ragen die runden Knöpfe dann in die Südost-Ecke des Grundstücks.
-  - Die Hinweise nach einer Suche werden länger, und die Karte hält für den
-    längsten Platz frei. An deinem iPhone wird das Grundstück hochkant
-    dadurch etwas kleiner (278 × 210 statt 304 × 230) – mit der Empfehlung
-    nicht.
+  - Die Hinweise nach einer Suche sind länger, und die Karte hält für den
+    längsten Platz frei. Kleiner geworden ist das Grundstück dadurch nicht
+    (gemessen am 26.12.2026: weiter 304 × 230).
   - Neben einer ausgewählten Hecke steht ein runder Griff, mit dem du ihre
     Breite ziehst. Am iPhone SE quer liegt er unter der Leiste oder der
     Flächenbilanz.
