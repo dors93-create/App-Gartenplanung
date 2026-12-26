@@ -146,7 +146,8 @@ const NRW_NAME = "Nordrhein-Westfalen";
 const ADRESSSUCHE_URL = "https://nominatim.openstreetmap.org/search";
 // Kürzere Texte sucht Grünriss nicht.
 const MIN_ZEICHEN = 3;
-// So viele Millisekunden liegen mindestens zwischen zwei Anfragen.
+// So viele Millisekunden liegen mindestens zwischen zwei Anfragen – gezählt
+// ab der Antwort auf die vorige (warum, steht in frageNominatim).
 const SUCHE_ABSTAND_MS = 1000;
 // So viele Antworten merkt sich die Seite (bis zum Neuladen).
 const SUCHE_MERKEN = 50;
@@ -452,10 +453,10 @@ function warte(ms, signal) {
   });
 }
 
-// Wann die letzte Anfrage an Nominatim hinausging (performance.now) – und was
-// der Dienst schon geantwortet hat: Suchtext → Treffer. Beides gilt nur bis
-// zum Neuladen; in den Speicher des Browsers kommt davon nichts (Adressen
-// sind privat).
+// Wann zuletzt eine Anfrage an Nominatim hinausging oder ihre Antwort kam
+// (performance.now) – und was der Dienst schon geantwortet hat: Suchtext →
+// Treffer. Beides gilt nur bis zum Neuladen; in den Speicher des Browsers
+// kommt davon nichts (Adressen sind privat).
 let letzteAnfrageUm = -Infinity;
 const gemerkteAntworten = new Map();
 
@@ -489,14 +490,24 @@ async function frageNominatim(frageText, signal) {
   url.searchParams.set("viewbox", NRW_SUCHRAHMEN);
   url.searchParams.set("bounded", "1");
 
-  const response = await fetch(url, {
-    signal, // erlaubt das Abbrechen der Anfrage
-    headers: {
-      // Antworten auf Deutsch anfordern (Ortsnamen; auch liegtInNrw vergleicht
-      // ersatzweise den deutschen Namen des Bundeslands).
-      "Accept-Language": "de",
-    },
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      signal, // erlaubt das Abbrechen der Anfrage
+      headers: {
+        // Antworten auf Deutsch anfordern (Ortsnamen; auch liegtInNrw
+        // vergleicht ersatzweise den deutschen Namen des Bundeslands).
+        "Accept-Language": "de",
+      },
+    });
+  } finally {
+    // Die Sekunde zählt ab der Antwort (oder dem Abbruch): Es kommt darauf an,
+    // wann die Anfragen beim Dienst ankommen. Die erste nach dem Laden baut
+    // noch die Verbindung auf und ist länger unterwegs als die nächste – ab dem
+    // Absenden gezählt, kämen beide dort weniger als eine Sekunde nacheinander
+    // an.
+    letzteAnfrageUm = performance.now();
+  }
 
   if (!response.ok) {
     throw new Error("Nominatim antwortet mit Status " + response.status);

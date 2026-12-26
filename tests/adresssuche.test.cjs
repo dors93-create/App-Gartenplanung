@@ -116,16 +116,26 @@ async function neueSeite(browser, groesse) {
     const antwort = antwortAuf(q, zumErstenMal);
     return r.fulfill(antwort ? { contentType: 'application/json', body: JSON.stringify(antwort) } : { status: 500, body: 'kaputt' }).catch(() => {});
   });
-  // Wann die Seite den Dienst fragt, nach ihrer eigenen Uhr. (Der Browser
-  // nennt den Zeitpunkt nur für Anfragen, die nicht abgebrochen wurden.)
+  // Wann jede Anfrage an den Dienst hinausgeht (von) und wann sie zu Ende ist
+  // (bis: die Antwort ist da oder die Seite hat sie abgebrochen), nach der Uhr
+  // der Seite. (Der Browser nennt das nur für nicht abgebrochene Anfragen.)
   await page.addInitScript(() => {
     const echt = window.fetch.bind(window);
-    window.gefragtUm = [];
+    window.anfragen = [];
     window.fetch = (adresse, ...mehr) => {
-      if (String(adresse).includes('nominatim')) window.gefragtUm.push(performance.now());
-      return echt(adresse, ...mehr);
+      const antwort = echt(adresse, ...mehr);
+      if (String(adresse).includes('nominatim')) {
+        const anfrage = { von: performance.now() };
+        const zuEnde = () => { anfrage.bis = performance.now(); };
+        antwort.then(zuEnde, zuEnde);
+        window.anfragen.push(anfrage);
+      }
+      return antwort;
     };
   });
+  // Der Abstand zwischen je zwei Anfragen: vom Ende der einen bis zum Beginn
+  // der nächsten. Mit ab: nur die Anfragen ab dieser Nummer.
+  page.abstaende = async (ab = 0) => { const alle = (await page.evaluate(() => window.anfragen)).slice(ab); return alle.slice(1).map((a, i) => Math.round(a.von - alle[i].bis)); };
   page.on('requestfailed', (anfrage) => { const f = page.fragen.find((x) => x.anfrage === anfrage); if (f) f.abgebrochen = true; });
   // Warten, bis nach den ersten n Anfragen noch eine hinausgegangen ist.
   page.frageRaus = async (n) => { for (let i = 0; i < 250 && page.fragen.length <= n; i++) await page.waitForTimeout(20); };
@@ -392,14 +402,23 @@ async function neueSeite(browser, groesse) {
     const w4 = await page.stand(); const w4b = await tippeWeiter(); await page.waitForTimeout(1500);
     pruefe('AS10 … und eine Suche, die noch auf ihre Sekunde wartet, auch nicht', w4.spinner && allesWeg(w4b) && page.fragen.slice(n).map((f) => f.q).join() === 'Beispielweg 7', page.fragen.slice(n).map((f) => f.q).join(' | '));
 
-    // ---- Abstand: gemessen, wann der Browser die Anfragen losschickt ----
-    n = page.fragen.length;
-    await sucheAdresse(page, 'Beispielweg 31, Musterstadt'); await page.waitForSelector('.results__item');
+    // ---- Abstand: eine Sekunde ab dem Ende der vorigen Anfrage ----
+    // Hier braucht der Dienst 400 ms für seine Antwort, und die zweite Suche
+    // bricht nach 400 ms ab (die dritte löst sie ab). Danach muss jedes Mal
+    // eine ganze Sekunde Ruhe sein, nicht nur der Rest seit dem Absenden: Beim
+    // Dienst kämen die Anfragen sonst enger an, sobald eine länger unterwegs
+    // ist als die nächste – so wie die erste, die noch die Verbindung aufbaut.
+    n = page.fragen.length; page.schranke.zu();
+    await sucheAdresse(page, 'Beispielweg 31, Musterstadt'); await page.frageRaus(n); await page.waitForTimeout(400);
+    page.schranke.auf(); await page.waitForSelector('.results__item'); page.schranke.zu();
     await sucheAdresse(page, 'Beispielweg 32, Musterstadt'); await page.waitForTimeout(150);
     const wartet = await page.stand();
-    await page.waitForSelector('.results__item');
-    const [erste, zweite] = page.fragen.slice(n).map((f) => f.anfrage.timing().startTime);
-    pruefe('AS11 Zwei Suchen kurz nacheinander: Die zweite geht frühestens 1 s nach der ersten hinaus (solange dreht sich der Spinner)', page.fragen.length - n === 2 && erste > 0 && zweite - erste >= 950 && wartet.spinner && wartet.treffer === 0, `${Math.round(zweite - erste)} ms`);
+    await page.frageRaus(n + 1); await page.waitForTimeout(400);
+    await sucheAdresse(page, 'Beispielweg 33, Musterstadt'); await page.waitForTimeout(150);
+    const wartetWieder = await page.stand();
+    page.schranke.auf(); await page.waitForSelector('.results__item');
+    const [nachAntwort, nachAbbruch] = await page.abstaende(n);
+    pruefe('AS11 Drei Suchen kurz nacheinander: Jede geht frühestens 1 s nach der Antwort auf die vorige hinaus – oder nach deren Abbruch (solange dreht sich der Spinner)', page.fragen.length - n === 3 && page.fragen[n + 1].abgebrochen && nachAntwort >= 990 && nachAbbruch >= 990 && [wartet, wartetWieder].every((s) => s.spinner && s.treffer === 0), `${nachAntwort} ms nach der Antwort, ${nachAbbruch} ms nach dem Abbruch`);
 
     // ---- Merken ----
     n = page.fragen.length;
@@ -423,10 +442,10 @@ async function neueSeite(browser, groesse) {
     const speicher = await page.evaluate(async () => JSON.stringify({ lokal: { ...localStorage }, sitzung: { ...sessionStorage }, cookies: document.cookie, datenbanken: (await indexedDB.databases()).map((d) => d.name), ablagen: await caches.keys() }));
     pruefe('AS12 … im Speicher des Browsers steht nichts davon (Adressen sind privat)', !/beispielweg|musterstadt|nirgends|nebenan|kaputt|stotterweg/i.test(speicher), speicher);
 
-    // Und über alle Suchen dieses Teils – auch die abgebrochenen: Nie lagen
-    // zwei Anfragen näher beieinander als eine Sekunde.
-    const wann = await page.evaluate(() => window.gefragtUm); const abstaende = wann.slice(1).map((t, i) => Math.round(t - wann[i]));
-    pruefe(`AS13 Alle ${page.fragen.length} Anfragen dieses Teils: Zwischen zweien liegt immer mindestens 1 s`, wann.length === page.fragen.length && Math.min(...abstaende) >= 990, `Abstände ${abstaende.join(', ')} ms`);
+    // Und über alle Suchen dieses Teils – auch die abgebrochenen: Nach jeder
+    // Anfrage war mindestens eine Sekunde Ruhe.
+    const abstaende = await page.abstaende();
+    pruefe(`AS13 Alle ${page.fragen.length} Anfragen dieses Teils: Zwischen zweien liegt immer mindestens 1 s`, abstaende.length === page.fragen.length - 1 && Math.min(...abstaende) >= 990, `Abstände ${abstaende.join(', ')} ms`);
   };
   for (const [i, groesse] of GROESSEN.entries()) await teil(5 + i, 'Doppeltipp, Enter, Weitertippen, Abstand, Merken', groesse, schonen);
 

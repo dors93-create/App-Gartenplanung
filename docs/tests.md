@@ -335,10 +335,11 @@ kleinsten Handy (320 × 568), je mit einer frischen Seite:
 - Weitertippen: Die alten Treffer sind im selben Augenblick weg, die laufende
   Suche bricht ab, was noch wartete – die Nachfrage mit dem Bundesland, eine
   zweite Suche –, geht nicht mehr hinaus;
-- zwischen zwei Anfragen liegt immer mindestens 1 s; dieselbe Adresse fragt nur
-  einmal, auch anders geschrieben, nach einem Fehler aber wieder – auch nach
-  einer Antwort, die nicht ganz zu lesen ist; im Speicher des Browsers steht
-  nichts davon; gemerkt werden höchstens 50 Antworten (Teil 11);
+- zwischen zwei Anfragen liegt immer mindestens 1 s, gezählt ab der Antwort auf
+  die vorige oder ab ihrem Abbruch; dieselbe Adresse fragt nur einmal, auch
+  anders geschrieben, nach einem Fehler aber wieder – auch nach einer Antwort,
+  die nicht ganz zu lesen ist; im Speicher des Browsers steht nichts davon;
+  gemerkt werden höchstens 50 Antworten (Teil 11);
 - „Meine Gärten“ (Teile 9 und 10): Eine laufende Suche bricht ab, wenn man die
   Liste aufschlägt, darin „Plan ansehen“ wählt oder einen Garten öffnet, „Garten
   erfassen“ tippt oder einen Garten aus einer Datei lädt – ihre Treffer

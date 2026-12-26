@@ -75,10 +75,13 @@ Grünriss sie ein (jede Anfrage geht durch `frageNominatim` in `src/main.js`):
 - **Keine Vorschläge beim Tippen.** Der Dienst verbietet sie ausdrücklich.
   Erlaubt ist eine Suche, die jemand selbst auslöst – darum Enter oder „Suchen“.
 - **Höchstens eine Anfrage pro Sekunde.** Wer schneller sucht, wartet den Rest
-  ab. Das gilt auch für die Nachfrage: Liegen alle Treffer außerhalb von NRW,
-  fragt Grünriss ein zweites Mal, mit „Nordrhein-Westfalen“ dahinter. (Die Regel
-  meint alle Nutzer:innen zusammen; ohne eigenen Server kann nur jedes Fenster
-  für sich darauf achten.)
+  ab. Die Sekunde zählt ab der Antwort auf die vorige Anfrage (oder ab ihrem
+  Abbruch), nicht ab dem Absenden: Die erste nach dem Laden ist länger unterwegs
+  als die nächste, und beim Dienst kämen beide sonst enger an. Das gilt auch für
+  die Nachfrage: Liegen alle Treffer außerhalb von NRW, fragt Grünriss ein
+  zweites Mal, mit „Nordrhein-Westfalen“ dahinter. (Die Regel meint alle
+  Nutzer:innen zusammen; ohne eigenen Server kann nur jedes Fenster für sich
+  darauf achten.)
 - **Nichts zweimal fragen.** Grünriss merkt sich die letzten 50 Antworten, auch
   „nichts gefunden“ – nur bis zum Neuladen und nie im Speicher des Browsers:
   Adressen sind privat. Fehler merkt es sich nicht, auch keine Antwort, in der
