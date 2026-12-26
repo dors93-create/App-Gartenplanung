@@ -379,6 +379,13 @@ async function neueSeite(browser, groesse) {
       await page.keyboard.press('Enter'); await page.waitForSelector('.results__item', { timeout: 3000 }).catch(() => {}); await page.keyboard.press('Tab');
       await page.keyboard.press('Escape'); const esc2 = await page.stand();
       pruefe('AS9 … Esc schließt die Treffer, aus dem Feld wie von einem Treffer; „Suchen“ steht wieder da, und Enter holt sie ohne Anfrage zurück', zu(esc1) && zu(esc2) && page.fragen.length - n === 3, JSON.stringify({ esc1, esc2, anfragen: page.fragen.length - n }));
+      // In einem niedrigen Fenster passen fünf Treffer nicht in die Liste.
+      await page.setViewportSize({ width: 844, height: 342 });
+      await sucheAdresse(page, 'Langeweg 24, Musterstadt'); await page.waitForSelector('.results__item');
+      const ganz = [];
+      for (let i = 0; i < 5; i++) { await page.keyboard.press('Tab'); await page.waitForTimeout(60); ganz.push((await page.treffer())[i].ganz); }
+      await page.setViewportSize(DESKTOP.optionen.viewport);
+      pruefe('AS9 … ist die Liste zu lang für das Fenster, rollt sie mit: Der Treffer, auf dem man steht, ist immer ganz zu sehen (nicht unter der Quellenangabe)', ganz.length === 5 && ganz.every(Boolean), ganz.join(', '));
       // Festgehalten schickt die Taste immer weiter – hier ist die Antwort
       // gemerkt, die Treffer stehen also schon beim ersten Mal da.
       await page.fill('#search-input', 'Beispielweg'); await page.fill('#search-input', TEXT);
