@@ -537,3 +537,9 @@ Bewässerung).
 - **Plan der Handy-Bedienung angepasst** (claude/wip-luecke4-bau, cecfc43): neuer Abschnitt 13.12, er gilt vor 13.6; Messwerkzeug drückt Enter; Grundlinie neu gemessen. Der Entwurf des Ablaufs (ablaeufe/entwuerfe/handy-bedienung-bauen.js) nennt 13.12.
 - **Bereit zum Start, sobald die Antwort da ist:** `werkstatt6/vorbereiten-bau.sh 6572be52dc0569684aaa5940c04e20752dc56568 handy|sonne|beides`, dann die Entwürfe mit args {S, BASIS}. Die Testseite für Sonne und Boden nur nach „Beides so bauen“ veröffentlichen.
 - Nächste Prüfung der Dienste: 26.12., 14:20 UTC (11. Versuch).
+
+## Stand 27.12., 14:22 UTC
+
+- **Prüfung der Dienste beendet.** Auch der 13. Versuch (27.12., 14:20 UTC) blieb ohne Verbindung; es ist keiner mehr geplant. Die Browser-Tests laufen weiter mit KATASTER=nachbau. Echt gefragt wird erst wieder, wenn es einen Anlass gibt.
+- Live unverändert 6572be5. Es läuft nichts im Hintergrund, und es ist nichts mehr von selbst geplant.
+- Weiter offen: die Antwort auf „Beides so bauen?“ (Handy-Bedienung, Sonnenplan, Testseite für Sonne und Boden). Vorher nichts davon starten. Bereit liegt alles wie unter „Stand 26.12., 13:35 UTC“ beschrieben.
